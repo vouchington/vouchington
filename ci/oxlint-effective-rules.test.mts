@@ -51,12 +51,28 @@ export { paginateListObjectsV2, spawn }
 `
 const envSource = `process.env.ENVIRONMENT = 'test'
 `
+// One awaited call per listed module under test, while the transaction is open and after it commits.
+const heldClientSource = (
+  beforeCalls: string,
+) => `import { beginTransaction } from '@data-stores/psql'
+import { createJsonProvider } from '@modules/model-providers'
+import { getAndDelete } from 'valkyries'
+export async function run() {
+  await using query = await beginTransaction()
+  ${beforeCalls}
+  await createJsonProvider()
+  await getAndDelete('key')
+}
+`
+const heldSource = heldClientSource('await query(sql)')
+const committedSource = heldClientSource('await query.commit()')
 
 const chat = 'forbidden-member-chains: chat.completions'
 const exit = 'forbidden-member-chains: process.exit'
 const read = 'restricted-member-reads'
 const fanout = 'no-eager-promise-fanout'
 const env = 'forbidden-member-chains: process.env.ENVIRONMENT'
+const held = 'postgres-no-external-call-while-holding-client'
 const paginate = 'restricted-api-usage: paginate'
 const dynamicConfig = 'restricted-api-usage: dynamic-config'
 const childProcess = 'restricted-api-usage: child_process'
@@ -66,7 +82,19 @@ const apiBans = [
   [childProcess, 'child processes'],
 ] as const
 
+const heldClientProbes = [
+  'backend/services/probe',
+  'backend/agents',
+  'backend/scripts',
+  'backend/services/crawler-rss',
+  'backend/test-helpers/entities',
+].flatMap((dir): Array<[string, string, string[]]> => [
+  [`${dir}/held-client.mts`, heldSource, [held, held]],
+  [`${dir}/committed-client.mts`, committedSource, []],
+])
+
 const probes: Array<[path: string, source: string, expected: string[]]> = [
+  ...heldClientProbes,
   ['backend/types/probe.mts', chatSource, [chat]],
   ['backend/services/probe/probe.mts', chatSource, [chat, exit]],
   ['backend/services/crawler-rss/probe.mts', chatSource, [chat, exit]],
@@ -128,7 +156,7 @@ describe('effective Oxlint rules', () => {
           .filter(diagnostic => diagnostic.filename === path)
           .flatMap(({ code, message }) => {
             const rule = code.slice(code.indexOf('(') + 1, -1)
-            if (rule === read || rule === fanout) return [rule]
+            if (rule === read || rule === fanout || rule === held) return [rule]
             if (rule === 'restricted-api-usage') {
               return apiBans.filter(([, text]) => message.includes(text)).map(([name]) => name)
             }
