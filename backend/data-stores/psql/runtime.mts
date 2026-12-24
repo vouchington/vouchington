@@ -5,13 +5,14 @@ import type {
   TransactionQuery,
   WriteQueryMethod,
 } from './types.mts'
-import {
-  createBoundedCursorApi,
-  resolveCursorOptionsFromQueryOptions,
-} from './bounded-cursor-api.mts'
 import { Pool } from 'pg'
 import onError from '@modules/on-error'
-import { createPsql, type Psql } from '@vouchington/postgres'
+import {
+  createBoundedCursorApi,
+  createPsql,
+  resolveCursorOptionsFromQueryOptions,
+  type Psql,
+} from '@vouchington/postgres'
 import { resolveDatabaseConnectionString } from './connection-string-env.mts'
 import { withLibpqCompat } from './connection-string-utils.mts'
 import { admissionLeaseMax, getPsqlPoolConfiguration } from './pool-config.mts'
@@ -122,7 +123,9 @@ export const readCommittedSuccessors: QueryExecutor = (input, values) =>
 export const writeAdmissionLease: QueryExecutor = (input, values) =>
   write(input, values, { client: admissionLeasePool })
 
-export const { createAsyncGeneratorFromCursor } = createBoundedCursorApi(psql)
+type BoundedCursorApi = ReturnType<typeof createBoundedCursorApi>
+export const createAsyncGeneratorFromCursor: BoundedCursorApi['createAsyncGeneratorFromCursor'] =
+  createBoundedCursorApi(psql).createAsyncGeneratorFromCursor
 export { resolveCursorOptionsFromQueryOptions }
 export const close: Psql['close'] = async () => {
   await Promise.all([

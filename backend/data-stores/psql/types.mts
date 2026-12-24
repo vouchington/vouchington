@@ -3,6 +3,7 @@ import type { QueryInput, QueryOptions, QueryValues } from '@vouchington/postgre
 
 // Preserve canonical transaction type identities for PostgreSQL effect tracing.
 export type {
+  CursorRunResult,
   PoolClient,
   QueryExecutor,
   QueryInput,
