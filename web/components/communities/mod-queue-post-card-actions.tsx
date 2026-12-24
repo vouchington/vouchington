@@ -4,7 +4,10 @@ import { AlertTriangle, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { STAFF_PRIVATE_NOTE_MAX_LENGTH } from '@/lib/api/client/communities'
+import {
+  MODERATOR_REASON_MAX_LENGTH,
+  STAFF_PRIVATE_NOTE_MAX_LENGTH,
+} from '@/lib/api/client/community-post-decisions'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
 import type { ModQueuePostActions } from './use-mod-queue-post-actions'
@@ -62,7 +65,7 @@ export function ModQueuePostCardActions({
           data-pw='mod-queue-rejection-reason'
           value={rejectionReason}
           onChange={event => onRejectionReasonChange(event.target.value)}
-          maxLength={isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : undefined}
+          maxLength={isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : MODERATOR_REASON_MAX_LENGTH}
           placeholder={
             isStaff
               ? undefined

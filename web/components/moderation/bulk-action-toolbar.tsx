@@ -17,6 +17,10 @@ interface BulkActionToolbarProps {
   removeReason: string
   /** Set when the removal text is stored as a note the author does not see. */
   privateNoteMaxLength?: number
+  /** Limit for removal text the author sees. */
+  reasonMaxLength?: number
+  /** Set when the selection holds comments, whose removal drops the private note. */
+  commentsDropPrivateNote?: boolean
   selectedCount: number
   showRemoveReason?: boolean
   onActionChange: (action: ModerationBulkAction | null) => void
@@ -28,9 +32,11 @@ interface BulkActionToolbarProps {
 export function BulkActionToolbar({
   action,
   canRemove = true,
+  commentsDropPrivateNote = false,
   disabled = false,
   message,
   privateNoteMaxLength,
+  reasonMaxLength,
   removeReason,
   selectedCount,
   showRemoveReason = false,
@@ -41,6 +47,7 @@ export function BulkActionToolbar({
 }: BulkActionToolbarProps) {
   const t = useTranslations()
   const reasonId = useId()
+  const commentNoticeId = useId()
   if (selectedCount === 0) return null
 
   return (
@@ -134,9 +141,10 @@ export function BulkActionToolbar({
                     ? undefined
                     : t('extracted.moderation.bulkActionToolbar.bulkRemovalReason_63dd0b05')
                 }
+                aria-describedby={commentsDropPrivateNote ? commentNoticeId : undefined}
                 value={removeReason}
                 onChange={event => onRemoveReasonChange?.(event.target.value)}
-                maxLength={privateNoteMaxLength}
+                maxLength={privateNoteMaxLength ?? reasonMaxLength}
                 placeholder={
                   privateNoteMaxLength
                     ? undefined
@@ -144,6 +152,16 @@ export function BulkActionToolbar({
                 }
                 rows={2}
               />
+              {commentsDropPrivateNote ? (
+                <p
+                  id={commentNoticeId}
+                  className='text-sm text-muted-foreground'
+                >
+                  {t(
+                    'extracted.moderation.staffPrivateNote.selectedCommentsWillNotKeepThis_d24918cf',
+                  )}
+                </p>
+              ) : null}
             </>
           ) : null}
           <div className='flex flex-wrap gap-2'>

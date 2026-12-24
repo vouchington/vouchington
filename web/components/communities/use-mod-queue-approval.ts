@@ -3,7 +3,7 @@
 import type { Dispatch, TransitionStartFunction } from 'react'
 import { ApiError } from '@vouchington/api-client'
 import { approvePost } from '@/lib/api/client'
-import { STAFF_APPROVED_REASON_CODE } from '@/lib/api/client/communities'
+import { STAFF_APPROVED_REASON_CODE } from '@/lib/api/client/community-post-decisions'
 import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ModQueueAction, ModQueueSelectionKey } from './mod-queue-state'

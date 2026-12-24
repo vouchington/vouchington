@@ -1,0 +1,19 @@
+import type { CommunityModerationReport } from '@/types/api-responses'
+import type { ModQueueSelectionKey } from './mod-queue-state'
+
+export function isBulkActionableReport(report: CommunityModerationReport) {
+  return report.status === 'pending' && !report.community_ban_evasion
+}
+
+// Bulk removal deletes reported comments, and deleting a comment takes no note.
+export function bulkSelectionIncludesComment(
+  reports: readonly CommunityModerationReport[],
+  selectedKeys: ReadonlySet<ModQueueSelectionKey>,
+) {
+  return reports.some(
+    report =>
+      report.entity_type === 'comment' &&
+      isBulkActionableReport(report) &&
+      selectedKeys.has(`report:${report.id}`),
+  )
+}

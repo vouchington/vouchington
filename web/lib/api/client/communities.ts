@@ -92,46 +92,6 @@ export function rejectApplication(
   })
 }
 
-// The approval names the version the moderator saw, and fails with 409 once the post has changed.
-export function approvePost(
-  idOrSlug: string,
-  postId: string,
-  reviewVersion: string | undefined,
-  reasonCode?: string,
-): Promise<void> {
-  return clientApi.patch(`/api/v1/communities/${idOrSlug}/posts/${postId}`, {
-    status: 'approved',
-    review_version: reviewVersion,
-    ...(reasonCode ? { reason_code: reasonCode } : {}),
-  })
-}
-
-// Platform staff decisions need a stable reason code. Community moderators send none when they
-// approve or reject; unpublishing always sends one.
-export const STAFF_APPROVED_REASON_CODE = 'staff_approved'
-export const STAFF_PRIVATE_NOTE_MAX_LENGTH = 4000
-// The server reads a moderator's text as `reason`, which the author sees, and a staff member's as
-// `private_note`, which the author does not. It ignores `reason` from staff.
-export function rejectPost(
-  idOrSlug: string,
-  postId: string,
-  { isStaff, text }: { isStaff: boolean; text: string },
-): Promise<void> {
-  const privateNote = text.trim()
-  return clientApi.patch(`/api/v1/communities/${idOrSlug}/posts/${postId}`, {
-    status: 'rejected',
-    ...(isStaff
-      ? { reason_code: 'staff_rejected', ...(privateNote ? { private_note: privateNote } : {}) }
-      : { reason: text }),
-  })
-}
-export function unpublishCommunityPost(idOrSlug: string, postId: string): Promise<void> {
-  return clientApi.patch(`/api/v1/communities/${idOrSlug}/posts/${postId}`, {
-    status: 'unpublished',
-    reason_code: 'staff_unpublished',
-  })
-}
-
 export function sendInvite(
   idOrSlug: string,
   input: { email?: string; username?: string },

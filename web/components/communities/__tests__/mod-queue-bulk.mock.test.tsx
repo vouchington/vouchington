@@ -46,6 +46,7 @@ vi.mock(import('@/lib/api/client/reports'), () => ({
 import { ModQueue } from '../mod-queue'
 
 const asModerator = (text: string) => ({ isStaff: false, text })
+const unpublished = ['credit-cards', 'post-2', asModerator('')] as const
 const emptyPageInfo = () => ({ has_next_page: false, end_cursor: null, start_cursor: null })
 
 describe('ModQueue bulk actions', () => {
@@ -153,9 +154,7 @@ describe('ModQueue bulk actions', () => {
     toolbar = getBulkToolbar()
     fireEvent.click(within(toolbar).getByRole('button', { name: 'Confirm' }))
 
-    await waitFor(() =>
-      expect(mockUnpublishCommunityPost).toHaveBeenCalledWith('credit-cards', 'post-2'),
-    )
+    await waitFor(() => expect(mockUnpublishCommunityPost).toHaveBeenCalledWith(...unpublished))
     await waitFor(() => expect(mockDeletePost).toHaveBeenCalledWith('comment-1'))
     expect(mockResolveCommunityModerationReport).toHaveBeenCalledWith(
       'credit-cards',

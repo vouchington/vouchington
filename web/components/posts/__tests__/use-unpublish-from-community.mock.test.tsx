@@ -17,7 +17,7 @@ vi.mock(
     }) as unknown as typeof import('next/navigation'),
 )
 
-vi.mock(import('@/lib/api/client/communities'), () => ({
+vi.mock(import('@/lib/api/client/community-post-decisions'), () => ({
   unpublishCommunityPost: mockUnpublish,
 }))
 

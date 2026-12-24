@@ -25,8 +25,8 @@ import {
   setCommunityPinnedPosts,
   updateCommunityPostTypeSettings,
   unarchiveCommunity,
-  unpublishCommunityPost,
 } from '../communities'
+import { unpublishCommunityPost } from '../community-post-decisions'
 import { disableCommunityAiAgent, enableCommunityAiAgent } from '../community-ai-agents'
 import {
   makeCommunitiesSearchResponse,
