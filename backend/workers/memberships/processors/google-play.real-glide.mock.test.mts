@@ -30,10 +30,12 @@ import {
   processWithGooglePlay,
   withGooglePlay,
 } from '@voucha/test-helpers/google-play-provider-stub'
+import { useStoreBilling } from '@voucha/test-helpers/store-billing'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
 describe('Google Play RTDN recovery with real PostgreSQL and GlideMQ', () => {
+  useStoreBilling()
   afterEach(() => vi.unstubAllEnvs())
 
   it('restores a lost stable job from PostgreSQL and keeps concurrent recovery deduplicated', async () => {
@@ -160,7 +162,6 @@ describe('Google Play RTDN recovery with real PostgreSQL and GlideMQ', () => {
       'GOOGLE_PLAY_SERVICE_ACCOUNT_PRIVATE_KEY',
       privateKey.export({ format: 'pem', type: 'pkcs8' }),
     )
-
     await expect(
       Promise.all([
         processGooglePlayNotification({ evidenceId: randomUUID() }),

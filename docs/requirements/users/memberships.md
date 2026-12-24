@@ -16,6 +16,13 @@ backend entitlement reconciliation are ready: native plan UI exposes no raw Stri
 Stripe Checkout or portal links, store purchase buttons, receipt validation, or cancellation and
 refund actions. Swift owns iOS/iPadOS presentation and .NET MAUI owns Windows presentation.
 
+Each provider has a `membership-billing` switch, off by default. For a store, it gates new purchase
+intents, verification, that store's scheduled recovery and, for Microsoft, service tickets.
+Notification webhooks accept either way, because stores stop retrying after a bounded time and a
+refund or renewal for an existing purchase would be lost. Google's signing keys are refreshed
+whenever Pub/Sub push authentication is configured, since its webhook needs them. Turning a store
+switch on also makes the overlap reversal below live for that store.
+
 ## Overlapping paid memberships
 
 A Stripe membership purchase that overlaps entitlement from a winning Apple App Store, Google

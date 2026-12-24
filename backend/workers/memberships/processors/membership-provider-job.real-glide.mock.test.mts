@@ -33,9 +33,12 @@ import { processGooglePlayNotification } from './google-play.mts'
 import { processMembershipProviderJob } from './membership-provider-job.mts'
 import { processMembershipVerificationJob } from './process-verification-job.mts'
 import { runWithMembershipVerificationLeaseRenewal } from './verification-execution-renewal.mts'
+import { useStoreBilling } from '@voucha/test-helpers/store-billing'
 
 // Every test touching the real shared lease slots lives here; a file runs its tests sequentially.
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
+
+useStoreBilling()
 
 describe('membership verification execution lease with real Valkey', () => {
   it('bounds contention and fences renewal and release by owner token', async () => {
@@ -249,7 +252,6 @@ describe('membership verification job deferral with real PostgreSQL and GlideMQ'
         trigger: () => addVerificationJob(queue, rateLimited.id),
       })
       expect(providerUrls.some(url => url.includes(rateLimitedToken))).toBe(false)
-
       await expectDelayAfter({
         events,
         signal,
@@ -260,7 +262,6 @@ describe('membership verification job deferral with real PostgreSQL and GlideMQ'
         trigger: () => releasePendingProvider.resolve(),
       })
       await expectCanonicalDelay(queue, pendingJob, pending.id)
-
       await expectDelayAfter({
         events,
         signal,
@@ -271,7 +272,6 @@ describe('membership verification job deferral with real PostgreSQL and GlideMQ'
         trigger: () => rateLimitedJob.promote(),
       })
       await expectCanonicalDelay(queue, rateLimitedJob, rateLimited.id)
-
       const completed = once(events, 'completed', { signal })
       const sibling = await addVerificationJob(queue, randomUUID())
       await expect(

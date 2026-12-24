@@ -3,6 +3,7 @@ import sql from 'sql-template-strings'
 import { processAppleMembershipVerification } from './apple/process-verification.mts'
 import { processGooglePlayMembershipVerification } from './google/process-verification.mts'
 import { processMicrosoftStoreMembershipVerification } from './microsoft/process-verification.mts'
+import { isStoreBillingEnabled } from './purchase-controls.mts'
 import { rejectUnavailableMembershipProvider } from './provider-unavailable.mts'
 
 export async function processMembershipVerification(verificationId: string): Promise<void> {
@@ -13,9 +14,18 @@ export async function processMembershipVerification(verificationId: string): Pro
     WHERE verification.id = ${verificationId}
       AND verification.verified_at IS NULL AND verification.conflicted_at IS NULL
       AND verification.rejected_at IS NULL LIMIT 1`)
+  const provider = rows[0]?.provider
+  // Left pending while the store is switched off; recovery processes it once the switch is on.
+  if (
+    (provider === 'apple_app_store' ||
+      provider === 'google_play' ||
+      provider === 'microsoft_store') &&
+    !(await isStoreBillingEnabled(provider))
+  )
+    return
   // A misconfigured adapter throws MembershipProviderUnavailableError; the worker delays and
   // retries it so a deploy-time config outage never rejects in-flight purchases.
-  switch (rows[0]?.provider) {
+  switch (provider) {
     case 'apple_app_store':
       await processAppleMembershipVerification(verificationId)
       return
