@@ -200,6 +200,21 @@ describe('leaveCommunity with a role change in the middle', () => {
 })
 
 describe('demotion with a role change in the middle', () => {
+  it('acts on the role it replaced when the target has just been promoted', async () => {
+    const f = await fixture()
+    beforeWrite('demote', () => updateMemberRole(f.owner.id, f.community, f.member.id, 'moderator'))
+
+    const { roleChangeEmailEnqueue } = await updateMemberRole(
+      f.owner.id,
+      f.community,
+      f.member.id,
+      'member',
+    )
+
+    expect(roleChangeEmailEnqueue).not.toBeNull()
+    expect(await f.roleOf(f.member.id)).toBe('member')
+  })
+
   it('refuses when the target has just become an owner', async () => {
     const f = await fixture()
     beforeWrite('demote', () => updateMemberRole(f.owner.id, f.community, f.moderator.id, 'owner'))
