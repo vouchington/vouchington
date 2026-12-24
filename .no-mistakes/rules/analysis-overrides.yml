@@ -243,7 +243,6 @@
       - 'dev/**/*.sh'
       - 'ci/**/*.sh'
 
-# The service lock inventory caps unresolved executor inputs per file.
 - name: PostgreSQL service SQL stays within the reviewed statement counts
   rule: postgres-catalog-counts
   scope: repository
