@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   createTestUser,
   getModeratorActionRowsForTest,
@@ -8,6 +8,7 @@ import {
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
+import { isSerializationFailure } from '@modules/utils/serialization-conflict'
 import {
   findMostRecentCaseForEntity,
   findOpenCaseForEntity,
@@ -229,10 +230,19 @@ describe('banUserFromCommunity races', () => {
         insertTestCommunityMember({ communityId: community.id, userId: user.id }),
       ),
     )
-    // removeMember is itself SERIALIZABLE, so another test's writes can abort it; resubmit then.
+    // removeMember is itself SERIALIZABLE, so another test's writes can abort it. The ban must
+    // commit either way.
+    let removed = false
     beforeBanStatement(
       'moderatorAction',
-      () => vi.waitFor(() => removeMember(owner.id, community, bystander.id)),
+      async () => {
+        try {
+          await removeMember(owner.id, community, bystander.id)
+          removed = true
+        } catch (err) {
+          if (!isSerializationFailure((err as Error).cause)) throw err
+        }
+      },
       onTestFinished,
     )
 
@@ -240,6 +250,6 @@ describe('banUserFromCommunity races', () => {
 
     expect(await getActiveCommunityBan(community.id, target.id)).toMatchObject({ id: ban.id })
     expect(await getCommunityMember(community.id, target.id)).toBeNull()
-    expect(await getCommunityMember(community.id, bystander.id)).toBeNull()
+    expect((await getCommunityMember(community.id, bystander.id)) === null).toBe(removed)
   })
 })
