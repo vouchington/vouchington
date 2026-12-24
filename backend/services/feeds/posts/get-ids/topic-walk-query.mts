@@ -4,6 +4,10 @@ import { appendPostFeedRelationCTEs } from './relation-ctes.mts'
 import { appendEligiblePostsSelect } from './eligible-posts-cte.mts'
 import { buildDirectMatchCondition } from './direct-match.mts'
 import { buildBroadcastVisibilityFilter } from './visibility-filter.mts'
+import {
+  appendJoinedCommunityWalkCTEs,
+  buildJoinedCommunityDeliveryKeys,
+} from './joined-community-walk.mts'
 import type { PostFeedPageQueryOptions } from './page-options.mts'
 
 const CURSOR_TIME_FORMAT = `'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'`
@@ -13,16 +17,21 @@ export function buildTopicPostFeedPageQueryBody(
   options: PostFeedPageQueryOptions,
   inspectedRowCap: number,
 ): SQLStatement {
+  const joinedCommunities = options.feedType === 'follow_communities'
   const query = sql`WITH `
   appendPostFeedRelationCTEs(query, options)
+  if (joinedCommunities) appendJoinedCommunityWalkCTEs(query, options, inspectedRowCap)
   // Both the result page and continuation tail consume this same independently bounded walk.
   query.append(sql`, inspected_deliveries AS MATERIALIZED (`)
-  appendDeliveryKeys(query, options, inspectedRowCap)
+  if (joinedCommunities) query.append(buildJoinedCommunityDeliveryKeys(inspectedRowCap))
+  else appendDeliveryKeys(query, options, inspectedRowCap)
   query
     .append(sql`), inspected_tail AS (
     SELECT inspected_deliveries.result_id, inspected_deliveries.entity_id,
       inspected_deliveries.sort_at, inspected_deliveries.hot_score, inspected_deliveries.best_score,
-      count(*) OVER () >= ${inspectedRowCap} AS inspected_has_more
+      (count(*) OVER () >= ${inspectedRowCap}`)
+    .append(joinedCommunities ? sql` OR EXISTS (SELECT 1 FROM community_walk_stop)` : sql``)
+    .append(sql`) AS inspected_has_more
     FROM inspected_deliveries
     ORDER BY `)
     .append(orderBy('inspected_deliveries', true))
@@ -42,9 +51,15 @@ export function buildTopicPostFeedPageQueryBody(
     SELECT walk.result_id, walk.entity_id, walk.sort_at, eligible_posts.post_type,
       walk.delivery_type, walk.shared_by_id, walk.shared_at, walk.hot_score, walk.best_score,
       to_char(walk.sort_at AT TIME ZONE 'UTC', `)
-    .append(CURSOR_TIME_FORMAT).append(sql`)
+    .append(CURSOR_TIME_FORMAT)
+    .append(sql`)
         AS cursor_sort_at
-    FROM inspected_deliveries walk
+    FROM (
+      -- Presorted, so eligibility stops with the page however few rows the planner expects.
+      SELECT inspected_deliveries.* FROM inspected_deliveries
+      ORDER BY `)
+    .append(orderBy('inspected_deliveries')).append(sql`
+    ) walk
     CROSS JOIN LATERAL (`)
   appendEligiblePostsSelect(query, options.eligibilityOptions, sql`walk.entity_id`)
   query.append(sql` LIMIT 1) eligible_posts
@@ -128,8 +143,6 @@ function appendNewArm(
         : sql`'direct'::text AS delivery_type, NULL::uuid AS shared_by_id,
           NULL::timestamptz AS shared_at FROM posts WHERE posts.deleted_at IS NULL`,
     )
-  if (!shares && options.feedType === 'follow_communities')
-    query.append(sql` AND posts.community_id IN (SELECT community_id FROM joined_communities)`)
   if (options.cutoff)
     query
       .append(sql` AND `)

@@ -3200,6 +3200,7 @@
     "posts.idx_posts__clearance_changed_by_id",
     "posts.idx_posts__clearance_review_queue",
     "posts.idx_posts__community_id",
+    "posts.idx_posts__community_id__id__non_comment",
     "posts.idx_posts__community_id__stable_hot_rank__id",
     "posts.idx_posts__community_id__votes_score_sort__id",
     "posts.idx_posts__created_by_id",

@@ -541,6 +541,10 @@ ALTER TABLE posts VALIDATE CONSTRAINT fk_posts_community_id;
 -- RI-usable index for the community_id FK (existing composite indexes have community_id in a non-leading position)
 CREATE INDEX IF NOT EXISTS idx_posts__community_id ON posts (community_id, id) WHERE community_id IS NOT NULL;
 
+-- Newest posts of each joined community. Comments share their post's community and outnumber posts.
+CREATE INDEX IF NOT EXISTS idx_posts__community_id__id__non_comment ON posts (community_id, id)
+WHERE community_id IS NOT NULL AND deleted_at IS NULL AND post_type <> 'comment';
+
 -- community_pinned_posts
 CREATE TABLE IF NOT EXISTS community_pinned_posts (
   community_id UUID NOT NULL REFERENCES communities ON DELETE CASCADE,

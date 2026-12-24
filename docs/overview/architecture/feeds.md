@@ -46,7 +46,7 @@ The Communities feed (`follow_communities`) lists approved posts from every comm
 
 Following (`any`) lists the same community posts among everything else the viewer follows. There is no per-community limit or reordering: New, Hot and Best are the only orderings, so a busy community can fill a page. In New, a post needs only to clear the minimum score that followed people's posts do. Hot and Best list only posts with a positive score, as in every feed. The People and Topics feeds leave community posts out.
 
-Membership can reject long runs of posts, so newest-first reads capped post keys from the joined communities and checks eligibility only until the page fills. Checking eligibility first read every joined community's posts in the window for each page. Hot ranks across the whole site under the same cap, so a viewer in quiet communities can get a short or empty page with a continuation.
+Membership can reject long runs of posts, so newest-first reads each joined community from its own index range and checks eligibility only until the page fills. The communities share one inspected-row cap, with at least a page each. A page ends where the first community that used its whole share stopped, because older posts there were not read yet, and the next page continues from that point. This bounds how much a page reads, not how many posts of one community it shows. Comments are left out of the walk unless the request asks for them, so a busy thread cannot use up the cap. Hot ranks across the whole site under the same cap, so a viewer in quiet communities can get a short or empty page with a continuation.
 
 ## Share Actions
 
