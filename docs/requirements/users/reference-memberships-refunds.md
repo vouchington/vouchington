@@ -45,7 +45,8 @@ provider, lifts the purge block and records the administrator and reason in the 
   records its outcome; one that crashed holds it for up to five minutes.
 - A subscription cancellation requested with the refund is dropped. The history note says it was not
   confirmed, so cancel the subscription in Stripe first.
-- Replaying the original refund request afterwards answers `409` `MEMBERSHIP_REFUND_CLOSED`.
+- Replaying the original refund request afterwards answers `409` `MEMBERSHIP_REFUND_CLOSED`, whether
+  the refund itself or its cancellation was left undone.
 
 ### Partial refunds and multiple refunds of the same charge
 

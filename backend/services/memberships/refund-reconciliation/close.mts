@@ -17,7 +17,8 @@ export async function closeAdministratorRefundOperation(options: {
   await using transaction = await beginTransaction()
   // The ledger only lets a leased operation complete, so the close takes the lease itself. The
   // guard on the lease is atomic. No operation lock comes first, so a claim of the same due
-  // operation can deadlock with a close; PostgreSQL then aborts one and it is retried.
+  // operation can deadlock with a close; PostgreSQL then aborts one, and the administrator retries
+  // the close or the dispatcher retries the claim.
   const { rows: leased } = await transaction(sql`/* closeAdministratorRefundOperation.takeLease */
     UPDATE membership_operation_execution_work_items work
     SET lease_token = uuidv7(), leased_at = clock_timestamp(),

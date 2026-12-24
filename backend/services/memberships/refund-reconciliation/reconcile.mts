@@ -6,11 +6,14 @@ import {
   getLatestRefundReconciliationAttempt,
   recordRefundReconciliationAttempt,
 } from './ledger.mts'
-import type { RefundReconciliationDispatch, RefundReconciliationLease } from './types.mts'
+import type { RefundReconciliationDispatch } from './types.mts'
 import { needsRefundMetadataDiscovery } from './context.mts'
 import { discoverRefundByOperationMetadata } from './metadata-discovery.mts'
 import { administratorRefundPolicy } from './administrator-policy.mts'
-import { getClaimedRefundReconciliationLease } from './claimed-lease.mts'
+import {
+  getClaimedRefundReconciliationLease,
+  type ClaimedRefundReconciliationLease,
+} from './claimed-lease.mts'
 import {
   callRefundProvider,
   RefundProviderOperationError,
@@ -28,7 +31,7 @@ export async function reconcileMembershipRefundOperation(
 }
 
 async function reconcileLeasedRefundOperation<Context>(
-  lease: RefundReconciliationLease,
+  lease: ClaimedRefundReconciliationLease,
   policy: RefundReconciliationPolicy<Context>,
 ): Promise<void> {
   try {
@@ -39,7 +42,8 @@ async function reconcileLeasedRefundOperation<Context>(
       return
     }
     // A failure that repeats, such as the per-charge refund limit, must still back off and alert.
-    await handleRefundProviderOutcome(lease, failureMessageOf(err))
+    // Nothing to schedule means an administrator closed it, so this run has nothing left to do.
+    if (!(await handleRefundProviderOutcome(lease, failureMessageOf(err)))) return
     throw unwrapRefundProviderOperationError(err)
   }
 }
@@ -50,7 +54,7 @@ function failureMessageOf(err: unknown): string {
 }
 
 async function reconcileLeasedRefundOperationProviderWork<Context>(
-  lease: RefundReconciliationLease,
+  lease: ClaimedRefundReconciliationLease,
   policy: RefundReconciliationPolicy<Context>,
 ): Promise<void> {
   const context = await policy.getContext(lease.id)
@@ -105,6 +109,8 @@ async function reconcileLeasedRefundOperationProviderWork<Context>(
     attempt = await recordRefundReconciliationAttempt(lease, attempt.providerIdempotencyKey)
   }
   if (!refund) {
+    // A run that outlived its lease may have been closed; it must not move money after that.
+    if (lease.hasOutlivedLease()) return
     refund = await callRefundProvider('create', async () => {
       try {
         return await stripeRefunds.createStripeRefund({
@@ -128,7 +134,7 @@ async function reconcileLeasedRefundOperationProviderWork<Context>(
 }
 
 async function reconcileObservedRefund<Context>(
-  lease: RefundReconciliationLease,
+  lease: ClaimedRefundReconciliationLease,
   context: Context,
   _attempt: { id: string },
   refund: {

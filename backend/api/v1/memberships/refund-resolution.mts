@@ -2,27 +2,24 @@ import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
   parseJsonBody,
-  requireAuth,
+  requireAuthAndRateLimit,
   validateRequestContract,
   validateUUIDParam,
 } from '../../response-helpers.mts'
 import { currentUserCanRefundMembership } from '@services/memberships/authorization'
 import { closeAdministratorRefundOperation } from '@services/memberships'
 import type { RefundClosureReason } from '@services/memberships/refund-reconciliation/types'
-import { assertNotSuspended } from '@services/users'
 
 type ResolveRefundOperationRequestBody = { reason: RefundClosureReason }
 
 app
   .route('/api/v1/memberships/refund-operations/:operationId/resolution')
   .post(async (ctx: Context) => {
-    const currentUser = await requireAuth(
+    const currentUser = await requireAuthAndRateLimit(
       ctx,
+      currentUserCanRefundMembership,
       'POST:/api/v1/memberships/refund-operations/:operationId/resolution',
     )
-    if (!currentUserCanRefundMembership(currentUser))
-      ctx.throw(403, 'Administrator access required')
-    assertNotSuspended(currentUser)
     const operationId = validateUUIDParam(ctx, 'operationId')
     const body = await parseJsonBody<ResolveRefundOperationRequestBody>(ctx)
     validateRequestContract(

@@ -8,6 +8,8 @@ import {
 } from '@voucha/test-helpers'
 import { getMembershipHistory } from '../history.mts'
 import * as stripeRefunds from '@modules/stripe/refunds'
+import * as stripeSubscriptions from '@modules/stripe/subscriptions'
+import * as ledger from './ledger.mts'
 import {
   ageRefundReconciliationLeaseForTest,
   getRefundOperationRetryStateForTest,
@@ -18,6 +20,7 @@ import {
   closeAdministratorRefundOperation,
   completeRefundReconciliation,
   leaseDueRefundReconciliation,
+  reconcileMembershipRefundOperation,
   scheduleRefundReconciliationRetry,
 } from './index.mts'
 import { handleRefundProviderOutcome } from './retry-policy.mts'
@@ -99,6 +102,67 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
     await expect(completeRefundReconciliation(lease)).resolves.toBeUndefined()
     // Completion retired the work item, so nothing will dispatch this operation again.
     await expect(getRefundOperationRetryStateForTest(operation.id)).resolves.toBeUndefined()
+  })
+
+  it.each(['createStripeRefund', 'cancelStripeSubscriptionImmediately'] as const)(
+    'stops a run that outlived its lease before %s once the operation is closed',
+    async call => {
+      const { operation, administratorId } = await claim({ cancel: true })
+      const lease = await leaseDueRefundReconciliation(operation.id)
+      if (!lease) throw new Error('Expected administrator reconciliation lease')
+      const closeAfterExpiry = async () => {
+        await ageRefundReconciliationLeaseForTest(operation.id)
+        // The run times its own lease, so move its clock past it too.
+        vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 6 * 60 * 1000)
+        await closeAdministratorRefundOperation({
+          operationId: operation.id,
+          closedById: administratorId,
+          reason: 'paid_by_other_means',
+        })
+      }
+      const record = ledger.recordRefundReconciliationAttempt
+      vi.spyOn(ledger, 'recordRefundReconciliationAttempt').mockImplementation(async (...args) => {
+        const attempt = await record(...args)
+        if (call === 'createStripeRefund') await closeAfterExpiry()
+        return attempt
+      })
+      const create = vi.spyOn(stripeRefunds, 'createStripeRefund').mockImplementation(async () => {
+        await closeAfterExpiry()
+        return {
+          amount: 100,
+          charge: null,
+          currency: 'usd',
+          id: `re_late_${randomUUID()}`,
+          payment_intent: null,
+          status: 'succeeded',
+        } as never
+      })
+      const cancel = vi.spyOn(stripeSubscriptions, 'cancelStripeSubscriptionImmediately')
+
+      await expect(reconcileMembershipRefundOperation(lease)).resolves.toBeUndefined()
+
+      expect(cancel).not.toHaveBeenCalled()
+      expect(create).toHaveBeenCalledTimes(call === 'createStripeRefund' ? 0 : 1)
+    },
+  )
+
+  it('lets a run finish quietly when the operation was closed while it read the provider', async () => {
+    const { operation, administratorId } = await claim()
+    const first = await leaseDueRefundReconciliation(operation.id)
+    if (!first) throw new Error('Expected administrator reconciliation lease')
+    const attempt = await ledger.recordRefundReconciliationAttempt(first, `late-${randomUUID()}`)
+    await ledger.enrichRefundReconciliationAttemptProviderRefund(attempt.id, `re_${randomUUID()}`)
+    vi.spyOn(stripeRefunds, 'getStripeRefund').mockImplementation(async id => {
+      await ageRefundReconciliationLeaseForTest(operation.id)
+      await closeAdministratorRefundOperation({
+        operationId: operation.id,
+        closedById: administratorId,
+        reason: 'lost_dispute',
+      })
+      return { id, status: 'failed' } as never
+    })
+
+    await expect(reconcileMembershipRefundOperation(first)).resolves.toBeUndefined()
   })
 
   it('records that a requested cancellation was not confirmed', async () => {
