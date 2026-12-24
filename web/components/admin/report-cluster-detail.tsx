@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
 import { useMemo } from 'react'
 import { RefreshCw } from 'lucide-react'
@@ -10,6 +11,7 @@ import { UserModNotesControl } from '@/components/moderation/user-mod-notes-cell
 import { ReportJudgementCounts } from '@/components/moderation/report-judgement-counts'
 import { createUserPathname } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { REPORT_REASON_LABEL_KEYS } from '@/lib/i18n/code-labels/report-reason'
 import { getUserLabel } from '@/lib/users/user-helpers'
 import { ReportRowWarnButton } from './report-row-warn-button'
 import { judgementLabel, judgementVariant } from './report-judgement-format'
@@ -59,7 +61,7 @@ export function ReportDetail({
     <div className='grid gap-2 rounded-md border bg-background p-3 text-sm md:grid-cols-[1fr_auto]'>
       <div className='space-y-1'>
         <div className='flex flex-wrap items-center gap-2'>
-          <Badge variant='outline'>{report.reason}</Badge>
+          <Badge variant='outline'>{codeLabel(REPORT_REASON_LABEL_KEYS, report.reason, t)}</Badge>
           {report.report_count > 1 || reportCountCapped ? (
             <span className='text-xs text-muted-foreground'>
               {reportCountCapped

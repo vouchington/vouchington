@@ -1,5 +1,6 @@
 'use client'
 
+import { moderationTransparencyCategoryLabel } from '@/components/moderation/moderation-transparency-labels'
 import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
@@ -7,7 +8,6 @@ import { formatNumber } from '@ts-shared/utils/format'
 import { getUserLabel } from '@/lib/users/user-helpers'
 import type { ModerationAnalytics } from '@/types/moderation-analytics'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { formatLabel } from './moderation-analytics-format'
 
 export function ModerationAnalyticsWorkload({ metrics }: { metrics: ModerationAnalytics }) {
   const t = useTranslations()
@@ -72,7 +72,7 @@ export function ModerationAnalyticsWorkload({ metrics }: { metrics: ModerationAn
                     <td className='py-3 pr-4'>{formatNumber(moderator.total, uiLocale)}</td>
                     <td className='py-3 pr-4 text-muted-foreground'>
                       {topAction
-                        ? `${formatLabel(topAction[0])} (${formatNumber(topAction[1], uiLocale)})`
+                        ? `${moderationTransparencyCategoryLabel(topAction[0], t)} (${formatNumber(topAction[1], uiLocale)})`
                         : t(
                             'extracted.moderationAnalytics.moderationAnalyticsDashboard.nA_a683c5c5',
                           )}

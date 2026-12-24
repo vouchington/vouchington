@@ -93,7 +93,7 @@ export interface SubscriptionMembership {
   id: string
   user_id: string
   plan: string
-  status: string
+  status: 'active' | 'cancelled' | 'expired' | 'past_due' | 'paused'
   started_at: string
   expires_at: string | null
   has_stripe_subscription: boolean
@@ -113,7 +113,6 @@ export interface EffectiveMembership extends Omit<
   SubscriptionMembership,
   'has_stripe_subscription' | 'sku'
 > {
-  status: 'active' | 'cancelled' | 'expired' | 'past_due' | 'paused'
   product: Pick<MembershipSku, 'id' | 'plan' | 'interval' | 'retired_at'>
 }
 

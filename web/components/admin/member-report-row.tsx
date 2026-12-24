@@ -1,20 +1,14 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
-import type { MessageKey } from '@ts-shared/ui-messages'
 import { TimeAgo } from '@/components/shared/time-ago'
 import { ReportTargetContent } from '@/components/moderation/report-target-content'
 import { useModerationTargetLabel } from '@/components/moderation/use-moderation-target-label'
 import { moderationTransparencyCategoryLabel } from '@/components/moderation/moderation-transparency-labels'
 import type { MemberModerationReport } from '@/lib/api/client/reports'
 import { useTranslations } from '@/lib/i18n/use-translations'
-
-const STATUS_LABEL_KEYS: Record<MemberModerationReport['status'], MessageKey> = {
-  pending: 'extracted.admin.reportsClient.statusPending',
-  reviewed: 'extracted.admin.reportsClient.statusReviewed',
-  actioned: 'extracted.admin.reportsClient.statusActioned',
-  dismissed: 'extracted.admin.reportsClient.statusDismissed',
-}
+import { REPORT_STATUS_LABEL_KEYS } from '@/lib/i18n/code-labels/report-status'
 
 interface MemberReportRowProps {
   report: MemberModerationReport
@@ -63,7 +57,7 @@ export function MemberReportRow({ report }: MemberReportRowProps) {
       </td>
       <td className='px-6 py-4 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {t(STATUS_LABEL_KEYS[report.status])}
+          {codeLabel(REPORT_STATUS_LABEL_KEYS, report.status, t)}
         </span>
       </td>
     </tr>

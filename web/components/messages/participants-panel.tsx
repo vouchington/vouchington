@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { useRouter } from 'next/navigation'
@@ -14,6 +15,7 @@ import onError from '@/lib/on-error'
 import type { DirectMessageParticipant } from '@/types/messages'
 import type { UserSearchResult } from '@/types/user'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { MEMBER_ROLE_LABEL_KEYS } from '@/lib/i18n/code-labels/member-role'
 import { ParticipantAddForm, ParticipantPolicyControls } from './participant-membership-controls'
 
 interface Props {
@@ -118,7 +120,9 @@ export function ParticipantsPanel({
                     ? `@${participant.username}`
                     : t('extracted.messages.participantsPanel.member_7c968fb7')}
                 </p>
-                <p className='text-xs capitalize text-muted-foreground'>{participant.role}</p>
+                <p className='text-xs text-muted-foreground'>
+                  {codeLabel(MEMBER_ROLE_LABEL_KEYS, participant.role, t)}
+                </p>
               </div>
             </div>
             {isOwner && participant.user_id !== currentUserId ? (

@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
 import { Checkbox } from '@/components/ui/checkbox'
 import { TimeAgo } from '@/components/shared/time-ago'
@@ -10,6 +11,8 @@ import { cn } from '@/lib/utils'
 import { getUserLabel } from '@/lib/users/user-helpers'
 import { createUserPathname } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { REPORT_REASON_LABEL_KEYS } from '@/lib/i18n/code-labels/report-reason'
+import { REPORT_STATUS_LABEL_KEYS } from '@/lib/i18n/code-labels/report-status'
 import { AdminReportJudgementCell } from './admin-report-judgement-cell'
 import { AdminReportRowActions } from './admin-report-row-actions'
 import { AdminReportTargetCell } from './admin-report-target-cell'
@@ -117,11 +120,11 @@ export function AdminReportRow({
         className='px-6 py-4 text-sm'
         data-pw='admin-reports-reason'
       >
-        {report.reason}
+        {codeLabel(REPORT_REASON_LABEL_KEYS, report.reason, t)}
       </td>
       <td className='px-6 py-4 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {report.status}
+          {codeLabel(REPORT_STATUS_LABEL_KEYS, report.status, t)}
         </span>
       </td>
       <AdminReportJudgementCell report={report} />

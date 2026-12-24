@@ -91,6 +91,8 @@ const CATEGORY_LABEL_KEYS: Record<string, MessageKey> = {
   agent_moderation:
     'extracted.moderationAnalytics.moderationTransparencyPanel.agentModeration_3c1e8b62',
   community_ai: 'extracted.moderationAnalytics.moderationTransparencyPanel.communityAi_05e3ed5f',
+  community_prompt:
+    'extracted.moderationAnalytics.moderationTransparencyPanel.communityAi_05e3ed5f',
   deny: 'extracted.appeals.appealRow.deny_05a2d733',
   harassment: 'extracted.shared.reportReasonFieldset.harassment_98a7655d',
   illegal_content: 'extracted.shared.reportReasonFieldset.illegalContent_641a0f48',

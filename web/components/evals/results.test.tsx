@@ -65,6 +65,7 @@ describe('Evaluation results', () => {
         }}
       />,
     )
+    expect(screen.getByText('Full run · Met')).toBeVisible()
     expect(screen.getByText(/News · Precision 50.0% · Recall —/)).toBeVisible()
     expect(screen.getByText(/Judge · accuracy · 2\/3/)).toBeVisible()
     expect(screen.getByText(/Automatic check · length · 3\/3/)).toBeVisible()

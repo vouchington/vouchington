@@ -16,13 +16,6 @@ export function pivotTypedSeries(points: DailyTypedCountExperience[]) {
   }
 }
 
-export function formatLabel(value: string): string {
-  return value
-    .split('_')
-    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ')
-}
-
 export function formatPercent(value: number, locale: string): string {
   return value.toLocaleString(locale, {
     style: 'percent',

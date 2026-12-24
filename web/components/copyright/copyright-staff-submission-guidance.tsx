@@ -93,7 +93,11 @@ export function CopyrightStaffSubmissionGuidance(props: Props) {
       <ul className='space-y-1'>
         {items.map(item => (
           <li key={item.key}>
-            {item.label}: {item.status}
+            {item.label}:{' '}
+            {
+              // ast-grep-ignore: web-no-raw-code-in-text -- translated where the list is built
+              item.status
+            }
             {item.gap ? `. ${item.gap}` : ''}
           </li>
         ))}

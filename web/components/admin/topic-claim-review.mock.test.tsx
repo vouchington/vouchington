@@ -76,7 +76,7 @@ describe('TopicClaimReview', () => {
     expect(screen.getByText(/card issuer/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /verify/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /reject/i })).toBeInTheDocument()
-    expect(screen.getByText('pending')).toBeInTheDocument()
+    expect(screen.getByText('Pending')).toBeInTheDocument()
   })
 
   it('renders evidence text when present', () => {
@@ -91,7 +91,7 @@ describe('TopicClaimReview', () => {
     render(<TopicClaimReview claim={makeClaim({ verified_at: '2026-01-02T00:00:00Z' })} />)
     expect(screen.getByRole('button', { name: /revoke/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /verify/i })).not.toBeInTheDocument()
-    expect(screen.getByText('verified')).toBeInTheDocument()
+    expect(screen.getByText('Verified')).toBeInTheDocument()
   })
 
   it('calls adminVerifyTopicClaim and refreshes on verify', async () => {

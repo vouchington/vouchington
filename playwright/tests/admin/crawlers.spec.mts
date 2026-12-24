@@ -73,7 +73,7 @@ test.describe('Admin Crawlers', () => {
     await expect(page.getByTestId('crawler-detail-heading')).toContainText('Crawler Details')
     const details = page.locator('dl')
     await expect(details).toContainText('Example.com crawler')
-    await expect(details).toContainText('fetch')
+    await expect(details).toContainText('Fetch')
     await expect(details).toContainText('.ads')
     await expect(details).toContainText('.sidebar')
     await expect(page.getByTestId('crawler-edit-link')).toBeVisible()
@@ -149,7 +149,7 @@ test.describe('Admin Crawlers', () => {
     await page.getByTestId('crawler-save-button').click()
     await page.waitForURL(`/crawler/${crawlerId}`)
 
-    await expect(page.locator('dl')).toContainText('automation')
+    await expect(page.locator('dl')).toContainText('Automation')
   })
 
   test('should update CSS selectors', async ({ page }) => {

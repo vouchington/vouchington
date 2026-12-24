@@ -1,3 +1,4 @@
+import { codeLabel } from '@/lib/i18n/code-label'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -6,6 +7,7 @@ import { getCrawler } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { CRAWLER_TYPE_LABEL_KEYS } from '@/lib/i18n/code-labels/crawler-type'
 import type { CrawlerDetailResponseBody } from '@/types/api-responses'
 export const dynamic = 'force-dynamic'
 
@@ -62,7 +64,9 @@ export default async function CrawlerDetailPage({ params }: { params: Promise<{ 
               <dt className='text-sm font-medium text-muted-foreground'>
                 {t('extracted.id.page.crawlerType_87b41c0e')}
               </dt>
-              <dd className='mt-1 text-sm text-foreground'>{crawler.crawler_type}</dd>
+              <dd className='mt-1 text-sm text-foreground'>
+                {codeLabel(CRAWLER_TYPE_LABEL_KEYS, crawler.crawler_type, t)}
+              </dd>
             </div>
             <div>
               <dt className='text-sm font-medium text-muted-foreground'>

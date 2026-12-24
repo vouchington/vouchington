@@ -110,7 +110,7 @@ describe('AppealRow', () => {
   it('flags an AI draft with its recommended action without loading it', () => {
     renderAppealRow({ appeal: makeSummary({ has_ai_draft: true, recommended_action: 'deny' }) })
     expect(screen.queryByText('No draft yet')).not.toBeInTheDocument()
-    expect(screen.getByText(/deny/)).toBeInTheDocument()
+    expect(screen.getByText('AI: Deny')).toBeInTheDocument()
   })
 
   it('shows a response only when the summary carries one', () => {
