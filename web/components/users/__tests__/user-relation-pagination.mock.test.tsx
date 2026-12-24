@@ -146,11 +146,11 @@ describe('user relation pagination', () => {
     }
 
     await removeRow('topic-b')
-    expect(row('topic-c')).toHaveFocus()
+    await waitFor(() => expect(row('topic-c')).toHaveFocus())
     await removeRow('topic-c')
-    expect(row('topic-a')).toHaveFocus()
+    await waitFor(() => expect(row('topic-a')).toHaveFocus())
     await removeRow('topic-a')
+    await waitFor(() => expect(document.body).not.toHaveFocus())
     expect(document.activeElement).toHaveTextContent('No topics')
-    expect(document.body).not.toHaveFocus()
   })
 })

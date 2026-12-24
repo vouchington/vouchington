@@ -59,8 +59,8 @@ describe('ModQueue keyboard focus', () => {
     confirm.focus()
     fireEvent.click(confirm)
 
-    await waitFor(() => expect(screen.queryByText('Pending post')).toBeNull())
-    expect(document.activeElement).toHaveAttribute('data-post-id', 'post-2')
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-post-id', 'post-2'))
+    expect(screen.queryByText('Pending post')).toBeNull()
   })
 
   it('moves the focus to the empty message after the last item is decided', async () => {
