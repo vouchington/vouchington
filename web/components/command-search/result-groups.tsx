@@ -14,6 +14,7 @@ import {
   NewsResults,
   DomainResults,
   CommunityResults,
+  PeopleResults,
   FediverseResults,
 } from './result-groups-extra'
 
@@ -72,6 +73,12 @@ export function ResultGroups({
         results={results}
       />
       <CommunityResults
+        activeTab={activeTab}
+        onOpenChange={onOpenChange}
+        pushRoute={pushRoute}
+        results={results}
+      />
+      <PeopleResults
         activeTab={activeTab}
         onOpenChange={onOpenChange}
         pushRoute={pushRoute}

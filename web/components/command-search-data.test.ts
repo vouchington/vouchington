@@ -125,22 +125,31 @@ describe('getSearchTabs', () => {
   })
 
   it('contains Communities after Topics when the full tab list is enabled', () => {
-    const tabValues = getSearchTabs({ fediverse: true }).map(tab => tab.value)
+    const tabValues = getSearchTabs({ fediverse: true }, true).map(tab => tab.value)
     const topicsIdx = tabValues.indexOf('topics')
     const communitiesIdx = tabValues.indexOf('communities')
     expect(communitiesIdx).toBe(topicsIdx + 1)
   })
 
   it('has Communities tab with the expected label', () => {
-    const communitiesTab = getSearchTabs({ fediverse: true }).find(
+    const communitiesTab = getSearchTabs({ fediverse: true }, true).find(
       tab => tab.value === 'communities',
     )
     expect(communitiesTab).toBeDefined()
     expect(t(communitiesTab!.label)).toBe('Communities')
   })
 
+  it('offers People only to a signed-in viewer', () => {
+    const hasPeople = (isAuthenticated: boolean) =>
+      getSearchTabs({}, isAuthenticated).some(tab => tab.value === 'people')
+    expect(hasPeople(true)).toBe(true)
+    expect(hasPeople(false)).toBe(false)
+  })
+
   it('omits Fediverse when its feature flag is disabled', () => {
-    expect(getSearchTabs({ fediverse: false }).some(tab => tab.value === 'fediverse')).toBe(false)
+    expect(getSearchTabs({ fediverse: false }, true).some(tab => tab.value === 'fediverse')).toBe(
+      false,
+    )
   })
 })
 

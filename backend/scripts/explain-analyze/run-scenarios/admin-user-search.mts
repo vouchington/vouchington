@@ -40,6 +40,14 @@ export async function runAdminUserSearchScenarios(): Promise<void> {
     if (page.results.length !== 1 || page.results[0]?.username !== 'seeduser9999')
       throw new Error('Selective public username prefix must return its one seeded match')
   })
+  registerScenarioContract('search-users-discoverable', {
+    expectations: usernameWalkExpectations,
+  })
+  await runAndCapture('search-users-discoverable', async () => {
+    const page = await searchUsers('seeduser', { limit: 25, discoverableTo: seedUser.id })
+    if (page.results.length !== 25)
+      throw new Error('Username search for the top bar must fill the page')
+  })
   registerScenarioContract('search-users-missing', {
     expectations: usernameWalkExpectations,
     allowEmptyResult: true,

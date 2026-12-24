@@ -13,9 +13,13 @@ import type { PrivateUser, PublicUser } from './types.mts'
 const DEFAULT_LIMIT = 10
 const MAX_LIMIT = 25
 
+/**
+ * `discoverableTo` leaves out suspended accounts and people that viewer blocked or muted, for a
+ * surface that suggests people rather than looking one up.
+ */
 export async function searchUsers(
   q: string,
-  options: { limit?: number; after?: string } = {},
+  options: { limit?: number; after?: string; discoverableTo?: string } = {},
 ): Promise<{ results: PublicUser[]; page_info: PageInfo }> {
   const scope = usersSearchCursorScope({ query: q, admin: false })
   const after = options.after
@@ -52,6 +56,24 @@ export async function searchUsers(
   const afterFilter = after
     ? ` AND (LOWER(users.username) COLLATE "C", users.id) > ($${values.push(after.name)}, $${values.push(after.id)})`
     : ''
+  const viewer = options.discoverableTo && `$${values.push(options.discoverableTo)}`
+  const discoverableFilter = viewer
+    ? `
+      AND NOT EXISTS (
+        SELECT 1 FROM user_suspensions
+        WHERE user_suspensions.user_id = users.id AND user_suspensions.lifted_at IS NULL
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM relation__user__block__user AS blocks
+        WHERE blocks.subject_id = ${viewer} AND blocks.object_id = users.id
+          AND blocks.deleted_at IS NULL
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM relation__user__mute__user AS mutes
+        WHERE mutes.subject_id = ${viewer} AND mutes.object_id = users.id
+          AND mutes.deleted_at IS NULL
+      )`
+    : ''
 
   const { rows } = await read<{ id: string; username_sort: string; profile: PublicUser }>(
     `/* searchUsers */
@@ -60,7 +82,7 @@ export async function searchUsers(
     FROM users
     WHERE users.deleted_at IS NULL
       AND users.username IS NOT NULL
-      AND LOWER(users.username) COLLATE "C" >= $1${upperFilter}${afterFilter}
+      AND LOWER(users.username) COLLATE "C" >= $1${upperFilter}${afterFilter}${discoverableFilter}
     ORDER BY username_sort, users.id
     LIMIT $${values.push(limit + 1)}`,
     values,
