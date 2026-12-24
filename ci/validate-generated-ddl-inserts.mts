@@ -1,7 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { postgresIdempotentInsert, type PostgresCompleteCatalog } from 'no-mistakes'
 
-import generateStagingRssFeedsSQL from '../backend/data-stores/psql/config-driven/0080-00-01a-staging-rss-feeds.mts'
 import { loadGeneratedConfigDrivenSql } from './generated-ddl-inserts/load-generated-config-driven-sql.mts'
 
 const configDrivenDir = fileURLToPath(
@@ -12,11 +11,7 @@ export async function checkGeneratedDdlInserts(
   catalog: PostgresCompleteCatalog,
 ): Promise<string[]> {
   const generated = await loadGeneratedConfigDrivenSql(configDrivenDir)
-  // CI normally gets empty SQL from this staging-only generator.
-  const inputs = generated.map(({ file, sql }) => ({
-    fileName: file,
-    sql: file === '0080-00-01a-staging-rss-feeds.mts' ? generateStagingRssFeedsSQL('staging') : sql,
-  }))
+  const inputs = generated.map(({ file, sql }) => ({ fileName: file, sql }))
   return checkReplay(catalog, inputs)
 }
 
