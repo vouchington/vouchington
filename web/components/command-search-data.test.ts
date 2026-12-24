@@ -1,10 +1,11 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTranslator } from '@ts-shared/ui-messages'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import {
   EMPTY_RESULTS,
   getMatchingShortcuts,
   getSearchTabs,
+  searchByTab,
   type Translator,
 } from './command-search-data'
 import { DERIVED_PAGE_SHORTCUTS } from '@/lib/navigation/derive-page-shortcuts'
@@ -156,5 +157,55 @@ describe('getSearchTabs', () => {
 describe('EMPTY_RESULTS', () => {
   it('has communities array', () => {
     expect(EMPTY_RESULTS.communities).toEqual([])
+  })
+})
+
+const signal = new AbortController().signal
+
+/** One match per endpoint, so a tab that asks the wrong one fills the wrong group. */
+const RESPONSES: Record<string, unknown> = {
+  '/api/v1/topics': { results: [{ id: 'topics' }], topics: { topics: { id: 'topics' } } },
+  '/api/v1/posts': { results: [{ id: 'posts' }], posts: { posts: { id: 'posts' } } },
+  '/api/v1/rss-feed-items': { results: [{ id: 'news' }], rss_feed_items: { news: { id: 'news' } } },
+  '/api/v1/hostnames': {
+    results: [{ id: 'domains' }],
+    hostnames: { domains: { id: 'domains' } },
+  },
+}
+
+const fetchMock = vi.fn<typeof fetch>(async input => {
+  const { pathname, searchParams } = new URL(
+    input instanceof Request ? input.url : input,
+    'https://voucha.test',
+  )
+  if (pathname !== '/api/v1/search') return Response.json(RESPONSES[pathname])
+  // `GET /api/v1/search?group=` leaves every other group empty.
+  const group = searchParams.get('group') ?? ''
+  return Response.json({ ...EMPTY_RESULTS, [group]: [{ id: group }] })
+})
+
+describe('searchByTab', () => {
+  beforeEach(() => {
+    fetchMock.mockClear()
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it.each(['topics', 'posts', 'news', 'domains', 'people'] as const)(
+    'fills only its own group on the %s tab',
+    async tab => {
+      const results = await searchByTab('test', tab, signal)
+
+      expect(results).toEqual({ ...EMPTY_RESULTS, [tab]: [expect.objectContaining({ id: tab })] })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it.each(['pages', 'all'] as const)('asks the server for nothing on the %s tab', async tab => {
+    expect(await searchByTab('test', tab, signal)).toEqual(EMPTY_RESULTS)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
