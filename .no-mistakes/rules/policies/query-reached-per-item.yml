@@ -325,7 +325,7 @@
           line: 120,
         }
       # Submit unique links sequentially in sql_batch_size chunks to limit URL write pressure.
-      - { file: backend/services/rss-feed-items/upsert-prepare.mts, callee: 'addUrls', line: 50 }
+      - { file: backend/services/rss-feed-items/upsert-prepare.mts, callee: 'addUrls', line: 69 }
       # Write identities in ascending GUID order across sql_batch_size chunks to keep conflict waits ordered.
       - {
           file: backend/services/rss-feed-items/upsert-write-locks.mts,
@@ -336,7 +336,7 @@
       - {
           file: backend/services/rss-feed-items/upsert.mts,
           callee: 'upsertRssFeedItemContent',
-          line: 120,
+          line: 125,
         }
       # Process normalized categories in batches capped by category_sql_batch_size.
       # Run batches sequentially to avoid competing for locks on the same feed.
