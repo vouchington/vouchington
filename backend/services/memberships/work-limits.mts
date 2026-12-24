@@ -22,6 +22,7 @@ export const membershipAdditionalWorkDefaults = {
   refund_reconciliation_inspected_rows: 2000,
   active_provider_mappings: 5,
   local_stripe_refund_issuances_per_charge: 10,
+  refund_reconciliation_alert_attempts: 10,
 }
 
 export const membershipAdditionalWorkMaxValues = {
@@ -45,6 +46,7 @@ export const membershipAdditionalWorkMaxValues = {
   refund_reconciliation_inspected_rows: 5000,
   active_provider_mappings: 50,
   local_stripe_refund_issuances_per_charge: 100,
+  refund_reconciliation_alert_attempts: 100,
 }
 
 export const membershipWorkConfig = new DynamicConfig({
@@ -72,6 +74,7 @@ export const membershipWorkConfig = new DynamicConfig({
     refund_reconciliation_inspected_rows: 'number',
     active_provider_mappings: 'number',
     local_stripe_refund_issuances_per_charge: 'number',
+    refund_reconciliation_alert_attempts: 'number',
   },
   defaultFields: { batch_size: 100, max_batches_per_run: 20, ...membershipAdditionalWorkDefaults },
 })

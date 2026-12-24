@@ -17,6 +17,8 @@ export type AdministratorRefundRequest = {
   requestFingerprint: string
 }
 
+export type RefundClosureReason = 'refunded_outside_app' | 'lost_dispute' | 'paid_by_other_means'
+
 export type RefundReconciliationLease = {
   amount: Money
   attemptOrdinal: number
