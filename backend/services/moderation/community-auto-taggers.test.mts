@@ -15,6 +15,8 @@ import {
 } from './index.mts'
 import { loadCommunityWithViewer } from '@services/communities/load-with-viewer'
 
+const ACCESS_UNAVAILABLE = 'Community AI agent access is unavailable'
+
 describe('community auto taggers', () => {
   it('returns the fixed-label agent matrix disabled by default', async () => {
     const owner = await createTestUser()
@@ -113,7 +115,7 @@ describe('community auto taggers', () => {
         await loadCommunityWithViewer(community.id, member!.id),
         SELF_PROMOTION_MODERATOR_SLUG,
       ),
-    ).rejects.toMatchObject({ status: 403 })
+    ).rejects.toMatchObject({ status: 403, message: ACCESS_UNAVAILABLE })
     await expect(
       enableCommunityAutoTaggerAgent(
         owner!,
@@ -146,14 +148,14 @@ describe('community auto taggers', () => {
         await loadCommunityWithViewer(community.id, owner!.id),
         AI_GENERATED_MODERATOR_SLUG,
       ),
-    ).rejects.toMatchObject({ status: 403 })
+    ).rejects.toMatchObject({ status: 403, message: ACCESS_UNAVAILABLE })
     await expect(
       disableCommunityAutoTaggerAgent(
         owner!,
         await loadCommunityWithViewer(community.id, owner!.id),
         AI_GENERATED_MODERATOR_SLUG,
       ),
-    ).rejects.toMatchObject({ status: 403 })
+    ).rejects.toMatchObject({ status: 403, message: ACCESS_UNAVAILABLE })
 
     const disabled = await disableCommunityAutoTaggerAgent(
       admin!,
