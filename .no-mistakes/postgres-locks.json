@@ -293,6 +293,7 @@
 {"key":"6dea867d35225e015d096b173661431f#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/trusted-flaggers.mts","key":"6dfd28d7239fbcd318847dabbb2d5416#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"6e82f208e662d999cbf66d851a478f88#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"skip-locked"}
+{"file":"backend/services/activitypub-delivery/publishable-post.mts","key":"6eec1a67859bca18e5cf5b5e149c32ca#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/elections-votes/entity-relation/refresh-stats.mts","key":"6f0ad3015f7403d1a0280c6903c2cba0#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"6f55049d3c1ea23a9f55ddd58596683c#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"for-update"}
 {"key":"6f581cf3f99da5c048d48f1262b015ff#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"skip-locked"}
