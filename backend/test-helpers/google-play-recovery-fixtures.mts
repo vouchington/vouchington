@@ -1,13 +1,15 @@
 import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto'
+import { write } from '@data-stores/psql'
 import {
   createMembershipVerification,
   getMembershipByUserId,
   getMembershipSourceIdByMembershipId,
-} from '@services/memberships'
+} from '../services/memberships/index.mts'
 import type {
   GoogleOidcTrustMaterial,
   GooglePlaySubscriptionsV2Client,
-} from '@services/memberships/google'
+} from '../services/memberships/google/index.mts'
+import { loadVerification } from '../services/memberships/verification-read.mts'
 import {
   createTestNativeMembershipProviderProduct,
   createTestSku,
@@ -154,4 +156,9 @@ export function makeTestGooglePlayRtdnPush(options: {
       },
     }),
   )
+}
+
+/** The verification a stored notification created, which is keyed by its evidence ID. */
+export async function loadTestNotificationVerification(userId: string, evidenceId: string) {
+  return loadVerification(write, userId, evidenceId)
 }

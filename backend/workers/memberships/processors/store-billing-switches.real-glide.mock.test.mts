@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { write } from '@data-stores/psql'
 import {
   enqueueBulkReconcileMicrosoftStoreSources,
   enqueueProcessGooglePlayNotification,
@@ -9,7 +8,6 @@ import { memberships } from '@queues/memberships/queues'
 import { getMembershipByUserId } from '@services/memberships'
 import { ingestGooglePlayRtdnPush } from '@services/memberships/google'
 import { processMembershipVerification } from '@services/memberships/process-verification'
-import { loadVerification } from '@services/memberships/verification-read'
 import {
   createTestAppleRecoveryJob,
   createTestAppleRecoveryNotification,
@@ -17,6 +15,7 @@ import {
 import { withGooglePlay } from '@voucha/test-helpers/google-play-provider-stub'
 import {
   createTestGooglePlayRecoveryFixture,
+  loadTestNotificationVerification,
   makeSignedTestGoogleOidcTrust,
   makeTestGooglePlayRtdnPush,
 } from '@voucha/test-helpers/google-play-recovery-fixtures'
@@ -109,7 +108,7 @@ describe('store billing switches off, with real PostgreSQL and GlideMQ', () => {
     const { evidenceId } = await ingestNotification(fixture)
 
     await processGooglePlayNotification({ evidenceId })
-    const verification = await loadVerification(write, fixture.userId, evidenceId)
+    const verification = await loadTestNotificationVerification(fixture.userId, evidenceId)
     if (!verification) throw new Error('Expected the notification to create a verification')
     await removeJobs(verification.id)
     await withGooglePlay(
