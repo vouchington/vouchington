@@ -621,7 +621,7 @@ CREATE TABLE IF NOT EXISTS authentication_challenges (
   CONSTRAINT authentication_challenges_challenge_value_length CHECK (char_length(challenge_value) BETWEEN 1 AND 4096)
 );
 
-COMMENT ON TABLE authentication_challenges IS 'Short-lived single-use state for sign-in: passkey, linked-provider and app attestation challenges, two-factor sign-in attempts, Bluesky sign-ins, and device-bound session proof challenges. Using one deletes its row, in the transaction of the change it protects when there is one. Retention owner: runDataRetentionCleanup, which deletes unused rows older than one day.';
+COMMENT ON TABLE authentication_challenges IS 'Short-lived single-use state for sign-in: passkey, linked-provider and app attestation challenges, two-factor sign-in attempts, Bluesky sign-ins, and device-bound session proof challenges. Using one deletes its row, in the transaction of the change it protects when there is one. Device-bound session proof challenges are the exception: each is used up in its own statement before the session write, so a write that fails does not restore it. Retention owner: runDataRetentionCleanup, which deletes unused rows older than one day.';
 COMMENT ON COLUMN authentication_challenges.challenge_key IS 'Purpose prefix plus the device, session, user, or flow the challenge is bound to. An opaque protocol key with no foreign key: a device may have no account yet.';
 COMMENT ON COLUMN authentication_challenges.challenge_value IS 'The issued challenge, or the JSON context its owner needs to check the answer; encrypted when it holds a key. Never queried into.';
 COMMENT ON COLUMN authentication_challenges.expires_at IS 'When the challenge stops being accepted, whether or not retention has deleted the row.';
