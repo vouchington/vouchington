@@ -2,14 +2,9 @@
 
 import { AlertTriangle, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import {
-  MODERATOR_REASON_MAX_LENGTH,
-  STAFF_PRIVATE_NOTE_MAX_LENGTH,
-} from '@/lib/api/client/community-post-decisions'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
+import { ModQueueRejectForm } from './mod-queue-reject-form'
 import type { ModQueuePostActions } from './use-mod-queue-post-actions'
 
 type PendingPost = CommunityPostsResponseBody['posts'][string]
@@ -50,63 +45,17 @@ export function ModQueuePostCardActions({
   const isEscalated = Boolean(post.escalated_at)
 
   if (activeAction?.postId === post.id && activeAction.type === 'reject') {
-    const maxLength = isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : MODERATOR_REASON_MAX_LENGTH
-    const limitId = `rejection-limit-${post.id}`
     return (
-      <div className='mt-4 space-y-3'>
-        {isStaff ? (
-          <Label htmlFor={`rejection-note-${post.id}`}>
-            {t('extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca')}
-          </Label>
-        ) : null}
-        <Textarea
-          id={`rejection-note-${post.id}`}
-          aria-label={
-            isStaff ? undefined : t('extracted.communities.modQueuePosts.rejectionReason_e5749926')
-          }
-          data-pw='mod-queue-rejection-reason'
-          data-focus-confirm
-          value={rejectionReason}
-          onChange={event => onRejectionReasonChange(event.target.value)}
-          maxLength={maxLength}
-          aria-describedby={limitId}
-          placeholder={
-            isStaff
-              ? undefined
-              : t('extracted.communities.modQueuePosts.reasonForRejectionOptional_e546287e')
-          }
-          rows={2}
-        />
-        <p
-          id={limitId}
-          className='text-sm text-muted-foreground'
-        >
-          {t('shared.characterLimit', { max: maxLength })}
-        </p>
-        <div className='flex gap-2'>
-          <Button
-            size='sm'
-            variant='destructive'
-            loading={loading === post.id}
-            disabled={bulkDisabled || loading === post.id}
-            onClick={() => onRejectSubmit(post.id)}
-            data-pw='mod-queue-reject-confirm'
-          >
-            {loading === post.id
-              ? t('extracted.communities.modQueuePosts.rejecting_47f29154')
-              : t('extracted.communities.modQueuePosts.confirmReject_48426f9f')}
-          </Button>
-          <Button
-            data-pw='mod-queue-posts-cancel'
-            size='sm'
-            variant='outline'
-            disabled={bulkDisabled}
-            onClick={onCancelReject}
-          >
-            {t('extracted.communities.modQueuePosts.cancel_19766ed6')}
-          </Button>
-        </div>
-      </div>
+      <ModQueueRejectForm
+        bulkDisabled={bulkDisabled}
+        isStaff={isStaff}
+        loading={loading === post.id}
+        onCancel={onCancelReject}
+        onReasonChange={onRejectionReasonChange}
+        onSubmit={() => onRejectSubmit(post.id)}
+        postId={post.id}
+        reason={rejectionReason}
+      />
     )
   }
 
