@@ -8,6 +8,7 @@ import { CommunityModlogPanel } from '@/components/communities/community-modlog-
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import type { Metadata } from 'next'
+import { findTitleCommunity, runsCommunity } from '../find-title-community'
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -15,11 +16,12 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const [data, t] = await Promise.all([getCommunity(slug), getTranslations()])
-  if (!data) return {}
-  return createNoIndexMetadata(
-    t('shared.pageTitle.communityModLog', { community: data.community.name }),
-  )
+  const [community, t] = await Promise.all([
+    findTitleCommunity(slug, viewer => viewer.isSiteStaff || runsCommunity(viewer)),
+    getTranslations(),
+  ])
+  if (!community) return {}
+  return createNoIndexMetadata(t('shared.pageTitle.communityModLog', { community: community.name }))
 }
 
 export default async function CommunityModlogPage({ params }: PageProps) {

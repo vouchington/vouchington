@@ -14,6 +14,7 @@ import { getModmailThreadServer, getModmailThreadMessagesServer } from '@/lib/ap
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import { ModmailThreadClient } from './modmail-thread-client'
 import type { Metadata } from 'next'
+import { findTitleCommunity } from '../../../find-title-community'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 interface PageProps {
@@ -21,11 +22,15 @@ interface PageProps {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug } = await params
-  const [data, t] = await Promise.all([getCommunity(slug), getTranslations()])
-  if (!data) return {}
+  const { slug, threadId } = await params
+  const [community, t] = await Promise.all([
+    // The API returns the thread only to moderators, site staff and the member it is about.
+    findTitleCommunity(slug, async () => (await getModmailThreadServer(slug, threadId)) !== null),
+    getTranslations(),
+  ])
+  if (!community) return {}
   return createNoIndexMetadata(
-    t('shared.pageTitle.communityModmailThread', { community: data.community.name }),
+    t('shared.pageTitle.communityModmailThread', { community: community.name }),
   )
 }
 

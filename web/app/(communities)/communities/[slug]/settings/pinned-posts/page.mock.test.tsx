@@ -59,7 +59,10 @@ describe('CommunityPinnedPostsPage', () => {
   })
 
   it('titles the page with a colon, not an em-dash', async () => {
-    getCommunityMock.mockResolvedValue({ community: { name: 'Rewards' } })
+    getCommunityMock.mockResolvedValue({
+      community: { name: 'Rewards' },
+      membership: { role: 'owner', removed_at: null },
+    })
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'rewards' }) })
     expect(metadata.title).toBe('Pinned Posts: Rewards')
   })

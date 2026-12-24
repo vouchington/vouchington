@@ -81,7 +81,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const config = itemTypeConfigs[itemType]
   if (!Object.hasOwn(itemTypeConfigs, itemType) || !config) return {}
   const [data, t] = await Promise.all([getCommunity(slug), getTranslations()])
-  if (!data) return {}
+  if (!data || data.has_pending_application) return {}
   return createNoIndexMetadata(t(listTitles[config.apiType], { community: data.community.name }))
 }
 

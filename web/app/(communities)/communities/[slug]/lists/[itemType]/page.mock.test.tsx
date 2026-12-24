@@ -75,6 +75,17 @@ describe('CommunityListItemTypePage', () => {
     expect(metadata.title).toBe('Topics: Rewards List')
   })
 
+  it('does not name the tab for someone whose application is pending', async () => {
+    mockGetCommunity.mockResolvedValue({
+      community: { name: 'Rewards' },
+      has_pending_application: true,
+    })
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: 'rewards', itemType: 'topics' }),
+    })
+    expect(metadata.title).toBeUndefined()
+  })
+
   it('renders the list items page', async () => {
     const result = await CommunityListItemTypePage({
       params: Promise.resolve({ slug: 'rewards', itemType: 'topics' }),

@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import nextDynamic from 'next/dynamic'
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
+import { findTitleCommunity } from '../../find-title-community'
 import { getCommunity, getCommunityModerationAnalytics } from '@/lib/api/server'
 import { ModerationAnalyticsRangeFilter } from '@/components/moderation/moderation-analytics-range-filter'
 import { ModerationTransparencyPanel } from '@/components/moderation/moderation-transparency-panel'
@@ -56,10 +57,13 @@ async function getRawAnalytics(
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const [data, t] = await Promise.all([getCommunity(slug), getTranslations()])
-  if (!data) return {}
+  const [community, t] = await Promise.all([
+    findTitleCommunity(slug, ({ role, isSiteStaff }) => isSiteStaff || role !== null),
+    getTranslations(),
+  ])
+  if (!community) return {}
   return createNoIndexMetadata(
-    t('shared.pageTitle.communityModerationAnalytics', { community: data.community.name }),
+    t('shared.pageTitle.communityModerationAnalytics', { community: community.name }),
   )
 }
 
