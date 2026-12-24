@@ -11585,6 +11585,9 @@ importers:
 
   backend/services/search:
     dependencies:
+      '@modules/on-error':
+        specifier: workspace:^
+        version: link:../../modules/on-error
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils

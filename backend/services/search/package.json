@@ -23,6 +23,7 @@
   },
   "scripts": {},
   "dependencies": {
+    "@modules/on-error": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/bookmarks": "workspace:^",
     "@services/communities": "workspace:^",

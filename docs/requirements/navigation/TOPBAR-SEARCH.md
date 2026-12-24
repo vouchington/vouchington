@@ -48,7 +48,7 @@ Tabs filter results by entity type: All, Topics, Communities, People, Sources, L
 - **Lists**: public lists whose name contains the query, for a query of three characters or more. The closest name comes first, then the newest list. Unlisted lists never appear. It leaves out lists of suspended owners and of anyone the viewer blocked or muted.
 - **Pages**: shows only matching Page shortcuts (static navigation links); no API calls are made
 
-For authenticated users, results within each group are sorted so followed or saved items appear first.
+For authenticated users, results within a group are sorted so followed or saved items appear first. People, Sources and Lists are not: People are sorted by username, Sources by how well the text matches, and Lists as described above.
 
 ## Related
 

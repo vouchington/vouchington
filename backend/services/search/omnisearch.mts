@@ -1,3 +1,4 @@
+import onError from '@modules/on-error'
 import { clampLimit, getPaginationLimits } from '@services/pagination'
 import { getTopicIds } from '@services/topics/search/get-ids'
 import { getTopicIdsCached } from '@services/entity-fetch/search-caches'
@@ -77,21 +78,23 @@ export async function searchOmnisearch(input: OmnisearchOptions): Promise<Omnise
   const options = { ...input, limit: clampLimit(input.limit, 3) }
   const { group } = options
 
-  const [topicsR, postsR, newsR, domainsR, communitiesR, peopleR, sourcesR, listsR] =
-    await Promise.allSettled([
-      group ? [] : searchTopicsVertical(options),
-      group ? EMPTY_POSTS : searchPostsVertical(options),
-      group ? [] : searchNewsVertical(options),
-      group ? [] : searchDomainsVertical(options),
-      group ? [] : searchCommunitiesVertical(options),
-      group && group !== 'people' ? [] : searchPeopleVertical(options),
-      group && group !== 'sources' ? [] : searchSourcesVertical(options),
-      group && group !== 'lists' ? [] : searchListsVertical(options),
-    ])
-  if (group) {
-    const failed = [peopleR, sourcesR, listsR].find(result => result.status === 'rejected')
-    if (failed) throw failed.reason
+  const results = await Promise.allSettled([
+    // Up to `limit` topics give way to their sources below, so read enough to replace them.
+    group ? [] : searchTopicsVertical({ ...options, limit: options.limit * 2 }),
+    group ? EMPTY_POSTS : searchPostsVertical(options),
+    group ? [] : searchNewsVertical(options),
+    group ? [] : searchDomainsVertical(options),
+    group ? [] : searchCommunitiesVertical(options),
+    group && group !== 'people' ? [] : searchPeopleVertical(options),
+    group && group !== 'sources' ? [] : searchSourcesVertical(options),
+    group && group !== 'lists' ? [] : searchListsVertical(options),
+  ])
+  for (const result of results) {
+    if (result.status === 'fulfilled') continue
+    if (group) throw result.reason
+    onError(result.reason as Error)
   }
+  const [topicsR, postsR, newsR, domainsR, communitiesR, peopleR, sourcesR, listsR] = results
   const posts = postsR.status === 'fulfilled' ? postsR.value : EMPTY_POSTS
   const sources = sourcesR.status === 'fulfilled' ? sourcesR.value : []
   const sourceTopicIds = new Set(sources.map(source => source.topic.id))
@@ -99,7 +102,7 @@ export async function searchOmnisearch(input: OmnisearchOptions): Promise<Omnise
 
   return {
     // A source and its topic share a page, so the source stands for both.
-    topics: topics.filter(topic => !sourceTopicIds.has(topic.id)),
+    topics: topics.filter(topic => !sourceTopicIds.has(topic.id)).slice(0, options.limit),
     posts: posts.results,
     posts_page_info: posts.page_info,
     news: newsR.status === 'fulfilled' ? newsR.value : [],

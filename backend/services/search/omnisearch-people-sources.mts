@@ -23,7 +23,7 @@ export async function searchPeopleVertical(
   })
 }
 
-/** Only sources that `/sources` lists: enabled, discoverable and not of a type the viewer muted. */
+/** Only enabled, discoverable sources of types the viewer has not muted. `/sources` also lists undiscoverable ones. */
 export async function searchSourcesVertical(
   options: OmnisearchOptions,
 ): Promise<OmnisearchSource[]> {
