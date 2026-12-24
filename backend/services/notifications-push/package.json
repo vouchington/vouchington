@@ -28,7 +28,7 @@
     "@modules/on-error": "workspace:^",
     "@modules/web-push": "workspace:^",
     "@services/notifications": "workspace:^",
-    "@vouchington/postgres": "^0.8.0",
+    "@vouchington/postgres": "^0.10.0",
     "p-map": "^7.1.2",
     "sql-template-strings": "^2.2.2",
     "ssrf-guard": "^2.3.0",

@@ -24,7 +24,7 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/psql": "workspace:^",
-    "@jongleberry/vurst-markdown": "^0.7.0",
+    "@jongleberry/vurst-markdown": "^0.8.0",
     "@services/embeddings": "workspace:^",
     "@voucha/types": "workspace:^",
     "pgvector": "^0.3.0"

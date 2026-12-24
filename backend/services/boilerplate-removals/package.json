@@ -24,7 +24,7 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/psql": "workspace:^",
-    "@jongleberry/vurst-html": "^0.7.0",
+    "@jongleberry/vurst-html": "^0.8.0",
     "@modules/utils": "workspace:^",
     "@services/crawlers": "workspace:^",
     "@services/crawls": "workspace:^",

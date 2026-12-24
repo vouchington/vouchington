@@ -25,7 +25,7 @@
   "dependencies": {
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey": "workspace:^",
-    "@jongleberry/vurst-markdown": "^0.7.0",
+    "@jongleberry/vurst-markdown": "^0.8.0",
     "@modules/aws": "workspace:^",
     "@modules/feed-query-builders": "workspace:^",
     "@modules/on-error": "workspace:^",
@@ -76,7 +76,7 @@
     "@ts-shared/utils": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/pagination": "^0.0.5",
-    "@vouchington/postgres": "^0.8.0",
+    "@vouchington/postgres": "^0.10.0",
     "@vouchington/sentry": "^0.10.0",
     "@vouchington/uuid-v7": "^0.0.0",
     "http-assert": "^1.5.0",
