@@ -42,4 +42,31 @@ describe('RSS item navigation', () => {
     expect(screen.queryByText('Previous')).toBeNull()
     expect(load).toHaveBeenCalledExactlyOnceWith('previous')
   })
+
+  it('closes while a step that never commits is still pending', () => {
+    const load = vi.fn<(id: string) => Promise<null>>().mockReturnValue(new Promise(() => {}))
+    render(
+      <RssItemNavigation loadItemAction={load}>
+        <Controls />
+      </RssItemNavigation>,
+    )
+    fireEvent.click(screen.getByText('Previous'))
+    fireEvent.click(screen.getByText('Close'))
+    expect(screen.queryByText('Previous')).toBeNull()
+  })
+
+  it('keeps the item and allows another try after the API call times out', async () => {
+    const load = vi
+      .fn<(id: string) => Promise<null>>()
+      .mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'))
+    render(
+      <RssItemNavigation loadItemAction={load}>
+        <Controls />
+      </RssItemNavigation>,
+    )
+    fireEvent.click(screen.getByText('Previous'))
+    expect(await screen.findByText('Could not load item')).toBeVisible()
+    fireEvent.click(screen.getByText('Previous'))
+    expect(load).toHaveBeenCalledTimes(2)
+  })
 })
