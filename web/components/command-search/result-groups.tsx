@@ -48,6 +48,7 @@ export function ResultGroups({
   postLoadError,
 }: ResultGroupsProps) {
   const t = useTranslations()
+  const group = { activeTab, onOpenChange, pushRoute, results }
   return (
     <>
       {matchedShortcuts.length > 0 && (activeTab === 'all' || activeTab === 'pages') && (
@@ -66,29 +67,11 @@ export function ResultGroups({
           ))}
         </CommandGroup>
       )}
-      <TopicResults
-        activeTab={activeTab}
-        onOpenChange={onOpenChange}
-        pushRoute={pushRoute}
-        results={results}
-      />
-      <CommunityResults
-        activeTab={activeTab}
-        onOpenChange={onOpenChange}
-        pushRoute={pushRoute}
-        results={results}
-      />
-      <PeopleResults
-        activeTab={activeTab}
-        onOpenChange={onOpenChange}
-        pushRoute={pushRoute}
-        results={results}
-      />
+      <TopicResults {...group} />
+      <CommunityResults {...group} />
+      <PeopleResults {...group} />
       <PostResults
-        activeTab={activeTab}
-        onOpenChange={onOpenChange}
-        pushRoute={pushRoute}
-        results={results}
+        {...group}
         onLoadMorePosts={onLoadMorePosts}
         canLoadMorePosts={canLoadMorePosts}
         loadingMorePosts={loadingMorePosts}
@@ -99,12 +82,7 @@ export function ResultGroups({
         onOpenChange={onOpenChange}
         results={results}
       />
-      <DomainResults
-        activeTab={activeTab}
-        onOpenChange={onOpenChange}
-        pushRoute={pushRoute}
-        results={results}
-      />
+      <DomainResults {...group} />
       <FediverseResults
         activeTab={activeTab}
         onOpenChange={onOpenChange}
