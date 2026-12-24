@@ -17,6 +17,7 @@ import sql from 'sql-template-strings'
 import { cleanupUserPreservedRows } from './cleanup-user-preserved-rows.mts'
 import onError from '@modules/on-error'
 import { invalidate } from '@services/entity-cache/invalidate'
+import type { CuratedAsideType } from '@services/curated-aside-items/types'
 
 export async function cleanupSoftDeletedUser(
   targetId: string,
@@ -77,7 +78,12 @@ export async function cleanupSoftDeletedUser(
       await query.commit()
       return { deleted: 0, hasMore: true }
     }
-    const deleted = await deletePurgedUser(query, targetId, cutoffDate, lowerBoundDate)
+    const { deleted, curatedAsideTypes } = await deletePurgedUser(
+      query,
+      targetId,
+      cutoffDate,
+      lowerBoundDate,
+    )
     if (deleted === 0) {
       // A hold or lost eligibility arrived after the eligibility read: undo this page's stage deletes too.
       await query.rollback()
@@ -86,9 +92,10 @@ export async function cleanupSoftDeletedUser(
     budget.remainingRows -= deleted
     await query.commit()
     // The delete cascades to the account's profile links and clears it as curator of aside items.
+    // Evict only the curated lists that named it: an eviction also refuses refills for a while.
     await Promise.all([
       invalidate.profile_links(targetId),
-      invalidate.curated_aside_items('topic', 'source', 'community'),
+      invalidate.curated_aside_items(...curatedAsideTypes),
     ])
     return { deleted, hasMore: false }
   }
@@ -124,14 +131,21 @@ async function deletePurgedUser(
   targetId: string,
   cutoffDate: Date,
   lowerBoundDate?: Date,
-): Promise<number> {
+): Promise<{ deleted: number; curatedAsideTypes: CuratedAsideType[] }> {
   await assertAuthorDeletionDrainedPosts(query, targetId)
   // lock-reason: prevents: committing account purge under a newly placed legal hold; writer: account preservation hold placement.
   // The DELETE needs a snapshot taken after the user lock is granted.
   await query(sql`/* cleanupSoftDeletedUserBatch:lockUser */
     SELECT 1 FROM users WHERE id = ${targetId} FOR NO KEY UPDATE`)
-  const { rows } = await query<{ deleted: number }>(sql`/* cleanupSoftDeletedUserBatch:delete */
-    WITH removed AS (
+  // Every part of the statement reads one snapshot, so `curated` still names this account.
+  const { rows } = await query<{
+    deleted: number
+    curated_aside_types: CuratedAsideType[]
+  }>(sql`/* cleanupSoftDeletedUserBatch:delete */
+    WITH curated AS (
+      SELECT DISTINCT aside_type::text AS aside_type FROM curated_aside_items
+      WHERE created_by_id = ${targetId} AND deleted_at IS NULL
+    ), removed AS (
       DELETE FROM users WHERE id = ${targetId}
         AND deleted_at < ${cutoffDate}
         AND (${lowerBoundDate ?? null}::timestamptz IS NULL OR deleted_at >= ${lowerBoundDate ?? null})
@@ -158,8 +172,13 @@ async function deletePurgedUser(
       FROM removed WHERE identity.id = removed.id
       RETURNING identity.id
     )
-    SELECT count(*)::integer AS deleted FROM clocked`)
-  return rows[0]?.deleted ?? 0
+    SELECT count(*)::integer AS deleted,
+      ARRAY(SELECT aside_type FROM curated) AS curated_aside_types
+    FROM clocked`)
+  return {
+    deleted: rows[0]?.deleted ?? 0,
+    curatedAsideTypes: rows[0]?.curated_aside_types ?? [],
+  }
 }
 
 export async function isEligibleSoftDeletedUserForFinalPurge(

@@ -39,8 +39,8 @@ export async function clearEntryMarkers(cache: { prefix: string }, entryKeys: st
   await caches.users_private.getClient().del(markers)
 }
 /**
- * Fixtures and other suites write rows behind these entries, whose eviction would otherwise refuse
- * the measured refill.
+ * A budget file's own fixtures write rows behind these entries (its cache is private to it), and each
+ * eviction would otherwise refuse the measured refill.
  */
 async function clearSharedEntryMarkers() {
   await Promise.all([
