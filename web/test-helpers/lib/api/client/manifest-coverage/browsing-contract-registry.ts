@@ -11,6 +11,14 @@ export const browsingContractEndpointRegistry = {
       time_range: '1y',
     },
   },
+  'native.posts.author-community-review.automod-held': {
+    method: 'GET',
+    path: '/api/v1/posts/waiting-community-post',
+  },
+  'native.posts.author-community-review.pending-approval': {
+    method: 'GET',
+    path: '/api/v1/posts/waiting-community-post',
+  },
   'native.posts.hacker-news.detail': { method: 'GET', path: '/api/v1/posts/comment-root' },
   'native.rss-feed-items.hacker-news.list': {
     method: 'GET',
