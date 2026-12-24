@@ -4,11 +4,11 @@ import * as Sentry from '@sentry/nextjs'
 import { bookmarkEntity, getEntityBookmarks, unbookmarkEntity } from '@/lib/api/client/bookmarks'
 import { emitBookmarkChange, onBookmarkChange } from '@/hooks/use-bookmark-invalidation'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
-import { toast } from 'sonner'
 import { isRateLimitError } from '@vouchington/api-client'
 import { getRateLimitMessage } from '@/lib/api/rate-limit-error'
 import { getRelationLimitMessage } from '@/lib/api/relation-limit-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { toastError } from '@/lib/on-error'
 
 // Mirrors backend/services/bookmarks/upsert.mts IMPLICIT_UNFOLLOW — adding a mute/block
 // on these entity:predicate pairs causes the server to also remove the follow relation.
@@ -128,7 +128,8 @@ export function useEntityBookmarkState({
       setStoredBookmarkState(state =>
         state.key === bookmarkKey ? { ...state, isActive: !next } : state,
       )
-      toast.error(
+      toastError(
+        err,
         getRelationLimitMessage(err, resolvedPredicate, t) ??
           (isRateLimitError(err)
             ? getRateLimitMessage(err)

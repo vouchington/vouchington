@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { toastError } from '@/lib/on-error'
 import {
   isEmailVerificationRequired,
   useEmailVerificationRecovery,
@@ -84,7 +85,7 @@ function UserSignalElectionCardContent({
       if (isEmailVerificationRequired(err)) {
         emailRecovery?.openEmailVerificationRecovery()
       } else {
-        toast.error(errorMessage)
+        toastError(err, errorMessage)
       }
     } finally {
       setIsLoading(false)
@@ -103,7 +104,7 @@ function UserSignalElectionCardContent({
       if (isEmailVerificationRequired(err)) {
         emailRecovery?.openEmailVerificationRecovery()
       } else {
-        toast.error(errorMessage)
+        toastError(err, errorMessage)
       }
     } finally {
       setIsLoading(false)

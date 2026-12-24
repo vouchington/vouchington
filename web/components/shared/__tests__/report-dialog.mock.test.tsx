@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { AuthContext } from '@/lib/auth/context'
 import { ApiError } from '@vouchington/api-client'
+import { ErrorMessages } from '@/lib/i18n/error-messages'
 
 const { mockSubmitReport, mockToastError } = vi.hoisted(() => ({
   mockSubmitReport: vi.fn<VitestLooseMock>(),
@@ -187,6 +188,25 @@ describe('ReportDialog', () => {
     expect(onOpenChange).not.toHaveBeenCalledWith(false)
     // Form is still visible
     expect(screen.getByRole('radio', { name: 'Spam' })).toBeInTheDocument()
+  })
+
+  it('says that the session has ended', async () => {
+    mockSubmitReport.mockRejectedValueOnce(
+      new ApiError('Unauthorized', 401, { code: 'AUTH_REQUIRED' }),
+    )
+    render(
+      <>
+        <ErrorMessages />
+        <ReportDialog {...defaultProps} />
+      </>,
+    )
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Other' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You are signed out. Sign in from another tab, then try again here.',
+    )
   })
 
   it('shows inline error on 422', async () => {

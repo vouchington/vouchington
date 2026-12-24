@@ -7777,6 +7777,7 @@
 {"id":"copy.shared.section.loadFailed","value":"Não foi possível carregar esta seção."},
 {"id":"copy.shared.signInMethodRemoval.lastMethod","value":"Você não pode remover seu último método de login. Adicione outro primeiro."},
 {"id":"copy.shared.signInMethodRemoval.staffMfa","value":"Administradores e moderadores devem manter um método de MFA. Adicione outro antes de remover este."},
+{"id":"copy.shared.signedOut.tryAgain","value":"Sua sessão foi encerrada. Entre em outra aba e tente novamente aqui."},
 {"id":"copy.shared.similarity.empty","value":"Nenhum item semelhante encontrado."},
 {"id":"copy.shared.sourceKind.newsSource","value":"Fonte de notícias"},
 {"id":"copy.shared.sourceKind.youtubeChannel","value":"Canal do YouTube"},

@@ -5,6 +5,7 @@ import { bookmarkEntity, unbookmarkEntity } from '@/lib/api/client/bookmarks'
 import { toast } from 'sonner'
 import { isRateLimitError } from '@vouchington/api-client'
 import { getRateLimitMessage } from '@/lib/api/rate-limit-error'
+import { toastError } from '@/lib/on-error'
 
 type KeyedBookmarkPredicate = 'hide' | 'save'
 
@@ -82,7 +83,7 @@ export function useKeyedBookmarkToggle({
           /* c8 ignore next -- rate-limit branch requires injecting a rate-limit error */
           toast.error(getRateLimitMessage(err))
         } else {
-          toast.error(failureMessage)
+          toastError(err, failureMessage)
         }
       }
     } finally {

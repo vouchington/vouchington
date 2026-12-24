@@ -5,6 +5,7 @@ import * as SheetPrimitive from '@radix-ui/react-dialog'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { X } from 'lucide-react'
 
+import { keepOpenForToasts } from '@/components/dialog-primitives'
 import { useReturnFocus } from '@/hooks/use-return-focus'
 import { cn } from '@/lib/utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -77,6 +78,7 @@ function SheetContent({
         className={cn(sheetVariants({ side }), className)}
         {...props}
         {...returnFocus}
+        onInteractOutside={keepOpenForToasts(props.onInteractOutside)}
       >
         <SheetPrimitive.Close
           data-pw='sheet-close-button'

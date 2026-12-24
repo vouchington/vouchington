@@ -7783,6 +7783,7 @@
 {"id":"copy.shared.section.loadFailed","value":"Could not load this section."},
 {"id":"copy.shared.signInMethodRemoval.lastMethod","value":"You can't remove your last sign-in method. Add another one first."},
 {"id":"copy.shared.signInMethodRemoval.staffMfa","value":"Administrators and moderators must keep one MFA method. Add another before removing this one."},
+{"id":"copy.shared.signedOut.tryAgain","value":"You are signed out. Sign in from another tab, then try again here."},
 {"id":"copy.shared.similarity.empty","value":"No similar items found."},
 {"id":"copy.shared.sourceKind.newsSource","value":"News Source"},
 {"id":"copy.shared.sourceKind.youtubeChannel","value":"YouTube Channel"},

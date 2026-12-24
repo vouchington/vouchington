@@ -8,7 +8,8 @@ import { listenOnFetchSafeLoopback } from '@vouchington/utils/fetch-ports'
 import { ApiError } from '@vouchington/api-client'
 import { enMessages } from '../../ts-shared/test-helpers/locale-catalogs.mts'
 import { createTranslator } from '@ts-shared/ui-messages'
-import { getRateLimitMessage, setRateLimitTranslator } from '@/lib/api/rate-limit-error'
+import { setErrorTranslator } from '@/lib/api/error-translator'
+import { getRateLimitMessage } from '@/lib/api/rate-limit-error'
 import { buildWorkerSecretHeader } from '@/lib/api/worker-secret'
 import { clientFetch } from '@/test-helpers/api-fixture-fetch'
 import { recordCommunityAutomodFeedback } from '@/lib/api/client/community-automod'
@@ -106,10 +107,10 @@ describe('web/lib/api utility helpers — integration', () => {
 
   describe('getRateLimitMessage', () => {
     beforeEach(() => {
-      setRateLimitTranslator(createTranslator('en', enMessages))
+      setErrorTranslator(createTranslator('en', enMessages))
     })
     afterEach(() => {
-      setRateLimitTranslator(null)
+      setErrorTranslator(null)
     })
 
     it('returns plural "seconds" when retry_after is greater than 1', () => {

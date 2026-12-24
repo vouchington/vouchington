@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 // Pure-function modules — no HTTP server needed for these imports
-import { getRateLimitMessage, setRateLimitTranslator } from '@/lib/api/rate-limit-error'
+import { setErrorTranslator } from '@/lib/api/error-translator'
+import { getRateLimitMessage } from '@/lib/api/rate-limit-error'
 
 import { buildWorkerSecretHeader } from '@/lib/api/worker-secret'
 
@@ -12,10 +13,10 @@ import { createTranslator } from '@ts-shared/ui-messages'
 describe('client-utilities', () => {
   describe('rate-limit-error (pure)', () => {
     beforeEach(() => {
-      setRateLimitTranslator(createTranslator('en', enMessages))
+      setErrorTranslator(createTranslator('en', enMessages))
     })
     afterEach(() => {
-      setRateLimitTranslator(null)
+      setErrorTranslator(null)
     })
 
     it('getRateLimitMessage returns seconds message when retry_after is 1', () => {

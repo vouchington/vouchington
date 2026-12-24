@@ -2,12 +2,11 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { toast } from 'sonner'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { bookmarkEntity } from '@/lib/api/client/bookmarks'
 import { getRelationLimitMessage } from '@/lib/api/relation-limit-error'
-import onError from '@/lib/on-error/on-error'
+import onError, { toastError } from '@/lib/on-error'
 import { topicHref } from '@/lib/links/entity-href'
 import { getTopicDisplayTitle } from '@/lib/topics/display-name'
 import type { Topic } from '@/types/api-responses/shared'
@@ -62,7 +61,7 @@ export function RecommendedTopicsAsideContent({
           ),
           display: 'inline',
         })
-      toast.error(message)
+      toastError(err, message)
     } finally {
       setActionInFlight(prev => {
         const next = new Set(prev)

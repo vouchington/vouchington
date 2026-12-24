@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { toast } from 'sonner'
+import { toastError } from '@/lib/on-error'
 import { Badge } from '@/components/ui/badge'
 import { ScoreVote } from '@/components/votes/score-vote'
 import {
@@ -97,8 +97,8 @@ export function TagItem({
           }}
           signedOut={!isAuthenticated}
           allowOfficialAccounts={allowOfficialAccounts}
-          onError={() =>
-            toast.error(t('extracted.tags.tagItem.failedToSubmitVotePleaseTryAgain_7f895b25'))
+          onError={err =>
+            toastError(err, t('extracted.tags.tagItem.failedToSubmitVotePleaseTryAgain_7f895b25'))
           }
           data-pw='tag-vote'
         />

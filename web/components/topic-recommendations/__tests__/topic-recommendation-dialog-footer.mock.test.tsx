@@ -1,6 +1,8 @@
 import { createRef } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@vouchington/api-client'
+import { submitPostRecommendationVote } from '@/lib/api/client/elections'
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { TopicRecommendationDialogFooter } from '../topic-recommendation-dialog-footer'
 import type { Post } from '@/types/posts'
@@ -15,7 +17,9 @@ vi.mock(import('@/lib/on-error'), () => ({
 
 vi.mock(import('@/lib/api/client/elections'), () => ({
   clearPostVote: vi.fn<VitestLooseMock>().mockResolvedValue(undefined),
-  submitPostVote: vi.fn<VitestLooseMock>().mockRejectedValue(new Error('vote failed')),
+  submitPostRecommendationVote: vi
+    .fn<VitestLooseMock>()
+    .mockRejectedValue(new Error('vote failed')),
 }))
 
 vi.mock(
@@ -105,6 +109,16 @@ describe('TopicRecommendationDialogFooter', () => {
         fallback: 'Failed to submit vote',
         skipSentry: true,
       })
+    })
+  })
+
+  it('passes on that the session has ended, so that the message can say so', async () => {
+    const signedOut = new ApiError('Sign in to continue', 401, { code: 'AUTH_REQUIRED' })
+    vi.mocked(submitPostRecommendationVote).mockRejectedValueOnce(signedOut)
+    renderFooter()
+    fireEvent.click(screen.getByRole('button', { name: 'Support' }))
+    await waitFor(() => {
+      expect(mockOnError).toHaveBeenLastCalledWith(signedOut, expect.anything())
     })
   })
 

@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { createHostname } from '@/lib/api/client/hostnames'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { toastError } from '@/lib/on-error'
 
 interface Props {
   isAdmin?: boolean
@@ -53,8 +54,8 @@ export function BlockHostnameQuickAdd({ isAdmin }: Props) {
           hostname: trimmed,
         }),
       )
-    } catch {
-      toast.error(t('extracted.domains.blockHostnameQuickAdd.failedToBlockHostname_116bcd98'))
+    } catch (err) {
+      toastError(err, t('extracted.domains.blockHostnameQuickAdd.failedToBlockHostname_116bcd98'))
     } finally {
       setIsSubmitting(false)
     }

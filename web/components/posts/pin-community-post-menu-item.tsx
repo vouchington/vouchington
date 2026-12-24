@@ -8,6 +8,7 @@ import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { fetchCommunityPinnedPosts, setCommunityPinnedPosts } from '@/lib/api/client/communities'
 import { MAX_PINS } from '@/lib/communities/pinned-posts'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { toastError } from '@/lib/on-error'
 
 interface PinCommunityPostMenuItemProps {
   postId: string
@@ -64,8 +65,11 @@ export function PinCommunityPostMenuItem({
         onPinnedChange?.(true)
         router.refresh()
       }
-    } catch {
-      toast.error(t('extracted.posts.pinCommunityPostMenuItem.failedToUpdatePinnedPosts_b841af5f'))
+    } catch (err) {
+      toastError(
+        err,
+        t('extracted.posts.pinCommunityPostMenuItem.failedToUpdatePinnedPosts_b841af5f'),
+      )
     } finally {
       setPending(false)
     }

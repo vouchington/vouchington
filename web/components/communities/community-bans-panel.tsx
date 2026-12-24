@@ -7,6 +7,7 @@ import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { liftBan, liftAllBans, fetchCommunityBan, fetchCommunityBans } from '@/lib/api/client'
+import { signedOutMessageOr } from '@/lib/api/signed-out-error'
 import { LiftAllBansDialog } from './lift-all-bans-dialog'
 import { ApiError } from '@vouchington/api-client'
 import type { Community, CommunityBan, CommunityBansResponseBody } from '@/types/api-responses'
@@ -66,7 +67,7 @@ export function CommunityBansPanel({ community, initialData }: Props) {
             : t('moderation.communityBans.liftAllLimitUnknown'),
         )
       } else {
-        setLiftError(t('moderation.communityBans.liftFailed'))
+        setLiftError(signedOutMessageOr(err, t('moderation.communityBans.liftFailed')))
       }
     } finally {
       setLiftingId(null)
@@ -77,8 +78,8 @@ export function CommunityBansPanel({ community, initialData }: Props) {
     try {
       const { community_ban } = await fetchCommunityBan(community.slug, banId)
       setDetails(prev => ({ ...prev, [banId]: community_ban }))
-    } catch {
-      setLiftError(t('moderation.communityBans.liftFailed'))
+    } catch (err) {
+      setLiftError(signedOutMessageOr(err, t('moderation.communityBans.liftFailed')))
     }
   }
   return (
