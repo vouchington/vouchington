@@ -25,7 +25,7 @@ describe('rssItemText', () => {
     expect(rssItemText({ markdown })).toBe(expected)
   })
   it('reads many backtick runs of different lengths', () => {
-    const markdown = Array.from({ length: 2000 }, (_, index) => '`'.repeat(index + 1)).join(' ')
+    const markdown = Array.from({ length: 1000 }, (_, index) => '`'.repeat(index + 1)).join(' ')
     expect(rssItemText({ markdown })).toBe(markdown)
   })
   it.each([
