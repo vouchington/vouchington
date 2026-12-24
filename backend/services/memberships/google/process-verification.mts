@@ -117,7 +117,7 @@ export async function processGooglePlayMembershipVerification(
       query: finalizeQuery,
     })
     if (finalized.acknowledgementId)
-      // oxlint-disable-next-line no-mistakes/postgres-no-external-call-while-holding-client -- false positive: finalizeVerifiedGooglePlayMembership committed finalizeQuery before returning
+      // oxlint-disable-next-line no-mistakes/postgres-no-external-call-while-holding-client -- false positive: finalizeVerifiedGooglePlayMembership committed finalizeQuery before returning (jongleberry/no-mistakes#8965)
       await enqueueAcknowledgeGooglePlayPurchase({ acknowledgementId: finalized.acknowledgementId })
   } catch (err) {
     if (
