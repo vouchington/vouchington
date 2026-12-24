@@ -120,10 +120,11 @@ describe.each([
   it('prints the container logs before removing the containers', async () => {
     const root = createFixture()
     fakeSmokeTools(root)
-    // Never ready, so the script is terminated inside its first wait.
+    // The server never gets ready, so the script is terminated while it waits for it.
     executable(root, 'docker', [
       'case "$1" in',
       '  inspect) echo true ;;',
+      '  exec) echo t ;;',
       '  logs) if [ ! -e "$FIXTURE/removed-$2" ]; then echo "log of $2"; fi ;;',
       '  rm) for name in "${@:3}"; do touch "$FIXTURE/removed-$name"; done ;;',
       'esac',
@@ -139,9 +140,9 @@ describe.each([
 })
 
 describe.each([
-  ['api-smoke.sh', 'valkey-admin.mts diagnose', ['voucha-api-server-']],
-  ['api-smoke.sh', 'schema-reset.mts', ['voucha-api-server-', 'voucha-api-postgres-']],
-  ['api-smoke.sh', 'migrate.mts', ['voucha-api-server-', 'voucha-api-postgres-']],
+  ['api-smoke.sh', 'valkey-admin.mts diagnose', ['voucha-api-server-', 'voucha-api-postgres-']],
+  ['api-smoke.sh', 'schema-reset.mts', ['voucha-api-postgres-']],
+  ['api-smoke.sh', 'migrate.mts', ['voucha-api-postgres-']],
   ['api-smoke.sh', '--eval x', ['voucha-api-server-', 'voucha-api-postgres-']],
   ['worker-cpu-smoke.sh', 'enqueue-heartbeat.mts', ['voucha-worker-cpu-']],
   ['worker-cpu-smoke.sh', 'check-native-addons.mts', ['voucha-worker-cpu-']],

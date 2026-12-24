@@ -196,8 +196,8 @@ describe('useDynamicConfigState', () => {
       'Another admin',
     ],
     [
-      new ApiError('Saved', 500, { code: 'DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY' }),
-      'history entry is missing',
+      new ApiError('Saved', 500, { code: 'DYNAMIC_CONFIG_SAVED_NOT_APPLIED' }),
+      'is not in effect yet',
     ],
   ] as const)('names the original setting after a switch for %s', async (error, message) => {
     const pending = deferredUpdate()

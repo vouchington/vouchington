@@ -1,5 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { dynamicConfigPrimaryValkeyClient } from '@data-stores/valkey/clients'
+import { beginTransaction } from '@voucha/test-helpers'
+import {
+  deleteSavedDynamicConfigFields,
+  seedSavedDynamicConfigFields,
+} from '@voucha/test-helpers/sql-dynamic-config'
 import {
   closeScopedDynamicConfigContext,
   createDynamicConfigForTest,
@@ -39,7 +43,7 @@ describe('getAiGeneratedConfidenceThreshold', () => {
     expect(getAiGeneratedConfidenceThreshold()).toBe(0.97)
   })
 
-  it('reads an isolated DynamicConfig key directly from primary', async () => {
+  it('reads the saved value even before this process has it', async () => {
     const config = createDynamicConfigForTest({
       key: createDynamicConfigTestKey('moderation-threshold'),
       fieldTypes: { ai_generated_confidence_threshold: 'number' },
@@ -49,15 +53,21 @@ describe('getAiGeneratedConfidenceThreshold', () => {
     })
     try {
       await config.waitForInitialization()
-      await dynamicConfigPrimaryValkeyClient.hset(config.key, {
-        ai_generated_confidence_threshold: '0.973',
-      })
-      await expect(getFreshAiGeneratedConfidenceThreshold(config)).resolves.toBe(0.973)
+      await seedSavedDynamicConfigFields(config.key, { ai_generated_confidence_threshold: 0.973 })
+      await expect(getFreshAiGeneratedConfidenceThreshold(undefined, config)).resolves.toBe(0.973)
       expect(config.getFields().ai_generated_confidence_threshold).toBe(0.95)
     } finally {
-      await dynamicConfigPrimaryValkeyClient.unlink([config.key])
+      await deleteSavedDynamicConfigFields(config.key)
       await config.close()
     }
+  })
+
+  it("reads through the caller's transaction instead of a second connection", async () => {
+    const key = `dynamic-config:${createDynamicConfigTestKey('moderation-transaction')}`
+    await using query = await beginTransaction()
+    await seedSavedDynamicConfigFields(key, { ai_generated_confidence_threshold: 0.973 }, query)
+    expect(await getFreshAiGeneratedConfidenceThreshold(query, { key })).toBe(0.973)
+    expect(await getFreshAiGeneratedConfidenceThreshold(undefined, { key })).toBe(0.95)
   })
 
   it('falls back to the default when override is above range', async () => {

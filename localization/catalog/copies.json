@@ -1,6 +1,6 @@
 [
 {"descriptor":null,"id":"copy.admin.dynamicConfig.conflict"},
-{"descriptor":null,"id":"copy.admin.dynamicConfig.historyMissing"},
+{"descriptor":null,"id":"copy.admin.dynamicConfig.notApplied"},
 {"descriptor":null,"id":"copy.admin.dynamicConfig.storedValue"},
 {"descriptor":null,"id":"copy.admin.postgresql.aboveHighWater"},
 {"descriptor":null,"id":"copy.admin.postgresql.belowMinimum"},

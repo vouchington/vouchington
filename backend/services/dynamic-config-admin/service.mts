@@ -1,21 +1,16 @@
-import { applyConditionalUpdate } from './conditional-update.mts'
+import onError from '@modules/on-error'
+import { repairPublishedFields } from './publish.mts'
+import { applyDynamicConfigUpdate } from './update.mts'
 import { read } from '@data-stores/psql'
 import {
   type DynamicConfigFields,
-  normalizeFields,
   toAdminNamespaceSummary,
   toAdminNamespaceView,
   type DynamicConfigNamespace,
   type DynamicConfigNamespaceSummary,
 } from '@vouchington/dynamic-config'
-import {
-  DynamicConfigValidationError,
-  getChangedFields,
-  validateDynamicConfigUpdate,
-} from 'valkyries/dynamic-config'
-import { recordDynamicConfigChange } from '@services/dynamic-config-audit'
+import { DynamicConfigValidationError, getChangedFields } from 'valkyries/dynamic-config'
 import { getDynamicConfigAdminWorkLimit } from './work-limits.mts'
-import { deriveAutomaticWithholdingSince } from '@services/copyright-notices/config'
 import sql from 'sql-template-strings'
 import { currentUserCanAccessDynamicConfigNamespace } from './authorization.mts'
 import { dynamicConfigRegistry } from './registry.mts'
@@ -47,6 +42,12 @@ export async function getDynamicConfigNamespace(
   }
 
   await entry.config.waitForInitialization()
+  try {
+    await repairPublishedFields(entry)
+  } catch (err) {
+    // Show the values in effect even when the saved ones cannot be read or copied.
+    onError(err instanceof Error ? err : new Error(String(err)))
+  }
   return toAdminNamespaceView(entry, {
     can_view: true,
     can_update: currentUserCanAccessDynamicConfigNamespace(currentUser, entry, 'update'),
@@ -78,50 +79,20 @@ export async function updateDynamicConfigNamespace(
       'automaticProvisionalWithholdingSince is managed by the switch',
     )
   }
-  if (expected) {
-    const changed = await applyConditionalUpdate(currentUser.id, entry, changes, expected)
-    return { changed, namespace: toAdminNamespaceView(entry, { can_view: true, can_update: true }) }
-  }
-  const previous = normalizeFields(entry, entry.config.getFields())
-  const validated = validateDynamicConfigUpdate(entry, previous, changes)
-  if (validated.changed) {
-    const switchOnSince =
-      namespace === 'copyright'
-        ? deriveAutomaticWithholdingSince(
-            previous.automaticProvisionalWithholding,
-            validated.next.automaticProvisionalWithholding,
-            new Date(),
-          )
-        : undefined
-    const switchChanged = switchOnSince !== undefined
-    const next = switchChanged
-      ? { ...validated.next, automaticProvisionalWithholdingSince: switchOnSince }
-      : validated.next
-    await recordDynamicConfigChange(
-      currentUser.id,
-      entry.namespace,
-      previous,
-      calibration
-        ? {
-            ...next,
-            calibrationSetId: calibration.setId,
-            calibrationSize: calibration.size,
-            calibrationPredicted: calibration.predicted,
-            calibrationRelevant: calibration.relevant,
-            calibrationPrecision: calibration.precision,
-            calibrationRecall: calibration.recall,
-          }
-        : next,
-    )
-    await entry.config.setFields(
-      switchChanged
-        ? { ...validated.changes, automaticProvisionalWithholdingSince: switchOnSince }
-        : validated.changes,
-    )
-  }
+  const changed = await applyDynamicConfigUpdate(currentUser.id, entry, changes, {
+    expected,
+    historyFields: calibration && {
+      calibrationSetId: calibration.setId,
+      calibrationSize: calibration.size,
+      calibrationPredicted: calibration.predicted,
+      calibrationRelevant: calibration.relevant,
+      calibrationPrecision: calibration.precision,
+      calibrationRecall: calibration.recall,
+    },
+  })
 
   return {
-    changed: validated.changed,
+    changed,
     namespace: toAdminNamespaceView(entry, {
       can_view: true,
       can_update: true,

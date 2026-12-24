@@ -20,10 +20,46 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# The infrastructure one-off tasks run these entrypoints from the compiled image, so run
+# both against a disposable database that exists only for this step.
+echo "Starting disposable PostgreSQL for the schema reset and migrate entrypoints..."
+POSTGRES_PORT=$(python3 "$RUNNER_TEMP/vouchington-tooling/node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py" 1)
+run_interruptibly docker run -d --name "$POSTGRES_CONTAINER" -p "127.0.0.1:$POSTGRES_PORT:5432" \
+  -e POSTGRES_USER=postgres -e POSTGRES_DB=postgres -e POSTGRES_HOST_AUTH_METHOD=trust \
+  ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782 >/dev/null
+for i in $(seq 1 60); do
+  if docker exec "$POSTGRES_CONTAINER" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then
+    break
+  fi
+  if [ "$i" -eq 60 ]; then
+    echo "✗ Disposable PostgreSQL did not become ready within 30s. Logs:"
+    docker logs "$POSTGRES_CONTAINER"
+    exit 1
+  fi
+  sleep 0.5
+done
+SMOKE_DATABASE_URL="postgres://postgres@127.0.0.1:$POSTGRES_PORT/postgres"
+# The second reset runs over the fully migrated schema at PostgreSQL's default lock
+# settings, which is where an unbatched DROP SCHEMA CASCADE runs out of shared memory.
+for ENTRYPOINT in schema-reset.mts schema-reset.mts migrate.mts; do
+  run_interruptibly docker run --rm --name "$ONE_OFF_CONTAINER" --network host \
+    -e NODE_ENV=staging -e ENVIRONMENT=staging -e ALLOW_STAGING_SCHEMA_RESET=true \
+    -e DATABASE_URL="$SMOKE_DATABASE_URL" -e VALKEY_URL \
+    "$IMAGE" "$ENTRYPOINT"
+  echo "✓ $ENTRYPOINT exited 0"
+done
+MIGRATED=$(docker exec "$POSTGRES_CONTAINER" psql -U postgres -d postgres -Atc "SELECT to_regclass('public.users') IS NOT NULL")
+if [ "$MIGRATED" != "t" ]; then
+  echo "✗ public.users is missing after schema-reset.mts and migrate.mts"
+  exit 1
+fi
+echo "✓ schema-reset.mts (twice) and migrate.mts ran on the compiled image and public.users exists"
+
+# The API reads the saved settings from PostgreSQL before it serves when Valkey has none.
 echo "Starting API container on port $PORT..."
 run_interruptibly docker run -d --name "$SERVER_CONTAINER" --network host \
   --env-file "$GITHUB_ACTION_PATH/s3-test-buckets.env" \
-  -e NODE_ENV=test -e PORT="$PORT" -e VALKEY_URL \
+  -e NODE_ENV=test -e PORT="$PORT" -e DATABASE_URL="$SMOKE_DATABASE_URL" -e VALKEY_URL \
   -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e AWS_REGION \
   "$IMAGE"
 
@@ -92,41 +128,6 @@ printf '%s\n' "$DIAGNOSTIC_OUTPUT" | jq -s -e '
 ' >/dev/null
 echo "✓ Deployed Valkey diagnostic returned schema-version 1 JSON"
 
-# The infrastructure one-off tasks run these entrypoints from the compiled image, so run
-# both against a disposable database that exists only for this step.
-echo "Starting disposable PostgreSQL for the schema reset and migrate entrypoints..."
-POSTGRES_PORT=$(python3 "$RUNNER_TEMP/vouchington-tooling/node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py" 1)
-run_interruptibly docker run -d --name "$POSTGRES_CONTAINER" -p "127.0.0.1:$POSTGRES_PORT:5432" \
-  -e POSTGRES_USER=postgres -e POSTGRES_DB=postgres -e POSTGRES_HOST_AUTH_METHOD=trust \
-  ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782 >/dev/null
-for i in $(seq 1 60); do
-  if docker exec "$POSTGRES_CONTAINER" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then
-    break
-  fi
-  if [ "$i" -eq 60 ]; then
-    echo "✗ Disposable PostgreSQL did not become ready within 30s. Logs:"
-    docker logs "$POSTGRES_CONTAINER"
-    exit 1
-  fi
-  sleep 0.5
-done
-RESET_DATABASE_URL="postgres://postgres@127.0.0.1:$POSTGRES_PORT/postgres"
-# The second reset runs over the fully migrated schema at PostgreSQL's default lock
-# settings, which is where an unbatched DROP SCHEMA CASCADE runs out of shared memory.
-for ENTRYPOINT in schema-reset.mts schema-reset.mts migrate.mts; do
-  run_interruptibly docker run --rm --name "$ONE_OFF_CONTAINER" --network host \
-    -e NODE_ENV=staging -e ENVIRONMENT=staging -e ALLOW_STAGING_SCHEMA_RESET=true \
-    -e DATABASE_URL="$RESET_DATABASE_URL" -e VALKEY_URL \
-    "$IMAGE" "$ENTRYPOINT"
-  echo "✓ $ENTRYPOINT exited 0"
-done
-MIGRATED=$(docker exec "$POSTGRES_CONTAINER" psql -U postgres -d postgres -Atc "SELECT to_regclass('public.users') IS NOT NULL")
-if [ "$MIGRATED" != "t" ]; then
-  echo "✗ public.users is missing after schema-reset.mts and migrate.mts"
-  exit 1
-fi
-echo "✓ schema-reset.mts (twice) and migrate.mts ran on the compiled image and public.users exists"
-
 # A command that names no entrypoint (the Node shape of an --eval override) must fail
 # instead of serving. The timeout turns a regression that serves into a failed check. A serving
 # container ignores SIGTERM, so -k kills the client. --foreground keeps it in this process group,
@@ -148,5 +149,5 @@ echo "✓ an unknown command exited $STATUS without serving"
 # task does and require a clean exit on docker stop.
 DEPLOYED_PORT=$(python3 "$RUNNER_TEMP/vouchington-tooling/node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py" 1)
 "$GITHUB_ACTION_PATH/deployed-boot-smoke.sh" "$IMAGE" "API Server: serving" \
-  -e PORT="$DEPLOYED_PORT" -e DATABASE_URL="$RESET_DATABASE_URL"
+  -e PORT="$DEPLOYED_PORT" -e DATABASE_URL="$SMOKE_DATABASE_URL"
 echo "✓ API smoke test passed"

@@ -1,9 +1,9 @@
 'use client'
 
-import { withField, readSavedNamespace } from './saved-field'
+import { withField, readSavedHistory, readSavedNamespace } from './saved-field'
 import { toast } from 'sonner'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { readConflict, savedWithoutHistory } from './conflict'
+import { readConflict, savedNotApplied } from './conflict'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import {
@@ -101,6 +101,7 @@ export function useDynamicConfigState() {
     }
   }
 
+  /** Returns whether a read after the save shows the saved value. */
   async function applySave(
     namespace: string,
     field: string,
@@ -108,7 +109,8 @@ export function useDynamicConfigState() {
     requestId: number,
     snapshot?: DynamicConfigNamespace,
   ) {
-    if (requestId < selectionId.current || requestId < (fieldIds.current.get(field) ?? 0)) return
+    if (requestId < selectionId.current || requestId < (fieldIds.current.get(field) ?? 0))
+      return false
     fieldIds.current.set(field, requestId)
     lastAppliedId.current = requestId
     // Commit order can differ from request order. A late save owns only its field.
@@ -119,13 +121,21 @@ export function useDynamicConfigState() {
           ? withField(prev, field, snapshot?.config[field] ?? value)
           : prev,
       )
-    if (late) return
+    if (late) return false
     snapshotId.current = requestId
     const fresh = snapshot ?? (await readSavedNamespace(namespace))
     if (fresh && requestId >= selectionId.current && lastAppliedId.current === requestId) {
       setDetails(fresh)
       setLoadedAt(new Date().toISOString())
     }
+    return fresh?.config[field] === value
+  }
+
+  async function reloadHistory(namespace: string, requestId: number) {
+    if (requestId < selectionId.current) return
+    const readId = ++historyId.current
+    const saved = await readSavedHistory(namespace, t)
+    if (saved && historyId.current === readId) setHistory(saved)
   }
 
   const updateField = async (
@@ -146,28 +156,19 @@ export function useDynamicConfigState() {
       )
       onSuccess(data.changed ? 'Dynamic config updated' : 'No change to save')
       await applySave(namespace, field, value, requestId, data.namespace)
-      if (requestId < selectionId.current) return
-      const readId = ++historyId.current
-      try {
-        const historyData = await fetchDynamicConfigNamespaceHistory(namespace)
-        if (historyId.current === readId) setHistory(historyData.history)
-      } catch (err) {
-        onError(err, {
-          fallback: t(
-            'extracted.communities.communityAgentPromptHistory.failedToLoadHistory_eeddd17d',
-          ),
-          tags: { form: 'admin-dynamic-config' },
-        })
-      }
+      await reloadHistory(namespace, requestId)
     } catch (err) {
       const conflict = readConflict(err, field)
-      if (conflict || savedWithoutHistory(err)) {
-        if (!conflict) await applySave(namespace, field, value, requestId)
+      if (conflict || savedNotApplied(err)) {
+        if (!conflict && (await applySave(namespace, field, value, requestId))) {
+          await reloadHistory(namespace, requestId)
+          return
+        }
         if (requestId < selectionId.current) {
           toast.error(`${namespace}.${field}`, {
             description: conflict
               ? t('extracted.dynamicConfig.fieldRow.conflict', { value: conflict.description })
-              : t('extracted.dynamicConfig.fieldRow.historyMissing'),
+              : t('extracted.dynamicConfig.fieldRow.notApplied'),
           })
         }
         throw err

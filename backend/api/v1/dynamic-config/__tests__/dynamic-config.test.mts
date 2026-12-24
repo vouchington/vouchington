@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { readSavedDynamicConfigFields } from '@data-stores/valkey-core/saved-dynamic-config'
+import { describe, expect, it, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { countDynamicConfigAuditRows, createTestUser } from '@voucha/test-helpers'
@@ -43,49 +44,83 @@ describe('PATCH /api/v1/dynamic-config/namespaces/:namespace failure outcomes', 
       await submit(40 * day).expect(400)
       const restore = overrideDynamicConfigFieldsForTest(config, { threshold_7_days_ms: 25 * day })
       try {
-        const dependency = await submit(40 * day).expect(409)
-        expect(dependency.body.current.threshold_7_days_ms).toBe(20 * day)
+        // The saved 20 days decide, not the 25 days that this process has cached.
+        await submit(40 * day).expect(400)
+        await request
+          .patch(path)
+          .send({
+            config: { threshold_30_days_ms: 22 * day },
+            expected: { threshold_30_days_ms: 40 * day },
+          })
+          .expect(200)
       } finally {
         restore()
       }
-      expect(config.getFields().threshold_30_days_ms).toBe(40 * day)
-      expect(await countDynamicConfigAuditRows(namespace, developer.id)).toBe(0)
+      expect(config.getFields().threshold_30_days_ms).toBe(22 * day)
+      expect(await countDynamicConfigAuditRows(namespace, developer.id)).toBe(1)
       expect(await countDynamicConfigAuditRows(namespace, other.id)).toBe(1)
     })
   })
 
-  it('returns a server error after applying the config when its audit insert fails', async () => {
+  it('changes nothing when the save fails', async () => {
     const developer = await createTestUser({ extraRoles: ['developer'] })
     const request = createRequest()
     await request.authenticateAs(developer)
     const requestId = crypto.randomUUID()
     const namespace = 'feature-flags'
-    const entry = dynamicConfigRegistry.get(namespace)!
-    await withIsolatedDynamicConfigForTest(entry, async config => {
+    await withIsolatedDynamicConfigForTest(dynamicConfigRegistry.get(namespace)!, async config => {
       const previous = config.getFields().memberships
-      const next = !previous
-      const beforeCount = await countDynamicConfigAuditRows(namespace, developer.id)
-      const { result: response, error } = await withPostgresPoolQueryFailureForTest(
-        '/* recordDynamicConfigChange */',
+      const { result: response } = await withPostgresPoolQueryFailureForTest(
+        '/* saveDynamicConfigChange */',
         () =>
           request
             .patch(`/api/v1/dynamic-config/namespaces/${namespace}`)
             .set('x-request-id', requestId)
-            .send({ config: { memberships: next }, expected: { memberships: previous } })
+            .send({ config: { memberships: !previous }, expected: { memberships: previous } })
             .expect(500),
-        { command: 'INSERT', requestId },
+        { requestId },
       )
+      expect(response.body.code).not.toBe('DYNAMIC_CONFIG_SAVED_NOT_APPLIED')
+      expect(config.getFields().memberships).toBe(previous)
+      expect(await readSavedDynamicConfigFields(config.key)).toEqual({})
+      expect(await countDynamicConfigAuditRows(namespace, developer.id)).toBe(0)
+    })
+  })
 
-      expect(error).toMatchObject({ code: '25P02' })
-      expect(response.body).toMatchObject({
-        code: 'DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY',
-        message: 'Setting saved without a history entry',
-        request_id: requestId,
-      })
-      expect(config.getFields().memberships).toBe(next)
-      await config.refresh()
-      expect(config.getFields().memberships).toBe(next)
-      await expect(countDynamicConfigAuditRows(namespace, developer.id)).resolves.toBe(beforeCount)
+  it('keeps a saved change that Valkey refused, and applies it when the namespace is opened', async () => {
+    const developer = await createTestUser({ extraRoles: ['developer'] })
+    const request = createRequest()
+    await request.authenticateAs(developer)
+    const requestId = crypto.randomUUID()
+    const namespace = 'feature-flags'
+    const path = `/api/v1/dynamic-config/namespaces/${namespace}`
+    await withIsolatedDynamicConfigForTest(dynamicConfigRegistry.get(namespace)!, async config => {
+      const previous = config.getFields().memberships
+      const next = !previous
+      const setFields = vi
+        .spyOn(config, 'setFields')
+        .mockRejectedValueOnce(new Error('Valkey is unavailable'))
+      try {
+        const response = await request
+          .patch(path)
+          .set('x-request-id', requestId)
+          .send({ config: { memberships: next }, expected: { memberships: previous } })
+          .expect(500)
+        expect(response.body).toMatchObject({
+          code: 'DYNAMIC_CONFIG_SAVED_NOT_APPLIED',
+          message: 'Setting saved but not in effect yet',
+          request_id: requestId,
+        })
+        expect(config.getFields().memberships).toBe(previous)
+        expect(await readSavedDynamicConfigFields(config.key)).toEqual({ memberships: next })
+        expect(await countDynamicConfigAuditRows(namespace, developer.id)).toBe(1)
+
+        const reloaded = await request.get(path).expect(200)
+        expect(reloaded.body.namespace.config.memberships).toBe(next)
+        expect(config.getFields().memberships).toBe(next)
+      } finally {
+        setFields.mockRestore()
+      }
     })
   })
 })

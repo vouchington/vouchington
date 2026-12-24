@@ -1,11 +1,9 @@
 import { ApiError } from '@vouchington/api-client'
 import type { DynamicConfigFieldValue } from '@/lib/api/client/dynamic-config'
 
-export function savedWithoutHistory(err: unknown): boolean {
+export function savedNotApplied(err: unknown): boolean {
   return (
-    err instanceof ApiError &&
-    err.status === 500 &&
-    err.code === 'DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY'
+    err instanceof ApiError && err.status === 500 && err.code === 'DYNAMIC_CONFIG_SAVED_NOT_APPLIED'
   )
 }
 

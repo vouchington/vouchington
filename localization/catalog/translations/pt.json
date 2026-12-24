@@ -1,6 +1,6 @@
 [
 {"id":"copy.admin.dynamicConfig.conflict","value":"Outro administrador alterou esta configuração ou uma relacionada. O valor atual é {value}. Confira antes de salvar novamente."},
-{"id":"copy.admin.dynamicConfig.historyMissing","value":"A configuração mudou, mas falta o registro no histórico."},
+{"id":"copy.admin.dynamicConfig.notApplied","value":"A configuração foi salva, mas ainda não está em vigor. Recarregue esta página para aplicá-la."},
 {"id":"copy.admin.dynamicConfig.storedValue","value":"Valor salvo: {value}"},
 {"id":"copy.admin.postgresql.aboveHighWater","value":"Acima do limite superior"},
 {"id":"copy.admin.postgresql.belowMinimum","value":"{table} está abaixo do seu mínimo de {minimum} linhas."},

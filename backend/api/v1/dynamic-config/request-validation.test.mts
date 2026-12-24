@@ -19,7 +19,6 @@ describe('PATCH /api/v1/dynamic-config/namespaces/:namespace request contract', 
     const admin = await createTestUser({ administrator: true })
     const request = createRequest()
     await request.authenticateAs(admin)
-    const before = await countDynamicConfigAuditRows('feature-flags')
 
     await request.patch(URL).send({ config: 'on', expected: {} }).expect(422)
     await request.patch(URL).send({ config: {}, expected: {}, extra: 1 }).expect(422)
@@ -32,7 +31,7 @@ describe('PATCH /api/v1/dynamic-config/namespaces/:namespace request contract', 
       .patch(URL)
       .send({ config: { memberships: true }, expected: { fediverse: false } })
       .expect(400)
-    expect(await countDynamicConfigAuditRows('feature-flags')).toBe(before)
+    expect(await countDynamicConfigAuditRows('feature-flags', admin.id)).toBe(0)
   })
 
   it('keeps the role and namespace lookups ahead of the body contract', async () => {

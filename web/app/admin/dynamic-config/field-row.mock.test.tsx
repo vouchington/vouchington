@@ -94,7 +94,7 @@ describe('versioned model routing', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   })
 
-  it('warns about missing history and loads the stored value without replaying the save', async () => {
+  it('warns about a value that is not in effect and loads the stored value without replaying the save', async () => {
     render(<RoutingPanel />)
     const input = await screen.findByRole('textbox', { name: 'story_post_model_override' })
     const save = within(input.closest('tr')!).getByRole('button', { name: 'Save' })
@@ -113,12 +113,12 @@ describe('versioned model routing', () => {
     const patch = vi.mocked(updateDynamicConfigNamespace)
     patch.mockClear()
     patch.mockRejectedValueOnce(
-      new ApiError('Saved', 500, { code: 'DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY' }),
+      new ApiError('Saved', 500, { code: 'DYNAMIC_CONFIG_SAVED_NOT_APPLIED' }),
     )
     fireEvent.change(input, { target: { value: 'openai/luna:7' } })
     fireEvent.click(save)
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The setting changed, but its history entry is missing.',
+      'The setting was saved but is not in effect yet. Reload this page to apply it.',
     )
     expect(input).toHaveValue(stored)
     expect(save).toBeDisabled()

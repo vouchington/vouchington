@@ -5,6 +5,10 @@ export const STATIC_IDENTITY_EXCEPTIONS = new Map<string, string>([
   ['countries', 'Small ISO country lookup populated from a fixed reference set.'],
   ['currencies', 'Small ISO currency lookup populated from a fixed reference set.'],
   ['domain_blocklist_sources', 'Small administrator-managed source lookup.'],
+  [
+    'dynamic_configuration_values',
+    'One optional row per code-registered dynamic configuration, keyed by its stable identifier.',
+  ],
   ['media_types', 'Small validated MIME-type lookup shared by URLs, RSS and legal evidence.'],
   [
     'queue_domain_controls',

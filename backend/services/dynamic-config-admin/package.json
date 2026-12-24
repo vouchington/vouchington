@@ -22,8 +22,10 @@
   "dependencies": {
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey": "workspace:^",
+    "@data-stores/valkey-core": "workspace:^",
     "@data-stores/valkey-glide-mq": "workspace:^",
     "@modules/model-providers": "workspace:^",
+    "@modules/on-error": "workspace:^",
     "@queues/admin-imports": "workspace:^",
     "@queues/ai-agents": "workspace:^",
     "@queues/background": "workspace:^",
