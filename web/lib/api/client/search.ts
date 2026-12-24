@@ -1,10 +1,10 @@
 'use client'
 
 /**
- * Combined omnisearch endpoint — single request, server fans out across all five
+ * Combined omnisearch endpoint — single request, server fans out across the
  * entity types and returns a lightweight merged response.
  *
- * This is the data path for the command-search dialog's "all" tab.
+ * This is the data path for the command-search dialog's "all" and "people" tabs.
  */
 
 import { clientApi } from './instance'
@@ -13,7 +13,11 @@ import type { Post } from '@/types/posts'
 import type { Hostname } from '@/types/hostnames'
 import type { RssFeedItem } from '@/types/rss-feed-items'
 import type { Community } from '@/types/api-responses'
-import type { CommandSearchPost, SearchResults } from '@/components/command-search-data'
+import type {
+  CommandSearchPerson,
+  CommandSearchPost,
+  SearchResults,
+} from '@/components/command-search-results'
 import type { PageInfo } from '@voucha/types/pagination'
 
 // Lightweight per-entity shapes returned by /api/v1/search.
@@ -51,10 +55,11 @@ type CombinedSearchResponse = {
   news: CombinedSearchNewsItem[]
   domains: CombinedSearchDomain[]
   communities: CombinedSearchCommunity[]
+  people: CommandSearchPerson[]
 }
 
 /**
- * Fetch all five search verticals in one request and return them as a
+ * Fetch every search vertical, or only `group`, in one request and return them as a
  * SearchResults-compatible object for the command-search dialog.
  *
  * Bookmarked communities are sorted to the top.
@@ -62,10 +67,10 @@ type CombinedSearchResponse = {
 export async function fetchCombinedSearch(
   q: string,
   signal: AbortSignal,
-  after?: string,
+  options: { after?: string; group?: 'people'; limit?: number } = {},
 ): Promise<SearchResults> {
   const data = await clientApi.get<CombinedSearchResponse>('/api/v1/search', {
-    searchParams: { q, ...(after ? { after } : {}) },
+    searchParams: { q, ...options },
     signal,
   })
 
@@ -86,6 +91,7 @@ export async function fetchCombinedSearch(
     })) as unknown as RssFeedItem[],
     domains: data.domains as unknown as Hostname[],
     communities: communities as unknown as Community[],
+    people: data.people,
     fediverse: [],
   }
 }

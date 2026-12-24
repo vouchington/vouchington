@@ -76,6 +76,10 @@ export const searchResults: SearchResults = {
     markdown: community.description_markdown,
     visibility: community.visibility,
   })) as unknown as Community[],
+  people: [
+    { id: 'user-alex', username: 'alex_morgan' },
+    { id: 'user-sam', username: 'sapphire_sam' },
+  ],
   fediverse: [fediverseItem],
 }
 

@@ -5,6 +5,7 @@ import type { PostType } from '@/types/posts'
 import {
   searchTopicsOnly,
   searchCommunitiesOnly,
+  searchPeopleOnly,
   searchPostsOnly,
   searchNewsOnly,
   searchDomainsOnly,
@@ -15,6 +16,7 @@ import { DERIVED_PAGE_SHORTCUTS } from '@/lib/navigation/derive-page-shortcuts'
 export type SearchTab =
   | 'all'
   | 'topics'
+  | 'people'
   | 'communities'
   | 'posts'
   | 'news'
@@ -26,6 +28,7 @@ const SEARCH_TABS: { label: MessageKey; value: SearchTab }[] = [
   { label: 'extracted.components.commandSearchData.all_a52ace42', value: 'all' },
   { label: 'extracted.components.commandSearchData.topics_e22820fc', value: 'topics' },
   { label: 'extracted.components.commandSearchData.communities_c864f329', value: 'communities' },
+  { label: 'shared.commandSearch.groups.people', value: 'people' },
   { label: 'extracted.components.commandSearchData.posts_a80811cf', value: 'posts' },
   { label: 'extracted.components.commandSearchData.news_69752f23', value: 'news' },
   { label: 'extracted.components.commandSearchData.domains_ced67718', value: 'domains' },
@@ -38,11 +41,16 @@ const SEARCH_TABS: { label: MessageKey; value: SearchTab }[] = [
 
 export type SearchTabOption = (typeof SEARCH_TABS)[number]
 
-const SEARCH_TABS_WITHOUT_FEDIVERSE = SEARCH_TABS.filter(tab => tab.value !== 'fediverse')
-
-export function getSearchTabs(featureFlags: Record<string, boolean>): SearchTabOption[] {
-  if (featureFlags.fediverse === true) return SEARCH_TABS
-  return SEARCH_TABS_WITHOUT_FEDIVERSE
+export function getSearchTabs(
+  featureFlags: Record<string, boolean>,
+  isAuthenticated: boolean,
+): SearchTabOption[] {
+  return SEARCH_TABS.filter(({ value }) => {
+    if (value === 'fediverse') return featureFlags.fediverse === true
+    // The API returns people only to a signed-in viewer.
+    if (value === 'people') return isAuthenticated
+    return true
+  })
 }
 
 export type PageShortcut = { label: MessageKey; href: string; dataPw: string }
@@ -51,7 +59,11 @@ export type PageShortcut = { label: MessageKey; href: string; dataPw: string }
 export type Translator = ReturnType<typeof createTranslator>
 
 import type { SearchResults } from './command-search-results'
-export type { CommandSearchPost, SearchResults } from './command-search-results'
+export type {
+  CommandSearchPerson,
+  CommandSearchPost,
+  SearchResults,
+} from './command-search-results'
 
 export const EMPTY_RESULTS: SearchResults = {
   topics: [],
@@ -59,6 +71,7 @@ export const EMPTY_RESULTS: SearchResults = {
   news: [],
   domains: [],
   communities: [],
+  people: [],
   fediverse: [],
 }
 
@@ -72,6 +85,8 @@ export async function searchByTab(
       return searchTopicsOnly(q, signal)
     case 'communities':
       return searchCommunitiesOnly(q, signal)
+    case 'people':
+      return searchPeopleOnly(q, signal)
     case 'posts':
       return searchPostsOnly(q, signal)
     case 'news':

@@ -1,10 +1,11 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTranslator } from '@ts-shared/ui-messages'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import {
   EMPTY_RESULTS,
   getMatchingShortcuts,
   getSearchTabs,
+  searchByTab,
   type Translator,
 } from './command-search-data'
 import { DERIVED_PAGE_SHORTCUTS } from '@/lib/navigation/derive-page-shortcuts'
@@ -125,27 +126,86 @@ describe('getSearchTabs', () => {
   })
 
   it('contains Communities after Topics when the full tab list is enabled', () => {
-    const tabValues = getSearchTabs({ fediverse: true }).map(tab => tab.value)
+    const tabValues = getSearchTabs({ fediverse: true }, true).map(tab => tab.value)
     const topicsIdx = tabValues.indexOf('topics')
     const communitiesIdx = tabValues.indexOf('communities')
     expect(communitiesIdx).toBe(topicsIdx + 1)
   })
 
   it('has Communities tab with the expected label', () => {
-    const communitiesTab = getSearchTabs({ fediverse: true }).find(
+    const communitiesTab = getSearchTabs({ fediverse: true }, true).find(
       tab => tab.value === 'communities',
     )
     expect(communitiesTab).toBeDefined()
     expect(t(communitiesTab!.label)).toBe('Communities')
   })
 
+  it('offers People only to a signed-in viewer', () => {
+    const hasPeople = (isAuthenticated: boolean) =>
+      getSearchTabs({}, isAuthenticated).some(tab => tab.value === 'people')
+    expect(hasPeople(true)).toBe(true)
+    expect(hasPeople(false)).toBe(false)
+  })
+
   it('omits Fediverse when its feature flag is disabled', () => {
-    expect(getSearchTabs({ fediverse: false }).some(tab => tab.value === 'fediverse')).toBe(false)
+    expect(getSearchTabs({ fediverse: false }, true).some(tab => tab.value === 'fediverse')).toBe(
+      false,
+    )
   })
 })
 
 describe('EMPTY_RESULTS', () => {
   it('has communities array', () => {
     expect(EMPTY_RESULTS.communities).toEqual([])
+  })
+})
+
+const signal = new AbortController().signal
+
+/** One match per endpoint, so a tab that asks the wrong one fills the wrong group. */
+const RESPONSES: Record<string, unknown> = {
+  '/api/v1/topics': { results: [{ id: 'topics' }], topics: { topics: { id: 'topics' } } },
+  '/api/v1/posts': { results: [{ id: 'posts' }], posts: { posts: { id: 'posts' } } },
+  '/api/v1/rss-feed-items': { results: [{ id: 'news' }], rss_feed_items: { news: { id: 'news' } } },
+  '/api/v1/hostnames': {
+    results: [{ id: 'domains' }],
+    hostnames: { domains: { id: 'domains' } },
+  },
+}
+
+const fetchMock = vi.fn<typeof fetch>(async input => {
+  const { pathname, searchParams } = new URL(
+    input instanceof Request ? input.url : input,
+    'https://voucha.test',
+  )
+  if (pathname !== '/api/v1/search') return Response.json(RESPONSES[pathname])
+  // `GET /api/v1/search?group=` leaves every other group empty.
+  const group = searchParams.get('group') ?? ''
+  return Response.json({ ...EMPTY_RESULTS, [group]: [{ id: group }] })
+})
+
+describe('searchByTab', () => {
+  beforeEach(() => {
+    fetchMock.mockClear()
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it.each(['topics', 'posts', 'news', 'domains', 'people'] as const)(
+    'fills only its own group on the %s tab',
+    async tab => {
+      const results = await searchByTab('test', tab, signal)
+
+      expect(results).toEqual({ ...EMPTY_RESULTS, [tab]: [expect.objectContaining({ id: tab })] })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it.each(['pages', 'all'] as const)('asks the server for nothing on the %s tab', async tab => {
+    expect(await searchByTab('test', tab, signal)).toEqual(EMPTY_RESULTS)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

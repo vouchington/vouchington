@@ -7,6 +7,7 @@ import { fetchTopics } from '@/lib/api/client/topics'
 import { fetchHostnames } from '@/lib/api/client/hostnames'
 import { fetchRssFeedItems } from '@/lib/api/client/rss-feed-items'
 import { fetchCommunities } from '@/lib/api/client/communities'
+import { fetchCombinedSearch } from '@/lib/api/client/search'
 import { fetchFediverseSearch } from '@/lib/api/client/fediverse'
 import type { Topic } from '@/types/topics'
 import type { Post } from '@/types/posts'
@@ -21,6 +22,7 @@ const EMPTY: SearchResults = {
   news: [],
   domains: [],
   communities: [],
+  people: [],
   fediverse: [],
 }
 
@@ -61,6 +63,10 @@ export async function searchCommunitiesOnly(
     ...EMPTY,
     communities: sortByBookmarked(extractCommunities(data), data.bookmarks),
   }
+}
+
+export function searchPeopleOnly(q: string, signal: AbortSignal): Promise<SearchResults> {
+  return fetchCombinedSearch(q, signal, { group: 'people', limit: 5 })
 }
 
 export async function searchFediverseOnly(q: string, signal: AbortSignal): Promise<SearchResults> {

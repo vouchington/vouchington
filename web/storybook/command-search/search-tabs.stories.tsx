@@ -21,7 +21,7 @@ function TabsPreview({ fediverse }: { fediverse: boolean }) {
           onTabChange={() => {}}
           onKeyDown={() => {}}
           tabsRef={tabsRef}
-          tabs={getSearchTabs({ fediverse })}
+          tabs={getSearchTabs({ fediverse }, true)}
         />
       </div>
     </StoryFrame>

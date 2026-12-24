@@ -26,6 +26,7 @@ const baseResponse = {
     { id: 'c1', name: 'TypeScript', slug: 'typescript', bookmarked: false },
     { id: 'c2', name: 'JavaScript', slug: 'javascript', bookmarked: true },
   ],
+  people: [{ id: 'u1', username: 'typed_ada' }],
 }
 
 describe('fetchCombinedSearch', () => {
@@ -52,5 +53,15 @@ describe('fetchCombinedSearch', () => {
     })
     const communityIds = result.communities.map((c: { id: string }) => c.id)
     expect(communityIds).toEqual(['c2', 'c1'])
+    expect(result.people).toEqual(baseResponse.people)
+  })
+
+  it('asks for a single group', async () => {
+    const signal = new AbortController().signal
+    await fetchCombinedSearch('ada', signal, { group: 'people', limit: 5 })
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/search', {
+      searchParams: { q: 'ada', group: 'people', limit: 5 },
+      signal,
+    })
   })
 })

@@ -39,7 +39,11 @@ describe('post search continuation', () => {
       await act(async () => {
         await result.current.handleLoadMore()
       })
-      expect(fetcher).toHaveBeenCalledWith('travel rewards', expect.any(AbortSignal), 'cursor-1')
+      expect(fetcher).toHaveBeenCalledWith(
+        'travel rewards',
+        expect.any(AbortSignal),
+        tab === 'all' ? { after: 'cursor-1' } : 'cursor-1',
+      )
       expect(result.current.results.posts_page_info).toEqual(nextInfo)
       expect(result.current.canLoadMore).toBe(false)
     },

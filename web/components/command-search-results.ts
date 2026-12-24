@@ -22,6 +22,8 @@ type CombinedPostSearchResult = Pick<
 
 export type CommandSearchPost = FullPostSearchResult | CombinedPostSearchResult
 
+export type CommandSearchPerson = { id: string; username: string }
+
 export type SearchResults = {
   topics: Topic[]
   posts: CommandSearchPost[]
@@ -31,5 +33,6 @@ export type SearchResults = {
   news: RssFeedItem[]
   domains: Hostname[]
   communities: Community[]
+  people: CommandSearchPerson[]
   fediverse: FediverseSearchResult[]
 }

@@ -23,5 +23,6 @@ export function combinedSearchGet(endpoint: string): unknown {
     news: [],
     domains: [],
     communities: [],
+    people: [],
   }
 }

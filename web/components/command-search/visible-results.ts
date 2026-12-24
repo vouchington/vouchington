@@ -20,6 +20,7 @@ function hasEntityResults(results: SearchResults): boolean {
   return (
     results.topics.length > 0 ||
     results.communities.length > 0 ||
+    results.people.length > 0 ||
     results.posts.length > 0 ||
     results.news.length > 0 ||
     results.domains.length > 0 ||

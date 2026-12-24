@@ -47715,6 +47715,10 @@
     "GET:/api/v1/search": {
       "query": {
         "properties": {
+          "group": {
+            "enum": ["people"],
+            "type": "string"
+          },
           "limit": {
             "default": 3,
             "maximum": 100,
