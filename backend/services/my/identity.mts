@@ -1,4 +1,6 @@
 import { invalidate } from '@services/entity-cache/invalidate'
+import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
+import { normalizeKey } from '@ts-shared/utils/strings'
 import { beginTransaction, read } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
@@ -21,6 +23,8 @@ export async function updateUsername(userId: string, username: string): Promise<
   input.append(sql` RETURNING WITH (OLD AS prior) prior.username AS previous_username`)
   const replaced = await commitUserUpdateOperation(userId, 'identity', input, validated)
   clearRequestCurrentUser(userId)
+  // A ready filter must hold the new name before anything looks it up.
+  await addEntityBloomKeys('users', [normalizeKey(validated)])
   // Cover both committed writes before the response reloads the user, even if setup fails.
   try {
     await ensureDefaultLandingPage(userId, validated, { invalidateAfterRename: true })

@@ -1,10 +1,21 @@
 import { getEntityCacheWorkLimit } from './work-limits.mts'
-import { createAsyncGeneratorFromCursor, read } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import { normalizeKey } from '@ts-shared/utils/strings'
 import { bloomValkeyClient } from '@data-stores/valkey'
 import { entityBloomReadyKey } from './bloom-filter-repair.mts'
 import { entityCacheBloomFilters } from './bloom-filter-instances.mts'
 import { estimatePartitionedRowCount } from './estimate-partitioned-row-count.mts'
+import {
+  readAllBloomKeyPages,
+  readAllMergedTopicBloomKeyPages,
+  readCommunityBloomKeyPage,
+  readPostBloomKeyPage,
+  readPostSlugBloomKeyPage,
+  readRssFeedItemBloomKeyPage,
+  readTopicAliasBloomKeyPage,
+  readTopicBloomKeyPage,
+  readUserBloomKeyPage,
+} from './backfill-key-pages.mts'
 
 export async function backfillPostsBloomFilter(): Promise<void> {
   const { posts } = entityCacheBloomFilters
@@ -23,16 +34,10 @@ export async function backfillPostsBloomFilter(): Promise<void> {
 
 async function* postKeysFromDb(): AsyncGenerator<string> {
   const BATCH_SIZE = getEntityCacheWorkLimit('bloom_backfill_batch_size')
-  for await (const { id } of createAsyncGeneratorFromCursor<{ id: string }>(
-    '/* postKeysFromDb */ SELECT id FROM posts WHERE deleted_at IS NULL',
-    { batchSize: BATCH_SIZE },
-  ))
-    yield normalizeKey(id)
-  for await (const { slug } of createAsyncGeneratorFromCursor<{ slug: string }>(
-    '/* postKeysFromDb */ SELECT slug FROM post_slugs',
-    { batchSize: BATCH_SIZE },
-  ))
-    yield normalizeKey(slug)
+  for await (const page of readAllBloomKeyPages(BATCH_SIZE, readPostBloomKeyPage))
+    for (const { id } of page) yield normalizeKey(id)
+  for await (const page of readAllBloomKeyPages(BATCH_SIZE, readPostSlugBloomKeyPage))
+    for (const { slug } of page) yield normalizeKey(slug)
 }
 
 export async function backfillTopicsBloomFilter(): Promise<void> {
@@ -67,37 +72,21 @@ export async function backfillTopicsBloomFilter(): Promise<void> {
 
 async function* topicsKeysFromDb(): AsyncGenerator<string> {
   const BATCH_SIZE = getEntityCacheWorkLimit('bloom_backfill_batch_size')
-  for await (const { id, slug, name } of createAsyncGeneratorFromCursor<{
-    id: string
-    slug: string
-    name: string
-  }>(
-    '/* topicsKeysFromDb */ SELECT id, slug, name FROM topics WHERE deleted_at IS NULL AND merged_into_topic_id IS NULL',
-    { batchSize: BATCH_SIZE },
-  )) {
-    yield normalizeKey(id)
-    yield normalizeKey(slug)
-    yield normalizeKey(name)
-  }
-  for await (const { id, name } of createAsyncGeneratorFromCursor<{ id: string; name: string }>(
-    `/* topicsKeysFromDb */
-    SELECT source_topic.id, source_topic.name
-    FROM topics source_topic
-    JOIN topics destination_topic ON destination_topic.id = source_topic.merged_into_topic_id
-    WHERE source_topic.deleted_at IS NULL
-      AND source_topic.merged_into_topic_id IS NOT NULL
-      AND destination_topic.deleted_at IS NULL
-      AND destination_topic.merged_into_topic_id IS NULL`,
-    { batchSize: BATCH_SIZE },
-  )) {
-    yield normalizeKey(id)
-    yield normalizeKey(name)
-  }
-  for await (const { alias } of createAsyncGeneratorFromCursor<{ alias: string }>(
-    '/* topicsKeysFromDb */ SELECT alias FROM topic_aliases',
-    { batchSize: BATCH_SIZE },
-  ))
-    yield normalizeKey(alias)
+  // Sources are walked in this order: a topic merged during the first walk is then found by the
+  // second, and the aliases keep the slugs that a rename or merge takes out of the first.
+  for await (const page of readAllBloomKeyPages(BATCH_SIZE, readTopicBloomKeyPage))
+    for (const { id, slug, name } of page) {
+      yield normalizeKey(id)
+      yield normalizeKey(slug)
+      yield normalizeKey(name)
+    }
+  for await (const page of readAllMergedTopicBloomKeyPages(BATCH_SIZE))
+    for (const { id, name } of page) {
+      yield normalizeKey(id)
+      yield normalizeKey(name)
+    }
+  for await (const page of readAllBloomKeyPages(BATCH_SIZE, readTopicAliasBloomKeyPage))
+    for (const { alias } of page) yield normalizeKey(alias)
 }
 
 export async function backfillUsersBloomFilter(): Promise<void> {
@@ -114,15 +103,11 @@ export async function backfillUsersBloomFilter(): Promise<void> {
 
 async function* usersKeysFromDb(): AsyncGenerator<string> {
   const BATCH_SIZE = getEntityCacheWorkLimit('bloom_backfill_batch_size')
-  for await (const { id, username } of createAsyncGeneratorFromCursor<{
-    id: string
-    username: string
-  }>('/* usersKeysFromDb */ SELECT id, username FROM users WHERE deleted_at IS NULL', {
-    batchSize: BATCH_SIZE,
-  })) {
-    yield normalizeKey(id)
-    if (username) yield normalizeKey(username)
-  }
+  for await (const page of readAllBloomKeyPages(BATCH_SIZE, readUserBloomKeyPage))
+    for (const { id, username } of page) {
+      yield normalizeKey(id)
+      if (username) yield normalizeKey(username)
+    }
 }
 
 export async function backfillCommunitiesBloomFilter(): Promise<void> {
@@ -139,13 +124,11 @@ export async function backfillCommunitiesBloomFilter(): Promise<void> {
 
 async function* communitiesKeysFromDb(): AsyncGenerator<string> {
   const BATCH_SIZE = getEntityCacheWorkLimit('bloom_backfill_batch_size')
-  for await (const { id, slug } of createAsyncGeneratorFromCursor<{ id: string; slug: string }>(
-    '/* communitiesKeysFromDb */ SELECT id, slug FROM communities WHERE deleted_at IS NULL',
-    { batchSize: BATCH_SIZE },
-  )) {
-    yield normalizeKey(id)
-    yield normalizeKey(slug)
-  }
+  for await (const page of readAllBloomKeyPages(BATCH_SIZE, readCommunityBloomKeyPage))
+    for (const { id, slug } of page) {
+      yield normalizeKey(id)
+      yield normalizeKey(slug)
+    }
 }
 
 export async function backfillRssFeedItemsBloomFilter(): Promise<void> {
@@ -158,12 +141,8 @@ export async function backfillRssFeedItemsBloomFilter(): Promise<void> {
 
 async function* rssFeedItemsKeysFromDb(): AsyncGenerator<string> {
   const BATCH_SIZE = getEntityCacheWorkLimit('bloom_backfill_batch_size')
-  for await (const { id } of createAsyncGeneratorFromCursor<{
-    id: string
-  }>('/* rssFeedItemsKeysFromDb */ SELECT id FROM rss_feed_items WHERE deleted_at IS NULL', {
-    batchSize: BATCH_SIZE,
-  }))
-    yield normalizeKey(id)
+  for await (const page of readAllBloomKeyPages(BATCH_SIZE, readRssFeedItemBloomKeyPage))
+    for (const { id } of page) yield normalizeKey(id)
 }
 
 // Groups individual keys into fixed-size batches for bloom filter population via rebuildFromStream.

@@ -54,7 +54,11 @@ describe('friend dispatch pages', () => {
     options: {
       afterId?: string
       onStep?: () => void
-      save?: (data: FriendsDispatchData) => void
+      /** Runs before a cursor is saved, with what the run has enqueued and saved so far. */
+      save?: (
+        data: FriendsDispatchData,
+        progress: { enqueued: string[][]; saved: (string | undefined)[] },
+      ) => void
     } = {},
   ) {
     onTestFinished(
@@ -77,7 +81,7 @@ describe('friend dispatch pages', () => {
         { sweepStartedAt, upperId: window.upperId, afterId: options.afterId ?? window.afterId },
         async data => {
           options.onStep?.()
-          options.save?.(data)
+          options.save?.(data, { enqueued, saved })
           saved.push(data.afterId)
         },
       )
@@ -123,22 +127,22 @@ describe('friend dispatch pages', () => {
   })
 
   it('enqueues a batch again when saving its progress failed', async () => {
-    let failedAt: string | undefined
+    let atFailure: { enqueued: string[][]; lastSaved: string | undefined } | undefined
     await expect(
       dispatch(
         { batchSize: 1, maxRows: 10 },
         {
-          save: data => {
+          save: (data, { enqueued, saved }) => {
             if (data.afterId !== window.firstId) return
-            failedAt = data.afterId
+            atFailure = { enqueued: [...enqueued], lastSaved: saved.at(-1) }
             throw new Error('progress not saved')
           },
         },
       ),
     ).rejects.toThrow('progress not saved')
-    expect(failedAt).toBe(window.firstId)
+    expect(atFailure).toEqual({ enqueued: [[window.firstId]], lastSaved: window.afterId })
 
-    const retried = await dispatch({ batchSize: 1, maxRows: 10 })
+    const retried = await dispatch({ batchSize: 1, maxRows: 10 }, { afterId: atFailure!.lastSaved })
     expect(retried.enqueued).toEqual([[window.firstId], [window.upperId]])
   })
 })

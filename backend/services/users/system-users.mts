@@ -2,6 +2,8 @@ import { write, read, beginTransaction } from '@data-stores/psql'
 import type { BasicUser } from './types.mts'
 import { isSlug } from '@modules/utils'
 import sql from 'sql-template-strings'
+import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
+import { normalizeKey } from '@ts-shared/utils/strings'
 import assert from 'http-assert'
 import { getPrivateUserByAny } from './get.mts'
 import {
@@ -61,6 +63,8 @@ export const upsertSystemUser = async (
   )
   const result = rows[0]
   await query.commit()
+  // The reserved name may have just moved here from the user who held it.
+  await addEntityBloomKeys('users', [normalizeKey(username)])
   return result
 }
 

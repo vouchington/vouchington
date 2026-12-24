@@ -1,34 +1,38 @@
 import { getEmbeddingBloomPopulationBatchSize } from '../batch/config.mts'
-import { createAsyncGeneratorFromCursor, read } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
+import { readKeysetPages } from '@data-stores/psql/keyset-pages'
 import { bloomValkeyClient } from '@data-stores/valkey'
 import { EMBEDDING_BLOOM_READY_KEY, embeddingBloomFilter } from './bloom-filter.mts'
 
-type ContentRow = { content_sha256: string }
+/** One page of content hashes in primary key order. */
+async function readEmbeddingHashBloomPage(afterHashHex: string, limit: number) {
+  const { rows } = await read<{ content_sha256_hex: string }>(
+    `/* readEmbeddingHashBloomPage */
+    SELECT encode(content_sha256, 'hex') AS content_sha256_hex
+    FROM gemini_embedding_2_embeddings
+    WHERE content_sha256 > decode($1, 'hex')
+    ORDER BY content_sha256 LIMIT $2`,
+    [afterHashHex, limit],
+  )
+  return rows
+}
 
 async function* hashBatchesFromDb(): AsyncGenerator<string[]> {
-  const BATCH_SIZE = getEmbeddingBloomPopulationBatchSize()
-  const batch: string[] = []
-
-  for await (const row of createAsyncGeneratorFromCursor<ContentRow>(
-    `/* hashBatchesFromDb */ SELECT encode(content_sha256, 'hex') as content_sha256 FROM gemini_embedding_2_embeddings`,
-    { batchSize: BATCH_SIZE },
-  )) {
-    batch.push(row.content_sha256)
-    if (batch.length >= BATCH_SIZE) {
-      yield batch.splice(0, BATCH_SIZE)
-    }
-  }
-
-  if (batch.length > 0) {
-    yield batch
-  }
+  const pages = readKeysetPages<{ content_sha256_hex: string }>({
+    batchSize: getEmbeddingBloomPopulationBatchSize(),
+    // A rebuild is complete: a row cap would mark a partial filter ready.
+    maxRows: Number.POSITIVE_INFINITY,
+    // An empty hash sorts before every content hash, so every page is one statement.
+    readPage: (after, limit) => readEmbeddingHashBloomPage(after?.content_sha256_hex ?? '', limit),
+  })
+  for await (const page of pages) yield page.map(row => row.content_sha256_hex)
 }
 
 /**
  * Clears and rebuilds the embedding bloom filter from scratch.
  *
  * Zero-downtime: builds under a separate key then atomically renames to live key.
- * Streams embeddings from DB to avoid loading entire dataset into memory.
+ * Reads embeddings a page at a time, holding no connection while a page is written to Valkey.
  * Rebuilds at 2× current row count per AGENTS.md to reduce immediate expansion chaining.
  */
 export async function rebuildEmbeddingBloomFilter(): Promise<void> {

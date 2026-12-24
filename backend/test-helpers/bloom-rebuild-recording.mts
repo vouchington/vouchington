@@ -1,0 +1,106 @@
+import type { Buffer } from 'node:buffer'
+import { vi } from 'vitest'
+import { read } from '@data-stores/psql'
+import { bloomValkeyClient } from '@data-stores/valkey'
+import { withTrackedPostgresCheckouts } from './postgres-checkouts.mts'
+
+export type BloomRebuildStep = {
+  command: 'reserve' | 'add' | 'rename' | 'discard' | 'ready'
+  /** PostgreSQL connections the rebuild held when it issued the command. */
+  held: number
+  /** PostgreSQL checkouts the rebuild had made before the command. */
+  checkouts: number
+  keys: string[]
+}
+
+/**
+ * Record what one Bloom filter rebuild sends to Valkey, and keep those commands off the server:
+ * the entity, API key and embedding filters are shared by every test process, so a real rebuild
+ * here would race the others. Commands for other keys run for real.
+ */
+export async function withRecordedBloomRebuild<T>(
+  target: { name: string; readyKey: string },
+  operation: (steps: BloomRebuildStep[]) => Promise<T>,
+): Promise<T> {
+  const buildingKey = `bloom-filter:${target.name}:building`
+  return withTrackedPostgresCheckouts(async checkouts => {
+    const steps: BloomRebuildStep[] = []
+    const record = (command: BloomRebuildStep['command'], keys: string[] = []) => {
+      steps.push({ command, keys, held: checkouts.held(), checkouts: checkouts.total() })
+      return 'OK' as const
+    }
+    const client = bloomValkeyClient
+    const { invokeScript, customCommand, rename, unlink, set } = client
+    const spies = [
+      vi.spyOn(client, 'invokeScript').mockImplementation(async (script, options) => {
+        if (options?.keys?.[0] === buildingKey) return record('reserve')
+        return Reflect.apply(invokeScript, client, [script, options])
+      }),
+      vi.spyOn(client, 'customCommand').mockImplementation(async (args, options) => {
+        const [command, key, ...items] = args as Array<string | Buffer>
+        if (command === 'BF.MADD' && key === buildingKey) return record('add', items.map(String))
+        return Reflect.apply(customCommand, client, [args, options])
+      }),
+      vi.spyOn(client, 'rename').mockImplementation(async (key, newKey) => {
+        if (key === buildingKey) return record('rename')
+        return Reflect.apply(rename, client, [key, newKey])
+      }),
+      vi.spyOn(client, 'unlink').mockImplementation(async keys => {
+        if (keys.includes(buildingKey)) {
+          record('discard')
+          return 1
+        }
+        return Reflect.apply(unlink, client, [keys])
+      }),
+      vi.spyOn(client, 'set').mockImplementation(async (key, value, options) => {
+        if (key === target.readyKey) return record('ready')
+        return Reflect.apply(set, client, [key, value, options])
+      }),
+    ]
+    try {
+      return await operation(steps)
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+    }
+  })
+}
+
+/** The recorded keys that are among `candidates`, sorted, so rows of other tests are ignored. */
+export function recordedBloomKeys(steps: BloomRebuildStep[], candidates: string[]): string[] {
+  const wanted = new Set(candidates)
+  return steps.flatMap(step => step.keys.filter(key => wanted.has(key))).toSorted()
+}
+
+export type BloomTestSource =
+  | 'posts'
+  | 'topics'
+  | 'users'
+  | 'communities'
+  | 'rss_feed_items'
+  | 'api_keys'
+  | 'embeddings'
+
+/** A small page size that still walks a full shared table in about 200 pages. */
+export async function readBloomTestPageSize(source: BloomTestSource): Promise<number> {
+  const { rows } = await read<{ count: number }>(rowCountStatement(source), [])
+  return Math.max(2, Math.ceil((rows[0]?.count ?? 0) / 200))
+}
+
+function rowCountStatement(source: BloomTestSource): string {
+  switch (source) {
+    case 'posts':
+      return '/* countBloomTestPosts */ SELECT COUNT(*)::int AS count FROM posts'
+    case 'topics':
+      return '/* countBloomTestTopicAliases */ SELECT COUNT(*)::int AS count FROM topic_aliases'
+    case 'users':
+      return '/* countBloomTestUsers */ SELECT COUNT(*)::int AS count FROM users'
+    case 'communities':
+      return '/* countBloomTestCommunities */ SELECT COUNT(*)::int AS count FROM communities'
+    case 'rss_feed_items':
+      return '/* countBloomTestRssFeedItems */ SELECT COUNT(*)::int AS count FROM rss_feed_items'
+    case 'api_keys':
+      return '/* countBloomTestApiKeys */ SELECT COUNT(*)::int AS count FROM api_keys'
+    case 'embeddings':
+      return '/* countBloomTestEmbeddings */ SELECT COUNT(*)::int AS count FROM gemini_embedding_2_embeddings'
+  }
+}

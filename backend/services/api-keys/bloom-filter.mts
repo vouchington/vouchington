@@ -1,6 +1,7 @@
 import { getApiKeyBloomBatchSize } from './work-limits.mts'
 import { ValkeyBloomFilter, bloomValkeyClient } from '@data-stores/valkey'
-import { createAsyncGeneratorFromCursor } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
+import { readKeysetPages } from '@data-stores/psql/keyset-pages'
 import sql from 'sql-template-strings'
 import onError from '@modules/on-error'
 import { enqueueRebuildBloomFilter } from '@queues/bloom-filters/enqueues'
@@ -59,27 +60,26 @@ export async function addKeyHashToBloomFilter(keyHash: Buffer): Promise<void> {
   }
 }
 
+/** One page of active key hashes in hash order, read through `idx_api_keys__key_hash`. */
+async function readApiKeyHashBloomPage(afterHashHex: string, limit: number) {
+  const { rows } = await read<{ key_hash_hex: string }>(sql`/* readApiKeyHashBloomPage */
+    SELECT encode(key_hash, 'hex') AS key_hash_hex
+    FROM api_keys
+    WHERE revoked_at IS NULL AND key_hash > decode(${afterHashHex}, 'hex')
+    ORDER BY key_hash LIMIT ${limit}
+  `)
+  return rows
+}
+
 async function* apiKeyHashBatchesFromDb(): AsyncGenerator<string[]> {
-  const BATCH_SIZE = getApiKeyBloomBatchSize()
-  const batch: string[] = []
-
-  for await (const row of createAsyncGeneratorFromCursor<{ key_hash_hex: string }>(
-    sql`/* apiKeyHashBatchesFromDb */
-      SELECT encode(key_hash, 'hex') AS key_hash_hex
-      FROM api_keys
-      WHERE revoked_at IS NULL
-    `,
-    { batchSize: BATCH_SIZE },
-  )) {
-    batch.push(row.key_hash_hex)
-    if (batch.length >= BATCH_SIZE) {
-      yield batch.splice(0, BATCH_SIZE)
-    }
-  }
-
-  if (batch.length > 0) {
-    yield batch
-  }
+  const pages = readKeysetPages<{ key_hash_hex: string }>({
+    batchSize: getApiKeyBloomBatchSize(),
+    // A rebuild is complete: a row cap would mark a partial filter ready.
+    maxRows: Number.POSITIVE_INFINITY,
+    // An empty hash sorts before every key hash, so every page is one statement.
+    readPage: (after, limit) => readApiKeyHashBloomPage(after?.key_hash_hex ?? '', limit),
+  })
+  for await (const page of pages) yield page.map(row => row.key_hash_hex)
 }
 
 /**
