@@ -5,6 +5,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestModerationQueueClaim,
+  insertTestModerationReport,
   insertTestPendingCommunityPostReview,
   insertTestPost,
 } from '@voucha/test-helpers'
@@ -25,10 +26,27 @@ describe('moderation launch switches at their default', () => {
     return request
   }
 
-  it('releases no transparency counts', async () => {
+  it('answers 404 for the transparency route', async () => {
     const request = await signIn()
-    const response = await request.get('/api/v1/moderation-transparency?range=7d').expect(200)
-    expect(response.body).toEqual({ range: '7d', buckets: [] })
+    await request.get('/api/v1/moderation-transparency?range=7d').expect(404)
+  })
+
+  it('answers 404 for the report claim routes', async () => {
+    const owner = await createTestUser()
+    const community = await insertTestCommunity({ createdById: owner.id })
+    await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+    const reportId = await insertTestModerationReport({
+      reporterUserId: (await createTestUser()).id,
+      entityType: 'user',
+      entityId: (await createTestUser()).id,
+      communityId: community.id,
+    })
+    const request = createRequest()
+    await request.authenticateAs(owner)
+    const path = `/api/v1/communities/${community.id}/reports/${reportId}/claim`
+
+    await request.put(path).expect(404)
+    await request.delete(path).expect(404)
   })
 
   it('answers 404 for claim routes and reads stored claims as unclaimed', async () => {
@@ -78,17 +96,15 @@ describe('moderation launch switches at their default', () => {
     }
   })
 
-  it('releases no community transparency counts', async () => {
+  it('answers 404 for the community transparency route', async () => {
     const owner = await createTestUser({ administrator: true })
     const community = await insertTestCommunity({ createdById: owner.id })
     const request = createRequest()
     await request.authenticateAs(owner)
 
-    const response = await request
+    await request
       .get(`/api/v1/communities/${community.id}/moderation-transparency?range=7d`)
-      .expect(200)
-
-    expect(response.body).toEqual({ range: '7d', buckets: [] })
+      .expect(404)
   })
 
   it('refuses an operator backfill that would scan nothing', async () => {

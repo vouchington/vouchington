@@ -31,6 +31,7 @@ app.route('/api/v1/communities/:idOrSlug/moderation-transparency').get(async (ct
     ctx,
     'GET:/api/v1/communities/:idOrSlug/moderation-transparency',
   )
+  ctx.assert(await isFeatureFlagEnabled('moderationTransparency'), 404, 'Not found')
   apiQuery('GET:/api/v1/communities/:idOrSlug/moderation-transparency', rangeQuery)
 
   const { idOrSlug } = ctx.params as { idOrSlug: string }
@@ -57,10 +58,6 @@ app.route('/api/v1/communities/:idOrSlug/moderation-transparency').get(async (ct
     query: ctx.query,
   })
   const range = parseRange(ctx.query.range)
-  if (!(await isFeatureFlagEnabled('moderationTransparency'))) {
-    ctx.json({ range, buckets: [] })
-    return
-  }
   ctx.json(
     await getCommunityModerationTransparency(
       community.id,

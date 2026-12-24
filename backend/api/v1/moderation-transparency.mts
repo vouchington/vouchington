@@ -24,6 +24,7 @@ const rangeQuery = defineQueryContract({
 
 app.route('/api/v1/moderation-transparency').get(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/moderation-transparency')
+  ctx.assert(await isFeatureFlagEnabled('moderationTransparency'), 404, 'Not found')
   ctx.assert(await currentUserCanViewModerationTransparency(currentUser), 403, 'Forbidden')
   apiQuery('GET:/api/v1/moderation-transparency', rangeQuery)
   const range = parseRange(ctx.query.range)
@@ -33,10 +34,6 @@ app.route('/api/v1/moderation-transparency').get(async (ctx: Context) => {
   validateRequestContract(ctx, 'GET:/api/v1/moderation-transparency', {
     query: { range, ...(after !== undefined && { after }) },
   })
-  if (!(await isFeatureFlagEnabled('moderationTransparency'))) {
-    ctx.json({ range, buckets: [] })
-    return
-  }
   ctx.json(await getModerationTransparency(range, new Date(), after))
 })
 

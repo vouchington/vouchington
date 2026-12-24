@@ -23,7 +23,7 @@ export const featureFlagDynamicConfigRegistryEntries = [
       },
       moderationTransparency: {
         description:
-          'Paid moderation transparency: the read routes return released counts and the web links to them. Off returns no counts; the daily release job runs either way.',
+          'Paid moderation transparency: the read routes return released counts and the web links to them. Off answers 404; the daily release job runs either way.',
       },
       moderationQueueClaims: {
         description:
