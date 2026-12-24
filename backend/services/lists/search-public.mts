@@ -26,38 +26,34 @@ export async function searchPublicLists(
   const name = query.trim().toLowerCase()
   if (name.length < MIN_QUERY_LENGTH) return []
 
-  // The matches are materialized so that the name index drives the read in every plan mode. A
-  // backward walk of the primary key would read every list when few names match.
+  // Ordered by the creation time and not the id: no index has that order, so the name index drives
+  // the read. A backward walk of the primary key would read every list when few names match.
   const { rows } = await read<{ id: string; name: string }>(
     sql`/* searchPublicLists */
-    WITH matched_lists AS MATERIALIZED (
-      SELECT id, name, owner_user_id
-      FROM user_lists
-      WHERE visibility = 'public'
-        AND removed_at IS NULL
-        AND LOWER(name) LIKE ${`%${escapeLikePattern(name)}%`} ESCAPE '\\'
-    )
-    SELECT matched_lists.id, matched_lists.name
-    FROM matched_lists
-    JOIN users ON users.id = matched_lists.owner_user_id AND users.deleted_at IS NULL
-    WHERE NOT EXISTS (
+    SELECT user_lists.id, user_lists.name
+    FROM user_lists
+    JOIN users ON users.id = user_lists.owner_user_id AND users.deleted_at IS NULL
+    WHERE user_lists.visibility = 'public'
+      AND user_lists.removed_at IS NULL
+      AND LOWER(user_lists.name) LIKE ${`%${escapeLikePattern(name)}%`} ESCAPE '\\'
+      AND NOT EXISTS (
         SELECT 1 FROM user_suspensions
-        WHERE user_suspensions.user_id = matched_lists.owner_user_id
+        WHERE user_suspensions.user_id = user_lists.owner_user_id
           AND user_suspensions.lifted_at IS NULL
       )
       AND NOT EXISTS (
         SELECT 1 FROM relation__user__block__user AS blocks
         WHERE blocks.subject_id = ${viewerId}::uuid
-          AND blocks.object_id = matched_lists.owner_user_id
+          AND blocks.object_id = user_lists.owner_user_id
           AND blocks.deleted_at IS NULL
       )
       AND NOT EXISTS (
         SELECT 1 FROM relation__user__mute__user AS mutes
         WHERE mutes.subject_id = ${viewerId}::uuid
-          AND mutes.object_id = matched_lists.owner_user_id
+          AND mutes.object_id = user_lists.owner_user_id
           AND mutes.deleted_at IS NULL
       )
-    ORDER BY matched_lists.id DESC
+    ORDER BY user_lists.created_at DESC, user_lists.id DESC
     LIMIT ${limit}`,
     undefined,
     queryOptions,

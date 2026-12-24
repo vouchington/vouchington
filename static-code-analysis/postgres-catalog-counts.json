@@ -4317,6 +4317,7 @@
     "user_lists.idx_user_lists__owner_user_id",
     "user_lists.idx_user_lists__owner_user_id__foreign_key",
     "user_lists.idx_user_lists__owner_user_id__id__all_rows",
+    "user_lists.idx_user_lists__public_name_trgm",
     "user_lists.user_lists_pkey",
     "user_moderation_email_sends.user_moderation_email_sends_pkey",
     "user_moderation_email_sends.user_moderation_email_sends_user_id_send_key_key",
