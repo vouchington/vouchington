@@ -58,6 +58,25 @@ export function preparePostsSearchParams(
     q: query.q,
   }
 }
+/** The topic, category and hashtag filters of a post search, without duplicates. */
+function topicFilterOptions(
+  topicIds: (string | null)[],
+  categoryIds: (string | null)[],
+  hashtagSearch: Awaited<ReturnType<typeof resolveHashtagTopicSearch>>,
+) {
+  const universalTopicIds = [
+    ...new Set([...topicIds.filter((id): id is string => id !== null), ...hashtagSearch.topicIds]),
+  ]
+  const relatedIds = [...new Set(categoryIds.filter((id): id is string => id !== null))]
+  const aliasIds = hashtagSearch.filters.flatMap(filter =>
+    filter.kind === 'exact_alias' ? [filter.aliasId] : [],
+  )
+  return {
+    ...(universalTopicIds.length > 0 && { universal_topic_ids: universalTopicIds }),
+    ...(relatedIds.length > 0 && { related_topic_ids: relatedIds }),
+    ...(aliasIds.length > 0 && { hashtag_alias_ids: aliasIds }),
+  }
+}
 export async function resolvePostsSearchParams(
   prepared: ReturnType<typeof preparePostsSearchParams>,
   { anonymous }: { anonymous?: boolean } = {},
@@ -127,13 +146,6 @@ export async function resolvePostsSearchParams(
     (storyIdRaw !== undefined && storyId === undefined) ||
     (communityIdRaw !== undefined && !isUUID(communityIdRaw)) ||
     hashtagSearch.hasUnknown
-  const universalTopicIds = [
-    ...new Set([
-      ...resolvedTopicIds.filter((id): id is string => id !== null),
-      ...hashtagSearch.topicIds,
-    ]),
-  ]
-  const relatedIds = [...new Set(resolvedCategoryIds.filter((id): id is string => id !== null))]
   const searchOptions = {
     ...paginationOptions,
     ...(postTypes && { post_types: postTypes }),
@@ -152,13 +164,7 @@ export async function resolvePostsSearchParams(
     ...(similarRssFeedItemIdentifier && {
       similar_rss_feed_item_id: similarRssFeedItemIdentifier,
     }),
-    ...(universalTopicIds.length > 0 && { universal_topic_ids: universalTopicIds }),
-    ...(relatedIds.length > 0 && { related_topic_ids: relatedIds }),
-    ...(hashtagSearch.filters.some(filter => filter.kind === 'exact_alias') && {
-      hashtag_alias_ids: hashtagSearch.filters.flatMap(filter =>
-        filter.kind === 'exact_alias' ? [filter.aliasId] : [],
-      ),
-    }),
+    ...topicFilterOptions(resolvedTopicIds, resolvedCategoryIds, hashtagSearch),
     ...(drafts !== undefined && { drafts: parseBooleanish(drafts) }),
     ...(hasHackerNewsReferences !== undefined && {
       has_hacker_news_references: parseBooleanish(hasHackerNewsReferences),
