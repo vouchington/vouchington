@@ -15,7 +15,7 @@ import { seedExperienceSeries } from '@voucha/test-helpers/experience-series-mem
 
 const management = '/api/v1/my/experience-series'
 
-/** Each test builds only the series it needs: every report is a full post creation. */
+/** Each test builds only the series it needs: `createExperience` is a full post creation. */
 async function createSeriesActors() {
   const [author, follower] = await Promise.all([
     createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
@@ -132,13 +132,20 @@ describe('experience series community feeds', () => {
   })
 
   it('keeps a followed series manageable after its reports are deleted', async () => {
-    const { authorRequest, followerRequest, publicCommunity, createExperience } =
-      await createSeriesActors()
+    const actors = await createSeriesActors()
+    const { author, authorRequest, followerRequest, publicCommunity, createExperience } = actors
+    const privateCommunity = await insertTestCommunity({
+      ...actors.communityOptions,
+      visibility: 'private',
+    })
+    await insertTestCommunityMember({ communityId: privateCommunity.id, userId: author.id })
     const anchor = await createExperience('Earlier application experience')
     const publicId = await createExperience('Public community update', {
       community: publicCommunity,
       anchor,
     })
+    // Stays published, so the null title below depends on the follower not being able to see it.
+    await createExperience('Private community update', { community: privateCommunity, anchor })
     await followerRequest.put(`/api/v1/bookmarks/experience_series/${anchor}/follow`).expect(200)
     await followerRequest.put(`/api/v1/bookmarks/experience_series/${anchor}/subscribe`).expect(200)
     await authorRequest.delete(`/api/v1/posts/${anchor}`).expect(204)
