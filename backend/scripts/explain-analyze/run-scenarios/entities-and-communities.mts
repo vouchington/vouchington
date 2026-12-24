@@ -101,6 +101,15 @@ export async function runEntityAndCommunityScenarios() {
   await runAndCapture('search-rss-feeds-trending', () =>
     searchRssFeeds({ sort: 'trending', time_range: 'week', limit: 25 }),
   )
+  registerScenarioContract('search-rss-feeds-trending-by-type', {
+    expectations: [
+      { kind: 'usesIndexes', indexes: ['idx_mv_trending_rss_feeds__type_ranking'] },
+      { kind: 'maxProcessedRows', relation: 'mv_trending_rss_feeds', max: 26 },
+    ],
+  })
+  await runAndCapture('search-rss-feeds-trending-by-type', () =>
+    searchRssFeeds({ sort: 'trending', time_range: 'week', feed_type: 'article', limit: 25 }),
+  )
 
   // Friend trusted hostnames — a viewer following 2k users reads only the newest 1,000 follows x
   // 20 ballots each (the DynamicConfig defaults), never every ballot a friend has cast.

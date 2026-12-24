@@ -35,7 +35,14 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
     cursorScore,
   } = options
   if (sort === 'trending') {
-    return searchTrendingRssFeeds({ current_user_id, limit, time_range, cursorScore, cursorId })
+    return searchTrendingRssFeeds({
+      current_user_id,
+      feed_type,
+      limit,
+      time_range,
+      cursorScore,
+      cursorId,
+    })
   }
 
   const filters: ReturnType<typeof sql>[] = [sql`rss_feeds.deleted_at IS NULL`]

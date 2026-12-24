@@ -25,6 +25,7 @@ WITH windows AS (
 SELECT
   windows.window_name,
   feed.id,
+  feed.feed_type,
   (COALESCE(follows.follow_count, 0) * 3.0 + COALESCE(items.item_count, 0))::DOUBLE PRECISION AS trending_score,
   COALESCE(follows.follow_count, 0)::INT AS follow_count,
   COALESCE(items.item_count, 0)::INT AS item_count
@@ -40,4 +41,6 @@ WHERE follows.feed_id IS NOT NULL OR items.feed_id IS NOT NULL;
 CREATE UNIQUE INDEX idx_mv_trending_rss_feeds__window_id ON mv_trending_rss_feeds (window_name, id);
 CREATE INDEX idx_mv_trending_rss_feeds__ranking
   ON mv_trending_rss_feeds (window_name, trending_score DESC, id DESC);
+CREATE INDEX idx_mv_trending_rss_feeds__type_ranking
+  ON mv_trending_rss_feeds (window_name, feed_type, trending_score DESC, id DESC);
 COMMENT ON MATERIALIZED VIEW mv_trending_rss_feeds IS 'Rolling feed scores for day, week and month, refreshed on the PostgreSQL materialized-view schedule.';
