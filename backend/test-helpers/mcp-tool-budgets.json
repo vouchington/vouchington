@@ -727,8 +727,8 @@
       },
       "add_community_moderation": {
         "measured": {
-          "list": 10247,
-          "core": 5153
+          "list": 10303,
+          "core": 5209
         },
         "max": {
           "list": 11000,

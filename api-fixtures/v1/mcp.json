@@ -21215,8 +21215,9 @@
                           "type": "string"
                         },
                         "reportId": {
+                          "type": ["string", "null"],
                           "format": "uuid",
-                          "type": ["string", "null"]
+                          "description": "Send exactly one of reportId or userId."
                         },
                         "resolveReport": {
                           "type": "boolean"
