@@ -48,4 +48,5 @@ export const creditCardChurningLanding = {
       label: 'shared.experienceLanding.bankBonusDataPoints.title',
     },
   ],
+  experienceTemplate: 'credit_card',
 } as const satisfies ArticleLandingDefinition

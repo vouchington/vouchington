@@ -56,6 +56,18 @@ test.describe('Experiences Page', () => {
     await expect(page.getByText('Credit card', { exact: true })).toBeVisible()
   })
 
+  test('returns from one kind of experience to the full list', async ({ page }) => {
+    await navigateTo(page, '/experiences?template=credit_card')
+    const main = page.getByRole('main')
+    await expect(
+      main.getByRole('heading', { name: 'Credit card experiences', level: 2 }),
+    ).toBeVisible()
+
+    await main.getByRole('link', { name: 'Show all experiences' }).click()
+    await expect(page).toHaveURL('/experiences')
+    await expect(main.getByRole('heading', { name: 'Credit card experiences' })).toHaveCount(0)
+  })
+
   test('should display experiences list page', async ({ page }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/experiences')

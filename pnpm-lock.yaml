@@ -2235,6 +2235,9 @@ importers:
         specifier: workspace:^
         version: link:../types
     devDependencies:
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../services/entity-cache
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../test-helpers

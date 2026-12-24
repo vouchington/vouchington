@@ -1,6 +1,12 @@
 import { ARTICLE_LANDING_SLUGS, LANDING_PATHS } from '@ts-shared/route-classification'
+import * as anonymousCacheGeneration from '@services/entity-cache/anonymous-cache-generation'
+import {
+  createTestUser,
+  insertTestExperience,
+  setMarkdownPostVotesForTest,
+} from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import '../index.mts'
 
 describe('experience guide Markdown', () => {
@@ -101,5 +107,60 @@ describe('experience guide Markdown', () => {
   it('returns 404 for the private contribution slug', async () => {
     const request = createRequest()
     await request.get('/md/explore/create').expect(404)
+  })
+})
+
+// Each template below is written by no other test file, so its newest page is this file's own.
+describe('latest experiences in Markdown', () => {
+  beforeEach(() => {
+    vi.spyOn(anonymousCacheGeneration, 'getAnonymousCacheGeneration').mockResolvedValue(
+      crypto.randomUUID(),
+    )
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('links the newest matching experiences and the full list, but not an unvoted one', async () => {
+    const user = await createTestUser()
+    const id = crypto.randomUUID()
+    const seed = (name: string) =>
+      insertTestExperience({
+        title: `${name} ${id}`,
+        slug: `${name}-${id}`,
+        createdById: user.id,
+        vertical: 'airline_loyalty',
+      })
+    const listed = await seed('listed')
+    await seed('unvoted')
+    await setMarkdownPostVotesForTest({ postId: listed, countUp: 1 })
+
+    const { text } = await createRequest().get('/md/explore/airline-loyalty').expect(200)
+
+    expect(text).toContain('## Latest experiences')
+    expect(text).toContain(`- [listed ${id}](https://voucha.ai/experience/listed-${id})`)
+    expect(text).not.toContain(`unvoted ${id}`)
+    expect(text).toContain('](https://voucha.ai/experiences?template=airline_loyalty)')
+  })
+
+  it('asks for the first experience when none match', async () => {
+    const { text } = await createRequest().get('/md/explore/property-management').expect(200)
+
+    expect(text).toContain('No one has shared one of these experiences yet.')
+    expect(text).toContain(
+      '[Share the first one](https://voucha.ai/experiences/create?template=property_management)',
+    )
+    expect(text).not.toContain('](https://voucha.ai/experiences?template=')
+  })
+
+  it('adds matching experiences only to topic pages that name a template', async () => {
+    const [cards, communities] = await Promise.all([
+      createRequest().get('/md/explore/credit-card-churning').expect(200),
+      createRequest().get('/md/explore/communities').expect(200),
+    ])
+
+    expect(cards.text).toContain('## Latest experiences')
+    expect(communities.text).not.toContain('## Latest experiences')
   })
 })

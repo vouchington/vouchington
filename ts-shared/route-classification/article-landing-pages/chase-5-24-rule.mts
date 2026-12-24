@@ -47,4 +47,5 @@ export const chase524RuleLanding = {
       label: 'shared.experienceLanding.creditCardReconsideration.title',
     },
   ],
+  experienceTemplate: 'credit_card',
 } as const satisfies ArticleLandingDefinition

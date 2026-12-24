@@ -3,16 +3,18 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
 import { experienceLandingPath, findExperienceLandingSlug } from '@ts-shared/route-classification'
+import { findSearchLandingGuide } from '@ts-shared/route-classification/experience-landings'
 import { PageWithAside } from '@/components/page-with-aside'
+import { LatestExperiences, readLatestExperiences } from '@/components/posts/latest-experiences'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { buildLoginHref } from '@/lib/auth/login-url'
 import {
   EXPERIENCE_EXPLAINER_PATH,
-  experienceCreateHref,
   experienceLandingCopy,
 } from '@ts-shared/route-classification/experience-landing-copy'
+import { experienceCreateHref } from '@ts-shared/route-classification/experience-links'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
@@ -42,7 +44,12 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
   const slug = findExperienceLandingSlug((await params).vertical)
   if (!slug) notFound()
 
-  const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
+  const template = findExperienceTemplateForGuide(findSearchLandingGuide(slug) ?? slug)
+  const [t, user, latest] = await Promise.all([
+    getTranslations(),
+    getCurrentUser(),
+    template ? readLatestExperiences(template) : null,
+  ])
   const path = experienceLandingPath(slug)
   const copy = experienceLandingCopy(slug, t)
   const breadcrumbs = buildBreadcrumbsForPath(path, {
@@ -53,7 +60,6 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
       { name: copy.title, path },
     ],
   })
-  const template = findExperienceTemplateForGuide(copy.guideSlug)
   const createHref = template && experienceCreateHref(template)
   const shareHref = createHref && (user ? createHref : buildLoginHref({ next: createHref }))
 
@@ -118,6 +124,15 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
             <p className='text-muted-foreground'>{copy.example}</p>
           </section>
         </div>
+
+        {template && latest && (
+          <LatestExperiences
+            data={latest}
+            template={template}
+            isAuthenticated={!!user}
+            t={t}
+          />
+        )}
       </div>
     </PageWithAside>
   )

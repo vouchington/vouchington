@@ -15,7 +15,7 @@ export async function insertTestExperience(
     createdById: string
     createdAt?: Date
     subjectIndividualId?: string | null
-    vertical?: 'credit_card' | 'bank_account'
+    vertical?: 'credit_card' | 'bank_account' | 'airline_loyalty'
     topicId?: string
     result?: 'approved' | 'denied' | 'pending'
     creditScoreRange?: string

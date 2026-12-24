@@ -6,6 +6,7 @@ import {
 } from '@ts-shared/route-classification/article-landing-copy'
 import { articleLandingPath } from '@ts-shared/route-classification'
 import { PageWithAside } from '@/components/page-with-aside'
+import { LatestExperiences, readLatestExperiences } from '@/components/posts/latest-experiences'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -30,7 +31,12 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
   }
 
   async function Page() {
-    const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
+    const template = landing.experienceTemplate
+    const [t, user, latest] = await Promise.all([
+      getTranslations(),
+      getCurrentUser(),
+      template ? readLatestExperiences(template) : null,
+    ])
     const copy = articleLandingCopy(landing, t)
     const { primary, secondary } = copy
     const showPrimary = !user || primary.audience === 'member'
@@ -91,6 +97,15 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
               </section>
             ))}
           </div>
+
+          {template && latest && (
+            <LatestExperiences
+              data={latest}
+              template={template}
+              isAuthenticated={!!user}
+              t={t}
+            />
+          )}
 
           <section className='space-y-2'>
             <h2 className='font-semibold'>{copy.relatedHeading}</h2>
