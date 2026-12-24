@@ -102,23 +102,6 @@ web/components/appeals/appeal-reasons.ts 'Other'
 web/components/appeals/appeal-reasons.ts 'The facts cited are incorrect'
 web/components/appeals/appeal-reasons.ts 'The penalty is disproportionate'
 web/components/appeals/appeal-reasons.ts 'The rule applied does not cover my content'
-web/components/communities/community-nav-tabs.ts 'apply'
-web/components/communities/community-nav-tabs.ts 'lists'
-web/components/communities/community-nav-tabs.ts 'lists-domains'
-web/components/communities/community-nav-tabs.ts 'lists-posts'
-web/components/communities/community-nav-tabs.ts 'lists-sources'
-web/components/communities/community-nav-tabs.ts 'lists-topics'
-web/components/communities/community-nav-tabs.ts 'lists-urls'
-web/components/communities/community-nav-tabs.ts 'members'
-web/components/communities/community-nav-tabs.ts 'moderation'
-web/components/communities/community-nav-tabs.ts 'moderation-analytics'
-web/components/communities/community-nav-tabs.ts 'moderation-reports'
-web/components/communities/community-nav-tabs.ts 'moderation-transparency'
-web/components/communities/community-nav-tabs.ts 'modlog'
-web/components/communities/community-nav-tabs.ts 'news'
-web/components/communities/community-nav-tabs.ts 'pinned-posts'
-web/components/communities/community-nav-tabs.ts 'posts'
-web/components/communities/community-nav-tabs.ts 'settings'
 web/components/copyright/copyright-eu-dispute-settlements.tsx Decided
 web/components/copyright/copyright-eu-dispute-settlements.tsx Dispute settlements
 web/components/copyright/copyright-eu-dispute-settlements.tsx Implemented
@@ -192,11 +175,3 @@ web/components/evals/curve.tsx · precision
 web/components/evals/curve.tsx · precision
 web/components/evals/curve.tsx · recall
 web/components/evals/curve.tsx · recall
-web/components/topics/topic-detail-tabs.tsx 'crawls'
-web/components/topics/topic-detail-tabs.tsx 'experiences'
-web/components/topics/topic-detail-tabs.tsx 'latest'
-web/components/topics/topic-detail-tabs.tsx 'manage-tags'
-web/components/topics/topic-detail-tabs.tsx 'news'
-web/components/topics/topic-detail-tabs.tsx 'posts'
-web/components/topics/topic-detail-tabs.tsx 'referral-links'
-web/components/topics/topic-detail-tabs.tsx 'reviews'

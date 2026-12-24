@@ -11,6 +11,7 @@ import { UserModNotesControl } from '../moderation/user-mod-notes-cell'
 import { BanDialog } from './community-ban-dialog'
 import { TransferOwnershipDialog } from './community-transfer-ownership-dialog'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { MEMBER_ROLE_LABEL_KEYS } from '@/lib/i18n/code-labels/member-role'
 
 interface CommunityMemberRowProps {
   community: Community
@@ -68,7 +69,7 @@ export function CommunityMemberRow(props: CommunityMemberRowProps) {
             communityId={props.community.id}
           />
         )}
-        <Badge variant='secondary'>{props.member.role}</Badge>
+        <Badge variant='secondary'>{t(MEMBER_ROLE_LABEL_KEYS[props.member.role])}</Badge>
         {props.isOwner && !isMemberOwner && !isCurrentUserMember && (
           <CommunityMemberOwnerActions
             community={props.community}

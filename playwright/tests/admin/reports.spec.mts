@@ -203,7 +203,7 @@ test.describe('Admin moderation reports', () => {
     await expect(reportRow.getByTestId('admin-report-row-reviewed')).toBeVisible()
     await expect(reportRow.getByTestId('admin-report-row-dismiss')).toBeVisible()
     await expect(reportRow.getByTestId('admin-report-row-rerun-ai-judgement')).toBeVisible()
-    await expect(reportRow.getByTestId('admin-reports-reason')).toHaveText('spam')
+    await expect(reportRow.getByTestId('admin-reports-reason')).toHaveText('Spam')
     await expect(reportRow.getByTestId('moderation-sla-badge')).toBeVisible()
     await expect(reportRow.getByTestId('moderation-report-count-badge')).toBeVisible()
 

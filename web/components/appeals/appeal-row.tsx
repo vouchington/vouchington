@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { TimeAgo } from '@/components/shared/time-ago'
 import type { ModerationAppealSummary } from '@/types/appeals'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { CASE_STATUS_LABEL_KEYS } from '@/lib/i18n/code-labels/case-status'
 import { AppealContext } from './appeal-context'
 
 interface AppealRowProps {
@@ -33,7 +34,7 @@ export function AppealRow({ appeal, disabled, onOpen }: AppealRowProps) {
       </td>
       <td className='px-4 py-3 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {appeal.status}
+          {t(CASE_STATUS_LABEL_KEYS[appeal.status])}
         </span>
       </td>
       <td className='max-w-xs px-4 py-3 text-sm'>

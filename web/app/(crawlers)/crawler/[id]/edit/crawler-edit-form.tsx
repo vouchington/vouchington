@@ -33,7 +33,7 @@ export function CrawlerEditForm({ crawler, crawlerId }: CrawlerEditFormProps) {
   const { push } = useRouter()
   const mounted = useDidHydrate()
   // eslint-disable-next-line react-doctor/no-derived-useState -- intentional initial value; crawlerType diverges after user edits
-  const [crawlerType, setCrawlerType] = useState(crawler.crawler_type)
+  const [crawlerType, setCrawlerType] = useState<string>(crawler.crawler_type)
   const [saving, setSaving] = useState(false)
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {

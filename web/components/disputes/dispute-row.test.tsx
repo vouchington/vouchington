@@ -45,7 +45,7 @@ describe('DisputeRow', () => {
     expect(screen.getByText('A Review')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'A Review' })).toBeNull()
     expect(screen.getByText('Factually inaccurate')).toBeInTheDocument()
-    expect(screen.getByText('pending')).toBeInTheDocument()
+    expect(screen.getByText('Pending')).toBeInTheDocument()
   })
 
   it('links the review and names the disputant from summary fields', () => {

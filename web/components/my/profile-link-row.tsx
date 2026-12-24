@@ -2,6 +2,7 @@
 import { Button } from '@/components/ui/button'
 import type { ProfileLink } from '@/types/user'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { PROFILE_LINK_TYPE_LABEL_KEYS } from '@/lib/i18n/code-labels/profile-link-type'
 
 function getLinkDisplay(link: ProfileLink): string {
   if (link.link_type === 'url') return link.url ?? ''
@@ -33,7 +34,7 @@ export function ProfileLinkRow({
       <div className='min-w-0 flex-1'>
         <div className='flex items-center gap-2'>
           <span className='text-xs font-medium uppercase tracking-wider text-muted-foreground'>
-            {link.link_type}
+            {t(PROFILE_LINK_TYPE_LABEL_KEYS[link.link_type])}
           </span>
           {link.name && <span className='text-sm font-medium'>{link.name}</span>}
         </div>

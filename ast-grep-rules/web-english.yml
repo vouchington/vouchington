@@ -59,14 +59,19 @@ utils:
         has:
           field: key
           regex: '^["'']?(title|description|label|placeholder|aria-label|subtitle|alt)["'']?$'
-      # Breadcrumb objects pair a visible name with a path.
+      # Breadcrumb objects pair a visible name with a path. With a label beside it, the name is an id.
       - kind: pair
         has: { field: key, regex: '^name$' }
         inside:
           kind: object
-          has:
-            kind: pair
-            has: { field: key, regex: '^path$' }
+          all:
+            - has:
+                kind: pair
+                has: { field: key, regex: '^path$' }
+            - not:
+                has:
+                  kind: pair
+                  has: { field: key, regex: '^label$' }
       - kind: arguments
         inside:
           kind: call_expression
@@ -112,8 +117,8 @@ utils:
             regex: "^.[A-Z][A-Za-z'’-]*[,:.!?…]? [A-Za-z0-9(“‘#@$]"
       - not: { matches: for-developers }
   # `count === 1 ? 'reply' : 'replies'` and `count === 1 ? '' : 's'` only work in English. This
-  # reports every string picked by a comparison with 1, so a stored value or a class name that is
-  # picked that way needs an ignore with its reason.
+  # reports a string with a letter picked by `==`, `!=`, `>` or `<=` against a trailing 1, unless
+  # `rule` exempts it. A stored value or class name picked that way needs an ignore with its reason.
   plural:
     all:
       - any:
@@ -196,6 +201,9 @@ examples:
   - file: web/app/page.tsx
     code: 'const tail = [{ name: "Communities", path: "/communities" }]'
     isValid: false
+  - file: web/components/tabs.ts
+    code: 'const tab = { name: "crawls", label: t("common.crawls"), path: "/crawls" }'
+    isValid: true
   - file: web/components/form.tsx
     code: '<Field label={t("common.email")} title="PeerTube" data-pw="Test">Google {t("common.save")}</Field>'
     isValid: true

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { TimeAgo } from '@/components/shared/time-ago'
 import type { ReviewDisputeSummary } from '@/types/review-disputes'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { CASE_STATUS_LABEL_KEYS } from '@/lib/i18n/code-labels/case-status'
 import { DISPUTE_REASON_LABEL_KEYS } from './dispute-reasons'
 import { DisputeContext } from './dispute-context'
 
@@ -29,7 +30,7 @@ export function DisputeRow({ dispute, disabled, onOpen }: DisputeRowProps) {
       </td>
       <td className='px-4 py-3 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {dispute.status}
+          {t(CASE_STATUS_LABEL_KEYS[dispute.status])}
         </span>
       </td>
       <td className='max-w-xs px-4 py-3 text-sm'>

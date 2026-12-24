@@ -1,0 +1,43 @@
+id: web-no-raw-code-in-text
+message: |
+  This shows a code from the API, such as "past_due", in English to everyone.
+  Translate it: t(SOME_LABEL_KEYS[value.status]). Shared tables are in web/lib/i18n/code-labels/.
+severity: error
+language: tsx
+files:
+  - web/app/**/*.tsx
+  - web/components/**/*.tsx
+ignores:
+  - '**/*.test.tsx'
+  - '**/*.stories.tsx'
+  # The Fediverse pages are off and in English.
+  - web/app/(fediverse)/**
+  # Its status is translated where the list is built.
+  - web/components/copyright/copyright-staff-submission-guidance.tsx
+rule:
+  kind: jsx_expression
+  inside: { kind: jsx_element }
+  has:
+    kind: member_expression
+    all:
+      - has:
+          field: property
+          regex: '^(status|state|role|action|kind|(crawler|link|post|result|entity|report|item)_type)$'
+      # Tables of translated headings use the same property names.
+      - not: { has: { field: object, regex: '^(labels|copy)$' } }
+examples:
+  - file: web/components/row.tsx
+    code: '<Badge>{membership.status}</Badge>'
+    isValid: false
+  - file: web/components/row.tsx
+    code: '<p>{props.member.role}</p>'
+    isValid: false
+  - file: web/components/row.tsx
+    code: '<Badge>{t(STATUS_LABEL_KEYS[membership.status])}</Badge>'
+    isValid: true
+  - file: web/components/row.tsx
+    code: '<Row status={membership.status} />'
+    isValid: true
+  - file: web/components/row.tsx
+    code: '<th>{labels.status}</th>'
+    isValid: true

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { createCrawlerPathname } from '@/lib/links/entity-href'
 import type { ViewCrawler } from '@/types/hostnames'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { CRAWLER_TYPE_LABEL_KEYS } from '@/lib/i18n/code-labels/crawler-type'
 
 interface Props {
   crawlers: ViewCrawler[]
@@ -62,7 +63,7 @@ export default function DomainCrawlersPanel({ crawlers }: Props) {
                     {crawler.description}
                   </td>
                   <td className='whitespace-nowrap px-4 py-3 text-sm text-muted-foreground'>
-                    {crawler.crawler_type}
+                    {t(CRAWLER_TYPE_LABEL_KEYS[crawler.crawler_type])}
                   </td>
                   <td className='whitespace-nowrap px-4 py-3 text-sm text-muted-foreground'>
                     {crawler.priority}

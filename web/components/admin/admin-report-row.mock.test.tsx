@@ -164,7 +164,7 @@ describe('AdminReportRow', () => {
       </table>,
     )
     expect(screen.getByText('Test post')).toBeInTheDocument()
-    expect(screen.getByText('spam')).toBeInTheDocument()
+    expect(screen.getByText('Spam')).toBeInTheDocument()
   })
   const banEvasionReport: AdminModerationReport = {
     ...baseReport,

@@ -78,6 +78,8 @@ describe('CommunityAgentPromptHistory', () => {
     expect(
       document.querySelectorAll('[data-pw="community-agent-prompt-history-entry"]'),
     ).toHaveLength(2)
+    expect(screen.getByText('Created')).toBeVisible()
+    expect(screen.getByText('Updated')).toBeVisible()
   })
 
   it('shows a load-more button when cursor is non-null', () => {

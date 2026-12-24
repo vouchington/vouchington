@@ -59,7 +59,7 @@ describe('CrawlersListPage', () => {
     const { container } = render(await CrawlersListPage())
     expect(screen.getByText('Crawlers')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Hostname' })).toBeInTheDocument()
-    expect(screen.getByText('fetch')).toBeInTheDocument()
+    expect(screen.getByText('Fetch')).toBeInTheDocument()
     expect(screen.getByText('5')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'crawler.example.com' })).toHaveAttribute(
       'href',

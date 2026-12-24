@@ -2,17 +2,12 @@
 
 import { TimeAgo } from '@/components/shared/time-ago'
 import type { ModerationAppealSummary } from '@/types/appeals'
-import type { MessageKey, Translator } from '@ts-shared/ui-messages'
+import type { Translator } from '@ts-shared/ui-messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { CASE_STATUS_LABEL_KEYS } from '@/lib/i18n/code-labels/case-status'
 
 interface MemberAppealRowProps {
   appeal: ModerationAppealSummary
-}
-
-const APPEAL_STATUS_LABELS: Record<ModerationAppealSummary['status'], MessageKey> = {
-  pending: 'extracted.admin.reportsClient.statusPending',
-  resolved: 'extracted.disputes.memberDisputeRow.resolved',
-  dismissed: 'extracted.admin.reportsClient.statusDismissed',
 }
 
 function targetLabel(appeal: ModerationAppealSummary, t: Translator): string {
@@ -39,7 +34,7 @@ export function MemberAppealRow({ appeal }: MemberAppealRowProps) {
       </td>
       <td className='px-4 py-3 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {t(APPEAL_STATUS_LABELS[appeal.status])}
+          {t(CASE_STATUS_LABEL_KEYS[appeal.status])}
         </span>
       </td>
       {appeal.sent_at && appeal.public_response ? (

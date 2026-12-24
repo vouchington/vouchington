@@ -5,6 +5,7 @@ import { PageWithAside } from '@/components/page-with-aside'
 import { getCrawlers } from '@/lib/api/server'
 import { requireAdmin } from '@/lib/auth/require-admin'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { CRAWLER_TYPE_LABEL_KEYS } from '@/lib/i18n/code-labels/crawler-type'
 import { createCrawlerPathname } from '@/lib/links/entity-href'
 
 export const dynamic = 'force-dynamic'
@@ -68,7 +69,9 @@ export default async function CrawlersListPage() {
                         {crawler.hostname}
                       </Link>
                     </td>
-                    <td className='px-4 py-3 text-sm text-foreground'>{crawler.crawler_type}</td>
+                    <td className='px-4 py-3 text-sm text-foreground'>
+                      {t(CRAWLER_TYPE_LABEL_KEYS[crawler.crawler_type])}
+                    </td>
                     <td className='px-4 py-3 text-sm text-foreground'>{crawler.priority}</td>
                     <td className='px-4 py-3 text-sm text-muted-foreground'>
                       {crawler.description ?? '—'}

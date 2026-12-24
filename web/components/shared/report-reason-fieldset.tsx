@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { ExternalLinkIcon } from 'lucide-react'
-import type { MessageKey } from '@ts-shared/ui-messages'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
@@ -11,6 +10,7 @@ import {
   type ReportReason,
 } from '@/lib/api/client/reports'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { REPORT_REASON_LABEL_KEYS } from '@/lib/i18n/code-labels/report-reason'
 
 interface Props {
   entityType: ReportableEntityType
@@ -31,19 +31,6 @@ const REPORT_REASON_PW_SUFFIX: Record<ReportReason, string> = {
   vote_manipulation: 'vote-manipulation',
   proof: 'proof',
   other: 'other',
-}
-
-// `getVisibleReportReasonOptions` returns options whose `.label` is the raw English string from
-// `MODERATION_POLICY` (ts-shared/utils/moderation-policy-data.mts) — not translated. This Record
-// maps each reason to its catalog key so the label can be rendered via `t()` instead.
-const REPORT_REASON_LABEL_KEYS: Record<ReportReason, MessageKey> = {
-  spam: 'extracted.shared.reportReasonFieldset.spam_94a9eac4',
-  harassment: 'extracted.shared.reportReasonFieldset.harassment_98a7655d',
-  misinformation: 'extracted.shared.reportReasonFieldset.misinformation_34d52e35',
-  illegal_content: 'extracted.shared.reportReasonFieldset.illegalContent_641a0f48',
-  vote_manipulation: 'extracted.shared.reportReasonFieldset.voteManipulation_6612069f',
-  proof: 'extracted.shared.reportReasonFieldset.askForProof',
-  other: 'extracted.shared.reportReasonFieldset.other_f97e9da0',
 }
 
 export function ReportReasonFieldset({

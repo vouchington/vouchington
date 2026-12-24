@@ -73,7 +73,7 @@ test.describe('Admin Crawlers', () => {
     await expect(page.getByTestId('crawler-detail-heading')).toContainText('Crawler Details')
     const details = page.locator('dl')
     await expect(details).toContainText('Example.com crawler')
-    await expect(details).toContainText('fetch')
+    await expect(details).toContainText('Fetch')
     await expect(details).toContainText('.ads')
     await expect(details).toContainText('.sidebar')
     await expect(page.getByTestId('crawler-edit-link')).toBeVisible()
