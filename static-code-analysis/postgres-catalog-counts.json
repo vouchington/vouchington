@@ -2719,6 +2719,7 @@
     "membership_provider_products.idx_membership_provider_products__membership_product_id",
     "membership_provider_products.idx_membership_provider_products__provider_identity",
     "membership_provider_products.membership_provider_products_pkey",
+    "membership_purchase_intents.excl_membership_purchase_intents__user_launch_window",
     "membership_purchase_intents.idx_membership_purchase_intents__active_user",
     "membership_purchase_intents.idx_membership_purchase_intents__id_user_context",
     "membership_purchase_intents.idx_membership_purchase_intents__provider_product_id",
