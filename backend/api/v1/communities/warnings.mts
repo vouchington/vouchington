@@ -2,12 +2,12 @@ import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { loadCommunityForModerator, getCommunityOrThrow } from '@services/communities'
-import { isAdminUser, isModerationStaff } from '@services/users'
+import { isModerationStaff } from '@services/users'
 import {
   parseCreateUserWarningInput,
   createUserWarning,
   resolveWarningTarget,
-  maskIssuedUserWarning,
+  maskCommunityIssuedUserWarning,
 } from '@services/user-warnings'
 import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
 import { assertActorNotModeratorOfReport } from '@services/moderation-reports/resolution-context'
@@ -62,10 +62,6 @@ app.route('/api/v1/communities/:idOrSlug/warnings').post(async (ctx: Context) =>
     })
   }
 
-  // Community moderators also never get the internal case reference or the warned user's ID.
-  const masked = maskIssuedUserWarning(warning, currentUser)
   ctx.setStatus(201)
-  ctx.json({
-    warning: isAdminUser(currentUser) ? masked : { ...masked, user_id: null, case_id: null },
-  })
+  ctx.json({ warning: maskCommunityIssuedUserWarning(warning, currentUser) })
 })

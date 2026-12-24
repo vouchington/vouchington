@@ -1,6 +1,5 @@
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
-import { isAdminUser } from '@services/users'
 import {
   activateCommunityRestrictions,
   banUserFromCommunity,
@@ -34,7 +33,7 @@ import { resolveModerationReport } from '@services/moderation-reports/resolve'
 import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
 import {
   createUserWarning,
-  maskIssuedUserWarning,
+  maskCommunityIssuedUserWarning,
   parseCreateUserWarningInput,
   resolveWarningTarget,
 } from '@services/user-warnings'
@@ -189,9 +188,6 @@ export const communityModerationOtherWrites: Record<string, CommunityModerationH
         status: 'actioned',
         resolvedById: user.id,
       })
-    const masked = maskIssuedUserWarning(warning, user)
-    return {
-      warning: isAdminUser(user) ? masked : { ...masked, user_id: null, case_id: null },
-    }
+    return { warning: maskCommunityIssuedUserWarning(warning, user) }
   },
 }

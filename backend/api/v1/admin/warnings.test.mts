@@ -96,7 +96,7 @@ describe('admin warnings routes', () => {
 
       const request = createRequest()
       await request.authenticateAs(modStaff)
-      // Warn the post owner (the user targeted by the report), not an unrelated user
+      // The server takes the target from the report and hides it from a moderator
       const response = await request
         .post('/api/v1/admin/warnings')
         .send({

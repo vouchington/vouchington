@@ -1,6 +1,6 @@
 import { isAdminUser } from '@services/users/authorization'
 import type { PrivateUser } from '@services/users/types'
-import type { UserWarning } from './config.mts'
+import type { CreatedUserWarning, UserWarning } from './config.mts'
 
 export type IssuedUserWarning = Omit<UserWarning, 'user_id' | 'case_id'> & {
   user_id: string | null
@@ -12,9 +12,19 @@ export type IssuedUserWarning = Omit<UserWarning, 'user_id' | 'case_id'> & {
  * because the report's target can be the author of an anonymous post. The rule covers every report.
  */
 export function maskIssuedUserWarning(
-  warning: IssuedUserWarning,
+  warning: CreatedUserWarning,
   viewer: PrivateUser,
 ): IssuedUserWarning {
-  if (warning.report_id === null || isAdminUser(viewer)) return warning
-  return { ...warning, user_id: null, case_id: null, report_id: null }
+  const { from_report, ...issued } = warning
+  if (!from_report || isAdminUser(viewer)) return issued
+  return { ...issued, user_id: null, case_id: null, report_id: null }
+}
+
+/** The community surfaces also keep the warned user's ID and the case from non-administrators. */
+export function maskCommunityIssuedUserWarning(
+  warning: CreatedUserWarning,
+  viewer: PrivateUser,
+): IssuedUserWarning {
+  const masked = maskIssuedUserWarning(warning, viewer)
+  return isAdminUser(viewer) ? masked : { ...masked, user_id: null, case_id: null }
 }

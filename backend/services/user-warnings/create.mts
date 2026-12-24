@@ -5,15 +5,15 @@ import { createUserWarningNotification } from '@services/notifications/create-us
 import { recordModeratorAction } from '@services/moderator-actions'
 import { openOrGetOpenCase, maybeResolveCase } from '@services/moderation-cases'
 import sql from 'sql-template-strings'
-import type { UserWarning } from './config.mts'
+import type { CreatedUserWarning } from './config.mts'
 import type { CreateUserWarningInput } from './parse.mts'
 
 export async function createUserWarning(
   currentUserId: string,
   input: CreateUserWarningInput,
   options: { returnExistingForReport?: boolean } = {},
-): Promise<UserWarning> {
-  let warning: UserWarning
+): Promise<CreatedUserWarning> {
+  let warning: CreatedUserWarning
   try {
     warning = await createWarningInTransaction(currentUserId, input)
   } catch (err) {
@@ -23,10 +23,10 @@ export async function createUserWarning(
     }
     if (code === '23505') {
       if (options.returnExistingForReport && input.reportId) {
-        const { rows: existingRows } = await read<UserWarning>(
+        const { rows: existingRows } = await read<CreatedUserWarning>(
           sql`/* createUserWarning:existingForReport */
             SELECT id, case_id, user_id, community_id, issued_by_id, reason, public_message, report_id,
-              revoked_at, revoked_by_id, created_at
+              from_report, revoked_at, revoked_by_id, created_at
             FROM user_warnings
             WHERE report_id = ${input.reportId}::uuid
             AND user_id = ${input.userId}::uuid
@@ -47,7 +47,7 @@ export async function createUserWarning(
 async function createWarningInTransaction(
   currentUserId: string,
   input: CreateUserWarningInput,
-): Promise<UserWarning> {
+): Promise<CreatedUserWarning> {
   await using query = await beginTransaction()
   let caseId: string
   if (input.reportId) {
@@ -66,7 +66,7 @@ async function createWarningInTransaction(
     assert(userCheck[0], 404, 'User not found')
     caseId = await openOrGetOpenCase({ entityType: 'user', entityId: input.userId }, { query })
   }
-  const { rows } = await write<UserWarning>(
+  const { rows } = await write<CreatedUserWarning>(
     sql`/* createUserWarning */
           WITH target_check AS (
             SELECT id FROM users
@@ -81,6 +81,7 @@ async function createWarningInTransaction(
             reason,
             public_message,
             report_id,
+            from_report,
             case_id
           )
           SELECT
@@ -90,10 +91,11 @@ async function createWarningInTransaction(
             ${input.reason},
             ${input.publicMessage ?? null},
             ${input.reportId ?? null}::uuid,
+            ${Boolean(input.reportId)},
             ${caseId}
           FROM target_check
           RETURNING id, case_id, user_id, community_id, issued_by_id, reason, public_message, report_id,
-            revoked_at, revoked_by_id, created_at
+            from_report, revoked_at, revoked_by_id, created_at
         `,
     { query },
   )
