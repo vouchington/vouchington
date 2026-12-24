@@ -57,6 +57,10 @@ export const ENV_REVIEW_REASONS = new Map<string, string>([
     'Local runtime cache path; keep environment-scoped for developer machines.',
   ],
   [
+    'NO_MISTAKES_LOCK_DIR',
+    'Set by the Vitest config so test runs do not wait on the per-user no-mistakes lock.',
+  ],
+  [
     'OPENAI_BASE_URL',
     'The Playwright API points the OpenAI SDK at its own ephemeral loopback server for personal key validation.',
   ],
