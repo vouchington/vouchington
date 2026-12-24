@@ -63,7 +63,8 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_30_COMMUNITY_AUTOMOD = [
   },
   {
     key: 'extracted.communities.communityAutomodReviewPanel.postNotReinstated_c4a8f631',
-    consumers: ['swift'],
+    consumers: ['dotnet', 'swift'],
+    pending: true,
   },
   {
     key: 'extracted.communities.modQueue.postChangedReviewAgain_5b2e9d14',
