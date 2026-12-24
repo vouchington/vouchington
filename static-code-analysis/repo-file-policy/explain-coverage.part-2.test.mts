@@ -3,35 +3,10 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { isRead, reportCoverage } from '../explain-coverage.mts'
+import { reportCoverage } from '../explain-coverage.mts'
 
-describe('EXPLAIN coverage locking reads', () => {
-  it('counts locking CTE reads and rejects incomplete artifacts', async () => {
-    expect(
-      isRead(
-        '/* assertTopicHasHostname */\n-- no-mistakes-disable-next-line postgres-required-predicates: exact lookup\n/* query */ SELECT id FROM topics',
-      ),
-    ).toBe(true)
-    expect(
-      isRead(
-        '/* getTopics */ -- policy\r\nWITH topics AS (SELECT id FROM topics) SELECT id FROM topics',
-      ),
-    ).toBe(true)
-    expect(isRead('/* update */ -- policy\nUPDATE topics SET active = true')).toBe(false)
-    expect(isRead('/* unknown */ sql_placeholder_1 FROM topics')).toBe(false)
-    expect(isRead('/* update */ WITH sql_placeholder_1 SELECT id FROM changed')).toBe(false)
-    expect(
-      isRead('WITH rows AS (SELECT id FROM jobs WHERE sql_placeholder_1) SELECT id FROM rows'),
-    ).toBe(false)
-    expect(isRead('/* table */ TABLE topics')).toBe(true)
-    expect(
-      isRead('/* lock */ WITH rows AS (SELECT id FROM jobs FOR UPDATE) SELECT id FROM rows'),
-    ).toBe(true)
-    expect(
-      isRead(
-        '/* write */ WITH rows AS (UPDATE jobs SET done = true RETURNING id) SELECT id FROM rows',
-      ),
-    ).toBe(false)
+describe('EXPLAIN coverage artifacts', () => {
+  it('rejects incomplete artifacts', async () => {
     const fixtureDir = mkdtempSync(join(tmpdir(), 'explain-coverage-partial-'))
     try {
       const resultsPath = join(fixtureDir, 'results.json')
@@ -56,4 +31,57 @@ describe('EXPLAIN coverage locking reads', () => {
       rmSync(fixtureDir, { recursive: true, force: true })
     }
   })
+  it.each([
+    ['leading comments', '/* q */\n-- policy: exact lookup\n/* more */ SELECT id FROM topics', 1],
+    ['a table command', '/* q */ TABLE topics', 1],
+    ['a locking CTE', '/* q */ WITH r AS (SELECT id FROM jobs FOR UPDATE) SELECT id FROM r', 1],
+    ['a parenthesized union', '/* q */ (SELECT 1) UNION ALL (SELECT 2)', 1],
+    ['a column named like a verb', '/* q */ WITH r AS (SELECT "update" FROM t) SELECT 1 FROM r', 1],
+    ['an update', '/* q */ -- policy\nUPDATE topics SET active = true', 0],
+    ['a writing CTE', '/* q */ WITH r AS (DELETE FROM jobs RETURNING id) SELECT id FROM r', 0],
+    ['a savepoint', '/* q */ SAVEPOINT page', 0],
+  ])('classifies %s', async (_, sqlText, reads) => {
+    const report = await reportForCall(`write(${JSON.stringify(sqlText)})`)
+    expect(report).toMatchObject({ annotatedStatements: 1, reads, unclassifiedStatements: [] })
+  })
+
+  it('counts SQL with a hidden verb as a read only when read() runs it', async () => {
+    const hidden = '`/* q */ ${fragment}`'
+    expect(await reportForCall(`read(${hidden})`)).toMatchObject({
+      reads: 1,
+      uncoveredReads: [expect.objectContaining({ name: 'q' })],
+      unclassifiedStatements: [],
+    })
+    expect(await reportForCall(`write(${hidden})`)).toMatchObject({
+      reads: 0,
+      uncoveredReads: [],
+      unclassifiedStatements: [
+        expect.objectContaining({ name: 'q', reason: 'unresolved-sql-fragment' }),
+      ],
+    })
+  })
+
+  it('counts a named read that a transaction runs', async () => {
+    const report = await reportForCall('write(`/* listReviewSuccessionCandidates */ ${fragment}`)')
+    expect(report).toMatchObject({ reads: 1, unclassifiedStatements: [] })
+  })
 })
+
+async function reportForCall(call: string) {
+  const fixtureDir = mkdtempSync(join(tmpdir(), 'explain-coverage-access-'))
+  try {
+    const resultsPath = join(fixtureDir, 'results.json')
+    await writeCoverageCapture(resultsPath, {
+      results: [{ name: 'other', query_text: '/* other */ SELECT 1', scenario_id: 'fixture' }],
+      completedScenarioIds: ['fixture'],
+    })
+    const source = `import { read, write } from '@data-stores/psql'\n${call}\n`
+    return await reportCoverage(
+      [{ fileName: 'backend/services/things/query.mts', source }],
+      resultsPath,
+      ['fixture'],
+    )
+  } finally {
+    rmSync(fixtureDir, { recursive: true, force: true })
+  }
+}

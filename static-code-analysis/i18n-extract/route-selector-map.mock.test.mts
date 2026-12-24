@@ -19,6 +19,7 @@ type CurrentOptions = Omit<AnalyzeProjectOptions, 'reports'> & { reports: Curren
 const noMistakes = vi.hoisted(() => ({
   analyzeProject:
     vi.fn<(options: WithInvocationOptions<CurrentOptions>) => Promise<AnalyzeProjectResult>>(),
+  stringLiterals: vi.fn<typeof import('no-mistakes').stringLiterals>(),
 }))
 
 vi.mock<typeof import('no-mistakes')>(
@@ -63,16 +64,20 @@ const GRAPH_FILES: Readonly<Record<string, string>> = {
   'web/lib/labels.ts': "export const item = { label: 'extracted.registry.item.title' }\n",
   'web/lib/dynamic.ts': "export const label = 'extracted.dynamic.item.title'\n",
 }
-const KNOWN_ALIASES = new Set([
-  'nav.home',
-  'extracted.registry.item.title',
-  'extracted.dynamic.item.title',
-  'extracted.login.recovery.title',
-  'extracted.app.forbidden.accessDenied',
-  'extracted.app.unauthorized.signInRequired',
-  'extracted.app.notFound.missing',
-  'extracted.components.keyboardShortcutsDialog.viewAllShortcuts',
-])
+/** The alias each `GRAPH_FILES` entry holds, as the mocked literal scan reports it. */
+const FILE_ALIASES: Readonly<Record<string, string>> = {
+  'web/app/layout.ts': 'nav.home',
+  'web/app/other/page.ts': 'nav.home',
+  'web/app/forbidden.tsx': 'extracted.app.forbidden.accessDenied',
+  'web/app/unauthorized.tsx': 'extracted.app.unauthorized.signInRequired',
+  'web/app/not-found.tsx': 'extracted.app.notFound.missing',
+  'web/components/keyboard-shortcuts-dialog.tsx':
+    'extracted.components.keyboardShortcutsDialog.viewAllShortcuts',
+  'web/components/recovery.tsx': 'extracted.login.recovery.title',
+  'web/lib/labels.ts': 'extracted.registry.item.title',
+  'web/lib/dynamic.ts': 'extracted.dynamic.item.title',
+}
+const KNOWN_ALIASES = new Set(Object.values(FILE_ALIASES))
 let derivedResolveFiles: string[][] = []
 function requestedFiles(report: AnalyzeProjectReportRequest): string[] {
   if (!('files' in report) || !Array.isArray(report.files)) return []
@@ -95,6 +100,16 @@ function emptyResolveCheck(files: readonly string[]): ResolveCheckBatchResult {
 }
 function dependencyPaths(result: DependencyResult | undefined): string[] {
   return result?.files.flatMap(({ path }) => (typeof path === 'string' ? [path] : [])) ?? []
+}
+function installLiteralMock(fileAliases = FILE_ALIASES): void {
+  noMistakes.stringLiterals.mockImplementation(async ({ files }) => ({
+    literals: files.flatMap(file => {
+      const value = fileAliases[file]
+      return value ? [{ file, line: 1, value }] : []
+    }),
+    partial: false,
+    incompleteFiles: [],
+  }))
 }
 function installGraphMocks(resolveCheck?: ResolveCheckBatchResult): void {
   derivedResolveFiles = []
@@ -202,7 +217,9 @@ async function expectGraphMembership(root: string): Promise<void> {
 describe('mocked web route graph closures', () => {
   beforeEach(() => {
     noMistakes.analyzeProject.mockReset()
+    noMistakes.stringLiterals.mockReset()
     installGraphMocks()
+    installLiteralMock()
   })
   it('follows graph-only exports and nested dynamic imports, plus Navbar chrome', async () => {
     expect.hasAssertions()
@@ -219,17 +236,12 @@ describe('mocked web route graph closures', () => {
     expectGraphRequests(2)
   })
   it('fails when a quoted registry alias is not a web catalog alias', async () => {
-    await withRoutes(
-      {
-        ...GRAPH_FILES,
-        'web/lib/labels.ts': "export const item = { label: 'extracted.missing.alias' }\n",
-      },
-      async root => {
-        await expect(computeRouteAliasMap(KNOWN_ALIASES, root)).rejects.toThrow(
-          'Quoted alias literals are not web catalog aliases: extracted.missing.alias',
-        )
-      },
-    )
+    installLiteralMock({ ...FILE_ALIASES, 'web/lib/labels.ts': 'extracted.missing.alias' })
+    await withRoutes({ ...GRAPH_FILES }, async root => {
+      await expect(computeRouteAliasMap(KNOWN_ALIASES, root)).rejects.toThrow(
+        'Quoted alias literals are not web catalog aliases: extracted.missing.alias',
+      )
+    })
   })
   it('fails when resolveCheck reports a reachable unresolved import', async () => {
     installGraphMocks({

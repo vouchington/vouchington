@@ -30,7 +30,15 @@ function readSource(ctx: SharedContext, file: string): string | null {
 }
 
 export async function collectConfigInventory(ctx: SharedContext): Promise<ConfigInventory> {
-  const typedContract = await loadTypedEnvContractData()
+  const [typedContract, dynamicConfigs] = await Promise.all([
+    loadTypedEnvContractData(),
+    collectDynamicConfigReferences(
+      ctx.repoRoot,
+      ctx.trackedFiles.filter(
+        file => !shouldSkipFile(file) && existsSync(join(ctx.repoRoot, file)),
+      ),
+    ),
+  ])
   const inventory = collectPublishedConfigInventory(
     {
       trackedFiles: ctx.trackedFiles,
@@ -50,7 +58,7 @@ export async function collectConfigInventory(ctx: SharedContext): Promise<Config
       envConstants: typedContract.constants,
       envHelperNames: ENV_HELPER_NAMES,
       sensitivityOrder: SENSITIVITY_ORDER,
-      collectDynamicConfigs: collectDynamicConfigReferences,
+      collectDynamicConfigs: file => dynamicConfigs.get(file) ?? [],
       annotateEnv(row) {
         const classifications = classifyEnvVar(row.name, row)
         return {

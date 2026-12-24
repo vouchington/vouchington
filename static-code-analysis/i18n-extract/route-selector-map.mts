@@ -22,9 +22,9 @@ import {
   initialClosureFiles,
   reportsById,
 } from './route-graph-analysis.mts'
-import { assertScannableWebAliases } from './route-source-scan.mts'
+import { assertScannableWebAliases, quotedAliasesByFile } from './route-source-scan.mts'
 import { discoverRoutes } from './route-tree.mts'
-import { dependencyResult, scanDependencyResult } from './route-usage.mts'
+import { dependencyAliases, dependencyResult } from './route-usage.mts'
 import { assertResolvedImports } from './unresolved-imports.mts'
 
 const ROOT = path.join(import.meta.dirname, '../..')
@@ -58,17 +58,15 @@ export async function computeRouteAliasMap(
   const reports = reportsById(analysis)
   const initialFiles = initialClosureFiles(discovered, globalFiles, reports)
   assertResolvedImports(reports.get('resolve-check')?.result)
-  const textCache = new Map<string, Promise<string>>()
+  const aliasesByFile = await quotedAliasesByFile(repoRoot, [...initialFiles.values()].flat())
   const quotedAliases = new Set<string>()
   const routeAliases: RouteAliasSource[] = []
   for (const [index, route] of discovered.entries()) {
     diagnostics?.closureComputed()
-    // oxlint-disable-next-line no-await-in-loop -- scans share one text cache and report diagnostics in route order
-    const aliases = await scanDependencyResult(
-      repoRoot,
+    const aliases = dependencyAliases(
       initialFiles.get(route.pattern) ?? route.files,
       dependencyResult(reports.get(String(index)), route.pattern),
-      textCache,
+      aliasesByFile,
     )
     for (const alias of aliases) quotedAliases.add(alias)
     routeAliases.push({ pattern: route.pattern, aliases })
@@ -76,12 +74,10 @@ export async function computeRouteAliasMap(
   const globalAliases = new Set<string>()
   for (const [index, file] of globalFiles.entries()) {
     diagnostics?.closureComputed()
-    // oxlint-disable-next-line no-await-in-loop -- scans share one text cache and report diagnostics in route order
-    const aliases = await scanDependencyResult(
-      repoRoot,
+    const aliases = dependencyAliases(
       initialFiles.get(`global:${file}`) ?? [file],
       dependencyResult(reports.get(`global:${index}`), file),
-      textCache,
+      aliasesByFile,
     )
     for (const alias of aliases) {
       quotedAliases.add(alias)
