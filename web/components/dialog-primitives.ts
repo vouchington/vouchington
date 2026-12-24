@@ -2,7 +2,6 @@
 
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { keepOpenForToasts } from '@/components/keep-open-for-toasts'
 import { useReturnFocus } from '@/hooks/use-return-focus'
 import { cn } from '@/lib/utils'
 
@@ -30,6 +29,22 @@ function DialogOverlayBase({
   return React.createElement(DialogPrimitive.Overlay, overlayProps)
 }
 DialogOverlayBase.displayName = DialogPrimitive.Overlay.displayName
+
+type InteractOutsideHandler = NonNullable<
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>['onInteractOutside']
+>
+
+/** Lets people use a message, such as its sign-in link, without closing the dialog under it. */
+function keepOpenForToasts(
+  onInteractOutside: InteractOutsideHandler | undefined,
+): InteractOutsideHandler {
+  return event => {
+    if (event.target instanceof Element && event.target.closest('[data-sonner-toaster]')) {
+      event.preventDefault()
+    }
+    onInteractOutside?.(event)
+  }
+}
 
 function DialogContentBase({
   className,
@@ -117,4 +132,5 @@ export {
   DialogFooterBase,
   DialogTitleBase,
   DialogDescriptionBase,
+  keepOpenForToasts,
 }
