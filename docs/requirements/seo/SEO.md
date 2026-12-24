@@ -18,6 +18,9 @@ A public landing page (`/@username` and `/@username/<slug>`) is indexable only w
 is and it shows at least one public item. Accounts get an empty default page, so the web must not index
 those. The landing-page API reports this as `is_search_indexable`.
 
+The "Create your free page" line under a public landing page opens `/explore/referral-links`, which
+explains the page before it asks a visitor to sign in.
+
 `lastmod` appears only where the page has a content timestamp. Static pages omit it.
 
 ## Structured Data
