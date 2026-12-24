@@ -4,8 +4,9 @@ import { invalidate } from '@services/entity-cache/invalidate'
 import { recordPostPublicationChanges } from '@services/post-publication'
 
 /**
- * Resets a post back to pending when content changes. A proof-expiry rejection stays in force until
- * a staff decision or appeal restores the post. Provider outcomes remain on their content version.
+ * Resets a post back to pending when content changes, or to in review when staff had rejected or
+ * held it, so staff must approve the new content. A proof-expiry rejection stays in force until a
+ * staff decision or appeal restores the post. Provider outcomes remain on their content version.
  */
 export async function resetPostClearance(
   postId: string,
@@ -44,22 +45,52 @@ export async function resetLockedPostClearances(
   const ids = [...changed].toSorted()
 
   // Append the receipt after the version write settles concurrent changes to this post.
+  // A staff decision stands until a later approval: the newest platform override or approval in the
+  // history says which. Automatic decisions are neither, so they never count as staff's. A post
+  // staff still hold goes to review, where the clearance gate cannot approve it.
   await query(
     `/* resetPostClearance */
-    WITH inserted_change AS (
-      INSERT INTO post_clearance_changes (post_id, change_type, changed_by_id)
-      SELECT id, 'reset_to_pending', $2 FROM unnest($1::uuid[]) AS input(id) ORDER BY id
-      RETURNING post_id, created_at, changed_by_id
+    WITH input AS (
+      SELECT id FROM unnest($1::uuid[]) AS input(id)
+    ),
+    staff_held AS (
+      SELECT input.id AS post_id, latest.changed_by_id
+      FROM input
+      CROSS JOIN LATERAL (
+        -- cross-partition: a staff decision stands however old it is
+        SELECT change.change_type, change.changed_by_id
+        FROM post_clearance_changes change
+        WHERE change.post_id = input.id
+          AND (change.is_platform_override OR change.change_type = 'approve')
+        ORDER BY change.id DESC
+        LIMIT 1
+      ) latest
+      WHERE latest.change_type <> 'approve'
+    ),
+    inserted_change AS (
+      INSERT INTO post_clearance_changes (post_id, change_type, changed_by_id, public_reason_code)
+      SELECT input.id,
+        CASE WHEN staff_held.post_id IS NULL
+          THEN 'reset_to_pending' ELSE 'mark_in_review' END::post_clearance_change_types,
+        $2,
+        CASE WHEN staff_held.post_id IS NOT NULL THEN 'moderation_review_required' END
+      FROM input
+      LEFT JOIN staff_held ON staff_held.post_id = input.id
+      ORDER BY input.id
+      RETURNING post_id, created_at, changed_by_id, change_type, public_reason_code
     )
     UPDATE posts
     SET
       clearance_changed_at = inserted_change.created_at,
-      clearance_changed_by_id = inserted_change.changed_by_id,
-      clearance_public_reason_code = NULL,
-      clearance_is_platform_override = FALSE,
+      clearance_changed_by_id = CASE WHEN inserted_change.change_type = 'mark_in_review'
+        THEN (SELECT changed_by_id FROM staff_held WHERE post_id = posts.id)
+        ELSE inserted_change.changed_by_id END,
+      clearance_public_reason_code = inserted_change.public_reason_code,
+      clearance_is_platform_override = inserted_change.change_type = 'mark_in_review',
       approved_at = NULL,
       rejected_at = NULL,
-      in_review_at = NULL
+      in_review_at = CASE WHEN inserted_change.change_type = 'mark_in_review'
+        THEN inserted_change.created_at END
     FROM inserted_change
     WHERE posts.id = inserted_change.post_id`,
     [ids, changedById ?? null],

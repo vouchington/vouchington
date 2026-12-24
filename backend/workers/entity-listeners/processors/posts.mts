@@ -19,6 +19,7 @@ import {
   admitAutomatedPostModeration,
   beginPostModerationAttempt,
   isPostModerationContentCurrent,
+  replayStoredPostClearance,
 } from '@services/post-clearance'
 import { autoSubscribePostCreator } from './auto-subscribe-post-creator.mts'
 import { handlePostCommentAction } from './comment-actions.mts'
@@ -105,6 +106,9 @@ export const processPostUpdated = async ({
       : beginPostModerationAttempt(id, 'openai_omni'),
     enqueuePostMentions(id),
   ])
+  // Content that returns to an already checked version has no job left to run, so its stored results
+  // decide here, after the community's stored verdict above has been applied.
+  if (contentChanged) await replayStoredPostClearance(id)
 
   await handlePostCommentAction(post)
 }
