@@ -385,6 +385,7 @@
 {"alias":"extracted.shared.reportReasonFieldset.spam_94a9eac4","consumer":"web","pattern":"/admin/moderation-analytics"},
 {"alias":"extracted.shared.reportReasonFieldset.voteManipulation_6612069f","consumer":"web","pattern":"/admin/moderation-analytics"},
 {"alias":"extracted.ui.breadcrumb.breadcrumb_d6dc6b5e","consumer":"web","pattern":"/admin/moderation-analytics"},
+{"alias":"moderation.modlog.returnedToQueue","consumer":"web","pattern":"/admin/moderation-analytics"},
 {"alias":"moderation.staffActions.agent_moderation_vote_delete","consumer":"web","pattern":"/admin/moderation-analytics"},
 {"alias":"moderation.staffActions.agent_moderation_vote_set","consumer":"web","pattern":"/admin/moderation-analytics"},
 {"alias":"moderation.staffActions.appeal_resolution_draft_rerun","consumer":"web","pattern":"/admin/moderation-analytics"},
