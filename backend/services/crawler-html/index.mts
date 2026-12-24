@@ -1,5 +1,9 @@
 import type { CrawlerHtmlToMarkdownOptions } from '@services/crawlers/html-to-md-config'
-import { extractHtmlContent, isHtmlContentType } from '@vouchington/crawler-html'
+import {
+  classifyCrawlContentType,
+  extractHtmlDocument,
+  extractTextDocument,
+} from './extract-content.mts'
 import { readFile } from 'node:fs/promises'
 import { CRAWLER_USER_AGENT } from '@voucha/config'
 import { cancelResponseBody, fetchWithTimeout, handleHttpErrors } from '@modules/utils/http'
@@ -93,25 +97,26 @@ async function fetchCrawlerHtml(
     return output
   }
   const contentType = response.headers?.get('content-type')
-  if (!contentType || !isHtmlContentType(contentType)) {
+  const contentKind = classifyCrawlContentType(contentType)
+  if (!contentType || !contentKind) {
     cancelResponseBody(response)
     return output
   }
 
-  const htmlFile = await writeResponseToTemporaryFile(
+  const responseFile = await writeResponseToTemporaryFile(
     response,
     url,
     Math.min(maxResponseSizeBytes, MAX_CRAWLER_HTML_BYTES),
     responseSignal,
   )
   try {
-    // @vouchington/crawler-html currently accepts Uint8Array only. This read is bounded at 4 MiB;
-    // the response, snapshot, and hash paths remain file/stream based.
-    const content = await extractHtmlContent(
-      await readFile(htmlFile.filePath),
-      contentType,
-      markdownOptions,
-    )
+    const body = await readFile(responseFile.filePath)
+    if (contentKind === 'text') {
+      const content = extractTextDocument(body, contentType)
+      await responseFile.cleanup()
+      return { ...output, content }
+    }
+    const content = await extractHtmlDocument(body, contentType, markdownOptions)
     const plan = skipEmbedResolution ? undefined : await planCrawlerEmbed(url, content)
     return {
       ...output,
@@ -120,10 +125,10 @@ async function fetchCrawlerHtml(
         embedMetadata: plan?.embed ?? null,
         embedOEmbedUrl: plan?.oEmbedUrl ?? null,
       }),
-      htmlFile,
+      htmlFile: responseFile,
     }
   } catch (err) {
-    await htmlFile.cleanup()
+    await responseFile.cleanup()
     throw err
   }
 }

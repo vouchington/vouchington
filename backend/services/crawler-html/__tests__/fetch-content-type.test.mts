@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import CrawlerHtml from '../index.mts'
 import type { CrawlerHtmlOptions } from '../types.mts'
-import type { CrawlerHtmlToMarkdownOptions } from '@vouchington/crawler-html'
+import type { CrawlerHtmlToMarkdownOptions } from '@jongleberry/vurst-html'
 import * as embedResolver from '@services/crawl-embeds/embed-resolver'
 
 type UndiciResponse = Awaited<ReturnType<typeof undici.fetch>>
@@ -205,16 +205,6 @@ describe('fetchCrawlerHtml content-type and response handling', () => {
     const result = await CrawlerHtml({ url: 'https://example.com' }, {})
 
     expect(result.content?.title).toBe('Résumé')
-  })
-
-  it('skips text/plain content', async () => {
-    const mockResponse = createResponse(200, { 'content-type': 'text/plain; charset=utf-8' })
-    vi.spyOn(http, 'fetchWithTimeout').mockResolvedValue(fetched(mockResponse))
-
-    const result = await CrawlerHtml({ url: 'https://example.com' }, {})
-
-    expect(mockResponse.body?.cancel).toHaveBeenCalledOnce()
-    expect(result.content).toBeUndefined()
   })
 
   it('skips responses without a content-type header', async () => {

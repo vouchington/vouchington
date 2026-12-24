@@ -8,6 +8,7 @@ import { updateCrawl } from '../update.mts'
 import { uploadCrawlHtmlFileToS3 } from '../s3.mts'
 import {
   findFirstStructuredString,
+  isCrawlHtmlParserRefusal,
   isSnapshotReusable,
   parseXRobotsTag,
   safeResolveUrl,
@@ -67,6 +68,13 @@ export async function persistCrawlContent(params: {
     previousSnapshotReusable,
     url,
   })
+
+  if (isCrawlHtmlParserRefusal(htmlResult.content, htmlResult.htmlFile)) {
+    console.warn('crawl_html_refused', {
+      crawlId,
+      reason: 'parser_returned_nothing',
+    })
+  }
 
   const updated = await updateCrawl(crawlId, url.id, {
     request_headers: htmlResult.request_headers,
