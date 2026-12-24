@@ -46,8 +46,9 @@ export const streetAddress = String.raw`(?<![\w#$./:-])\d{1,5}\s+(?:${streetName
 export const postOfficeBox = String.raw`(?<![\w])(?:P\.?\s?O\.?|post\s+office)\s*box\s+(?=[\w-]*\d)[\w-]+${locality}`
 
 export const socialSecurityNumber = String.raw`(?<![\w-])\d{3}-\d{2}-\d{4}(?![\w-])`
-// The label stays in the output; only the number token after it is replaced.
-export const labelledIdNumber = String.raw`(?<idPrefix>(?:(?-i:\b(?:SSN|TIN|EIN)\b)|\b(?:social\s+security|passport|driver['’]?s\s+licen[cs]e|national\s+id|tax\s+id(?:entification)?)\b)(?:\s+(?:number|no\.?|num\.?|#))?[\s:#-]*(?:(?:is|was)\s+)?)(?=[\w-]*\d)[\w-]{5,}`
+// The label stays in the output; only the number token after it is replaced. The first digit must be
+// near the token's start, after any blank line of a form ("____"), so long runs are not read again.
+export const labelledIdNumber = String.raw`(?<idPrefix>(?:(?-i:\b(?:SSN|TIN|EIN)\b)|\b(?:social\s+security|passport|driver['’]?s\s+licen[cs]e|national\s+id|tax\s+id(?:entification)?)\b)(?:\s+(?:number|no\.?|num\.?|#))?[\s:#-]*(?:(?:is|was)\s+)?)(?=_*[\w-]{0,64}\d)[\w-]{5,}`
 
 const month =
   'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?'
