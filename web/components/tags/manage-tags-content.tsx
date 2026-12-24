@@ -27,6 +27,7 @@ interface ManageTagsContentProps {
   enumOptions?: EnumOption[]
   enumSelectLabel?: string
   onRelationsChange?: () => void
+  showVoting?: boolean
 }
 
 export function ManageTagsContent({
@@ -40,6 +41,7 @@ export function ManageTagsContent({
   enumOptions,
   enumSelectLabel,
   onRelationsChange,
+  showVoting = true,
 }: ManageTagsContentProps) {
   const t = useTranslations()
   const initialData = use(relationsPromise)
@@ -67,7 +69,7 @@ export function ManageTagsContent({
       relations={relations}
       electionVotes={election_votes}
       objectType={objectType}
-      showVoting
+      showVoting={showVoting}
       isAuthenticated={isAuthenticated}
       onVoteSubmitted={onRelationsChange}
     />

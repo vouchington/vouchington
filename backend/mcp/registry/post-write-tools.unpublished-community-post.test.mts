@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { createTestMembership, getTestPostDeletedAt } from '@voucha/test-helpers'
+import {
+  createRandomString,
+  createTestMembership,
+  getTestPostDeletedAt,
+  insertTestExperience,
+  insertTestPendingCommunityPostReview,
+  insertTestPost,
+} from '@voucha/test-helpers'
+import { replaceReviewExperienceLinks } from '@services/posts/review-experience-links'
 import {
   createUnpublishedPostCommunity,
   HELD_RULE_TEXT,
@@ -52,5 +60,36 @@ describe.each(['waiting', 'held'] as const)('MCP tools on a %s community post', 
       success: true,
     })
     expect(await getTestPostDeletedAt(postId)).not.toBeNull()
+  })
+})
+
+describe('MCP details of a waiting community review', () => {
+  it('report its linked experiences to its author', async () => {
+    const fixture = await createUnpublishedPostCommunity()
+    const author = await paying(fixture.author)
+    const value = createRandomString(10)
+    const reviewId = await insertTestPost({
+      title: `Waiting review ${value}`,
+      slug: `waiting-review-${value}`,
+      markdown: 'A review the community has not published',
+      postType: 'review',
+      createdById: author.id,
+      communityId: fixture.community.id,
+    })
+    await insertTestPendingCommunityPostReview({
+      communityId: fixture.community.id,
+      postId: reviewId,
+      submittedById: author.id,
+    })
+    const experienceId = await insertTestExperience({
+      title: `Linked experience ${value}`,
+      slug: `linked-experience-${value}`,
+      createdById: author.id,
+    })
+    await replaceReviewExperienceLinks(author, reviewId, false, [experienceId], {})
+
+    expect(
+      await callStructuredMcpTool(author, 'read_posts', details(reviewId), SCOPES),
+    ).toMatchObject({ success: true, review_linked_experiences: [{ id: experienceId }] })
   })
 })

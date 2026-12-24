@@ -10,9 +10,14 @@ import { TAG_ASIDE_SEARCH_PARAMS } from './tag-relation-configs'
 
 interface PostRelatedTopicsAsideProps {
   post: Post
+  /** Whether a signed-in viewer may vote on the relations. */
+  showVoting?: boolean
 }
 
-export async function PostRelatedTopicsAside({ post }: PostRelatedTopicsAsideProps) {
+export async function PostRelatedTopicsAside({
+  post,
+  showVoting = true,
+}: PostRelatedTopicsAsideProps) {
   const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
   const responsePromise = getEntityRelations('post', post.id, 'category', 'topic', {
     searchParams: TAG_ASIDE_SEARCH_PARAMS,
@@ -45,6 +50,7 @@ export async function PostRelatedTopicsAside({ post }: PostRelatedTopicsAsidePro
       <PostRelatedTopicsAsideStreaming
         post={post}
         responsePromise={responsePromise}
+        showVoting={showVoting}
       />
     ),
   })

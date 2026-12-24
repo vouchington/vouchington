@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { getContentLanguageDir } from '@ts-shared/languages/content-languages'
 import { PostContentText } from '@/components/posts/post-content-text'
 import type { Post, PostCommunity } from '@/types/posts'
+import type { PostResponseBody } from '@/types/api-responses'
 import { getCanonicalPostPath } from '@/lib/post-helpers'
 import { PostDetailBadges, type PostDetailBadgeLabels } from './post-detail-badges'
 import { hasPostOverflowActions } from './post-detail-overflow-guard'
@@ -20,6 +21,7 @@ export function PostDetailHeading({
   isOwner,
   isAdmin,
   currentUserId,
+  communityReviewState,
   children,
 }: {
   post: Post
@@ -35,6 +37,7 @@ export function PostDetailHeading({
   isOwner: boolean
   isAdmin: boolean
   currentUserId: string | null
+  communityReviewState?: PostResponseBody['community_review_state']
   children: ReactNode
 }) {
   const { trimmedTitle, hasAuthoredTitle, heading, contentLanguage } = getPostDetailTitle(
@@ -46,12 +49,10 @@ export function PostDetailHeading({
   const categoryTopics = (post.post_related_topics ?? [])
     .filter(t => !reviewTopicIds.has(t.id))
     .slice(0, 5)
-  const overflowVisible = hasPostOverflowActions(post, {
-    isAuthenticated,
-    isOwner,
-    isAdmin,
-    currentUserId,
-  })
+  const overflowVisible = hasPostOverflowActions(
+    { ...post, community_review_state: communityReviewState },
+    { isAuthenticated, isOwner, isAdmin, currentUserId },
+  )
 
   return (
     <>
@@ -76,6 +77,7 @@ export function PostDetailHeading({
                 can_lock: post.can_lock,
                 can_unpublish_from_community: post.can_unpublish_from_community,
                 community_id: post.community_id,
+                community_review_state: communityReviewState,
                 locked_at: post.locked_at,
               }}
               // null = route explicitly says no community; undefined = prop omitted, fall back to post.community

@@ -83,6 +83,7 @@ export function PostDetailView({
         isOwner={isOwner}
         isAdmin={isAdmin}
         currentUserId={currentUserId}
+        communityReviewState={communityReviewState}
       >
         {post.proof_verified && <ProofVerifiedBadge />}
         <PostModerationState

@@ -1,5 +1,9 @@
 import { getTopicByAnyCachedBatch, getUserPublicByAnyCachedBatch } from '@services/entity-fetch'
 import { getCommunityMember } from '@services/communities/members/get'
+import {
+  getAuthorCommunityReviewState,
+  isOwnReviewablePost,
+} from '@services/communities/publications/author-review-state'
 import { getCommunityPostReview } from '@services/communities/publications/get'
 import type { CommunityMemberRole } from '@services/communities/types'
 import {
@@ -9,14 +13,17 @@ import {
   isPostContentEditable,
   type Post,
 } from '@services/posts'
+import { isModerationStaff } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
+import renderMarkdown from '@services/markdown'
+import type { getAdminUserIdsFromPosts } from '@services/markdown/admin-users'
 
 export async function getPostDetailPermissions(
   currentUser: PrivateUser | null,
   post: Post,
   communityMemberRole: CommunityMemberRole | null,
   canUpdatePost: boolean,
-  { published }: { published: boolean },
+  { review, state }: PostDetailCommunityReview,
 ) {
   const fields: Record<string, boolean> = {}
   if (currentUser && canUpdatePost) {
@@ -24,15 +31,37 @@ export async function getPostDetailPermissions(
   }
   if (currentUserCanDeletePost(currentUser, post, { communityMemberRole })) fields.can_delete = true
   if (currentUserCanUnpublishFromCommunity(currentUser, post, { communityMemberRole })) {
-    const review = await getCommunityPostReview(post.community_id!, post.id)
     if (review?.approved_at && !review.rejected_at && !review.unpublished_at) {
       fields.can_unpublish_from_community = true
     }
   }
-  // The lock routes do not admit an author to a post the community has not published.
-  if (published && currentUserCanLockPost(currentUser, post, { communityMemberRole }))
+  // Until a community publishes a post, the lock routes admit only site moderation staff to it.
+  const lockRouteAdmits = !state || isModerationStaff(currentUser)
+  if (lockRouteAdmits && currentUserCanLockPost(currentUser, post, { communityMemberRole }))
     fields.can_lock = true
   return fields
+}
+
+type PostDetailCommunityReview = {
+  review: Awaited<ReturnType<typeof getCommunityPostReview>> | null
+  state: ReturnType<typeof getAuthorCommunityReviewState>
+}
+
+/** The one read of the post's review row, shared by the state notice and the permissions. */
+export async function getPostDetailCommunityReview(
+  currentUser: PrivateUser | null,
+  post: Post,
+  membership: ReturnType<typeof getPostDetailCommunityMember>,
+): Promise<PostDetailCommunityReview> {
+  const none = { review: null, state: null }
+  if (!currentUser || !post.community_id) return none
+  if (!isOwnReviewablePost(currentUser, post)) {
+    const communityMemberRole = (await membership)?.role ?? null
+    if (!currentUserCanUnpublishFromCommunity(currentUser, post, { communityMemberRole }))
+      return none
+  }
+  const review = await getCommunityPostReview(post.community_id, post.id)
+  return { review, state: getAuthorCommunityReviewState(currentUser, post, review) }
 }
 
 export async function getPostDetailCommunityMember(currentUser: PrivateUser | null, post: Post) {
@@ -73,4 +102,19 @@ export async function getPostDetailUsers(post: Post, authorId: string | null) {
     author: (authorId && byId.get(authorId)) || null,
     reviewers: reviewer ? { [reviewer.id]: reviewer } : undefined,
   }
+}
+
+export async function renderPostAuthorBio(
+  authorId: string | null,
+  authorBio: Promise<Awaited<ReturnType<typeof getPostDetailUsers>>['author']>,
+  adminIds: ReturnType<typeof getAdminUserIdsFromPosts>,
+) {
+  const [bio, admins] = await Promise.all([authorBio, adminIds])
+  if (!bio?.markdown) return ''
+  const isAuthorAdmin = authorId ? admins.has(authorId) : false
+  return renderMarkdown(bio.markdown, {
+    allowHtml: isAuthorAdmin,
+    nofollowLinks: !isAuthorAdmin,
+    proxyImages: true,
+  })
 }

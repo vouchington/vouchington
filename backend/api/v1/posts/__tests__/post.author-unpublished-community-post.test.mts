@@ -1,6 +1,7 @@
 import { withEntityListenerCompletion } from '@voucha/test-helpers/entity-listener-completion'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
+  createTestUrlWithHostname,
   createTestUser,
   getPostLLMModerationContentSha256,
   getTestPostDeletedAt,
@@ -134,8 +135,46 @@ describe.each([
       parentId: postId,
     })
 
+    const own = await (await signedIn(moderator)).get(`/api/v1/posts/${postId}`).expect(200)
+    // Pinning is offered with unpublishing, which needs a published post.
+    expect(own.body.post.can_unpublish_from_community).toBeUndefined()
     await (await signedIn(moderator)).delete(`/api/v1/posts/${commentId}`).expect(404)
     expect(await getTestPostDeletedAt(commentId)).toBeNull()
+  })
+
+  it('lists its images for the author and nobody else', async () => {
+    const { postId } = await insert()
+    const path = `/api/v1/posts/${postId}/images`
+
+    const images = await (await signedIn(fixture.author)).get(path).expect(200)
+    expect(images.body.images).toEqual([])
+    await (await signedIn(fixture.member)).get(path).expect(404)
+    await (await signedIn(null)).get(path).expect(404)
+  })
+
+  it('lets the author tag it but not vote on the tag', async () => {
+    const { postId } = await insert()
+    const author = await signedIn(fixture.author)
+    const urlId = await createTestUrlWithHostname()
+
+    const related = await author
+      .post(`/api/v1/entity-relations/post/${postId}/related/url`)
+      .send({ objectId: urlId })
+      .expect(201)
+    await author
+      .put(`/api/v1/entity-relations/${related.body.relation.id}/vote`)
+      .send({ choice: 'confirm' })
+      .expect(404)
+  })
+
+  it('offers locking to a staff author, whom the lock route admits', async () => {
+    const { postId } = await insertUnpublishedPost(fixture, staff, state)
+    const author = await signedIn(staff)
+
+    const response = await author.get(`/api/v1/posts/${postId}`).expect(200)
+    expect(response.body.community_review_state).toBe(reviewState)
+    expect(response.body.post.can_lock).toBe(true)
+    await author.post(`/api/v1/posts/${postId}/lock`).expect(204)
   })
 
   it('requests one rule check of an edit, and no approval of the old text publishes it', async () => {

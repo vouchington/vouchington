@@ -67,8 +67,6 @@ export function createPostTagsPage(postType: PostType, slug: string) {
 
     const [postData, t] = await Promise.all([getPost(id), getTranslations()])
     if (!postData || postData.post.post_type !== postType) notFound()
-    // Tagging is not part of what an author may do to a post their community has not published.
-    if (postData.community_review_state) notFound()
 
     return (
       <ManagePostTags

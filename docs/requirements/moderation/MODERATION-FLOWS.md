@@ -25,13 +25,14 @@ their evidence for their own decision lifecycle.
 ## Posts a community has not published
 
 An author can open, edit and delete their own community post while it waits for approval or is
-held by automod, so they can fix what got it held. The author sees which of the two applies, never
-the rule or its text. An edit is checked by the community's rules again: an approval rule may then
+held by automod, so they can fix what got it held. They can read its images and tag it too. The
+author sees which of the two applies, never the rule or its text. An edit is checked by the community's rules again: an approval rule may then
 publish a waiting post, while a held post stays in the queue until a moderator decides.
 
 Nobody else gains access, the post stays out of every list, search, profile, feed and sitemap, and
-voting, saving, subscribing, commenting and locking stay unavailable until it is published. A post
-a moderator or platform staff rejected or removed is not covered.
+voting (on the post and on its tags), saving, subscribing and commenting stay unavailable until it
+is published. Only site moderation staff can lock it. A post a moderator or platform staff rejected
+or removed is not covered.
 
 ## Record lifecycle
 

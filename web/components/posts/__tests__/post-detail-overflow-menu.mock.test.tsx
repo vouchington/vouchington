@@ -242,6 +242,17 @@ describe('PostDetailOverflowMenu', () => {
     expect(link).toHaveAttribute('target', '_blank')
   })
 
+  it.each(['pending_approval', 'automod_held'] as const)(
+    'offers no Bluesky share while the post is %s',
+    state => {
+      mockCurrentUser = { account_type: null, id: 'author-1', roles: [] } as User
+      mockFlags = { fediverse: true }
+      render(<PostDetailOverflowMenu post={{ ...basePost, community_review_state: state }} />)
+
+      expect(screen.queryByRole('link', { name: 'Share on Bluesky' })).toBeNull()
+    },
+  )
+
   it('renders Report item for authenticated non-owner', () => {
     mockCurrentUser = { account_type: null, id: 'viewer-1', roles: [] } as User
     render(<PostDetailOverflowMenu post={basePost} />)

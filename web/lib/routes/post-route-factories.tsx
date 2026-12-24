@@ -54,7 +54,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
     const postCommunity = post.community_id
       ? (postResponse.communities?.[post.community_id] ?? post.community)
       : null
-    // An unpublished post has no discussion yet, and the comment routes refuse it.
+    // The page omits discussion while a post is unpublished; a held post may already have comments.
     const communityReviewState = postResponse.community_review_state
     const comments = communityReviewState ? null : startPostComments(id)
     const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
@@ -105,6 +105,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             post={post}
             authorAside={authorAside}
             hackerNewsReferences={postResponse.post_hacker_news_references?.[post.id]}
+            communityReviewState={communityReviewState}
           />
         }
         showFooter={false}

@@ -9,9 +9,11 @@ import { POST_RELATED_URL_SUMMARY_SEARCH_PARAMS } from './tag-relation-configs'
 
 interface PostRelatedUrlsAsideProps {
   post: Post
+  /** Whether a signed-in viewer may vote on the relations. */
+  showVoting?: boolean
 }
 
-export async function PostRelatedUrlsAside({ post }: PostRelatedUrlsAsideProps) {
+export async function PostRelatedUrlsAside({ post, showVoting = true }: PostRelatedUrlsAsideProps) {
   const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
   const responsePromise = getEntityRelations('post', post.id, 'related', 'url', {
     searchParams: POST_RELATED_URL_SUMMARY_SEARCH_PARAMS,
@@ -43,6 +45,7 @@ export async function PostRelatedUrlsAside({ post }: PostRelatedUrlsAsideProps) 
       <PostRelatedUrlsAsideStreaming
         post={post}
         responsePromise={responsePromise}
+        showVoting={showVoting}
       />
     ),
   })

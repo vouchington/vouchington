@@ -9,11 +9,13 @@ import type { EntityRelationsResponse } from '@/lib/api/entity-relations'
 interface PostRelatedUrlsAsideStreamingProps {
   post: Post
   responsePromise: Promise<EntityRelationsResponse>
+  showVoting?: boolean
 }
 
 export function PostRelatedUrlsAsideStreaming({
   post,
   responsePromise,
+  showVoting,
 }: PostRelatedUrlsAsideStreamingProps) {
   const t = useTranslations()
   const response = use(responsePromise)
@@ -30,6 +32,7 @@ export function PostRelatedUrlsAsideStreaming({
       t={t}
       electionVotes={election_votes}
       showManageButton
+      showVoting={showVoting}
       isAuthenticated
     />
   )

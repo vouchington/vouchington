@@ -21,7 +21,10 @@ app.route('/api/v1/posts/:idOrSlug/images').get(async (ctx: Context) => {
 
   const privacyPost = await getRouteAccessPost(post, root)
   ctx.assert(privacyPost, 404, 'Post not found')
-  ctx.assert(await canViewPost(currentUser, privacyPost), 404, 'Post not found')
+  const readable = await canViewPost(currentUser, privacyPost, {
+    includeOwnUnapprovedCommunityPost: true,
+  })
+  ctx.assert(readable, 404, 'Post not found')
 
   const images = await getPostImages(post.id)
   setAnonymousPublicCacheHeaders(ctx, currentUser)

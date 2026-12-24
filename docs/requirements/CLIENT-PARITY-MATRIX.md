@@ -1468,7 +1468,10 @@ web page, so neither app sends it.
 ## Author access to unpublished community posts
 
 The author of a community post that waits for approval or is held by automod can now read, edit and
-delete it through `GET`, `PATCH` and `DELETE /api/v1/posts/:idOrSlug` and the matching MCP tools.
-The REST read carries an optional `community_review_state` (`pending_approval` or `automod_held`),
-set only for that author. The MCP read does not report it. Web shows the state and hides voting, saving, subscribing and comments,
-which the API still refuses. Swift and .NET adoption is pending (`pending: true`).
+delete it through `GET`, `PATCH` and `DELETE /api/v1/posts/:idOrSlug` and the matching MCP tools,
+and can read its images through `GET /api/v1/posts/:idOrSlug/images`. The REST read carries an
+optional `community_review_state` (`pending_approval` or `automod_held`), set only for that author.
+The MCP read does not report it. Web shows the state, keeps tagging open, and hides voting on the
+post and on its tags, saving, subscribing, public sharing and comments. The API refuses the votes,
+saves and comments. Swift and .NET adoption is pending (`pending: true` for both,
+[vouchington-clients#1068](https://github.com/vouchington/vouchington-clients/issues/1068)).
