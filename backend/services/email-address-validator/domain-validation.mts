@@ -1,13 +1,15 @@
+import dnsPromises from 'node:dns/promises'
+import { DnsMxTimeoutError, resolveMxRecords } from '@vouchington/domain-verification'
 import { caches } from '@services/entity-cache/caches'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { EmailDomainInvalidError } from './errors.mts'
 import { checkEmailBloomFilter } from '@services/urls-domains-blacklist'
 import { bloomFilterConfig } from '@services/bloom-filter-config'
-import { resolveMxRecords, DnsTimeoutError } from './resolve-mx.mts'
 
 type DomainValidationResult = { success: true } | { success: false; reason: string }
 
+/* no-mistakes: integration=http */
 async function performDomainValidation(normalizedDomain: string): Promise<DomainValidationResult> {
   // `!== false` treats missing/undefined as enabled — matches defaultFields: { emailBlocklistBloomFilterEnabled: true }
   const emailBlocklistBloomFilterEnabled =
@@ -45,14 +47,16 @@ async function performDomainValidation(normalizedDomain: string): Promise<Domain
   if (is_blacklisted) return { success: false, reason: 'disposable' }
 
   try {
-    const mxRecords = await resolveMxRecords(normalizedDomain)
+    const mxRecords = await resolveMxRecords(normalizedDomain, {
+      lookup: hostname => dnsPromises.resolveMx(hostname),
+    })
     if (!mxRecords || mxRecords.length === 0)
       return { success: false, reason: 'no MX records found' }
   } catch (err) {
-    // DnsTimeoutError is transient — throw EmailDomainInvalidError so it propagates
+    // DnsMxTimeoutError is transient — throw EmailDomainInvalidError so it propagates
     // uncached: cacheGetByAny does not cache thrown errors. Caching a timeout would
     // mark a valid domain as invalid for the full TTL.
-    if (err instanceof DnsTimeoutError) {
+    if (err instanceof DnsMxTimeoutError) {
       throw new EmailDomainInvalidError(normalizedDomain, `DNS error: ${err.message}`)
     }
     return {

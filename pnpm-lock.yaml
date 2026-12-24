@@ -6695,6 +6695,9 @@ importers:
       '@ts-shared/deploy-environment':
         specifier: workspace:^
         version: link:../../../ts-shared/deploy-environment
+      '@vouchington/domain-verification':
+        specifier: ^0.1.0
+        version: 0.1.0
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -12033,8 +12036,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/domain-verification':
-        specifier: ^0.0.0
-        version: 0.0.0
+        specifier: ^0.1.0
+        version: 0.1.0
       '@vouchington/http-transport':
         specifier: ^0.2.2
         version: 0.2.2
@@ -21407,8 +21410,8 @@ packages:
     resolution: {integrity: sha512-N/kBSEE+fQs8ZQ/ogFyTa4Uk9cAF6KC7MV/JOWmqPaXkZP0lYltv98fWCoYlVDM2w6PUvQSWUk5KhOETp7lxAQ==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/domain-verification@0.0.0':
-    resolution: {integrity: sha512-JyQzxxDvD8BDU5ThlKA8dmztIWJhO8Hx9pLFh+3pNE5eSJdMlgFoovR6jjcqB/2y6P38Q09hVM9pmrGF42OhUA==}
+  '@vouchington/domain-verification@0.1.0':
+    resolution: {integrity: sha512-AWxONJHvZIYIPIDHbljGuBObr4/SziruqsEfwQ2QM2uJcKOT3Qu2QC9N7Hyvk/JfS54nw84GWoEawSFTNazvHQ==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/dynamic-config@0.5.0':
@@ -29979,7 +29982,7 @@ snapshots:
       csv-parse: 7.0.3
       csv-stringify: 6.9.0
 
-  '@vouchington/domain-verification@0.0.0': {}
+  '@vouchington/domain-verification@0.1.0': {}
 
   '@vouchington/dynamic-config@0.5.0(valkyries@0.18.0)':
     dependencies:
