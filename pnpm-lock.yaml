@@ -13010,6 +13010,9 @@ importers:
       '@ts-shared/utils':
         specifier: workspace:^
         version: link:../../../ts-shared/utils
+      '@valkey/valkey-glide':
+        specifier: ^2.7.0
+        version: 2.7.0
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
