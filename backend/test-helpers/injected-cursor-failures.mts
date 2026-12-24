@@ -62,3 +62,20 @@ export function answerCursorReadsForTest(
     })()
   })
 }
+
+/** Record the `readOnly` option of each matching cursor read, which decides the pool it opens on. */
+export function recordCursorPoolsForTest(marker: string): {
+  readOnly: (boolean | undefined)[]
+  restore: () => void
+} {
+  const readOnly: (boolean | undefined)[] = []
+  const realCursor = psql.psql.createAsyncGeneratorFromCursor
+  const spy = vi
+    .spyOn(psql.psql, 'createAsyncGeneratorFromCursor')
+    .mockImplementation((input, values, options) => {
+      const text = typeof input === 'string' ? input : input.text
+      if (text.includes(marker)) readOnly.push(options?.readOnly)
+      return Reflect.apply(realCursor, psql.psql, [input, values, options])
+    })
+  return { readOnly, restore: () => spy.mockRestore() }
+}

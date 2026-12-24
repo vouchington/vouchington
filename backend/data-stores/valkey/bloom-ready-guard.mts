@@ -50,6 +50,7 @@ export async function publishBloomReadyAfterRebuild(input: {
   enqueueCoveringRebuild: () => Promise<unknown>
 }): Promise<void> {
   const token = randomUUID()
+  // ast-grep-ignore: no-three-sequential-awaits -- the token must be stored before the source is read, and the markers published only after the rebuild that read it
   await bloomValkeyClient.set(input.tokenKey, token, {
     expiry: { type: TimeUnit.Seconds, count: REBUILD_TOKEN_TTL_SECONDS },
   })

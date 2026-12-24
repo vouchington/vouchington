@@ -1,8 +1,8 @@
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import * as postgres from '@data-stores/psql'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
 import { upsertUserMuteRelations } from '@services/entity-relations/upsert-user-mutes'
 import { createTestUser } from '@voucha/test-helpers'
+import { recordCursorPoolsForTest } from '@voucha/test-helpers/injected-cursor-failures'
 import { bookmarkBloomBatchesFromDb } from './bloom-filter-backfill.mts'
 
 describe('bookmarkBloomBatchesFromDb', () => {
@@ -15,13 +15,13 @@ describe('bookmarkBloomBatchesFromDb', () => {
       item =>
         item.subject_type === 'user' && item.object_type === 'user' && item.predicate === 'mute',
     )!
-    const cursor = vi.spyOn(postgres.psql, 'createAsyncGeneratorFromCursor')
-    onTestFinished(() => cursor.mockRestore())
+    const cursor = recordCursorPoolsForTest('bookmarkBloomBatchesFromDb')
+    onTestFinished(cursor.restore)
 
     const keys: string[] = []
     for await (const batch of bookmarkBloomBatchesFromDb(user.id, relation, 10)) keys.push(...batch)
 
     expect(keys).toEqual([`mute:${muted.id}`])
-    expect(cursor.mock.calls[0]![2]).toMatchObject({ readOnly: false })
+    expect(cursor.readOnly).toEqual([false])
   })
 })
