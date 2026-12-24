@@ -4,6 +4,7 @@ import {
   IntegrityFlagResolvedActor,
   IntegrityFlagUnresolvedActions,
 } from '@/components/admin/integrity-flag-action-row'
+import type { useActionFocus } from '@/hooks/use-action-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import type { FlagResolution, ReportIntegrityFlag } from '@/types/report-integrity'
@@ -19,16 +20,20 @@ import type { ReportIntegrityFlagsTableProps } from './report-integrity-flags-ta
 
 type FlagRowProps = {
   flag: ReportIntegrityFlag
+  runAction: ReturnType<typeof useActionFocus>['runAction']
   state: ReportIntegrityFlagsTableProps
 }
 
-export function ReportIntegrityFlagRow({ flag, state }: FlagRowProps) {
+export function ReportIntegrityFlagRow({ flag, runAction, state }: FlagRowProps) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
   return (
     <tr
       className='hover:bg-muted/50'
       data-report-integrity-flag-id={flag.id}
+      data-focus-row={flag.id}
+      data-focus-return={flag.resolved_at ? true : undefined}
+      tabIndex={-1}
     >
       <td className='px-4 py-4 text-sm text-foreground'>
         {t('extracted.flags.integrityActions.massReportSuspected_cc227ce2')}
@@ -57,6 +62,7 @@ export function ReportIntegrityFlagRow({ flag, state }: FlagRowProps) {
       <td className='px-4 py-4 text-sm'>
         <ReportIntegrityFlagActions
           flag={flag}
+          runAction={runAction}
           state={state}
         />
       </td>
@@ -64,7 +70,7 @@ export function ReportIntegrityFlagRow({ flag, state }: FlagRowProps) {
   )
 }
 
-function ReportIntegrityFlagActions({ flag, state }: FlagRowProps) {
+function ReportIntegrityFlagActions({ flag, runAction, state }: FlagRowProps) {
   if (flag.resolved_at) {
     return (
       <IntegrityFlagResolvedActor
@@ -83,10 +89,12 @@ function ReportIntegrityFlagActions({ flag, state }: FlagRowProps) {
         <>
           <ResolveReportIntegrityFlagButton
             flag={flag}
+            runAction={runAction}
             state={state}
           />
           <PenalizeReportersButton
             flag={flag}
+            runAction={runAction}
             state={state}
           />
         </>
@@ -94,7 +102,7 @@ function ReportIntegrityFlagActions({ flag, state }: FlagRowProps) {
       error={state.actionErrors[flag.id]}
       reconciliationRequired={state.reconciliationRequired[flag.id]}
       onRetryReconciliation={() => {
-        void state.retryReconciliation(flag.id)
+        void runAction(flag.id, 'reconcile', () => state.retryReconciliation(flag.id))
       }}
     />
   )

@@ -33,6 +33,7 @@ Load `react-rules` (no-mistakes), `ratchet-code:react-app-structure` and `ratche
 When a pressed button disappears or is disabled, the browser drops the focus to the page and the next Tab starts at the top. For each action, say where the focus goes, then check it with the keyboard only.
 
 - A row or section that swaps a button for an edit form or a confirmation uses `useRowFocus`. Its comment lists the `data-focus-*` attributes. A list also passes the row being removed, so the focus moves to the next row or the empty message.
+- A list whose row buttons go away after their request, or whose rows do, runs each action through `useActionFocus`.
 - Keep list keys stable. A key that includes `updated_at` replaces the row after a save and loses the focus.
 - Dialogs opened by code return the focus through the shared `Dialog`, `AlertDialog` and `Sheet`. Leave `autoFocus` off their fields.
 - A dialog opened from a dropdown item uses `useMenuDialog`. The item is gone once the menu closes, so the shared dialogs cannot return to it; this returns the focus to the menu's button.

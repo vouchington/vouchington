@@ -55,6 +55,7 @@ export function useIntegrityPenalties<P extends IntegrityPenaltyRecord>(
   }
   const paginated = usePaginatedList(options.initialData, options.endpoint, paginationParams)
   const actionLocks = useRef(new Set<string>())
+  // ast-grep-ignore: web-row-swap-needs-focus -- IntegrityPenaltyRow keeps the same button for both presses, and IntegrityPenaltiesTable moves the focus when it goes
   const [confirming, setConfirming] = useState<Record<string, boolean>>({})
   const [actionErrors, setActionErrors] = useState<Record<string, string>>({})
   const [actionLoading, setActionLoading] = useState<Record<string, boolean>>({})

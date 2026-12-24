@@ -109,11 +109,11 @@ describe('useReportIntegrityFlags action locking', () => {
     const { result } = renderHook(() => useReportIntegrityFlags(makeInitialData(), 'pending'))
 
     act(() => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
     act(() => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
 
     expect(mockApplyPenalty).toHaveBeenCalledTimes(1)
@@ -136,10 +136,10 @@ describe('useReportIntegrityFlags action locking', () => {
     const { result } = renderHook(() => useReportIntegrityFlags(makeInitialData(), 'pending'))
 
     act(() => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
     act(() => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
     await waitFor(() => {
       expect(result.current.actionError).toBe('Flag is already resolved')
@@ -147,10 +147,10 @@ describe('useReportIntegrityFlags action locking', () => {
     })
 
     act(() => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
     act(() => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
     await waitFor(() => {
       expect(result.current.penaltyResults['flag-1']).toBe(1)
@@ -169,12 +169,20 @@ describe('useReportIntegrityFlags action locking', () => {
     })
     const { result } = renderHook(() => useReportIntegrityFlags(makeInitialData(), 'pending'))
 
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
     await waitFor(() => expect(mockGetFlag).toHaveBeenCalledWith('flag-1'))
 
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
 
     expect(mockApplyPenalty).toHaveBeenCalledTimes(1)
     expect(result.current.reconciliationRequired['flag-1']).toBe(false)

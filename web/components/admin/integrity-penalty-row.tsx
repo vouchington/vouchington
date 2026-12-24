@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import type { useActionFocus } from '@/hooks/use-action-focus'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { createUserPathname } from '@/lib/links/entity-href'
@@ -17,12 +18,14 @@ import type {
 interface IntegrityPenaltyRowProps<P extends IntegrityPenaltyRecord> {
   initialStatus: IntegrityPenaltyStatus
   penalty: P
+  runAction: ReturnType<typeof useActionFocus>['runAction']
   state: IntegrityPenaltiesState<P>
 }
 
 export function IntegrityPenaltyRow<P extends IntegrityPenaltyRecord>({
   initialStatus,
   penalty,
+  runAction,
   state,
 }: IntegrityPenaltyRowProps<P>) {
   const t = useTranslations()
@@ -36,6 +39,7 @@ export function IntegrityPenaltyRow<P extends IntegrityPenaltyRecord>({
       ? t('extracted.flags.integrityActions.massReportSuspected_cc227ce2')
       : t('extracted.flags.integrityPenalties.notAvailable_89f46cc0')
   const isActive = penalty.revoked_at === null
+  const canRevoke = isActive && initialStatus !== 'revoked'
   const isReconciling = !!state.reconciliationRequired[penalty.id]
   const deletedUserLabel = t('shared.user.deletedUser')
   const userLabel = getUserLabel(
@@ -63,6 +67,10 @@ export function IntegrityPenaltyRow<P extends IntegrityPenaltyRecord>({
     <tr
       className='align-top hover:bg-muted/50'
       data-integrity-penalty-id={penalty.id}
+      data-focus-row={penalty.id}
+      // A second press on Confirm revoke must be the person's own, so the focus stops at the row.
+      data-focus-return={canRevoke && !state.confirming[penalty.id] ? undefined : true}
+      tabIndex={-1}
     >
       <td className='px-4 py-4 text-sm'>
         {penalty.user_username ? (
@@ -125,14 +133,15 @@ export function IntegrityPenaltyRow<P extends IntegrityPenaltyRecord>({
         ) : null}
       </td>
       <td className='px-4 py-4 text-sm'>
-        {isActive && initialStatus !== 'revoked' ? (
+        {canRevoke ? (
           <Button
             variant={state.confirming[penalty.id] ? 'destructive' : 'outline'}
             size='touchSm'
             disabled={isReconciling || !!state.actionLoading[penalty.id]}
+            data-focus-action='revoke'
             data-pw='report-integrity-penalty-revoke'
             onClick={() => {
-              void state.revokeWithConfirmation(penalty.id)
+              void runAction(penalty.id, 'revoke', () => state.revokeWithConfirmation(penalty.id))
             }}
           >
             {state.actionLoading[penalty.id]
@@ -145,11 +154,12 @@ export function IntegrityPenaltyRow<P extends IntegrityPenaltyRecord>({
         {isReconciling ? (
           <div data-pw='report-integrity-penalty-reconciliation'>
             <Button
+              data-focus-action='reconcile'
               data-pw='integrity-penalty-row-reconcile'
               variant='outline'
               size='touchSm'
               onClick={() => {
-                void state.reconcile(penalty.id)
+                void runAction(penalty.id, 'reconcile', () => state.reconcile(penalty.id))
               }}
             >
               {t('extracted.flags.integrityPenalties.reconcile_75147bb1')}

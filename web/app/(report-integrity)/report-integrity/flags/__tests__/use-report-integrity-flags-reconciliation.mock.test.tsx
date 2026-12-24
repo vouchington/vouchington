@@ -127,12 +127,20 @@ describe('useReportIntegrityFlags reconciliation', () => {
     mocks.getFlag.mockResolvedValueOnce({ flag: penalizedFlag })
     const { result } = renderHook(() => useReportIntegrityFlags(makeInitialData(), 'pending'))
 
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
     await waitFor(() => expect(result.current.flags).toEqual([]))
 
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
 
     expect(mocks.applyPenalty).toHaveBeenCalledOnce()
     expect(result.current.reconciliationRequired['flag-1']).toBe(false)
@@ -160,12 +168,20 @@ describe('useReportIntegrityFlags reconciliation', () => {
     mocks.getFlag.mockResolvedValueOnce({ flag: makeFlag() })
     const { result } = renderHook(() => useReportIntegrityFlags(makeInitialData(), 'pending'))
 
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
     await waitFor(() => expect(result.current.actionLoading['flag-1']).toBe(false))
 
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
     await waitFor(() => expect(mocks.applyPenalty).toHaveBeenCalledTimes(2))
     expect(result.current.penaltyResults['flag-1']).toBeUndefined()
 
@@ -182,15 +198,27 @@ describe('useReportIntegrityFlags reconciliation', () => {
     mocks.getFlag.mockRejectedValue(new Error('GET unavailable'))
     const { result } = renderHook(() => useReportIntegrityFlags(makeInitialData(), 'pending'))
 
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
     await waitFor(() => expect(result.current.reconciliationRequired['flag-1']).toBe(true))
 
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
     await act(async () => result.current.retryReconciliation('flag-1'))
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
-    act(() => result.current.applyPenaltyWithConfirmation('flag-1'))
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
+    act(() => {
+      void result.current.applyPenaltyWithConfirmation('flag-1')
+    })
 
     expect(mocks.getFlag).toHaveBeenCalledTimes(2)
     expect(mocks.applyPenalty).toHaveBeenCalledOnce()

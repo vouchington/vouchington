@@ -85,7 +85,7 @@ describe('useReportIntegrityFlags', () => {
     const { result } = renderHook(() => useReportIntegrityFlags(makeInitialData(), 'pending'))
 
     act(() => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
 
     expect(result.current.penaltyConfirm['flag-1']).toBe(true)
@@ -100,11 +100,11 @@ describe('useReportIntegrityFlags', () => {
     const { result } = renderHook(() => useReportIntegrityFlags(makeInitialData(), 'pending'))
 
     act(() => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
 
     await act(async () => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
 
     await waitFor(() => {
@@ -124,11 +124,11 @@ describe('useReportIntegrityFlags', () => {
     const { result } = renderHook(() => useReportIntegrityFlags(makeInitialData(), 'pending'))
 
     act(() => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
 
     await act(async () => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
 
     await waitFor(() => {
@@ -143,11 +143,11 @@ describe('useReportIntegrityFlags', () => {
     const { result } = renderHook(() => useReportIntegrityFlags(makeInitialData(), 'pending'))
 
     act(() => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
 
     await act(async () => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
 
     await waitFor(() => {
@@ -163,11 +163,11 @@ describe('useReportIntegrityFlags', () => {
     const { result } = renderHook(() => useReportIntegrityFlags(makeInitialData(), 'pending'))
 
     act(() => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
 
     await act(async () => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
 
     await waitFor(() => {
@@ -189,10 +189,10 @@ describe('useReportIntegrityFlags', () => {
 
     act(() => {
       result.current.updateResolution('flag-1', 'dismissed')
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
     })
     act(() => {
-      result.current.applyPenaltyWithConfirmation('flag-1')
+      void result.current.applyPenaltyWithConfirmation('flag-1')
       result.current.handleResolve('flag-1').catch(() => {})
     })
 

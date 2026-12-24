@@ -2,6 +2,7 @@
 
 import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
+import { useActionFocus } from '@/hooks/use-action-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ReportIntegrityFlagRow } from './report-integrity-flag-row'
 
@@ -10,45 +11,55 @@ export type { ReportIntegrityFlagsTableProps } from './report-integrity-flags-ta
 
 export function ReportIntegrityFlagsTable(props: ReportIntegrityFlagsTableProps) {
   const t = useTranslations()
+  const { listFocus, runAction } = useActionFocus()
   return (
-    <InfiniteScroll
-      hasNextPage={!props.isPending && props.hasNextPage}
-      endCursor={props.endCursor}
-      onLoadMore={props.handleLoadMore}
-      loadingMore={props.loadingMore}
-      fetchError={props.fetchError}
-      clearError={props.clearError}
-      resetKey={props.resetKey}
-      itemCount={props.flags.length}
-      emptyState={
-        <div className='p-12 text-center'>
-          <p className='text-muted-foreground'>
-            {t('extracted.flags.reportIntegrityFlagsTable.noStatusFlagsFound_b50a0a53', {
-              status: props.initialStatus !== 'all' ? props.initialStatus : '',
-            })}
-          </p>
+    <div ref={listFocus}>
+      <InfiniteScroll
+        hasNextPage={!props.isPending && props.hasNextPage}
+        endCursor={props.endCursor}
+        onLoadMore={props.handleLoadMore}
+        loadingMore={props.loadingMore}
+        fetchError={props.fetchError}
+        clearError={props.clearError}
+        resetKey={props.resetKey}
+        itemCount={props.flags.length}
+        emptyState={
+          <div className='p-12 text-center'>
+            <p
+              className='text-muted-foreground'
+              data-focus-fallback
+              tabIndex={-1}
+            >
+              {t('extracted.flags.reportIntegrityFlagsTable.noStatusFlagsFound_b50a0a53', {
+                status: props.initialStatus !== 'all' ? props.initialStatus : '',
+              })}
+            </p>
+          </div>
+        }
+      >
+        <div className='overflow-hidden rounded-lg bg-card shadow-sm dark:shadow-none'>
+          <TableScrollRegion
+            aria-label={t(
+              'extracted.flags.reportIntegrityFlagsHeader.reportIntegrityFlags_b3271a57',
+            )}
+          >
+            <table className='w-full'>
+              <ReportIntegrityFlagsTableHead />
+              <tbody className='divide-y'>
+                {props.flags.map(flag => (
+                  <ReportIntegrityFlagRow
+                    key={flag.id}
+                    flag={flag}
+                    runAction={runAction}
+                    state={props}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </TableScrollRegion>
         </div>
-      }
-    >
-      <div className='overflow-hidden rounded-lg bg-card shadow-sm dark:shadow-none'>
-        <TableScrollRegion
-          aria-label={t('extracted.flags.reportIntegrityFlagsHeader.reportIntegrityFlags_b3271a57')}
-        >
-          <table className='w-full'>
-            <ReportIntegrityFlagsTableHead />
-            <tbody className='divide-y'>
-              {props.flags.map(flag => (
-                <ReportIntegrityFlagRow
-                  key={flag.id}
-                  flag={flag}
-                  state={props}
-                />
-              ))}
-            </tbody>
-          </table>
-        </TableScrollRegion>
-      </div>
-    </InfiniteScroll>
+      </InfiniteScroll>
+    </div>
   )
 }
 

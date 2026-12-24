@@ -22,7 +22,13 @@ export function AdminTableShell({
       <TableScrollRegion aria-label={ariaLabel}>{children}</TableScrollRegion>
       {isEmpty && emptyMessage ? (
         <div className='p-12 text-center'>
-          <p className='text-muted-foreground'>{emptyMessage}</p>
+          <p
+            className='text-muted-foreground'
+            data-focus-fallback
+            tabIndex={-1}
+          >
+            {emptyMessage}
+          </p>
         </div>
       ) : null}
     </div>
