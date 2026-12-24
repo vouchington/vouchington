@@ -22,7 +22,7 @@ export function reviewExperienceSidecars(
     post.post_type === 'review' && canUpdatePost && currentUser?.id === post.created_by_id
   const links = readReviewLinkedExperiences(currentUser, post, {
     includeEditableLinks,
-    isReviewAccessSettled: communityReviewState === 'community_removed',
+    isBeyondDirectRead: communityReviewState === 'community_removed',
   })
   return {
     review_linked_experiences: links.then(result => result?.linkedExperiences),
@@ -53,9 +53,9 @@ async function countSavedReviewExperienceLinks(reviewPostId: string): Promise<nu
 export async function getReviewLinkedExperiences(
   currentUser: PrivateUser | null,
   post: ReviewLinkPost,
-  { isReviewAccessSettled = false } = {},
+  { isBeyondDirectRead = false } = {},
 ): Promise<ReviewLinkedExperience[] | undefined> {
-  const options = { includeEditableLinks: false, isReviewAccessSettled }
+  const options = { includeEditableLinks: false, isBeyondDirectRead }
   return (await readReviewLinkedExperiences(currentUser, post, options))?.linkedExperiences
 }
 
@@ -64,8 +64,8 @@ async function readReviewLinkedExperiences(
   post: ReviewLinkPost,
   {
     includeEditableLinks,
-    isReviewAccessSettled,
-  }: { includeEditableLinks: boolean; isReviewAccessSettled: boolean },
+    isBeyondDirectRead,
+  }: { includeEditableLinks: boolean; isBeyondDirectRead: boolean },
 ) {
   if (
     post.post_type !== 'review' ||
@@ -73,11 +73,11 @@ async function readReviewLinkedExperiences(
   )
     return undefined
   // Every caller admits the post first, so the review is not checked again for a reader the direct
-  // filter would refuse (its author, or a moderator of the community that removed it), nor when the
-  // caller's admission was itself a live read. Linked experiences keep the direct filter.
+  // filter would refuse: its author, or a moderator of the community that removed it. Linked
+  // experiences keep the direct filter.
   const skipReviewFilter =
     includeEditableLinks ||
-    isReviewAccessSettled ||
+    isBeyondDirectRead ||
     (currentUser != null && currentUser.id === post.created_by_id)
   const viewer = {
     currentUserId: currentUser?.id ?? null,
