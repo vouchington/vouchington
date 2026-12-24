@@ -7,6 +7,7 @@ const NON_TOOL_FILES = new Set([
   ...['output', 'tool', 'reads', 'writes'].map(name => `my-message-${name}.mts`),
   'bookmark-batch-types.mts',
   'bookmark-tool-support.mts',
+  'community-moderation-body-overrides.mts',
   'community-moderation-contract.mts',
   'community-moderation-guards.mts',
   'community-moderation-input-paths.mts',
