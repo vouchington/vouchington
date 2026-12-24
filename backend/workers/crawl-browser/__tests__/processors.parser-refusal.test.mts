@@ -1,0 +1,96 @@
+import { randomUUID } from 'node:crypto'
+import { afterAll, describe, expect, it, onTestFinished, vi } from 'vitest'
+import * as browserCrawl from '@services/browser-crawl'
+import type { BrowserCrawlResult } from '@vouchington/browser-crawl'
+import { createCrawler } from '@services/crawlers'
+import { addUrl } from '@services/urls'
+import { createUserReferralLink } from '@services/user-referral-program-links/create'
+import {
+  createReferralProgramFixture,
+  createTestUser,
+  getCrawlData,
+  WEB_PROVENANCE,
+} from '@voucha/test-helpers'
+import { getReferralLinkLastCrawlId } from '@voucha/test-helpers/entities/referral-links'
+import {
+  deleteTestRobotsTxtCache,
+  setTestRobotsTxtCache,
+} from '@voucha/test-helpers/entities/dispatch'
+import { processBrowserCrawl } from '../processors.mts'
+
+const hostnames: string[] = []
+
+async function crawlPage(page: Pick<BrowserCrawlResult, 'html' | 'title' | 'contentLength'>) {
+  const suffix = randomUUID().replaceAll('-', '').slice(0, 16)
+  const hostname = `browser-refusal-${suffix}.example.com`
+  hostnames.push(hostname)
+  await setTestRobotsTxtCache(hostname, 'User-agent: *\nAllow: /')
+  const user = await createTestUser()
+  const program = await createReferralProgramFixture({
+    createdById: user.id,
+    randomSuffix: suffix,
+    hostname,
+    pathname: '/ref/%',
+  })
+  const link = await createUserReferralLink(user, WEB_PROVENANCE, {
+    user_id: user.id,
+    referral_program_id: program.referralProgramId,
+    url: `https://${hostname}/ref/${suffix}`,
+  })
+  const url = await addUrl(user.id, `https://${hostname}/crawl/${suffix}`)
+  if (!url) throw new Error('Missing fixture URL')
+  const crawler = await createCrawler(user, {
+    hostname_id: url.hostname.id,
+    crawler_type: 'automation',
+  })
+  const browser = vi.spyOn(browserCrawl, 'crawlWithBrowser').mockResolvedValue({
+    statusCode: 200,
+    hasContent: true,
+    finalUrl: url.url,
+    ...page,
+  })
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  onTestFinished(() => {
+    browser.mockRestore()
+    warn.mockRestore()
+  })
+
+  await processBrowserCrawl(url, link.id, crawler)
+
+  const crawlId = await getReferralLinkLastCrawlId(link.id)
+  if (!crawlId) throw new Error('No crawl was recorded on the referral link')
+  return { crawlId, crawl: await getCrawlData(url.id, crawlId), warn }
+}
+
+describe('browser crawl of HTML the parser refuses', () => {
+  afterAll(() => deleteTestRobotsTxtCache(...hostnames))
+
+  it('keeps the browser title and logs when the HTML nests past the parser limit', async () => {
+    // The parser refuses more than 1,000 open elements.
+    const depth = 1001
+    const html = `<html><head><title>Deep page</title></head><body>${'<div>'.repeat(depth)}Deep text${'</div>'.repeat(depth)}</body></html>`
+
+    const { crawlId, crawl, warn } = await crawlPage({
+      html,
+      title: 'Deep\0page',
+      contentLength: 9,
+    })
+
+    expect(crawl).toMatchObject({ title: 'Deep\uFFFDpage', markdown: '' })
+    expect(warn).toHaveBeenCalledWith('browser_crawl_html_refused', {
+      crawlId,
+      reason: 'parser_returned_nothing',
+    })
+  })
+
+  it('saves a page that really is empty as empty, without logging a refusal', async () => {
+    const { crawl, warn } = await crawlPage({
+      html: '<html><head></head><body></body></html>',
+      title: '',
+      contentLength: 0,
+    })
+
+    expect(crawl).toMatchObject({ title: null, markdown: '' })
+    expect(warn).not.toHaveBeenCalledWith('browser_crawl_html_refused', expect.anything())
+  })
+})
