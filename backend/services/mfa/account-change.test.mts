@@ -6,7 +6,6 @@ import {
   captureTestAccountSecurityEmail,
   countTestAccountSecurityEmailAdmissions,
 } from '@voucha/test-helpers/account-security-email'
-import sql from 'sql-template-strings'
 import { v7 } from 'uuid'
 import {
   beginTransaction,
@@ -25,7 +24,7 @@ import {
   createTestAccountChangeProof,
   consumeTestAccountChangeProof,
 } from '@voucha/test-helpers/account-change'
-import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
+import { holdTestUserRowLock } from '@voucha/test-helpers/user-row-lock'
 import { withReauthenticatedAccountChange } from './account-change.mts'
 import { assertReadableAccountSession } from './active-account-session.mts'
 import {
@@ -175,15 +174,13 @@ describe('account settings changes', () => {
     ])
 
     // Hold the user row until both removals queue on it, so both read before either commits.
-    await using holder = await beginTransaction()
-    await holder(sql`/* holdFactorRaceUser */ SELECT id FROM users
-      WHERE id = ${user.id} FOR NO KEY UPDATE`)
+    await using userLock = await holdTestUserRowLock(user.id)
     const racing = Promise.allSettled([
       deletePasskeyWithMfaProtection(user.id, passkey.id, passkeyToken, passkeyActor.session),
       deleteTotpAuthenticatorWithMfaProtection(user.id, totp.id, totpToken, totpActor.session),
     ])
-    await waitForBlockedTestWriters(holder, 'lockOAuthAccountConnectionUser', 2)
-    await holder.commit()
+    await userLock.waitForWriters('lockOAuthAccountConnectionUser', 2)
+    await userLock.release()
     const outcomes = (await racing).map(outcome =>
       outcome.status === 'fulfilled' ? 'removed' : (outcome.reason as { status?: number }).status,
     )
