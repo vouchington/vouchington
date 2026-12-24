@@ -108,7 +108,7 @@ describe('fetchEntityContent', () => {
     expect(result!.authorId).toBe(author.id)
   })
 
-  it('returns content for an rss_feed_item, preferring richer content fields', async () => {
+  it('moderates the description of an rss_feed_item without a body', async () => {
     const feed = await insertTestRssFeedDirect({})
     const itemId = await insertTestRssFeedItem({
       rssFeedId: feed.id,
@@ -124,21 +124,6 @@ describe('fetchEntityContent', () => {
     expect(result!.text).toContain('RSS item body text content')
     expect(result!.communityRules).toBeNull()
     expect(result!.communityId).toBeNull()
-  })
-
-  it('falls back across COALESCE content fields (description)', async () => {
-    const feed = await insertTestRssFeedDirect({})
-    const itemId = await insertTestRssFeedItem({
-      rssFeedId: feed.id,
-      urlId: feed.rss_feed_url_id,
-      guid: `test-guid-coalesce-${crypto.randomUUID()}`,
-      itemData: { title: 'Coalesce Title', description: 'Fallback description content' },
-      contentSha256: Buffer.alloc(32),
-    })
-
-    const result = await fetchEntityContent('rss_feed_item', itemId)
-    expect(result!.text).toContain('Coalesce Title')
-    expect(result!.text).toContain('Fallback description content')
   })
 
   it('moderates the article body of an rss_feed_item', async () => {

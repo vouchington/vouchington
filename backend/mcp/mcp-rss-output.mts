@@ -97,7 +97,7 @@ export async function toMcpRssFeeds(feeds: ViewRssFeed[]): Promise<McpRssFeed[]>
   return Promise.all((await attachRssFeedProvenance(feeds, null)).map(toMcpRssFeed))
 }
 
-async function projectMcpRssFeedItem(item: ViewRssFeedItem): Promise<McpRssFeedItem> {
+export async function projectMcpRssFeedItem(item: ViewRssFeedItem): Promise<McpRssFeedItem> {
   return {
     id: item.id,
     title: wrapExternalContent(
