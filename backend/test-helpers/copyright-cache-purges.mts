@@ -16,3 +16,14 @@ export async function readTestCopyrightCachePurges(intentId: string) {
   `)
   return rows
 }
+
+/** Leaves a purge owed for an action intent, as an interrupted withhold would. */
+export async function oweTestCopyrightCachePurge(intentId: string) {
+  await write(sql`/* oweTestCopyrightCachePurge */
+    INSERT INTO copyright_notice_cache_purge_work_items (
+      copyright_notice_action_intent_id,
+      is_legal_removal
+    )
+    VALUES (${intentId}, true)
+  `)
+}

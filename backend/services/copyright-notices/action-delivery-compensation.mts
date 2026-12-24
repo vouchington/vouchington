@@ -1,3 +1,4 @@
+import { runSequentially } from '@modules/utils/run-sequentially'
 import { beginTransaction } from '@data-stores/psql'
 import { insertCopyrightCachePurgeInTransaction } from './action-delivery-cache-purge.mts'
 import {
@@ -29,19 +30,22 @@ export async function compensateCopyrightActionFailure(
       if (restorePublishedTuple) {
         await using denial = await beginTransaction()
         if (!(await renewCopyrightActionIntentLease(intent.id, intent.lease_token, denial))) return
-        await lockImageDeliveryMutation(denial, {
-          placementIds: [restorePublishedTuple.placementId],
-        })
-        await prepublishCopyrightImagePlacementDenial(
-          {
-            ...restorePublishedTuple,
-          },
-          { query: denial, placementLocked: true },
-        )
-        await insertCopyrightCachePurgeInTransaction(
-          { intentId: intent.id, isLegalRemoval: true },
-          denial,
-        )
+        await runSequentially([
+          () =>
+            lockImageDeliveryMutation(denial, {
+              placementIds: [restorePublishedTuple.placementId],
+            }),
+          () =>
+            prepublishCopyrightImagePlacementDenial(
+              { ...restorePublishedTuple },
+              { query: denial, placementLocked: true },
+            ),
+          () =>
+            insertCopyrightCachePurgeInTransaction(
+              { intentId: intent.id, isLegalRemoval: true },
+              denial,
+            ),
+        ])
         await denial.commit()
       }
     },

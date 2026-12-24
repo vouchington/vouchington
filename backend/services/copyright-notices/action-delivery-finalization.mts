@@ -1,3 +1,4 @@
+import { runSequentially } from '@modules/utils/run-sequentially'
 import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -108,25 +109,30 @@ async function completeCopyrightActionAndOwePurge(input: {
   // Lock the case before advancing its clock or updating terminal work.
   // A lost lease throws from completion,
   // and the owning transaction discards the tentative lifecycle event with its clock writes.
-  await insertCopyrightActionLifecycleEvent(
-    input.legal,
-    input.intentId,
-    input.action === 'withhold' ? 'placement_withheld' : 'placement_restored',
-    input.transaction,
-  )
-  await completeCopyrightActionIntentInTransaction({
-    intentId: input.intentId,
-    leaseToken: input.legal.lease_token,
-    outcome: 'completed',
-    completedAt: input.now,
-    query: input.transaction,
-  })
-  await syncCopyrightIncidentsAfterStatutoryRestoreInTransaction(input.legal, input.transaction)
-  // The purge is owed by the same commit that marks the action done, so neither can exist alone.
-  await insertCopyrightCachePurgeInTransaction(
-    { intentId: input.intentId, isLegalRemoval: input.action === 'withhold' },
-    input.transaction,
-  )
+  await runSequentially([
+    () =>
+      insertCopyrightActionLifecycleEvent(
+        input.legal,
+        input.intentId,
+        input.action === 'withhold' ? 'placement_withheld' : 'placement_restored',
+        input.transaction,
+      ),
+    () =>
+      completeCopyrightActionIntentInTransaction({
+        intentId: input.intentId,
+        leaseToken: input.legal.lease_token,
+        outcome: 'completed',
+        completedAt: input.now,
+        query: input.transaction,
+      }),
+    () => syncCopyrightIncidentsAfterStatutoryRestoreInTransaction(input.legal, input.transaction),
+    // The purge is owed by the same commit that marks the action done, so neither can exist alone.
+    () =>
+      insertCopyrightCachePurgeInTransaction(
+        { intentId: input.intentId, isLegalRemoval: input.action === 'withhold' },
+        input.transaction,
+      ),
+  ])
 }
 
 export async function resolveCopyrightDeadlineIfComplete(

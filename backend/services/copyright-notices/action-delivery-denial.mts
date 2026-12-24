@@ -1,4 +1,5 @@
 import { beginTransaction } from '@data-stores/psql'
+import { runSequentially } from '@modules/utils/run-sequentially'
 import { insertCopyrightCachePurgeInTransaction } from './action-delivery-cache-purge.mts'
 import { prepublishCopyrightImagePlacementDenial } from './action-delivery-edge.mts'
 import {
@@ -23,11 +24,14 @@ export async function denyRestoreThenComplete(input: {
 }): Promise<'completed' | 'not_claimed'> {
   if (!(await renewCopyrightActionIntentLease(input.intentId, input.leaseToken, input.transaction)))
     return 'not_claimed'
-  await prepublishCopyrightImagePlacementDenial({ ...input.tuple }, { query: input.transaction })
-  await insertCopyrightCachePurgeInTransaction(
-    { intentId: input.intentId, isLegalRemoval: true },
-    input.transaction,
-  )
+  await runSequentially([
+    () => prepublishCopyrightImagePlacementDenial({ ...input.tuple }, { query: input.transaction }),
+    () =>
+      insertCopyrightCachePurgeInTransaction(
+        { intentId: input.intentId, isLegalRemoval: true },
+        input.transaction,
+      ),
+  ])
   await input.transaction.commit()
   await using receipt = await beginTransaction()
   const legal = await readCopyrightActionDeliveryForCompletion(

@@ -83,10 +83,14 @@ describe('copyright withhold with a failing cache purge', () => {
   it('leaves the purge owed when the process stops before the first attempt completes', async () => {
     const withhold = await restrictedWithhold()
     // A claim whose attempt never reports back is what a crash after the outcome commit leaves.
-    const purge = vi.spyOn(cachePurge, 'purgeCacheTags').mockReturnValueOnce(new Promise(() => {}))
+    const attempted = Promise.withResolvers<void>()
+    vi.spyOn(cachePurge, 'purgeCacheTags').mockImplementationOnce(() => {
+      attempted.resolve()
+      return new Promise(() => {})
+    })
 
     void processCopyrightActionIntent(withhold.id, new Date())
-    await vi.waitFor(() => expect(purge).toHaveBeenCalledTimes(1))
+    await attempted.promise
     await expect(withhold.read()).resolves.toMatchObject({ state: 'completed' })
     const [owed] = await readTestCopyrightCachePurges(withhold.id)
     expect(owed).toMatchObject({ attempt_count: 1, completed_at: null })

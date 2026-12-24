@@ -1,6 +1,8 @@
-import { beginTransaction } from '@data-stores/psql'
 import { describe, expect, it } from 'vitest'
-import { readTestCopyrightCachePurges } from '@voucha/test-helpers/copyright-cache-purges'
+import {
+  oweTestCopyrightCachePurge,
+  readTestCopyrightCachePurges,
+} from '@voucha/test-helpers/copyright-cache-purges'
 import { useAutomaticProvisionalWithholding } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
@@ -10,10 +12,7 @@ import {
   readCopyrightCasePurgeFixture,
   settleCopyrightCasePurgeFixtureActions,
 } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
-import {
-  insertCopyrightCachePurgeInTransaction,
-  runCopyrightCachePurge,
-} from './action-delivery-cache-purge.mts'
+import { runCopyrightCachePurge } from './action-delivery-cache-purge.mts'
 import { purgeCopyrightCase } from './retention-case-purge-page.mts'
 
 const PURGE_NOW = new Date('2100-01-01T12:00:00.000Z')
@@ -30,9 +29,7 @@ describe('copyright case purge with an owed cache purge', () => {
     for (const key of entry.evidenceKeys) await bucket.put(key)
     const aggregate = await getCopyrightNoticePrivateAggregate(entry.noticeId)
     const intentId = aggregate!.actionIntents[0]!.id
-    await using transaction = await beginTransaction()
-    await insertCopyrightCachePurgeInTransaction({ intentId, isLegalRemoval: true }, transaction)
-    await transaction.commit()
+    await oweTestCopyrightCachePurge(intentId)
     const [owed] = await readTestCopyrightCachePurges(intentId)
 
     await expect(purgeCopyrightCase(entry.noticeId, PURGE_NOW)).resolves.toBe(false)
