@@ -36,6 +36,14 @@ export function useModerationQueueHotkeys({
   const [helpOpen, setHelpOpen] = useState(false)
   const [keyboardTabOverride, setKeyboardTabOverride] = useState<ModerationQueueTab | null>(null)
   const [selectedTabOverride, setSelectedTabOverride] = useState<ModerationQueueTab | null>(null)
+  const explicitTab = initialTabIsExplicit ? initialTab : null
+  const [followedTab, setFollowedTab] = useState(explicitTab)
+  // A later navigation on the same page changes the URL's tab without remounting the queue.
+  if (followedTab !== explicitTab) {
+    setFollowedTab(explicitTab)
+    setSelectedTabOverride(null)
+    setKeyboardTabOverride(null)
+  }
   const hasTabbedItems = items.some(item => item.tab !== undefined)
   const populatedFallbackTab =
     fallbackTab ??
@@ -45,9 +53,7 @@ export function useModerationQueueHotkeys({
       ? keyboardTabOverride
       : null
   const activeTab =
-    selectedTabOverride ??
-    populatedKeyboardTab ??
-    (initialTabIsExplicit ? initialTab : populatedFallbackTab)
+    selectedTabOverride ?? populatedKeyboardTab ?? explicitTab ?? populatedFallbackTab
   const firstIndexInActiveTab = items.findIndex(item => item.tab === activeTab)
   const defaultActiveIndex = hasTabbedItems ? firstIndexInActiveTab : 0
   const overrideItem = activeIndexOverride === null ? undefined : items[activeIndexOverride]
