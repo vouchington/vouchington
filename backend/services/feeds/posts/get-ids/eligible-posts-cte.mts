@@ -4,7 +4,6 @@ import {
   buildViewerPostDiscoveryEligibilityFilter,
   buildHostnameExclusionExists,
 } from '@modules/feed-query-builders'
-import { buildCommunityPublicationStateClause } from '@modules/feed-query-builders/post-publication-eligibility-clauses'
 import {
   keyedTopicMembershipExists,
   keyedTopicAliasMembershipExists,
@@ -12,7 +11,11 @@ import {
 } from '@modules/feed-query-builders/topic-membership-probes'
 import type { PrivateUser } from '@services/users/types'
 import type { PostFeedOptions } from '../../types.mts'
-import { buildCommunityScopeFilter, type PostFeedCommunityScope } from './community-scope.mts'
+import {
+  buildCommunityScopeFilter,
+  buildStaffCommunityApprovalFilter,
+  type PostFeedCommunityScope,
+} from './community-scope.mts'
 import {
   POST_TOPIC_CATEGORY_RELATION_TABLE,
   POST_TOPIC_ALIAS_CATEGORY_RELATION_TABLE,
@@ -136,9 +139,8 @@ export function appendEligiblePostsSelect(
       AND `)
   query.append(buildCommunityScopeFilter(communityScope))
   query.append(sql` AND `).append(discoveryEligibility)
-  // Following keeps staff access for its other posts, so only community approval is added back.
   if (communityScope === 'following' && isAdministrator)
-    query.append(sql` AND `).append(buildCommunityPublicationStateClause('root_post', true))
+    query.append(sql` AND `).append(buildStaffCommunityApprovalFilter(currentUser.id))
   query
     .append(sql`
       AND NOT EXISTS (

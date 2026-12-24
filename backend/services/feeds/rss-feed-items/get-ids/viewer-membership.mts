@@ -1,4 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
+import { buildActiveCommunityMemberClause } from '@modules/feed-query-builders/active-community-member'
 import type { RssFeedItemFeedType } from '../../types.mts'
 
 type Target = 'rss_feed' | 'topic'
@@ -11,13 +12,9 @@ function visibleProxyCommunity(): SQLStatement {
             SELECT 1 FROM community_members member
             WHERE member.community_id = community.id
               AND member.user_id = viewer.user_id
-              AND member.removed_at IS NULL
-              AND NOT EXISTS (
-                SELECT 1 FROM community_bans ban
-                WHERE ban.community_id = member.community_id AND ban.user_id = member.user_id
-                  AND ban.lifted_at IS NULL
-                  AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-              )))), FALSE)`
+              AND `
+    .append(buildActiveCommunityMemberClause())
+    .append(sql`))), FALSE)`)
 }
 
 /** Direct links are complete unless a visible proxy lists something this mode follows. */
