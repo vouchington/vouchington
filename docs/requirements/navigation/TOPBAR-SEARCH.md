@@ -45,7 +45,7 @@ Tabs filter results by entity type: All, Topics, Communities, People, Sources, L
 - **Topics / Communities / People / Sources / Lists / Posts / News / Domains**: shows only that entity type; Pages shortcuts are hidden
 - **People**: matches the start of a username, with or without `@`. Only a signed-in viewer sees this tab and these results, as with `GET /api/v1/users?q=`. It leaves out suspended accounts and anyone the viewer blocked or muted.
 - **Sources**: news sources, channels and podcasts that are enabled and discoverable. A signed-in viewer does not see sources of a publisher type they muted. A source and its topic share a page, so All shows the source and leaves out that topic.
-- **Lists**: public lists whose name contains the query, for a query of three characters or more. A query with too few letters or digits to use the name index, such as `...` or `c++` alone, finds nothing. The closest name comes first, then the newest list. Unlisted lists never appear. It leaves out lists of suspended owners and of anyone the viewer blocked or muted.
+- **Lists**: public lists whose name contains the query, when the query has letters or digits that the name index can use. `...`, `ab` or `c++` alone find nothing. The closest name comes first, then the newest list. Unlisted lists never appear. It leaves out lists of suspended owners and of anyone the viewer blocked or muted.
 - **Pages**: shows only matching Page shortcuts (static navigation links); no API calls are made
 
 For authenticated users, results within a group are sorted so followed or saved items appear first. People, Sources and Lists are not: People are sorted by username, Sources by how well the text matches, and Lists as described above.
