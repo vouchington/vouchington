@@ -39,6 +39,7 @@ import { nativeMembershipApiFixtureCases } from './native-membership-cases.mts'
 import { nativeImportExportApiFixtureCases } from './native-import-export-cases.mts'
 import { nativeRelationLimitApiFixtureCases } from './native-relation-limit-cases.mts'
 import { nativeModerationApiFixtureCases } from './native-moderation-cases.mts'
+import { nativeTopicExperienceApiFixtureCases } from './native-topic-experience-cases.mts'
 import { nativeTopicFollowContextApiFixtureCases } from './native-topic-follow-context-cases.mts'
 import { nativeTagsBookmarksApiFixtureCases } from './native-tags-bookmarks-cases.mts'
 import { nativeUserAccountDataApiFixtureCases } from './native-user-account-data-cases.mts'
@@ -61,6 +62,10 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
   ...fromCaseFile(`${caseRoot}native-content-contract-cases.mts`, contentCases),
   ...fromCaseFile(`${caseRoot}native-comment-descendant-continuation-cases.mts`, descendantCases),
   ...fromCaseFile(`${caseRoot}native-topic-alias-cases.mts`, nativeTopicAliasCases),
+  ...fromCaseFile(
+    `${caseRoot}native-topic-experience-cases.mts`,
+    nativeTopicExperienceApiFixtureCases,
+  ),
   ...fromCaseFile(`${caseRoot}native-async-content-contract-cases.mts`, asyncCases),
   ...fromCaseFile(`${caseRoot}native-rss-delete-conflict-cases.mts`, rssConflictCases),
   ...fromCaseFile(`${caseRoot}native-personal-rss-window-cases.mts`, rssWindowCases),
