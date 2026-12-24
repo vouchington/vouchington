@@ -258,7 +258,7 @@
     "valkyries": "^0.18.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@modules/structured-decisions": "workspace:^",
     "@services/data-retention": "workspace:^",
     "@services/embeddings": "workspace:^",

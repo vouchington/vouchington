@@ -1269,7 +1269,7 @@ importers:
         version: 0.3.1(react@19.3.1)
       '@vouchington/mcp-server':
         specifier: ^0.2.2
-        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/oauth-server':
         specifier: ^0.12.0
         version: 0.12.0
@@ -1323,8 +1323,8 @@ importers:
         version: 0.18.0
     devDependencies:
       '@modelcontextprotocol/sdk':
-        specifier: ^1.32.2
-        version: 1.32.2(supports-color@10.2.2)(zod@4.6.7)
+        specifier: ^1.32.3
+        version: 1.32.3(supports-color@10.2.2)(zod@4.6.7)
       '@modules/structured-decisions':
         specifier: workspace:^
         version: link:../modules/structured-decisions
@@ -2166,7 +2166,7 @@ importers:
         version: link:../types
       '@vouchington/mcp-server':
         specifier: ^0.2.2
-        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
@@ -4034,7 +4034,7 @@ importers:
         version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/mcp-server':
         specifier: ^0.2.2
-        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/postgres':
         specifier: ^0.10.0
         version: 0.10.0
@@ -8315,8 +8315,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/psql
       '@modelcontextprotocol/sdk':
-        specifier: ^1.32.2
-        version: 1.32.2(supports-color@10.2.2)(zod@4.6.7)
+        specifier: ^1.32.3
+        version: 1.32.3(supports-color@10.2.2)(zod@4.6.7)
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -8361,7 +8361,7 @@ importers:
         version: link:../../types
       '@vouchington/mcp-server':
         specifier: ^0.2.2
-        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9852,7 +9852,7 @@ importers:
         version: link:../users
       '@vouchington/mcp-server':
         specifier: ^0.2.2
-        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
 
   backend/services/openai-background-responses:
     dependencies:
@@ -13402,7 +13402,7 @@ importers:
         version: 0.3.1(react@19.3.1)
       '@vouchington/mcp-server':
         specifier: ^0.2.2
-        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/postgres':
         specifier: ^0.10.0
         version: 0.10.0
@@ -17747,8 +17747,8 @@ packages:
   '@libpg-query/parser@18.0.0':
     resolution: {integrity: sha512-SlCUpkRMBBwT6vSE8RTgsi9RAiZRiBV9xTnxHQFDTM5DHjPlOzKkVtAF5xzdXUnch7d9MBmGKQf0Gxz/FJiGAg==}
 
-  '@modelcontextprotocol/sdk@1.32.2':
-    resolution: {integrity: sha512-SWsVtH/0vULSQStoZ6xxH2K09Li8fXYTMC64ZeogCdpZ3XSi1eCPOByV1OpuJxuI3OcmHhosDWYyii07tpPsLw==}
+  '@modelcontextprotocol/sdk@1.32.3':
+    resolution: {integrity: sha512-S6tReHTa9RR8WYYnofFPnLG4nqKWAQV6Oso4565HRMaPf0UwwMnfjM1SM+7wwVWhnleXTxuf0C1C6CAqUjE90w==}
     engines: {node: '>=18'}
     peerDependencies:
       '@cfworker/json-schema': ^4.1.1
@@ -26457,7 +26457,7 @@ snapshots:
     dependencies:
       '@pgsql/types': 18.0.0
 
-  '@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7)':
+  '@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7)':
     dependencies:
       '@hono/node-server': 2.1.8(hono@4.13.27)
       ajv: 8.20.0
@@ -29728,10 +29728,10 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@vouchington/mcp-server@0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))':
+  '@vouchington/mcp-server@0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))':
     dependencies:
       '@jongleberry/vurst-prompt': 0.5.1
-      '@modelcontextprotocol/sdk': 1.32.2(supports-color@10.2.2)(zod@4.6.7)
+      '@modelcontextprotocol/sdk': 1.32.3(supports-color@10.2.2)(zod@4.6.7)
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
 
