@@ -14,10 +14,9 @@ import {
   NewsResults,
   DomainResults,
   CommunityResults,
-  PeopleResults,
-  SourceResults,
   FediverseResults,
 } from './result-groups-extra'
+import { PeopleResults, SourceResults } from './result-groups-people-sources'
 
 interface Shortcut {
   href: string

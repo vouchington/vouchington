@@ -5,9 +5,8 @@ import {
   DomainResults,
   FediverseResults,
   NewsResults,
-  PeopleResults,
-  SourceResults,
 } from '../command-search/result-groups-extra'
+import { PeopleResults, SourceResults } from '../command-search/result-groups-people-sources'
 import { EMPTY_RESULTS, type SearchResults, type SearchTab } from '../command-search-data'
 
 vi.mock(

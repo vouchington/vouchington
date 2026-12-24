@@ -4,8 +4,7 @@ import { CommandGroup, CommandItem } from '@/components/ui/command'
 import { decodeHtmlEntities } from '@ts-shared/utils/html'
 import { appendUtm, isExternalHref, isHttpHref, OUTBOUND_UTM } from '@/lib/url/utm'
 import { ThirdPartyText } from '@/components/shared/third-party-text'
-import { getRssFeedDisplayTitle } from '@/lib/topics/display-name'
-import { communityHref, domainHref, topicHref, userHref } from '@/lib/links/entity-href'
+import { communityHref, domainHref } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { SearchResults, SearchTab } from '../command-search-data'
 import { CommandLinkItem } from './command-link-item'
@@ -64,62 +63,6 @@ export function CommunityResults({
           external={false}
           label={{ kind: 'ui-text', text: community.name }}
           sublabel={t('extracted.commandSearch.resultGroupsExtra.community_bb501d78')}
-          onOpenChange={onOpenChange}
-          pushRoute={pushRoute}
-        />
-      ))}
-    </CommandGroup>
-  )
-}
-
-export function PeopleResults({
-  activeTab,
-  onOpenChange,
-  pushRoute,
-  results,
-}: CommonProps & { pushRoute: (href: string) => void }) {
-  const t = useTranslations()
-  if (results.people.length === 0 || (activeTab !== 'all' && activeTab !== 'people')) return null
-  return (
-    <CommandGroup
-      heading={t('shared.commandSearch.groups.people')}
-      data-pw='search-group-people'
-    >
-      {results.people.map(person => (
-        <CommandLinkItem
-          key={person.id}
-          href={userHref(person)}
-          external={false}
-          label={{ kind: 'ui-text', text: `@${person.username}` }}
-          sublabel={t('shared.commandSearch.groups.person')}
-          onOpenChange={onOpenChange}
-          pushRoute={pushRoute}
-        />
-      ))}
-    </CommandGroup>
-  )
-}
-
-export function SourceResults({
-  activeTab,
-  onOpenChange,
-  pushRoute,
-  results,
-}: CommonProps & { pushRoute: (href: string) => void }) {
-  const t = useTranslations()
-  if (results.sources.length === 0 || (activeTab !== 'all' && activeTab !== 'sources')) return null
-  return (
-    <CommandGroup
-      heading={t('shared.commandSearch.groups.sources')}
-      data-pw='search-group-sources'
-    >
-      {results.sources.map(source => (
-        <CommandLinkItem
-          key={source.id}
-          href={topicHref(source.topic, 'latest')}
-          external={false}
-          label={{ kind: 'ui-text', text: getRssFeedDisplayTitle(source, t) }}
-          sublabel={t('shared.commandSearch.groups.source')}
           onOpenChange={onOpenChange}
           pushRoute={pushRoute}
         />

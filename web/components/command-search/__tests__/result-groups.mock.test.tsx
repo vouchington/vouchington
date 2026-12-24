@@ -53,6 +53,9 @@ vi.mock(import('../result-groups-extra'), () => ({
   DomainResults: () => null,
   FediverseResults: () => null,
   NewsResults: () => null,
+}))
+
+vi.mock(import('../result-groups-people-sources'), () => ({
   PeopleResults: () => null,
   SourceResults: () => null,
 }))

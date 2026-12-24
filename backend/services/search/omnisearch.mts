@@ -10,15 +10,14 @@ import {
   searchUrlHostnamesCached,
   searchCommunitiesCached,
 } from '@services/entity-fetch/search-caches'
-import { searchRssFeedsCached } from '@services/entity-fetch/rss-feeds'
-import { searchRssFeeds } from '@services/rss-feeds/search'
-import { searchDiscoverableUsers } from '@services/users/search-discoverable'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
+import { searchPeopleVertical, searchSourcesVertical } from './omnisearch-people-sources.mts'
 import { searchNewsVertical, searchPostsVertical } from './omnisearch-content-verticals.mts'
 import type {
   OmnisearchPost,
   OmnisearchNewsItem,
   OmnisearchOptions,
+  OmnisearchPerson,
   OmnisearchSource,
 } from './omnisearch-types.mts'
 export { OMNISEARCH_GROUPS } from './omnisearch-types.mts'
@@ -41,11 +40,6 @@ export type OmnisearchCommunity = {
   name: string
   slug: string
   bookmarked: boolean
-}
-
-export type OmnisearchPerson = {
-  id: string
-  username: string
 }
 
 export type OmnisearchResult = {
@@ -138,41 +132,6 @@ async function searchCommunitiesVertical(
     bookmarked: hasPositiveBookmark(
       (bookmarksMap as Record<string, Record<string, boolean>>)[c.id],
     ),
-  }))
-}
-
-/** People are found by username, and only by a signed-in viewer, like `GET /api/v1/users?q=`. */
-async function searchPeopleVertical(options: OmnisearchOptions): Promise<OmnisearchPerson[]> {
-  const { currentUser, textSearchQuery, hashtagTopicIds, hashtagAliasIds, limit } = options
-  if (!currentUser || !textSearchQuery) return []
-  if (options.hasUnknownHashtag || hashtagTopicIds?.length || hashtagAliasIds?.length) return []
-  return searchDiscoverableUsers(textSearchQuery.trim().replace(/^@/, ''), {
-    limit: limit ?? getPaginationLimits(3).default,
-    viewerId: currentUser.id,
-  })
-}
-
-/** Only sources that `/sources` lists: enabled, discoverable and not of a type the viewer muted. */
-async function searchSourcesVertical(options: OmnisearchOptions): Promise<OmnisearchSource[]> {
-  const { currentUser, textSearchQuery, hashtagTopicIds, hashtagAliasIds, limit } = options
-  if (options.hasUnknownHashtag || hashtagAliasIds?.length) return []
-  const params = {
-    text_search_query: textSearchQuery,
-    hashtag_topic_ids: hashtagTopicIds,
-    is_enabled: true,
-    discoverable: true,
-    limit: limit ?? getPaginationLimits(3).default,
-  }
-  const feeds = currentUser
-    ? await searchRssFeeds({ ...params, current_user_id: currentUser.id })
-    : await searchRssFeedsCached(params)
-  return feeds.map(({ id, title, feed_type, rss_feed_url, home_page_url, topic }) => ({
-    id,
-    title,
-    feed_type,
-    rss_feed_url: { url: rss_feed_url.url },
-    home_page_url: home_page_url && { url: home_page_url.url },
-    topic: { id: topic.id, name: topic.name, slug: topic.slug, topic_type: topic.topic_type },
   }))
 }
 
