@@ -143,6 +143,13 @@
       "owner_classification": "viewer-discovery-sql"
     },
     {
+      "path": "backend/services/feeds/posts/get-ids/joined-community-walk.mts",
+      "classification": "raw-hydrator",
+      "reason": "The bounded walk of joined communities reads sort keys for inspection and opaque continuation only. The topic walk probes every returned post through appendEligiblePostsSelect, which composes canonical viewer and root-post discovery eligibility before the result page is selected.",
+      "owner_path": "backend/services/feeds/posts/get-ids/eligible-posts-cte.mts",
+      "owner_classification": "viewer-discovery-sql"
+    },
+    {
       "path": "backend/services/feeds/posts/get-ids/ranked-walk-query.mts",
       "classification": "raw-hydrator",
       "reason": "The bounded ranked post walk reads sort keys for inspection and opaque continuation only. Every returned direct or shared delivery joins its post through appendEligiblePostsSelect, which composes canonical viewer and root-post discovery eligibility before the result page is selected.",
