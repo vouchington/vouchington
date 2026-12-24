@@ -78,6 +78,19 @@ describe('moderation launch switches at their default', () => {
     }
   })
 
+  it('releases no community transparency counts', async () => {
+    const owner = await createTestUser({ administrator: true })
+    const community = await insertTestCommunity({ createdById: owner.id })
+    const request = createRequest()
+    await request.authenticateAs(owner)
+
+    const response = await request
+      .get(`/api/v1/communities/${community.id}/moderation-transparency?range=7d`)
+      .expect(200)
+
+    expect(response.body).toEqual({ range: '7d', buckets: [] })
+  })
+
   it('refuses an operator backfill that would scan nothing', async () => {
     const request = await signIn()
     await request.post('/api/v1/mq/backfills/backfill_report_integrity/runs').expect(409)
@@ -108,6 +121,12 @@ describe('report-integrity detection on a new report', () => {
 describe('report-integrity detection switched on', () => {
   useFeatureFlags('reportIntegrityDetection')
   afterEach(() => vi.restoreAllMocks())
+
+  it('reports a failed enqueue without rejecting the report that asked for it', async () => {
+    vi.spyOn(background, 'add').mockRejectedValue(new Error('queue unavailable'))
+
+    await expect(enqueueReportIntegrityCheck('user', randomUUID())).resolves.toBeUndefined()
+  })
 
   it('enqueues the check', async () => {
     const add = vi.spyOn(background, 'add')

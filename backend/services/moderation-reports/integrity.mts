@@ -13,25 +13,21 @@ export function enqueueReportIntegrityCheck(
   entityType: string,
   entityId: string,
 ): Promise<unknown> {
-  return (
-    isFeatureFlagEnabled('reportIntegrityDetection')
-      .then(async enabled => {
-        if (!enabled) return undefined
-        const { enqueueReportIntegrityCheck: enqueue } =
-          await import('@queues/vote-aggregation/enqueues/report-integrity')
-        return enqueue(entityType, entityId)
-      })
-      /* v8 ignore start -- fire-and-forget error handler; covered by process-level onError integration */
-      .catch((err: unknown) =>
-        onError(
-          decorateModerationEnqueueError(
-            err instanceof Error ? err : new Error(String(err), { cause: err }),
-            { stage: 'report-integrity', entityType, entityId },
-          ),
+  return isFeatureFlagEnabled('reportIntegrityDetection')
+    .then(async enabled => {
+      if (!enabled) return undefined
+      const { enqueueReportIntegrityCheck: enqueue } =
+        await import('@queues/vote-aggregation/enqueues/report-integrity')
+      return enqueue(entityType, entityId)
+    })
+    .catch((err: unknown) =>
+      onError(
+        decorateModerationEnqueueError(
+          err instanceof Error ? err : new Error(String(err), { cause: err }),
+          { stage: 'report-integrity', entityType, entityId },
         ),
-      )
-  )
-  /* v8 ignore stop */
+      ),
+    )
 }
 
 /** Refuses an operator backfill the worker would complete without scanning anything. */
