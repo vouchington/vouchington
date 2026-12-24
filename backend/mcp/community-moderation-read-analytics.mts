@@ -111,7 +111,8 @@ export const communityModerationReadAnalytics: Record<string, CommunityModeratio
       loadModlogContext({
         communityId: community.id,
         actions: result.results,
-        canViewPosts: posts => canViewPostsBatch(user, posts),
+        canViewPosts: posts =>
+          canViewPostsBatch(user, posts, { includeModeratedRemovedPost: true }),
         moderationSystemUsername: MODERATION_SYSTEM_USERNAME,
         viewerCanReinstate:
           !community.archived_at && currentUserCanModerateCommunity(user, community, membership),

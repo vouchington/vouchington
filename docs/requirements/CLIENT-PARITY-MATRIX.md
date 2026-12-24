@@ -738,6 +738,18 @@ and `native.communities.automod-feedback.create.not-applied`.
 Swift and .NET show neither the message nor that label (`pending: true`,
 [vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)).
 
+## Moderator access to removed community posts
+
+An active owner or moderator of a community can read a post that was rejected or removed from it
+through `GET /api/v1/posts/:idOrSlug` and the MCP `read_posts` details, and moderation history
+reports it as openable. The REST read carries `community_review_state: "community_removed"` for
+that reader; the MCP read does not report `community_review_state`. Every write stays refused. Web
+says why the page is read-only and hides voting, saving, subscribing, sharing, reporting, tagging
+and comments. Swift and .NET do not handle the value yet
+([vouchington-clients#1103](https://github.com/vouchington/vouchington-clients/issues/1103)). The
+notice texts and the fixture `native.posts.moderator-removed-community-post` are published as
+pending (`pending: true`).
+
 ## Moderation history retention
 
 The producer applies the approved moderation history access window to member appeal reads and
@@ -1542,7 +1554,7 @@ delete it through `GET`, `PATCH` and `DELETE /api/v1/posts/:idOrSlug` and the ma
 and can read its images through `GET /api/v1/posts/:idOrSlug/images`. The REST read carries an
 optional `community_review_state` (`pending_approval` or `automod_held`), set only for that author.
 The author can also add and remove its hashtags, and the read omits `can_follow_experience_series`.
-The MCP read does not report it. Web shows the state, keeps tagging open, and hides voting on the
+The MCP read does not report `community_review_state`. Web shows the state, keeps tagging open, and hides voting on the
 post and on its tags, saving, subscribing, public sharing and comments. The API refuses the votes,
 saves and comments. Swift and .NET adoption is pending (`pending: true` for both,
 [vouchington-clients#1068](https://github.com/vouchington/vouchington-clients/issues/1068)).

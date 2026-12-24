@@ -1,6 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { buildActiveCommunityMemberClause } from './active-community-member.mts'
-import { itemHasDiscoverableSourceSql } from './discoverability-sql.mts'
 
 export { buildNonDeletedClause } from './post-publication-live-author-clause.mts'
 
@@ -15,6 +14,7 @@ export function buildCommunityAccessClause(
   currentUserId: string | null,
   requireActiveCommunity: boolean,
   approval: SQLStatement = sql`publication_review.approved_at IS NOT NULL`,
+  removedReview: SQLStatement = sql`FALSE`,
 ): SQLStatement {
   const statement = sql`(`
     .append(`${rootAlias}.community_id IS NULL`)
@@ -27,11 +27,13 @@ export function buildCommunityAccessClause(
        AND publication_review.post_id = `)
     .append(`${rootAlias}.id`)
     .append(sql`
-       AND `)
+       AND ((`)
     .append(approval)
     .append(sql`
        AND publication_review.rejected_at IS NULL
-       AND publication_review.unpublished_at IS NULL
+       AND publication_review.unpublished_at IS NULL) OR `)
+    .append(removedReview)
+    .append(sql`)
       WHERE publication_community.id = `)
     .append(`${rootAlias}.community_id`).append(sql`
         AND publication_community.deleted_at IS NULL`)
@@ -170,25 +172,4 @@ export function buildRootDiscoveryAudienceAccessClause(
         )
       )
     )`)
-}
-
-export function buildStorySourceAccessClause(rootAlias: string): SQLStatement {
-  return sql`(`
-    .append(`${rootAlias}.post_type <> 'story' OR EXISTS (
-      SELECT 1
-      FROM LATERAL ( -- fences the OR branch into a per-row probe, not a hashed SubPlan over every item
-        SELECT story_link.story_id FROM story_posts story_link
-        WHERE story_link.post_id = ${rootAlias}.id
-        LIMIT 1
-      ) post_story
-      JOIN stories publication_story
-        ON publication_story.id = post_story.story_id
-       AND publication_story.deleted_at IS NULL
-      JOIN rss_feed_items story_item
-        ON story_item.story_id = publication_story.id
-       AND story_item.deleted_at IS NULL
-      WHERE `)
-    .append(itemHasDiscoverableSourceSql('story_item.id')).append(sql`
-    )
-  )`)
 }

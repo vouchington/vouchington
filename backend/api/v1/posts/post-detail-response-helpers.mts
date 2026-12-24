@@ -2,6 +2,7 @@ import { getTopicByAnyCachedBatch, getUserPublicByAnyCachedBatch } from '@servic
 import { getCommunityMember } from '@services/communities/members/get'
 import {
   getAuthorCommunityReviewState,
+  getModeratorCommunityReviewState,
   isOwnReviewablePost,
 } from '@services/communities/publications/author-review-state'
 import { getCommunityPostReview } from '@services/communities/publications/get'
@@ -55,13 +56,15 @@ export async function getPostDetailCommunityReview(
 ): Promise<PostDetailCommunityReview> {
   const none = { review: null, state: null }
   if (!currentUser || !post.community_id) return none
-  if (!isOwnReviewablePost(currentUser, post)) {
-    const communityMemberRole = (await membership)?.role ?? null
-    if (!currentUserCanUnpublishFromCommunity(currentUser, post, { communityMemberRole }))
-      return none
-  }
+  const own = isOwnReviewablePost(currentUser, post)
+  const communityMemberRole = own ? null : ((await membership)?.role ?? null)
+  if (!own && !currentUserCanUnpublishFromCommunity(currentUser, post, { communityMemberRole }))
+    return none
   const review = await getCommunityPostReview(post.community_id, post.id)
-  return { review, state: getAuthorCommunityReviewState(currentUser, post, review) }
+  const state = own
+    ? getAuthorCommunityReviewState(currentUser, post, review)
+    : getModeratorCommunityReviewState(currentUser, post, review, communityMemberRole)
+  return { review, state }
 }
 
 export async function getPostDetailCommunityMember(currentUser: PrivateUser | null, post: Post) {

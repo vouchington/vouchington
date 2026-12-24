@@ -4526,6 +4526,8 @@
 {"descriptor":null,"id":"copy.moderation.notices.communityAutomodHeld.title"},
 {"descriptor":null,"id":"copy.moderation.notices.communityPendingApproval.description"},
 {"descriptor":null,"id":"copy.moderation.notices.communityPendingApproval.title"},
+{"descriptor":null,"id":"copy.moderation.notices.communityRemoved.description"},
+{"descriptor":null,"id":"copy.moderation.notices.communityRemoved.title"},
 {"descriptor":null,"id":"copy.moderation.notices.contentPendingReview.description"},
 {"descriptor":null,"id":"copy.moderation.notices.contentPendingReview.title"},
 {"descriptor":null,"id":"copy.moderation.penaltyReviews.confirm"},

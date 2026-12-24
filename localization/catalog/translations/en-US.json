@@ -4526,6 +4526,8 @@
 {"id":"copy.moderation.notices.communityAutomodHeld.title","value":"Held by automod"},
 {"id":"copy.moderation.notices.communityPendingApproval.description","value":"This community has not approved this post yet. It is hidden from everyone except you and the moderators."},
 {"id":"copy.moderation.notices.communityPendingApproval.title","value":"Waiting for approval"},
+{"id":"copy.moderation.notices.communityRemoved.description","value":"This community rejected or removed this post. You can read it because you moderate the community, but you cannot vote, reply, edit, tag, save or share it here."},
+{"id":"copy.moderation.notices.communityRemoved.title","value":"Removed from this community"},
 {"id":"copy.moderation.notices.contentPendingReview.description","value":"This post is pending review. Only you can see it until it is approved."},
 {"id":"copy.moderation.notices.contentPendingReview.title","value":"Pending review"},
 {"id":"copy.moderation.penaltyReviews.confirm","value":"Confirm continued penalty"},

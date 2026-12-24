@@ -33,8 +33,8 @@ describe('GET modlog post facts', () => {
     expect(before.posts[post.postId]).toMatchObject({
       title_state: 'shown',
       title: post.title,
-      can_open: false,
-      slug: null,
+      can_open: true,
+      slug: post.slug,
       reinstate_source_key: sourceKey,
     })
     expect(Object.values(before.automod_rules)).toEqual([{ rule_text: 'No adverts.' }])
@@ -70,7 +70,7 @@ describe('GET modlog post facts', () => {
     const body = await readModlog(post)
     expect(body.posts[post.postId]).toMatchObject({
       title: post.title,
-      can_open: false,
+      can_open: true,
       reinstate_source_key: null,
     })
     expect(body.automod_rules).toEqual({})

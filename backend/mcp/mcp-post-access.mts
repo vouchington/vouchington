@@ -36,7 +36,10 @@ type ReadableThread = {
 export async function resolveReadableThread(
   currentUser: BasicUser,
   idOrSlug: string,
-  options: { includeOwnUnapprovedCommunityPost?: boolean } = {},
+  options: {
+    includeOwnUnapprovedCommunityPost?: boolean
+    includeModeratedRemovedPost?: boolean
+  } = {},
 ): Promise<ReadableThread | null> {
   if (!isUUID(idOrSlug) && !isSlug(idOrSlug)) return null
   const [post] = await getPostsOrDeletedCommentStubs([idOrSlug])

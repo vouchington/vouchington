@@ -9,7 +9,10 @@ export { canViewPostsBatch, type PostAccessInput } from './check-privacy-access-
 export async function canViewPost(
   currentUser: PrivateUser | null,
   post: PostAccessInput,
-  options: QueryOptions & { includeOwnUnapprovedCommunityPost?: boolean } = {},
+  options: QueryOptions & {
+    includeOwnUnapprovedCommunityPost?: boolean
+    includeModeratedRemovedPost?: boolean
+  } = {},
 ): Promise<boolean> {
   return (await canViewPostsBatch(currentUser, [post], options)).get(post.id) ?? false
 }

@@ -4520,6 +4520,8 @@
 {"id":"copy.moderation.notices.communityAutomodHeld.title","value":"Retenida por automod"},
 {"id":"copy.moderation.notices.communityPendingApproval.description","value":"Esta comunidad todavía no ha aprobado esta publicación. Está oculta para todos excepto para ti y los moderadores."},
 {"id":"copy.moderation.notices.communityPendingApproval.title","value":"Esperando aprobación"},
+{"id":"copy.moderation.notices.communityRemoved.description","value":"Esta comunidad rechazó o retiró esta publicación. Puedes leerla porque moderas la comunidad, pero aquí no puedes votar, responder, editar, etiquetar, guardar ni compartir."},
+{"id":"copy.moderation.notices.communityRemoved.title","value":"Retirada de esta comunidad"},
 {"id":"copy.moderation.notices.contentPendingReview.description","value":"Esta publicación está pendiente de revisión. Solo tú puedes verla hasta que sea aprobada."},
 {"id":"copy.moderation.notices.contentPendingReview.title","value":"Pendiente de revisión"},
 {"id":"copy.moderation.penaltyReviews.confirm","value":"Confirmar que la penalización continúa"},
