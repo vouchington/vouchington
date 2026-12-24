@@ -146,6 +146,7 @@ async function deletePurgedUser(
     WITH curated AS (
       SELECT DISTINCT aside_type::text AS aside_type FROM curated_aside_items
       WHERE created_by_id = ${targetId} AND deleted_at IS NULL
+      LIMIT 3 -- one row for each aside type
     ), removed AS (
       DELETE FROM users WHERE id = ${targetId}
         AND deleted_at < ${cutoffDate}
