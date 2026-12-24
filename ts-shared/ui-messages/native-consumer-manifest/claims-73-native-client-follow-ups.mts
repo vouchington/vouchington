@@ -1,9 +1,9 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 /**
- * Text both apps still need: an API key request whose result is unknown (vouchington-clients#1042),
- * a community post that was already decided, and the names of experience templates, attempts and
- * results (vouchington-clients#952). `sign_up_bonus` names both an attempt and a result.
+ * Text both apps show for an API key request whose result is unknown, a community post that was
+ * already decided, and the names of experience templates, attempts and results. `sign_up_bonus`
+ * names both an attempt and a result.
  */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_73_NATIVE_CLIENT_FOLLOW_UPS = [
   'native.apiKeys.resultUnknown',
@@ -37,5 +37,4 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_73_NATIVE_CLIENT_FOLLOW_UPS = [
 ].map(key => ({
   key,
   consumers: ['dotnet', 'swift'],
-  pending: true,
 })) satisfies readonly NativeConsumerManifestEntry[]

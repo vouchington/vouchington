@@ -2843,7 +2843,7 @@
         }
       },
       "gap": {
-        "summary": "Native main can create and revoke API keys only from fixed legacy permissions and has no connected OAuth-grant settings surface or server-audience scope picker. The web picker follows the backend audience policy; native credential selection remains dependent work. Swift and .NET ask for the fresh sign-in confirmation before creating or rotating a key, but do not say that a key may exist when the connection is lost after the request is sent (vouchington-clients#1042).",
+        "summary": "Native main can create and revoke API keys only from fixed legacy permissions and has no connected OAuth-grant settings surface or server-audience scope picker. The web picker follows the backend audience policy; native credential selection remains dependent work. Swift and .NET ask for the fresh sign-in confirmation before creating or rotating a key, and say that a key may exist when the connection is lost after the request is sent.",
         "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/177"
       }
     },
@@ -3481,11 +3481,10 @@
         }
       },
       "gap": {
-        "summary": "Swift and .NET choose an action for each rule, including hold, show which waiting posts automod holds, and run a rule simulation that lists the posts it would flag. Both send the reviewed post version with an approval and show a waiting link post's destination. Swift says when a reinstate applied nothing; .NET has no reinstate action. The approve rule action and showing posts automod approved are pending on both clients: they accept the new values but show them raw, and neither offers Approve in its rule picker. Saying that a post was already decided is also pending on both (vouchington-clients#1057), as are labelling the staff rejection note as private (vouchington-clients#1064) and reading a waiting post's link from the moderation queue (vouchington-clients#1055).",
+        "summary": "Swift and .NET choose an action for each rule, including hold, show which waiting posts automod holds, and run a rule simulation that lists the posts it would flag. Both send the reviewed post version with an approval, say when a post was already decided, and show a waiting link post's destination. Swift says when a reinstate applied nothing; .NET has no reinstate action. The approve rule action and showing posts automod approved are pending on both clients: they accept the new values but show them raw, and neither offers Approve in its rule picker. Labelling the staff rejection note as private is also pending on both (vouchington-clients#1064), as is reading a waiting post's link from the moderation queue (vouchington-clients#1055).",
         "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1060",
         "relatedIssues": [
           "vouchington/vouchington-clients#1055",
-          "vouchington/vouchington-clients#1057",
           "vouchington/vouchington-clients#1064"
         ]
       }

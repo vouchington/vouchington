@@ -151,9 +151,8 @@ the post changed, read the list again after a 409 and show a waiting link post's
 the pending posts list. Swift also says
 when a reinstate applied nothing. .NET has no reinstate action, so it does not claim that copy.
 A 409 on this route without `COMMUNITY_POST_CONTENT_CHANGED` means the post's status had already
-changed. Both apps show their general failure text for it. The `native.communities.postAlreadyDecided`
-copy that says so is pending (`pending: true` for both,
-[vouchington-clients#1057](https://github.com/vouchington/vouchington-clients/issues/1057)).
+changed. Both apps then say that the status has already changed
+([vouchington-clients#1063](https://github.com/vouchington/vouchington-clients/pull/1063)).
 
 Moderation queue entries also carry `link_url`: the destination of a waiting link post, read with
 `review_version`, and `null` for every other entry. Swift and .NET adoption in place of reading the
@@ -1257,10 +1256,10 @@ MCP keeps the existing topic insights option.
 
 ## Experience post summary
 
-Swift and .NET build the summary line of an Experience post from the template, attempt and result
-values and the raw date, so it reads as English identifiers in every language. Showing the
-`shared.experienceTemplate.*` names is pending (`pending: true` for both,
-[vouchington-clients#952](https://github.com/vouchington/vouchington-clients/issues/952)).
+Swift and .NET show the summary line of an Experience post with the `shared.experienceTemplate.*`
+names and a date in the reader's language, and leave out a value they do not know
+([vouchington-clients#1062](https://github.com/vouchington/vouchington-clients/pull/1062)). Swift shows it on post
+cards and post detail; .NET shows it on post lists, post detail and profile history.
 
 ## Household experience subjects
 
@@ -1281,9 +1280,11 @@ The owner reads or changes a member's financial profile only after that member a
 consent to that owner; withdrawing clears it in every household they share, so a client updates the
 other rows too. Household memberships carry `financial_access_granted` (null when it does not apply to the
 viewer). Experience subjects, and a post's `experience_subject`, carry `awaiting_financial_access`; while it is true, web neither
-prefills nor offers to save that member's profile. Swift and .NET controls, states, and the
-`settings.householdFinancialAccess.*` copy are pending native claims, tracked in
-[vouchington-clients#1036](https://github.com/vouchington/vouchington-clients/issues/1036).
+prefills nor offers to save that member's profile. Swift and .NET show the state and the member's
+control on the household page
+([vouchington-clients#1058](https://github.com/vouchington/vouchington-clients/pull/1058)). The
+`settings.householdFinancialAccess.experienceNotAllowed` copy is pending (`pending: true` for both),
+because neither app can write an experience for a household member.
 
 Web supports the household chooser and profile sync. Swift and .NET adoption is pending. Released
 clients can continue omitting the fields and creating experiences about themselves. MCP retains its
@@ -1465,8 +1466,8 @@ same one-use proof as the account settings actions, and reject a call without it
 `MFA_REAUTH_REQUIRED`. Revocation is unchanged. Web prompts, then finishes the create or rotation
 with the typed values. Swift and .NET do the same
 ([vouchington-clients#1035](https://github.com/vouchington/vouchington-clients/pull/1035)). When the connection is lost after
-the request is sent, neither app says that a key may exist. The `native.apiKeys.resultUnknown` copy is
-pending (`pending: true` for both, [vouchington-clients#1042](https://github.com/vouchington/vouchington-clients/issues/1042)).
+the request is sent, both say that a key may exist and read the key list again
+([vouchington-clients#1063](https://github.com/vouchington/vouchington-clients/pull/1063)).
 
 ## Account deletion and app connection confirmation
 
