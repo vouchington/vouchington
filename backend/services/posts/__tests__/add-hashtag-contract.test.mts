@@ -3,7 +3,6 @@ import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import {
   WEB_PROVENANCE,
   CONTRIBUTING_USER_AGE_MS,
-  approveTestPost,
   createTestTopic,
   createRandomString,
   createTopHashtagAliasForTest,
@@ -12,16 +11,21 @@ import {
   getLatestPostCategoryRevisionForTest,
   getPostHashtagSourcesForTest,
   getTopicAliasIdForTest,
-  insertTestCommunity,
-  insertTestCommunityMember,
   insertTestPost,
+  setTestPostRejectedAt,
   suspendTestUser,
   unsuspendTestUser,
 } from '@voucha/test-helpers'
+import {
+  createUnpublishedPostCommunity,
+  insertUnpublishedPost,
+} from '@voucha/test-helpers/author-unpublished-community-post'
+import { updateTestCommunityPostReviewState } from '@voucha/test-helpers/entities/community-post-reviews'
 import { getPrivateUserByAny } from '@services/users/get'
 import type { PrivateUser } from '@services/users/types'
 import { addPostHashtag } from '../add-hashtag.mts'
 import { createPost } from '../create.mts'
+import { removePostHashtag } from '../remove-hashtag.mts'
 
 const firstParty = { kind: 'first_party' } as const
 
@@ -102,7 +106,7 @@ describe('addPostHashtag admission and persistence', () => {
     }
   })
 
-  it('hides an inaccessible root and an unpublished community post', async () => {
+  it('hides an inaccessible root', async () => {
     const suffix = createRandomString(8).toLowerCase()
     const rootOwner = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
     const rootId = await insertTestPost({
@@ -125,25 +129,57 @@ describe('addPostHashtag admission and persistence', () => {
     await expect(
       addPostHashtag(creator, replyId, `#hidden-${suffix}`, firstParty),
     ).rejects.toMatchObject({ status: 404 })
-
-    const community = await insertTestCommunity({
-      createdById: creator.id,
-      post_approval_required_at: new Date(),
-    })
-    await insertTestCommunityMember({ communityId: community.id, userId: creator.id })
-    const communityPost = await createPost(creator, WEB_PROVENANCE, {
-      title: `Unpublished tag ${suffix}`,
-      community_id: community.id,
-    })
-    await approveTestPost(communityPost.id)
-    await expect(
-      addPostHashtag(creator, communityPost.id, `#unpublished-${suffix}`, firstParty),
-    ).rejects.toMatchObject({ status: 404 })
     expect(await getTopicAliasIdForTest(`hidden-${suffix}`)).toBeNull()
-    expect(await getTopicAliasIdForTest(`unpublished-${suffix}`)).toBeNull()
     expect(await getPostHashtagSourcesForTest(replyId)).toEqual([])
-    expect(await getPostHashtagSourcesForTest(communityPost.id)).toEqual([])
   })
+
+  it.each(['waiting', 'held'] as const)(
+    'lets only its author change the hashtags of a %s community post',
+    async state => {
+      const suffix = createRandomString(8).toLowerCase()
+      const tag = `#unpublished-${suffix}`
+      const fixture = await createUnpublishedPostCommunity()
+      const { postId } = await insertUnpublishedPost(fixture, fixture.author, state)
+
+      for (const other of [fixture.member, fixture.owner]) {
+        await expect(addPostHashtag(other, postId, tag, firstParty)).rejects.toMatchObject({
+          status: 404,
+        })
+      }
+      await addPostHashtag(fixture.author, postId, tag, firstParty)
+      for (const other of [fixture.member, fixture.owner]) {
+        await expect(removePostHashtag(other, postId, tag, firstParty)).rejects.toMatchObject({
+          status: 404,
+        })
+      }
+      expect(await getPostHashtagSourcesForTest(postId)).toHaveLength(1)
+      expect(await removePostHashtag(fixture.author, postId, tag, firstParty)).toMatchObject({
+        removed: true,
+      })
+      expect(await getPostHashtagSourcesForTest(postId)).toEqual([])
+    },
+  )
+
+  it.each(['moderator rejection', 'removal', 'platform rejection'] as const)(
+    'keeps the author from tagging after a %s',
+    async decision => {
+      const suffix = createRandomString(8).toLowerCase()
+      const fixture = await createUnpublishedPostCommunity()
+      const { postId } = await insertUnpublishedPost(fixture, fixture.author, 'waiting')
+      const review = { communityId: fixture.community.id, postId }
+      if (decision === 'moderator rejection')
+        await updateTestCommunityPostReviewState({ ...review, rejectedAt: new Date() })
+      if (decision === 'removal')
+        await updateTestCommunityPostReviewState({ ...review, unpublishedAt: new Date() })
+      if (decision === 'platform rejection') await setTestPostRejectedAt(postId, new Date())
+
+      await expect(
+        addPostHashtag(fixture.author, postId, `#closed-${suffix}`, firstParty),
+      ).rejects.toMatchObject({ status: 404 })
+      expect(await getTopicAliasIdForTest(`closed-${suffix}`)).toBeNull()
+      expect(await getPostHashtagSourcesForTest(postId)).toEqual([])
+    },
+  )
 
   it('rejects blocked candidate and root post types', async () => {
     const suffix = createRandomString(8).toLowerCase()

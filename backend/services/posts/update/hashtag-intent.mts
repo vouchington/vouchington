@@ -32,7 +32,8 @@ export async function prepareLockedHashtagIntentChanges(
   intent: PostHashtagIntent,
   options: QueryOptions,
 ): Promise<UpdatePostChanges> {
-  if (!(await canViewPost(creator, post, options))) throw createHttpError(404, 'Post not found')
+  const access = { ...options, includeOwnUnapprovedCommunityPost: true }
+  if (!(await canViewPost(creator, post, access))) throw createHttpError(404, 'Post not found')
   assertPostUpdatePreflight(creator, post, changes, true)
   await assertPostMutationAccess(
     entityRelationViewerFor(creator),

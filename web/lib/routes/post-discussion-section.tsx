@@ -5,10 +5,13 @@ import type { Post } from '@/types/posts'
 import type { Translator } from '@ts-shared/ui-messages'
 import type { PostResponseBody, PostsResponseBody } from '@/types/api-responses'
 
-/** The tabs and comment thread under a published post. */
+/**
+ * The tabs and comment thread under a post. An unpublished post has no comments, so its author gets
+ * the tabs alone, without the Comments tab.
+ */
 export async function renderPostDiscussion(
   sourceId: string,
-  comments: Promise<PostsResponseBody>,
+  comments: Promise<PostsResponseBody> | null,
   post: Post,
   slug: string,
   currentUser: User | null,
@@ -19,12 +22,12 @@ export async function renderPostDiscussion(
     <>
       <PostDetailTabs
         activeTab='comments'
-        commentCount={metrics?.count.descendants ?? 0}
+        commentCount={comments ? (metrics?.count.descendants ?? 0) : null}
         postType={slug}
         postId={post.slug || post.id}
         isAuthenticated={!!currentUser}
       />
-      {await renderPostComments(sourceId, comments, post, slug, currentUser, t)}
+      {comments && (await renderPostComments(sourceId, comments, post, slug, currentUser, t))}
     </>
   )
 }

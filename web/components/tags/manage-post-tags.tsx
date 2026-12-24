@@ -83,7 +83,11 @@ export function ManagePostTags({
             />
             <PostDetailTabs
               activeTab='manage-tags'
-              commentCount={postData.post_metrics?.count.descendants ?? 0}
+              commentCount={
+                postData.community_review_state
+                  ? null
+                  : (postData.post_metrics?.count.descendants ?? 0)
+              }
               postType={slug}
               postId={postIdOrSlug}
               isAuthenticated

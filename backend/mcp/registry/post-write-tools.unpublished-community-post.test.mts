@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createRandomString,
   createTestMembership,
+  getPostHashtagSourcesForTest,
   getTestPostDeletedAt,
   insertTestExperience,
   insertTestPendingCommunityPostReview,
@@ -17,6 +18,7 @@ import { callRejectedMcpTool, callStructuredMcpTool } from '@voucha/test-helpers
 import type { PrivateUser } from '@services/users/types'
 
 const SCOPES = ['posts:read', 'posts:write'] as const
+const TAG_SCOPES = ['entity-relations:read', 'entity-relations:write'] as const
 const details = (postId: string) => ({ option: 'details', arguments: { post_id: postId } })
 
 async function paying(user: PrivateUser) {
@@ -25,6 +27,26 @@ async function paying(user: PrivateUser) {
 }
 
 describe.each(['waiting', 'held'] as const)('MCP tools on a %s community post', state => {
+  it('let its author add and remove a hashtag, and nobody else', async () => {
+    const fixture = await createUnpublishedPostCommunity()
+    const [author, member] = await Promise.all([paying(fixture.author), paying(fixture.member)])
+    const { postId } = await insertUnpublishedPost(fixture, fixture.author, state)
+    const tag = `#mcp-${createRandomString(8).toLowerCase()}`
+    const add = { action: 'add_tag', post_id: postId, tag }
+    const remove = { action: 'remove_tag', post_id: postId, tag }
+
+    await callRejectedMcpTool(member, 'add_entity_relation', add, TAG_SCOPES)
+    expect(
+      await callStructuredMcpTool(author, 'add_entity_relation', add, TAG_SCOPES),
+    ).toMatchObject({ post_id: postId })
+    await callRejectedMcpTool(member, 'remove_entity_relation', remove, TAG_SCOPES)
+    expect(await getPostHashtagSourcesForTest(postId)).toHaveLength(1)
+    expect(
+      await callStructuredMcpTool(author, 'remove_entity_relation', remove, TAG_SCOPES),
+    ).toMatchObject({ removed: true })
+    expect(await getPostHashtagSourcesForTest(postId)).toEqual([])
+  })
+
   it('let its author read, edit and delete it, and nobody else', async () => {
     const fixture = await createUnpublishedPostCommunity()
     const [author, member] = await Promise.all([paying(fixture.author), paying(fixture.member)])

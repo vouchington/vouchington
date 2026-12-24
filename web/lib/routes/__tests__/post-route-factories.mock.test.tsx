@@ -70,6 +70,7 @@ vi.mock(import('@/components/posts/post-detail-tabs'), () => ({
       data-testid='post-detail-tabs'
       data-post-id={postId}
       data-post-type={postType}
+      data-comments={commentCount === null ? 'none' : 'shown'}
     >
       {commentCount}
     </div>
@@ -156,13 +157,14 @@ describe('post factory functions', () => {
       expect(screen.getByTestId('post-detail-tabs')).toHaveTextContent('1000')
     })
     it('asks for no comments on a post its community has not published', async () => {
+      vi.mocked(getCurrentUser).mockResolvedValueOnce({ id: 'author', roles: [] } as never)
       vi.mocked(getPost).mockResolvedValueOnce({
         ...basePostResponse,
         community_review_state: 'automod_held',
       } as never)
       render(await ReviewDetailPage({ params: Promise.resolve({ id: 'post-1' }) }))
       expect(screen.getByTestId('post-detail')).toBeInTheDocument()
-      expect(screen.queryByTestId('post-detail-tabs')).toBeNull()
+      expect(screen.getByTestId('post-detail-tabs')).toHaveAttribute('data-comments', 'none')
       expect(getPostDescendants).not.toHaveBeenCalled()
     })
     it('streams the signed-in post while the comments request is pending', async () => {

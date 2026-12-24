@@ -177,8 +177,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
               />
             </Suspense>
           )}
-          {comments &&
-            (await renderPostDiscussion(id, comments, post, slug, currentUser, t, metrics))}
+          {await renderPostDiscussion(id, comments, post, slug, currentUser, t, metrics)}
         </div>
       </PageWithAside>
     )
