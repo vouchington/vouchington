@@ -131,8 +131,9 @@ async function handleBrowserCrawlResult(
 }
 
 /**
- * The parser returns an empty result, not an error, for HTML over its nesting or work limits. A
- * page the browser saw a title or text in cannot really be that empty.
+ * The parser returns an empty result, not an error, for HTML over its nesting or work limits. This
+ * infers that from a browser title or text with nothing parsed, so a page with no title, meta or
+ * links whose body the crawler's selectors remove also counts.
  */
 function isParserRefusal(
   content: Awaited<ReturnType<typeof getContentFromHtml>>,
