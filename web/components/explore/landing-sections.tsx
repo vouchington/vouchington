@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import {
   articleLandingCopy,
   type ArticleLandingDefinition,
@@ -13,21 +13,24 @@ import { LandingCards, LandingCardsSkeleton } from './landing-cards'
 import { readLandingCards } from './read-landing-cards'
 
 /** Starts reading the matching experiences. Pass the result to `streamLandingSection`. */
-export function startLatestExperiences(template: string): Promise<ReactNode> {
+export function startLatestExperiences(template: string): Promise<ReactElement | null> {
   const section = renderLatestExperiences(template)
   observeSectionRequest(section, 'explore/latest-experiences')
   return section
 }
 
 /** Starts reading a topic page's cards. Pass the result to `streamLandingSection`. */
-export function startLandingCards(landing: ArticleLandingDefinition): Promise<ReactNode> {
+export function startLandingCards(landing: ArticleLandingDefinition): Promise<ReactElement | null> {
   const section = renderLandingCards(landing)
   observeSectionRequest(section, 'explore/landing-cards')
   return section
 }
 
 /** A member gets the guide first and the section when it is ready. Signed out, the page is whole. */
-export function streamLandingSection(isAuthenticated: boolean, section: Promise<ReactNode>) {
+export function streamLandingSection(
+  isAuthenticated: boolean,
+  section: Promise<ReactElement | null>,
+) {
   return renderAuthGatedStreaming({
     isAuthenticated,
     dataPromise: section,
@@ -38,7 +41,7 @@ export function streamLandingSection(isAuthenticated: boolean, section: Promise<
   })
 }
 
-async function renderLatestExperiences(template: string): Promise<ReactNode> {
+async function renderLatestExperiences(template: string): Promise<ReactElement | null> {
   const [t, user, data] = await Promise.all([
     getTranslations(),
     getCurrentUser(),
@@ -55,7 +58,7 @@ async function renderLatestExperiences(template: string): Promise<ReactNode> {
   )
 }
 
-async function renderLandingCards(landing: ArticleLandingDefinition): Promise<ReactNode> {
+async function renderLandingCards(landing: ArticleLandingDefinition): Promise<ReactElement | null> {
   if (!landing.cards) return null
   const translations = getTranslations()
   const [t, items] = await Promise.all([

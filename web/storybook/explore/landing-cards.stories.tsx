@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { LandingCards } from '@/components/explore/landing-cards'
+import { LandingCards, LandingCardsSkeleton } from '@/components/explore/landing-cards'
 import { StoryFrame } from '@/storybook/story-frame'
 
 const meta = {
@@ -43,4 +43,9 @@ export const Posts: Story = {
       },
     ],
   },
+}
+
+export const Loading: Story = {
+  args: { heading: '', viewAll: { href: '/podcasts', label: '' }, items: [] },
+  render: () => <LandingCardsSkeleton />,
 }

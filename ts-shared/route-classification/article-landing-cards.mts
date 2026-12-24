@@ -1,7 +1,11 @@
 /** What the cards below a topic page's guide show. A tag with no topic behind it shows no cards. */
 export type ArticleLandingCardSource =
   | { kind: 'reviews'; tag: string }
-  | { kind: 'podcasts' | 'channels' | 'communities' | 'referral_programs' | 'experiences' }
+  | { kind: 'experiences' }
+  | { kind: 'podcasts' }
+  | { kind: 'channels' }
+  | { kind: 'communities' }
+  | { kind: 'referral_programs' }
 
 export const ARTICLE_LANDING_CARD_LIMIT = 3
 
