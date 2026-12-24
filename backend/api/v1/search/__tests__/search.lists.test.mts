@@ -45,6 +45,24 @@ describe('GET /api/v1/search lists', () => {
     expect(await searchLists(word, owner)).toEqual(expected)
   })
 
+  it('puts the closest name first, then the newest list', async () => {
+    const word = newWord()
+    const add = (name: string) =>
+      insertTestList({ ownerUserId: owner.id, name, visibility: 'public' })
+    const [exact, older] = await Promise.all([add(word), add(`${word} a`)])
+    // Written last, so a newest-first order would put them ahead of the exact name.
+    const newer = await add(`${word} b`)
+    const longest = await add(`${word} and more`)
+
+    const lists = await searchLists(word, null)
+    expect(lists.map((list: { id: string }) => list.id)).toEqual([
+      exact.id,
+      newer.id,
+      older.id,
+      longest.id,
+    ])
+  })
+
   it('leaves out lists of people the viewer blocked or muted, but keeps them for others', async () => {
     const word = newWord()
     const [blocked, muted] = await Promise.all([createTestUser(), createTestUser()])

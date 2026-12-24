@@ -9,7 +9,7 @@ const MAX_LIMIT = 100
 const MIN_QUERY_LENGTH = 3
 
 /**
- * Public lists whose name contains the query, newest first. Unlisted lists are for people with the
+ * Public lists whose name contains the query, closest name first, then newest. Unlisted lists are for people with the
  * link, so they never match. Lists of deleted and suspended owners are left out, and so are lists
  * of people the viewer blocked or muted.
  */
@@ -26,8 +26,8 @@ export async function searchPublicLists(
   const name = query.trim().toLowerCase()
   if (name.length < MIN_QUERY_LENGTH) return []
 
-  // Ordered by the creation time and not the id: no index has that order, so the name index drives
-  // the read. A backward walk of the primary key would read every list when few names match.
+  // Every match contains the query, so the shortest name is the closest one. No index has this order,
+  // so the name index drives the read and no plan walks every list to find a few matches.
   const { rows } = await read<{ id: string; name: string }>(
     sql`/* searchPublicLists */
     SELECT user_lists.id, user_lists.name
@@ -53,7 +53,7 @@ export async function searchPublicLists(
           AND mutes.object_id = user_lists.owner_user_id
           AND mutes.deleted_at IS NULL
       )
-    ORDER BY user_lists.created_at DESC, user_lists.id DESC
+    ORDER BY char_length(user_lists.name), user_lists.id DESC
     LIMIT ${limit}`,
     undefined,
     queryOptions,
