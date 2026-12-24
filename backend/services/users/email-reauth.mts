@@ -2,6 +2,7 @@ import assert from 'http-assert'
 import type { AccountChangeSession } from '@services/mfa/active-account-session'
 import { runWithTransaction } from '@data-stores/psql'
 import { createReAuthToken } from '@services/mfa/re-auth'
+import onError from '@modules/on-error'
 import { releaseReAuthEmailCodeRequestSlot } from './email-auth-rate-limits.mts'
 import { verifyEmailAddressLoginToken } from './authentication.mts'
 
@@ -13,7 +14,7 @@ export async function completeEmailReAuth(
   code: string,
 ): Promise<string> {
   // The scoped verifier acquires the live actor fences before consuming the OTP.
-  const token = await runWithTransaction(undefined, async query => {
+  const { token, codeHash } = await runWithTransaction(undefined, async query => {
     const result = await verifyEmailAddressLoginToken(
       emailAddress,
       code,
@@ -21,9 +22,11 @@ export async function completeEmailReAuth(
       { query },
     )
     assert(result.success, 401, 'Invalid or expired verification code')
-    return createReAuthToken(currentUserId, session, query)
+    const proof = await createReAuthToken(currentUserId, session, query)
+    return { token: proof, codeHash: result.tokenHash }
   })
-  // A used code frees the session's resend interval; an unused or failed one keeps it.
-  await releaseReAuthEmailCodeRequestSlot(session.sid)
+  // A used code frees the session's resend interval; an unused or failed one keeps it. The code is
+  // already spent, so a failed release must not hide the proof from the caller.
+  await releaseReAuthEmailCodeRequestSlot(session.sid, codeHash).catch(onError)
   return token
 }

@@ -10,15 +10,15 @@ test.describe('Identity page dividers', () => {
 
     // Sections that render nothing (an unconfigured OAuth provider, a disabled fediverse) must not
     // leave their divider behind, whatever this environment configures.
-    const sequence = await page
-      .getByRole('main')
-      .evaluate(main =>
-        [...main.querySelectorAll('[data-pw="separator"], h1, h2')]
-          .filter(element => element.checkVisibility())
-          .map(element => (element.matches('[data-pw="separator"]') ? 'divider' : 'heading')),
-      )
+    const sequence = await page.getByRole('main').evaluate(main =>
+      [...main.querySelectorAll('[data-pw="separator"], h1, h2')]
+        .filter(element => element.checkVisibility() && !element.closest('aside'))
+        // The profile form is one section with its own subheadings, directly under the title.
+        .filter(element => !element.getAttribute('data-pw')?.startsWith('identity-'))
+        .map(element => (element.matches('[data-pw="separator"]') ? 'divider' : 'heading')),
+    )
 
-    expect(sequence.at(-1)).toBe('heading')
-    expect(sequence.join(' ')).not.toContain('divider divider')
+    // The title, then each rendered section behind exactly one divider.
+    expect(sequence.join(' ')).toMatch(/^heading( divider heading){5,}$/)
   })
 })
