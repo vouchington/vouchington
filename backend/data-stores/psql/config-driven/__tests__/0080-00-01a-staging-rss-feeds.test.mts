@@ -3,8 +3,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { initSqlAst } from 'vouchington-tooling/sql-ast'
 
 import { loadSqlParserModule, splitSqlStatements } from '@vouchington/postgres'
-import { findFirstUnguardedInsertViolation as findUnguardedInsertViolation } from '../../../../../ci/generated-ddl-inserts/generated-ddl-insert-invariants.mts'
-import { fixtureInsertFacts } from '../../../../test-helpers/data-stores/psql/config-driven/schema-snapshot-facts.mts'
 import {
   findFirstUuidv7CreatedAtViolation,
   readGeneratedStatements,
@@ -20,9 +18,6 @@ import {
 } from '../../../../test-helpers/data-stores/psql/staging-rss-feeds.mts'
 import generateStagingRssFeedsSQL from '../0080-00-01a-staging-rss-feeds.mts'
 import { STAGING_RSS_FEEDS, type StagingRssFeed } from '../utils/staging-rss-feeds.mts'
-
-const findFirstUnguardedInsertViolation = (sql: string) =>
-  findUnguardedInsertViolation(sql, fixtureInsertFacts)
 
 // The three feeds the staging decision names (vouchington/vouchington#1956).
 const GUARDIAN_URL = 'https://www.theguardian.com/science/rss'
@@ -102,10 +97,6 @@ describe('0080-00-01a-staging-rss-feeds generated SQL guards', () => {
 
   it('passes the UUIDv7 created_at guard', async () => {
     expect(await findFirstUuidv7CreatedAtViolation(stagingSql)).toBeNull()
-  })
-
-  it('passes the re-runnable INSERT guard', async () => {
-    expect(await findFirstUnguardedInsertViolation(stagingSql)).toBeNull()
   })
 })
 

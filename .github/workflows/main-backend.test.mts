@@ -46,7 +46,7 @@ describe('main-backend workflow', () => {
       'ci/mcp-tool-file-registration.mts',
       'ci/check-scheduled-job-schedules.mts',
       'ci/check-seed-topic-csvs.mts',
-      'ci/generated-ddl-inserts/generated-ddl-insert-invariants.mts',
+      'ci/validate-generated-ddl-inserts.mts',
       'ci/build-infra/build-web-targets.sh',
       'seed/ai-topics.csv',
       'api-fixtures/v1/manifest.json',
