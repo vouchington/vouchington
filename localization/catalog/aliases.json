@@ -5186,6 +5186,7 @@
 {"alias":"evals.priorityHigh","consumer":"web","copyId":"copy.evals.priorityHigh"},
 {"alias":"evals.priorityLow","consumer":"web","copyId":"copy.evals.priorityLow"},
 {"alias":"evals.priorityMedium","consumer":"web","copyId":"copy.evals.priorityMedium"},
+{"alias":"evals.priorityRequired","consumer":"web","copyId":"copy.evals.priorityRequired"},
 {"alias":"evals.prioritySaved","consumer":"web","copyId":"copy.evals.prioritySaved"},
 {"alias":"evals.promotePrompt","consumer":"web","copyId":"copy.evals.promotePrompt"},
 {"alias":"evals.prompt","consumer":"web","copyId":"copy.evals.prompt"},

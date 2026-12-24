@@ -607,6 +607,7 @@
 {"id":"copy.evals.priorityHigh","value":"High"},
 {"id":"copy.evals.priorityLow","value":"Low"},
 {"id":"copy.evals.priorityMedium","value":"Medium"},
+{"id":"copy.evals.priorityRequired","value":"Required"},
 {"id":"copy.evals.prioritySaved","value":"Priority saved."},
 {"id":"copy.evals.promotePrompt","value":"Promote prompt"},
 {"id":"copy.evals.prompt","value":"Prompt"},

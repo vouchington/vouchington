@@ -1,5 +1,5 @@
 import type { MessageKey } from '@ts-shared/ui-messages'
-import type { Example, HistoryItem } from '@/types/evals'
+import type { EvalScoredPriority, HistoryItem } from '@/types/evals'
 
 export const EVAL_RUN_STATUS_LABEL_KEYS: Record<HistoryItem['status'], MessageKey> = {
   completed: 'evals.runCompleted',
@@ -13,7 +13,8 @@ export const EVAL_VERDICT_LABEL_KEYS: Record<HistoryItem['verdict'], MessageKey>
   undecided: 'evals.verdictUndecided',
 }
 
-export const EVAL_PRIORITY_LABEL_KEYS: Record<Example['priority'], MessageKey> = {
+export const EVAL_PRIORITY_LABEL_KEYS: Record<EvalScoredPriority, MessageKey> = {
+  required: 'evals.priorityRequired',
   critical: 'evals.priorityCritical',
   high: 'evals.priorityHigh',
   medium: 'evals.priorityMedium',

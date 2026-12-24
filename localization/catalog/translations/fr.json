@@ -601,6 +601,7 @@
 {"id":"copy.evals.priorityHigh","value":"Haute"},
 {"id":"copy.evals.priorityLow","value":"Basse"},
 {"id":"copy.evals.priorityMedium","value":"Moyenne"},
+{"id":"copy.evals.priorityRequired","value":"Obligatoire"},
 {"id":"copy.evals.prioritySaved","value":"Priorité enregistrée."},
 {"id":"copy.evals.promotePrompt","value":"Promouvoir la consigne"},
 {"id":"copy.evals.prompt","value":"Consigne"},

@@ -601,6 +601,7 @@
 {"id":"copy.evals.priorityHigh","value":"Alta"},
 {"id":"copy.evals.priorityLow","value":"Baja"},
 {"id":"copy.evals.priorityMedium","value":"Media"},
+{"id":"copy.evals.priorityRequired","value":"Obligatoria"},
 {"id":"copy.evals.prioritySaved","value":"Prioridad guardada."},
 {"id":"copy.evals.promotePrompt","value":"Promover instrucción"},
 {"id":"copy.evals.prompt","value":"Instrucción"},

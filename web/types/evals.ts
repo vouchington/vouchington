@@ -1,5 +1,7 @@
 type EvalRunStatus = 'completed' | 'failed' | 'cancelled'
 type EvalPriority = 'critical' | 'high' | 'medium' | 'low'
+/** Scoring holds a required case to its own target, whatever its priority. */
+export type EvalScoredPriority = EvalPriority | 'required'
 type EvalVerdict = 'met' | 'missed' | 'undecided'
 export type Page<T> = {
   results: T[]
@@ -53,7 +55,7 @@ type Interval = { low: number; high: number }
 type Rate = { attempts: number; passes: number; rate: number; credible95: Interval }
 type CaseResult = {
   id: string
-  priority: EvalPriority
+  priority: EvalScoredPriority
   verdict: EvalVerdict | null
   passes: number
   attempts: number
@@ -68,7 +70,7 @@ export type Detail = {
   score: {
     pilot: boolean
     verdict: EvalVerdict
-    targets: { priority: EvalPriority; met: number; total: number }[]
+    targets: { priority: EvalScoredPriority; met: number; total: number }[]
     gap: { cases: number; difference: number; credible95: Interval } | null
     arms: {
       promptVersionId: string

@@ -607,6 +607,7 @@
 {"descriptor":null,"id":"copy.evals.priorityHigh"},
 {"descriptor":null,"id":"copy.evals.priorityLow"},
 {"descriptor":null,"id":"copy.evals.priorityMedium"},
+{"descriptor":null,"id":"copy.evals.priorityRequired"},
 {"descriptor":null,"id":"copy.evals.prioritySaved"},
 {"descriptor":null,"id":"copy.evals.promotePrompt"},
 {"descriptor":null,"id":"copy.evals.prompt"},
