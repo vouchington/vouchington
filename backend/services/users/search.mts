@@ -153,8 +153,7 @@ function escapeLikePattern(pattern: string): string {
   return pattern.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')
 }
 
-/** Exclusive upper bound of a prefix in the "C" collation. */
-/** The first string after every username that starts with `prefix`, or undefined if none exists. */
+/** The exclusive "C"-collation upper bound of every username that starts with `prefix`, or undefined if none exists. */
 export function nextUsernamePrefix(prefix: string): string | undefined {
   const characters = Array.from(prefix)
   for (let index = characters.length - 1; index >= 0; index--) {

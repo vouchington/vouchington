@@ -1370,6 +1370,15 @@ Web supports the household chooser and profile sync. Swift and .NET adoption is 
 clients can continue omitting the fields and creating experiences about themselves. MCP retains its
 existing author-subject behavior.
 
+## People, sources and lists in search
+
+`GET /api/v1/search` returns `people`, `sources` and `lists` beside the existing groups, and
+`group=people|sources|lists` searches only that group. A failed search of one group fails the
+request, where the combined search returns that group empty. `people` is empty for a signed-out
+viewer. Web shows the three groups in the top bar. Swift (`pending: true`) and .NET
+(`pending: true`) adoption is tracked in
+[vouchington-clients#1104](https://github.com/vouchington/vouchington-clients/issues/1104).
+
 ## Web search pages
 
 `GET /api/v1/web-search` and MCP `search_web` accept `after`, the opaque `page_info.end_cursor` of

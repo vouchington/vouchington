@@ -747,7 +747,7 @@
           "behaviorTests": []
         },
         "swift": {
-          "status": "full",
+          "status": "partial",
           "uiEvidence": [
             "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeRouteDestinationView.swift"
           ],
@@ -756,12 +756,16 @@
           ]
         },
         "dotnet": {
-          "status": "full",
+          "status": "partial",
           "uiEvidence": ["dotnet-clients/src/Voucha.Client.App/Pages/OmnisearchPage.xaml"],
           "behaviorTests": [
             "dotnet-clients/tests/Voucha.Client.Core.Tests/Search/OmnisearchViewModelTests.cs"
           ]
         }
+      },
+      "gap": {
+        "summary": "Swift and .NET search does not show the people, sources and lists groups of the combined search, or ask for one of them alone.",
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1104"
       }
     },
     {

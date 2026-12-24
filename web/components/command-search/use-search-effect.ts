@@ -5,7 +5,7 @@
  *
  * Two paths, chosen per keystroke:
  *   "all" tab → single /api/v1/search request
- *   other tab → single per-entity endpoint
+ *   other tab → one request, chosen by `searchByTab`
  */
 
 import { useEffect, useEffectEvent } from 'react'

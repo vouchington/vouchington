@@ -149,7 +149,8 @@ const EMPTY_POSTS: Awaited<ReturnType<typeof searchPostsVertical>> = {
 /**
  * Fan out across the search verticals in parallel and return a lightweight
  * merged payload.  Individual vertical failures degrade to an empty array for
- * that vertical rather than failing the whole request.
+ * that vertical rather than failing the whole request. A `group` request has no
+ * other vertical to protect, so its failure is thrown: an empty result would read as no match.
  */
 export async function searchOmnisearch(input: OmnisearchOptions): Promise<OmnisearchResult> {
   const options = { ...input, limit: clampLimit(input.limit, 3) }
@@ -166,6 +167,10 @@ export async function searchOmnisearch(input: OmnisearchOptions): Promise<Omnise
       group && group !== 'sources' ? [] : searchSourcesVertical(options),
       group && group !== 'lists' ? [] : searchListsVertical(options),
     ])
+  if (group) {
+    const failed = [peopleR, sourcesR, listsR].find(result => result.status === 'rejected')
+    if (failed) throw failed.reason
+  }
   const posts = postsR.status === 'fulfilled' ? postsR.value : EMPTY_POSTS
   const sources = sourcesR.status === 'fulfilled' ? sourcesR.value : []
   const sourceTopicIds = new Set(sources.map(source => source.topic.id))

@@ -36,6 +36,12 @@ describe('GET /api/v1/search people', () => {
     expect((await search({ q: `@${prefix.toUpperCase()}` })).people).toEqual([person])
   })
 
+  it('finds nobody for a query with a null character', async () => {
+    const prefix = newPrefix()
+    await createTestUser({ username: `${prefix}ada` })
+    expect((await search({ q: `${prefix}\0`, group: 'people' })).people).toEqual([])
+  })
+
   it('leaves out people the viewer blocked or muted, but keeps them for others', async () => {
     const prefix = newPrefix()
     const [blocked, muted, visible] = await Promise.all(

@@ -20,7 +20,7 @@ const searchQuery = defineQueryContract({
 // GET /api/v1/search — combined omnisearch across every search vertical.
 // `group` limits the search to one of them.
 // Returns a lightweight payload with only the fields the command-search dialog renders.
-// Individual vertical failures degrade to [] for that vertical.
+// Individual vertical failures degrade to [] for that vertical, unless `group` asked for only it.
 app.route('/api/v1/search').get(async ctx => {
   apiQuery('GET:/api/v1/search', searchQuery)
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/search')
@@ -54,6 +54,8 @@ app.route('/api/v1/search').get(async ctx => {
 
   if (
     hasUnknownHashtag ||
+    // PostgreSQL text cannot hold a null character, so nothing matches one.
+    rawQ?.includes('\0') ||
     (!textSearchQuery?.trim() && hashtagTopicIds.length === 0 && hashtagAliasIds.length === 0)
   ) {
     ctx.json({
