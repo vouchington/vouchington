@@ -1,8 +1,9 @@
 import type { MessageKey, Translator } from '@ts-shared/ui-messages'
 
 function parseSourceTopicName(name: string): { title: string; url: string | null } {
-  // Match terminated URL: "Title (https://...)" or "(https://...)" — greedy \S* captures URLs with parens
-  const terminatedMatch = /^([\s\S]*?)\((https?:\/\/\S*)\)\s*$/.exec(name)
+  // Match terminated URL: "Title (https://...)" or "(https://...)". The URL may hold parens, and
+  // spaces when an import supplied them; a space before a paren means the link was part of the title.
+  const terminatedMatch = /^([\s\S]*?)\((https?:\/\/(?:\S| (?!\())*)\)\s*$/.exec(name)
   if (terminatedMatch) {
     return { title: terminatedMatch[1]!.trim(), url: terminatedMatch[2]! }
   }
