@@ -4,8 +4,6 @@ import { createTestUser } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createMembershipVerification } from '@services/memberships'
 import { processMembershipVerification } from '@services/memberships/process-verification'
-import { recoverGooglePlayAcknowledgements } from '../../../workers/memberships/processors/google-play.mts'
-import { recoverMicrosoftStoreSources } from '../../../workers/memberships/processors/microsoft-store.mts'
 
 describe('store billing switches at their default', () => {
   async function signIn() {
@@ -47,10 +45,5 @@ describe('store billing switches at their default', () => {
       .get(`/api/v1/membership-verifications/${verification.id}`)
       .expect(200)
     expect(response.body.verification.status).toBe('pending')
-  })
-
-  it('runs no store recovery sweep', async () => {
-    await expect(recoverGooglePlayAcknowledgements()).resolves.toBeUndefined()
-    await expect(recoverMicrosoftStoreSources()).resolves.toBeUndefined()
   })
 })

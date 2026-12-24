@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { Worker, type Job, type JobOptions } from 'glide-mq'
-import { throwRateLimited } from '@vouchington/queue-errors'
+import type { Job, JobOptions } from 'glide-mq'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { workerQueueCommandClient } from '@data-stores/valkey-glide-mq'
 import { membershipVerificationQueueConfig } from '@queues/memberships/config'
@@ -14,6 +13,7 @@ import {
 } from '@queues/memberships/enqueues/verification-execution-lease'
 import { GooglePlayPurchasePendingError } from '@services/memberships/google/process-verification'
 import { MembershipProviderUnavailableError } from '@services/memberships/provider-unavailable'
+import { providerRateLimitSignal } from '@voucha/test-helpers/membership-provider-rate-limit'
 import {
   cleanUpGooglePlayDeferralFixtures,
   createGooglePlayDeferralFixtures,
@@ -252,6 +252,7 @@ describe('membership verification job deferral with real PostgreSQL and GlideMQ'
         trigger: () => addVerificationJob(queue, rateLimited.id),
       })
       expect(providerUrls.some(url => url.includes(rateLimitedToken))).toBe(false)
+
       await expectDelayAfter({
         events,
         signal,
@@ -262,6 +263,7 @@ describe('membership verification job deferral with real PostgreSQL and GlideMQ'
         trigger: () => releasePendingProvider.resolve(),
       })
       await expectCanonicalDelay(queue, pendingJob, pending.id)
+
       await expectDelayAfter({
         events,
         signal,
@@ -272,6 +274,7 @@ describe('membership verification job deferral with real PostgreSQL and GlideMQ'
         trigger: () => rateLimitedJob.promote(),
       })
       await expectCanonicalDelay(queue, rateLimitedJob, rateLimited.id)
+
       const completed = once(events, 'completed', { signal })
       const sibling = await addVerificationJob(queue, randomUUID())
       await expect(
@@ -288,13 +291,3 @@ describe('membership verification job deferral with real PostgreSQL and GlideMQ'
     }
   })
 })
-
-function providerRateLimitSignal(): unknown {
-  try {
-    return throwRateLimited(2_000, new Error('provider rate limit'), {
-      RateLimitError: Worker.RateLimitError,
-    })
-  } catch (err) {
-    return err
-  }
-}

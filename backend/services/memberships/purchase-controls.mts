@@ -37,8 +37,8 @@ export function isMembershipPurchaseEnabled(provider: MembershipPurchaseProvider
 export type StoreBillingProvider = Exclude<MembershipPurchaseProvider, 'stripe'>
 
 /**
- * A store's switch gates new purchase intents, verification, its schedules and, for Microsoft, the
- * service-ticket route. Store notification webhooks keep verifying, storing and answering 2xx:
+ * A store's switch gates new purchase intents, client verification, its schedules and, for Microsoft,
+ * the service-ticket route. Store notification webhooks keep verifying, storing and answering 2xx:
  * stores stop retrying after a bounded time, so a refused refund or renewal would be lost.
  */
 export async function isStoreBillingEnabled(provider: StoreBillingProvider): Promise<boolean> {
