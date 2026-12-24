@@ -149,7 +149,7 @@ test.describe('Admin Crawlers', () => {
     await page.getByTestId('crawler-save-button').click()
     await page.waitForURL(`/crawler/${crawlerId}`)
 
-    await expect(page.locator('dl')).toContainText('automation')
+    await expect(page.locator('dl')).toContainText('Automation')
   })
 
   test('should update CSS selectors', async ({ page }) => {
