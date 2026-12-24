@@ -23,7 +23,7 @@ time and a refund or renewal for an existing purchase would be lost. A stored no
 either way too, including the verification Google Play needs to apply one, so a refund or revocation
 removes access while the switch is off. A notification whose processing job is lost is recovered
 only once the switch is on. Google's signing keys are refreshed
-whenever Pub/Sub push authentication is configured, since its webhook needs them. Turning a store
+whether or not the switch is on, since its webhook needs them. Turning a store
 switch on also makes the overlap reversal below live for that store.
 
 ## Overlapping paid memberships

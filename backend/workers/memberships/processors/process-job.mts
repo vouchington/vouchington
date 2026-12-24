@@ -25,7 +25,7 @@ import {
   processGooglePlayActiveSource,
   processGooglePlayAcknowledgement,
   recoverGooglePlayAcknowledgements,
-  refreshGooglePlayOidcTrust,
+  refreshConfiguredGoogleOidcTrustMaterial,
 } from './google-play.mts'
 import { processRenewalNotificationCheckDispatcher } from './renewal-notification-check.mts'
 import { processMicrosoftStoreSource, recoverMicrosoftStoreSources } from './microsoft-store.mts'
@@ -109,7 +109,7 @@ async function dispatchMembershipJob(job: MembershipJob): Promise<void> {
       await recoverGooglePlayAcknowledgements()
       return
     case 'refreshGooglePlayOidcTrust':
-      await refreshGooglePlayOidcTrust()
+      await refreshConfiguredGoogleOidcTrustMaterial()
       return
     case 'recoverMicrosoftStoreSources':
       await recoverMicrosoftStoreSources()

@@ -13,22 +13,10 @@ import {
   advanceGooglePlayActiveSourceRecoveryCursor,
   reconcileGooglePlayActiveSource,
   reconcileGooglePlayRtdnNotification,
-  refreshConfiguredGoogleOidcTrustMaterial,
 } from '@services/memberships/google'
+// Ungated: the notification webhook verifies pushes against these keys whatever the store switch says.
+export { refreshConfiguredGoogleOidcTrustMaterial } from '@services/memberships/google'
 import { isStoreBillingEnabled } from '@services/memberships/purchase-controls'
-
-/**
- * The webhook verifies Pub/Sub pushes against these cached keys, so they are refreshed whenever push
- * authentication is configured, even while Google Play billing is off.
- */
-export async function refreshGooglePlayOidcTrust(): Promise<void> {
-  const webhookConfigured = Boolean(
-    process.env.GOOGLE_PLAY_PUBSUB_AUDIENCE?.trim() &&
-    process.env.GOOGLE_PLAY_PUBSUB_SERVICE_ACCOUNT_EMAIL?.trim(),
-  )
-  if (!webhookConfigured && !(await isStoreBillingEnabled('google_play'))) return
-  await refreshConfiguredGoogleOidcTrustMaterial()
-}
 
 export async function processGooglePlayNotification(data: { evidenceId: string }): Promise<void> {
   await reconcileGooglePlayRtdnNotification({

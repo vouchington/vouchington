@@ -54,7 +54,10 @@ const sweepRoutes: [string, () => SweepSpy][] = [
   ],
   [
     'refreshGooglePlayOidcTrust',
-    () => vi.spyOn(googlePlay, 'refreshGooglePlayOidcTrust').mockResolvedValue(undefined as never),
+    () =>
+      vi
+        .spyOn(googlePlay, 'refreshConfiguredGoogleOidcTrustMaterial')
+        .mockResolvedValue(undefined as never),
   ],
   [
     'recoverMicrosoftStoreSources',
