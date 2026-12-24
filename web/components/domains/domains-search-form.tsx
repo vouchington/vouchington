@@ -33,6 +33,15 @@ export function DomainsSearchForm({
   const [query, setQuery] = useState(defaultQuery ?? '')
   const [blocked, setBlocked] = useState(defaultBlocked ?? 'all')
   const [crawlable, setCrawlable] = useState(defaultCrawlable ?? 'all')
+  const addressKey = JSON.stringify([defaultQuery, defaultBlocked, defaultCrawlable])
+  const [shownAddressKey, setShownAddressKey] = useState(addressKey)
+  // Back and Forward change the address while the form stays. A key on the form would drop the focus.
+  if (shownAddressKey !== addressKey) {
+    setShownAddressKey(addressKey)
+    setQuery(defaultQuery ?? '')
+    setBlocked(defaultBlocked ?? 'all')
+    setCrawlable(defaultCrawlable ?? 'all')
+  }
 
   return (
     <form
