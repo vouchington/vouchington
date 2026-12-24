@@ -1,5 +1,6 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
-import { postsWorkMaxValues } from '@services/posts/work-limits'
+import { postsWorkConfig } from '@services/posts/work-limits'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { getPostFeedIds } from '../run-services.mts'
 import { heavyFollowUser, runAndCapture } from '../run-support.mts'
 import { partitionIndexLeaves } from '../partition-index-leaves.mts'
@@ -11,8 +12,12 @@ const WINDOW_POSTS = 7 * 24 * 60
 /** Each inspected post also reads its root post. */
 const PROBES_PER_POST = 2
 
-/** Many times the inspected-row cap, so a walk of the whole community would exceed the gate. */
-const BUSY_COMMUNITY_POSTS = 5_000
+/**
+ * Several times below the viewer's busiest community, so a walk of that whole community exceeds the
+ * gate. Seeding past the real cap instead leaves dead rows in every `posts` index, which slowed a
+ * later scenario's VACUUM past its statement timeout.
+ */
+const LOWERED_INSPECTED_ROW_CAP = 100
 const QUIET_COMMUNITIES = 200
 
 /** The Communities feed, and Following, which mixes the same posts with everything else. */
@@ -46,39 +51,17 @@ export async function runPostFeedJoinedCommunityScenarios(): Promise<void> {
       await capturePage(transaction, feed, sort, first)
     }
 
-  await seedBusyCommunity(transaction)
-  await captureAllTimePages(transaction, 'all')
-  await joinQuietCommunities(transaction)
-  await captureAllTimePages(transaction, 'all-quiet')
-}
-
-/** Moves approved posts from outside communities into the viewer's busiest community. */
-async function seedBusyCommunity(transaction: TransactionQuery): Promise<void> {
-  await transaction(
-    `/* seedBusyJoinedCommunity */
-     WITH busy AS (
-       SELECT member.community_id FROM community_members member
-       JOIN community_post_reviews review ON review.community_id = member.community_id
-       WHERE member.user_id = $1 AND member.removed_at IS NULL
-       GROUP BY member.community_id ORDER BY count(*) DESC LIMIT 1
-     ), moved AS (
-       UPDATE posts SET community_id = busy.community_id FROM busy
-       WHERE posts.id IN (
-         SELECT candidate.id FROM posts candidate
-         WHERE candidate.community_id IS NULL AND candidate.root_post_id IS NULL
-           AND candidate.post_type = 'discussion' AND candidate.deleted_at IS NULL
-           AND candidate.approved_at IS NOT NULL
-         ORDER BY candidate.id DESC LIMIT $2
-       )
-       RETURNING posts.id, posts.community_id, posts.created_by_id
-     )
-     INSERT INTO community_post_reviews
-       (community_id, post_id, submitted_by_id, reviewed_at, approved_at)
-     SELECT community_id, id, created_by_id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM moved
-     ON CONFLICT DO NOTHING`,
-    [heavyFollowUser.id, BUSY_COMMUNITY_POSTS],
-  )
-  await transaction('/* analyzeBusyJoinedCommunity */ ANALYZE posts, community_post_reviews')
+  await postsWorkConfig.waitForInitialization()
+  const restore = overrideDynamicConfigFieldsForTest(postsWorkConfig, {
+    feed_inspected_row_cap: LOWERED_INSPECTED_ROW_CAP,
+  })
+  try {
+    await captureAllTimePages(transaction, 'all')
+    await joinQuietCommunities(transaction)
+    await captureAllTimePages(transaction, 'all-quiet')
+  } finally {
+    restore()
+  }
 }
 
 async function joinQuietCommunities(transaction: TransactionQuery): Promise<void> {
@@ -101,17 +84,16 @@ async function captureAllTimePages(
   transaction: TransactionQuery,
   variant: 'all' | 'all-quiet',
 ): Promise<void> {
-  const joined = variant === 'all' ? 2 : 2 + QUIET_COMMUNITIES
+  const quiet = variant === 'all' ? 0 : QUIET_COMMUNITIES
   const contract = {
     expectations: [
       {
         kind: 'maxProcessedRows' as const,
         relation: 'posts',
-        // The cap shared by the communities, a page for each, then each returned post and its root.
+        // The shared cap, a page for each of the viewer's own two communities, about one post for
+        // each quiet one, then each returned post and its root.
         max:
-          postsWorkMaxValues.feed_inspected_row_cap +
-          joined * (PAGE + 1) +
-          (PAGE + 1) * (PROBES_PER_POST + 1),
+          LOWERED_INSPECTED_ROW_CAP + 2 * (PAGE + 1) + quiet + (PAGE + 1) * (PROBES_PER_POST + 1),
       },
       {
         kind: 'usesIndexes' as const,
