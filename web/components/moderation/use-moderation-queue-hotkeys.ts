@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { isSingleKeyPress } from '@/lib/single-key-shortcuts'
 import { useModerationQueueFocus } from './use-moderation-queue-focus'
+import { useQueueTabOverrides } from './use-queue-tab-overrides'
 
 interface ModerationQueueHotkeyItem {
   key: string
@@ -34,16 +35,13 @@ export function useModerationQueueHotkeys({
 }: UseModerationQueueHotkeysOptions) {
   const [activeIndexOverride, setActiveIndexOverride] = useState<number | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
-  const [keyboardTabOverride, setKeyboardTabOverride] = useState<ModerationQueueTab | null>(null)
-  const [selectedTabOverride, setSelectedTabOverride] = useState<ModerationQueueTab | null>(null)
   const explicitTab = initialTabIsExplicit ? initialTab : null
-  const [followedTab, setFollowedTab] = useState(explicitTab)
-  // A later navigation on the same page changes the URL's tab without remounting the queue.
-  if (followedTab !== explicitTab) {
-    setFollowedTab(explicitTab)
-    setSelectedTabOverride(null)
-    setKeyboardTabOverride(null)
-  }
+  const {
+    keyboardTabOverride,
+    selectedTabOverride,
+    setKeyboardTabOverride,
+    setSelectedTabOverride,
+  } = useQueueTabOverrides<ModerationQueueTab>(explicitTab)
   const hasTabbedItems = items.some(item => item.tab !== undefined)
   const populatedFallbackTab =
     fallbackTab ??
@@ -72,7 +70,7 @@ export function useModerationQueueHotkeys({
       const firstIndex = items.findIndex(item => item.tab === tab)
       setActiveIndexOverride(firstIndex === -1 ? null : firstIndex)
     },
-    [items],
+    [items, setKeyboardTabOverride, setSelectedTabOverride],
   )
 
   const setActiveKey = useCallback(
