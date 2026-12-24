@@ -77,6 +77,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_72_HOUSEHOLD_FINANCIAL_ACCESS } from '.
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_73_NATIVE_CLIENT_FOLLOW_UPS } from './native-consumer-manifest/claims-73-native-client-follow-ups.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_74_COMMUNITIES_FEED } from './native-consumer-manifest/claims-74-communities-feed.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_75_AUTHOR_COMMUNITY_REVIEW } from './native-consumer-manifest/claims-75-author-community-review.mts'
+import { NATIVE_CONSUMER_MANIFEST_CLAIMS_76_COMMUNITY_MODLOG_POSTS } from './native-consumer-manifest/claims-76-community-modlog-posts.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
 export type {
@@ -165,6 +166,7 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_73_NATIVE_CLIENT_FOLLOW_UPS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_74_COMMUNITIES_FEED,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_75_AUTHOR_COMMUNITY_REVIEW,
+  NATIVE_CONSUMER_MANIFEST_CLAIMS_76_COMMUNITY_MODLOG_POSTS,
 ]
 
 export const NATIVE_CONSUMER_MANIFEST =

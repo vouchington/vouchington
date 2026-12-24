@@ -718,8 +718,10 @@ and does not change a parity claim in the feature matrix.
 id: `title_state` (`shown`, `deleted` or `unavailable`), title, whether the viewer can open it, and the Automod feedback source key when the post
 can be reinstated) and `automod_rules` (by action id: the rule wording that acted, or null when it is
 not recorded). The web history shows the title, names the rule and offers Reinstate. Swift and .NET
-do not show the post, the rule or Reinstate in moderation history (`pending: true`,
-[vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)).
+do not show the post, the rule or Reinstate in moderation history
+([vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)). Their
+texts and two fixtures are published as pending (`pending: true`): `native.communities.modlog.posts`
+and `native.communities.automod-feedback.create.not-applied`.
 
 ## Moderation history retention
 
