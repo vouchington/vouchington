@@ -46,6 +46,7 @@ export const EXTRA_UNBOUNDED_TABLES = [
   'copyright_eu_transparency_reports',
   'copyright_legal_hold_restrictions',
   'copyright_notice_action_work_items',
+  'copyright_notice_cache_purge_work_items',
   'copyright_notice_appeal_recommendations',
   'copyright_notice_submission_guidance',
   'copyright_notice_appeal_reviews',

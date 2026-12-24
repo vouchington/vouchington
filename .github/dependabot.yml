@@ -20,7 +20,6 @@ updates:
       exclude:
         - '@jongleberry/*'
         - '@vouchington/*'
-        - 'coverage-check'
         - 'eslint-plugin-no-mistakes'
         - 'gh-pr-attach-screenshots'
         - 'lingua-rs'
@@ -40,7 +39,6 @@ updates:
         patterns:
           - '@jongleberry/*'
           - '@vouchington/*'
-          - 'coverage-check'
           - 'eslint-plugin-no-mistakes'
           - 'gh-pr-attach-screenshots'
           - 'lingua-rs'

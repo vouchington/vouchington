@@ -356,6 +356,11 @@ never manufacture an allow or advance a generation by hand (see the
 [media-delivery safety protocol](../overview/architecture/services/README.md)).
 After investigating a provider failure, use the registry replay control to reopen failed records.
 
+A completed withhold can still owe its cache purge. Rows in
+`copyright_notice_cache_purge_work_items` with no `completed_at` are retried automatically without an
+attempt limit, and `last_error_message` holds the latest failure. Fix the cache or CDN fault; no
+replay is needed. Cached owner pages can show the image until the row completes.
+
 The copyright action reconciler automatically recovers historical blocked restores once a court or CCB
 filing is assessed, fenced against the original counter-notice scope and current placement safety.
 Exhausted provider-failed intents are excluded and need explicit operator replay. If a restore remains

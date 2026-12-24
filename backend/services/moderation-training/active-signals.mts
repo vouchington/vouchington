@@ -1,6 +1,15 @@
 import sql from 'sql-template-strings'
 import type { QueryExecutor } from '@data-stores/psql/types'
-import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
+import {
+  agentFlagClearedSql,
+  classifierFlagClearedSql,
+  classifierSignalSql,
+  currentAgentFlagSql,
+  currentModerationVersionSql,
+  platformAgentSignalSql,
+  ruleDecisionSql,
+  ruleRemovalStandsSql,
+} from './automod-signal-conditions.mts'
 import type { RecentAutomodActionSourceType } from './types.mts'
 
 export async function hasOtherActiveAutomodSignals({
@@ -14,121 +23,60 @@ export async function hasOtherActiveAutomodSignals({
   inputSha256: Buffer | null
   query: QueryExecutor
 }): Promise<boolean> {
-  const { rows } = await query(sql`/* hasOtherActiveAutomodSignals */
+  const statement = sql`/* hasOtherActiveAutomodSignals */
     WITH active_signal AS (
-      SELECT 'openai_omni'::moderation_training_source_types AS source_type,
-        p.id AS post_id, NULL::uuid AS agent_moderation_id,
+      SELECT classifier.source::text::moderation_training_source_types AS source_type,
+        post.id AS post_id, NULL::uuid AS agent_moderation_id,
         version.content_sha256 AS input_sha256
-      FROM posts p
-      JOIN post_moderation_versions version
-        ON version.post_id = p.id
-       AND version.content_sha256 = p.llm_moderation_content_sha256
-       AND version.policy_revision = ${POST_MODERATION_POLICY_REVISION}
-      JOIN LATERAL (
-        SELECT 1
-        FROM (
-          SELECT disposition
-          FROM post_moderation_dispositions
-          WHERE version_id = version.id AND source = 'openai_omni'
-          ORDER BY id DESC LIMIT 1
-        ) latest
-        WHERE latest.disposition IN ('review', 'reject')
-      ) disposition ON true
-      WHERE p.id = ${input.postId}
-        AND p.community_id = ${input.communityId}
-        AND p.deleted_at IS NULL
-        AND p.rejected_at IS NOT NULL
-        AND NOT EXISTS (
-          SELECT 1
-          FROM moderation_training_feedbacks mtf
-          WHERE mtf.source_type = 'openai_omni'
-            AND mtf.event_type = 'automod_reviewed'
-            AND mtf.label = 'false_positive'
-            AND mtf.post_id = p.id
-            AND mtf.input_sha256 IS NOT DISTINCT FROM version.content_sha256
-        )
-      UNION ALL
-      SELECT 'spam_detection'::moderation_training_source_types AS source_type,
-        p.id AS post_id, NULL::uuid AS agent_moderation_id,
-        version.content_sha256 AS input_sha256
-      FROM posts p
-      JOIN post_moderation_versions version
-        ON version.post_id = p.id
-       AND version.content_sha256 = p.llm_moderation_content_sha256
-       AND version.policy_revision = ${POST_MODERATION_POLICY_REVISION}
-      JOIN LATERAL (
-        SELECT 1
-        FROM (
-          SELECT disposition
-          FROM post_moderation_dispositions
-          WHERE version_id = version.id AND source = 'spam_detection'
-          ORDER BY id DESC LIMIT 1
-        ) latest
-        WHERE latest.disposition IN ('review', 'reject')
-      ) disposition ON true
-      WHERE p.id = ${input.postId}
-        AND p.community_id = ${input.communityId}
-        AND p.deleted_at IS NULL
-        AND p.rejected_at IS NOT NULL
-        AND NOT EXISTS (
-          SELECT 1
-          FROM moderation_training_feedbacks mtf
-          WHERE mtf.source_type = 'spam_detection'
-            AND mtf.event_type = 'automod_reviewed'
-            AND mtf.label = 'false_positive'
-            AND mtf.post_id = p.id
-            AND mtf.input_sha256 IS NOT DISTINCT FROM version.content_sha256
-        )
+      FROM posts post
+      CROSS JOIN UNNEST(
+        ARRAY['openai_omni', 'spam_detection']::post_moderation_sources[]
+      ) AS classifier(source)
+      JOIN post_moderation_versions version ON version.post_id = post.id AND `
+    .append(currentModerationVersionSql())
+    .append(sql`
+      WHERE post.id = ${input.postId}
+        AND post.deleted_at IS NULL
+        AND `)
+    .append(classifierSignalSql(input.communityId))
+    .append(sql` AND NOT `)
+    .append(classifierFlagClearedSql())
+    .append(sql`
       UNION ALL
       SELECT 'agent_moderation'::moderation_training_source_types AS source_type,
-        p.id AS post_id, am.id AS agent_moderation_id,
+        post.id AS post_id, am.id AS agent_moderation_id,
         NULL::bytea AS input_sha256
       FROM agent_moderations am
-      JOIN posts p ON p.id = am.post_id
+      JOIN posts post ON post.id = am.post_id
       LEFT JOIN community_agent_prompts cap ON cap.id = am.prompt_id
-      WHERE p.id = ${input.postId}
-        AND p.community_id = ${input.communityId}
-        AND p.deleted_at IS NULL
-        AND am.is_flagged IS TRUE
-        AND am.deleted_at IS NULL
-        AND am.input_sha256 IS NOT DISTINCT FROM p.llm_moderation_content_sha256
-        AND cap.id IS NULL
-        AND (p.in_review_at IS NOT NULL OR p.rejected_at IS NOT NULL)
-        AND NOT EXISTS (
-          SELECT 1
-          FROM moderation_training_feedbacks mtf
-          WHERE mtf.source_type = 'agent_moderation'
-            AND mtf.event_type = 'automod_reviewed'
-            AND mtf.label = 'false_positive'
-            AND mtf.agent_moderation_id = am.id
-        )
+      WHERE post.id = ${input.postId}
+        AND post.deleted_at IS NULL
+        AND `)
+    .append(currentAgentFlagSql())
+    .append(sql` AND `)
+    .append(platformAgentSignalSql(input.communityId))
+    .append(sql` AND NOT `)
+    .append(agentFlagClearedSql('agent_moderation'))
+    .append(sql`
       UNION ALL
       SELECT 'community_prompt'::moderation_training_source_types AS source_type,
-        p.id AS post_id, am.id AS agent_moderation_id,
+        post.id AS post_id, am.id AS agent_moderation_id,
         NULL::bytea AS input_sha256
       FROM agent_moderations am
-      JOIN posts p ON p.id = am.post_id
+      JOIN posts post ON post.id = am.post_id
       JOIN community_agent_prompts cap ON cap.id = am.prompt_id
-      JOIN community_post_reviews cpr ON cpr.post_id = p.id AND cpr.community_id = cap.community_id
-      WHERE p.id = ${input.postId}
-        AND cap.community_id = ${input.communityId}
-        AND p.deleted_at IS NULL
-        AND am.is_flagged IS TRUE
-        AND am.deleted_at IS NULL
-        AND am.input_sha256 IS NOT DISTINCT FROM p.llm_moderation_content_sha256
-        AND cpr.automod_action = 'unpublish'
-        AND cpr.automod_flagged_content_sha256 = p.llm_moderation_content_sha256
-        AND cpr.unpublished_at = cpr.automod_flagged_at
-        AND am.prompt_id = cpr.automod_community_agent_prompt_id
-        AND am.input_sha256 = cpr.automod_flagged_content_sha256
-        AND NOT EXISTS (
-          SELECT 1
-          FROM moderation_training_feedbacks mtf
-          WHERE mtf.source_type = 'community_prompt'
-            AND mtf.event_type = 'automod_reviewed'
-            AND mtf.label = 'false_positive'
-            AND mtf.agent_moderation_id = am.id
-        )
+      JOIN community_post_reviews review
+        ON review.post_id = post.id AND review.community_id = cap.community_id
+      WHERE post.id = ${input.postId}
+        AND post.deleted_at IS NULL
+        AND `)
+    .append(currentAgentFlagSql())
+    .append(sql` AND `)
+    .append(ruleDecisionSql(input.communityId))
+    .append(sql` AND `)
+    .append(ruleRemovalStandsSql())
+    .append(sql` AND NOT `)
+    .append(agentFlagClearedSql('community_prompt')).append(sql`
     )
     SELECT 1
     FROM active_signal
@@ -141,5 +89,6 @@ export async function hasOtherActiveAutomodSignals({
       END
     LIMIT 1
   `)
+  const { rows } = await query(statement)
   return rows.length > 0
 }

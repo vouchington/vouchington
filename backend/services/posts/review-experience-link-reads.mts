@@ -1,4 +1,5 @@
 import { write } from '@data-stores/psql'
+import type { CommunityReviewState } from '@services/communities/publications/author-review-state'
 import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
 import { POST_CONTENT_LIMITS_MAX_VALUES } from '@services/post-content-limits'
 import { isModerationStaff, type PrivateUser } from '@services/users'
@@ -15,10 +16,14 @@ export function reviewExperienceSidecars(
   currentUser: PrivateUser | null,
   post: ReviewLinkPost,
   canUpdatePost: boolean,
+  communityReviewState: CommunityReviewState | null,
 ) {
   const includeEditableLinks =
     post.post_type === 'review' && canUpdatePost && currentUser?.id === post.created_by_id
-  const links = readReviewLinkedExperiences(currentUser, post, includeEditableLinks)
+  const links = readReviewLinkedExperiences(currentUser, post, {
+    includeEditableLinks,
+    isBeyondDirectRead: communityReviewState === 'community_removed',
+  })
   return {
     review_linked_experiences: links.then(result => result?.linkedExperiences),
     review_editable_linked_experiences: includeEditableLinks
@@ -48,24 +53,32 @@ async function countSavedReviewExperienceLinks(reviewPostId: string): Promise<nu
 export async function getReviewLinkedExperiences(
   currentUser: PrivateUser | null,
   post: ReviewLinkPost,
+  { isBeyondDirectRead = false } = {},
 ): Promise<ReviewLinkedExperience[] | undefined> {
-  return (await readReviewLinkedExperiences(currentUser, post, false))?.linkedExperiences
+  const options = { includeEditableLinks: false, isBeyondDirectRead }
+  return (await readReviewLinkedExperiences(currentUser, post, options))?.linkedExperiences
 }
 
 async function readReviewLinkedExperiences(
   currentUser: PrivateUser | null,
   post: ReviewLinkPost,
-  includeEditableLinks: boolean,
+  {
+    includeEditableLinks,
+    isBeyondDirectRead,
+  }: { includeEditableLinks: boolean; isBeyondDirectRead: boolean },
 ) {
   if (
     post.post_type !== 'review' ||
     (!includeEditableLinks && post.clearance_status === 'rejected')
   )
     return undefined
-  // Every caller admits the post first, so an author is not re-checked on their own review: it may
-  // be one their community has not published. Linked experiences keep the direct filter.
+  // Every caller admits the post first, so the review is not checked again for a reader the direct
+  // filter would refuse: its author, or a moderator of the community that removed it. Linked
+  // experiences keep the direct filter.
   const skipReviewFilter =
-    includeEditableLinks || (currentUser != null && currentUser.id === post.created_by_id)
+    includeEditableLinks ||
+    isBeyondDirectRead ||
+    (currentUser != null && currentUser.id === post.created_by_id)
   const viewer = {
     currentUserId: currentUser?.id ?? null,
     isModerationStaff: isModerationStaff(currentUser),

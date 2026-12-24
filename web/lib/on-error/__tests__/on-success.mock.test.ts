@@ -24,10 +24,17 @@ describe('onSuccess', () => {
     expect(mockedToast.success).toHaveBeenCalledWith('Saved')
   })
 
+  it('puts the action on the toast', () => {
+    const action = { label: 'Open', onClick: () => {} }
+    onSuccess('Saved', { action })
+    expect(mockedToast.success).toHaveBeenCalledWith('Saved', { description: undefined, action })
+  })
+
   it('passes description through to toast.success', () => {
     onSuccess('Saved', { description: 'Your changes are live' })
     expect(mockedToast.success).toHaveBeenCalledWith('Saved', {
       description: 'Your changes are live',
+      action: undefined,
     })
   })
 })

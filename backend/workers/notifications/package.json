@@ -41,6 +41,7 @@
     "@data-stores/valkey-core": "workspace:^",
     "@modules/web-push": "workspace:^",
     "@services/bookmarks": "workspace:^",
+    "@services/entity-cache": "workspace:^",
     "@services/moderation-threads": "workspace:^",
     "@services/modmail": "workspace:^",
     "@types/web-push": "^3.6.4",

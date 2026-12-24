@@ -175,7 +175,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@7fe60226c588f08d822f1975bd3c11914871744f # v8.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
         timeout-minutes: 3
         with:
           install-filters: '@voucha/cloudflare-worker...'

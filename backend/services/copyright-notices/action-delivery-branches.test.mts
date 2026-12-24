@@ -1,3 +1,5 @@
+import { readTestCopyrightCachePurges } from '@voucha/test-helpers/copyright-cache-purges'
+import { runCopyrightCachePurge } from './action-delivery-cache-purge.mts'
 import { observeTransactionBoundary } from '@voucha/test-helpers/transaction-boundary'
 import { readTestCopyrightStatementIntents } from '@voucha/test-helpers/copyright-statement-notices'
 import { closeServer, listen } from '@voucha/test-helpers/api/http-boundary'
@@ -72,7 +74,7 @@ describe('copyright action delivery branches', () => {
     expect(advanceGeneration).not.toHaveBeenCalled()
   })
 
-  it('keeps a withhold owed until its legal cache purge succeeds', async () => {
+  it('completes a withhold and owes its legal cache purge until the edge confirms it', async () => {
     const { aggregate, assessment, moderator, notice } =
       await createCopyrightRestorationHoldFixture()
     await acceptCopyrightNoticeAndImposeRestriction({
@@ -98,34 +100,35 @@ describe('copyright action delivery branches', () => {
     vi.stubEnv('CF_WORKER_SECRET', 'test-secret')
     vi.stubEnv('SKIP_CACHE_PURGE', 'false')
     try {
-      await expect(processCopyrightActionIntent(withhold.id, now)).rejects.toThrow(
-        'Cache purge request failed',
-      )
+      await expect(processCopyrightActionIntent(withhold.id, now)).resolves.toBe('applied')
       expect(requests).toBe(1)
       expect(purge).toHaveBeenCalledExactlyOnceWith(['legal-removal'])
       expect(await getActionIntent(notice.id, 'withhold')).toMatchObject({
-        state: 'pending',
+        state: 'completed',
+        completed_at: expect.any(Date),
+      })
+      const [owed] = await readTestCopyrightCachePurges(withhold.id)
+      expect(owed).toMatchObject({
         completed_at: null,
-        failure_message: 'Cache purge request failed',
+        last_error_message: 'Cache purge request failed',
       })
       const failedAttemptGeneration = await anonymousCacheGeneration.getAnonymousCacheGeneration()
       expect(failedAttemptGeneration).not.toBe(initialGeneration)
       expect(advanceGeneration).toHaveBeenCalledOnce()
 
       await expect(
-        processCopyrightActionIntent(withhold.id, new Date(now.getTime() + 61_000)),
-      ).resolves.toBe('applied')
+        runCopyrightCachePurge(owed!.id, new Date(now.getTime() + 2 * 60_000)),
+      ).resolves.toBe(true)
       expect(requests).toBe(2)
-      expect(boundary.observations).toEqual([true, true])
+      // Neither attempt holds a database transaction open across the edge request.
+      expect(boundary.observations).toEqual([false, false])
       expect(purge).toHaveBeenCalledTimes(2)
       expect(advanceGeneration).toHaveBeenCalledTimes(2)
       await expect(anonymousCacheGeneration.getAnonymousCacheGeneration()).resolves.not.toBe(
         failedAttemptGeneration,
       )
-      expect(await getActionIntent(notice.id, 'withhold')).toMatchObject({
-        state: 'completed',
-        completed_at: expect.any(Date),
-      })
+      const [done] = await readTestCopyrightCachePurges(withhold.id)
+      expect(done!.completed_at).not.toBeNull()
     } finally {
       await closeServer(server)
     }

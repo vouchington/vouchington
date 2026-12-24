@@ -7,6 +7,7 @@ import { runCopyrightSuspendedClaimantRecoveryCapacityScenarios } from './run-sc
 import { runCopyrightStatutoryRestorationCapacityScenarios } from './run-scenarios/copyright-statutory-restoration.mts'
 import { runCopyrightPendingEnforcementScenarios } from './run-scenarios/copyright-pending-enforcement.mts'
 import { runCopyrightActionIntentRecoveryCapacityScenarios } from './run-scenarios/copyright-action-intent-recovery.mts'
+import { runCopyrightCachePurgeRecoveryScenarios } from './run-scenarios/copyright-cache-purge-recovery.mts'
 import { runCopyrightDeliveryIntentRecoveryCapacityScenarios } from './run-scenarios/copyright-delivery-intent-recovery.mts'
 import { runMembershipProviderRecoveryScenarios } from './run-scenarios/membership-provider-recovery.mts'
 import { runCopyrightHoldRestoreRecoveryCapacityScenarios } from './run-scenarios/copyright-hold-restore-recovery.mts'
@@ -28,6 +29,7 @@ export const RECOVERY_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runCopyrightStatutoryRestorationCapacityScenarios,
   runCopyrightPendingEnforcementScenarios,
   runCopyrightActionIntentRecoveryCapacityScenarios,
+  runCopyrightCachePurgeRecoveryScenarios,
   runCopyrightDeliveryIntentRecoveryCapacityScenarios,
   runMembershipProviderRecoveryScenarios,
   runCopyrightHoldRestoreRecoveryCapacityScenarios,

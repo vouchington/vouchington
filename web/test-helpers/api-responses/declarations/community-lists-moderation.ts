@@ -23,7 +23,7 @@ import type {
   CommunityRestrictionsResponseBody,
   ModerationAnalytics,
   ModeratorVacationResponseBody,
-  ModlogResponseBody,
+  CommunityModlogResponseBody,
 } from '@/types/api-responses'
 import type {
   CommunityListDomainsResponseBody,
@@ -121,7 +121,7 @@ export const COMMUNITY_LISTS_MODERATION_DECLARATIONS = [
     communitiesModeratorVacationDefault,
     context => context.server.communityModeratorVacation.getMyModeratorVacation('test-community'),
   ),
-  defineWebApiFixture<ModlogResponseBody>()(
+  defineWebApiFixture<CommunityModlogResponseBody>()(
     'web.communities.modlog.default',
     communitiesModlogDefault,
     context => context.server.communityModeration.getCommunityModlog('test-community'),

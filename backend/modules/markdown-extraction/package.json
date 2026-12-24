@@ -23,6 +23,6 @@
   },
   "scripts": {},
   "dependencies": {
-    "@jongleberry/vurst-markdown": "^0.7.0"
+    "@jongleberry/vurst-markdown": "^0.8.0"
   }
 }

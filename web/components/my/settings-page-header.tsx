@@ -15,7 +15,8 @@ export function SettingsPageHeader({ description, title }: SettingsPageHeaderPro
       className='space-y-4'
       data-pw='settings-page-header'
     >
-      <div>
+      {/* Room for the floating aside toggle, which hangs over the column's top right. */}
+      <div className='pr-12'>
         <h1
           className='text-2xl font-bold text-foreground'
           data-pw='settings-page-header-title'

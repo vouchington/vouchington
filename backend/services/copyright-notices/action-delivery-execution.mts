@@ -45,8 +45,9 @@ export async function executeCopyrightActionIntent(
       repair = true
       return 'not_claimed'
     }
-    // Finalization already denied and evicted a live restored placement. A lost lease or a
-    // deleted placement still gets the edge denial; the lease owner or deletion owns eviction.
+    // Finalization already denied a live restored placement and recorded its purge as owed. A lost
+    // lease or a deleted placement still gets the edge denial; the lease owner or deletion owns
+    // eviction.
     if (legal.action === 'restore' && finalized !== 'denied')
       await prepublishCopyrightImagePlacementDenial({ ...tuple })
     return 'stale'

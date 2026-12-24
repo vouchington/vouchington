@@ -34,12 +34,11 @@ caching policy rather than assume the edge lifetime.
   before streaming. The staging canary keeps its separate override tag.
   Account deletion attempts an immediate purge after the privacy fence commits, but keeps the
   coarse purge owed until erasure and sibling external work finish. Its final durable purge must
-  complete before deletion is acknowledged. Copyright withholds await successful eviction before
-  their durable action completes. Purge failure retains the action's existing retry and explicit
-  operator-replay path.
+  complete before deletion is acknowledged. A copyright action instead completes with its purge
+  recorded as owed, and the reconciler's `purges` stage retries it until it succeeds.
   Before that edge purge, legal removal advances the anonymous origin cache namespace, so
   old in-flight origin fills cannot repopulate the edge from the current namespace.
-  Deployed copyright completion also fails if legal purging is disabled or its target is missing;
+  A deployed copyright purge also stays owed if legal purging is disabled or its target is missing;
   local and undeployed environments retain their explicit no-cache opt-out. This intentionally
   evicts broadly after legal removal, with an unmeasured cache-warmup cost.
 

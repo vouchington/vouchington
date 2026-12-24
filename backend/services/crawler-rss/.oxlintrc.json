@@ -172,6 +172,16 @@
   "overrides": [
     {
       // Repeats the root override (nested configs lose it).
+      "files": ["**/*.test.mts"],
+      "rules": {
+        "no-mistakes/test-no-typed-enqueue-fake": [
+          "error",
+          { "singleExportPattern": "^enqueue[A-Z]" }
+        ]
+      }
+    },
+    {
+      // Repeats the root override (nested configs lose it).
       "files": [
         "**/*.test.mts",
         "**/*.spec.mts",

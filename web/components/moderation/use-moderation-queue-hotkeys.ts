@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { isSingleKeyPress } from '@/lib/single-key-shortcuts'
 import { useModerationQueueFocus } from './use-moderation-queue-focus'
+import { useQueueTabOverrides } from './use-queue-tab-overrides'
 
 interface ModerationQueueHotkeyItem {
   key: string
@@ -34,8 +35,13 @@ export function useModerationQueueHotkeys({
 }: UseModerationQueueHotkeysOptions) {
   const [activeIndexOverride, setActiveIndexOverride] = useState<number | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
-  const [keyboardTabOverride, setKeyboardTabOverride] = useState<ModerationQueueTab | null>(null)
-  const [selectedTabOverride, setSelectedTabOverride] = useState<ModerationQueueTab | null>(null)
+  const explicitTab = initialTabIsExplicit ? initialTab : null
+  const {
+    keyboardTabOverride,
+    selectedTabOverride,
+    setKeyboardTabOverride,
+    setSelectedTabOverride,
+  } = useQueueTabOverrides<ModerationQueueTab>(explicitTab)
   const hasTabbedItems = items.some(item => item.tab !== undefined)
   const populatedFallbackTab =
     fallbackTab ??
@@ -45,9 +51,7 @@ export function useModerationQueueHotkeys({
       ? keyboardTabOverride
       : null
   const activeTab =
-    selectedTabOverride ??
-    populatedKeyboardTab ??
-    (initialTabIsExplicit ? initialTab : populatedFallbackTab)
+    selectedTabOverride ?? populatedKeyboardTab ?? explicitTab ?? populatedFallbackTab
   const firstIndexInActiveTab = items.findIndex(item => item.tab === activeTab)
   const defaultActiveIndex = hasTabbedItems ? firstIndexInActiveTab : 0
   const overrideItem = activeIndexOverride === null ? undefined : items[activeIndexOverride]
@@ -66,8 +70,15 @@ export function useModerationQueueHotkeys({
       const firstIndex = items.findIndex(item => item.tab === tab)
       setActiveIndexOverride(firstIndex === -1 ? null : firstIndex)
     },
-    [items],
+    [items, setKeyboardTabOverride, setSelectedTabOverride],
   )
+
+  /** Drops the click and keyboard choices, so the queue shows the tab the URL names. */
+  const followUrlTab = useCallback(() => {
+    setSelectedTabOverride(null)
+    setKeyboardTabOverride(null)
+    setActiveIndexOverride(null)
+  }, [setKeyboardTabOverride, setSelectedTabOverride])
 
   const setActiveKey = useCallback(
     (key: string | null) => {
@@ -137,5 +148,5 @@ export function useModerationQueueHotkeys({
     return () => window.removeEventListener('keydown', handleKeyDown, true)
   }, [])
 
-  return { activeKey, activeTab, helpOpen, selectTab, setActiveKey, setHelpOpen }
+  return { activeKey, activeTab, followUrlTab, helpOpen, selectTab, setActiveKey, setHelpOpen }
 }

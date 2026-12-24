@@ -122,5 +122,9 @@ app
     })
 
     ctx.setStatus(201)
-    ctx.json({ feedback, applied_action: feedback.applied_action })
+    ctx.json({
+      feedback,
+      applied_action: feedback.applied_action,
+      returned_to_queue: feedback.returned_to_queue,
+    })
   })

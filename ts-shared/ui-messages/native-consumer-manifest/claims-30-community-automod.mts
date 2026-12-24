@@ -1,8 +1,8 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 /**
- * Rule action, automod review and rejection copy on the native moderator surfaces. .NET's
- * claim on the notice for a post that was not reinstated is pending until it adds the action.
+ * Rule action, automod review and rejection copy on the native moderator surfaces. The copy for a
+ * reinstate that applied nothing is pending for both apps: .NET has no reinstate action yet.
  */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_30_COMMUNITY_AUTOMOD = [
   {

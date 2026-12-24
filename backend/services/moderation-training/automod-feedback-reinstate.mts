@@ -14,13 +14,20 @@ type AutomodFeedbackContext = NonNullable<Awaited<ReturnType<typeof getAutomodFe
 type ParsedAutomodSource = NonNullable<ReturnType<typeof parseAutomodActionSourceKey>>
 type FeedbackQuery = Parameters<typeof recordPostPublicationChange>[0]
 
+export type AutomodReinstateResult = {
+  applied: boolean
+  /** The reinstated post still waits for a moderator's approval, so nobody can open it yet. */
+  returnedToQueue: boolean
+}
+
 export async function applyAutomodReinstate(
   query: FeedbackQuery,
   input: RecordAutomodActionFeedbackInput,
   context: AutomodFeedbackContext,
   parsed: ParsedAutomodSource,
-): Promise<boolean> {
+): Promise<AutomodReinstateResult> {
   let appliedAction = true
+  let returnedToQueue = false
   const hasOtherActiveSignals = await hasOtherActiveAutomodSignals({
     communityId: input.communityId,
     postId: context.post_id,
@@ -34,7 +41,7 @@ export async function applyAutomodReinstate(
   } else if (parsed.sourceType === 'community_prompt') {
     // Only the removal this rule made: it shares its timestamp with the automod flag, while any
     // later removal by a person writes a new one.
-    const reinstateResult = await query(
+    const reinstateResult = await query<{ returned_to_queue: boolean }>(
       sql`/* recordAutomodActionFeedback:reinstateCommunityPost */
           UPDATE community_post_reviews
           SET unpublished_at = NULL,
@@ -54,11 +61,13 @@ export async function applyAutomodReinstate(
                 AND post.llm_moderation_content_sha256 = automod_flagged_content_sha256
 `.append(notBlockedAsSexualMinorsSql()).append(sql`
             )
+          RETURNING approved_at IS NULL AND rejected_at IS NULL AS returned_to_queue
         `),
     )
     if ((reinstateResult.rowCount ?? 0) === 0) {
       appliedAction = false
     } else {
+      returnedToQueue = reinstateResult.rows[0]!.returned_to_queue
       await recordPostPublicationChange(query, {
         scope: { type: 'post', postId: context.post_id },
         reason: 'community_publication_changed',
@@ -74,6 +83,7 @@ export async function applyAutomodReinstate(
     const reinstateResult = await query<{
       input_sha256: Buffer | null
       reinstated: boolean
+      returned_to_queue: boolean
     }>(
       sql`/* recordAutomodActionFeedback:reinstatePostClearance */
           WITH target_post AS (
@@ -109,7 +119,12 @@ export async function applyAutomodReinstate(
             AND posts.clearance_version = target_post.clearance_version
           RETURNING posts.id, posts.llm_moderation_content_sha256 AS input_sha256
           )
-          SELECT reinstated_post.input_sha256, reinstated_post.id IS NOT NULL AS reinstated
+          SELECT reinstated_post.input_sha256, reinstated_post.id IS NOT NULL AS reinstated,
+            EXISTS (
+              SELECT 1 FROM community_post_reviews
+              WHERE community_id = ${input.communityId} AND post_id = ${context.post_id}
+                AND approved_at IS NULL AND rejected_at IS NULL AND unpublished_at IS NULL
+            ) AS returned_to_queue
           FROM inserted_change
           LEFT JOIN reinstated_post ON TRUE
         `),
@@ -120,6 +135,7 @@ export async function applyAutomodReinstate(
     } else {
       if (!reinstated.reinstated)
         throw createCodedError(409, 'Automod action state changed', CONFLICT)
+      returnedToQueue = reinstated.returned_to_queue
       const inputSha256 = reinstated.input_sha256
       if (inputSha256)
         await reviveClassifierRunRequests(query, {
@@ -137,14 +153,19 @@ export async function applyAutomodReinstate(
     await recordModeratorAction(
       input.actorUserId,
       {
-        actionType: 'approve',
+        // A post back in the queue is held for approval, not approved.
+        actionType: returnedToQueue ? 'hold' : 'approve',
         communityId: input.communityId,
         postId: context.post_id,
         reason: input.note ?? null,
-        metadata: { source_key: input.sourceKey, moderation_training: true },
+        metadata: {
+          source_key: input.sourceKey,
+          moderation_training: true,
+          ...(returnedToQueue && { returned_to_queue: true }),
+        },
       },
       { query },
     )
   }
-  return appliedAction
+  return { applied: appliedAction, returnedToQueue }
 }

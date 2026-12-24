@@ -10,8 +10,10 @@ import {
   createCounterNoticeRestoreIntent,
 } from '@voucha/test-helpers/copyright-restoration-hold-fixtures'
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
+import { readTestCopyrightCachePurges } from '@voucha/test-helpers/copyright-cache-purges'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import * as copyrightCache from './action-delivery-cache.mts'
+import { runCopyrightCachePurge } from './action-delivery-cache-purge.mts'
 import { processCopyrightActionIntent } from './index.mts'
 import { acceptCopyrightNoticeAndImposeRestriction } from './restrictions.mts'
 
@@ -24,7 +26,7 @@ describe('copyright legal-removal surfaces', () => {
     vi.restoreAllMocks()
   })
 
-  it('keeps a withhold owed until the RSS snapshot generation advances', async () => {
+  it('keeps the purge owed until the RSS snapshot generation advances', async () => {
     const scene = await restrictedScene()
     // The generation key is process-wide and sibling legal-removal tests advance it, so assert on
     // this case's own invalidation calls instead of comparing generation values.
@@ -33,21 +35,18 @@ describe('copyright legal-removal surfaces', () => {
       .mockRejectedValueOnce(new Error('generation outage'))
     const now = new Date()
 
-    await expect(processCopyrightActionIntent(scene.withhold.id, now)).rejects.toThrow(
-      'generation outage',
-    )
-    expect(await getActionIntent(scene.notice.id, 'withhold')).toMatchObject({
-      state: 'pending',
-      completed_at: null,
-    })
-    expect(invalidation).toHaveBeenCalledTimes(1)
-
-    await expect(
-      processCopyrightActionIntent(scene.withhold.id, new Date(now.getTime() + 61_000)),
-    ).resolves.toBe('applied')
+    await expect(processCopyrightActionIntent(scene.withhold.id, now)).resolves.toBe('applied')
     expect(await getActionIntent(scene.notice.id, 'withhold')).toMatchObject({
       state: 'completed',
     })
+    const [owed] = await readTestCopyrightCachePurges(scene.withhold.id)
+    expect(owed).toMatchObject({ completed_at: null, last_error_message: 'generation outage' })
+
+    await expect(
+      runCopyrightCachePurge(owed!.id, new Date(now.getTime() + 2 * 60_000)),
+    ).resolves.toBe(true)
+    const [done] = await readTestCopyrightCachePurges(scene.withhold.id)
+    expect(done!.completed_at).not.toBeNull()
     expect(invalidation).toHaveBeenCalledTimes(2)
     await expect(invalidation.mock.results[1]!.value).resolves.toBeUndefined()
   })
@@ -67,7 +66,9 @@ describe('copyright legal-removal surfaces', () => {
         restrictionId: scene.restriction.id,
         placementRevision: scene.target.placement_revision,
       })
-      const invalidation = vi.spyOn(rssSnapshotGeneration, 'invalidateRssSnapshotsForLegalRemoval')
+      const invalidation = vi
+        .spyOn(rssSnapshotGeneration, 'invalidateRssSnapshotsForLegalRemoval')
+        .mockRejectedValueOnce(new Error('generation outage'))
       const evictions = vi.spyOn(copyrightCache, 'invalidateCopyrightLegalRemovalSurfaces')
 
       await expect(
@@ -96,14 +97,24 @@ describe('copyright legal-removal surfaces', () => {
       ).resolves.toBe('stale')
 
       // Only the denial evicts: the restore never completed, so it never evicted on its own.
-      expect(evictions).toHaveBeenCalledExactlyOnceWith(
-        { placement_id: scene.target.placement_id, action: 'withhold' },
-        expect.anything(),
-      )
+      expect(evictions).toHaveBeenCalledExactlyOnceWith({
+        placement_id: scene.target.placement_id,
+        action: 'withhold',
+      })
       expect(await getActionIntent(scene.notice.id, 'restore')).toMatchObject({
         state: scenario === 'blocker admitted' ? 'blocked' : 'stale',
       })
       expect(invalidation).toHaveBeenCalledTimes(1)
+      // The failed eviction leaves the denial's purge owed without holding the outcome back.
+      const [owed] = await readTestCopyrightCachePurges(restore.id)
+      expect(owed).toMatchObject({
+        is_legal_removal: true,
+        completed_at: null,
+        last_error_message: 'generation outage',
+      })
+      await expect(
+        runCopyrightCachePurge(owed!.id, new Date(Date.now() + 2 * 60_000)),
+      ).resolves.toBe(true)
     },
   )
 })

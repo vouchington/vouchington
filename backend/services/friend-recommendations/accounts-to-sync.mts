@@ -2,7 +2,7 @@ import { read } from '@data-stores/psql'
 import { readKeysetPages } from '@data-stores/psql/keyset-pages'
 import { getFriendsDispatchLimits } from './work-limits.mts'
 import { assertFriendSyncProvider, type FriendSyncProvider } from '@voucha/config/friend-sync'
-import type { CursorRunResult } from '@data-stores/psql/bounded-cursor-api'
+import type { CursorRunResult } from '@data-stores/psql/types'
 
 export type AccountToSync = { id: string; eligible: boolean }
 export type AccountSyncSweepOptions = {

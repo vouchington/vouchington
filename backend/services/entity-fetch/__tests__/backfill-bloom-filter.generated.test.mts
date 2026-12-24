@@ -1,6 +1,6 @@
 import { it, expect, beforeAll, describe, vi } from 'vitest'
+import { entityCacheBloomFilters } from '@services/entity-cache/bloom-filter-instances'
 import {
-  entityCacheBloomFilters,
   backfillBloomFilter,
   warmUpEntityCacheBloomFilters,
 } from '@services/entity-cache/backfill-bloom-filter'

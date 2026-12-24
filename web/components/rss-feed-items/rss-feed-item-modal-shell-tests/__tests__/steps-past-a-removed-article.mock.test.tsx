@@ -54,4 +54,52 @@ describe('RssFeedItemModalShell after the shown article leaves the list', () => 
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
     expect(mockNav.push).toHaveBeenLastCalledWith('/news?rss_item=item-1')
   })
+
+  it('still steps to both neighbors from a replacement that left with it', () => {
+    mockNav.setSearchParams('rss_item=item-3')
+    mockNav.setPathname('/news')
+    useRssItemNav.mockReturnValue(listOf(['item-1', 'item-3', 'item-4', 'item-5']))
+    const shell = (currentItemId: string) => (
+      <RssFeedItemModalShell
+        closeUrl='/news'
+        currentItemId={currentItemId}
+        title='Item'
+      >
+        <div>content</div>
+      </RssFeedItemModalShell>
+    )
+    const { rerender } = render(shell('item-3'))
+
+    // Hiding a story's main article drops the whole story, its next article included.
+    useRssItemNav.mockReturnValue(listOf(['item-1', 'item-5']))
+    rerender(shell('item-4'))
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(mockNav.push).toHaveBeenLastCalledWith('/news?rss_item=item-5')
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(mockNav.push).toHaveBeenLastCalledWith('/news?rss_item=item-1')
+  })
+
+  it('loads the next page when the removed articles were the last ones', () => {
+    mockNav.setSearchParams('rss_item=item-3')
+    mockNav.setPathname('/news')
+    const list = listOf(['item-1', 'item-3'])
+    useRssItemNav.mockReturnValue(list)
+    const shell = (currentItemId: string) => (
+      <RssFeedItemModalShell
+        closeUrl='/news'
+        currentItemId={currentItemId}
+        title='Item'
+      >
+        <div>content</div>
+      </RssFeedItemModalShell>
+    )
+    const { rerender } = render(shell('item-3'))
+
+    useRssItemNav.mockReturnValue({ ...list, orderedItemIds: ['item-1'], hasNextPage: true })
+    rerender(shell('item-4'))
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+
+    expect(list.loadMore).toHaveBeenCalledOnce()
+  })
 })

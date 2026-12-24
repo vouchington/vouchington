@@ -41,7 +41,8 @@ export function PostListTopSection({
     >
       <Breadcrumbs items={breadcrumbItems} />
 
-      <h1 className='min-w-0 max-w-full leading-none'>
+      {/* Room for the floating aside toggle, which hangs over the column's top right. */}
+      <h1 className='min-w-0 max-w-full pr-12 leading-none'>
         <TitleRouteDropdown
           label={activeLabel}
           dataPw='post-type-title-dropdown-trigger'

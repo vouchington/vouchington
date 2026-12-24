@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { formatUtcDateTime } from '@ts-shared/utils/format'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CommunityAgentPromptHistoryEntry } from '@/lib/api/client/community-agent-prompts'
 import { CommunityAgentPromptHistory } from '../community-agent-prompt-history'
@@ -168,6 +169,35 @@ describe('CommunityAgentPromptHistory', () => {
     expect(document.body.textContent).not.toContain('is_slot_allocated')
     expect(document.body.textContent).not.toContain('gpt-5.4-nano')
     expect(document.body.textContent).not.toContain('openai')
+  })
+
+  it('formats changed values by field', () => {
+    render(
+      <CommunityAgentPromptHistory
+        initialEntries={[
+          entry({
+            action: 'updated',
+            changed_fields: {
+              automod_action: { previous: 'record_only', next: 'unpublish' },
+              is_slot_allocated: { previous: false, next: true },
+              activated_at: { previous: null, next: '2026-01-15T10:30:00.000Z' },
+            },
+          }),
+        ]}
+        initialNextCursor={null}
+        communitySlug={COMMUNITY_SLUG}
+      />,
+    )
+
+    const values = Array.from(document.querySelectorAll('dd'), value => value.textContent)
+    expect(values).toEqual([
+      'Record only',
+      'Unpublish',
+      'No',
+      'Yes',
+      'None',
+      formatUtcDateTime('2026-01-15T10:30:00.000Z', 'en'),
+    ])
   })
 
   it('calls onError when load-more fails', async () => {
