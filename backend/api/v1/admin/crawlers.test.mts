@@ -34,29 +34,29 @@ describe('crawlers', () => {
 
     it('supports cursor pagination with after parameter', async () => {
       const suffix = Math.random().toString(36).slice(2, 10)
-      const url = await addUrl(admin.id, `https://admin-crawlers-cursor-${suffix}.example.com/test`)
-
-      await createCrawler(admin, {
-        hostname_id: url!.hostname.id,
-        crawler_type: 'fetch',
-      })
+      // Two crawlers, so a one-row page always has a next page.
+      for (const name of ['first', 'second']) {
+        const url = await addUrl(
+          admin.id,
+          `https://admin-crawlers-cursor-${name}-${suffix}.example.com/test`,
+        )
+        await createCrawler(admin, { hostname_id: url!.hostname.id, crawler_type: 'fetch' })
+      }
 
       const request = createRequest()
       await request.authenticateAs(admin)
 
       const firstResponse = await request.get('/api/v1/crawlers?limit=1').expect(200)
-      expect(firstResponse.body.page_info).toHaveProperty('end_cursor')
-
-      const cursor = firstResponse.body.page_info.end_cursor as string | null
-      if (!cursor) return
+      const [first] = firstResponse.body.results
+      const cursor: string = firstResponse.body.page_info.end_cursor
+      expect(cursor).toEqual(expect.any(String))
 
       const secondResponse = await request
         .get(`/api/v1/crawlers?limit=1&after=${encodeURIComponent(cursor)}`)
         .expect(200)
 
-      expect(secondResponse.body).toHaveProperty('results')
-      expect(Array.isArray(secondResponse.body.results)).toBe(true)
-      expect(secondResponse.body).toHaveProperty('page_info')
+      expect(secondResponse.body.results).toHaveLength(1)
+      expect(secondResponse.body.results[0].id).not.toBe(first.id)
     })
 
     it('returns crawlers by hostname_id', async () => {

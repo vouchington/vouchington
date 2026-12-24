@@ -1,4 +1,5 @@
 import * as analytics from '../../services/moderation-analytics/index.mts'
+import { getModerationAnalyticsWorkLimit } from '../../services/moderation-analytics/work-limits.mts'
 import { expect, onTestFinished, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { createDynamicConfigRegistry } from 'valkyries/dynamic-config'
@@ -6,6 +7,11 @@ import { dynamicConfigRegistry } from '../../services/dynamic-config-admin/index
 import { insertConfigHistoryAt } from '../history-retention-seeds.mts'
 import { acquireTestModerationTransparencyDateReservation } from '../entities/moderation-transparency-date-reservation.mts'
 import { insertTestReleasedModerationTransparencyRollupRow } from '../entities/moderation-transparency-rollups.mts'
+import { createTestUsersDirect } from '../entities/users-direct-batches.mts'
+import {
+  deleteTestModeratorWorkloadDailyTotals,
+  insertTestModeratorWorkloadDailyTotal,
+} from '../reporting-daily-rollups.mts'
 
 export async function seedGlobalTransparency() {
   const window = await acquireTestModerationTransparencyDateReservation()
@@ -25,6 +31,36 @@ export async function seedGlobalTransparency() {
   const date = occurredAt.toISOString().slice(0, 10)
   return (body: unknown) =>
     expect(body).toHaveProperty('buckets', expect.arrayContaining([{ date, ...bucket }]))
+}
+
+/**
+ * Fills the global moderator leaderboard and returns its user ids in ranked order.
+ *
+ * Every budget file seeds and removes ranked moderators in the same database while the others run.
+ * One taking a place between the cold and warm requests would add a profile lookup, so these
+ * actors take every place with a count no other fixture reaches.
+ */
+export async function seedGlobalModeratorRanking() {
+  const actors = await createTestUsersDirect(
+    getModerationAnalyticsWorkLimit('leaderboard_page_size'),
+  )
+  // Equal totals rank by user id.
+  const ids = actors.map(actor => actor.id).toSorted()
+  onTestFinished(() => deleteTestModeratorWorkloadDailyTotals(ids))
+  // Use a completed day: today's actions leave the leaderboard when midnight UTC passes.
+  const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
+  await Promise.all(
+    ids.map(actorUserId =>
+      insertTestModeratorWorkloadDailyTotal({
+        day,
+        communityId: null,
+        actorUserId,
+        actionType: 'approve',
+        count: 1_000_000,
+      }),
+    ),
+  )
+  return ids
 }
 
 export async function seedConfigHistory() {
