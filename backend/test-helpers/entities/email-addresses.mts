@@ -141,13 +141,14 @@ export async function addDisposableDomain(domain: string): Promise<void> {
 /**
  * Insert email address login token directly into database (for testing).
  * The raw token is normalized and hashed before storage, matching production verification.
+ * Returns the stored hash.
  */
 export async function insertEmailAddressLoginToken(
   emailAddress: string,
   token: string,
   consumed: boolean = false,
   scope: EmailAuthenticationScope = { purpose: 'login' },
-): Promise<void> {
+): Promise<string> {
   const sessionId = scope.purpose === 're_auth' ? scope.session.sid : null
   const currentUserId = scope.purpose === 're_auth' ? scope.currentUserId : null
   const hashed = hashToken(
@@ -177,6 +178,7 @@ export async function insertEmailAddressLoginToken(
     FROM (SELECT COUNT(*) FROM invalidated_tokens) AS completed_invalidation
   `,
   )
+  return hashed
 }
 
 export async function getLatestEmailAddressLoginTokenHash(
