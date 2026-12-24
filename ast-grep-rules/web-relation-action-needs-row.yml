@@ -7,6 +7,8 @@ files:
 ignores:
   - '**/*.{test,spec,stories,story}.tsx'
   - '**/{__tests__,test-helpers,storybook}/**'
+  # The row that holds the button.
+  - '**/web/components/users/relation-row.tsx'
 rule:
   kind: jsx_self_closing_element
   has: { field: name, regex: '^RelationManagementAction$' }
