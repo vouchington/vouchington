@@ -43,7 +43,7 @@ registry remain infrastructure-owned; the Lambda route alone does not provide wi
 ## Cache Contract
 
 - A render depends only on width, quality and format. `w` and `q` snap down to the values configured in `index.mts` (or up to the smallest one), so each source image has a small fixed number of stored renders. The Lambda ignores every other parameter. Adding one multiplies that number.
-- CloudFront cache and origin-request policies allowlist query strings (`w,h,q,l,p,f,sig` for `/images` and `/sideload`; `sig` only for `/og`). Extra params do not bust the edge cache. Gzip/brotli are off so `Accept-Encoding` is not in the cache key.
+- The CloudFront cache key holds `w,q,f,sig` for `/images` and `/sideload`, and only `sig` for `/og`. Other params do not bust the edge cache. All three share one origin-request policy, which forwards `w,q,f,sig` to the Lambda; the `/og` handler reads only `sig`. Gzip/brotli are off so `Accept-Encoding` is not in the cache key.
 
 ## Sentry Error Monitoring
 
