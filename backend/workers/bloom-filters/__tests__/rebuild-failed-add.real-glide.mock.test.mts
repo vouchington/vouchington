@@ -22,7 +22,17 @@ import * as processors from '../processors.mts'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
-const process: Record<string, (data: never) => Promise<void>> = {
+// This file obliterates the bloom queue and consumes its jobs, so it takes a private prefix that
+// the other files of this queue cannot see.
+vi.hoisted(() => {
+  const url = new URL(
+    process.env.VALKEY_WORKER_QUEUE_URL || process.env.VALKEY_URL || 'redis://localhost:6379',
+  )
+  url.pathname = `/${BigInt(`0x${crypto.randomUUID().replaceAll('-', '')}`)}`
+  vi.stubEnv('VALKEY_WORKER_QUEUE_URL', url.toString())
+})
+
+const runByName: Record<string, (data: never) => Promise<void>> = {
   processRebuildBloomFilter: processors.processRebuildBloomFilter,
   processBackfillBloomFilter: processors.processBackfillBloomFilter,
   processBackfillUserBookmarkBloomFilter: processors.processBackfillUserBookmarkBloomFilter,
@@ -35,7 +45,7 @@ describe('a Bloom filter add that fails during a rebuild', () => {
     await bloomQueue.obliterate({ force: true })
     worker = createBatchWorker(
       QUEUE_NAME,
-      (jobs: Job[]) => processBatchSettled(jobs, job => process[job.name]!(job.data as never)),
+      (jobs: Job[]) => processBatchSettled(jobs, job => runByName[job.name]!(job.data as never)),
       {
         concurrency: 5,
         lockDuration: BLOOM_FILTER_LOCK_DURATION_MS,

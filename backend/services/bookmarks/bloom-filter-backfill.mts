@@ -40,7 +40,8 @@ export async function* bookmarkBloomBatchesFromDb(
         AND deleted_at IS NULL
     `,
     [userId],
-    { batchSize },
+    // The primary: a lagging replica could miss a bookmark whose add already failed.
+    { batchSize, readOnly: false },
   )) {
     batch.push(prefix + normalizeKey(row.object_id))
     if (batch.length >= batchSize) yield batch.splice(0, batchSize) // remainder stays in batch
