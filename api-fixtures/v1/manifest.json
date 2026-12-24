@@ -108417,6 +108417,36 @@
     },
     {
       "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback",
+      "bodyFile": "responses/native.communities.automod-feedback.create.not-applied.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.communities.automod-feedback.create.not-applied",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/communities/automod-recent-actions.mts"],
+      "path": "/api/v1/communities/test-community/automod/recent-actions/agent_moderation%3A70000000-0000-7000-8000-000000009845/feedback",
+      "pending": true,
+      "requestBody": {
+        "action": "reinstate",
+        "outcome": "false_positive"
+      },
+      "responseSchema": {
+        "hash": "14ca4b82ccc5fe158c9e84f7a171b1b85473cf40d75751005082704126295df6",
+        "key": "native.communities.automod-feedback.create.not-applied"
+      },
+      "route": {
+        "pathParams": {
+          "communitySlug": "test-community",
+          "sourceKey": "agent_moderation:70000000-0000-7000-8000-000000009845"
+        },
+        "routeTemplate": "/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 201
+    },
+    {
+      "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/posts/:postId/moderation-results",
       "bodyFile": "responses/web.communities.moderation-results.default.json",
       "consumers": ["web", "swift-core", "swift-ui", "dotnet-core"],
@@ -110751,36 +110781,6 @@
         "caseFile": "backend/test-helpers/api-fixtures/native-community-modlog-post-cases.mts"
       },
       "status": 200
-    },
-    {
-      "auth": "fixture-user",
-      "backendResponseContractKey": "POST:/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback",
-      "bodyFile": "responses/native.communities.automod-feedback.create.not-applied.json",
-      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
-      "id": "native.communities.automod-feedback.create.not-applied",
-      "method": "POST",
-      "migratedFrom": ["backend/api/v1/communities/automod-recent-actions.mts"],
-      "path": "/api/v1/communities/test-community/automod/recent-actions/agent_moderation%3A70000000-0000-7000-8000-000000009845/feedback",
-      "pending": true,
-      "requestBody": {
-        "action": "reinstate",
-        "outcome": "false_positive"
-      },
-      "responseSchema": {
-        "hash": "14ca4b82ccc5fe158c9e84f7a171b1b85473cf40d75751005082704126295df6",
-        "key": "native.communities.automod-feedback.create.not-applied"
-      },
-      "route": {
-        "pathParams": {
-          "communitySlug": "test-community",
-          "sourceKey": "agent_moderation:70000000-0000-7000-8000-000000009845"
-        },
-        "routeTemplate": "/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback"
-      },
-      "source": {
-        "caseFile": "backend/test-helpers/api-fixtures/native-community-modlog-post-cases.mts"
-      },
-      "status": 201
     },
     {
       "auth": "fixture-user",

@@ -1,7 +1,7 @@
 {
   "applied_action": false,
   "feedback": {
-    "actor_user_id": "70000000-0000-7000-8000-000000009842",
+    "actor_user_id": "user-1",
     "agent_moderation_id": "70000000-0000-7000-8000-000000009845",
     "applied_action": false,
     "community_id": "community-1",

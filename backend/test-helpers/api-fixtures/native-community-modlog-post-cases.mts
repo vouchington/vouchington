@@ -22,7 +22,6 @@ const user = {
 }
 const automodUser = { ...user, id: fixtureId(9843), username: 'automod' }
 const rootPostId = fixtureId(9844)
-const commentSourceKey = `agent_moderation:${fixtureId(9845)}`
 
 const post = (suffix: number, facts: Record<string, unknown>) => ({
   id: fixtureId(suffix),
@@ -95,7 +94,7 @@ const rows = [
       root_post_id: rootPostId,
       root_post_type: 'discussion',
       root_slug: 'discussion-with-a-removed-comment',
-      reinstate_source_key: commentSourceKey,
+      reinstate_source_key: `agent_moderation:${fixtureId(9845)}`,
     }),
     actionId: fixtureId(9875),
     actionType: 'remove',
@@ -103,13 +102,11 @@ const rows = [
   },
 ]
 
-const consumers: ApiFixtureCase['consumers'] = ['swift-core', 'swift-ui', 'dotnet-core']
-
 /** The posts, rules and Reinstate of community moderation history (vouchington-clients#1072). */
 export const nativeCommunityModlogPostApiFixtureCases: ApiFixtureCase[] = [
   {
     id: 'native.communities.modlog.posts',
-    consumers,
+    consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
     pending: true,
     method: 'GET',
     path: `/api/v1/communities/${community.slug}/modlog`,
@@ -164,52 +161,5 @@ export const nativeCommunityModlogPostApiFixtureCases: ApiFixtureCase[] = [
       ),
     },
     migratedFrom: ['backend/api/v1/communities/modlog.mts'],
-  },
-  {
-    // Another platform flag still holds the comment, so this reinstatement only records a label.
-    id: 'native.communities.automod-feedback.create.not-applied',
-    consumers,
-    pending: true,
-    method: 'POST',
-    path: `/api/v1/communities/${community.slug}/automod/recent-actions/${encodeURIComponent(commentSourceKey)}/feedback`,
-    requestBody: { outcome: 'false_positive', action: 'reinstate' },
-    route: {
-      routeTemplate:
-        '/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback',
-      pathParams: { communitySlug: community.slug, sourceKey: commentSourceKey },
-    },
-    auth: 'fixture-user',
-    status: 201,
-    body: {
-      feedback: {
-        id: fixtureId(9880),
-        source_type: 'agent_moderation',
-        event_type: 'automod_reviewed',
-        label: 'false_positive',
-        human_action: 'reinstate',
-        reason_code: null,
-        note: null,
-        label_confidence: 1,
-        actor_user_id: user.id,
-        community_id: community.id,
-        post_id: fixtureId(9855),
-        agent_moderation_id: fixtureId(9845),
-        moderation_report_id: null,
-        moderation_appeal_id: null,
-        review_dispute_id: null,
-        post_clearance_change_id: null,
-        input_sha256: null,
-        metadata: {
-          source_key: commentSourceKey,
-          outcome: 'false_positive',
-          source_type: 'agent_moderation',
-        },
-        applied_action: false,
-        created_at: timestamp,
-        updated_at: timestamp,
-      },
-      applied_action: false,
-    },
-    migratedFrom: ['backend/api/v1/communities/automod-recent-actions.mts'],
   },
 ]
