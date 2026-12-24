@@ -5,8 +5,8 @@ import sql from 'sql-template-strings'
 /**
  * Whether this server, or a domain it sits under, is blocked: a blocked server could otherwise come
  * back from a new subdomain. A site-wide hostname block counts too, so staff never block a domain
- * twice. Servers nobody has added to the directory are allowed. A hostname that cannot be read counts
- * as blocked.
+ * twice. A server outside the directory is allowed unless such a block covers it. A hostname that
+ * cannot be read counts as blocked.
  */
 export async function isFediverseServerBlocked(hostname: string): Promise<boolean> {
   const normalized = normalizeHostname(hostname)

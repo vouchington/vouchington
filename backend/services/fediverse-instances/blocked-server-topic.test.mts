@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { beginTransaction } from '@data-stores/psql'
 import {
   createTestUser,
   insertTestFediverseInstance,
   insertTestFediverseInstanceIntegrationChange,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
+import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
 import {
   createTopic,
   createTopicMergeOperation,
@@ -57,6 +59,31 @@ describe('a blocked fediverse server', () => {
 
     await expect(updateTopic(admin, topic, buildChanges())).rejects.toMatchObject(refusal)
     expect(await isFediverseServerBlocked(hostname)).toBe(true)
+  })
+
+  it.each([
+    ['stays when it commits during an edit', true, refusal],
+    [
+      'makes an edit give up when it does not commit',
+      false,
+      { status: 409, message: 'The fediverse server is being updated. Try again.' },
+    ],
+  ])('%s', async (_, commits, expected) => {
+    const { topic } = await createServer()
+    await using block = await beginTransaction()
+    await insertTestFediverseInstanceIntegrationChange(
+      { topicId: topic.id, integrationStatus: 'blocked' },
+      block,
+    )
+
+    const edit = updateTopic(admin, topic, { hostname: uniqueHostname() }).catch(
+      (err: unknown) => err,
+    )
+    if (commits) {
+      await waitForBlockedTestWriters(block, 'lockServerTopic', 1)
+      await block.commit()
+    }
+    expect(await edit).toMatchObject(expected)
   })
 
   it('can be renamed, with its hostname and type sent unchanged', async () => {
