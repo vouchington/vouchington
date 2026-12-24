@@ -150,7 +150,10 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   }
 
   const output: Record<string, unknown> = {
-    ...postDetailExperienceFields(currentUser, post, postResponse, canUpdatePost),
+    ...postDetailExperienceFields(currentUser, post, postResponse, {
+      canUpdatePost,
+      isUnpublished: communityReview.state !== null,
+    }),
     html,
     author_aside: authorId
       ? {

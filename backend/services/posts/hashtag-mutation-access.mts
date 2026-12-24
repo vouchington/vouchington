@@ -15,7 +15,8 @@ import { assertPostUpdatePreflight } from './update/validation.mts'
 /**
  * The checks every hashtag change on an existing post passes before it writes: suspension, the
  * post's visibility and editability, the hashtag's form, and private-post authority. The post and
- * its roots are read from the primary so the change is judged on committed state.
+ * its roots are read from the primary so the change is judged on committed state. Authors keep
+ * access to their own community post while it waits for approval or is held by automod.
  */
 export async function resolveHashtagMutation(
   currentUser: PrivateUser,
@@ -28,7 +29,8 @@ export async function resolveHashtagMutation(
   assert(post && !post.deleted_at && !BLOCKED_POST_TYPES.has(post.post_type), 404, 'Post not found')
   const root = post.root_post_id ? await getPostByAny(post.root_post_id, { readOnly: false }) : post
   assert(root && !BLOCKED_POST_TYPES.has(root.post_type), 404, 'Post not found')
-  assert(await canViewPost(currentUser, post, { readOnly: false }), 404, 'Post not found')
+  const access = { readOnly: false, includeOwnUnapprovedCommunityPost: true }
+  assert(await canViewPost(currentUser, post, access), 404, 'Post not found')
   assert(currentUserCanUpdatePost(currentUser, post), 403, 'Forbidden')
 
   const normalized = normalizeHashtag(tag)

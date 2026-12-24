@@ -11,6 +11,7 @@ import { renderPostDiscussion } from './post-discussion-section'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { PostDetail } from '@/components/posts/post-detail'
 import { ExperienceSeriesPanel } from '@/components/posts/experience-series-panel'
+import { PostDetailTabs } from '@/components/posts/post-detail-tabs'
 import { ReviewLinkedExperiences } from '@/components/posts/review-linked-experiences'
 import { ReviewReferralPrograms } from '@/components/posts/review-referral-programs'
 import { ReviewDisputeEntry } from '@/components/disputes/review-dispute-entry'
@@ -177,8 +178,18 @@ export function createPostDetailPage(postType: PostType, slug: string) {
               />
             </Suspense>
           )}
-          {comments &&
-            (await renderPostDiscussion(id, comments, post, slug, currentUser, t, metrics))}
+          {comments ? (
+            await renderPostDiscussion(id, comments, post, slug, currentUser, t, metrics)
+          ) : (
+            // An unpublished post has no comments section, only its author's way to its tags.
+            <PostDetailTabs
+              activeTab='comments'
+              commentCount={null}
+              postType={slug}
+              postId={post.slug || post.id}
+              isAuthenticated={!!currentUser}
+            />
+          )}
         </div>
       </PageWithAside>
     )

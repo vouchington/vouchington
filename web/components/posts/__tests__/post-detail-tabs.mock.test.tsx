@@ -76,6 +76,21 @@ describe('PostDetailTabs', () => {
     expect(container.querySelector('[data-pw="post-detail-tab-manage-tags"]')).toBeNull()
   })
 
+  it('leaves out the Comments tab for a post with no comments section', () => {
+    const { container } = render(
+      <PostDetailTabs
+        activeTab='comments'
+        commentCount={null}
+        postType='review'
+        postId='post-1'
+        isAuthenticated
+      />,
+    )
+
+    expect(container.querySelector('[data-pw="post-detail-tab-comments"]')).toBeNull()
+    expect(container.querySelector('[data-pw="post-detail-tab-manage-tags"]')).not.toBeNull()
+  })
+
   it('highlights Manage Tags when active', () => {
     const { container } = render(
       <PostDetailTabs

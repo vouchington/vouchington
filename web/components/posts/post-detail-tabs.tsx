@@ -11,7 +11,8 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface PostDetailTabsProps {
   activeTab: 'comments' | 'manage-tags'
-  commentCount: number
+  /** Null for a post with no comments section, which leaves out the Comments tab. */
+  commentCount: number | null
   postType: string
   postId: string
   isAuthenticated: boolean
@@ -28,8 +29,10 @@ export function PostDetailTabs({
 }: PostDetailTabsProps) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
-  const items: EntityMenubarItem[] = [
-    {
+  const items: EntityMenubarItem[] = []
+
+  if (commentCount !== null) {
+    items.push({
       key: 'comments',
       content: (
         <Link
@@ -45,8 +48,8 @@ export function PostDetailTabs({
         </Link>
       ),
       active: activeTab === 'comments',
-    },
-  ]
+    })
+  }
 
   if (isAuthenticated) {
     items.push({

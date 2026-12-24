@@ -60,7 +60,7 @@ describe('community posts automod holds', () => {
     expect(await listedIds(outsider, feed)).not.toContain(postId)
     expect(await listedIds(writer, feed)).not.toContain(postId)
     await outsider.get(`/api/v1/posts/${postId}`).expect(404)
-    // The author sees a held post exactly as they see one that was never approved.
+    // Its author can open a held post, as they can one that was never approved.
     const waiting = await createCommunityPostFixture(author, community.id, {
       title: `Waiting post ${createRandomString(8)}`,
       markdown: 'Content still waiting.',
