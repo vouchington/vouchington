@@ -13,6 +13,9 @@ const { mockRelatedAside } = vi.hoisted(() => ({ mockRelatedAside: vi.fn<VitestL
 vi.mock(import('@/components/sequential-suspense'), () => ({
   SequentialSuspense: (({ children }: { children: ReactNode }) => <div>{children}</div>) as never,
 }))
+vi.mock(import('@/components/posts/post-author-aside'), () => ({
+  PostAuthorAside: (() => null) as never,
+}))
 vi.mock(import('@/components/posts/post-follow-context'), () => ({
   default: (() => null) as never,
 }))
