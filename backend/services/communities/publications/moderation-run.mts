@@ -118,9 +118,16 @@ export async function requestCommunityModerationRun(
   query: TransactionQuery,
   postId: string,
   intent: 'automatic-recovery' | 'edit' = 'automatic-recovery',
+  options?: {
+    preloadedInput?: CurrentClassifierRunInput | null
+    skipStaleInvalidation?: boolean
+  },
 ): Promise<boolean> {
   const subject = { postId, rssFeedItemId: null }
-  const current = await readCommunityModerationInput(query, subject)
+  const current =
+    options && 'preloadedInput' in options
+      ? (options.preloadedInput ?? null)
+      : await readCommunityModerationInput(query, subject)
   if (!current) return false
   const stored =
     intent === 'edit' ? await applyStoredCommunityVerdict(query, postId, current) : null
@@ -131,6 +138,7 @@ export async function requestCommunityModerationRun(
     classifierSlugs: [COMMUNITY_MODERATION_CLASSIFIER_SLUG],
     rearmOnSameContent: stored === 'rules-changed',
     inputReviewVersion: current.reviewVersion,
+    skipStaleInvalidation: options?.skipStaleInvalidation,
   })
   registerPostCommitAction(query, async () => {
     await enqueueClassifierRunDispatcher({

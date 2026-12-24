@@ -10,7 +10,10 @@ import {
   assertValidReviewTopicRatings,
 } from '../validate-review-topic-ratings.mts'
 import { insertPostExperienceTopics } from '../experience-topics.mts'
-import { createCommunityPostReview } from '@services/communities/publications/add'
+import {
+  createCommunityPostReview,
+  type PreloadedNewPostCommunityReview,
+} from '@services/communities/publications/add'
 import { createPostRevision, computePostChanges } from '@services/post-revisions'
 import { syncPostHashtagCategoriesInTransaction } from '../hashtags.mts'
 import { syncPostExplicitTopicCategoriesInTransaction } from '../explicit-topic-categories.mts'
@@ -18,13 +21,17 @@ import { castPostCategoryVotesInTransaction } from '../hashtag-votes.mts'
 import { syncPostImagePlacements } from '../image-placements.mts'
 
 export async function applyPostTransactionSideEffects({
+  communityReviewApprovalRequired,
   creator,
+  moderationInput,
   options,
   post,
   postType,
   updates,
 }: {
+  communityReviewApprovalRequired?: boolean
   creator: PrivateUser
+  moderationInput?: PreloadedNewPostCommunityReview['moderationInput']
   options: { query: TransactionQuery }
   post: { id: string; community_id?: string | null; title: string | null }
   postType: NonNullable<CreatePostInput['post_type']>
@@ -33,13 +40,30 @@ export async function applyPostTransactionSideEffects({
   communityReviews: CommunityPostReview[]
 }> {
   if (postType === 'review') assertValidReviewTopicRatings(updates.review_topic_ratings)
-  await Promise.all([
-    syncPostHashtagCategoriesInTransaction(creator, post.id, updates, options),
-    syncPostExplicitTopicCategoriesInTransaction(post.id, updates.categories, options),
+  const newPostOptions = { ...options, isNewPost: true }
+  const [syncedHashtags, explicitTopicIds] = await Promise.all([
+    syncPostHashtagCategoriesInTransaction(creator, post.id, updates, newPostOptions),
+    syncPostExplicitTopicCategoriesInTransaction(post.id, updates.categories, newPostOptions),
   ])
+  // assertCommunityPostTopicsNotMuted(..., 'unfinalized') checks only post_explicit_topic_categories
+  // and post_topic_alias_sources.
+  const skipMutedTopicsCheck = explicitTopicIds.length === 0 && !syncedHashtags.hasHashtagSources
   const communityReview =
     postType !== 'comment' && post.community_id
-      ? createCommunityPostReview(creator, post.id, post.community_id, options, 'unfinalized')
+      ? createCommunityPostReview(
+          creator,
+          post.id,
+          post.community_id,
+          options,
+          'unfinalized',
+          communityReviewApprovalRequired !== undefined && moderationInput !== undefined
+            ? {
+                requiresApproval: communityReviewApprovalRequired,
+                skipMutedTopicsCheck,
+                moderationInput,
+              }
+            : undefined,
+        )
       : Promise.resolve(null)
   const changes = computePostChanges(null, post)
   const [, , , , review] = await Promise.all([
@@ -52,7 +76,17 @@ export async function applyPostTransactionSideEffects({
     communityReview,
     createPostRevision(post.id, 'create', changes, creator.id, options),
   ])
-  await castPostCategoryVotesInTransaction(options.query, creator, post.id, creator.id)
+  const experienceTopicIds =
+    postType === 'experience' ? (updates.structured_data as { topic_ids: string[] }).topic_ids : []
+  const topicIds = [...new Set([...explicitTopicIds, ...experienceTopicIds])]
+  await castPostCategoryVotesInTransaction(options.query, creator, post.id, creator.id, {
+    newPost: {
+      activeAliasRelations: syncedHashtags.aliasRelations,
+      existingTopicRelations: syncedHashtags.topicRelations,
+      topicIds,
+      topicOwnerIsActive: true,
+    },
+  })
   return { communityReviews: review ? [review] : [] }
 }
 

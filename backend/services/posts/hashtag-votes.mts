@@ -19,6 +19,14 @@ export async function castPostCategoryVotesInTransaction(
   actor: PrivateUser,
   postId: string,
   topicCategoryOwnerId: string | null,
+  options?: {
+    newPost?: {
+      activeAliasRelations: Array<{ id: string }>
+      existingTopicRelations: Array<{ id: string; object_id: string }>
+      topicIds: string[]
+      topicOwnerIsActive: boolean
+    }
+  },
 ): Promise<void> {
   const relationIdsByTable = new Map<string, Set<string>>()
   const aliasRelation = getEntityRelationMetadataOrThrow({
@@ -31,14 +39,20 @@ export async function castPostCategoryVotesInTransaction(
     objectType: 'topic',
     predicate: 'category',
   })
-  const { activeAliasRelations, removedAliasRelations, topicIds } =
-    await loadActorCategoryVoteInputs(query, aliasRelation, actor, postId)
+  const { activeAliasRelations, removedAliasRelations, topicIds } = options?.newPost
+    ? {
+        activeAliasRelations: options.newPost.activeAliasRelations,
+        removedAliasRelations: [],
+        topicIds: options.newPost.topicIds,
+      }
+    : await loadActorCategoryVoteInputs(query, aliasRelation, actor, postId)
   const retainedTopicRelations = await ensureTopicCategoryRelations(
     query,
     actor,
     topicRelation,
     postId,
     topicIds,
+    options?.newPost?.existingTopicRelations,
   )
   collectRelationIds(relationIdsByTable, aliasRelation.table_name, [
     ...removedAliasRelations,
@@ -47,18 +61,20 @@ export async function castPostCategoryVotesInTransaction(
   collectRelationIds(relationIdsByTable, topicRelation.table_name, retainedTopicRelations)
 
   const activeTopicOwnerId =
-    topicCategoryOwnerId && (await isActiveUser(query, topicCategoryOwnerId))
+    topicCategoryOwnerId &&
+    (options?.newPost?.topicOwnerIsActive || (await isActiveUser(query, topicCategoryOwnerId)))
       ? topicCategoryOwnerId
       : null
-  const removedTopicRelations = activeTopicOwnerId
-    ? await getRemovedPositiveTopicRelations(
-        query,
-        activeTopicOwnerId,
-        topicRelation,
-        postId,
-        topicIds,
-      )
-    : []
+  const removedTopicRelations =
+    activeTopicOwnerId && !options?.newPost
+      ? await getRemovedPositiveTopicRelations(
+          query,
+          activeTopicOwnerId,
+          topicRelation,
+          postId,
+          topicIds,
+        )
+      : []
   if (removedTopicRelations.length > 0) {
     collectRelationIds(relationIdsByTable, topicRelation.table_name, removedTopicRelations)
   }

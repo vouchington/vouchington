@@ -27,16 +27,25 @@ export async function syncPostHashtagCategoriesInTransaction(
   creator: PrivateUser,
   postId: string,
   updates: CreatePostUpdates,
-  options: QueryOptions,
-): Promise<void> {
-  const existingSources = await getExistingHashtagSources(postId, options)
+  options: QueryOptions & { isNewPost?: boolean },
+): Promise<{
+  aliasRelations: Array<{ id: string }>
+  topicRelations: Array<{ id: string; object_id: string }>
+  hasHashtagSources: boolean
+}> {
+  const existingSources = options.isNewPost ? [] : await getExistingHashtagSources(postId, options)
   const existingExplicit =
-    updates.categories === undefined ? getExistingExplicitHashtags(existingSources) : []
+    options.isNewPost || updates.categories !== undefined
+      ? []
+      : getExistingExplicitHashtags(existingSources)
   const occurrences = [
     ...(await getPostHashtagOccurrences(updates)),
     ...existingExplicit.flatMap(hashtag => extractExplicitHashtag(hashtag)),
   ]
-  const aliases = await createHashtagAliases(occurrences, options)
+  const aliases =
+    occurrences.length > 0
+      ? await createHashtagAliases(occurrences, options)
+      : new Map<string, Alias>()
   const existingContributorsByAliasAndSource = new Map(
     existingSources.map(source => [
       `${source.topic_alias_id}:${source.source}`,
@@ -64,16 +73,18 @@ export async function syncPostHashtagCategoriesInTransaction(
     objectType: 'topic_alias',
     predicate: 'category',
   })
-  const existingAliasIds = await getActiveRelationObjectIds(
-    aliasRelation.table_name,
-    postId,
-    options,
-  )
-  const removedAliasIds: Array<{ id: string }> = []
-  for (const id of existingAliasIds) {
-    if (![...aliases.values()].some(alias => alias.id === id)) removedAliasIds.push({ id })
+  if (!options.isNewPost) {
+    const existingAliasIds = await getActiveRelationObjectIds(
+      aliasRelation.table_name,
+      postId,
+      options,
+    )
+    const removedAliasIds: Array<{ id: string }> = []
+    for (const id of existingAliasIds) {
+      if (![...aliases.values()].some(alias => alias.id === id)) removedAliasIds.push({ id })
+    }
+    await softDeleteEntityRelation(creator, aliasRelation, { id: postId }, removedAliasIds, options)
   }
-  await softDeleteEntityRelation(creator, aliasRelation, { id: postId }, removedAliasIds, options)
   const topicRelation = getEntityRelationMetadataOrThrow({
     subjectType: 'post',
     objectType: 'topic',
@@ -89,7 +100,7 @@ export async function syncPostHashtagCategoriesInTransaction(
             ),
           ),
         ]
-  await upsertPostCategoryRelationRows({
+  const upserted = await upsertPostCategoryRelationRows({
     aliasIds: [...aliases.values()].map(alias => alias.id),
     aliasRelation,
     creator,
@@ -98,6 +109,7 @@ export async function syncPostHashtagCategoriesInTransaction(
     topicIds,
     topicRelation,
   })
+  return { ...upserted, hasHashtagSources: firstByAliasAndSource.size > 0 }
 }
 
 export async function getPostHashtagKeys(updates: CreatePostUpdates): Promise<string[]> {
