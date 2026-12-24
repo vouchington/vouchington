@@ -59,7 +59,7 @@ export function useSearchEffect(
           }
         } catch (err) {
           if (!signal.aborted) {
-            setResults(EMPTY_RESULTS)
+            setResults({ ...EMPTY_RESULTS, searchKey: `${activeTab}\0${query}`, failed: true })
             setLoading(false)
             reportSearchError(err)
           }
@@ -87,7 +87,7 @@ export function useSearchEffect(
           }
         } catch (err) {
           if (!signal.aborted) {
-            setResults(EMPTY_RESULTS)
+            setResults({ ...EMPTY_RESULTS, searchKey: `${activeTab}\0${query}`, failed: true })
             setLoading(false)
             reportSearchError(err)
           }

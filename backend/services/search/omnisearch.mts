@@ -79,7 +79,8 @@ export async function searchOmnisearch(input: OmnisearchOptions): Promise<Omnise
   const { group } = options
 
   const results = await Promise.allSettled([
-    // Up to `limit` topics give way to their sources below, so read enough to replace them.
+    // Sources replace their topics below, so read extra. The topic search caps the read, so a large
+    // `limit` can still come up short.
     group ? [] : searchTopicsVertical({ ...options, limit: options.limit * 2 }),
     group ? EMPTY_POSTS : searchPostsVertical(options),
     group ? [] : searchNewsVertical(options),

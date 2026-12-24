@@ -102,4 +102,17 @@ describe('GET /api/v1/search lists', () => {
     expect(await searchLists(`${word}%_x`, null)).toEqual([{ id: list.id, name: `${word}%_x` }])
     expect(await searchLists(word.slice(0, 2), null)).toEqual([])
   })
+
+  it('finds a name by its symbols only when the name index can narrow the search', async () => {
+    const word = newWord()
+    const name = `${word} c++ ...`
+    const list = await insertTestList({ ownerUserId: owner.id, name, visibility: 'public' })
+    const ids = async (q: string) =>
+      (await searchLists(q, null)).map((found: { id: string }) => found.id)
+
+    expect(await ids(`${word.slice(-2)} c++`)).toEqual([list.id])
+    // These names match, but every public list would have to be read to find them.
+    expect(await ids('c++')).toEqual([])
+    expect(await ids('...')).toEqual([])
+  })
 })

@@ -39,6 +39,8 @@ export type SearchResults = {
   posts_page_info?: PageInfo
   /** Identifies the query and tab that produced this result for safe continuation. */
   searchKey?: string
+  /** The search itself failed, so an empty result does not mean that nothing matched. */
+  failed?: boolean
   news: RssFeedItem[]
   domains: Hostname[]
   communities: Community[]
