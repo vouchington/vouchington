@@ -15,7 +15,7 @@
     "@vouchington/vitest": "^0.1.0",
     "ajv": "^8.20.0",
     "no-mistakes": "^0.117.0",
-    "vouchington-tooling": "^8.0.0",
+    "vouchington-tooling": "^9.0.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
