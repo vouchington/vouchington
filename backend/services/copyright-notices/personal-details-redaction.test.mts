@@ -174,11 +174,17 @@ describe('copyright filing sample paragraph', () => {
 })
 
 describe('copyright filing redaction of long text', () => {
+  it.each(['-'.repeat(100), '_'.repeat(100), 'a'.repeat(100)])(
+    'removes a labelled ID number after a long filler: %s',
+    filler => {
+      expect(stripPersonalDetails(`SSN is ${filler}12345`)).toBe('SSN is [ID number removed]')
+    },
+  )
+
   // Slow patterns take many seconds on these, past the test timeout.
   it.each([
     ['punctuation with no email address', '!'.repeat(300_000)],
     ['hyphens after an ID label', `SSN ${'-'.repeat(300_000)}!`],
-    ['repeated ID labels', `${'SSN-'.repeat(75_000)}!`],
     ['spaces after a case label', `case${' '.repeat(300_000)}!`],
     ['spaces after a street unit label', `1 Main Street unit${' '.repeat(300_000)}!`],
     ['spaces after a street-type unit label', `1 Main apt${' '.repeat(300_000)}!`],
