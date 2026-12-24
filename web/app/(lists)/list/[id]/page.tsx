@@ -9,6 +9,8 @@ import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { ListPageActions } from './list-page-actions'
 import { ListItemsAccumulator } from './list-items-accumulator'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { listHref } from '@/lib/links/entity-href'
+import { createPageMetadata, createUnlistedPageMetadata } from '@/lib/seo/metadata'
 
 type Translate = Awaited<ReturnType<typeof getTranslations>>
 
@@ -36,16 +38,13 @@ export async function generateMetadata({
   const data = await getList(id)
   if (!data) return {}
   const { list } = data
-  return {
+  const createMetadata =
+    list.visibility === 'public' ? createPageMetadata : createUnlistedPageMetadata
+  return createMetadata({
     title: list.name,
     description: list.description ?? undefined,
-    robots: { index: list.visibility === 'public' },
-    openGraph: {
-      title: list.name,
-      description: list.description ?? undefined,
-      type: 'website',
-    },
-  }
+    path: listHref(list),
+  })
 }
 
 export default async function ListPage({
