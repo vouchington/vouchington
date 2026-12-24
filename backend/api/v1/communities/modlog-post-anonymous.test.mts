@@ -56,7 +56,7 @@ describe('GET modlog post facts for a warning about an anonymous post', () => {
       const page = await read(owner)
       expect(page).toMatchObject({
         moderator_actions: { [actionId]: { post_id: postId, target_user_id: null } },
-        posts: { [postId]: { state: 'available', can_open: true } },
+        posts: { [postId]: { title_state: 'shown', can_open: true } },
       })
       expect(JSON.stringify(page)).not.toContain(author.id)
     }

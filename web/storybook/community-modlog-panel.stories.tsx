@@ -64,7 +64,7 @@ const dataWithActions: ModlogResponseBody = {
     '019000000000000000000000041': {
       id: '019000000000000000000000041',
       post_type: 'discussion',
-      state: 'available',
+      title_state: 'shown',
       title: 'Buy followers today',
       declared_language: null,
       lingua_rs_detected_language: null,

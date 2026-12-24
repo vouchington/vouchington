@@ -28,7 +28,7 @@ describe('GET modlog post facts', () => {
 
     const before = await readModlog(post)
     expect(before.posts[post.postId]).toMatchObject({
-      state: 'available',
+      title_state: 'shown',
       title: post.title,
       can_open: false,
       slug: null,
@@ -165,7 +165,7 @@ describe('GET modlog post facts', () => {
     const body = await readModlog(post)
     expect(body.posts[commentId]).toMatchObject({
       post_type: 'comment',
-      state: 'deleted',
+      title_state: 'deleted',
       title: null,
       reinstate_source_key: null,
     })
@@ -179,7 +179,7 @@ describe('GET modlog post facts', () => {
 
     const body = await readModlog(post)
     expect(body.posts[post.postId]).toMatchObject({
-      state: 'deleted',
+      title_state: 'deleted',
       title: null,
       slug: null,
       reinstate_source_key: null,

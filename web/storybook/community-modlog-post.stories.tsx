@@ -5,7 +5,7 @@ import type { ModlogPostView } from '@/types/api-responses'
 const removedPost: ModlogPostView = {
   id: '019000000000000000000000041',
   post_type: 'discussion',
-  state: 'available',
+  title_state: 'shown',
   title: 'Buy followers today',
   declared_language: null,
   lingua_rs_detected_language: null,
@@ -36,7 +36,7 @@ export const Removed: Story = {}
 
 export const Deleted: Story = {
   args: {
-    post: { ...removedPost, state: 'deleted', title: null, reinstate_source_key: null },
+    post: { ...removedPost, title_state: 'deleted', title: null, reinstate_source_key: null },
     automodRule: undefined,
   },
 }

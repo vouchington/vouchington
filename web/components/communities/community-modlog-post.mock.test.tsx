@@ -18,7 +18,7 @@ const community = { id: 'c-1', slug: 'test-community', name: 'Test' } as Communi
 const post: ModlogPostView = {
   id: 'p-1',
   post_type: 'discussion',
-  state: 'available',
+  title_state: 'shown',
   title: 'Buy followers today',
   declared_language: null,
   lingua_rs_detected_language: null,
@@ -121,8 +121,8 @@ describe('CommunityModlogPanel post rows', () => {
   it.each([
     ['deleted', 'This post was deleted.'],
     ['unavailable', 'This post is unavailable.'],
-  ] as const)('says a %s post is %s without a title or button', (state, message) => {
-    renderPanel(modlog({ state, title: null, can_open: false, reinstate_source_key: null }))
+  ] as const)('says a %s post is %s without a title or button', (title_state, message) => {
+    renderPanel(modlog({ title_state, title: null, can_open: false, reinstate_source_key: null }))
 
     expect(screen.getByText(message)).toBeVisible()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
@@ -130,14 +130,14 @@ describe('CommunityModlogPanel post rows', () => {
   })
 
   it.each([
-    ['available', 'Comment'],
+    ['shown', 'Comment'],
     ['deleted', 'This comment was deleted.'],
     ['unavailable', 'This comment is unavailable.'],
-  ] as const)('words a row about a comment that is %s as a comment', (state, message) => {
+  ] as const)('words a row about a comment that is %s as a comment', (title_state, message) => {
     renderPanel(
       modlog({
         post_type: 'comment',
-        state,
+        title_state,
         title: null,
         can_open: false,
         slug: null,

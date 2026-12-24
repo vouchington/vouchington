@@ -74,7 +74,7 @@ export const webCommunityModerationQueueApiFixtureCases: ApiFixtureCase[] = [
         [communityPost.id]: {
           id: communityPost.id,
           post_type: 'discussion',
-          state: 'available',
+          title_state: 'shown',
           title: 'A community post',
           declared_language: null,
           lingua_rs_detected_language: null,

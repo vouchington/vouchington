@@ -20,13 +20,13 @@ describe('GET modlog post facts for protected removals', () => {
     })
 
     expect((await readModlog(post)).posts[post.postId]).toMatchObject({
-      state: 'unavailable',
+      title_state: 'unavailable',
       title: null,
       slug: null,
       reinstate_source_key: null,
     })
     expect((await readModlog(post, post.admin)).posts[post.postId]).toMatchObject({
-      state: 'available',
+      title_state: 'shown',
       title: post.title,
       can_open: true,
       slug: post.slug,
@@ -49,7 +49,7 @@ describe('GET modlog post facts for protected removals', () => {
 
       const body = await readModlog(post)
       expect(body.posts[post.postId]).toMatchObject({
-        state: 'unavailable',
+        title_state: 'unavailable',
         title: null,
         reinstate_source_key: null,
       })
@@ -78,7 +78,7 @@ describe('GET modlog post facts for protected removals', () => {
 
     const body = await readModlog(post)
     expect(body.posts[post.postId]).toMatchObject({
-      state: 'unavailable',
+      title_state: 'unavailable',
       title: null,
       reinstate_source_key: null,
     })

@@ -8,7 +8,7 @@ export type ModlogPostFacts = {
   id: string
   post_type: PostType
   /** `unavailable`: staff or a sexual_minors rejection withdrew it and this viewer cannot open it. */
-  state: 'available' | 'deleted' | 'unavailable'
+  title_state: 'shown' | 'deleted' | 'unavailable'
   title: string | null
   declared_language: string | null
   lingua_rs_detected_language: string | null
@@ -78,7 +78,7 @@ export async function listModlogPostFacts(
       post.post_type,
       CASE WHEN post.deleted_at IS NOT NULL THEN 'deleted'
         WHEN NOT facts.can_open AND facts.is_protected THEN 'unavailable'
-        ELSE 'available' END AS state,
+        ELSE 'shown' END AS title_state,
       CASE WHEN post.deleted_at IS NULL AND (facts.can_open OR NOT facts.is_protected)
         THEN NULLIF(BTRIM(post.title), '') END AS title,
       CASE WHEN post.deleted_at IS NULL AND (facts.can_open OR NOT facts.is_protected)

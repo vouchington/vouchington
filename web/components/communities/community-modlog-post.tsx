@@ -63,14 +63,14 @@ export function CommunityModlogPost({
 function CommunityModlogPostTitle({ post }: { post: ModlogPostView }) {
   const t = useTranslations()
   const isComment = post.post_type === 'comment'
-  if (post.state === 'deleted') {
+  if (post.title_state === 'deleted') {
     return (
       <p className='text-muted-foreground'>
         {isComment ? t('moderation.modlog.commentDeleted') : t('moderation.modlog.postDeleted')}
       </p>
     )
   }
-  if (post.state === 'unavailable') {
+  if (post.title_state === 'unavailable') {
     return (
       <p className='text-muted-foreground'>
         {isComment

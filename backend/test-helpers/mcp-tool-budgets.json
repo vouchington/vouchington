@@ -717,7 +717,7 @@
     "community_moderation": {
       "read_community_moderation": {
         "measured": {
-          "list": 43645,
+          "list": 43570,
           "core": 6225
         },
         "max": {

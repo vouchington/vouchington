@@ -107,7 +107,7 @@ export interface ModeratorActionView {
 export interface ModlogPostView {
   id: string
   post_type: PostType
-  state: 'available' | 'deleted' | 'unavailable'
+  title_state: 'shown' | 'deleted' | 'unavailable'
   title: string | null
   declared_language: string | null
   lingua_rs_detected_language: string | null

@@ -19034,9 +19034,8 @@
                           "post_type": {
                             "type": "string"
                           },
-                          "state": {
-                            "enum": ["available", "deleted", "unavailable"],
-                            "description": "Whether the title can be shown, not whether the post is published."
+                          "title_state": {
+                            "enum": ["shown", "deleted", "unavailable"]
                           },
                           "title": {
                             "$ref": "#/$defs/S3"
@@ -19077,7 +19076,7 @@
                         "required": [
                           "id",
                           "post_type",
-                          "state",
+                          "title_state",
                           "title",
                           "declared_language",
                           "lingua_rs_detected_language",

@@ -33,8 +33,8 @@
       "root_post_type": null,
       "root_slug": null,
       "slug": "a-community-post",
-      "state": "available",
-      "title": "A community post"
+      "title": "A community post",
+      "title_state": "shown"
     }
   },
   "results": [

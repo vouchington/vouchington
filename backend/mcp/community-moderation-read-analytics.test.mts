@@ -44,8 +44,8 @@ describe('community moderation MCP read_modlog', () => {
       ['community-moderation:read'],
     )
 
-    const post = (result.posts as Record<string, { state: string; title: string }>)[postId]
-    expect(post?.state).toBe('available')
+    const post = (result.posts as Record<string, { title_state: string; title: string }>)[postId]
+    expect(post?.title_state).toBe('shown')
     expect(post?.title).toContain(`Removed ${random}`)
     expect(post?.title).not.toBe(`Removed ${random}`)
   })

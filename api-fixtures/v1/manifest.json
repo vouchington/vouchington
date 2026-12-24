@@ -13661,7 +13661,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/modlog": {
       "bodyKind": "content",
-      "hash": "cfb6b45bc7362738710a3877f11d87ead7d260bb70faf542e0dbf048bac99929",
+      "hash": "f156a351789da56954a4b753b90bb77b17477ed47e7768f7453624ebb4ec8d10",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -13882,26 +13882,6 @@
                         ]
                       }
                     },
-                    "state": {
-                      "required": true,
-                      "schema": {
-                        "type": "union",
-                        "variants": [
-                          {
-                            "type": "literal",
-                            "value": "available"
-                          },
-                          {
-                            "type": "literal",
-                            "value": "deleted"
-                          },
-                          {
-                            "type": "literal",
-                            "value": "unavailable"
-                          }
-                        ]
-                      }
-                    },
                     "title": {
                       "required": true,
                       "schema": {
@@ -13912,6 +13892,26 @@
                           },
                           {
                             "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "title_state": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "literal",
+                            "value": "deleted"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "shown"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "unavailable"
                           }
                         ]
                       }
@@ -108009,7 +108009,7 @@
       "migratedFrom": ["backend/api/v1/communities/modlog.mts"],
       "path": "/api/v1/communities/test-community/modlog",
       "responseSchema": {
-        "hash": "fe3864aa7d1f2d51841544e142821a94a755081044c9067525a05e25404a12fa",
+        "hash": "1885d4f53b5e616a1f4c633767107f3f0a0f6dea1c0014a0a828680bb3bcc862",
         "key": "web.communities.modlog.default"
       },
       "route": {

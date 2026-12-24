@@ -111,10 +111,7 @@ export const modlogPost = () =>
   object({
     id: text,
     post_type: text,
-    state: {
-      enum: ['available', 'deleted', 'unavailable'],
-      description: 'Whether the title can be shown, not whether the post is published.',
-    },
+    title_state: { enum: ['shown', 'deleted', 'unavailable'] },
     title: nullOr(text),
     declared_language: nullOr(text),
     lingua_rs_detected_language: nullOr(text),
