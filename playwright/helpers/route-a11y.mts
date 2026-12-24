@@ -2,6 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 import { DESKTOP_VIEWPORT } from '@vouchington/playwright'
 import { navigateTo } from './hydration.mts'
+import { assertPopupsAccessible } from './route-a11y-popups.mts'
 import {
   discoverAppRoutePatterns,
   ROUTE_SWEEP_MOBILE_VIEWPORT,
@@ -25,6 +26,12 @@ const VIEWPORTS = {
   'signed-out': DESKTOP_VIEWPORT,
   administrator: ROUTE_SWEEP_MOBILE_VIEWPORT,
 } as const satisfies Record<RouteA11yViewer, { width: number; height: number }>
+
+// The header and sidebar are the same on every page, so one page per viewer opens their menus.
+const SHELL_PATTERNS = {
+  'signed-out': '/plans',
+  administrator: '/my/privacy',
+} as const satisfies Record<RouteA11yViewer, string>
 
 interface RouteA11yRoute {
   pattern: string
@@ -56,7 +63,10 @@ export function signedInRouteGroup(pattern: string): 'personal' | 'people' | 'co
   return PEOPLE_PAGES.test(pattern) ? 'people' : 'content'
 }
 
-/** Checks a page with every rule in the light theme, then its colors in the dark theme. */
+/**
+ * Checks a page with every rule in the light theme, then its menus and dialogs, then its colors in
+ * the dark theme.
+ */
 export async function assertNoA11yViolations(
   page: Page,
   route: RouteA11yRoute,
@@ -67,12 +77,20 @@ export async function assertNoA11yViolations(
   await page.setViewportSize(VIEWPORTS[viewer])
   await navigateTo(page, path)
   await assertPageOpened(page, route)
-  // A color caught halfway through a transition fails the contrast rule.
-  await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; }' })
+  // A color caught halfway through a transition or an opening menu fails the contrast rule.
+  await page.addStyleTag({
+    content: '*, ::before, ::after { transition: none !important; animation: none !important; }',
+  })
   const html = page.locator('html')
   await expect(html).not.toHaveClass(/\bdark\b/)
   const light = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
   expectNoViolations(light.violations, `${path} (light theme)`)
+  await assertPopupsAccessible(page, {
+    path,
+    tags: AXE_TAGS,
+    includeShell: route.pattern === SHELL_PATTERNS[viewer],
+    expectNoViolations,
+  })
 
   await html.evaluate(element => element.classList.add('dark'))
   const dark = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
