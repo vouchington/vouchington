@@ -7,7 +7,7 @@ vi.mock(
   import('next/headers'),
   () =>
     ({
-      headers: async () => new Headers({ 'x-pathname': '/my' }),
+      headers: async () => new Headers({ 'x-pathname': '/my/lists', 'x-search': 'page=2' }),
     }) as unknown as typeof import('next/headers'),
 )
 
@@ -41,10 +41,10 @@ describe('requireCurrentUser', () => {
     expect(mockRedirect).not.toHaveBeenCalled()
   })
 
-  it('redirects to /login when the user is signed out', async () => {
+  it('sends a signed-out person to sign in and then back to the page', async () => {
     mockGetCurrentUser.mockResolvedValue(null)
 
     await expect(requireCurrentUser()).rejects.toThrow('NEXT_REDIRECT')
-    expect(mockRedirect).toHaveBeenCalledWith('/login')
+    expect(mockRedirect).toHaveBeenCalledWith('/login?next=%2Fmy%2Flists%3Fpage%3D2')
   })
 })

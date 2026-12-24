@@ -22,7 +22,7 @@ test.describe('My Privacy', () => {
   test('unauthenticated user is redirected to login', async ({ page }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/my/privacy')
-    await expect(page).toHaveURL('/login')
+    await expect(page).toHaveURL('/login?next=%2Fmy%2Fprivacy')
   })
 
   test('updates privacy visibility, post defaults, and consent controls', async ({ page }) => {

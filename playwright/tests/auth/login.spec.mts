@@ -262,14 +262,14 @@ test.describe('Login Page', () => {
     expect(dtBefore?.value).toBeTruthy()
     expect(stBefore?.value).toBeTruthy()
 
-    // Sign out through the profile menu — logout reloads /my/preferences, which redirects to /login.
+    // Sign out through the profile menu — logout reloads /my/preferences, which redirects to sign-in.
     await waitForBelowFoldHydration(page)
     await page.getByTestId('navbar-profile-menu-button').click()
     await expect(page.getByTestId('profile-menu-signout')).toBeVisible()
     await page.getByTestId('profile-menu-signout').click()
 
     // Should redirect to login page
-    await expect(page).toHaveURL('/login')
+    await expect(page).toHaveURL('/login?next=%2Fmy%2Fpreferences')
     await expect(page.getByTestId('login-form')).toBeVisible()
 
     // The logout API clears the authenticated session. The CF Worker then issues a

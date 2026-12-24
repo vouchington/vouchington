@@ -24,7 +24,7 @@ test.describe('My Identity Page', () => {
   test('unauthenticated user is redirected to login', async ({ page }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/my/identity')
-    await expect(page).toHaveURL('/login')
+    await expect(page).toHaveURL('/login?next=%2Fmy%2Fidentity')
   })
 
   test('displays username section with input', async ({ page }) => {

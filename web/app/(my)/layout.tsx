@@ -1,5 +1,4 @@
-import { redirect } from 'next/navigation'
-import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { MyPageShell } from '@/components/my/my-page-shell'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { ConnectSocialAside } from '@/components/asides/connect-social-aside'
@@ -14,8 +13,7 @@ export const generateMetadata = translatedNoIndexMetadata(
 )
 
 export default async function MyLayout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser()
-  if (!user) redirect('/login')
+  await requireCurrentUser()
 
   return (
     <PageWithAside
