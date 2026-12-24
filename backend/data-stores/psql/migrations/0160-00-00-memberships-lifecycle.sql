@@ -305,6 +305,7 @@ CREATE TABLE IF NOT EXISTS membership_source_left_billing_subscriptions (
   stripe_subscription_id TEXT NOT NULL
     CONSTRAINT ck_membership_source_left_billing_subscriptions__subscription
     CHECK (char_length(stripe_subscription_id) BETWEEN 1 AND 255),
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   CONSTRAINT uq_membership_source_left_billing_subscriptions__subscription
     UNIQUE (membership_source_id, stripe_subscription_id),
   CONSTRAINT fk_membership_source_left_billing_subscriptions__source
@@ -1233,6 +1234,7 @@ COMMENT ON TABLE membership_source_left_billing_subscriptions IS 'Second Stripe 
 COMMENT ON COLUMN membership_source_left_billing_subscriptions.id IS 'UUIDv7 identity of this record.';
 COMMENT ON COLUMN membership_source_left_billing_subscriptions.membership_source_id IS 'Direct source of the Stripe subscription the member keeps.';
 COMMENT ON COLUMN membership_source_left_billing_subscriptions.stripe_subscription_id IS 'Provider id of the second subscription that was reported.';
+COMMENT ON COLUMN membership_source_left_billing_subscriptions.created_at IS 'Time the subscription was first reported, derived from the UUIDv7 identity.';
 
 COMMENT ON TABLE membership_source_states IS 'Current mutable state projected from one membership source.';
 COMMENT ON COLUMN membership_source_states.membership_source_id IS 'Source whose current entitlement state is projected.';
