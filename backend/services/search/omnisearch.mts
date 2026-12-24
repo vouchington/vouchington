@@ -11,10 +11,15 @@ import {
   searchCommunitiesCached,
 } from '@services/entity-fetch/search-caches'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
-import { searchPeopleVertical, searchSourcesVertical } from './omnisearch-people-sources.mts'
+import {
+  searchListsVertical,
+  searchPeopleVertical,
+  searchSourcesVertical,
+} from './omnisearch-people-sources.mts'
 import { searchNewsVertical, searchPostsVertical } from './omnisearch-content-verticals.mts'
 import type {
   OmnisearchPost,
+  OmnisearchList,
   OmnisearchNewsItem,
   OmnisearchOptions,
   OmnisearchPerson,
@@ -51,6 +56,7 @@ export type OmnisearchResult = {
   communities: OmnisearchCommunity[]
   people: OmnisearchPerson[]
   sources: OmnisearchSource[]
+  lists: OmnisearchList[]
 }
 
 function hasPositiveBookmark(p: Record<string, boolean> | undefined): boolean {
@@ -149,7 +155,7 @@ export async function searchOmnisearch(input: OmnisearchOptions): Promise<Omnise
   const options = { ...input, limit: clampLimit(input.limit, 3) }
   const { group } = options
 
-  const [topicsR, postsR, newsR, domainsR, communitiesR, peopleR, sourcesR] =
+  const [topicsR, postsR, newsR, domainsR, communitiesR, peopleR, sourcesR, listsR] =
     await Promise.allSettled([
       group ? [] : searchTopicsVertical(options),
       group ? EMPTY_POSTS : searchPostsVertical(options),
@@ -158,6 +164,7 @@ export async function searchOmnisearch(input: OmnisearchOptions): Promise<Omnise
       group ? [] : searchCommunitiesVertical(options),
       group && group !== 'people' ? [] : searchPeopleVertical(options),
       group && group !== 'sources' ? [] : searchSourcesVertical(options),
+      group && group !== 'lists' ? [] : searchListsVertical(options),
     ])
   const posts = postsR.status === 'fulfilled' ? postsR.value : EMPTY_POSTS
   const sources = sourcesR.status === 'fulfilled' ? sourcesR.value : []
@@ -174,5 +181,6 @@ export async function searchOmnisearch(input: OmnisearchOptions): Promise<Omnise
     communities: communitiesR.status === 'fulfilled' ? communitiesR.value : [],
     people: peopleR.status === 'fulfilled' ? peopleR.value : [],
     sources,
+    lists: listsR.status === 'fulfilled' ? listsR.value : [],
   }
 }

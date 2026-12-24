@@ -31,6 +31,8 @@ export type CommandSearchSource = Pick<ViewRssFeed, 'id' | 'title' | 'feed_type'
   topic: Pick<Topic, 'id' | 'name' | 'slug' | 'topic_type'>
 }
 
+export type CommandSearchList = { id: string; name: string }
+
 export type SearchResults = {
   topics: Topic[]
   posts: CommandSearchPost[]
@@ -42,5 +44,6 @@ export type SearchResults = {
   communities: Community[]
   people: CommandSearchPerson[]
   sources: CommandSearchSource[]
+  lists: CommandSearchList[]
   fediverse: FediverseSearchResult[]
 }

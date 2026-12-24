@@ -8219,6 +8219,9 @@ importers:
       '@modules/pagination':
         specifier: workspace:^
         version: link:../../modules/pagination
+      '@modules/search-utils':
+        specifier: workspace:^
+        version: link:../../modules/search-utils
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -11594,6 +11597,9 @@ importers:
       '@services/entity-fetch':
         specifier: workspace:^
         version: link:../entity-fetch
+      '@services/lists':
+        specifier: workspace:^
+        version: link:../lists
       '@services/pagination':
         specifier: workspace:^
         version: link:../pagination

@@ -32,8 +32,13 @@ export type OmnisearchSource = {
   topic: { id: string; name: string; slug: string; topic_type: string }
 }
 
+export type OmnisearchList = {
+  id: string
+  name: string
+}
+
 /** Groups the search dialog reads on their own, without the other groups. */
-export const OMNISEARCH_GROUPS = ['people', 'sources'] as const
+export const OMNISEARCH_GROUPS = ['people', 'sources', 'lists'] as const
 
 export type OmnisearchOptions = {
   /** Search only this group; every other group comes back empty. */

@@ -95,6 +95,7 @@ export const searchResults: SearchResults = {
       },
     },
   ],
+  lists: [{ id: 'list-travel', name: 'Best travel cards' }],
   fediverse: [fediverseItem],
 }
 

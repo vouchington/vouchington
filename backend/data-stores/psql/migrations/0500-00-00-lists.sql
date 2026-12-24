@@ -30,6 +30,11 @@ CREATE INDEX IF NOT EXISTS idx_user_lists__owner_user_id
   ON user_lists (owner_user_id, id DESC)
   WHERE removed_at IS NULL;
 
+-- Finds public lists by any part of their name.
+CREATE INDEX IF NOT EXISTS idx_user_lists__public_name_trgm
+  ON user_lists USING GIN (LOWER(name) gin_trgm_ops)
+  WHERE visibility = 'public' AND removed_at IS NULL;
+
 CREATE TRIGGER trigger_user_lists_updated_at
   BEFORE UPDATE ON user_lists
   FOR EACH ROW

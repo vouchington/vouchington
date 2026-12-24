@@ -24,6 +24,7 @@ const EMPTY: SearchResults = {
   communities: [],
   people: [],
   sources: [],
+  lists: [],
   fediverse: [],
 }
 
@@ -67,7 +68,7 @@ export async function searchCommunitiesOnly(
 }
 
 export function searchGroupOnly(
-  group: 'people' | 'sources',
+  group: 'people' | 'sources' | 'lists',
   q: string,
   signal: AbortSignal,
 ): Promise<SearchResults> {

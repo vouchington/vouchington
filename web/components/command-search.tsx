@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Global search dialog with entity-type tabs (All, Topics, People, Sources, Posts, News, Domains),
+ * Global search dialog with entity-type tabs (All, Topics, People, Sources, Lists, Posts, News, Domains),
  * page shortcut autocomplete, and admin page shortcuts.
  */
 

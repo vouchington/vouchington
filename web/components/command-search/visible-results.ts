@@ -22,6 +22,7 @@ function hasEntityResults(results: SearchResults): boolean {
     results.communities.length > 0 ||
     results.people.length > 0 ||
     results.sources.length > 0 ||
+    results.lists.length > 0 ||
     results.posts.length > 0 ||
     results.news.length > 0 ||
     results.domains.length > 0 ||
