@@ -1254,8 +1254,8 @@
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/search": {
-    "cold": 11,
-    "warm": 8,
+    "cold": 12,
+    "warm": 9,
     "isolation": { "global": "Unique fixture search term across all verticals" }
   },
   "GET /api/v1/stories/:id": {
