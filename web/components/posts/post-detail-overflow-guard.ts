@@ -1,5 +1,6 @@
 import type { Post, PostType } from '@/types/posts'
 import { isEditablePostType } from '@/lib/post-editability'
+import type { PostResponseBody } from '@/types/api-responses'
 
 export type PostOverflowViewModel = Pick<
   Post,
@@ -17,7 +18,7 @@ export type PostOverflowViewModel = Pick<
   | 'can_unpublish_from_community'
   | 'community_id'
   | 'locked_at'
->
+> & { community_review_state?: PostResponseBody['community_review_state'] }
 
 function canSharePost(post: {
   post_type: PostType
@@ -30,6 +31,7 @@ function canSharePost(post: {
 
 // Unlike sharing with followers, this puts the link in front of people without an account.
 function canSharePublicly(post: PostOverflowViewModel): boolean {
+  if (post.community_review_state) return false
   return canSharePost(post) && post.broadcast === 'everyone' && post.clearance_status === 'approved'
 }
 

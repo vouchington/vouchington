@@ -6,7 +6,6 @@ import { getPostElectionByIdCachedBatch, getPostMetricsByAnyCached } from '@serv
 import renderMarkdown from '@services/markdown'
 import { getAdminUserIdsFromPosts } from '@services/markdown/admin-users'
 import { getProfileLinksCached } from '@services/my'
-import { getCommunityMember } from '@services/communities/members/get'
 import { getPostCommunitiesRecord } from '@services/communities/post-communities-record'
 import type { CommunityMemberRole } from '@services/communities/types'
 import {
@@ -27,9 +26,12 @@ import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-s
 import { postDetailExperienceFields } from '../../../experience-series-response.mts'
 import { reviewExperienceSidecars } from '@services/posts/review-experience-link-reads'
 import {
+  getPostDetailCommunityMember,
+  getPostDetailCommunityReview,
   getPostDetailPermissions,
   getPostDetailUsers,
   getPostExperienceReferralTopics,
+  renderPostAuthorBio,
 } from '../post-detail-response-helpers.mts'
 
 app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
@@ -49,6 +51,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
             currentUser,
             loadedPost,
             loadedPost.root_post_id ? root : null,
+            { includeOwnUnapprovedCommunityPost: true },
           ),
         }
       })()
@@ -97,23 +100,9 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
       ? isFollowingUser(currentUser.id, authorId)
       : Promise.resolve(false)
 
-  const bioHtmlPromise = Promise.all([authorBioPromise, adminIdsPromise]).then(
-    ([bio, adminIds]) => {
-      const isAuthorAdmin = authorId ? adminIds.has(authorId) : false
-      return bio?.markdown
-        ? renderMarkdown(bio.markdown, {
-            allowHtml: isAuthorAdmin,
-            nofollowLinks: !isAuthorAdmin,
-            proxyImages: true,
-          })
-        : ''
-    },
-  )
+  const bioHtmlPromise = renderPostAuthorBio(authorId, authorBioPromise, adminIdsPromise)
 
-  const communityMemberPromise =
-    currentUser && post.community_id
-      ? getCommunityMember(post.community_id, currentUser.id)
-      : Promise.resolve(null)
+  const communityMemberPromise = getPostDetailCommunityMember(currentUser, post)
 
   const [
     html,
@@ -123,6 +112,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     communityMembership,
     authorBio,
     referralTopics,
+    communityReview,
   ] = await Promise.all([
     adminIdsPromise.then(adminIds => {
       const isAdmin = post.created_by_id ? adminIds.has(post.created_by_id) : false
@@ -140,6 +130,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     communityMemberPromise,
     authorBioPromise,
     getPostExperienceReferralTopics(post),
+    getPostDetailCommunityReview(currentUser, post, communityMemberPromise),
   ])
 
   const communityMemberRole: CommunityMemberRole | null = communityMembership?.role ?? null
@@ -148,7 +139,13 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const canUpdatePost = currentUserCanUpdatePost(currentUser, post)
   const postResponse = {
     ...maskedPost,
-    ...(await getPostDetailPermissions(currentUser, post, communityMemberRole, canUpdatePost)),
+    ...(await getPostDetailPermissions(
+      currentUser,
+      post,
+      communityMemberRole,
+      canUpdatePost,
+      communityReview,
+    )),
     ...(referralTopics.length && { experience_referral_topics: referralTopics }),
   }
 
@@ -173,6 +170,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     ...reviewExperienceSidecars(currentUser, post, canUpdatePost),
     users: usersPromise.then(users => users.reviewers),
   }
+  if (communityReview.state) output.community_review_state = communityReview.state
   if (currentUser) {
     output.bookmarks = getBookmarksForEntities(currentUser, 'post', [post.id]).then(b =>
       Object.keys(b).length > 0 ? b : undefined,

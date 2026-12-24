@@ -7,6 +7,7 @@ import {
   buildRootDiscoveryAudienceAccessClause,
   buildStorySourceAccessClause,
 } from './post-publication-eligibility-clauses.mts'
+import { buildOwnPostApprovalClause } from './post-publication-approval-clause.mts'
 import { buildPostAccessEligibilityFilter } from './post-publication-access.mts'
 import { buildDiscoveryStateClause } from './post-publication-discovery-state.mts'
 
@@ -153,4 +154,22 @@ export function buildDirectPostEligibilityFilter(
     ...options,
     requireActiveCommunity: false,
   })
+}
+
+/**
+ * The direct-reader predicate, plus the viewer's own post while it waits for community approval or
+ * is held by automod. Only for reading, editing and deleting that one post, never for lists or
+ * interactions.
+ */
+export function buildOwnPostEligibilityFilter(
+  candidateAlias: string,
+  rootAlias: string,
+  options: DirectPostEligibilityOptions,
+): SQLStatement {
+  return buildPostAccessEligibilityFilter(
+    candidateAlias,
+    rootAlias,
+    { ...options, requireActiveCommunity: false },
+    buildOwnPostApprovalClause(candidateAlias, rootAlias, options.currentUserId),
+  )
 }

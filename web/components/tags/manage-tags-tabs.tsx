@@ -19,6 +19,7 @@ interface ManageTagsTabsProps {
   entityId: string
   tabs: readonly TagRelationTab[]
   activeTab: string
+  showVoting?: boolean
 }
 
 export async function ManageTagsTabs({
@@ -26,6 +27,7 @@ export async function ManageTagsTabs({
   entityId,
   tabs,
   activeTab,
+  showVoting,
 }: ManageTagsTabsProps) {
   const currentUser = await getCurrentUser()
   if (!currentUser) {
@@ -61,6 +63,7 @@ export async function ManageTagsTabs({
               relationsPromise={relationsPromise}
               enumOptions={enumOptions}
               isAuthenticated
+              showVoting={showVoting}
             />
           </Suspense>
         </ErrorBoundary>

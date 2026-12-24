@@ -16,6 +16,7 @@ export function buildPostAccessEligibilityFilter(
     isModerationStaff: boolean
     requireActiveCommunity: boolean
   },
+  approval?: SQLStatement,
 ): SQLStatement {
   assertSafeSqlAlias(candidateAlias)
   assertSafeSqlAlias(rootAlias)
@@ -29,6 +30,7 @@ export function buildPostAccessEligibilityFilter(
     rootAlias,
     options.currentUserId,
     options.requireActiveCommunity,
+    approval,
   )
   const audienceAccess = buildRootAudienceAccessClause(rootAlias, options.currentUserId)
   return sql`(`

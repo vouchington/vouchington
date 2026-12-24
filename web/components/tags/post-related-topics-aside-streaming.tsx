@@ -10,11 +10,13 @@ import { pageHasContinuation } from '@vouchington/api-client'
 interface PostRelatedTopicsAsideStreamingProps {
   post: Post
   responsePromise: Promise<EntityRelationsResponse>
+  showVoting?: boolean
 }
 
 export function PostRelatedTopicsAsideStreaming({
   post,
   responsePromise,
+  showVoting,
 }: PostRelatedTopicsAsideStreamingProps) {
   const t = useTranslations()
   const response = use(responsePromise)
@@ -32,6 +34,7 @@ export function PostRelatedTopicsAsideStreaming({
       electionVotes={election_votes}
       response={response}
       showManageButton
+      showVoting={showVoting}
       isAuthenticated
     />
   )

@@ -21,7 +21,6 @@ type PublicUser = Api.PublicUser
 type RssFeedItem = Api.RssFeedItem
 type RssFeedItemElection = Api.RssFeedItemElection
 type Community = Api.BackendCommunity
-
 import type { UrlEmbed } from './url-embed'
 export type { CrawlerHtmlStructuredObject, ResolvedEmbed, UrlEmbed } from './url-embed'
 
@@ -65,6 +64,7 @@ export interface TopicsSearchResponseBody extends TopicsResponseBody {
 
 export interface PostResponseBody {
   post: Post
+  community_review_state?: 'pending_approval' | 'automod_held'
   experience_subject?: {
     individual_id: string
     name: string | null

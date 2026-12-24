@@ -1,0 +1,33 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { expect, within } from 'storybook/test'
+import { CommunityReviewNotice } from '@/components/moderation/notices/community-review-notice'
+import { StoryFrame } from '@/storybook/story-frame'
+
+const meta = {
+  title: 'Moderation/Community Review Notice',
+} satisfies Meta
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const PendingApproval: Story = {
+  render: () => (
+    <StoryFrame>
+      <CommunityReviewNotice state='pending_approval' />
+    </StoryFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('alert')).toBeVisible()
+  },
+}
+
+export const AutomodHeld: Story = {
+  render: () => (
+    <StoryFrame>
+      <CommunityReviewNotice state='automod_held' />
+    </StoryFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('alert')).toBeVisible()
+  },
+}

@@ -123,7 +123,10 @@ export async function loadWritablePost(
   const visible =
     post.post_type === 'topic_recommendation' && operation !== 'reply'
       ? new Map([[post.id, await canViewPost(user, post)]])
-      : await canViewDelegatedPostsBatch(user, posts, options)
+      : await canViewDelegatedPostsBatch(user, posts, {
+          ...options,
+          includeOwnUnapprovedCommunityPost: operation !== 'reply',
+        })
   if (!posts.every(node => visible.get(node.id))) throw createHttpError(404, 'Post not found')
   const communityMemberRole = await getDelegatedDeleteCommunityMemberRole(
     user,

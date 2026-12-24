@@ -1,5 +1,8 @@
 import { read, type QueryOptions } from '@data-stores/psql'
-import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
+import {
+  buildDirectPostEligibilityFilter,
+  buildOwnPostEligibilityFilter,
+} from '@modules/feed-query-builders'
 import { isModerationStaff } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
 import sql from 'sql-template-strings'
@@ -8,15 +11,18 @@ import sql from 'sql-template-strings'
 export async function canViewDelegatedPostsBatch(
   user: PrivateUser,
   posts: Array<{ id: string; created_by_id?: string | null }>,
-  options: QueryOptions = {},
+  {
+    includeOwnUnapprovedCommunityPost,
+    ...options
+  }: QueryOptions & { includeOwnUnapprovedCommunityPost?: boolean } = {},
 ): Promise<Map<string, boolean>> {
   if (posts.length === 0) return new Map()
   const ids = [...new Set(posts.map(post => post.id))]
   const ownedIds = posts.flatMap(post => (post.created_by_id === user.id ? [post.id] : []))
-  const actorAccess = buildDirectPostEligibilityFilter('candidate_post', 'access_post', {
-    currentUserId: user.id,
-    isModerationStaff: isModerationStaff(user),
-  })
+  const actor = { currentUserId: user.id, isModerationStaff: isModerationStaff(user) }
+  const actorAccess = includeOwnUnapprovedCommunityPost
+    ? buildOwnPostEligibilityFilter('candidate_post', 'access_post', actor)
+    : buildDirectPostEligibilityFilter('candidate_post', 'access_post', actor)
   const anonymousAccess = buildDirectPostEligibilityFilter('candidate_post', 'access_post', {
     currentUserId: null,
     isModerationStaff: false,

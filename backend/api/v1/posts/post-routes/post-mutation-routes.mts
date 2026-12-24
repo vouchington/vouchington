@@ -30,7 +30,11 @@ app.route('/api/v1/posts/:idOrSlug').patch(async (ctx: Context) => {
   ctx.assert(!post.deleted_at, 404, 'Post not found')
   const privacyPost = await getRouteAccessPost(post, root)
   ctx.assert(privacyPost, 404, 'Post not found')
-  ctx.assert(await canViewPost(currentUser, privacyPost), 404, 'Post not found')
+  ctx.assert(
+    await canViewPost(currentUser, privacyPost, { includeOwnUnapprovedCommunityPost: true }),
+    404,
+    'Post not found',
+  )
   ctx.assert(currentUserCanUpdatePost(currentUser, post), 403, 'Forbidden')
 
   const changes = (await parseJsonBody(ctx, '1mb')) as UpdatePostChanges
@@ -78,7 +82,14 @@ app.route('/api/v1/posts/:idOrSlug').delete(async (ctx: Context) => {
     ? await getRouteRootAccessPost(post, root)
     : await getRouteAccessPost(post, root)
   ctx.assert(privacyPost, 404, 'Post not found')
-  ctx.assert(await canViewPost(currentUser, privacyPost), 404, 'Post not found')
+  // Deleting a hidden comment checks its thread root, which grants no own-post exception.
+  ctx.assert(
+    await canViewPost(currentUser, privacyPost, {
+      includeOwnUnapprovedCommunityPost: !canModerateHiddenComment,
+    }),
+    404,
+    'Post not found',
+  )
 
   await deletePostWrite(currentUser, post, { communityMemberRole })
   ctx.setStatus(204)

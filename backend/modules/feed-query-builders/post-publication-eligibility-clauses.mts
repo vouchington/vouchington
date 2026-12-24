@@ -13,6 +13,7 @@ export function buildCommunityAccessClause(
   rootAlias: string,
   currentUserId: string | null,
   requireActiveCommunity: boolean,
+  approval: SQLStatement = sql`publication_review.approved_at IS NOT NULL`,
 ): SQLStatement {
   const statement = sql`(`
     .append(`${rootAlias}.community_id IS NULL`)
@@ -25,7 +26,9 @@ export function buildCommunityAccessClause(
        AND publication_review.post_id = `)
     .append(`${rootAlias}.id`)
     .append(sql`
-       AND publication_review.approved_at IS NOT NULL
+       AND `)
+    .append(approval)
+    .append(sql`
        AND publication_review.rejected_at IS NULL
        AND publication_review.unpublished_at IS NULL
       WHERE publication_community.id = `)

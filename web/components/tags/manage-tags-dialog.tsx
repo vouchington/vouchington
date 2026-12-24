@@ -41,6 +41,7 @@ interface ManageTagsDialogProps {
   loadingText: string
   errorText: string
   isAuthenticated?: boolean
+  showVoting?: boolean
 }
 
 export function ManageTagsDialog({
@@ -62,6 +63,7 @@ export function ManageTagsDialog({
   loadingText,
   errorText,
   isAuthenticated,
+  showVoting,
 }: ManageTagsDialogProps) {
   const t = useTranslations()
   const router = useRouter()
@@ -108,6 +110,7 @@ export function ManageTagsDialog({
                 enumOptions={enumOptions}
                 enumSelectLabel={enumSelectLabel}
                 isAuthenticated={authenticated}
+                showVoting={showVoting}
                 onRelationsChange={refreshRelations}
               />
             </Suspense>

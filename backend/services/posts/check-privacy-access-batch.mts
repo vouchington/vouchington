@@ -3,7 +3,10 @@ import { read, type QueryExecutor, type QueryOptions } from '@data-stores/psql'
 import type { PrivateUser } from '@services/users/types'
 import sql from 'sql-template-strings'
 import { isModerationStaff } from '@services/users'
-import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
+import {
+  buildDirectPostEligibilityFilter,
+  buildOwnPostEligibilityFilter,
+} from '@modules/feed-query-builders'
 
 export type PostAccessInput = { id: string }
 
@@ -16,9 +19,11 @@ export async function canViewPostsBatch(
   {
     query,
     forVote,
+    includeOwnUnapprovedCommunityPost,
     ...options
   }: {
     forVote?: boolean
+    includeOwnUnapprovedCommunityPost?: boolean
     query?: QueryExecutor
     client?: QueryOptions['client']
     readOnly?: boolean
@@ -27,10 +32,13 @@ export async function canViewPostsBatch(
   if (posts.length === 0) return new Map()
 
   const uniquePosts = [...new Map(posts.map(post => [post.id, post])).values()]
-  const eligibility = buildDirectPostEligibilityFilter('candidate_post', 'access_post', {
+  const viewer = {
     currentUserId: currentUser?.id ?? null,
     isModerationStaff: isModerationStaff(currentUser),
-  })
+  }
+  const eligibility = includeOwnUnapprovedCommunityPost
+    ? buildOwnPostEligibilityFilter('candidate_post', 'access_post', viewer)
+    : buildDirectPostEligibilityFilter('candidate_post', 'access_post', viewer)
   if (forVote && currentUser) {
     eligibility.append(sql` AND `).append(postCommunityContributionSql(currentUser.id))
   }

@@ -62,6 +62,10 @@ async function readReviewLinkedExperiences(
     (!includeEditableLinks && post.clearance_status === 'rejected')
   )
     return undefined
+  // Every caller admits the post first, so an author is not re-checked on their own review: it may
+  // be one their community has not published. Linked experiences keep the direct filter.
+  const skipReviewFilter =
+    includeEditableLinks || (currentUser != null && currentUser.id === post.created_by_id)
   const viewer = {
     currentUserId: currentUser?.id ?? null,
     isModerationStaff: isModerationStaff(currentUser),
@@ -83,7 +87,7 @@ async function readReviewLinkedExperiences(
         AND (review.rejected_at IS NULL OR ${includeEditableLinks})
         AND candidate_post.created_by_id = review.created_by_id
         AND (candidate_post.is_anonymous = review.is_anonymous OR ${includeEditableLinks})
-        AND (${includeEditableLinks} OR `
+        AND (${skipReviewFilter} OR `
       .append(buildDirectPostEligibilityFilter('review', 'review_access', viewer))
       .append(sql`) AND `)
       .append(buildDirectPostEligibilityFilter('candidate_post', 'access_post', viewer))

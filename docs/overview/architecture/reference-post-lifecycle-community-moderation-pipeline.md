@@ -32,7 +32,8 @@ flowchart TD
 
 A hold clears the approval on the review row, records the action and the winning rule, and runs the
 same publication effects as a removal, so feeds, search, counts and notifications drop the post. The
-author sees it waiting for approval. Moderators see that automod held it, and the rule, in the
+author can still [open, edit and delete it](../../requirements/moderation/MODERATION-FLOWS.md#posts-a-community-has-not-published)
+and sees that automod held it. Moderators see that automod held it, and the rule, in the
 approval queue. Approving publishes it through the normal approval steps without another
 classification of the same content. A post already waiting is left as it is.
 

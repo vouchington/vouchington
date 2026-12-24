@@ -33,6 +33,8 @@ export interface PostDetailViewProps {
   pinState?: Promise<PinState>
   linkEmbed?: PostResponseBody['link_embed']
   hideProofControls?: boolean
+  /** Set while the author's post is unpublished: voting, saving and subscribing are refused. */
+  communityReviewState?: PostResponseBody['community_review_state']
 }
 
 export function PostDetailView({
@@ -53,6 +55,7 @@ export function PostDetailView({
   pinState,
   linkEmbed,
   hideProofControls = false,
+  communityReviewState,
   currentUserId = null,
   labels,
 }: PostDetailViewProps) {
@@ -80,6 +83,7 @@ export function PostDetailView({
         isOwner={isOwner}
         isAdmin={isAdmin}
         currentUserId={currentUserId}
+        communityReviewState={communityReviewState}
       >
         {post.proof_verified && <ProofVerifiedBadge />}
         <PostModerationState
@@ -100,6 +104,7 @@ export function PostDetailView({
               isModerator={isModerator}
               isCommunityMod={state.isCommunityMod}
               linkEmbed={linkEmbed}
+              communityReviewState={communityReviewState}
             />
           )}
         </PostModerationState>
@@ -121,33 +126,35 @@ export function PostDetailView({
           bylineLabel={labels.postedBy(authorName)}
           separatorLabel={labels.metadataSeparator}
         />
-        <PostDetailActions
-          election={
-            election
-              ? {
-                  id: election.id,
-                  votesCountUp: election.votes_count_up ?? 0,
-                  votesCountDown: election.votes_count_down ?? 0,
-                }
-              : undefined
-          }
-          existingVoteChoice={existingVoteChoice}
-          hideDownCount={hideDownCount}
-          post={{
-            id: post.id,
-            postType: post.post_type,
-            canDiscussInCommunity,
-            discussionSource: canDiscussInCommunity
-              ? {
-                  title: post.title,
-                  canonicalPath: getCanonicalPostPath(post),
-                }
-              : undefined,
-          }}
-          initialSubscribed={initialSubscribed}
-          initialSaved={initialSaved}
-          initialHidden={initialHidden}
-        />
+        {!communityReviewState && (
+          <PostDetailActions
+            election={
+              election
+                ? {
+                    id: election.id,
+                    votesCountUp: election.votes_count_up ?? 0,
+                    votesCountDown: election.votes_count_down ?? 0,
+                  }
+                : undefined
+            }
+            existingVoteChoice={existingVoteChoice}
+            hideDownCount={hideDownCount}
+            post={{
+              id: post.id,
+              postType: post.post_type,
+              canDiscussInCommunity,
+              discussionSource: canDiscussInCommunity
+                ? {
+                    title: post.title,
+                    canonicalPath: getCanonicalPostPath(post),
+                  }
+                : undefined,
+            }}
+            initialSubscribed={initialSubscribed}
+            initialSaved={initialSaved}
+            initialHidden={initialHidden}
+          />
+        )}
       </PostDetailHeading>
     </Card>
   )

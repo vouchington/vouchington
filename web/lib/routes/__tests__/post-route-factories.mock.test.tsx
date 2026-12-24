@@ -155,6 +155,16 @@ describe('post factory functions', () => {
       expect(screen.getByTestId('post-detail')).toBeInTheDocument()
       expect(screen.getByTestId('post-detail-tabs')).toHaveTextContent('1000')
     })
+    it('asks for no comments on a post its community has not published', async () => {
+      vi.mocked(getPost).mockResolvedValueOnce({
+        ...basePostResponse,
+        community_review_state: 'automod_held',
+      } as never)
+      render(await ReviewDetailPage({ params: Promise.resolve({ id: 'post-1' }) }))
+      expect(screen.getByTestId('post-detail')).toBeInTheDocument()
+      expect(screen.queryByTestId('post-detail-tabs')).toBeNull()
+      expect(getPostDescendants).not.toHaveBeenCalled()
+    })
     it('streams the signed-in post while the comments request is pending', async () => {
       vi.mocked(getCurrentUser).mockResolvedValueOnce({ id: 'viewer', roles: [] } as never)
       const pending = Promise.withResolvers<Awaited<ReturnType<typeof getPostDescendants>>>()

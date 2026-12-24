@@ -62,7 +62,9 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
   function:
     (currentUser: BasicUser) =>
     async (args: ToolArgs): Promise<ToolResult> => {
-      const thread = await resolveReadableThread(currentUser, args.post_id)
+      const thread = await resolveReadableThread(currentUser, args.post_id, {
+        includeOwnUnapprovedCommunityPost: true,
+      })
       if (!thread) return { success: false, error: 'Post not found' }
       const [posts, linkedExperiences] = await Promise.all([
         toMcpPosts([thread.post], { details: true, viewer: thread.viewer }),

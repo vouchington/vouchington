@@ -2,6 +2,7 @@ export { buildPrivacyFilter } from './privacy-filter.mts'
 export {
   buildDirectPostEligibilityFilter,
   buildNotificationPostEligibilityFilter,
+  buildOwnPostEligibilityFilter,
   buildOtherwisePublicPostEligibilityFilter,
   buildPublicPostEligibilityFilter,
   buildViewerPostDiscoveryEligibilityFilter,

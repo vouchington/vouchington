@@ -6,11 +6,11 @@ import { notFound } from 'next/navigation'
 
 import { PageWithAside } from '@/components/page-with-aside'
 import { PostDetailAside } from '@/components/posts/post-detail-aside'
-import { renderPostComments, startPostComments } from './post-comments-section'
+import { startPostComments } from './post-comments-section'
+import { renderPostDiscussion } from './post-discussion-section'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { PostDetail } from '@/components/posts/post-detail'
 import { ExperienceSeriesPanel } from '@/components/posts/experience-series-panel'
-import { PostDetailTabs } from '@/components/posts/post-detail-tabs'
 import { ReviewLinkedExperiences } from '@/components/posts/review-linked-experiences'
 import { ReviewReferralPrograms } from '@/components/posts/review-referral-programs'
 import { ReviewDisputeEntry } from '@/components/disputes/review-dispute-entry'
@@ -54,7 +54,9 @@ export function createPostDetailPage(postType: PostType, slug: string) {
     const postCommunity = post.community_id
       ? (postResponse.communities?.[post.community_id] ?? post.community)
       : null
-    const comments = startPostComments(id)
+    // The page omits discussion while a post is unpublished; a held post may already have comments.
+    const communityReviewState = postResponse.community_review_state
+    const comments = communityReviewState ? null : startPostComments(id)
     const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
     const descendants = currentUser ? null : await comments
     const pinState =
@@ -103,6 +105,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             post={post}
             authorAside={authorAside}
             hackerNewsReferences={postResponse.post_hacker_news_references?.[post.id]}
+            communityReviewState={communityReviewState}
           />
         }
         showFooter={false}
@@ -152,6 +155,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             community={postCommunity}
             pinState={pinState}
             linkEmbed={postResponse.link_embed}
+            communityReviewState={communityReviewState}
           />
           <ReviewReferralPrograms
             t={t}
@@ -173,14 +177,8 @@ export function createPostDetailPage(postType: PostType, slug: string) {
               />
             </Suspense>
           )}
-          <PostDetailTabs
-            activeTab='comments'
-            commentCount={metrics?.count.descendants ?? 0}
-            postType={slug}
-            postId={post.slug || post.id}
-            isAuthenticated={!!currentUser}
-          />
-          {await renderPostComments(id, comments, post, slug, currentUser, t)}
+          {comments &&
+            (await renderPostDiscussion(id, comments, post, slug, currentUser, t, metrics))}
         </div>
       </PageWithAside>
     )

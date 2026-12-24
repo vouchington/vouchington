@@ -22,9 +22,10 @@ export async function getRequestedPostReadState(
   viewer: PrivateUser | null,
   post: Post,
   root: Post | null,
+  options: { includeOwnUnapprovedCommunityPost?: boolean } = {},
 ): Promise<'readable' | 'placeholder' | null> {
   if (post.post_type !== 'comment') {
-    return post.deleted_at || !(await canViewPost(viewer, post)) ? null : 'readable'
+    return post.deleted_at || !(await canViewPost(viewer, post, options)) ? null : 'readable'
   }
   if (!root || !(await canViewPost(viewer, root))) return null
   return getCommentReadStateUnderReadableRoot(viewer, post, root.id)

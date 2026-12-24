@@ -122,6 +122,7 @@ export function PostRelatedEntityAsideContent({
             loadingText={loadingText}
             errorText={errorText}
             isAuthenticated={isAuthenticated}
+            showVoting={showVoting}
           />
         )}
       </div>

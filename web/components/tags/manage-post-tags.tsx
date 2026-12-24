@@ -57,6 +57,7 @@ export function ManagePostTags({
           post={post}
           authorAside={postData.author_aside ?? null}
           hackerNewsReferences={postData.post_hacker_news_references?.[post.id]}
+          communityReviewState={postData.community_review_state}
         />
       </AsideDrawer>
       <ContentContainer
@@ -78,6 +79,7 @@ export function ManagePostTags({
               }
               html={postData.html}
               hideDownCount={hideDownCount}
+              communityReviewState={postData.community_review_state}
             />
             <PostDetailTabs
               activeTab='manage-tags'
@@ -92,6 +94,7 @@ export function ManagePostTags({
               entityId={post.id}
               tabs={postTagTabs}
               activeTab={objectType}
+              showVoting={!postData.community_review_state}
             />
           </div>
         </div>
@@ -101,6 +104,7 @@ export function ManagePostTags({
             post={post}
             authorAside={postData.author_aside ?? null}
             hackerNewsReferences={postData.post_hacker_news_references?.[post.id]}
+            communityReviewState={postData.community_review_state}
           />
         </AsideColumn>
       </ContentContainer>
