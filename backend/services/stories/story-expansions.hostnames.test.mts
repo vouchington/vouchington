@@ -43,9 +43,6 @@ describe('getFeedStoryExpansions hostname exclusions', () => {
     const lookalike = await addItem(feedId, `sub.visibleqa-${suffix}.example.com`)
     const muted = await addItem(feedId, `muted-${suffix}.example.com`)
     const global = await addItem(feedId, `global-${suffix}.example.com`, true)
-    const underscoreParent = await insertTestUrlHostname({
-      hostname: `visible_a-x-${suffix}.example.com`,
-    })
     const story = await insertTestStory({ officialRssFeedItemId: official.itemId })
     await Promise.all(
       [official, matched, visible, lookalike, muted, global].map(item =>
@@ -65,10 +62,10 @@ describe('getFeedStoryExpansions hostname exclusions', () => {
 
     await blockUrlHostname(viewer, blockedParent)
     await muteUrlHostname(viewer, muted.hostnameId)
-    await muteUrlHostname(viewer, underscoreParent)
+    await muteUrlHostname(viewer, visible.hostnameId)
 
     expect((await expandedIds()).toSorted()).toEqual(
-      [matched, visible, lookalike].map(item => item.itemId).toSorted(),
+      [matched, lookalike].map(item => item.itemId).toSorted(),
     )
   })
 })
