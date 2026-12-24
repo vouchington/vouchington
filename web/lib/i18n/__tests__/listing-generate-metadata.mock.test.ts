@@ -84,6 +84,7 @@ import NewsSourcesPage, { generateMetadata as newsSources } from '@/app/news-sou
 import { generateMetadata as plans } from '@/app/(public)/plans/page'
 import PodcastsPage, { generateMetadata as podcasts } from '@/app/(podcasts)/podcasts/(list)/page'
 import { generateMetadata as sources } from '@/app/(topics)/sources/page'
+import { generateMetadata as home } from '@/app/page'
 import { generateMetadata as webSearch } from '@/app/(topics)/web-search/page'
 
 const generators = [
@@ -136,6 +137,7 @@ describe('listing generateMetadata', () => {
     ['communities', '/communities', communities],
     ['copyright', '/copyright', copyright],
     ['domains', '/domains', domains],
+    ['home', '/', home],
     ['newsSources', '/news-sources', newsSources],
     ['plans', '/plans', plans],
     ['podcasts', '/podcasts', podcasts],
@@ -145,6 +147,13 @@ describe('listing generateMetadata', () => {
     const metadata = await generate()
     expect(metadata.description).toBe(`shared.pages.descriptions.${key}`)
     expect(metadata.alternates?.canonical).toContain(path)
+  })
+
+  it.each([
+    ['shared.pages.titles.home', home],
+    ['extracted.plans.page.plans_dfe8b2f0', plans],
+  ])('uses the translated title %s', async (key, generate) => {
+    expect(await generate()).toMatchObject({ title: key, openGraph: { title: key } })
   })
 
   it.each([

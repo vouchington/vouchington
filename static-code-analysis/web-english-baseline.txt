@@ -72,7 +72,6 @@ web/app/(public)/copyright/repeat-infringer-policy/page.tsx This policy is not i
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx copyright policy
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx s post, including on appeal.
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx s second counting incident opens a staff review. Opening that review does not suspend the account.
-web/app/(public)/plans/page.tsx 'Plans'
 web/app/(topics)/domain/[id]/page.tsx `Authority and source details for ${data.hostname.hostname}.`
 web/app/(topics)/domains/(list)/page.tsx 'Domains'
 web/app/(topics)/domains/(list)/page.tsx 'Domains'
@@ -96,7 +95,6 @@ web/app/news-sources/page.tsx 'News Sources'
 web/app/news/page.tsx 'Latest news from across the web on the topics you follow.'
 web/app/news/page.tsx 'Latest news from across the web on the topics you follow.'
 web/app/news/page.tsx 'News'
-web/app/page.tsx 'The Social Trust Network'
 web/components/appeals/appeal-reasons.ts 'Important context was not considered'
 web/components/appeals/appeal-reasons.ts 'Other'
 web/components/appeals/appeal-reasons.ts 'The facts cited are incorrect'

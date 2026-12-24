@@ -87,6 +87,8 @@
 {"alias":"shared.contributionLimitSource","consumer":"web","pattern":"/"},
 {"alias":"shared.contributionRetryAfter","consumer":"web","pattern":"/"},
 {"alias":"shared.contributionRetryLater","consumer":"web","pattern":"/"},
+{"alias":"shared.pages.descriptions.home","consumer":"web","pattern":"/"},
+{"alias":"shared.pages.titles.home","consumer":"web","pattern":"/"},
 {"alias":"shared.section.loadFailed","consumer":"web","pattern":"/"},
 {"alias":"extracted.components.asideDrawer.pageSidebar_e6a5a26e","consumer":"web","pattern":"/admin"},
 {"alias":"extracted.components.asideDrawer.togglePageSidebar_d151700b","consumer":"web","pattern":"/admin"},
