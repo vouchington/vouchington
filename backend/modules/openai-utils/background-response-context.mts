@@ -5,8 +5,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
  * (callRecordingModelUsage in backend/agents/_shared) as soon
  * as the response id is known, without create-response.mts importing anything from backend/agents
  * or backend/services — createOpenAIResponse only ever invokes whatever hook is currently in
- * scope, and never has to know what it does. Same AsyncLocalStorage idiom as
- * backend/services/bluesky-accounts/session-lifecycle-context.mts.
+ * scope, and never has to know what it does.
  */
 export interface BackgroundResponseHooks {
   /** Attempts to save the response id before the drain advances past `response.created`. */

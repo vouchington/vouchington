@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   createTestUserDirect,
+  deleteTestBlueskyLinkedAccount,
   insertTestBlueskyLinkedAccount,
   suspendTestUser,
 } from '@voucha/test-helpers'
@@ -22,6 +23,19 @@ describe('getPublicBlueskyAccount', () => {
     })
     await unlinkTestBlueskyAccount(user.id)
     await invalidate.users(user.id)
+    await expect(getPublicBlueskyAccount(user.id)).resolves.toBeNull()
+  })
+
+  it('is repaired by a second unlink when the first one did not evict it', async () => {
+    const user = await createTestUserDirect()
+    const linked = await insertTestBlueskyLinkedAccount({
+      userId: user.id,
+      handle: 'carol.bsky.social',
+    })
+    await expect(getPublicBlueskyAccount(user.id)).resolves.not.toBeNull()
+    await deleteTestBlueskyLinkedAccount(linked.bluesky_did)
+
+    await expect(unlinkTestBlueskyAccount(user.id)).rejects.toMatchObject({ status: 404 })
     await expect(getPublicBlueskyAccount(user.id)).resolves.toBeNull()
   })
 

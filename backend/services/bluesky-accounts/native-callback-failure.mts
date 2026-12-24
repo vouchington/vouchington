@@ -10,7 +10,7 @@ export async function resolveNativeBlueskyCallbackFailure(
   tokenHash: string,
 ): Promise<'completed' | 'nonmatching' | 'rejected'> {
   await using query = await beginTransaction()
-  // lock-reason: prevents: rejecting a credential while its handoff is being saved; writer: persistNativeBlueskyLinkCompletion.
+  // lock-reason: prevents: rejecting a sign-in while its handoff is being saved; writer: persistNativeBlueskyLinkCompletion.
   const { rows } = await query<{
     user_id: string
     claimed_did: string | null
@@ -95,7 +95,7 @@ export async function resolveNativeBlueskyCallbackFailure(
       }
       await query(sql`/* resolveNativeBlueskyCallbackFailure:reject */
         UPDATE bluesky_link_authorizations
-        SET rejected_at = clock_timestamp(), handle = NULL
+        SET rejected_at = clock_timestamp()
         WHERE id = ${flowId}
           AND status IN ('pending', 'callback_claimed', 'handoff_ready')`)
     }

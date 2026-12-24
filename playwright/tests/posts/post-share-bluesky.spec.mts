@@ -26,7 +26,9 @@ test.describe('Share on Bluesky', () => {
     await setFeatureFlags(page, { fediverse: true })
     await navigateTo(page, `/discussion/${postId}`)
 
-    await page.getByTestId('post-detail-overflow-trigger').click()
+    const trigger = page.getByTestId('post-detail-overflow-trigger')
+    await expect(trigger).toBeEnabled()
+    await trigger.click()
 
     const href = await page.getByTestId('post-detail-share-bluesky').getAttribute('href')
     const composer = new URL(requireTestValue(href, 'Share link has no href'))

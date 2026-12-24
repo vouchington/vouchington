@@ -18,7 +18,6 @@ describe('createBlueskyLinkAuthorization active-user fence', () => {
       withPostgresTransactionForTest(query =>
         createBlueskyLinkAuthorization({
           userId: user.id,
-          handle: 'deleted-user.bsky.social',
           callbackMode: 'web',
           initiatingSessionId: actor.session.sid,
           query,

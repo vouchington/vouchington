@@ -21,14 +21,6 @@ import {
 
 export type BlueskyLinkCallbackMode = 'web' | 'native'
 
-export interface BlueskyLinkAppState {
-  authorizationId: string
-  userId: string
-  handle: string
-  callbackMode: BlueskyLinkCallbackMode
-  flowId: string
-}
-
 // appState round-trips opaquely through the authorization server, stored server-side in
 // BlueskyStateStore keyed by the SDK's own randomly-generated, single-use `state` nonce (see
 // state-store.mts) — never exposed to or parsed by the browser, so plain JSON needs no signing.
@@ -72,7 +64,6 @@ export async function beginBlueskyAccountLink(
 
     return createBlueskyLinkAuthorization({
       userId,
-      handle,
       callbackMode,
       completionProofChallenge,
       initiatingSessionId: options.session.sid,
@@ -93,23 +84,17 @@ export async function beginBlueskyAccountLink(
   return { redirectUrl, ...(callbackMode === 'native' && { flowId }) }
 }
 
-export async function peekBlueskyAccountLinkAppState(
+/** The authorization a callback belongs to. Null when its state is missing or already used. */
+export async function peekBlueskyLinkAuthorization(
   params: URLSearchParams,
-): Promise<(BlueskyLinkAppState & { authorization: BlueskyLinkAuthorization }) | null> {
+): Promise<BlueskyLinkAuthorization | null> {
   const stateKey = params.get('state')
   if (!stateKey) return null
   const savedState = await new BlueskyStateStore().get(stateKey)
   if (!savedState) return null
-  const authorizationId = decodeAuthorizationId(savedState.appState ?? null)
-  const authorization = await getBlueskyLinkAuthorizationForCallbackFromPrimary(authorizationId)
-  return {
-    authorization,
-    authorizationId,
-    userId: authorization.user_id,
-    handle: authorization.handle,
-    callbackMode: authorization.callback_mode,
-    flowId: authorization.id,
-  }
+  return getBlueskyLinkAuthorizationForCallbackFromPrimary(
+    decodeAuthorizationId(savedState.appState ?? null),
+  )
 }
 
 // Exchanges the callback for the identity that signed in. Records nothing: the caller claims it.

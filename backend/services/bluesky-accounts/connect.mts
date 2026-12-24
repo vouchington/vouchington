@@ -17,7 +17,7 @@ export interface BlueskyLinkedAccount {
 
 // Links a Bluesky DID to a Vouchington user. claimBlueskyIdentity has already created the row with the
 // verified handle, so this only ever attaches user_id to it, mirroring @services/oauth-accounts's connectOAuthAccountToUser
-// 409-if-linked-elsewhere shape, plus the reverse-direction guard above (one Bluesky account per
+// 409-if-linked-elsewhere shape, plus the reverse-direction guard in connect-locked.mts (one Bluesky account per
 // Vouchington user).
 export async function connectBlueskyAccountToUser(
   userId: string,

@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
 import type { BlueskyVerifiedIdentity } from '@modules/bluesky-oauth'
@@ -13,6 +13,7 @@ export async function claimBlueskyIdentity(
 ): Promise<void> {
   await using query = await beginTransaction()
   await lockBlueskyInitiatingSession(authorization.user_id, authorization.id, query)
+  await endReplacedSignIn(authorization, identity.did, query)
   const { rowCount: claimed } = await query(sql`/* claimBlueskyIdentity:authorization */
     UPDATE bluesky_link_authorizations
     SET callback_claimed_at = clock_timestamp(), claimed_did = ${identity.did}
@@ -27,4 +28,29 @@ export async function claimBlueskyIdentity(
     ON CONFLICT (bluesky_did) DO NOTHING`)
   if (!inserted) throw createHttpError(409, 'This Bluesky account is already linked')
   await query.commit()
+}
+
+/**
+ * Ends an unfinished sign-in that still holds this Bluesky account, when it has expired or the same
+ * member started it. Another member's live sign-in stays: ending it would let either one stop the
+ * other from linking.
+ */
+async function endReplacedSignIn(
+  authorization: BlueskyLinkAuthorization,
+  did: string,
+  query: TransactionQuery,
+): Promise<void> {
+  const { rows } = await query<{ id: string }>(sql`/* endReplacedBlueskySignIn */
+    UPDATE bluesky_link_authorizations
+    SET expired_at = CASE WHEN expires_at <= CURRENT_TIMESTAMP THEN clock_timestamp() END,
+        rejected_at = CASE WHEN expires_at > CURRENT_TIMESTAMP THEN clock_timestamp() END
+    WHERE claimed_did = ${did}
+      AND id <> ${authorization.id}
+      AND status IN ('callback_claimed', 'handoff_ready')
+      AND (user_id = ${authorization.user_id} OR expires_at <= CURRENT_TIMESTAMP)
+    RETURNING id`)
+  if (rows.length === 0) return
+  await query(sql`/* endReplacedBlueskySignIn:account */
+    DELETE FROM bluesky_linked_accounts
+    WHERE link_authorization_id = ANY(${rows.map(row => row.id)}::uuid[]) AND user_id IS NULL`)
 }

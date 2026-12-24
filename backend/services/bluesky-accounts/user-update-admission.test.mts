@@ -135,7 +135,7 @@ describe('Bluesky user updates settle after their durable mutation', () => {
         expect(await getTestBlueskyLinkedAccountRow(did)).toBeNull()
         expect(
           await getTestBlueskyLinkAuthorizationRow(linked!.link_authorization_id),
-        ).toMatchObject({ status: 'revoked', handle: null })
+        ).toMatchObject({ status: 'revoked' })
       },
     )
   })

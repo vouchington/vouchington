@@ -8,8 +8,8 @@ export async function seedBlueskyAuthorityCorpus(): Promise<string[]> {
   const { rows } = await write<{ id: string }>(
     `/* seedBlueskyAuthorityCorpus */ WITH flows AS (
     INSERT INTO bluesky_link_authorizations
-      (user_id, handle, callback_mode, callback_claimed_at, claimed_did, expires_at)
-    SELECT $1::uuid, 'explain.example', 'web', CURRENT_TIMESTAMP,
+      (user_id, callback_mode, callback_claimed_at, claimed_did, expires_at)
+    SELECT $1::uuid, 'web', CURRENT_TIMESTAMP,
       'did:plc:explain' || uuidv7()::text, CURRENT_TIMESTAMP + INTERVAL '1 day'
     FROM generate_series(1, $2::integer) RETURNING id, claimed_did
   ), accounts AS (

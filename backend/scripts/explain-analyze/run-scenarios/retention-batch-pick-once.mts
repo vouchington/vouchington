@@ -7,7 +7,7 @@ import { runAndCapture, seedUser } from '../run-support.mts'
 import { FORCE_RESCAN_SETTINGS } from './orphaned-oauth-batch.mts'
 
 const DAY_MS = 86_400_000
-const HANDLE_PREFIX = 'explain-batch-pick-'
+const DID_PREFIX = 'explain-batch-pick-'
 const URL_PREFIX = 'https://explain-batch-pick.example.test/'
 const PARENT_LABEL = 'explain-batch-pick-parent'
 const CHILD_LABEL = 'explain-batch-pick-child'
@@ -38,20 +38,20 @@ async function runBlueskyCompletionPick(): Promise<void> {
   await transaction(
     `/* explainAnalyzeRun */ WITH auths AS (
        INSERT INTO bluesky_link_authorizations
-         (user_id, handle, callback_mode, callback_claimed_at, claimed_did, expires_at)
-       SELECT $1::uuid, $2 || g, 'web', $3::timestamptz, 'did:plc:' || $2 || g,
+         (user_id, callback_mode, callback_claimed_at, claimed_did, expires_at)
+       SELECT $1::uuid, 'web', $3::timestamptz, 'did:plc:' || $2 || g,
          $3::timestamptz + g * interval '1 minute'
        FROM generate_series(1, 5) g
-       RETURNING id, handle, claimed_did, expires_at
+       RETURNING id, claimed_did, expires_at
      ), accounts AS (
        INSERT INTO bluesky_linked_accounts
-         (link_authorization_id, bluesky_did, user_id, handle)
-       SELECT id, claimed_did, NULL, handle FROM auths
+         (link_authorization_id, bluesky_did, user_id)
+       SELECT id, claimed_did, NULL FROM auths
      )
      INSERT INTO bluesky_link_completions
        (account_link_authorization_id, user_id, token_hash, expires_at)
      SELECT id, $1::uuid, repeat('a', 64), expires_at FROM auths`,
-    [seedUser.id, HANDLE_PREFIX, new Date(now.getTime() - 400 * DAY_MS)],
+    [seedUser.id, DID_PREFIX, new Date(now.getTime() - 400 * DAY_MS)],
   )
   await runAndCapture(
     'bluesky-handoff-completion-batch-pick-once',

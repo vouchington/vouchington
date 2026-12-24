@@ -69,8 +69,9 @@ async function getClaimedBlueskyDid(
   authorization: BlueskyLinkAuthorization,
 ): Promise<string> {
   if (authorization.claimed_did) return authorization.claimed_did
-  // A failure here must not reject the authorization: a duplicate callback fails because the first
-  // one has already used the state, and the first is still completing.
+  // On the web, a failure here must not reject the authorization: a duplicate callback fails because
+  // the first one has already used the state, and the first is still completing. On native, the
+  // caller does reject it (resolveNativeBlueskyCallbackFailure), and the member signs in again.
   const identity = await verifyBlueskyAccountLinkCallback(
     new URLSearchParams(params),
     authorization,

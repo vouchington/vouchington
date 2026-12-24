@@ -91,7 +91,6 @@ describe('POST /api/v1/auth/bluesky/link', () => {
     expect(await getTestBlueskyLinkAuthorizationRow(authorizationId)).toMatchObject({
       id: authorizationId,
       user_id: user.id,
-      handle,
       callback_mode: 'web',
       completion_proof_challenge: null,
       status: 'pending',
@@ -124,7 +123,6 @@ describe('POST /api/v1/auth/bluesky/link', () => {
       {
         id: response.body.flow_id,
         user_id: user.id,
-        handle,
         callback_mode: 'native',
         completion_proof_challenge: completionProofChallenge,
         status: 'pending',

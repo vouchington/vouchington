@@ -242,16 +242,17 @@ describe('PostDetailOverflowMenu', () => {
     expect(link).toHaveAttribute('target', '_blank')
   })
 
-  it.each(['pending_approval', 'automod_held'] as const)(
-    'offers no Bluesky share while the post is %s',
-    state => {
-      mockCurrentUser = { account_type: null, id: 'author-1', roles: [] } as User
-      mockFlags = { fediverse: true }
-      render(<PostDetailOverflowMenu post={{ ...basePost, community_review_state: state }} />)
+  it.each([
+    ['the post waits for approval', { fediverse: true }, 'pending_approval'],
+    ['automod holds the post', { fediverse: true }, 'automod_held'],
+    ['the fediverse flag is off', {}, undefined],
+  ] as const)('offers no Bluesky share while %s', (_, flags, state) => {
+    mockCurrentUser = { account_type: null, id: 'author-1', roles: [] } as User
+    mockFlags = flags
+    render(<PostDetailOverflowMenu post={{ ...basePost, community_review_state: state }} />)
 
-      expect(screen.queryByRole('link', { name: 'Share on Bluesky' })).toBeNull()
-    },
-  )
+    expect(screen.queryByRole('link', { name: 'Share on Bluesky' })).toBeNull()
+  })
 
   it('renders Report item for authenticated non-owner', () => {
     mockCurrentUser = { account_type: null, id: 'viewer-1', roles: [] } as User
