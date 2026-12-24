@@ -160,11 +160,6 @@
       "file": "static-code-analysis/repo-file-policy/lifecycle-scenario-contract.mts",
       "symbol": "validateLifecycleScenarioContract",
       "max": 37
-    },
-    {
-      "file": "web/proxy.ts",
-      "symbol": "proxy",
-      "max": 48
     }
   ],
   "fileTotals": [
@@ -383,10 +378,6 @@
     {
       "file": "web/lib/podcast-player/context.tsx",
       "max": 58
-    },
-    {
-      "file": "web/proxy.ts",
-      "max": 51
     },
     {
       "file": "web/public/service-worker-push.js",

@@ -1,7 +1,6 @@
-import { getSessionRenewalNext, SESSION_RENEWAL_PATH } from '@/lib/auth/session-renewal-url'
+import { readSession, renewSession } from '@/lib/auth/proxy-session'
 import { NextResponse, type NextRequest, after } from 'next/server'
 import { isbot } from 'isbot'
-import { decodeSessionJwt, decodeDeviceJwt } from '@ts-shared/session-jwt'
 import { isBackendPath, shouldBypassProxyPath } from '@/lib/utils/routes'
 import { safeFeatureFlagCookiePart } from '@/lib/feature-flags/shared'
 import { recordProxyReferralAttribution, getProxyClientHeaders } from '@/lib/api/server/proxy'
@@ -9,6 +8,44 @@ import { tagPostDetailCacheFill } from '@/lib/api/server/post-detail-cache-tags'
 import { LANDING_PAGE_HANDLE_RE } from '@/lib/utils/path'
 import { hasGlobalPrivacyControlHeader } from '@/lib/privacy/global-privacy-control'
 import { VOUCHA_BOT_SCORE_HEADER } from '@ts-shared/utils/bot-challenge'
+
+/**
+ * Records referral attribution after the response is sent. after() extends the edge runtime lifetime
+ * so the promise isn't dropped before it resolves.
+ */
+function recordReferral(
+  request: NextRequest,
+  backendUrl: string,
+  referrer: string,
+  session: { dt: string; st: string },
+) {
+  const landingUrl = request.nextUrl.toString()
+  const utmSource =
+    request.nextUrl.searchParams.get('utm_source') ?? request.nextUrl.searchParams.get('ref')
+  const utmMedium = request.nextUrl.searchParams.get('utm_medium')
+  const utmCampaign = request.nextUrl.searchParams.get('utm_campaign')
+  const utmContent = request.nextUrl.searchParams.get('utm_content')
+  const utm =
+    utmSource || utmMedium || utmCampaign || utmContent
+      ? {
+          utm_source: utmSource,
+          utm_medium: utmMedium,
+          utm_campaign: utmCampaign,
+          utm_content: utmContent,
+        }
+      : undefined
+  after(() =>
+    recordProxyReferralAttribution(
+      backendUrl,
+      { referrer, landing_url: landingUrl, ...(utm ? { utm } : {}) },
+      session,
+      getProxyClientHeaders(request),
+    ).catch((err: unknown) => {
+      /* c8 ignore next -- attribution error handler; injecting network failure requires mocking */
+      console.error('Attribution request failed:', err)
+    }),
+  )
+}
 
 async function proxy(request: NextRequest) {
   const backendUrl =
@@ -26,54 +63,14 @@ async function proxy(request: NextRequest) {
     : null
   const referrer = routeLandingUsername ?? request.nextUrl.searchParams.get('referrer')
 
-  const dt = request.cookies.get('dt')?.value
-  const st = request.cookies.get('st')?.value
-
   const isPageRequest = !isBackendPath(request.nextUrl.pathname)
-
-  // Decode only to decide whether to request backend refresh; this does not authorize a user.
-  const stPayload = st ? decodeSessionJwt(st) : null
-  const refreshIdentity = dt ? decodeDeviceJwt(dt) : null
-  const isAuthenticated =
-    !isBotRequest &&
-    ((typeof stPayload?.uid === 'string' && stPayload.uid.length > 0) ||
-      (refreshIdentity?.client === 'web' && typeof refreshIdentity.refresh_uid === 'string'))
-  const accessExpired =
-    !stPayload ||
-    typeof stPayload.exp !== 'number' ||
-    Math.floor(Date.now() / 1000) >= stPayload.exp
-  const isRenewalOrLogin = [SESSION_RENEWAL_PATH, '/login'].includes(
-    request.nextUrl.pathname.replace(/(?<!\/)\/+$/u, ''),
-  )
-  if (
-    isAuthenticated &&
-    accessExpired &&
-    isPageRequest &&
-    !isRenewalOrLogin &&
-    ['GET', 'HEAD'].includes(request.method)
-  ) {
-    // Prefetch must not rotate cookies or cache a login/renewal redirect for a later navigation.
-    if (
-      request.headers.get('next-router-prefetch') === '1' ||
-      request.headers.get('purpose') === 'prefetch'
-    )
-      return new NextResponse(null, { status: 204 })
-    const destination = new URL(SESSION_RENEWAL_PATH, request.nextUrl.toString())
-    const currentUrl = new URL(request.nextUrl.toString())
-    destination.searchParams.set(
-      'next',
-      getSessionRenewalNext(`${currentUrl.pathname}${currentUrl.search}`),
-    )
-    return NextResponse.redirect(destination)
+  const session = readSession(request)
+  if (!isBotRequest && isPageRequest && session.needsRenewal) {
+    const renewal = renewSession(request)
+    if (renewal) return renewal
   }
+  const { dt: sessionDt, st: sessionSt } = session
 
-  // SSR forwards only still-valid access credentials; renewal is serialized in the browser.
-  const hasStructurallyValidInboundSession = Boolean(dt && st && stPayload && !accessExpired)
-  const sessionDt = hasStructurallyValidInboundSession ? dt : undefined
-  const sessionSt = hasStructurallyValidInboundSession ? st : undefined
-
-  // Record referral attribution after the response is sent. after() extends the edge
-  // runtime lifetime so the promise isn't dropped before it resolves.
   if (
     !hasGlobalPrivacyControlHeader(request.headers) &&
     !isBotRequest &&
@@ -82,32 +79,7 @@ async function proxy(request: NextRequest) {
     sessionDt &&
     sessionSt
   ) {
-    const landingUrl = request.nextUrl.toString()
-    const utmSource =
-      request.nextUrl.searchParams.get('utm_source') ?? request.nextUrl.searchParams.get('ref')
-    const utmMedium = request.nextUrl.searchParams.get('utm_medium')
-    const utmCampaign = request.nextUrl.searchParams.get('utm_campaign')
-    const utmContent = request.nextUrl.searchParams.get('utm_content')
-    const utm =
-      utmSource || utmMedium || utmCampaign || utmContent
-        ? {
-            utm_source: utmSource,
-            utm_medium: utmMedium,
-            utm_campaign: utmCampaign,
-            utm_content: utmContent,
-          }
-        : undefined
-    after(() =>
-      recordProxyReferralAttribution(
-        backendUrl,
-        { referrer, landing_url: landingUrl, ...(utm ? { utm } : {}) },
-        { dt: sessionDt, st: sessionSt },
-        getProxyClientHeaders(request),
-      ).catch((err: unknown) => {
-        /* c8 ignore next -- attribution error handler; injecting network failure requires mocking */
-        console.error('Attribution request failed:', err)
-      }),
-    )
+    recordReferral(request, backendUrl, referrer, { dt: sessionDt, st: sessionSt })
   }
 
   // Strip auth headers unconditionally so clients cannot inject them.
