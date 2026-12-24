@@ -26,7 +26,10 @@ import {
 import { handleRefundProviderOutcome } from './retry-policy.mts'
 
 describe('closing an administrator refund that was resolved elsewhere', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
 
   it('completes it, records who and why, and makes no further provider call', async () => {
     const { operation, administratorId, membershipUserId } = await claim()
@@ -107,13 +110,15 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
   it.each(['createStripeRefund', 'cancelStripeSubscriptionImmediately'] as const)(
     'stops a run that outlived its lease before %s once the operation is closed',
     async call => {
+      // Only the run's lease clock is faked; the database keeps real time.
+      vi.useFakeTimers({ toFake: ['performance'] })
       const { operation, administratorId } = await claim({ cancel: true })
       const lease = await leaseDueRefundReconciliation(operation.id)
       if (!lease) throw new Error('Expected administrator reconciliation lease')
       const closeAfterExpiry = async () => {
         await ageRefundReconciliationLeaseForTest(operation.id)
         // The run times its own lease, so move its clock past it too.
-        vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 6 * 60 * 1000)
+        vi.advanceTimersByTime(6 * 60 * 1000)
         await closeAdministratorRefundOperation({
           operationId: operation.id,
           closedById: administratorId,
