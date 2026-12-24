@@ -2,7 +2,7 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { insertTestPost, createTestUser } from '../../../backend/test-helpers/index.mts'
 
 test.describe('Share on Bluesky', () => {

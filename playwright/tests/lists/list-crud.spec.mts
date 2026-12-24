@@ -1,4 +1,4 @@
-import { MOBILE_VIEWPORTS, randomSuffix } from 'vouchington-tooling/playwright'
+import { MOBILE_VIEWPORTS, randomSuffix } from '@vouchington/playwright'
 import {
   createTestRssFeedItemWithUrl,
   insertTestList,
