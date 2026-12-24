@@ -172,3 +172,23 @@ describe('copyright filing sample paragraph', () => {
     expect(stripPersonalDetails(other)).toBe(stripPersonalDetails(filing))
   })
 })
+
+describe('copyright filing redaction of long text', () => {
+  // Slow patterns take many seconds on these, past the test timeout.
+  it.each([
+    ['punctuation with no email address', '!'.repeat(300_000)],
+    ['spaces after a case label', `case${' '.repeat(300_000)}!`],
+    ['spaces after a street unit label', `1 Main Street unit${' '.repeat(300_000)}!`],
+    ['spaces after a street-type unit label', `1 Main apt${' '.repeat(300_000)}!`],
+  ])('reads %s once', (_name, input) => {
+    expect(stripPersonalDetails(`${input} tests+redaction@voucha.ai`)).toMatch(
+      / \[email removed\]$/,
+    )
+  })
+
+  it('redacts an email address that starts right after a kept case number', () => {
+    expect(stripPersonalDetails('claim 12=tests+redaction@voucha.ai')).toBe(
+      'claim 12=[email removed]',
+    )
+  })
+})
