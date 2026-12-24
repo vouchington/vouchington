@@ -1,4 +1,3 @@
-import { hashToken as hashSecretToken } from '@modules/token-secrets'
 import { awaitReportedEnqueueAdmission } from '@data-stores/valkey-glide-mq'
 import { validateEmailAddress } from '@services/email-address-validator'
 import onError from '@modules/on-error'
@@ -6,6 +5,7 @@ import { withTransactionOptions, type QueryOptions } from '@data-stores/psql'
 import { isUniqueViolation } from '@vouchington/postgres'
 import createHttpError from 'http-errors'
 import {
+  hashEmailLoginToken,
   lockEmailAuthenticationScope,
   type EmailAuthenticationScope,
 } from './email-authentication-scope.mts'
@@ -19,17 +19,6 @@ import { logLocalDevelopmentEmailCode } from './local-email-code-log.mts'
 
 const EMAIL_AUTHENTICATION_TOKEN_EXPIRATION_MINUTES = 15
 const LOGIN_EXPIRATION = `${EMAIL_AUTHENTICATION_TOKEN_EXPIRATION_MINUTES} minutes`
-const EMAIL_LOGIN_TOKEN_PURPOSE = 'email-address-login-token'
-const EMAIL_REAUTH_TOKEN_PURPOSE = 'email-address-re-auth-token'
-
-function hashEmailLoginToken(token: string, scope: EmailAuthenticationScope): string {
-  return hashSecretToken(
-    scope.purpose === 'login'
-      ? EMAIL_LOGIN_TOKEN_PURPOSE
-      : `${EMAIL_REAUTH_TOKEN_PURPOSE}:${scope.session.sid}`,
-    token,
-  )
-}
 
 /** Issues a code for an address that `validateEmailAddress` already accepted. */
 export const issueEmailAddressLoginToken = async (
