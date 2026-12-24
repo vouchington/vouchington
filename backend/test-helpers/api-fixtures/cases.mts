@@ -26,6 +26,7 @@ import { nativeRewardsStatusApiFixtureCases } from './native-rewards-status-case
 import { nativeHouseholdPaginationApiFixtureCases } from './native-household-pagination-cases.mts'
 import { topicClaimPaginationApiFixtureCases as topicClaimCases } from './topic-claim-pagination-cases.mts'
 import { nativeAccountPaginationApiFixtureCases } from './native-account-pagination-cases.mts'
+import { nativeAuthorCommunityReviewApiFixtureCases } from './native-author-community-review-cases.mts'
 import { nativeCommentThreadApiFixtureCases } from './native-comment-thread-cases.mts'
 import { nativeCommentAncestorPaginationApiFixtureCases } from './native-comment-ancestor-pagination-cases.mts'
 import { nativeLandingPageApiFixtureCases } from './native-landing-page-cases.mts'
@@ -107,6 +108,10 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
   ...fromCaseFile(`${caseRoot}native-tags-bookmarks-cases.mts`, nativeTagsBookmarksApiFixtureCases),
   ...fromCaseFile('backend/test-helpers/api-fixtures/referral-cases.mts', referralApiFixtureCases),
   ...fromCaseFile('backend/test-helpers/api-fixtures/swift-cases.mts', swiftApiFixtureCases),
+  ...fromCaseFile(
+    `${caseRoot}native-author-community-review-cases.mts`,
+    nativeAuthorCommunityReviewApiFixtureCases,
+  ),
   ...fromCaseFile(`${caseRoot}native-comment-thread-cases.mts`, nativeCommentThreadApiFixtureCases),
   ...fromCaseFile(
     'backend/test-helpers/api-fixtures/native-comment-ancestor-pagination-cases.mts',

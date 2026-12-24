@@ -1,0 +1,115 @@
+{
+  "author_aside": {
+    "about_html": "",
+    "is_following": false,
+    "lingua_rs_detected_language": null,
+    "profile_links": []
+  },
+  "communities": {
+    "70000000-0000-7000-8000-000000005501": {
+      "id": "70000000-0000-7000-8000-000000005501",
+      "name": "Fixture community",
+      "slug": "fixture-community"
+    }
+  },
+  "community_review_state": "pending_approval",
+  "election_vote": null,
+  "html": "<p>Text the community has not published</p>",
+  "post": {
+    "__entity_type": "post",
+    "ai_summary_markdown": "",
+    "approved_at": "2026-01-01T00:00:00Z",
+    "archived_at": null,
+    "archived_by_id": null,
+    "broadcast": "everyone",
+    "can_delete": true,
+    "can_edit_content": true,
+    "clearance_reason": null,
+    "clearance_status": "approved",
+    "clearance_updated_at": "2026-01-01T00:00:00Z",
+    "community_id": "70000000-0000-7000-8000-000000005501",
+    "created_at": "2026-01-01T00:00:00Z",
+    "created_by": {
+      "__entity_type": "user",
+      "account_type": null,
+      "display_account": null,
+      "id": "user-1",
+      "profile_image_id": "00000000-0000-7000-8000-000000000201",
+      "profile_image_placement": {
+        "image_id": "00000000-0000-7000-8000-000000000201",
+        "placement_id": "00000000-0000-7000-8000-000000000301",
+        "placement_revision": 2
+      },
+      "roles": [],
+      "use_display_name_from": "username",
+      "username": "testuser"
+    },
+    "created_by_id": "user-1",
+    "declared_language": null,
+    "deleted_at": null,
+    "deleted_by_id": null,
+    "experience_template_key": null,
+    "id": "70000000-0000-7000-8000-000000005500",
+    "images": [],
+    "in_review_at": null,
+    "is_anonymous": false,
+    "is_flagged_by_openai_omni_moderation": null,
+    "lingua_rs_detected_language": null,
+    "locked_at": null,
+    "locked_by_id": null,
+    "markdown": "Text the community has not published",
+    "parent_post_id": null,
+    "post_explicit_categories": [],
+    "post_hashtags": [],
+    "post_related_topics": [],
+    "post_type": "discussion",
+    "privacy": "public",
+    "proof_verified": false,
+    "rejected_at": null,
+    "review_topic_ratings": null,
+    "root_post_id": null,
+    "slug": "waiting-community-post",
+    "structured_data": null,
+    "title": "Waiting community post",
+    "topic_recommendation": null,
+    "updated_at": "2026-01-01T00:00:00Z",
+    "updated_by": {
+      "__entity_type": "user",
+      "account_type": null,
+      "display_account": null,
+      "id": "user-1",
+      "profile_image_id": "00000000-0000-7000-8000-000000000201",
+      "profile_image_placement": {
+        "image_id": "00000000-0000-7000-8000-000000000201",
+        "placement_id": "00000000-0000-7000-8000-000000000301",
+        "placement_revision": 2
+      },
+      "roles": [],
+      "use_display_name_from": "username",
+      "username": "testuser"
+    },
+    "updated_by_id": "user-1",
+    "url_id": null
+  },
+  "post_election": {
+    "__entity_type": "post_election",
+    "id": "70000000-0000-7000-8000-000000005500",
+    "votes_count_down": 0,
+    "votes_count_up": 0,
+    "votes_score_net": 0
+  },
+  "post_hacker_news_references": {},
+  "post_metrics": {
+    "__entity_type": "post_metrics",
+    "bookmarks": {
+      "follow": 0,
+      "save": 0
+    },
+    "count": {
+      "children": 0,
+      "descendants": 0
+    },
+    "id": "70000000-0000-7000-8000-000000005500",
+    "updated_at": "2026-01-01T00:00:00Z"
+  }
+}
