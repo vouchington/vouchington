@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { read, write, type QueryExecutor } from '@data-stores/psql'
+import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
 import { insertTestTopic } from './topics/core.mts'
@@ -112,4 +112,19 @@ export async function insertTestFediverseInstanceIntegrationChange(
     RETURNING id
   `)
   return rows[0]!.id
+}
+
+/** Blocks a server in an open transaction, as an admin whose change has not committed yet. */
+export async function beginTestFediverseInstanceBlock(topicId: string) {
+  const transaction = await beginTransaction()
+  try {
+    await insertTestFediverseInstanceIntegrationChange(
+      { topicId, integrationStatus: 'blocked' },
+      transaction,
+    )
+    return transaction
+  } catch (err) {
+    await transaction[Symbol.asyncDispose]()
+    throw err
+  }
 }

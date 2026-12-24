@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { beginTransaction } from '@data-stores/psql'
 import {
+  beginTestFediverseInstanceBlock,
   createTestUser,
   insertTestFediverseInstance,
   insertTestFediverseInstanceIntegrationChange,
@@ -70,11 +70,7 @@ describe('a blocked fediverse server', () => {
     ],
   ])('%s', async (_, commits, expected) => {
     const { topic } = await createServer()
-    await using block = await beginTransaction()
-    await insertTestFediverseInstanceIntegrationChange(
-      { topicId: topic.id, integrationStatus: 'blocked' },
-      block,
-    )
+    await using block = await beginTestFediverseInstanceBlock(topic.id)
 
     const edit = updateTopic(admin, topic, { hostname: uniqueHostname() }).catch(
       (err: unknown) => err,
