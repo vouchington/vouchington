@@ -73,6 +73,13 @@ export function useModerationQueueHotkeys({
     [items, setKeyboardTabOverride, setSelectedTabOverride],
   )
 
+  /** Drops the click and keyboard choices, so the queue shows the tab the URL names. */
+  const followUrlTab = useCallback(() => {
+    setSelectedTabOverride(null)
+    setKeyboardTabOverride(null)
+    setActiveIndexOverride(null)
+  }, [setKeyboardTabOverride, setSelectedTabOverride])
+
   const setActiveKey = useCallback(
     (key: string | null) => {
       if (!key) {
@@ -141,5 +148,5 @@ export function useModerationQueueHotkeys({
     return () => window.removeEventListener('keydown', handleKeyDown, true)
   }, [])
 
-  return { activeKey, activeTab, helpOpen, selectTab, setActiveKey, setHelpOpen }
+  return { activeKey, activeTab, followUrlTab, helpOpen, selectTab, setActiveKey, setHelpOpen }
 }

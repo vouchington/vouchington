@@ -147,7 +147,9 @@ reloads the queue. The web queue card shows a link post's destination. A recent-
 that applied nothing (`applied_action: false`) says so. Swift and .NET send `review_version`, say when
 the post changed, read the list again after a 409 and show a waiting link post's destination
 ([vouchington-clients#1052](https://github.com/vouchington/vouchington-clients/pull/1052)). Swift also says
-when a reinstate applied nothing. .NET has no reinstate action, so it does not claim that copy.
+when a reinstate applied nothing. .NET has no reinstate action yet. The manifest claims that copy for
+both apps as pending (`pending: true`,
+[vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)).
 A 409 on this route without `COMMUNITY_POST_CONTENT_CHANGED` means the post's status had already
 changed. Both apps then say that the status has already changed
 ([vouchington-clients#1063](https://github.com/vouchington/vouchington-clients/pull/1063)).
@@ -1555,7 +1557,9 @@ web page, so neither app sends it.
 The author of a community post that waits for approval or is held by automod can now read, edit and
 delete it through `GET`, `PATCH` and `DELETE /api/v1/posts/:idOrSlug` and the matching MCP tools,
 and can read its images through `GET /api/v1/posts/:idOrSlug/images`. The REST read carries an
-optional `community_review_state` (`pending_approval` or `automod_held`), set only for that author.
+optional `community_review_state`, which is `pending_approval` or `automod_held` for that author. Its
+`community_removed` value is for moderators
+([Moderator access to removed community posts](#moderator-access-to-removed-community-posts)).
 The author can also add and remove its hashtags, and the read omits `can_follow_experience_series`.
 The MCP read does not report `community_review_state`. Web shows the state, keeps tagging open, and hides voting on the
 post and on its tags, saving, subscribing, public sharing and comments. The API refuses the votes,

@@ -6,11 +6,6 @@ import type { Community, ModlogPostView, CommunityModlogResponseBody } from '@/t
 const fetchModlogMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const feedbackMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const onSuccessMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
-const pushMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
-
-vi.mock(import('next/navigation'), () => ({
-  useRouter: () => ({ push: pushMock }) as never,
-}))
 
 vi.mock(import('@/lib/on-error'), () => ({
   default: vi.fn<VitestLooseMock>(),
@@ -85,7 +80,6 @@ describe('CommunityModlogPanel post rows', () => {
     fetchModlogMock.mockReset()
     feedbackMock.mockReset()
     onSuccessMock.mockReset()
-    pushMock.mockReset()
   })
 
   it('links the title of a post the viewer can open and names the rule', () => {
@@ -195,11 +189,16 @@ describe('CommunityModlogPanel post rows', () => {
   })
 
   it.each([
-    [false, 'Post reinstated', undefined],
-    [true, 'Returned to the approval queue', 'Approve it to publish it.'],
+    [false, 'Post reinstated', undefined, null],
+    [
+      true,
+      'Returned to the approval queue',
+      'Approve it to publish it.',
+      '/communities/test-community/settings/moderation?tab=posts',
+    ],
   ])(
     'says where a reinstated post went when returned_to_queue is %s',
-    async (returned_to_queue, message, description) => {
+    async (returned_to_queue, message, description, queueHref) => {
       feedbackMock.mockResolvedValue({ applied_action: true, returned_to_queue })
       fetchModlogMock.mockResolvedValue(modlog({ reinstate_source_key: null }))
       renderPanel(modlog({}))
@@ -212,10 +211,9 @@ describe('CommunityModlogPanel post rows', () => {
       const [shown, options] = onSuccessMock.mock.calls[0]!
       expect(shown).toBe(message)
       expect(options?.description).toBe(description)
-      options?.action?.onClick()
-      expect(pushMock.mock.calls).toEqual(
-        returned_to_queue ? [['/communities/test-community/settings/moderation?tab=posts']] : [],
-      )
+      render(options?.action ?? null)
+      const link = screen.queryByRole('link', { name: 'Open queue' })
+      expect(link?.getAttribute('href') ?? null).toBe(queueHref)
     },
   )
 
