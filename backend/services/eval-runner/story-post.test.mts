@@ -29,7 +29,7 @@ const baseSnapshot: EvalSnapshot = {
     {
       key: 'article_1',
       title: 'Council Votes To Upgrade Grid',
-      body: 'Officials approved a $1.5B grid upgrade for Node.js telemetry in the U.S. See https://example.com/grid-plan for details.',
+      body: "Officials approved a $1.5B grid upgrade for Node.js telemetry in the U.S. See https://example.com/grid-plan and https://example.com/O'Brien for details.",
     },
     { key: 'article_2', title: 'Utilities Begin Work', body: 'Crews start substation upgrades.' },
   ],
@@ -108,11 +108,11 @@ describe('story_post deterministic checks and rubric voting', () => {
       false,
     ],
     [
-      'grounded markdown link',
+      'grounded markdown links with an apostrophe in a URL, and an address and escaped bracket in a label',
       {
         title: validOutput.title,
         ai_summary_markdown:
-          'Officials approved the plan ([source](https://example.com/grid-plan)) this week.',
+          "[Officials](https://example.com/O'Brien) approved the city's plan ([source](https://example.com/grid-plan)) this week. [https://unrelated.example/ \\[source](https://example.com/grid-plan)",
       },
       'links',
       true,

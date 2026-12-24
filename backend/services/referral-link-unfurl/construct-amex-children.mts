@@ -65,7 +65,7 @@ function parseCardSlugFromPathname(pathname: string): AmexCardSlug | null {
     if (!pathname.startsWith(prefix)) continue
     // Seeded pathnames are SQL LIKE patterns (`.../gold-card%`); strip the trailing
     // wildcard marker to recover the literal slug.
-    const slug = pathname.slice(prefix.length).replace(/%+$/, '')
+    const slug = pathname.slice(prefix.length).replace(/(?<!%)%+$/, '')
     if (slug) return { kind, slug }
   }
   return null

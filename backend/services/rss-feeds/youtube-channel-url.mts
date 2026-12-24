@@ -27,7 +27,7 @@ function parseYouTubeChannelPathSegments(url: string): string[] | null {
   }
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null
   if (parsed.port !== '') return null
-  const hostname = parsed.hostname.toLowerCase().replace(/\.+$/, '')
+  const hostname = parsed.hostname.toLowerCase().replace(/(?<!\.)\.+$/, '')
   if (!YOUTUBE_CHANNEL_HOSTNAMES.has(hostname)) return null
   return parsed.pathname.split('/').filter(Boolean)
 }

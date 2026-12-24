@@ -27,6 +27,13 @@ describe('rewriteRelativeArticleLinks', () => {
     )
   })
 
+  it('rewrites a link after any number of spaces', () => {
+    const spaces = ' '.repeat(50_000)
+    expect(rewriteRelativeArticleLinks(`[a](${spaces}./cookie-policy.md)`)).toBe(
+      `[a](${spaces}/article/cookie-policy)`,
+    )
+  })
+
   it('rewrites links written without the ./ prefix', () => {
     expect(
       rewriteRelativeArticleLinks(

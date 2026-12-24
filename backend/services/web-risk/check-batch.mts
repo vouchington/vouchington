@@ -186,6 +186,7 @@ async function blockWebRiskDomain(
 
 function getRegistrableDomain(hostname: string): string {
   return (
-    getDomain(hostname, { allowPrivateDomains: true }) ?? hostname.toLowerCase().replace(/\.+$/, '')
+    getDomain(hostname, { allowPrivateDomains: true }) ??
+    hostname.toLowerCase().replace(/(?<!\.)\.+$/, '')
   )
 }

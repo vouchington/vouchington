@@ -10,6 +10,6 @@ export function stripStoragePrefix(key: string): string {
 }
 
 function getConfiguredStoragePrefix(): string {
-  const raw = process.env.SITEMAP_S3_PREFIX?.trim().replace(/^\/+|\/+$/g, '')
+  const raw = process.env.SITEMAP_S3_PREFIX?.trim().replace(/^\/+|(?<!\/)\/+$/g, '')
   return raw ? `${raw}/` : ''
 }
