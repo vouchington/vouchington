@@ -2759,6 +2759,7 @@
     "membership_renewal_price_increase_notification_work_items.idx_mmbrshp_rnwl_prc_incrs_ntfctn_wrk_itms__observation",
     "membership_renewal_price_increase_notification_work_items.membership_renewal_price_increase_notification_work_items_pkey",
     "membership_source_left_billing_subscriptions.membership_source_left_billing_subscriptions_pkey",
+    "membership_source_left_billing_subscriptions.uq_membership_source_left_billing_subscriptions__subscription",
     "membership_source_states.idx_membership_source_states__family_effective_at",
     "membership_source_states.idx_membership_source_states__family_expires_at",
     "membership_source_states.idx_membership_source_states__family_updated_at",
