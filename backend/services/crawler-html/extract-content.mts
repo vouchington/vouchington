@@ -57,7 +57,7 @@ export function extractTextDocument(
 function createTextDecoder(contentType: string): TextDecoder {
   const charset = readCharset(contentType)
   try {
-    return new TextDecoder(charset)
+    return new TextDecoder(charset as ConstructorParameters<typeof TextDecoder>[0])
   } catch {
     return new TextDecoder('utf-8')
   }
