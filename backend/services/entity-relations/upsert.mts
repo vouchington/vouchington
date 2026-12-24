@@ -13,7 +13,6 @@ import {
   type EntityIdentifier,
   type EntityRelation,
   type InternalEntityRelationMutationResult,
-  type UpsertEntityRelationsOptions,
   type UpsertEntityTypes,
 } from './upsert-helpers.mts'
 import type { TransactionQuery } from '@data-stores/psql'
@@ -50,6 +49,7 @@ export const upsertEntityRelation = async (
   await assertEntityRelationUpsertAllowed(creator, relation, subject, objects, relationOptions)
   if (!relation.bidirectional || relation.subject_type !== relation.object_type) {
     const query = buildUpsertRelationQuery(relation, creator, subject, objects, relationOptions)
+    // ast-grep-ignore: no-three-sequential-awaits -- both follow-ups read the written rows, and the bookmark filter is updated before the vote so a failed vote cannot leave a saved bookmark out of it
     const relations = await runRelationPublicationMutation(
       relationOptions,
       relation.table_name,
@@ -68,7 +68,8 @@ export const upsertEntityRelation = async (
         return rows
       },
     )
-    await applyRelationWrite(creator, relation, relations, relationOptions)
+    await maintainBookmarkBloomForRelations(relation, relations)
+    await handleElectionVotes(creator, relation, relations, relationOptions)
     // Remote-origin writes must not re-trigger outbound-destined enqueues and delivery loops.
     if (relationOptions?.origin !== 'remote') {
       await enqueueRssFeedDiscoverabilityForPublisherTypeRelations(relation, relations)
@@ -150,15 +151,4 @@ export const upsertEntityRelation = async (
     }
   }
   return relations
-}
-
-/** Brings the bookmark filter and the creator's votes in line with the rows just written. */
-async function applyRelationWrite(
-  creator: BasicUser | null,
-  relation: EntityRelationMetadata,
-  relations: EntityRelation[],
-  options?: UpsertEntityRelationsOptions,
-): Promise<void> {
-  await maintainBookmarkBloomForRelations(relation, relations)
-  await handleElectionVotes(creator, relation, relations, options)
 }
