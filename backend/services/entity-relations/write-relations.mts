@@ -59,9 +59,10 @@ export async function writeEntityRelations(
     },
   )
 
-  await handleElectionVotes(creator, relation, relations, options)
-
-  await maintainBookmarkBloomAfterWrite(options?.query, relation, relations)
+  await Promise.all([
+    handleElectionVotes(creator, relation, relations, options),
+    maintainBookmarkBloomAfterWrite(options?.query, relation, relations),
+  ])
 
   return relations
 }
