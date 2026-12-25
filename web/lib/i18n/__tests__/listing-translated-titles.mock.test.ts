@@ -1,3 +1,4 @@
+import { createElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { UiLocale } from '@ts-shared/languages/ui-locales'
 import { createTranslator } from '@ts-shared/ui-messages'
@@ -17,6 +18,30 @@ vi.mock(import('@/lib/i18n/get-translations'), () => ({
     const locale = await mockGetResolvedUiLocale()
     return createTranslator(locale, catalogTreeForLocale(locale))
   },
+}))
+
+// The pages load these parts on demand, but only their titles are tested here.
+vi.mock(import('@/components/communities/join-button'), () => ({
+  default: () => createElement('span'),
+}))
+vi.mock(import('@/components/shared/follow-button'), () => ({
+  FollowButton: () => createElement('span'),
+}))
+vi.mock(import('@/components/shared/follower-share-actions'), () => ({
+  FollowerShareActions: () => createElement('span'),
+}))
+vi.mock(import('@/components/shared/report-menu-item'), () => ({
+  ReportMenuItem: () => createElement('span'),
+  ReportInlineButton: () => createElement('span'),
+  ReportMenuKebab: () => createElement('span'),
+}))
+vi.mock(import('@/components/tags/add-tag-form'), () => ({
+  AddTagForm: () => createElement('span'),
+}))
+vi.mock(import('@/components/shared/markdown-code-block-highlighter'), () => ({
+  highlightCodeBlocks: vi
+    .fn<typeof import('@/components/shared/markdown-code-block-highlighter').highlightCodeBlocks>()
+    .mockResolvedValue(undefined),
 }))
 
 import { generateMetadata as communities } from '@/app/(communities)/communities/page'
