@@ -18,6 +18,7 @@ export {
   type ExperienceLandingSlug,
 } from './experience-landings.mts'
 export { isLandingMarkdownPath, LANDING_PATHS } from './landing-paths.mts'
+export { LANDING_TITLES_EN } from './landing-titles-en.mts'
 export {
   COMMUNITY_PUBLIC_RESERVED_SEGMENTS,
   INDEXABLE_TOPIC_SUBPAGES,
