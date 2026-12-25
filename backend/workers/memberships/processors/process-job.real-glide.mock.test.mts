@@ -13,6 +13,7 @@ import {
   createTestAppleRecoveryNotification,
 } from '@voucha/test-helpers/apple-recovery-fixtures'
 import { withGooglePlay } from '@voucha/test-helpers/google-play-provider-stub'
+import { getTestPendingGooglePlayVerification } from '@voucha/test-helpers/google-play-recovery'
 import {
   createTestGooglePlayRecoveryFixture,
   loadTestNotificationVerification,
@@ -31,6 +32,7 @@ import { enableStoreBillingForTest } from '@voucha/test-helpers/store-billing'
 import { uuidBefore } from '@voucha/test-helpers/uuid-before'
 import { recoverAppleNotifications } from './apple-notification-recovery.mts'
 import {
+  processGooglePlayActiveSource,
   processGooglePlayNotification,
   recoverGooglePlayAcknowledgements,
   recoverGooglePlayActiveSources,
@@ -64,6 +66,34 @@ describe('store billing switches off, with real PostgreSQL and GlideMQ', () => {
     await expect(swept(jobId, recoverGooglePlayActiveSources)).resolves.toBe(true)
     vi.stubEnv('GOOGLE_PLAY_SERVICE_ACCOUNT_PRIVATE_KEY', '')
     await expect(swept(jobId, recoverGooglePlayActiveSources)).resolves.toBe(false)
+  })
+
+  it('removes access for a Google Play expiry found by source recovery while the switch is off', async () => {
+    const fixture = await createVerifiedGooglePlayFixture()
+    await expect(getMembershipByUserId(fixture.userId)).resolves.not.toBeNull()
+
+    await processGooglePlayActiveSource({ sourceId: fixture.sourceId })
+    const recoveryId = await getTestPendingGooglePlayVerification(fixture)
+    if (!recoveryId) throw new Error('Expected source recovery to create a verification')
+    await removeJobs(recoveryId)
+    await withGooglePlay(
+      {
+        ...fixture.client,
+        getSubscription: async options => ({
+          ...(await fixture.client.getSubscription(options)),
+          subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED',
+          lineItems: [
+            {
+              productId: fixture.productId,
+              expiryTime: new Date(Date.now() - 60_000).toISOString(),
+            },
+          ],
+        }),
+      },
+      () => processMembershipVerification(recoveryId),
+    )
+
+    await expect(getMembershipByUserId(fixture.userId)).resolves.toBeNull()
   })
 
   it('recovers Google acknowledgements while the switch is off, only with a service account', async () => {
