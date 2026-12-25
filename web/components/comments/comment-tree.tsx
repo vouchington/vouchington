@@ -105,7 +105,7 @@ export function CommentTree({
       <div className='space-y-1'>
         {comments.commentNodes.map(node => (
           <CommentNode
-            key={`${node.post.id}:${node.post.locked_at ?? ''}:${node.post.locked_by_id ?? ''}`}
+            key={node.post.id}
             node={node}
             depth={0}
             rootPostId={rootPostId}

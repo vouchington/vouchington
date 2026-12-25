@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   makeComment,
@@ -9,6 +9,9 @@ import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import { createPost, updatePost } from '@/lib/api/client/post-mutations'
 import { lockPost } from '@/lib/api/client/posts-lock'
+import { AuthProvider } from '@/lib/auth/auth-provider'
+import { toClientAuthUser } from '@/lib/auth/client-auth-user'
+import type { Post } from '@/types/posts'
 import type { User } from '@/types/user'
 import { CommentTree } from '../comment-tree'
 
@@ -78,5 +81,65 @@ describe('CommentTree with a comment posted on this page', () => {
     )
     expect(screen.getByRole('button', { name: 'Unlock' })).toBeVisible()
     expect(screen.getByText('<p>Second text</p>')).toBeVisible()
+  })
+
+  it('keeps the latest edit when an older preview arrives last', async () => {
+    const older = Promise.withResolvers<{ html: string }>()
+    vi.mocked(updatePost).mockResolvedValue({ post: posted })
+    vi.mocked(previewMarkdown)
+      .mockReturnValueOnce(older.promise)
+      .mockResolvedValueOnce({ html: '<p>Third text</p>' })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('<p>Third text</p>')).toBeVisible()
+
+    await act(async () => older.resolve({ html: '<p>Second text</p>' }))
+    expect(screen.getByText('<p>Third text</p>')).toBeVisible()
+  })
+
+  it('keeps an unsaved edit of a reply when the comment above it is locked', async () => {
+    vi.mocked(createPost).mockResolvedValue({
+      post: { ...posted, id: 'new-2', parent_post_id: 'new-1' },
+    })
+    fireEvent.click(screen.getByTestId('comment-reply-button'))
+    const replyBox = screen.getAllByRole('textbox').at(-1)!
+    fireEvent.change(replyBox, { target: { value: 'A reply' } })
+    await act(async () => {
+      fireEvent.submit(replyBox.closest('form')!)
+    })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' }).at(-1)!)
+    fireEvent.change(screen.getAllByRole('textbox').at(-1)!, { target: { value: 'Unsaved draft' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lock' }))
+    expect(await screen.findByRole('button', { name: 'Unlock' })).toBeVisible()
+    expect(screen.getByDisplayValue('Unsaved draft')).toBeVisible()
+  })
+})
+
+describe('CommentTree when a refresh changes a lock', () => {
+  it('applies the new lock state', () => {
+    const served = makeComment('served-1', 'root-1', 'alice')
+    const tree = (comment: Post) => (
+      <AuthProvider initialUser={toClientAuthUser({ id: 'user-1' } as User)}>
+        <CommentTree
+          data={makeData([comment])}
+          rootPostId='root-1'
+          rootPostType='discussion'
+          rootLockedAt={null}
+          isAdmin={false}
+          hideDownCount={false}
+        />
+      </AuthProvider>
+    )
+    const { rerender } = render(tree(served))
+    expect(screen.getByTestId('comment-reply-button')).toBeVisible()
+
+    rerender(tree({ ...served, locked_at: '2026-06-01T00:00:00Z' }))
+    expect(screen.queryByTestId('comment-reply-button')).not.toBeInTheDocument()
+
+    rerender(tree(served))
+    expect(screen.getByTestId('comment-reply-button')).toBeVisible()
   })
 })
