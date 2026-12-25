@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
   enqueueBulkReconcileMicrosoftStoreSources,
   enqueueProcessGooglePlayNotification,
@@ -21,9 +21,11 @@ import {
 } from '@voucha/test-helpers/google-play-recovery-fixtures'
 import {
   getTestMicrosoftStoreRecoveryCursor,
+  getTestPendingMicrosoftStoreVerification,
   setTestMicrosoftStoreRecoveryCursor,
 } from '@voucha/test-helpers/microsoft-store-memberships'
 import { createActiveMicrosoftStoreFixture } from '@voucha/test-helpers/microsoft-store-source-fixture'
+import { stubMicrosoftStoreProvider } from '@voucha/test-helpers/microsoft-store-provider-stub'
 import { getEnqueuedJobId } from '@voucha/test-helpers/queue-jobs'
 import { enableStoreBillingForTest } from '@voucha/test-helpers/store-billing'
 import { uuidBefore } from '@voucha/test-helpers/uuid-before'
@@ -34,11 +36,13 @@ import {
   recoverGooglePlayActiveSources,
   recoverGooglePlayNotifications,
 } from './google-play.mts'
-import { recoverMicrosoftStoreSources } from './microsoft-store.mts'
+import { processMicrosoftStoreSource, recoverMicrosoftStoreSources } from './microsoft-store.mts'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
 describe('store billing switches off, with real PostgreSQL and GlideMQ', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
   it('dispatches no Google notification recovery until the switch is on', async () => {
     const { evidenceId } = await ingestNotification({
       applicationId: `ai.voucha.google-${randomUUID()}`,
@@ -52,25 +56,23 @@ describe('store billing switches off, with real PostgreSQL and GlideMQ', () => {
     ).resolves.toEqual({ off: false, on: true })
   })
 
-  it('dispatches no Google active-source recovery until the switch is on', async () => {
+  it('recovers Google active sources while the switch is off, only with a service account', async () => {
     const { sourceId } = await createVerifiedGooglePlayFixture()
     const bucket = Math.floor(Date.now() / (60 * 60 * 1000))
-    await expect(
-      sweptWhileOffThenOn(
-        `google-play-active-source__${sourceId}__${bucket}`,
-        recoverGooglePlayActiveSources,
-      ),
-    ).resolves.toEqual({ off: false, on: true })
+    const jobId = `google-play-active-source__${sourceId}__${bucket}`
+
+    await expect(swept(jobId, recoverGooglePlayActiveSources)).resolves.toBe(true)
+    vi.stubEnv('GOOGLE_PLAY_SERVICE_ACCOUNT_PRIVATE_KEY', '')
+    await expect(swept(jobId, recoverGooglePlayActiveSources)).resolves.toBe(false)
   })
 
-  it('dispatches no Google acknowledgement recovery until the switch is on', async () => {
+  it('recovers Google acknowledgements while the switch is off, only with a service account', async () => {
     const { acknowledgementId } = await createVerifiedGooglePlayFixture()
-    await expect(
-      sweptWhileOffThenOn(
-        `google-play-acknowledgement__${acknowledgementId}`,
-        recoverGooglePlayAcknowledgements,
-      ),
-    ).resolves.toEqual({ off: false, on: true })
+    const jobId = `google-play-acknowledgement__${acknowledgementId}`
+
+    await expect(swept(jobId, recoverGooglePlayAcknowledgements)).resolves.toBe(true)
+    vi.stubEnv('GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL', '')
+    await expect(swept(jobId, recoverGooglePlayAcknowledgements)).resolves.toBe(false)
   })
 
   it('dispatches no Apple notification recovery until the switch is on', async () => {
@@ -83,7 +85,7 @@ describe('store billing switches off, with real PostgreSQL and GlideMQ', () => {
     await expect(sweptWhileOffThenOn(jobId, sweep)).resolves.toEqual({ off: false, on: true })
   })
 
-  it('dispatches no Microsoft Store source recovery until the switch is on', async () => {
+  it('recovers Microsoft Store sources while the switch is off, only with credentials', async () => {
     const { sourceId, verificationId } = await createActiveMicrosoftStoreFixture()
     const [enqueued] = await enqueueBulkReconcileMicrosoftStoreSources([{ sourceId }])
     const jobId = getEnqueuedJobId(enqueued)
@@ -92,14 +94,37 @@ describe('store billing switches off, with real PostgreSQL and GlideMQ', () => {
     onTestFinished(() =>
       setTestMicrosoftStoreRecoveryCursor(savedCursor ?? { cursor: null, upperBound: null }),
     )
-    await setTestMicrosoftStoreRecoveryCursor({
-      cursor: uuidBefore(sourceId),
-      upperBound: sourceId,
+    const sweep = async () => {
+      await setTestMicrosoftStoreRecoveryCursor({
+        cursor: uuidBefore(sourceId),
+        upperBound: sourceId,
+      })
+      await recoverMicrosoftStoreSources()
+    }
+
+    await expect(swept(jobId, sweep)).resolves.toBe(true)
+    vi.stubEnv('MICROSOFT_STORE_CLIENT_SECRET', '')
+    await expect(swept(jobId, sweep)).resolves.toBe(false)
+  })
+
+  it('removes access for a Microsoft Store revocation found while the switch is off', async () => {
+    const fixture = await createActiveMicrosoftStoreFixture()
+    await removeJobs(fixture.verificationId)
+    await processMicrosoftStoreSource({ sourceId: fixture.sourceId })
+    const recoveryId = await getTestPendingMicrosoftStoreVerification(fixture)
+    if (!recoveryId) throw new Error('Expected source recovery to create a verification')
+    await removeJobs(recoveryId)
+    stubMicrosoftStoreProvider({
+      ...fixture.client,
+      queryCollections: async options => {
+        const items = await fixture.client.queryCollections(options)
+        return items.map(item => ({ ...item, status: 'Revoked' as const }))
+      },
     })
-    await expect(sweptWhileOffThenOn(jobId, recoverMicrosoftStoreSources)).resolves.toEqual({
-      off: false,
-      on: true,
-    })
+
+    await processMembershipVerification(recoveryId)
+
+    await expect(getMembershipByUserId(fixture.userId)).resolves.toBeNull()
   })
 
   it('applies a Google Play refund notification while the switch is off', async () => {
@@ -145,6 +170,14 @@ async function sweptWhileOffThenOn(jobId: string, sweep: () => Promise<unknown>)
   onTestFinished(await enableStoreBillingForTest())
   await sweep()
   return { off, on: (await memberships.getJob(jobId)) !== null }
+}
+
+/** The row is durable and its job is missing, so only the sweep can send it. */
+async function swept(jobId: string, sweep: () => Promise<unknown>) {
+  onTestFinished(() => removeJobs(jobId))
+  await removeJobs(jobId)
+  await sweep()
+  return (await memberships.getJob(jobId)) !== null
 }
 
 async function createVerifiedGooglePlayFixture() {

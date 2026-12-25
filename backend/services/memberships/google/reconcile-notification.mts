@@ -108,6 +108,7 @@ async function processBoundNotification(
     provider: 'google_play',
     purchaseIntentId: null,
     idempotencyKey: context.evidenceId,
+    isServerInitiated: true,
     trustedProviderContext: {
       environment: context.environment,
       applicationId: context.applicationId,

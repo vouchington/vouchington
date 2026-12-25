@@ -16,14 +16,14 @@ backend entitlement reconciliation are ready: native plan UI exposes no raw Stri
 Stripe Checkout or portal links, store purchase buttons, receipt validation, or cancellation and
 refund actions. Swift owns iOS/iPadOS presentation and .NET MAUI owns Windows presentation.
 
-Each provider has a `membership-billing` switch, off by default. For a store, it gates new purchase
-intents, the verification a client asks for, that store's scheduled recovery and, for Microsoft,
-service tickets. Notification webhooks accept either way, because stores stop retrying after a bounded
-time and a refund or renewal for an existing purchase would be lost. A stored notification is applied
-either way too, including the verification Google Play needs to apply one, so a refund or revocation
-removes access while the switch is off. A notification whose processing job is lost is recovered
-only once the switch is on. Google's signing keys are refreshed
-whether or not the switch is on, since its webhook needs them. Turning a store
+Each provider has a `membership-billing` switch, off by default. Turning a store off only stops new
+purchases: purchase intents, the verification a client asks for and, for Microsoft, service tickets.
+Purchases already on record are still kept up to date. Notification webhooks accept either way,
+because stores stop retrying after a bounded time and a refund or renewal would be lost; a stored
+notification is applied, and one whose processing job is lost is recovered. Google's signing keys are
+refreshed, since its webhook needs them. Microsoft Store source recovery and Google Play
+active-source and acknowledgement recovery run too, in a deployment that holds that store's service
+credentials; without them those sweeps do nothing. Turning a store
 switch on also makes the overlap reversal below live for that store.
 
 ## Overlapping paid memberships

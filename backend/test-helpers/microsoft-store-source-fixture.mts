@@ -19,6 +19,7 @@ export async function createActiveMicrosoftStoreFixture(): Promise<{
   sourceId: string
   userId: string
   applicationId: string
+  client: MicrosoftStoreClient
 }> {
   const user = await createTestUser()
   const applicationId = `voucha.microsoft.${randomUUID()}`
@@ -58,12 +59,13 @@ export async function createActiveMicrosoftStoreFixture(): Promise<{
       sku_id: skuId,
     },
   })
-  await processWithMicrosoftStore(verification.id, clientFixture(productId, skuId, expiresAt))
+  const client = clientFixture(productId, skuId, expiresAt)
+  await processWithMicrosoftStore(verification.id, client)
   const membership = await getMembershipByUserId(user.id)
   if (!membership) throw new Error('Microsoft Store fixture was not projected')
   const sourceId = await getMembershipSourceIdByMembershipId(membership.id)
   if (!sourceId) throw new Error('Microsoft Store fixture source was not projected')
-  return { verificationId: verification.id, sourceId, userId: user.id, applicationId }
+  return { verificationId: verification.id, sourceId, userId: user.id, applicationId, client }
 }
 
 function clientFixture(productId: string, skuId: string, expiresAt: Date): MicrosoftStoreClient {
