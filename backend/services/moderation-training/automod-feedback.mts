@@ -70,7 +70,7 @@ export async function recordAutomodActionFeedback(input: RecordAutomodActionFeed
       trainingEvidence: 'staff_or_user',
       sourceType: parsed.sourceType,
       eventType: 'automod_reviewed',
-      label: input.outcome === 'false_positive' ? 'false_positive' : 'true_positive',
+      label: getAutomodFeedbackLabel(input.outcome, context.is_approval === true),
       humanAction: input.action,
       reasonCode: input.reasonCode ?? null,
       note: input.note ?? null,
@@ -106,4 +106,14 @@ export async function recordAutomodActionFeedback(input: RecordAutomodActionFeed
   await query.commit()
   if (postIdToInvalidate) await invalidate.posts(postIdToInvalidate)
   return feedback
+}
+
+/** `outcome` says whether the action was wrong; the stored label says what that makes the post. */
+function getAutomodFeedbackLabel(
+  outcome: RecordAutomodActionFeedbackInput['outcome'],
+  isApproval: boolean,
+) {
+  const wrong = outcome === 'false_positive'
+  if (isApproval) return wrong ? 'false_negative_candidate' : 'true_negative'
+  return wrong ? 'false_positive' : 'true_positive'
 }

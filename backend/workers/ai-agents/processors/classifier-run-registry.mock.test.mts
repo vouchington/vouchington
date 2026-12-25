@@ -32,6 +32,7 @@ import {
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-provider'
 import {
   requestTestCommunityModerationRun,
+  readReplacedCommunityModerationQuestions,
   reserveWaitingCommunityModerationRun,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-waiting'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -181,6 +182,9 @@ describe('C8 community moderation: the question follows the rule action (real PG
 
     expect(await readCommunityModerationProjection(fixture.postId)).toMatchObject([
       { prompt_id: ruleId, is_flagged: false },
+    ])
+    await expect(readReplacedCommunityModerationQuestions(fixture.postId)).resolves.toEqual([
+      { rule_question: 'breaks', is_flagged: true },
     ])
     await expectStillWaiting(fixture)
   })

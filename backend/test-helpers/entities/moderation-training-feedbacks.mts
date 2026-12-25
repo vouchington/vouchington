@@ -114,3 +114,21 @@ export async function getLatestTestAppealTrainingFeedback(
   )
   return rows[0]
 }
+
+export async function readTestModerationTrainingFeedbacks(
+  postId: string,
+): Promise<Array<{ agent_moderation_id: string | null; event_type: string; label: string }>> {
+  const { rows } = await read<{
+    agent_moderation_id: string | null
+    event_type: string
+    label: string
+  }>(
+    sql`/* readTestModerationTrainingFeedbacks */
+      SELECT agent_moderation_id, event_type, label
+      FROM moderation_training_feedbacks
+      WHERE post_id = ${postId}
+      ORDER BY id
+      LIMIT 100`,
+  )
+  return rows
+}

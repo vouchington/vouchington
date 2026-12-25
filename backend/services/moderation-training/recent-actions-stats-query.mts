@@ -56,7 +56,7 @@ export function buildRecentAutomodActionsStatsQuery(
       CROSS JOIN window_cutoff cutoff
       WHERE mtf.community_id = ${communityId}
         AND mtf.event_type = 'automod_reviewed'
-        AND mtf.label = 'false_positive'
+        AND mtf.label IN ('false_positive', 'false_negative_candidate')
         AND mtf.source_type IN ('agent_moderation', 'openai_omni', 'spam_detection', 'community_prompt')
         AND mtf.id >= fn_min_uuidv7(
           date_trunc('milliseconds', cutoff.cutoff_at) +
@@ -86,7 +86,10 @@ export function buildRecentAutomodActionsStatsQuery(
     )
     SELECT
       COUNT(*) + (SELECT false_positive_count FROM historical_stats) AS total_count,
-      COUNT(*) FILTER (WHERE feedback_label = 'false_positive') + (SELECT false_positive_count FROM historical_stats) AS false_positive_count
+      -- This page counts every action a moderator marked wrong: a wrong approval is stored as
+      -- false_negative_candidate. Automod analytics leave approvals out.
+      COUNT(*) FILTER (WHERE feedback_label IN ('false_positive', 'false_negative_candidate'))
+        + (SELECT false_positive_count FROM historical_stats) AS false_positive_count
     FROM filtered_actions
   `)
 }

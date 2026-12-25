@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { agentModerationMarksProblemSql } from '@data-stores/psql/agent-moderation-sql'
 import sql from 'sql-template-strings'
 
 export const COMMUNITY_AGENT_PROMPT_SIMULATION_WINDOWS = [24, 168, 720] as const
@@ -106,17 +107,17 @@ export async function getCommunityAgentPromptFalsePositiveEstimate(
   promptId: string,
   sampleSize: number = FALSE_POSITIVE_ESTIMATE_SAMPLE_SIZE,
 ): Promise<CommunityAgentPromptFalsePositiveEstimate> {
-  const { rows } = await read(sql`/* getCommunityAgentPromptFalsePositiveEstimate */
+  const { rows } = await read(
+    sql`/* getCommunityAgentPromptFalsePositiveEstimate */
     WITH sampled_moderations AS MATERIALIZED (
       SELECT am.post_id, cap.community_id
       FROM agent_moderations am
       JOIN community_agent_prompts cap ON cap.id = am.prompt_id
       WHERE cap.community_id = ${communityId}
         AND am.prompt_id = ${promptId}
-        AND am.is_flagged = true
         AND am.deleted_at IS NULL
         -- A match of the question Approve rules ask says nothing about wrong flags.
-        AND am.rule_question IS DISTINCT FROM 'fits'
+        AND `.append(agentModerationMarksProblemSql()).append(sql`
       ORDER BY am.post_id DESC
       LIMIT ${sampleSize}
     )
@@ -133,7 +134,8 @@ export async function getCommunityAgentPromptFalsePositiveEstimate(
     LEFT JOIN community_post_reviews cpr
       ON cpr.post_id = sample.post_id
       AND cpr.community_id = sample.community_id
-  `)
+  `),
+  )
 
   const row = rows[0] as
     | { sampled_flagged_count: number; sampled_approved_count: number }

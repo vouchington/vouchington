@@ -867,7 +867,8 @@ CREATE TABLE IF NOT EXISTS agent_moderations (
     OR (moderation_transparency_category = 'community_ai' AND moderation_transparency_community_id IS NOT NULL)
   ),
 
-  PRIMARY KEY (post_id, input_sha256, prompt_id)
+  -- The vote, training feedback and moderator action foreign keys reference one answer by this key.
+  PRIMARY KEY (post_id, id)
 ) PARTITION BY RANGE (post_id);
 
 CREATE INDEX IF NOT EXISTS idx_agent_moderations__deleted_by_id
@@ -876,9 +877,6 @@ CREATE INDEX IF NOT EXISTS idx_agent_moderations__deleted_by_id
 CREATE OR REPLACE TRIGGER trigger_agent_moderations_updated_at
 BEFORE UPDATE ON agent_moderations
 FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
-
--- unique index on (post_id, id) for vote table FK reference
-CREATE UNIQUE INDEX IF NOT EXISTS idx_agent_moderations__post_id__id ON agent_moderations (post_id, id);
 
 -- index on id alone for election lookup by id (getAgentModerationElectionById)
 CREATE INDEX IF NOT EXISTS idx_agent_moderations__id ON agent_moderations (id)
@@ -911,8 +909,10 @@ CREATE INDEX IF NOT EXISTS idx_agent_moderations__agent_id ON agent_moderations 
 CREATE INDEX IF NOT EXISTS idx_agent_moderations__flagged_agent ON agent_moderations (agent_id, is_flagged, post_id DESC)
 WHERE deleted_at IS NULL AND is_flagged = TRUE;
 
-CREATE INDEX IF NOT EXISTS idx_agent_moderations__lookup ON agent_moderations (post_id, prompt_id, input_sha256)
-WHERE deleted_at IS NULL;
+-- One live answer for each post, rule and content. A replaced answer is soft-deleted and kept.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_agent_moderations__live_answer
+  ON agent_moderations (post_id, prompt_id, input_sha256)
+  WHERE deleted_at IS NULL;
 
 -- Leaves out 'fits' matches so the false-positive sample reads only rows it can count.
 CREATE INDEX IF NOT EXISTS idx_agent_moderations__flagged_prompt
@@ -927,7 +927,7 @@ CREATE INDEX IF NOT EXISTS idx_agent_moderations__transparency_community
   ON agent_moderations (moderation_transparency_community_id, id)
   WHERE moderation_transparency_category = 'community_ai';
 
-COMMENT ON TABLE agent_moderations IS 'LLM moderation results for posts. Keyed by (post, content hash, prompt). RANGE-partitioned by post_id.';
+COMMENT ON TABLE agent_moderations IS 'LLM moderation results for posts. At most one live row per (post, content hash, prompt). RANGE-partitioned by post_id.';
 COMMENT ON COLUMN agent_moderations.post_id IS 'The post that was moderated.';
 COMMENT ON COLUMN agent_moderations.prompt_id IS 'The agent prompt version used for this moderation.';
 COMMENT ON COLUMN agent_moderations.input_sha256 IS 'SHA-256 of the content that was moderated, for deduplication.';
@@ -949,7 +949,8 @@ COMMENT ON COLUMN agent_moderations.moderation_transparency_community_id IS 'Imm
 -- parent-level object is not consulted once the plan scans individual partitions. See
 -- .agents/skills/postgres-node-performance-tuning/SKILL.md#extended-statistics-create-statistics.
 ANALYZE posts (root_post_id, parent_post_id, deleted_at);
-COMMENT ON COLUMN agent_moderations.is_flagged IS 'Whether the moderation flagged this content as problematic.';
+COMMENT ON COLUMN agent_moderations.is_flagged IS 'Whether the moderation matched. It marks problematic content, except when rule_question is fits: then the content fits an Approve rule.';
+COMMENT ON COLUMN agent_moderations.deleted_at IS 'When the answer stopped standing: the rule was asked the other question about the same content. Votes, training feedback and moderator actions stay on the row they judged.';
 COMMENT ON COLUMN agent_moderations.rule_question IS
   'Question the community rule was asked. A flag means the post breaks the rule, or fits it. NULL for a result of a prompt that is no community rule.';
 COMMENT ON COLUMN agent_moderations.retention_due_at IS 'Source-age deadline for a result awaiting reconciliation or deletion; NULL for settled blockers.';

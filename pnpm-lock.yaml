@@ -5329,6 +5329,9 @@ importers:
       '@services/community-agent-prompt-audit':
         specifier: workspace:^
         version: link:../community-agent-prompt-audit
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@services/evals':
         specifier: workspace:^
         version: link:../evals

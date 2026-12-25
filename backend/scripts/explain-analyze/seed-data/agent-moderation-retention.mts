@@ -97,7 +97,7 @@ async function seedDeletedLiveLookupTail(): Promise<void> {
      SELECT $1::uuid, decode(lpad(to_hex(sequence + 1000), 64, '0'), 'hex'),
        $2::uuid, $3::uuid, '{}'::jsonb, FALSE, CURRENT_TIMESTAMP
      FROM generate_series(1, 1000) AS sequence
-     ON CONFLICT (post_id, input_sha256, prompt_id) DO NOTHING`,
+     ON CONFLICT DO NOTHING`,
     [postId, BULK_PROMPT_ID, BULK_AGENT_ID],
   )
 }

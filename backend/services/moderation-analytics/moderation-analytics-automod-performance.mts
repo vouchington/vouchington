@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { agentModerationMarksProblemSql } from '@data-stores/psql/agent-moderation-sql'
 import sql from 'sql-template-strings'
 import { getCommunityId } from './moderation-analytics-scope.mts'
 import { MODERATION_SYSTEM_USERNAME } from '@services/users/constants'
@@ -13,7 +14,8 @@ export async function getAutomodPerformance(
   scope: ModerationAnalyticsScope,
 ): Promise<AutomodPerformanceMetrics> {
   const communityId = getCommunityId(scope)
-  const { rows } = await read(sql`/* getModerationAutomodPerformance */
+  const { rows } = await read(
+    sql`/* getModerationAutomodPerformance */
     WITH automod_events AS (
       SELECT
         uuid_extract_timestamp(am.id) AS created_at,
@@ -29,9 +31,8 @@ export async function getAutomodPerformance(
       LEFT JOIN community_agent_prompts cap ON cap.id = am.prompt_id
       LEFT JOIN posts p ON p.id = am.post_id
       WHERE am.id >= ${periodStartUuid}::uuid
-        AND am.is_flagged = TRUE
         -- An Approve rule match says the post passed, so it is no action against it.
-        AND am.rule_question IS DISTINCT FROM 'fits'
+        AND `.append(agentModerationMarksProblemSql()).append(sql`
         AND am.deleted_at IS NULL
       UNION ALL
       SELECT
@@ -89,8 +90,13 @@ export async function getAutomodPerformance(
       GROUP BY bucket
     ),
     training AS (
+      -- A label on an approval judges the post (true_negative or false_negative_candidate) and is
+      -- left out, like the approval itself from total_actions.
       SELECT
-        COUNT(*) FILTER (WHERE mtf.event_type = 'automod_reviewed')::INT AS reviewed_count,
+        COUNT(*) FILTER (
+          WHERE mtf.event_type = 'automod_reviewed'
+            AND mtf.label IN ('true_positive', 'false_positive')
+        )::INT AS reviewed_count,
         COUNT(*) FILTER (
           WHERE mtf.event_type = 'automod_reviewed'
             AND mtf.label = 'false_positive'
@@ -117,7 +123,8 @@ export async function getAutomodPerformance(
       (SELECT COALESCE(json_agg(json_build_object('date', day::TEXT, 'type', source_type, 'count', count) ORDER BY day ASC, source_type ASC), '[]'::json) FROM actions_daily) AS actions_over_time,
       (SELECT COALESCE(json_agg(json_build_object('bucket', bucket, 'count', count) ORDER BY bucket ASC), '[]'::json) FROM confidence) AS confidence_distribution,
       (SELECT COALESCE(json_agg(json_build_object('source_type', source_type, 'count', count) ORDER BY count DESC, source_type ASC), '[]'::json) FROM sources) AS sources
-  `)
+  `),
+  )
 
   const row = rows[0]!
   const reviewedCount = (row.reviewed_count as number) ?? 0

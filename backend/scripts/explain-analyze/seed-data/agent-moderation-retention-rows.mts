@@ -152,7 +152,7 @@ export async function insertAgentModerationRetentionBulk(
          input.prompt_id, $3::uuid, '{}'::jsonb, FALSE
        FROM unnest($1::uuid[], $2::uuid[], $4::uuid[], $5::int[])
          AS input(id, post_id, prompt_id, input_version)
-       ON CONFLICT (post_id, input_sha256, prompt_id) DO NOTHING`,
+       ON CONFLICT DO NOTHING`,
       [
         batch.map(row => row.id),
         batch.map(row => row.postId),
@@ -178,7 +178,7 @@ export async function insertAgentModerationRetentionRows(
        input.prompt_id, input.agent_id, '{}'::jsonb, FALSE, input.deleted_at
      FROM unnest($1::uuid[], $2::uuid[], $3::uuid[], $4::uuid[], $5::int[], $6::timestamptz[])
        AS input(id, post_id, prompt_id, agent_id, input_version, deleted_at)
-     ON CONFLICT (post_id, input_sha256, prompt_id) DO NOTHING`,
+     ON CONFLICT DO NOTHING`,
     [
       rows.map(row => row.id),
       rows.map(row => row.postId),

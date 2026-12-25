@@ -83,6 +83,7 @@ When architecture decisions change, update the relevant doc here and cross-link 
 - [Native Client Strategy reference](reference-native-clients-spending-category-management.md)
 - [Origin and Browser `Vary` Boundaries](reference-origin-and-browser-vary-boundaries.md)
 - [Post / Comment Creation Pipeline reference](reference-post-lifecycle-comment-specific-behavior.md)
+- [Community classifier slots](reference-post-lifecycle-community-classifier-slots.md)
 - [Post / Comment Creation Pipeline reference](reference-post-lifecycle-community-moderation-pipeline.md)
 - [Post / Comment Creation Pipeline reference](reference-post-lifecycle-post-creation-pipeline.md)
 - [Post / Comment Creation Pipeline reference](reference-post-lifecycle-table-of-contents.md)

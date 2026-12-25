@@ -60,7 +60,7 @@ export async function seedPostModerationHistoryPage(
     SELECT id, $2::uuid, decode(lpad(to_hex(ordinal + 100000), 64, '0'), 'hex'),
       $3::uuid, ($4::uuid[])[1 + (ordinal % cardinality($4::uuid[]))::int], '{}'::jsonb, FALSE
     FROM unnest($1::uuid[]) WITH ORDINALITY AS history(id, ordinal)
-    ON CONFLICT (post_id, input_sha256, prompt_id) DO NOTHING`,
+    ON CONFLICT DO NOTHING`,
     [historyIds, postId, seedUuid(2_000_000, '35'), historyAgentIds],
   )
   await query('/* analyzePostModerationHistoryPage */ ANALYZE agent_moderations, moderator_agents')
