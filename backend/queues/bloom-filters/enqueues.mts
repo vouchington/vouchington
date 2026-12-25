@@ -1,3 +1,4 @@
+import { silenceForBloomRetry } from '@data-stores/valkey/bloom-invalidation-enqueue-context'
 import { createBulkEnqueueFunction, createEnqueueFunction } from '@data-stores/valkey-glide-mq'
 import { guardedProcessors } from '@data-stores/valkey-glide-mq/guarded-worker-processors'
 import type { EnqueueReturnType } from '@voucha/types'
@@ -27,6 +28,8 @@ function createBloomEnqueueFunction<TName extends keyof BloomFilterJobPayloads>(
     queue: bloomFilters,
     queueName: QUEUE_NAME,
     jobName,
+    // The Bloom invalidation retry reports its own enqueues, once per pending key.
+    decorateError: silenceForBloomRetry,
   })
 }
 

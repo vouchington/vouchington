@@ -3,6 +3,7 @@ import { createBloomFilterAdder } from './bloom-filter.mts'
 import type { RebuildBloomFilterData } from '@queues/bloom-filters/types'
 import { randomUUID } from 'node:crypto'
 import { ValkeyBloomFilter, bloomValkeyClient } from '@data-stores/valkey'
+import { retryPendingBloomInvalidationsNow } from '@data-stores/valkey/bloom-invalidation-retry'
 
 describe('bloom-filter.generated (gemini embeddings)', () => {
   it('createBloomFilterAdder swallows the error and unlinks only its own ready marker when the bloom key is corrupted', async () => {
@@ -47,9 +48,11 @@ describe('bloom-filter.generated (gemini embeddings)', () => {
       client: bloomValkeyClient,
     })
     const readyKey = `${filter.getKey()}:ready`
-    const enqueueRebuild = vi.fn<(data: RebuildBloomFilterData) => Promise<undefined>>(async () => {
-      throw new Error('enqueue failed')
-    })
+    // Fails once: a rebuild that never queues would stay pending in this worker's retry.
+    const enqueueRebuild = vi
+      .fn<(data: RebuildBloomFilterData) => Promise<undefined>>()
+      .mockRejectedValueOnce(new Error('enqueue failed'))
+      .mockResolvedValue(undefined)
     const add = createBloomFilterAdder({
       filter,
       readyKey,
@@ -63,6 +66,7 @@ describe('bloom-filter.generated (gemini embeddings)', () => {
       expect(await bloomValkeyClient.exists([readyKey])).toBe(0)
       expect(enqueueRebuild).toHaveBeenCalledWith({ filter: 'embedding' })
     } finally {
+      await retryPendingBloomInvalidationsNow()
       await bloomValkeyClient.unlink([filter.getKey(), readyKey])
     }
   })

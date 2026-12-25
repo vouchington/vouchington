@@ -32,9 +32,9 @@ export const embeddingBloomFilter = new ValkeyBloomFilter({
 
 /**
  * Adds hashes to a bloom filter. If the add fails, the error is reported, the filter's own ready
- * marker and rebuild token are unlinked and, when either existed, a rebuild is enqueued. The filter,
- * its ready marker and the rebuild are passed together so an instance never touches another
- * filter's keys.
+ * marker and rebuild token are unlinked and a rebuild is enqueued when either existed, or whenever
+ * the unlink had to be retried. The filter, its ready marker and the rebuild are passed together so
+ * an instance never touches another filter's keys.
  */
 export function createBloomFilterAdder({
   filter,
