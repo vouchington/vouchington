@@ -1,9 +1,12 @@
 import { baseManageSourceInitialData } from '@/test-helpers/components/topics/settings-client.actions.mock-support'
+import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectInputEnterSubmits } from '@/test-helpers/form-keyboard'
 import { DomainsClient } from './domains-client'
 import { updateTopic } from '@/lib/api/client/topics'
+
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 const mockUpdateTopic = vi.mocked(updateTopic)
 

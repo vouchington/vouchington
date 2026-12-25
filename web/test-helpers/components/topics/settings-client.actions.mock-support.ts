@@ -1,7 +1,4 @@
 import { vi } from 'vitest'
-import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
-
-vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(import('@/lib/api/client/topics'), () => ({
   updateTopic: vi.fn<VitestLooseMock>(),

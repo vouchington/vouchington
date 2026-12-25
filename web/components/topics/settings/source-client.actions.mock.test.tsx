@@ -1,8 +1,11 @@
 import { baseManageSourceInitialData } from '@/test-helpers/components/topics/settings-client.actions.mock-support'
+import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SourceClient } from './source-client'
 import { updateRssFeed } from '@/lib/api/client'
+
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 const mockUpdateRssFeed = vi.mocked(updateRssFeed)
 
