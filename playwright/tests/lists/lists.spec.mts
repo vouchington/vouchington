@@ -245,4 +245,30 @@ test.describe('Add to List dialog — mobile', () => {
     )
     await expect(page.getByTestId('add-to-list-checklist')).toBeVisible()
   })
+
+  test.describe('when the lists cannot be loaded', () => {
+    test.use({
+      allowErrorToasts: 'Asserts recovery after the first list request fails',
+      expectedServerErrors: [
+        { pattern: /\/api\/v1\/lists\/contains/, reason: 'Mocked 500 for the first request' },
+      ],
+    })
+
+    test('offers another try, which shows the lists', async ({ page }) => {
+      // Fault injection: only the first request for the saved lists fails.
+      await page.route(
+        '**/api/v1/lists/contains*',
+        route => route.fulfill({ status: 500, json: { code: 'INTERNAL_ERROR' } }),
+        { times: 1 },
+      )
+      await navigateTo(page, '/news')
+      await page.getByTestId('news-item-show-more-link').first().click()
+      await page.getByTestId('rss-feed-item-modal-more-actions-button').click()
+      await page.getByTestId('add-to-list-menu-item').click()
+      await page.getByTestId('add-to-list-retry').click()
+
+      await expect(page.getByTestId('add-to-list-checklist')).toBeVisible()
+      await expect(page.getByTestId('add-to-list-retry')).toHaveCount(0)
+    })
+  })
 })

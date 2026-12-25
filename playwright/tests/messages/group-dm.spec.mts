@@ -89,6 +89,55 @@ test.describe('New message compose page', () => {
   })
 })
 
+test.describe('New message after a failed send', () => {
+  test.use({
+    allowErrorToasts: 'Asserts recovery after the first message send fails',
+    expectedServerErrors: [
+      {
+        pattern: /\/api\/v1\/my\/messages\/[^/]+\/messages/,
+        reason: 'Mocked 500 for the first send',
+      },
+    ],
+  })
+
+  test('sending again uses the group that was already created', async ({ page }) => {
+    await loginAsUser(page, ownerUserId)
+    await navigateTo(page, '/messages/new')
+    for (const name of ['member', 'invitee']) {
+      await page
+        .getByTestId('recipient-picker-input')
+        .pressSequentially(`gdm-${name}-${inviteeSuffix}`)
+      await page.getByTestId('recipient-picker-item').first().click()
+    }
+    await page.getByTestId('new-message-body-input').fill('Hello again!')
+
+    const createdIds: string[] = []
+    page.on('response', async response => {
+      if (
+        response.request().method() === 'POST' &&
+        response.status() === 201 &&
+        new URL(response.url()).pathname === '/api/v1/my/messages'
+      )
+        createdIds.push(
+          ((await response.json()) as { conversation: { id: string } }).conversation.id,
+        )
+    })
+    // Fault injection: only the first message send fails.
+    await page.route(
+      /\/api\/v1\/my\/messages\/[^/]+\/messages$/,
+      route => route.fulfill({ status: 500, json: { code: 'INTERNAL_ERROR' } }),
+      { times: 1 },
+    )
+
+    await page.getByTestId('new-message-submit-button').click()
+    await expect(page.getByText('Failed to send message')).toBeVisible()
+    await page.getByTestId('new-message-submit-button').click()
+
+    await expect(page).toHaveURL(/\/messages\/[0-9a-f-]{36}$/)
+    expect(createdIds).toStrictEqual([new URL(page.url()).pathname.split('/').at(-1)])
+  })
+})
+
 test.describe('Group DM thread — owner view', () => {
   test('shows group thread header and participants panel with items', async ({ page }) => {
     await loginAsUser(page, ownerUserId)
