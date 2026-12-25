@@ -1,6 +1,8 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
+import { primarySourceSql } from '@modules/feed-query-builders/primary-source-sql'
 import { getFeedTitle } from '@ts-shared/utils/source-topic-name'
+import sql from 'sql-template-strings'
 import type { ViewRssFeedItem } from './types.mts'
 
 /** The parts of an item that classifier prompts read. A `ViewRssFeedItem` also satisfies it. */
@@ -20,8 +22,7 @@ type ClassifierContentRow = Pick<ViewRssFeedItem, 'id' | 'published_at' | 'data'
  *
  * It does not read the view: each new connection spends far more time and memory planning the view
  * than running it, and classifiers use almost none of its columns. The source ranking and the topic
- * condition match the view: it ranks the live source feeds first, then drops the item when the
- * winning feed's topic is deleted or merged.
+ * condition match the view.
  */
 export async function getRssFeedItemClassifierContent(
   ids: readonly string[],
@@ -29,34 +30,16 @@ export async function getRssFeedItemClassifierContent(
 ): Promise<ReadonlyMap<string, RssFeedItemClassifierContent>> {
   if (ids.length === 0) return new Map()
   const { rows } = await read<ClassifierContentRow>(
-    `/* getRssFeedItemClassifierContent */
+    sql`/* getRssFeedItemClassifierContent */
     SELECT item.id, item.published_at, item.data, primary_source.feed_title, primary_source.topic_name
     FROM rss_feed_items item
-    CROSS JOIN LATERAL (
-      SELECT
-        rss_feeds.title AS feed_title,
-        topics.name AS topic_name,
-        topics.deleted_at AS topic_deleted_at,
-        topics.merged_into_topic_id
-      -- no-mistakes-disable-next-line postgres-required-predicates: the view ranks feeds of deleted and merged topics too, then drops the item when one wins; the outer WHERE applies both predicates to the winner
-      FROM rss_feed_item_sources
-      JOIN rss_feeds ON rss_feeds.id = rss_feed_item_sources.rss_feed_id
-      JOIN topics ON topics.id = rss_feeds.topic_id
-      WHERE rss_feed_item_sources.rss_feed_item_id = item.id
-        AND rss_feeds.deleted_at IS NULL
-      ORDER BY
-        rss_feeds.is_enabled DESC,
-        rss_feeds.is_discoverable DESC,
-        topics.votes_score_sort DESC,
-        rss_feed_item_sources.created_at ASC
-      LIMIT 1
+    CROSS JOIN LATERAL (`.append(primarySourceSql('item.id')).append(sql`
     ) primary_source
-    WHERE item.id = ANY($1::uuid[])
+    WHERE item.id = ANY(${ids}::uuid[])
       AND item.deleted_at IS NULL
       AND primary_source.topic_deleted_at IS NULL
       AND primary_source.merged_into_topic_id IS NULL
-  `,
-    [ids],
+  `),
     options,
   )
   return new Map(

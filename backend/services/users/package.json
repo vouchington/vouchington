@@ -28,6 +28,7 @@
     "@data-stores/valkey": "workspace:^",
     "@data-stores/valkey-glide-mq": "workspace:^",
     "@data-stores/valkey-rate-limiter": "workspace:^",
+    "@modules/feed-query-builders": "workspace:^",
     "@modules/on-error": "workspace:^",
     "@modules/pagination": "workspace:^",
     "@modules/stripe": "workspace:^",
