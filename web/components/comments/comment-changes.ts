@@ -5,13 +5,18 @@ export type CommentChange =
   | { kind: 'edited'; post: Post }
   | { kind: 'deleted' }
   | { kind: 'lock'; isLocked: boolean }
+  | { kind: 'saved'; isSaved: boolean }
+  | { kind: 'saving'; isSaving: boolean }
 
 /** Everything the viewer changed on one comment, laid over whichever server copy is shown. */
 export interface HeldCommentChange {
   edit?: { post: Post; html: string | null }
   deletedAt?: string
-  /** A lock has no version, so it holds only until the copy it was made on is read again. */
+  /** No version: held until its copy is read again; an unlock also outlasts the lifted lock. */
   lock?: { lockedAt: string | null; over: Post }
+  /** A list leaves out what is not saved, so a later read cannot show an unsave: it stays held. */
+  isSaved?: boolean
+  isSaving?: boolean
 }
 
 /** `updated_at` moves with an edit and a delete, never with a lock. */
@@ -35,6 +40,10 @@ export function holdCommentChange(
       const lockedAt = change.isLocked ? new Date().toISOString() : null
       return { ...held, lock: { lockedAt, over: shown } }
     }
+    case 'saved':
+      return { ...held, isSaved: change.isSaved }
+    case 'saving':
+      return { ...held, isSaving: change.isSaving }
   }
 }
 
@@ -63,4 +72,15 @@ export function applyCommentChange(
     post = { ...post, locked_at: lock.lockedAt }
   }
   return { post, html }
+}
+
+export function applyHeldSaves(
+  bookmarks: Record<string, Record<string, boolean>>,
+  held: Record<string, HeldCommentChange>,
+) {
+  const shown = { ...bookmarks }
+  for (const [id, { isSaved }] of Object.entries(held)) {
+    if (isSaved !== undefined) shown[id] = { ...shown[id], save: isSaved }
+  }
+  return shown
 }

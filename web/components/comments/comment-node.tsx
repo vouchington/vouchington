@@ -125,6 +125,7 @@ export function CommentNode({
                     onStartEdit={() => setIsEditing(true)}
                     onDeleted={() => onCommentChanged(post.id, { kind: 'deleted' })}
                     onLockChange={isLocked => onCommentChanged(post.id, { kind: 'lock', isLocked })}
+                    onSaveChange={change => onCommentChanged(post.id, change)}
                     permalink={permalink}
                     replyToId={replyToId}
                     isThreadLocked={isThreadLocked}

@@ -5,7 +5,7 @@ import type { Post } from '@/types/posts'
 export interface LoadedComment {
   post: Post
   html: string | null | undefined
-  /** The page's copy when this one arrived. A different one since then was read later. */
+  /** The page's copy when this one was requested or posted. A different one counts as read later. */
   over: Post | undefined
 }
 
@@ -18,9 +18,9 @@ export function addLoadedComments(
     const { id } = copy.post
     const held = byId.get(id)
     if (!held || isOlderCopy(held.post, copy.post)) byId.set(id, copy)
-    // The same version keeps its post, which a held lock is tied to, and takes the newer render.
+    // The same version can differ in lock state, which does not move `updated_at`.
     else if (!isOlderCopy(copy.post, held.post))
-      byId.set(id, { ...held, html: copy.html ?? held.html })
+      byId.set(id, { ...copy, html: copy.html ?? held.html })
   }
   return [...byId.values()]
 }

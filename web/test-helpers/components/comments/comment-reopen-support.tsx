@@ -49,6 +49,12 @@ export function written(post: Post, markdown: string, updatedAt: string): Post {
   return { ...post, markdown, updated_at: updatedAt }
 }
 
+/** The reply as an edit answers it: the API sends no permission flags with an edit. */
+export function edited(markdown: string, updatedAt: string): Post {
+  const { can_edit_content: _edit, can_delete: _delete, can_lock: _lock, ...post } = reply
+  return written(post, markdown, updatedAt)
+}
+
 export function served(comments: Post[]): PostsResponseBody {
   return {
     ...makeData(comments),
@@ -99,7 +105,7 @@ export function resetCommentApis() {
   vi.mocked(fetchPostDescendants).mockResolvedValue(served([]))
   vi.mocked(previewMarkdown).mockImplementation(async markdown => ({ html: `<p>${markdown}</p>` }))
   vi.mocked(updatePost).mockImplementation(async (_id, changes) => ({
-    post: written(reply, (changes as { markdown: string }).markdown, '2025-01-01T00:00:00Z'),
+    post: edited((changes as { markdown: string }).markdown, '2025-01-01T00:00:00Z'),
   }))
   vi.mocked(deletePost).mockResolvedValue(undefined as never)
 }

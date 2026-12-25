@@ -24,6 +24,7 @@ function ActionsPreview() {
   const [quotedTitle, setQuotedTitle] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [deleted, setDeleted] = useState(false)
+  const [isSaved, setIsSaved] = useState(false)
   if (deleted) {
     return (
       <StoryFrame>
@@ -39,12 +40,15 @@ function ActionsPreview() {
       <CommentNodeActions
         hideDownCount={false}
         isAdmin={false}
-        node={commentNode}
+        node={{ ...commentNode, bookmarks: { save: isSaved } }}
         onQuote={post => setQuotedTitle(post.title)}
         onToggleReply={setReplyToId}
         onStartEdit={() => setEditing(true)}
         onDeleted={() => setDeleted(true)}
         onLockChange={() => undefined}
+        onSaveChange={change => {
+          if (change.kind === 'saved') setIsSaved(change.isSaved)
+        }}
         permalink={commentPermalink}
         replyToId={replyToId}
         isThreadLocked={false}
