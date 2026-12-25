@@ -21,12 +21,12 @@ today are CloudWatch, not X-Ray; use
 3. A web-to-API request should show as one connected trace if W3C trace-context propagation works.
 4. `./dev/otel-down` stops the stack. Unsetting `OTEL_ENABLED` makes all instrumentation a no-op.
 
-Playwright preloads `dev/otel-register.mts` into the backend, lambda dev server, and standalone web
+Playwright preloads `dev/otel-register/register.mts` into the backend, lambda dev server, and standalone web
 server when `OTEL_ENABLED=1`. Cloudflare Worker/workerd OTel is not wired.
 
 ## Sentry coexistence
 
-`dev/otel-register.mts` (the `@opentelemetry/auto-instrumentations-node/register` hook) is the only
+`dev/otel-register/register.mts` (the `@opentelemetry/auto-instrumentations-node/register` hook) is the only
 owner of the OTel TracerProvider and OTLP export. Sentry SDK v11 reports its spans natively, so it
 registers no provider and adds no OTLP span processor.
 

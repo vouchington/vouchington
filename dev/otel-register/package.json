@@ -1,0 +1,15 @@
+{
+  "name": "@voucha/otel-register",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpenTelemetry preload for local tracing, kept out of filtered CI installs",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": "./register.mts"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.85.0"
+  }
+}

@@ -9,7 +9,7 @@ export const apiTestServerGuardReporter = join(
   'config',
   'api-test-server-guard-reporter.mts',
 )
-export const otelRegisterPreload = join(repoRoot, 'dev', 'otel-register.mts')
+export const otelRegisterPreload = join(repoRoot, 'dev', 'otel-register', 'register.mts')
 
 export function imageLambdaEnv(source: NodeJS.ProcessEnv, port: string): Record<string, string> {
   return definedEnv({

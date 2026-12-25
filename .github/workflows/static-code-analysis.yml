@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  static-types:
+  static-types-backend:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -25,6 +25,14 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '60'
+          install-filters: |-
+            {./backend/**}...
+            @voucha/ci...
+            @voucha/static-code-analysis...
+            @voucha/playwright...
+            @voucha/otel-register
+            @email-templates/core...
+            @ts-shared/*...
       - name: Build backend email templates
         # Backend resolves the @email-templates/core package through its generated dist export.
         working-directory: email-templates
@@ -46,13 +54,48 @@ jobs:
         shell: bash
         run: pnpm exec tsc --noEmit --project test-helpers/tsconfig.json
         timeout-minutes: 2
-      - name: Typecheck integration-tests
-        shell: bash
-        run: pnpm exec tsc --noEmit --project integration-tests/tsconfig.json
-        timeout-minutes: 3
       - name: Typecheck backend and email templates
         shell: bash
         run: pnpm exec tsc --noEmit --incremental --project backend/tsconfig.json && pnpm exec tsc --noEmit --project email-templates/tsconfig.json
+        timeout-minutes: 3
+      - name: ast-grep
+        run: pnpm run ast-grep
+        timeout-minutes: 2
+      - name: Verify no dependency changes needed
+        timeout-minutes: 1
+        run: source "$GITHUB_WORKSPACE/.github/workflows/static-code-analysis-verify-clean-worktree.sh"
+
+  static-types-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      # No checkout retry in this job: no-mistakes tsconfig-gate-coverage stops counting the tsc steps
+      # below once a preceding step has continue-on-error.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
+        timeout-minutes: 2
+        with:
+          deadline-seconds: '60'
+          install-filters: |-
+            web...
+            @lambdas/*...
+            @voucha/cloudflare-worker...
+            {./backend/**}...
+      - name: Build backend email templates
+        # Backend resolves the @email-templates/core package through its generated dist export.
+        working-directory: email-templates
+        run: pnpm run build
+        timeout-minutes: 1
+      # integration-tests imports both web and backend sources, so this job installs both.
+      - name: Typecheck integration-tests
+        shell: bash
+        run: pnpm exec tsc --noEmit --project integration-tests/tsconfig.json
         timeout-minutes: 3
       - name: Typecheck web
         working-directory: web
@@ -69,9 +112,6 @@ jobs:
       - name: Typecheck Cloudflare Worker
         shell: bash
         run: pnpm exec tsc --noEmit --project cloudflare-worker/tsconfig.json
-        timeout-minutes: 2
-      - name: ast-grep
-        run: pnpm run ast-grep
         timeout-minutes: 2
       - name: Verify no dependency changes needed
         timeout-minutes: 1
@@ -104,12 +144,16 @@ jobs:
         with:
           deadline-seconds: '60'
           install-attempt-timeout-seconds: '23'
+          # `listed` lints only backend directories, so the backend workspaces give it the same
+          # types as a full install. A lint with a package missing can silently report less.
+          install-filters: ${{ matrix.shard == 'listed' && '{./backend/**}...' || '' }}
       - name: Build backend email templates
         # Backend resolves the @email-templates/core package through its generated dist export.
         working-directory: email-templates
         run: pnpm run build
         timeout-minutes: 1
       - name: Generate web route types
+        if: matrix.shard == 'rest'
         working-directory: web
         run: pnpm exec next typegen
         timeout-minutes: 1

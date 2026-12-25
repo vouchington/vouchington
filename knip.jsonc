@@ -15,7 +15,6 @@
       "entry": [
         "dev/hooks/post-edit-checks.mts",
         "dev/agent-issue-labels/**/*.mts",
-        "dev/otel-register.mts",
         "dev/fake-vertex-register.mts",
         "dev/launch-services.mts",
         // The integration suite runs outside the root project globs and imports this listener.

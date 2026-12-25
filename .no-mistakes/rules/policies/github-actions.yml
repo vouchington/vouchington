@@ -229,7 +229,7 @@
       .github/workflows/publish-backend-images.yml: [build, publish]
       .github/workflows/publish-web-images.yml: [build, publish]
       .github/workflows/static-code-analysis.yml:
-        [no-mistakes, static-code-analysis, static-oxlint, static-types]
+        [no-mistakes, static-code-analysis, static-oxlint, static-types-backend, static-types-web]
       .github/workflows/static.yml:
         [cancel-static-code-analysis, static, static-code-analysis, stop-sibling-workflows]
       .github/workflows/storybook.yml: [browser, plan, snapshots, storybook]
