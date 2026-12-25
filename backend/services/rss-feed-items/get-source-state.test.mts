@@ -9,6 +9,7 @@ import {
   setRssFeedOwningTopicVoteScore,
   softDeleteRssFeedItemsForTest,
 } from '@voucha/test-helpers'
+import { disableTestRssFeed } from '@voucha/test-helpers/entities/rss-feeds'
 import { mergeTopicForTest, softDeleteTopic } from '@voucha/test-helpers/entities/topics/deletion'
 import { setTestRssFeedDiscoverable } from '@voucha/test-helpers/entities/rss-feeds-discovery'
 import { softDeleteTestRssFeed } from '@voucha/test-helpers/entities/url-ranking'
@@ -49,6 +50,14 @@ describe('getRssFeedItemSourceState', () => {
     expect(await stateFromView(itemId)).toEqual({ id: itemId, is_discoverable: true })
 
     await setTestRssFeedDiscoverable(second, false)
+    expect(await getRssFeedItemSourceState(itemId)).toEqual({ id: itemId, is_discoverable: false })
+    expect(await stateFromView(itemId)).toEqual({ id: itemId, is_discoverable: false })
+  })
+
+  it('ranks an enabled feed above a disabled, discoverable one', async () => {
+    const { itemId, first, second } = await itemWithRankedFeeds()
+    await Promise.all([disableTestRssFeed(first), setTestRssFeedDiscoverable(second, false)])
+
     expect(await getRssFeedItemSourceState(itemId)).toEqual({ id: itemId, is_discoverable: false })
     expect(await stateFromView(itemId)).toEqual({ id: itemId, is_discoverable: false })
   })

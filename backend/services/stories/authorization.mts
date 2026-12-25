@@ -12,6 +12,7 @@ export function currentUserCanCreateStoryPost(currentUser: PrivateUser | null): 
 }
 
 async function assertRssFeedItemIsDiscoverable(rssFeedItemId: string): Promise<void> {
+  // Primary read: a lagging replica would allow a story post for a feed just made undiscoverable.
   const item = await getRssFeedItemSourceState(rssFeedItemId, { readOnly: false })
   if (item?.is_discoverable) return
   throw createCodedError(

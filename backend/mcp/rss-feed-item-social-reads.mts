@@ -4,7 +4,7 @@ import {
   getRssFeedItemElectionVotesByElectionId,
   getRssFeedItemElectionVotesByUserForEntity,
 } from '@services/elections-votes/rss-feed-item'
-import { getRssFeedItemById } from '@services/rss-feed-items/get'
+import { getRssFeedItemSourceState } from '@services/rss-feed-items/get-source-state'
 import { getVoteFollowContextBatch } from '@services/users/follow-context'
 import { isAdminUser } from '@services/users/authorization'
 import type { BasicUser } from '@services/users/types'
@@ -59,7 +59,10 @@ export const getRssFeedItemFollowContextTool: MergedToolSource<DetailArgs, Follo
   function:
     (currentUser: BasicUser) =>
     async (args: DetailArgs): Promise<FollowResult> => {
-      if (!isUUID(args.rss_feed_item_id) || !(await getRssFeedItemById(args.rss_feed_item_id))) {
+      if (
+        !isUUID(args.rss_feed_item_id) ||
+        !(await getRssFeedItemSourceState(args.rss_feed_item_id))
+      ) {
         return { success: false, error: 'RSS feed item not found' }
       }
       const followContext = await getVoteFollowContextBatch(
@@ -120,7 +123,10 @@ export const getRssFeedItemVotesTool: MergedToolSource<VotesArgs, VotesResult> =
   function:
     (currentUser: BasicUser) =>
     async (args: VotesArgs): Promise<VotesResult> => {
-      if (!isUUID(args.rss_feed_item_id) || !(await getRssFeedItemById(args.rss_feed_item_id))) {
+      if (
+        !isUUID(args.rss_feed_item_id) ||
+        !(await getRssFeedItemSourceState(args.rss_feed_item_id))
+      ) {
         return { success: false, error: 'RSS feed item not found' }
       }
       const page = await findPageOrNull(args.after, () => {

@@ -1,5 +1,5 @@
 import assert from 'http-assert'
-import { getRssFeedItemById } from '@services/rss-feed-items/get'
+import { getRssFeedItemSourceState } from '@services/rss-feed-items/get-source-state'
 import { markRead, markUnread } from '@services/read-states'
 import { createMergedTool, type MergedToolSource } from './create-merged-tool.mts'
 import { requireActiveToolUser } from './private-user.mts'
@@ -28,7 +28,7 @@ function source(read: boolean): MergedToolSource<{ rss_feed_item_id: string }, {
     function: currentUser => async (args, invocationContext) => {
       const user = await requireActiveToolUser(currentUser)
       getDelegatedToolAuthority(user, invocationContext)
-      assert(await getRssFeedItemById(args.rss_feed_item_id), 404, 'RSS feed item not found')
+      assert(await getRssFeedItemSourceState(args.rss_feed_item_id), 404, 'RSS feed item not found')
       await (read ? markRead : markUnread)(user.id, 'rss_feed_item', args.rss_feed_item_id)
       return { success: true }
     },

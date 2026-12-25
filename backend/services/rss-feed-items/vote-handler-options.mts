@@ -2,7 +2,7 @@ import {
   getRssFeedItemElectionVote,
   upsertRssFeedItemElectionVotes,
 } from '@services/elections-votes/rss-feed-item'
-import { getRssFeedItemById } from '@services/rss-feed-items/get'
+import { getRssFeedItemSourceState } from '@services/rss-feed-items/get-source-state'
 import {
   createVoteStatsNoopReconciler,
   type ElectionVoteMutationResult,
@@ -21,7 +21,7 @@ export const rssFeedItemVoteOptions: CreateVoteHandlerOptions<
   routeKey: 'PUT:/api/v1/rss-feed-items/:id/vote',
   requestContractOperation: 'PUT:/api/v1/rss-feed-items/:id/vote',
   entityType: 'rss_feed_item',
-  getEntity: getRssFeedItemById,
+  getEntity: getRssFeedItemSourceState,
   entityNotFoundMessage: 'RSS feed item not found',
   votePolicy: 'sentiment',
   getCurrentVote: getRssFeedItemElectionVote,

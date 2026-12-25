@@ -14,7 +14,7 @@ import type { ModerationReport } from './config.mts'
 import { decorateModerationEnqueueError } from './enqueue-observability.mts'
 import { enqueueReportIntegrityCheck } from './integrity.mts'
 import type { CreateModerationReportInput } from './parse.mts'
-import { getRssFeedItemById } from '@services/rss-feed-items/get'
+import { getRssFeedItemSourceState } from '@services/rss-feed-items/get-source-state'
 import { isAdminUser } from '@services/users'
 import type { BasicUser } from '@services/users/types'
 import {
@@ -89,7 +89,7 @@ async function assertReportableEntity(
 ): Promise<void> {
   const currentUserId = currentUser.id
   if (input.entityType === 'rss_feed_item') {
-    const item = await getRssFeedItemById(input.entityId)
+    const item = await getRssFeedItemSourceState(input.entityId)
     assert(item, 404, 'Reportable entity not found')
     return
   }
