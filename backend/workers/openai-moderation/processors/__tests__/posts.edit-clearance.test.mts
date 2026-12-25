@@ -1,8 +1,14 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import type { Job } from 'glide-mq'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as moderation from '@modules/openai-utils/moderate'
-import { ensureCurrentPostModerationVersion, updateClearanceStatus } from '@services/post-clearance'
+import {
+  checkPostClearance,
+  ensureCurrentPostModerationVersion,
+  projectPostClearance,
+  resetPostClearance,
+  updateClearanceStatus,
+} from '@services/post-clearance'
 import { getTestCurrentPostModerationVersion } from '@voucha/test-helpers/post-moderation-attempt-state'
 import { blockPostLinkDestinationForTest } from '@voucha/test-helpers/post-link-edits'
 import {
@@ -11,12 +17,14 @@ import {
   createTestUrlWithHostname,
   createTestUser,
   getCommunityPostReviewStatus,
+  getPostClearanceStatus,
   insertTestCommunity,
   insertTestPendingCommunityPostReview,
   updateTestCommunityPostReviewState,
 } from '@voucha/test-helpers'
 import {
   createClearanceEditHelpers,
+  runWhileRejectionCommits,
   type ClearanceEditAuthor,
 } from '@voucha/test-helpers/post-clearance-edits'
 import { processPostUpdated } from '../../../entity-listeners/processors/posts.mts'
@@ -194,5 +202,29 @@ describe('editing a post without changing its moderated content', () => {
     const restored = await editPost(author, fixed, { markdown: heldText })
 
     expect(restored.clearance_status).toBe('in_review')
+  })
+
+  /** A pending post whose current version already has passing results. */
+  const pendingCheckedPost = async () => {
+    const post = await approvedPost(author)
+    // A reset with no edit, so no listener job runs behind the test.
+    await resetPostClearance(post.id, author.id)
+    await expect(getPostClearanceStatus(post.id)).resolves.toBe('pending')
+    return post
+  }
+
+  it('replays stored results only for the content the listener processed', async () => {
+    const post = await pendingCheckedPost()
+
+    await projectPostClearance(post.id, randomBytes(32))
+
+    await expect(getPostClearanceStatus(post.id)).resolves.toBe('pending')
+  })
+
+  it('keeps a rejection committed while a check waited for the post', async () => {
+    const post = await pendingCheckedPost()
+    await runWhileRejectionCommits(post.id, () => checkPostClearance(post.id))
+
+    await expect(getPostClearanceStatus(post.id)).resolves.toBe('rejected')
   })
 })

@@ -15,8 +15,19 @@ export function hasModeratedContentChange(post: Post, changes: UpdatePostChanges
     (changes.ai_summary_markdown !== undefined &&
       changes.ai_summary_markdown !== post.ai_summary_markdown) ||
     (changes.structured_data !== undefined &&
-      !isDeepStrictEqual(changes.structured_data, post.structured_data)) ||
+      !isDeepStrictEqual(asStored(changes.structured_data), asStored(post.structured_data))) ||
     (changes.experience_template_key !== undefined &&
       changes.experience_template_key !== post.experience_template_key)
   )
+}
+
+/** As a read returns it: null fields omitted, and a dated experience defaults to day precision. */
+function asStored(data: unknown) {
+  if (!data) return data
+  const entries = Object.entries(data as object).filter(
+    ([, value]) => value !== null && value !== undefined,
+  )
+  const stored: Record<string, unknown> = Object.fromEntries(entries)
+  if (stored.application_date) stored.occurred_precision ??= 'day'
+  return stored
 }

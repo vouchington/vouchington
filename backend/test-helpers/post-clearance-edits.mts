@@ -2,6 +2,9 @@ import type { Post, UpdatePostChanges } from '../services/posts/types.mts'
 import { createPost } from '../services/posts/index.mts'
 import { getPostByAny } from '../services/posts/get.mts'
 import { updatePost } from '../services/posts/update.mts'
+import { setPostClearanceStatus } from '../services/post-clearance/set-status.mts'
+import { beginTransaction } from '@data-stores/psql'
+import { waitForBlockedTestWriters } from './postgres-lock-wait.mts'
 import { background } from '@queues/background/queues'
 import { randomUUID } from 'node:crypto'
 import { expect } from 'vitest'
@@ -46,14 +49,29 @@ export function createClearanceEditHelpers({ runChecks, runListener }: Clearance
   ): Promise<Post> {
     const before = new Set((await readAllQueueJobs(background)).map(job => job.id))
     await updatePost(author, await readPost(post.id), changes)
+    let listened = 0
     for (const job of await readAllQueueJobs(background)) {
       const data = job.data as { id?: string; contentChanged?: boolean }
       if (before.has(job.id) || data.id !== post.id || data.contentChanged === undefined) continue
+      listened += 1
       await runListener({ id: post.id, contentChanged: data.contentChanged })
       if (checks) await runChecks(post.id)
     }
+    // The edit must have enqueued a listener job, or nothing here ran it.
+    expect(listened).toBeGreaterThan(0)
     return readPost(post.id)
   }
 
   return { approvedPost, editPost, readPost }
+}
+
+/** Starts `check` while a proof-expiry rejection holds the post, then commits the rejection. */
+export async function runWhileRejectionCommits(postId: string, check: () => Promise<void>) {
+  await using holder = await beginTransaction()
+  const reason = { reasonCode: 'proof_deadline_expired' }
+  await setPostClearanceStatus(postId, 'rejected', null, { query: holder }, {}, reason)
+  const checking = check()
+  await waitForBlockedTestWriters(holder, '/* checkPostClearance', 1)
+  await holder.commit()
+  await checking
 }

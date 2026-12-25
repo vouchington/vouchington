@@ -29,4 +29,13 @@ describe('hasModeratedContentChange', () => {
   ])('asks again for a change to %s', (_label, changes) => {
     expect(hasModeratedContentChange(post, changes)).toBe(true)
   })
+
+  it('keeps the decision when a resend leaves out the stored day precision and null fields', () => {
+    const dated = {
+      structured_data: { application_date: '2026-01-02', occurred_precision: 'day' },
+    } as unknown as Post
+    const resent = { structured_data: { application_date: '2026-01-02', attempt: null } }
+
+    expect(hasModeratedContentChange(dated, resent as never)).toBe(false)
+  })
 })

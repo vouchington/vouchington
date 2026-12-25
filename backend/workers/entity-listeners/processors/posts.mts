@@ -19,7 +19,7 @@ import {
   admitAutomatedPostModeration,
   beginPostModerationAttempt,
   isPostModerationContentCurrent,
-  replayStoredPostClearance,
+  projectPostClearance,
 } from '@services/post-clearance'
 import { autoSubscribePostCreator } from './auto-subscribe-post-creator.mts'
 import { handlePostCommentAction } from './comment-actions.mts'
@@ -90,8 +90,8 @@ export const processPostUpdated = async ({
   if (!post) return
   await repairEntityBloomKeys('posts', id)
 
-  if (contentChanged) {
-    const { content_sha256 } = createPostModerationContent(post)
+  const content_sha256 = contentChanged ? createPostModerationContent(post).content_sha256 : null
+  if (content_sha256) {
     // The producer reset clearance with the edit; a replay must not reset an approval again.
     if (!(await isPostModerationContentCurrent(id, content_sha256))) return
     // A published post only: apply a stored verdict on this text, or request a C8 run for it.
@@ -108,7 +108,7 @@ export const processPostUpdated = async ({
   ])
   // Content that returns to an already checked version has no job left to run, so its stored results
   // decide here, after the community's stored verdict above has been applied.
-  if (contentChanged) await replayStoredPostClearance(id)
+  if (content_sha256) await projectPostClearance(id, content_sha256)
 
   await handlePostCommentAction(post)
 }

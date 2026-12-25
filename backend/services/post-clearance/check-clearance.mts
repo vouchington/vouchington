@@ -10,10 +10,7 @@ import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/post-cla
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import { TAGGING_CLASSIFIER_SLUG } from '@voucha/types/entities/tagging-classifier'
 
-/**
- * Classifiers that run on an approved post, each through the shared classifier-run lifecycle: C5
- * (post classifier) and C6 (tagging).
- */
+/** Run on an approved post through the shared classifier-run lifecycle: C5 and C6 (tagging). */
 const APPROVAL_CLASSIFIER_SLUGS = [
   POST_CLASSIFIER_SYSTEM_USERNAME,
   TAGGING_CLASSIFIER_SLUG,
@@ -21,22 +18,21 @@ const APPROVAL_CLASSIFIER_SLUGS = [
 
 /** Projects the current moderation version into the coarse post lifecycle. */
 export async function checkPostClearance(postId: string): Promise<void> {
-  await projectModerationVersion(postId, false)
+  await projectPostClearance(postId, null)
 }
 
-/** After an edit returns to checked content: decides only a pending post from stored results. */
-export async function replayStoredPostClearance(postId: string): Promise<void> {
-  await projectModerationVersion(postId, true)
-}
-
-async function projectModerationVersion(postId: string, pendingOnly: boolean): Promise<void> {
+/**
+ * `null` is a live check of the current content. A content hash is a replay after an edit returned
+ * to checked content: it decides only a pending post still on the content the caller processed.
+ */
+export async function projectPostClearance(postId: string, replaySha: Buffer | null) {
   const moderationSystemUserId = await getModerationSystemUserId()
   await using transaction = await beginTransaction()
   const updatedRows = await applyClearanceDecision(
     transaction,
     postId,
     moderationSystemUserId,
-    pendingOnly,
+    replaySha,
   )
   await transaction.commit()
 
@@ -55,7 +51,7 @@ async function applyClearanceDecision(
   query: TransactionQuery,
   postId: string,
   moderationSystemUserId: string,
-  pendingOnly: boolean,
+  replaySha: Buffer | null,
 ) {
   const { rows: updatedRows } = await query<{
     clearance_status: 'approved' | 'rejected' | 'in_review'
@@ -65,7 +61,8 @@ async function applyClearanceDecision(
     `/* checkPostClearance */
       WITH current_version AS (
         SELECT version.id AS version_id, post.id AS post_id,
-          post.clearance_is_platform_override AS is_platform_override
+          post.clearance_is_platform_override AS is_platform_override,
+          post.approved_at, post.rejected_at, post.in_review_at, post.clearance_version
         FROM posts post
         JOIN post_moderation_versions version
           ON version.post_id = post.id
@@ -73,6 +70,7 @@ async function applyClearanceDecision(
          AND version.policy_revision = $3
         WHERE post.id = $1
           AND post.deleted_at IS NULL
+          AND post.llm_moderation_content_sha256 = COALESCE($4::bytea, post.llm_moderation_content_sha256)
         -- lock-reason: prevents: recording a clearance decision for content or an override that changed mid-check; writer: post edits and moderation clearance decisions.
         FOR NO KEY UPDATE OF post
       ),
@@ -124,7 +122,7 @@ async function applyClearanceDecision(
       changed_decision AS (
         SELECT decision.*, post.clearance_version
         FROM decision
-        JOIN posts post ON post.id = decision.post_id
+        JOIN current_version post ON post.post_id = decision.post_id -- the locked row, not a snapshot
         WHERE ((decision.change_type = 'approve' AND post.approved_at IS NULL
             AND post.rejected_at IS NULL AND post.in_review_at IS NULL)
           OR (decision.change_type = 'reject' AND post.rejected_at IS NULL
@@ -132,8 +130,8 @@ async function applyClearanceDecision(
           OR (decision.change_type = 'mark_in_review' AND post.in_review_at IS NULL
             AND post.rejected_at IS NULL))
           -- A replay after an edit, and a stored staff decision, never replace an approval.
-          AND (post.approved_at IS NULL OR (decision.staff_user_id IS NULL AND NOT $4))
-          AND (NOT $4 OR (post.rejected_at IS NULL AND post.in_review_at IS NULL))
+          AND (post.approved_at IS NULL OR (decision.staff_user_id IS NULL AND $4::bytea IS NULL))
+          AND ($4::bytea IS NULL OR (post.rejected_at IS NULL AND post.in_review_at IS NULL))
       ),
       inserted_change AS (
         INSERT INTO post_clearance_changes (
@@ -170,7 +168,7 @@ async function applyClearanceDecision(
           WHEN inserted_change.change_type = 'reject' THEN 'rejected'
           ELSE 'in_review'
         END AS clearance_status`,
-    [postId, moderationSystemUserId, POST_MODERATION_POLICY_REVISION, pendingOnly],
+    [postId, moderationSystemUserId, POST_MODERATION_POLICY_REVISION, replaySha],
   )
   const updated = updatedRows[0]
   if (updated?.clearance_status === 'rejected') {
