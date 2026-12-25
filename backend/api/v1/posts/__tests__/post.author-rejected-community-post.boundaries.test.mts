@@ -10,13 +10,21 @@ import {
   setPostLLMModerationContentSha256,
   setTestPostClearanceStatus,
   setTestPostRejectedAt,
+  WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { deliverModerationAppealForTest } from '@voucha/test-helpers/services/moderation-appeals/resolution.fixtures'
 import {
   createUnpublishedPostCommunity,
   insertUnpublishedPost,
 } from '@voucha/test-helpers/author-unpublished-community-post'
 import { overridePublication, rejectPublication } from '@services/communities/publications/moderate'
+import { unpublishPost } from '@services/communities/publications/unpublish'
+import {
+  createModerationAppeal,
+  parseCreateModerationAppealInput,
+  resolveModerationAppealAccept,
+} from '@services/moderation-appeals'
 import { listNotifications } from '@services/notifications/list'
 import type { PrivateUser } from '@services/users/types'
 
@@ -200,5 +208,54 @@ describe('community post rejection reason boundaries', () => {
       expect(response.body.community_rejection_reason).toBeUndefined()
       expect(JSON.stringify(response.body)).not.toContain(reason)
     }
+  })
+
+  it('clears a rejected held post reason when an accepted appeal reinstates it, without losing modlog history', async () => {
+    const oldReason = 'Original held-post removal reason.'
+    const { postId } = await insertUnpublishedPost(fixture, fixture.author, 'held')
+    await rejectPublication(fixture.owner, fixture.community.id, postId, oldReason)
+
+    const { appeal } = await createModerationAppeal(
+      fixture.author,
+      WEB_PROVENANCE,
+      parseCreateModerationAppealInput({
+        target_type: 'removal',
+        target_id: postId,
+        appeal_reason: 'The post follows the rules.',
+      }),
+    )
+    await deliverModerationAppealForTest(fixture.siteModerator.id, appeal.id)
+    await resolveModerationAppealAccept(fixture.siteModerator, appeal.id, 'staff_or_user')
+
+    await unpublishPost(fixture.owner, fixture.community.id, postId)
+
+    const modRes = await (
+      await signedIn(fixture.moderator)
+    )
+      .get(`/api/v1/posts/${postId}`)
+      .expect(200)
+    expect(modRes.body.community_review_state).toBe('community_removed')
+    expect(modRes.body.community_rejection_reason).toBeUndefined()
+    expect(JSON.stringify(modRes.body)).not.toContain(oldReason)
+
+    const modlogRes = await (
+      await signedIn(fixture.owner)
+    )
+      .get(`/api/v1/communities/${fixture.community.slug}/modlog`)
+      .expect(200)
+    const actions = Object.values(modlogRes.body.moderator_actions) as Array<{
+      post_id?: string | null
+      action_type?: string
+      reason?: string | null
+    }>
+    expect(actions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          post_id: postId,
+          action_type: 'remove',
+          reason: oldReason,
+        }),
+      ]),
+    )
   })
 })

@@ -21992,7 +21992,8 @@
                           "type": "string"
                         },
                         "reason": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "Shown to the author of a rejected waiting post."
                         },
                         "reason_code": {
                           "type": "string"

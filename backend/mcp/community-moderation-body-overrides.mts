@@ -36,7 +36,10 @@ export const bodyFieldOverrides: Record<
         description: 'Required to approve; copy from the post.',
       },
       private_note: { type: 'string' },
-      reason: { type: 'string' },
+      reason: {
+        type: 'string',
+        description: 'Shown to the author of a rejected waiting post.',
+      },
       reason_code: { type: 'string' },
       status: { enum: ['approved', 'rejected', 'unpublished', 'restored'] },
     },
