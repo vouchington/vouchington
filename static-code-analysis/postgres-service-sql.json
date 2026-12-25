@@ -136,6 +136,7 @@
     "backend/services/rss-feed-items/clear-unlinked-topic-alias-feed-categories.mts:21#2",
     "backend/services/rss-feed-items/collaborative-topic-relations.mts:100#1",
     "backend/services/rss-feed-items/get-batch.mts:51#1",
+    "backend/services/rss-feed-items/get-classifier-content.mts:32#1",
     "backend/services/rss-feed-items/get-rss-feed-item-embeds.mts:21#1",
     "backend/services/rss-feed-items/get-url-embeds.mts:19#1",
     "backend/services/rss-feed-items/story-publication-change.mts:42#1",

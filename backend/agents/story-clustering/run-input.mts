@@ -1,7 +1,9 @@
 import type { ClassifierRunRemoteInput } from '@agents/classifier-runs'
 import type { ClassifierRunLease } from '@services/classifier-runs'
-import { getRssFeedItemsByIdBatch } from '@services/rss-feed-items/get-batch'
-import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
+import {
+  getRssFeedItemClassifierContent,
+  type RssFeedItemClassifierContent,
+} from '@services/rss-feed-items/get-classifier-content'
 import {
   readStoryClusteringRepresentatives,
   type StoryClusteringRunConfiguration,
@@ -17,7 +19,7 @@ import { buildStoryClusteringBindings } from './bindings.mts'
  */
 export async function buildStoryClusteringRunInput(
   lease: ClassifierRunLease<StoryClusteringRunConfiguration>,
-  incomingItem: ViewRssFeedItem,
+  incomingItem: RssFeedItemClassifierContent,
 ): Promise<ClassifierRunRemoteInput | null> {
   const { remote, configuration } = lease.resolved
   if (remote?.candidateKind !== 'story') {
@@ -31,8 +33,7 @@ export async function buildStoryClusteringRunInput(
   const itemIds = representatives.flatMap(({ rssFeedItemId }) =>
     rssFeedItemId === null ? [] : [rssFeedItemId],
   )
-  const items = await getRssFeedItemsByIdBatch(itemIds, { readOnly: false })
-  const itemsById = new Map(items.flatMap(item => (item ? ([[item.id, item]] as const) : [])))
+  const itemsById = await getRssFeedItemClassifierContent(itemIds, { readOnly: false })
   const { bindings, state } = await buildStoryClusteringBindings({
     incomingItem,
     candidates: representatives.map(({ candidate, rssFeedItemId, storyPublishedAt }) => ({

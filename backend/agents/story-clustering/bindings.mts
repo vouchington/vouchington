@@ -6,7 +6,7 @@ import type {
   ClassifierDecisionCandidate,
 } from '@agents/classifiers/types'
 import type { StoryRunCandidate } from '@services/classifier-runs'
-import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
+import type { RssFeedItemClassifierContent } from '@services/rss-feed-items/get-classifier-content'
 import {
   buildStoryClusteringFrozenChoice,
   STORY_CLUSTERING_NONE_KEY,
@@ -27,13 +27,13 @@ export {
 type StoryClusteringPromptCandidate = {
   candidate: StoryRunCandidate
   /** Null when the representative is gone: the block then carries only its structural lines. */
-  item: ViewRssFeedItem | null
+  item: RssFeedItemClassifierContent | null
   /** The story's own `published_at`, used when no representative item is left to date it. */
   storyPublishedAt: Date | null
 }
 
 type StoryClusteringBindingsInput = {
-  incomingItem: ViewRssFeedItem
+  incomingItem: RssFeedItemClassifierContent
   /** One entry per reserved candidate, in capture order; the decision must cover exactly these. */
   candidates: readonly StoryClusteringPromptCandidate[]
   /** The classifier's prompt template verbatim; a Choice question has no placeholder to fill. */
@@ -55,7 +55,7 @@ function toDecisionCandidate(candidate: StoryRunCandidate): ClassifierDecisionCa
       }
 }
 
-function articleFromRssFeedItem(item: ViewRssFeedItem): FrozenStoryClusteringArticle {
+function articleFromRssFeedItem(item: RssFeedItemClassifierContent): FrozenStoryClusteringArticle {
   return {
     feedTitle: item.rss_feed.title || null,
     title: item.data.title || null,

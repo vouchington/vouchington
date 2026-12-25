@@ -34,12 +34,27 @@ async function readRelationPage(
         AND eligible_topic.merged_into_topic_id IS NULL
     )`)
   } else {
-    // Mirror item hydration's chosen-source semantics: an item is visible only when its
-    // ranked primary source can itself be joined through view_rss_feeds.
+    // Mirror item hydration's chosen-source semantics without planning view_rss_feed_items: rank the
+    // live source feeds, then drop the item when the winning feed's topic is deleted or merged.
     conditions.push(`EXISTS (
       SELECT 1
-      FROM view_rss_feed_items eligible_item
-      WHERE eligible_item.id = rfi.id
+      FROM (
+        SELECT topics.deleted_at, topics.merged_into_topic_id
+        -- no-mistakes-disable-next-line postgres-required-predicates: the view ranks feeds of deleted and merged topics too, then drops the item when one wins; the outer WHERE applies both predicates to the winner
+        FROM rss_feed_item_sources
+        JOIN rss_feeds ON rss_feeds.id = rss_feed_item_sources.rss_feed_id
+        JOIN topics ON topics.id = rss_feeds.topic_id
+        WHERE rss_feed_item_sources.rss_feed_item_id = rfi.id
+          AND rss_feeds.deleted_at IS NULL
+        ORDER BY
+          rss_feeds.is_enabled DESC,
+          rss_feeds.is_discoverable DESC,
+          topics.votes_score_sort DESC,
+          rss_feed_item_sources.created_at ASC
+        LIMIT 1
+      ) primary_source
+      WHERE primary_source.deleted_at IS NULL
+        AND primary_source.merged_into_topic_id IS NULL
     )`)
   }
   let paramIdx = 2

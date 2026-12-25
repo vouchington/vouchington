@@ -1,5 +1,5 @@
 import type { Post } from '@services/posts/types'
-import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
+import type { RssFeedItemClassifierContent } from '@services/rss-feed-items/get-classifier-content'
 import { rssItemText } from '@modules/utils/rss-text-fields'
 import {
   sanitizeClassifierExternalContentParts,
@@ -19,7 +19,7 @@ export async function buildPostClassifierState(post: Post): Promise<ClassifierSa
 
 /** C6 state builder for the tagging classifier's RSS feed item subject. See `buildPostClassifierState`. */
 export async function buildRssFeedItemClassifierState(
-  item: ViewRssFeedItem,
+  item: Pick<RssFeedItemClassifierContent, 'data'>,
 ): Promise<ClassifierSafeText> {
   const parts: ClassifierExternalContentPart[] = []
   if (item.data.title) parts.push({ content: item.data.title, isTitle: true })

@@ -2,14 +2,16 @@ import type { EvalActor } from '@services/evals/authorization'
 import { write } from '@data-stores/psql'
 import { addEvalCase } from '@services/evals'
 import type { StoryChoiceCandidate, StoryChoiceCapture } from '@services/evals/freeze-candidates'
-import { getRssFeedItemsByIdBatch } from '@services/rss-feed-items/get-batch'
-import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
+import {
+  getRssFeedItemClassifierContent,
+  type RssFeedItemClassifierContent,
+} from '@services/rss-feed-items/get-classifier-content'
 import {
   captureStoryClusteringEvalCandidates,
   readStoryClusteringRepresentatives,
 } from '@services/stories'
 
-function rssItemTitleAndBody(item: ViewRssFeedItem) {
+function rssItemTitleAndBody(item: RssFeedItemClassifierContent) {
   return {
     title: item.data.title ?? '',
     body: item.data.description ?? '',
@@ -33,9 +35,8 @@ export const captureStoryCandidates: StoryChoiceCapture = async rssFeedItemId =>
     rssFeedItemId,
     ...representatives.flatMap(rep => (rep.rssFeedItemId ? [rep.rssFeedItemId] : [])),
   ]
-  const items = await getRssFeedItemsByIdBatch(itemIds, { readOnly: false })
-  const itemsById = new Map(items.flatMap(item => (item ? ([[item.id, item]] as const) : [])))
-  const incoming = items[0]
+  const itemsById = await getRssFeedItemClassifierContent(itemIds, { readOnly: false })
+  const incoming = itemsById.get(rssFeedItemId.toLowerCase())
   if (!incoming) return null
   const incomingFields = rssItemTitleAndBody(incoming)
   const candidates: StoryChoiceCandidate[] = representatives.map(

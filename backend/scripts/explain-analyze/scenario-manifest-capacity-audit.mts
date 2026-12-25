@@ -7,6 +7,7 @@ export const CAPACITY_AUDIT_SCENARIO_IDS: readonly string[] = [
   'rss-followed-feed-hydration-at-cap',
   'rss-recent-feed-type-filter-at-cap',
   'rss-item-feed-hydration-at-cap',
+  'rss-item-classifier-content-at-cap',
   'rss-story-preview-feed-batch-at-cap',
   'rss-semantic-search-at-cap',
   'topic-merge-parent-preflight-at-cap',
