@@ -22,7 +22,7 @@ function readOptional(path: string): string | undefined {
 }
 
 // A plan that cannot be read, such as one past Node's string limit, is a planning problem for its
-// framework alone. Only the read is guarded: any other failure still ends the job.
+// framework alone. A metrics file that cannot be read or parsed still ends the job.
 function readPlan(path: string): { plan?: string | undefined; readError?: string } {
   try {
     return { plan: readOptional(path) }
