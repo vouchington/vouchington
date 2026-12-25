@@ -1,4 +1,6 @@
+import * as Sentry from '@sentry/nextjs'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { SignInError } from '@vouchington/script-loader/facebook-sign-in'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppleAuth } from '@/hooks/use-apple-auth'
 import { useGithubAuth } from '@/hooks/use-github-auth'
@@ -18,6 +20,10 @@ import {
 } from './oauth-provider-buttons'
 
 const mockUseFacebookSDK = vi.hoisted(() => vi.fn<VitestLooseMock>())
+
+vi.mock(import('@sentry/nextjs'), () => ({
+  captureException: vi.fn<typeof Sentry.captureException>(),
+}))
 
 vi.mock(import('@/hooks/use-apple-auth'), () => ({
   useAppleAuth: vi.fn<VitestLooseMock>(),
@@ -152,5 +158,48 @@ describe('direct provider buttons', () => {
 
     await waitFor(() => expect(onToken).toHaveBeenCalledWith(token))
     expect(container.querySelector(`[data-pw="${wrapper}"]`)).not.toBeNull()
+  })
+})
+
+describe('sign-in error reporting', () => {
+  beforeEach(() => {
+    vi.mocked(Sentry.captureException).mockReset()
+    mockUseFacebookSDK.mockReset()
+  })
+
+  function failFacebookLogin(error: SignInError) {
+    mockUseFacebookSDK.mockReturnValue({
+      ...ready,
+      login: vi.fn<() => Promise<string>>().mockRejectedValue(error),
+    })
+    renderWithTooltipProvider(<FacebookLoginButton onToken={vi.fn<VitestLooseMock>()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Facebook' }))
+  }
+
+  it("sends the code and the provider's status, and nothing else from the cause", async () => {
+    const error = new SignInError('not_completed', 'Facebook login not completed', {
+      cause: { status: 'unknown', other: 'private' },
+    })
+
+    failFacebookLogin(error)
+
+    await waitFor(() =>
+      expect(Sentry.captureException).toHaveBeenCalledExactlyOnceWith(error, {
+        tags: { sign_in_error: 'not_completed' },
+        extra: { status: 'unknown' },
+      }),
+    )
+  })
+
+  it('sends only the code when the cause has no status', async () => {
+    const error = new SignInError('not_loaded', 'Facebook SDK not loaded')
+
+    failFacebookLogin(error)
+
+    await waitFor(() =>
+      expect(Sentry.captureException).toHaveBeenCalledExactlyOnceWith(error, {
+        tags: { sign_in_error: 'not_loaded' },
+      }),
+    )
   })
 })

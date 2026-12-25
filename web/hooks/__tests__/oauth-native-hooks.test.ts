@@ -1,17 +1,20 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AppleIdAuthApi } from '@vouchington/script-loader/apple-sign-in'
+import type { FacebookApi } from '@vouchington/script-loader/facebook-sign-in'
 import type { GoogleIdApi } from '@vouchington/script-loader/google-sign-in'
 import {
   clearRuntimePublicConfigForTest,
   setRuntimePublicConfigForTest,
 } from '@/test-helpers/runtime-public-config'
 import { useAppleAuth } from '../use-apple-auth'
+import { useFacebookSDK } from '../use-facebook-sdk'
 import { useGoogleAuth } from '../use-google-auth'
 
 describe('native sign-in configuration', () => {
   afterEach(() => {
     delete window.AppleID
+    delete window.FB
     delete window.google
     clearRuntimePublicConfigForTest()
   })
@@ -54,10 +57,28 @@ describe('native sign-in configuration', () => {
     )
   })
 
-  it('hides both providers when no client ID is configured', () => {
+  it('signs in to Facebook with the configured app ID and our Graph API version', async () => {
+    const init = vi.fn<FacebookApi['init']>()
+    const login = vi.fn<FacebookApi['login']>(callback =>
+      callback({ status: 'connected', authResponse: { accessToken: 'facebook-token' } }),
+    )
+    window.FB = { init, login }
+    setRuntimePublicConfigForTest({ facebookAppId: 'facebook-app-id' })
+    const { result } = renderHook(() => useFacebookSDK())
+
+    await expect(result.current.login()).resolves.toBe('facebook-token')
+
+    expect(init).toHaveBeenCalledWith(
+      expect.objectContaining({ appId: 'facebook-app-id', version: 'v25.0' }),
+    )
+    expect(login).toHaveBeenCalledWith(expect.any(Function), { scope: 'email' })
+  })
+
+  it('hides the providers when no client ID is configured', () => {
     setRuntimePublicConfigForTest({})
 
     expect(renderHook(() => useAppleAuth()).result.current.isAvailable).toBe(false)
+    expect(renderHook(() => useFacebookSDK()).result.current.isAvailable).toBe(false)
     expect(renderHook(() => useGoogleAuth()).result.current.isAvailable).toBe(false)
   })
 })

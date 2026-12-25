@@ -4,6 +4,7 @@ import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { SignInError } from '@vouchington/script-loader/facebook-sign-in'
 import { OAuthCancelledError } from '@vouchington/utils/oauth-popup'
 import type { OAuthLoginToken } from '@/lib/auth/oauth-login-token'
 import type { OAuthProvider } from '@/types/user'
@@ -47,7 +48,10 @@ export function ProviderButton({
       await onToken(await getToken())
     } catch (err) {
       if (!(err instanceof OAuthCancelledError)) {
-        onError(err, { fallback: t('shared.requestError.authentication') })
+        onError(err, {
+          fallback: t('shared.requestError.authentication'),
+          ...signInErrorReport(err),
+        })
       }
     } finally {
       submittingRef.current = false
@@ -78,4 +82,16 @@ export function ProviderButton({
       {buttonLabel}
     </Button>
   )
+}
+
+/** Sentry drops an error's own `code` and a `cause` that is not an Error, so send both explicitly. */
+function signInErrorReport(err: unknown) {
+  if (!(err instanceof SignInError)) return undefined
+  const { code, cause } = err
+  const hasStatus = typeof cause === 'object' && cause !== null && 'status' in cause
+  return {
+    tags: { sign_in_error: code },
+    // Only the status: a provider's cause can hold anything.
+    extra: hasStatus ? { status: cause.status } : undefined,
+  }
 }

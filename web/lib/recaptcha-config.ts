@@ -7,7 +7,3 @@ export function getRecaptchaSiteKey(
 ): string {
   return config.recaptchaSiteKey?.trim() || ''
 }
-
-export function isRecaptchaConfigured(config?: RuntimePublicConfig): boolean {
-  return getRecaptchaSiteKey(config) !== ''
-}
