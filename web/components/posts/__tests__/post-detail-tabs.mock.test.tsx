@@ -61,7 +61,7 @@ describe('PostDetailTabs', () => {
     expect(container.querySelector('[data-pw="post-detail-tab-manage-tags"]')).not.toBeNull()
   })
 
-  it('renders only Comments tab when not authenticated', () => {
+  it('renders no tab bar when Comments is the only tab', () => {
     const { container } = render(
       <PostDetailTabs
         activeTab='comments'
@@ -72,8 +72,7 @@ describe('PostDetailTabs', () => {
       />,
     )
 
-    expect(container.querySelector('[data-pw="post-detail-tab-comments"]')).not.toBeNull()
-    expect(container.querySelector('[data-pw="post-detail-tab-manage-tags"]')).toBeNull()
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('leaves out the Comments tab for a post with no comments section', () => {
@@ -148,7 +147,7 @@ describe('PostDetailTabs', () => {
         commentCount={1000}
         postType='review'
         postId='post-1'
-        isAuthenticated={false}
+        isAuthenticated
       />,
     )
 
@@ -165,7 +164,7 @@ describe('PostDetailTabs', () => {
           commentCount={1000}
           postType='review'
           postId='post-1'
-          isAuthenticated={false}
+          isAuthenticated
         />
       </UiLocaleProvider>,
     )

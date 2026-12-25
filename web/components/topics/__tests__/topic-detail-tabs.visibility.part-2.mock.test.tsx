@@ -29,8 +29,8 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
       />,
     )
 
-    expect(screen.queryByRole('menuitem', { name: /Reviews/ })).toBeNull()
-    expect(screen.getByRole('menuitem', { name: 'Posts (2)' })).toBeInTheDocument()
+    expect(screen.queryByText(/Reviews/)).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Posts (2)' })).toBeInTheDocument()
   })
 
   it('shows Reviews tab without count when on /reviews and count is 0', () => {
@@ -61,7 +61,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
       />,
     )
 
-    expect(screen.queryByRole('menuitem', { name: /Experiences/ })).toBeNull()
+    expect(screen.queryByText(/Experiences/)).toBeNull()
   })
 
   it('marks Experiences as the current tab on a direct visit to an empty topic', () => {
@@ -76,10 +76,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
       />,
     )
 
-    expect(screen.getByRole('menuitem', { name: 'Experiences' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    expect(screen.getByRole('heading', { name: 'Experiences' })).toBeInTheDocument()
   })
 
   it('hides Latest tab when count is 0 and not on /latest', () => {
@@ -199,7 +196,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
       />,
     )
 
-    expect(screen.queryByRole('menuitem', { name: /News/ })).toBeNull()
+    expect(screen.queryByText(/News/)).toBeNull()
   })
 
   it('shows News tab without count when on /news and count is 0', () => {

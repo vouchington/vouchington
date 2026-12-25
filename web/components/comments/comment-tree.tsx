@@ -25,6 +25,8 @@ interface CommentTreeProps {
   rootLockedAt: string | null
   isAdmin: boolean
   hideDownCount: boolean
+  /** Replaces "Comments", for a page that shows the comment count here. */
+  heading?: string
 }
 
 export function CommentTree({
@@ -35,6 +37,7 @@ export function CommentTree({
   rootLockedAt,
   isAdmin,
   hideDownCount,
+  heading,
 }: CommentTreeProps) {
   const t = useTranslations()
   const { currentUser } = useAuth()
@@ -60,7 +63,7 @@ export function CommentTree({
           className='text-lg font-semibold'
           data-pw='comments-heading'
         >
-          {t('extracted.comments.commentTree.comments_355f79f2')}
+          {heading ?? t('extracted.comments.commentTree.comments_355f79f2')}
         </h2>
         <Select
           value={comments.sort}

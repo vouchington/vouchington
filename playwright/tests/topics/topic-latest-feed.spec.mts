@@ -1,6 +1,7 @@
 import { expect, test } from '../../helpers/test.mts'
 import { randomSuffix } from '@vouchington/playwright'
 import { navigateTo } from '../../helpers/hydration.mts'
+import { expectLoneTopicSection } from '../../helpers/topic-section.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { createTestRssFeedItemWithUrl } from '../../../backend/test-helpers/index.mts'
@@ -15,10 +16,8 @@ test.describe('Topic latest feed', () => {
 
     await navigateTo(page, `/card/${topicSlug}/latest`)
 
-    await expect(page.getByTestId('topic-detail-tab-latest')).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    // Signed out, a card with only feed news has one section: a heading names it instead of tabs.
+    await expectLoneTopicSection(page, /^Latest/)
 
     const card = page.getByTestId('news-item-card').filter({ hasText: item.title })
     await expect(card).toBeVisible()

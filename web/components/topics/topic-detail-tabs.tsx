@@ -143,6 +143,25 @@ export function TopicDetailTabs({
     topicTypeName,
     t,
   })
+  // A bar holding only the current page's link offers no choice; its label heads the section.
+  const [onlyTab] = tabs
+  if (
+    tabs.length === 1 &&
+    onlyTab &&
+    adminMenubarItems.length === 0 &&
+    isActiveSegment(pathname, onlyTab.name)
+  ) {
+    // The referral links page renders its own heading.
+    if (onlyTab.name === 'referral-links') return null
+    return (
+      <h2
+        className='text-lg font-semibold'
+        data-pw='topic-detail-section-heading'
+      >
+        {onlyTab.label}
+      </h2>
+    )
+  }
   return (
     <EntityMenubarNav
       items={[...menubarItems, ...adminMenubarItems]}

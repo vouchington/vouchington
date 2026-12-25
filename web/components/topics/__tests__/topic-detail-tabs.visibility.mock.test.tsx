@@ -180,8 +180,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
       />,
     )
 
-    expect(screen.getByRole('menubar')).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Posts' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Posts' })).toBeInTheDocument()
   })
 
   it('hides Posts tab when all post counts are 0 and not on /posts', () => {
@@ -202,7 +201,7 @@ describe('TopicDetailTabs tab visibility by topic type and pathname', () => {
       />,
     )
 
-    expect(screen.queryByRole('menuitem', { name: /^Posts/ })).toBeNull()
-    expect(screen.getByRole('menuitem', { name: 'News (5)' })).toBeInTheDocument()
+    expect(screen.queryByText(/^Posts/)).toBeNull()
+    expect(screen.getByRole('heading', { name: 'News (5)' })).toBeInTheDocument()
   })
 })

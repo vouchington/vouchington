@@ -27,6 +27,7 @@ export async function renderPostComments(
   rootPostType: string,
   currentUser: User | null,
   t: Translator,
+  heading?: string,
 ) {
   const props = {
     rootPostId: root.id,
@@ -52,6 +53,7 @@ export async function renderPostComments(
     renderLoggedOut: data => (
       <PostComments
         {...props}
+        heading={heading}
         data={data}
       />
     ),

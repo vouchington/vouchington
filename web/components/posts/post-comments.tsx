@@ -17,6 +17,7 @@ interface PostCommentsProps {
   rootLockedAt: string | null
   isAdmin: boolean
   hideDownCount: boolean
+  heading?: string
 }
 
 export function PostComments({
@@ -28,6 +29,7 @@ export function PostComments({
   rootLockedAt,
   isAdmin,
   hideDownCount,
+  heading,
 }: PostCommentsProps) {
   const endpoint = `/api/v1/posts/${encodeURIComponent(descendantsSourceId)}/descendants`
   const pagination = usePaginatedList(
@@ -59,6 +61,7 @@ export function PostComments({
         rootLockedAt={rootLockedAt}
         isAdmin={isAdmin}
         hideDownCount={hideDownCount}
+        heading={heading}
       />
     </InfiniteScroll>
   )

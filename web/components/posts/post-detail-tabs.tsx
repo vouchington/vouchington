@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
 import { EntityMenubarNav, type EntityMenubarItem } from '@/components/shared/entity-menubar-nav'
 import { postTagTabs } from '@/components/tags/tag-relation-configs'
+import { isCommentsTabAlone } from './post-detail-tab-visibility'
 import { Button } from '@/components/ui/button'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatNumber } from '@ts-shared/utils/format'
@@ -86,6 +87,8 @@ export function PostDetailTabs({
       })),
     })
   }
+
+  if (items.length === 0 || isCommentsTabAlone({ commentCount, isAuthenticated })) return null
 
   return (
     <EntityMenubarNav

@@ -105,9 +105,9 @@ test.describe('Topic Detail Menubar', () => {
     // Should show empty state on posts tab
     await expect(page).toHaveURL(/\/card\/[^/]+\/posts/)
 
-    // Posts item is visible because user is directly on /posts (escape hatch)
-    await expect(page.getByTestId('entity-menubar-nav')).toBeVisible()
-    await expect(page.getByTestId('topic-detail-tab-posts')).toHaveText('Posts')
+    // Signed out, Posts is the only section here, so a heading names it instead of a tab bar
+    await expect(page.getByTestId('topic-detail-section-heading')).toHaveText('Posts')
+    await expect(page.getByTestId('entity-menubar-nav')).toHaveCount(0)
 
     // Other count-driven items must not appear for a topic with no content
     await expect(page.getByTestId('topic-detail-tab-reviews')).toHaveCount(0)
