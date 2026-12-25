@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { read, write } from '@data-stores/psql'
+import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
 import { insertTestTopic } from './topics/core.mts'
@@ -85,17 +85,22 @@ export async function getTestFediverseInstanceIntegrationChange(topicId: string)
 // Inserts a row directly into fediverse_instance_integration_changes, bypassing the
 // service layer, so tests can control the row's UUIDv7 id (and therefore its
 // insert-order relative to other rows) to simulate out-of-order transaction commits.
-export async function insertTestFediverseInstanceIntegrationChange(data: {
-  topicId: string
-  integrationStatus: string
-  changedById?: string | null
-  reason?: string | null
-  createdAt?: Date
-}): Promise<string> {
+export async function insertTestFediverseInstanceIntegrationChange(
+  data: {
+    topicId: string
+    integrationStatus: string
+    changedById?: string | null
+    reason?: string | null
+    createdAt?: Date
+  },
+  query: QueryExecutor = write,
+): Promise<string> {
   const id = data.createdAt ? uuidv7({ msecs: data.createdAt.getTime() }) : null
   const changedById = data.changedById === undefined ? null : data.changedById
   const reason = data.reason === undefined ? null : data.reason
-  const { rows } = await write(sql`/* insertTestFediverseInstanceIntegrationChange */
+  const { rows } = await query<{
+    id: string
+  }>(sql`/* insertTestFediverseInstanceIntegrationChange */
     INSERT INTO fediverse_instance_integration_changes (id, topic_id, change_type, changed_by_id, reason)
     VALUES (
       COALESCE(${id}::uuid, uuidv7()),
@@ -106,5 +111,20 @@ export async function insertTestFediverseInstanceIntegrationChange(data: {
     )
     RETURNING id
   `)
-  return rows[0].id as string
+  return rows[0]!.id
+}
+
+/** Blocks a server in an open transaction, as an admin whose change has not committed yet. */
+export async function beginTestFediverseInstanceBlock(topicId: string) {
+  const transaction = await beginTransaction()
+  try {
+    await insertTestFediverseInstanceIntegrationChange(
+      { topicId, integrationStatus: 'blocked' },
+      transaction,
+    )
+    return transaction
+  } catch (err) {
+    await transaction[Symbol.asyncDispose]()
+    throw err
+  }
 }

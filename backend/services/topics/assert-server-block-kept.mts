@@ -27,16 +27,35 @@ export async function assertEditKeepsServerBlock(
   topicId: string,
   next: { hostnameId?: string | null; topicType?: string },
 ): Promise<void> {
-  // lock-reason: prevents: an edit lifting a server block that commits at the same time; writer: setIntegrationStatusAsAdmin
-  const { rows } = await query<{ topic_type: string; hostname_id: string | null }>(
-    sql`/* assertEditKeepsServerBlock */
-    SELECT topic_type, hostname_id FROM topics
-    WHERE id = ${topicId} AND deleted_at IS NULL AND merged_into_topic_id IS NULL
-    FOR UPDATE`,
-  )
-  const current = rows[0]
-  if (current?.topic_type !== 'fediverse_instance') return
+  const current = await lockServerTopic(query, topicId)
+  if (!current) return
   const isMoved = next.hostnameId !== undefined && next.hostnameId !== current.hostname_id
-  const isRetyped = next.topicType !== undefined && next.topicType !== current.topic_type
+  const isRetyped = next.topicType !== undefined && next.topicType !== 'fediverse_instance'
   if (isMoved || isRetyped) await assertServerBlockKept(query, topicId)
+}
+
+/** Locks the topic only when it is a fediverse server: no other topic carries a block. */
+async function lockServerTopic(
+  query: TransactionQuery,
+  topicId: string,
+): Promise<{ hostname_id: string | null } | undefined> {
+  await query(`/* lockServerTopic:boundWait */ SELECT set_config('lock_timeout', '500ms', true)`)
+  try {
+    // lock-reason: prevents: an edit lifting a server block that commits at the same time; writer: setIntegrationStatusAsAdmin
+    const { rows } = await query<{ hostname_id: string | null }>(sql`/* lockServerTopic */
+      SELECT hostname_id FROM topics
+      WHERE id = ${topicId} AND topic_type = 'fediverse_instance'
+        AND deleted_at IS NULL AND merged_into_topic_id IS NULL
+      FOR UPDATE`)
+    // The rest of the edit waits as it did before.
+    await query(`/* lockServerTopic:unboundWait */ SET LOCAL lock_timeout TO DEFAULT`)
+    return rows[0]
+  } catch (err) {
+    if (err instanceof Error && 'code' in err && err.code === '55P03') {
+      throw createHttpError(409, 'The fediverse server is being updated. Try again.', {
+        cause: err,
+      })
+    }
+    throw err
+  }
 }

@@ -53,10 +53,8 @@ function validateBasicFields(row: Record<string, string>): string[] {
       ? [`topic_type must be one of: ${Object.keys(topicTypes).join(', ')}`]
       : topicType === 'fediverse_instance'
         ? // Unlike rss_feed (see validate-topic-row-rss-feed.mts + process-topic-row-rss-feed.mts),
-          // there is no importer-side step that resolves a hostname or classifies the instance —
-          // processTopicRow would insert a bare topic row with no fediverse_instances extension row or
-          // hostname_id, breaking find-existing-instance.mts and the instance directory. Instance
-          // topics can only be created through POST /api/v1/fediverse/instances.
+          // no import step resolves a hostname or classifies the server. The topic would have neither,
+          // so the directory would list a server that nothing can match by hostname.
           ['topic_type=fediverse_instance is not supported by CSV import']
         : []),
   ]
