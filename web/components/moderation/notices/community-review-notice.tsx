@@ -18,6 +18,11 @@ const notices = {
     title: 'moderation.notices.communityAutomodHeld.title',
     description: 'moderation.notices.communityAutomodHeld.description',
   },
+  community_rejected: {
+    Icon: ShieldAlert,
+    title: 'moderation.notices.communityRejected.title',
+    description: 'moderation.notices.communityRejected.description',
+  },
   community_removed: {
     Icon: ShieldAlert,
     title: 'moderation.notices.communityRemoved.title',
@@ -27,11 +32,22 @@ const notices = {
 
 /**
  * Tells the author why their community post is hidden from others, or a community moderator why a
- * removed post is read-only. Never names the rule.
+ * removed post is read-only. Never names the rule. Shows a moderator's rejection reason as plain
+ * text when present.
  */
-export function CommunityReviewNotice({ state }: { state: CommunityReviewState }) {
+export function CommunityReviewNotice({
+  state,
+  rejectionReason,
+}: {
+  state: CommunityReviewState
+  rejectionReason?: string | null
+}) {
   const t = useTranslations()
   const { Icon, title, description } = notices[state]
+  const trimmedReason =
+    state === 'community_rejected' || state === 'community_removed'
+      ? rejectionReason?.trim() || null
+      : null
   return (
     <Alert>
       <Icon
@@ -39,7 +55,20 @@ export function CommunityReviewNotice({ state }: { state: CommunityReviewState }
         aria-hidden='true'
       />
       <AlertTitle>{t(title)}</AlertTitle>
-      <AlertDescription>{t(description)}</AlertDescription>
+      <AlertDescription>
+        <p>{t(description)}</p>
+        {trimmedReason ? (
+          <p
+            className='mt-2 whitespace-pre-wrap wrap-anywhere text-foreground'
+            data-pw='community-rejection-reason'
+          >
+            <span className='font-medium'>
+              {t('moderation.notices.communityRejected.reasonLabel')}
+            </span>{' '}
+            {trimmedReason}
+          </p>
+        ) : null}
+      </AlertDescription>
     </Alert>
   )
 }

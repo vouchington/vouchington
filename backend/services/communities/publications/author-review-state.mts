@@ -5,7 +5,11 @@ import type { Post } from '@voucha/types/entities/post'
 import type { getCommunityPostReview } from './get.mts'
 
 /** Why a post is hidden from others, told to its author or a community moderator. Never names the rule. */
-export type CommunityReviewState = 'pending_approval' | 'automod_held' | 'community_removed'
+export type CommunityReviewState =
+  | 'pending_approval'
+  | 'automod_held'
+  | 'community_rejected'
+  | 'community_removed'
 
 type ReviewStatePost = Pick<
   Post,
@@ -23,15 +27,28 @@ export function isOwnReviewablePost(
   return post.clearance_status !== 'rejected'
 }
 
-/** The state of the viewer's own unpublished community post, or null for anything else. */
+/** The state of the viewer's own unpublished or community-rejected post, or null for anything else. */
 export function getAuthorCommunityReviewState(
   viewer: PrivateUser | null | undefined,
   post: ReviewStatePost,
   review: PostReview | null,
 ): CommunityReviewState | null {
   if (!isOwnReviewablePost(viewer, post)) return null
-  if (!review || review.approved_at || review.rejected_at || review.unpublished_at) return null
+  if (!review || review.approved_at || review.unpublished_at || review.platform_override_at)
+    return null
+  if (review.rejected_at) return 'community_rejected'
   return review.automod_action === 'hold' ? 'automod_held' : 'pending_approval'
+}
+
+/**
+ * The plain-text rejection reason written by a community moderator, or null when absent, blank,
+ * not rejected/removed, or decided by a platform override (which stores a reason code instead).
+ */
+export function getCommunityRejectionReason(review: PostReview | null): string | null {
+  if (!review || review.platform_override_at) return null
+  if (!review.rejected_at && !review.unpublished_at) return null
+  const reason = review.rejection_reason?.trim()
+  return reason ? reason : null
 }
 
 /**

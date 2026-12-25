@@ -31,6 +31,8 @@ export function ModQueueRejectForm({
   const t = useTranslations()
   const maxLength = isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : MODERATOR_REASON_MAX_LENGTH
   const limitId = `rejection-limit-${postId}`
+  const visibilityNoteId = `rejection-visibility-${postId}`
+  const describedBy = isStaff ? limitId : `${limitId} ${visibilityNoteId}`
 
   return (
     <div className='mt-4 space-y-3'>
@@ -49,7 +51,7 @@ export function ModQueueRejectForm({
         value={reason}
         onChange={event => onReasonChange(event.target.value)}
         maxLength={maxLength}
-        aria-describedby={limitId}
+        aria-describedby={describedBy}
         placeholder={
           isStaff
             ? undefined
@@ -63,6 +65,14 @@ export function ModQueueRejectForm({
       >
         {t('shared.characterLimit', { max: maxLength })}
       </p>
+      {isStaff ? null : (
+        <p
+          id={visibilityNoteId}
+          className='text-sm text-muted-foreground'
+        >
+          {t('moderation.rejectPost.authorSeesReason')}
+        </p>
+      )}
       <div className='flex gap-2'>
         <Button
           size='sm'

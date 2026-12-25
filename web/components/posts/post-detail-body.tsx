@@ -27,6 +27,7 @@ export function PostDetailBody({
   isCommunityMod,
   linkEmbed,
   communityReviewState,
+  communityRejectionReason,
 }: {
   post: Post
   html: string
@@ -40,6 +41,7 @@ export function PostDetailBody({
   isCommunityMod?: boolean
   linkEmbed?: PostResponseBody['link_embed']
   communityReviewState?: CommunityReviewState
+  communityRejectionReason?: PostResponseBody['community_rejection_reason']
 }) {
   const { heading, contentLanguage } = getPostDetailTitle(post, labels.untitled)
   const isRejected = post.clearance_status === 'rejected'
@@ -50,7 +52,10 @@ export function PostDetailBody({
   return (
     <>
       {communityReviewState ? (
-        <CommunityReviewNotice state={communityReviewState} />
+        <CommunityReviewNotice
+          state={communityReviewState}
+          rejectionReason={communityRejectionReason}
+        />
       ) : (
         isPendingReview && isOwner && <ContentPendingReviewNotice />
       )}

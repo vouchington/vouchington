@@ -64,8 +64,13 @@ export function getPostOverflowVisibility(
   post: PostOverflowViewModel,
   { isAuthenticated, isOwner, isAdmin, currentUserId }: PostOverflowContext,
 ): PostOverflowVisibility {
-  // A moderator reading a removed post may only read it, so sharing and reporting are refused too.
-  if (!isAuthenticated || post.community_review_state === 'community_removed') {
+  // A moderator reading a removed post, or an author reading a rejected one, may only read it,
+  // so sharing and reporting are refused too.
+  if (
+    !isAuthenticated ||
+    post.community_review_state === 'community_removed' ||
+    post.community_review_state === 'community_rejected'
+  ) {
     return {
       canShare: false,
       canSharePublicly: false,

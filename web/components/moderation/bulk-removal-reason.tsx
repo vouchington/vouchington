@@ -23,14 +23,20 @@ export function BulkRemovalReason({
   const t = useTranslations()
   const reasonId = useId()
   const limitId = useId()
+  const visibilityNoteId = useId()
   const noticeId = useId()
   const maxLength = privateNoteMaxLength ?? reasonMaxLength
+  const showAuthorSeesReason = !privateNoteMaxLength && Boolean(reasonMaxLength)
   const notice = commentsDropPrivateNote
     ? t('extracted.moderation.staffPrivateNote.selectedCommentsWillNotKeepThis_d24918cf')
     : publishedContentDropsReason
       ? t('moderation.bulkActionToolbar.reasonNotSavedForPublished')
       : null
-  const describedBy = [maxLength ? limitId : null, notice ? noticeId : null]
+  const describedBy = [
+    maxLength ? limitId : null,
+    showAuthorSeesReason ? visibilityNoteId : null,
+    notice ? noticeId : null,
+  ]
     .filter(Boolean)
     .join(' ')
 
@@ -65,6 +71,14 @@ export function BulkRemovalReason({
           className='text-sm text-muted-foreground'
         >
           {t('shared.characterLimit', { max: maxLength })}
+        </p>
+      ) : null}
+      {showAuthorSeesReason ? (
+        <p
+          id={visibilityNoteId}
+          className='text-sm text-muted-foreground'
+        >
+          {t('moderation.rejectPost.authorSeesReason')}
         </p>
       ) : null}
       {notice ? (

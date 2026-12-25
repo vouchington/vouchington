@@ -28,6 +28,7 @@ export async function updateTestCommunityPostReviewState(options: {
   approvedAt?: Date | null
   rejectedAt?: Date | null
   unpublishedAt?: Date | null
+  rejectionReason?: string | null
   reviewedContentSha256?: Buffer
 }): Promise<void> {
   await write(
@@ -44,6 +45,10 @@ export async function updateTestCommunityPostReviewState(options: {
         unpublished_at = CASE
           WHEN ${options.unpublishedAt !== undefined} THEN ${options.unpublishedAt === undefined ? null : options.unpublishedAt}::timestamptz
           ELSE unpublished_at
+        END,
+        rejection_reason = CASE
+          WHEN ${options.rejectionReason !== undefined} THEN ${options.rejectionReason === undefined ? null : options.rejectionReason}
+          ELSE rejection_reason
         END,
         reviewed_at = CASE
           WHEN ${options.approvedAt !== undefined && options.approvedAt !== null} THEN ${options.approvedAt === undefined ? null : options.approvedAt}::timestamptz

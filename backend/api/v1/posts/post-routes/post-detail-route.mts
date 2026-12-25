@@ -136,7 +136,9 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const communityMemberRole: CommunityMemberRole | null = communityMembership?.role ?? null
 
   const maskedPost = (await labelAndMaskPosts([post], currentUser))[0]!
-  const canUpdatePost = currentUserCanUpdatePost(currentUser, post)
+  const isReadOnlyReview =
+    communityReview.state === 'community_removed' || communityReview.state === 'community_rejected'
+  const canUpdatePost = !isReadOnlyReview && currentUserCanUpdatePost(currentUser, post)
   const postResponse = {
     ...maskedPost,
     ...(await getPostDetailPermissions(
@@ -174,6 +176,8 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     users: usersPromise.then(users => users.reviewers),
   }
   if (communityReview.state) output.community_review_state = communityReview.state
+  if (communityReview.rejectionReason)
+    output.community_rejection_reason = communityReview.rejectionReason
   if (currentUser) {
     output.bookmarks = getBookmarksForEntities(currentUser, 'post', [post.id]).then(b =>
       Object.keys(b).length > 0 ? b : undefined,

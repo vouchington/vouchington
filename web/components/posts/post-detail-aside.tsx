@@ -32,7 +32,8 @@ export function PostDetailAside({
   communityReviewState,
 }: PostDetailAsideProps) {
   const showVoting = !communityReviewState
-  const showRelatedReads = communityReviewState !== 'community_removed'
+  const showRelatedReads =
+    communityReviewState !== 'community_removed' && communityReviewState !== 'community_rejected'
   return (
     <>
       {post.created_by && !post.is_anonymous && (

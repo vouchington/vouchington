@@ -30,7 +30,8 @@ export async function renderPostDiscussion(
     metrics,
   }: { currentUser: User | null; t: Translator; metrics: PostResponseBody['post_metrics'] },
 ) {
-  if (communityReviewState === 'community_removed') return null
+  if (communityReviewState === 'community_removed' || communityReviewState === 'community_rejected')
+    return null
   return (
     <>
       <PostDetailTabs

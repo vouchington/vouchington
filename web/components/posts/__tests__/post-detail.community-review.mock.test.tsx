@@ -34,6 +34,7 @@ describe('PostDetailView community review state', () => {
   it.each([
     ['pending_approval', 'Waiting for approval'],
     ['automod_held', 'Held by automod'],
+    ['community_rejected', 'Rejected by this community'],
     ['community_removed', 'Removed from this community'],
   ] as const)('tells the viewer the %s state instead of the clearance notice', (state, title) => {
     render(
@@ -52,13 +53,74 @@ describe('PostDetailView community review state', () => {
     expect(screen.queryByTestId('post-save-button')).toBeNull()
   })
 
-  it('offers a moderator of a removed post no menu, so neither reporting nor sharing', () => {
-    const viewer = { isAuthenticated: true, isOwner: false, isAdmin: false, currentUserId: 'mod-1' }
-    const post = { ...basePost, clearance_status: 'approved' as const }
+  it.each(['community_rejected', 'community_removed'] as const)(
+    'shows the rejection reason as plain text for %s',
+    state => {
+      const reason = '<script>alert(1)</script> **bold** Please add a source link.'
+      render(
+        <PostDetailView
+          post={{ ...basePost, clearance_status: 'approved' }}
+          html='<p>Rejected body</p>'
+          isOwner
+          currentUserId='user-1'
+          communityReviewState={state}
+          communityRejectionReason={reason}
+        />,
+      )
 
-    expect(hasPostOverflowActions(post, viewer)).toBe(true)
-    expect(
-      hasPostOverflowActions({ ...post, community_review_state: 'community_removed' }, viewer),
-    ).toBe(false)
+      const reasonNode = screen.getByTestId('community-rejection-reason')
+      expect(reasonNode).toHaveTextContent(`Reason from moderator: ${reason}`)
+      expect(reasonNode.querySelector('script')).toBeNull()
+      expect(reasonNode.querySelector('strong')).toBeNull()
+    },
+  )
+
+  it.each([undefined, '', '   '])(
+    'renders nothing extra when a rejected post has no reason (%j)',
+    reason => {
+      render(
+        <PostDetailView
+          post={{ ...basePost, clearance_status: 'approved' }}
+          html='<p>Rejected body</p>'
+          isOwner
+          currentUserId='user-1'
+          communityReviewState='community_rejected'
+          communityRejectionReason={reason}
+        />,
+      )
+
+      expect(screen.queryByTestId('community-rejection-reason')).toBeNull()
+      expect(screen.queryByText(/Reason from moderator:/)).toBeNull()
+    },
+  )
+
+  it('does not show a rejection reason on a published post', () => {
+    render(
+      <PostDetailView
+        post={{ ...basePost, clearance_status: 'approved' }}
+        html='<p>Published body</p>'
+        isOwner
+        currentUserId='user-1'
+        communityRejectionReason='Should not render without review state.'
+      />,
+    )
+
+    expect(screen.queryByTestId('community-rejection-reason')).toBeNull()
   })
+
+  it.each(['community_removed', 'community_rejected'] as const)(
+    'offers no menu for %s posts, so neither reporting nor sharing',
+    state => {
+      const viewer = {
+        isAuthenticated: true,
+        isOwner: false,
+        isAdmin: false,
+        currentUserId: 'mod-1',
+      }
+      const post = { ...basePost, clearance_status: 'approved' as const }
+
+      expect(hasPostOverflowActions(post, viewer)).toBe(true)
+      expect(hasPostOverflowActions({ ...post, community_review_state: state }, viewer)).toBe(false)
+    },
+  )
 })

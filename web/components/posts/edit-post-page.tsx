@@ -22,6 +22,14 @@ export async function EditPostPage({ id, postType, title }: Props) {
   const postData = await getPost(id)
   if (!postData) notFound()
 
+  if (
+    !user.roles.includes('administrator') &&
+    (postData.community_review_state === 'community_removed' ||
+      postData.community_review_state === 'community_rejected')
+  ) {
+    notFound()
+  }
+
   const post = postData.post
   if (!post || post.post_type !== postType) notFound()
   const slug = getPostSlugFromType(postType)

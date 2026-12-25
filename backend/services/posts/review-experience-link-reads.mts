@@ -22,7 +22,8 @@ export function reviewExperienceSidecars(
     post.post_type === 'review' && canUpdatePost && currentUser?.id === post.created_by_id
   const links = readReviewLinkedExperiences(currentUser, post, {
     includeEditableLinks,
-    isBeyondDirectRead: communityReviewState === 'community_removed',
+    isBeyondDirectRead:
+      communityReviewState === 'community_removed' || communityReviewState === 'community_rejected',
   })
   return {
     review_linked_experiences: links.then(result => result?.linkedExperiences),

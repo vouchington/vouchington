@@ -2,6 +2,7 @@ import { getTopicByAnyCachedBatch, getUserPublicByAnyCachedBatch } from '@servic
 import { getCommunityMember } from '@services/communities/members/get'
 import {
   getAuthorCommunityReviewState,
+  getCommunityRejectionReason,
   getModeratorCommunityReviewState,
   isOwnReviewablePost,
 } from '@services/communities/publications/author-review-state'
@@ -27,10 +28,13 @@ export async function getPostDetailPermissions(
   { review, state }: PostDetailCommunityReview,
 ) {
   const fields: Record<string, boolean> = {}
-  if (currentUser && canUpdatePost) {
+  const isReadOnlyReview = state === 'community_removed' || state === 'community_rejected'
+  if (currentUser && canUpdatePost && !isReadOnlyReview) {
     fields.can_edit_content = isPostContentEditable(currentUser, post, Date.now())
   }
-  if (currentUserCanDeletePost(currentUser, post, { communityMemberRole })) fields.can_delete = true
+  if (!isReadOnlyReview && currentUserCanDeletePost(currentUser, post, { communityMemberRole })) {
+    fields.can_delete = true
+  }
   if (currentUserCanUnpublishFromCommunity(currentUser, post, { communityMemberRole })) {
     if (review?.approved_at && !review.rejected_at && !review.unpublished_at) {
       fields.can_unpublish_from_community = true
@@ -46,25 +50,34 @@ export async function getPostDetailPermissions(
 type PostDetailCommunityReview = {
   review: Awaited<ReturnType<typeof getCommunityPostReview>> | null
   state: ReturnType<typeof getAuthorCommunityReviewState>
+  rejectionReason: string | null
 }
 
-/** The one read of the post's review row, shared by the state notice and the permissions. */
+/** The one read of the post's review row, shared by the state notice, rejection reason, and permissions. */
 export async function getPostDetailCommunityReview(
   currentUser: PrivateUser | null,
   post: Post,
   membership: ReturnType<typeof getPostDetailCommunityMember>,
 ): Promise<PostDetailCommunityReview> {
-  const none = { review: null, state: null }
+  const none: PostDetailCommunityReview = { review: null, state: null, rejectionReason: null }
   if (!currentUser || !post.community_id) return none
   const own = isOwnReviewablePost(currentUser, post)
+  const isStaff = isModerationStaff(currentUser)
   const communityMemberRole = own ? null : ((await membership)?.role ?? null)
-  if (!own && !currentUserCanUnpublishFromCommunity(currentUser, post, { communityMemberRole }))
-    return none
+  const isCommunityMod =
+    !own && currentUserCanUnpublishFromCommunity(currentUser, post, { communityMemberRole })
+  if (!own && !isStaff && !isCommunityMod) return none
   const review = await getCommunityPostReview(post.community_id, post.id)
   const state = own
     ? getAuthorCommunityReviewState(currentUser, post, review)
     : getModeratorCommunityReviewState(currentUser, post, review, communityMemberRole)
-  return { review, state }
+  const canReadReason =
+    post.clearance_status !== 'rejected' &&
+    (state === 'community_rejected' ||
+      state === 'community_removed' ||
+      (isStaff && post.created_by_id !== currentUser.id))
+  const rejectionReason = canReadReason ? getCommunityRejectionReason(review) : null
+  return { review, state, rejectionReason }
 }
 
 export async function getPostDetailCommunityMember(currentUser: PrivateUser | null, post: Post) {

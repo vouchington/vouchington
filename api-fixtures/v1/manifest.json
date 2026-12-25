@@ -110954,6 +110954,33 @@
     {
       "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
+      "bodyFile": "responses/native.posts.author-community-review.community-rejected.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.author-community-review.community-rejected",
+      "method": "GET",
+      "migratedFrom": [
+        "backend/api/v1/posts/__tests__/post.author-rejected-community-post.test.mts"
+      ],
+      "path": "/api/v1/posts/rejected-community-post",
+      "pending": true,
+      "responseSchema": {
+        "hash": "18833bede072a7e9af214331fb25f644f7300aa6a3133f6fe0102a2c151e2083",
+        "key": "native.posts.author-community-review.community-rejected"
+      },
+      "route": {
+        "pathParams": {
+          "postIdOrSlug": "rejected-community-post"
+        },
+        "routeTemplate": "/api/v1/posts/:postIdOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-author-community-review-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
       "bodyFile": "responses/native.posts.moderator-removed-community-post.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "native.posts.moderator-removed-community-post",

@@ -14,6 +14,7 @@ import { ModQueue } from '../mod-queue'
 
 const POST_PATH = '/api/v1/communities/credit-cards/posts/post-1'
 const PRIVATE_NOTE_LABEL = 'Private note (the author does not see it)'
+const AUTHOR_SEES_REASON = 'The author will see this reason on the rejected post.'
 
 describe('ModQueue rejection requests', () => {
   beforeEach(() => {
@@ -67,7 +68,11 @@ describe('ModQueue rejection requests', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
       const input = screen.getByRole('textbox', { name: field })
       expect(input).toHaveAttribute('maxlength', maxLength)
-      expect(input).toHaveAccessibleDescription(`Use ${maxLength} characters or fewer.`)
+      expect(input).toHaveAccessibleDescription(
+        isStaff
+          ? `Use ${maxLength} characters or fewer.`
+          : `Use ${maxLength} characters or fewer. ${AUTHOR_SEES_REASON}`,
+      )
       fireEvent.change(input, { target: { value: typed } })
       fireEvent.click(screen.getByRole('button', { name: 'Confirm Reject' }))
 
@@ -110,7 +115,11 @@ describe('ModQueue rejection requests', () => {
       fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
       const input = screen.getByRole('textbox', { name: field })
       expect(input).toHaveAttribute('maxlength', maxLength)
-      expect(input).toHaveAccessibleDescription(`Use ${maxLength} characters or fewer.`)
+      expect(input).toHaveAccessibleDescription(
+        isStaff
+          ? `Use ${maxLength} characters or fewer.`
+          : `Use ${maxLength} characters or fewer. ${AUTHOR_SEES_REASON}`,
+      )
       fireEvent.change(input, { target: { value: typed } })
       fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Confirm' }))
 

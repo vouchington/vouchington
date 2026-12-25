@@ -34,10 +34,11 @@ export interface PostDetailViewProps {
   linkEmbed?: PostResponseBody['link_embed']
   hideProofControls?: boolean
   /**
-   * Set for the author while their post is unpublished, and for a community moderator reading a
-   * removed post: voting, saving and subscribing are refused.
+   * Set for the author while their post is unpublished or rejected by the community, and for a
+   * community moderator reading a removed post: voting, saving and subscribing are refused.
    */
   communityReviewState?: PostResponseBody['community_review_state']
+  communityRejectionReason?: PostResponseBody['community_rejection_reason']
 }
 
 export function PostDetailView({
@@ -59,9 +60,12 @@ export function PostDetailView({
   linkEmbed,
   hideProofControls = false,
   communityReviewState,
+  communityRejectionReason,
   currentUserId = null,
   labels,
 }: PostDetailViewProps) {
+  const isReadOnlyReview =
+    communityReviewState === 'community_removed' || communityReviewState === 'community_rejected'
   const authorName =
     post.created_by?.display_account?.name ||
     post.created_by?.username ||
@@ -108,10 +112,12 @@ export function PostDetailView({
               isCommunityMod={state.isCommunityMod}
               linkEmbed={linkEmbed}
               communityReviewState={communityReviewState}
+              communityRejectionReason={communityRejectionReason}
             />
           )}
         </PostModerationState>
         {!hideProofControls &&
+          !isReadOnlyReview &&
           post.post_type !== 'comment' &&
           post.post_type !== 'topic_recommendation' &&
           (isOwner || isAdmin) && (
