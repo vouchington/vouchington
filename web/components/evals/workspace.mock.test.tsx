@@ -9,111 +9,103 @@ const { mockOnError, mockOnSuccess } = vi.hoisted(() => ({
   mockOnSuccess: vi.fn<VitestLooseMock>(),
 }))
 vi.mock(import('@/lib/i18n/get-translations'), () => ({
-  getTranslations: async () => (key: string) =>
-    key === 'evals.heading' ? 'Classifier evaluations' : key,
+  getTranslations: async () => (k: string) =>
+    k === 'evals.heading' ? 'Classifier evaluations' : k,
 }))
 vi.mock(import('@/lib/on-error'), () => ({ default: mockOnError, onSuccess: mockOnSuccess }))
 vi.mock(import('@/lib/auth/require-admin'), () => ({ requireAdmin: vi.fn<VitestLooseMock>() }))
 
 const created_at = '2026-01-01'
 const page_info = { end_cursor: 'older', has_next_page: true, start_cursor: 'first' }
-const workspace = {
-  page_info,
-  results: [
-    {
-      id: 's',
-      classifier: 'news',
-      created_at,
-      prompt_id: 'active',
-      active_provider: 'openai',
-      versions_next_cursor: null,
-      active_platform_eligible: true,
-      versions: [{ id: 'draft', provider: 'openai', platform_eligible: true, created_at }],
-      precision_floor: 0.29,
-      has_cases: true,
-      grader_kind: 'classifier',
-      can_calibrate: true,
-    },
-  ],
-  keys: [],
-  administrator: true,
-  enabled: true,
-  slot: true,
-  can_write: true,
+const versions = [{ id: 'draft', provider: 'openai', platform_eligible: true, created_at }]
+const suite = {
+  id: 's',
+  classifier: 'news',
+  created_at,
+  prompt_id: 'active',
+  active_provider: 'openai',
+  versions_next_cursor: null,
+  active_platform_eligible: true,
+  versions,
+  precision_floor: 0.29,
+  has_cases: true,
+  grader_kind: 'classifier',
+  can_calibrate: true,
 }
-const arms = ['active', 'draft'].map(prompt_version_id => ({
-  prompt_version_id,
-  model: prompt_version_id,
+const flags = { keys: [], administrator: true, enabled: true, slot: true, can_write: true }
+const workspace = { page_info, results: [suite], ...flags }
+const arms = ['active', 'draft'].map(id => ({
+  prompt_version_id: id,
+  model: id,
   is_production_equivalent: true,
 }))
 const credible95 = { low: 0.1, high: 1 }
 const rate = { passes: 1, attempts: 1, rate: 1, credible95 }
 const point = { threshold: 0.8, precision: 1, recall: 1, correct: 1, predicted: 1, relevant: 1 }
 const root = '/api/v1/evals'
+const measurement = { rate: 1, confidence95: credible95 }
+const scoreCase = { id: 'c', priority: 'high', verdict: 'met', passes: 1, attempts: 1, measurement }
+const score = {
+  pilot: false,
+  verdict: 'met',
+  targets: [{ priority: 'high', met: 1, total: 1 }],
+  gap: { cases: 1, difference: 0, credible95 },
+  arms: arms.map(({ prompt_version_id: p }) => ({
+    promptVersionId: p,
+    rates: { plain: rate, weighted: rate },
+    cases: [scoreCase],
+  })),
+}
+const input_snapshot = { title: 'Sample', body: 'News' }
+const caseItem = {
+  id: 'c',
+  input_snapshot,
+  priority: 'high',
+  required: true,
+  expected_labels: ['a'],
+}
+const runItem = { id: 'r', created_at, status: 'completed', attempts_per_arm: 3, arms }
+const runDetail = {
+  failures: [],
+  labels: { c: 'Sample' },
+  versions: { active: created_at, draft: created_at },
+  score,
+}
+const thresholds = {
+  lower: [point],
+  upper: [point],
+  precisionFloor: 0.9,
+  suggestion: { lower: 0.2, upper: 0.8 },
+}
 const responses: Record<string, unknown> = {
   [root]: workspace,
-  [`${root}/s/cases`]: {
-    page_info,
-    results: [
-      {
-        id: 'c',
-        input_snapshot: { title: 'Sample', body: 'News' },
-        priority: 'high',
-        required: true,
-        expected_labels: ['a'],
-      },
-    ],
-  },
-  [`${root}/s/runs`]: {
-    page_info,
-    results: [{ id: 'r', created_at, status: 'completed', attempts_per_arm: 3, arms }],
-  },
-  [`${root}/s/runs/r`]: {
-    failures: [],
-    labels: { c: 'Sample' },
-    versions: { active: created_at, draft: created_at },
-    score: {
-      pilot: false,
-      verdict: 'met',
-      targets: [{ priority: 'high', met: 1, total: 1 }],
-      gap: { cases: 1, difference: 0, credible95 },
-      arms: arms.map(({ prompt_version_id }) => ({
-        promptVersionId: prompt_version_id,
-        rates: { plain: rate, weighted: rate },
-        cases: [
-          {
-            id: 'c',
-            priority: 'high',
-            verdict: 'met',
-            passes: 1,
-            attempts: 1,
-            measurement: { rate: 1, confidence95: credible95 },
-          },
-        ],
-      })),
-    },
-  },
-  [`${root}/s/runs/r/active/thresholds`]: {
-    lower: [point],
-    upper: [point],
-    precisionFloor: 0.9,
-    suggestion: { lower: 0.2, upper: 0.8 },
-  },
+  [`${root}/s/cases`]: { page_info, results: [caseItem] },
+  [`${root}/s/runs`]: { page_info, results: [runItem] },
+  [`${root}/s/runs/r`]: runDetail,
+  [`${root}/s/runs/r/active/thresholds`]: thresholds,
+}
+const match = (value: Record<string, unknown>) => expect.objectContaining(value)
+const dialog = () => screen.queryByRole('dialog')
+const alert = () => screen.queryByRole('alertdialog')
+const button = (name: RegExp | string) => screen.queryByRole('button', { name })
+async function ready(el: HTMLElement) {
+  await waitFor(() => expect(el).toBeEnabled())
+  return el
 }
 async function click(name: RegExp) {
-  fireEvent.click(await screen.findByRole('button', { name }))
-  await waitFor(() => expect(screen.queryByText('Working…')).toBeNull())
+  fireEvent.click(await ready(await screen.findByRole('button', { name })))
 }
-function fill(name: RegExp, value: string) {
-  fireEvent.change(screen.getByLabelText(name), { target: { value } })
+async function fill(name: RegExp, value: string) {
+  fireEvent.change(await ready(await screen.findByLabelText(name)), { target: { value } })
 }
-function tab(name: string) {
-  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 })
+async function tab(name: string) {
+  fireEvent.mouseDown(await ready(await screen.findByRole('tab', { name })), { button: 0 })
 }
 async function action(name: string) {
-  fireEvent.keyDown(screen.getByRole('button', { name: 'Case actions' }), { key: 'Enter' })
+  fireEvent.keyDown(await ready(await screen.findByRole('button', { name: 'Case actions' })), {
+    key: 'Enter',
+  })
   fireEvent.click(await screen.findByRole('menuitem', { name }))
-  await waitFor(() => expect(screen.queryByText('Working…')).toBeNull())
 }
 async function open() {
   get.mockImplementation(async (path: string) => responses[path])
@@ -121,72 +113,78 @@ async function open() {
   render(await AdminEvalsPage())
   expect(screen.getByRole('cell', { name: '29%' })).toBeVisible()
   await click(/^news/)
+  await screen.findByRole('tab', { name: 'Cases' })
 }
 describe('admin evaluations', () => {
   beforeEach(() => {
-    mockOnError.mockReset()
-    mockOnSuccess.mockReset()
+    for (const mock of [get, post, patch, remove, mockOnError, mockOnSuccess]) mock.mockReset()
   })
   it('runs topic cases without offering classifier inputs or thresholds', async () => {
+    const topic = {
+      ...suite,
+      classifier: 'autotagger-agent',
+      grader_kind: 'topics',
+      can_calibrate: false,
+    }
     get.mockImplementation(async (path: string) =>
-      path === root
-        ? {
-            ...workspace,
-            results: [
-              {
-                ...workspace.results[0],
-                classifier: 'autotagger-agent',
-                grader_kind: 'topics',
-                can_calibrate: false,
-              },
-            ],
-          }
-        : responses[path],
+      path === root ? { ...workspace, results: [topic] } : responses[path],
     )
     render(await AdminEvalsPage())
     await click(/^autotagger-agent/)
-    tab('Runs')
-    expect(screen.getByRole('button', { name: 'Start full run' })).toBeEnabled()
+    await tab('Runs')
+    expect(await screen.findByRole('button', { name: 'Start full run' })).toBeEnabled()
     expect(screen.queryByLabelText(/Classifier question/)).toBeNull()
     expect(screen.queryByLabelText(/Minimum precision/)).toBeNull()
     await click(/Full run · Completed/)
-    expect(screen.queryByRole('button', { name: /Thresholds/ })).toBeNull()
+    await screen.findByRole('heading', { name: /Full run ·/ })
+    expect(button(/Thresholds/)).toBeNull()
   })
   it('edits examples and resets expected answers only after saving', async () => {
     await open()
     await click(/^Add case$/)
-    fill(/Source ID/, 'post')
-    fill(/Classifier question/, 'Topic?')
-    fireEvent.click(screen.getByLabelText(/^Expected match$/))
+    await fill(/Source ID/, 'post')
+    await fill(/Classifier question/, 'Topic?')
+    fireEvent.click(await screen.findByLabelText(/^Expected match$/))
     await click(/^Add case$/)
-    expect(post).toHaveBeenCalledWith(
-      `${root}/s/cases`,
-      expect.objectContaining({ expectedLabels: ['a'] }),
-    )
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledWith(`${root}/s/cases`, match({ expectedLabels: ['a'] }))
+      expect(dialog()).toBeNull()
+    })
     await click(/^Add case$/)
-    expect(screen.getByLabelText(/^Expected match$/)).not.toBeChecked()
+    expect(await screen.findByLabelText(/^Expected match$/)).not.toBeChecked()
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(dialog()).toBeNull())
     await action('Edit priority')
     await click(/Save priority/)
-    tab('Settings')
+    await waitFor(() => {
+      expect(patch).toHaveBeenCalledWith(`${root}/s/cases/c`, { priority: 'high', required: true })
+      expect(dialog()).toBeNull()
+    })
+    await tab('Settings')
     await click(/Save minimum/)
-    expect(patch).toHaveBeenCalledWith(`${root}/s`, { floor: 0.29 })
-    tab('Cases')
+    await waitFor(() => expect(patch).toHaveBeenCalledWith(`${root}/s`, { floor: 0.29 }))
+    await tab('Cases')
     await action('Run pilot')
-    expect(post).toHaveBeenCalledWith(
-      `${root}/s/runs`,
-      expect.objectContaining({ pilotCaseId: 'c' }),
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(`${root}/s/runs`, match({ pilotCaseId: 'c' })),
     )
     await action('Archive case')
     await click(/Cancel/)
+    await waitFor(() => expect(alert()).toBeNull())
     expect(remove).not.toHaveBeenCalled()
     await action('Archive case')
     await click(/Confirm archive/)
-    tab('Settings')
+    await waitFor(() => {
+      expect(remove).toHaveBeenCalledWith(`${root}/s/cases/c`)
+      expect(alert()).toBeNull()
+    })
+    await tab('Settings')
     await click(/Archive set/)
     await click(/Confirm archive/)
-    expect(remove).toHaveBeenCalledWith(`${root}/s/cases/c`)
-    expect(remove).toHaveBeenCalledWith(`${root}/s`)
+    await waitFor(() => {
+      expect(remove).toHaveBeenCalledWith(`${root}/s`)
+      expect(mockOnSuccess).toHaveBeenCalledWith('Set archived.')
+    })
   })
   it('says global evals are off instead of listing no sets', async () => {
     get.mockImplementation(async () => ({ ...workspace, enabled: false, results: [], slot: false }))
@@ -197,32 +195,43 @@ describe('admin evaluations', () => {
     expect(screen.queryByText('No evaluation sets yet.')).toBeNull()
   })
   it('compares drafts and calibrates only the active arm', async () => {
+    const before = { searchParams: { before: 'older' } }
     await open()
-    tab('Runs')
+    await tab('Runs')
     await click(/Refresh results/)
     await click(/Older runs/)
-    tab('Cases')
+    await waitFor(() => expect(get).toHaveBeenCalledWith(`${root}/s/runs`, before))
+    await tab('Cases')
     await click(/Older cases/)
-    tab('Runs')
+    await waitFor(() => expect(get).toHaveBeenCalledWith(`${root}/s/cases`, before))
+    await tab('Runs')
     await click(/Full run · Completed/)
     await click(/Thresholds · active/)
-    fill(/Candidate ID/, 'candidate')
+    await fill(/Candidate ID/, 'candidate')
     await click(/Apply suggested/)
-    expect(post).toHaveBeenCalledWith(`${root}/s/runs/r/active/thresholds`, {
-      candidateId: 'candidate',
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledWith(`${root}/s/runs/r/active/thresholds`, {
+        candidateId: 'candidate',
+      })
+      expect(button(/Apply suggested/)).toBeNull()
     })
     await click(/Full run · Completed/)
     await click(/Promote prompt/)
-    expect(post).toHaveBeenCalledWith(`${root}/s/runs/r/draft/promote`, {})
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledWith(`${root}/s/runs/r/draft/promote`, {})
+      expect(button(/Promote prompt/)).toBeNull()
+    })
     await click(/Start full run/)
-    expect(post).toHaveBeenCalledWith(
-      `${root}/s/runs`,
-      expect.objectContaining({ promptVersionIds: ['active'] }),
-    )
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledWith(`${root}/s/runs`, match({ promptVersionIds: ['active'] }))
+      expect(mockOnSuccess).toHaveBeenCalledWith(
+        'Run queued. Refresh results to check for completion.',
+      )
+    })
   })
   it.each([
-    ['Older cases', async () => tab('Cases')],
-    ['Older runs', async () => tab('Runs')],
+    ['Older cases', () => tab('Cases')],
+    ['Older runs', () => tab('Runs')],
     ['Older sets', () => click(/All sets/)],
   ])('keeps the focus in the list when "%s" reaches the last page', async (name, show) => {
     await open()
@@ -232,36 +241,34 @@ describe('admin evaluations', () => {
         : responses[path],
     )
     await show()
-    const older = await screen.findByRole('button', { name })
+    const older = await ready(await screen.findByRole('button', { name }))
     act(() => older.focus())
     fireEvent.click(older)
-    await waitFor(() => expect(screen.queryByRole('button', { name })).toBeNull())
+    await waitFor(() => expect(button(name)).toBeNull())
     expect(screen.getByText('End of list')).toHaveFocus()
   })
   it('pages sets and explains failed writes', async () => {
     await open()
     await click(/All sets/)
     await click(/Older sets/)
-    const newest = await screen.findByRole('button', { name: 'Newest sets' })
+    const newest = await ready(await screen.findByRole('button', { name: 'Newest sets' }))
     act(() => newest.focus())
     fireEvent.click(newest)
     expect(await screen.findByText('Newest sets', { selector: 'p' })).toHaveFocus()
-    fill(/Classifier slug/, 'news')
+    await fill(/Classifier slug/, 'news')
     await click(/Create set/)
-    expect(post).toHaveBeenCalledWith(root, expect.objectContaining({ classifier: 'news' }))
-    expect(mockOnSuccess).toHaveBeenCalledWith('Set created.')
-    tab('Runs')
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledWith(root, match({ classifier: 'news' }))
+      expect(mockOnSuccess).toHaveBeenCalledWith('Set created.')
+    })
+    await tab('Runs')
+    const quota = expect.stringMatching(/Quota exhausted/)
     post.mockRejectedValueOnce(Object.assign(new Error(), { code: 'EVAL_QUOTA_EXHAUSTED' }))
     await click(/Start full run/)
     await waitFor(() =>
       expect(mockOnError).toHaveBeenCalledWith(
         expect.any(Error),
-        expect.objectContaining({
-          fallback: expect.stringMatching(/Quota exhausted/),
-          displayMessageByCode: expect.objectContaining({
-            EVAL_QUOTA_EXHAUSTED: expect.stringMatching(/Quota exhausted/),
-          }),
-        }),
+        match({ fallback: quota, displayMessageByCode: match({ EVAL_QUOTA_EXHAUSTED: quota }) }),
       ),
     )
   })
@@ -277,21 +284,16 @@ describe('admin evaluations', () => {
     await evals.add('s', data)
     expect(post).toHaveBeenCalledWith(
       `${root}/s/cases`,
-      expect.objectContaining({
-        expectedLabels: ['b'],
-        source: { kind: 'custom', body: 'Story', title: '' },
-      }),
+      match({ expectedLabels: ['b'], source: { kind: 'custom', body: 'Story', title: '' } }),
     )
     data.set('key0', 'topic:1')
     data.set('match0', 'on')
     await evals.add('s', data)
     expect(post).toHaveBeenLastCalledWith(
       `${root}/s/cases`,
-      expect.objectContaining({
+      match({
         expectedLabels: ['topic:1', 'b'],
-        candidates: expect.arrayContaining([
-          expect.objectContaining({ key: 'topic:1', body: 'Sports?' }),
-        ]),
+        candidates: expect.arrayContaining([match({ key: 'topic:1', body: 'Sports?' })]),
       }),
     )
   })
