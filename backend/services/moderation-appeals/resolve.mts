@@ -67,6 +67,8 @@ export async function resolveModerationAppealAccept(
           sql`/* resolveModerationAppealAccept:clearCommunityUnpublish */
   UPDATE community_post_reviews
   SET unpublished_at = NULL, unpublished_by_id = NULL, rejection_reason = NULL,
+    queued_at = CASE WHEN approved_at IS NULL AND rejected_at IS NULL
+      THEN CURRENT_TIMESTAMP ELSE queued_at END,
     reviewed_content_sha256 = (SELECT llm_moderation_content_sha256 FROM posts WHERE id = ${row.post_id})
   WHERE post_id = ${row.post_id} AND unpublished_at IS NOT NULL
   RETURNING community_id`,

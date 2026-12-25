@@ -34,9 +34,9 @@ function buildCommunityPostQueueQuery(page: CommunityModerationQueuePage, where:
     .append(`/* searchCommunityModerationQueue:reviews */
     SELECT
       cpr.post_id AS id,
-      cpr.created_at,
+      cpr.queued_at AS created_at,
       to_char(
-        cpr.created_at AT TIME ZONE 'UTC',
+        cpr.queued_at AT TIME ZONE 'UTC',
         'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
       ) AS cursor_created_at,
       NULL::timestamptz AS reviewed_at,
@@ -93,10 +93,10 @@ function buildCommunityPostQueueQuery(page: CommunityModerationQueuePage, where:
   if (page.after) {
     const { afterCreatedAt, afterId } = page.after
     query
-      .append(` AND (cpr.created_at, cpr.post_id) < `)
+      .append(` AND (cpr.queued_at, cpr.post_id) < `)
       .append(sql`(${afterCreatedAt}::timestamptz, ${afterId}::uuid)`)
   }
   return query
-    .append(` ORDER BY cpr.created_at DESC, cpr.post_id DESC`)
+    .append(` ORDER BY cpr.queued_at DESC, cpr.post_id DESC`)
     .append(sql` LIMIT ${page.limit}`)
 }

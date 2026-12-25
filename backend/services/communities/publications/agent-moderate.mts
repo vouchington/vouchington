@@ -132,7 +132,8 @@ export async function holdPostForAutomodFlag(
       SET approved_at = NULL,
           reviewed_at = NULL,
           reviewed_by_id = NULL,
-          reviewed_content_sha256 = NULL`
+          reviewed_content_sha256 = NULL,
+          queued_at = CURRENT_TIMESTAMP`
       .append(automodFlagAssignments('hold', contentSha256, input.ruleId))
       .append(
         sql`

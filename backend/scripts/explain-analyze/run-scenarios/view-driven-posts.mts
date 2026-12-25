@@ -50,7 +50,7 @@ export async function runViewDrivenPostScenarios(): Promise<void> {
   }
 
   // The pending page is the review keyset, not the approved candidate_posts CTE.
-  // search-pending-posts-dense-approved proves idx_comm_post_reviews__pending.
+  // search-pending-posts-dense-approved proves idx_comm_post_reviews__queue_pending.
   registerScenarioContract('search-pending-community-posts', {
     expectations: [
       { kind: 'maxProcessedRows', relation: 'community_post_reviews', max: 720 },

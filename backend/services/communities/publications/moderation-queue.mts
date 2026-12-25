@@ -68,7 +68,8 @@ export type CommunityModerationQueueResult = {
 
 /**
  * Returns a UNION of community moderation reports and pending `community_post_reviews` rows,
- * ordered by created_at DESC. Member-tier viewers receive a redacted result set.
+ * ordered by created_at DESC: when a report was filed, or when a review last entered the approval
+ * queue. Member-tier viewers receive a redacted result set.
  */
 export async function searchCommunityModerationQueue(
   communityId: string,

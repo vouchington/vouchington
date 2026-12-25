@@ -39,6 +39,10 @@ and sees that automod held it. Moderators see that automod held it, and the rule
 approval queue. Approving publishes it through the normal approval steps without another
 classification of the same content. A post already waiting is left as it is.
 
+Both approval lists show the post that entered the queue last first, so a hold puts an old post at
+the top. A post enters when it is submitted, when a rule holds it, and when an accepted appeal or
+automod feedback returns it unpublished. Editing or escalating a waiting post does not move it.
+
 A held post was public, so a community moderator or platform staff rejecting it is a removal: the
 author gets the removal notice, finds it under My Removed Posts and can appeal it. An accepted appeal
 publishes it again and records the reinstated text as approved, as reinstating from automod feedback
