@@ -63,6 +63,12 @@ It carries no member data. An operator finds the member in Stripe from either id
 subscription to cancel or refund there. With `kept-subscription-replaced`, the membership is now on
 the second subscription and the earlier one is the one left over.
 
+Once a second Checkout subscription is cancelled and its refunds are requested, the member gets one
+in-app notification (and a push, where they have push on) saying so and naming the membership they
+keep. It links to `/my/membership`. No notification is sent if any overlapping invoice is left for
+staff review, if none gets a reversal case, or if the account is deleted. No email is sent. Other
+overlap reversals send nothing, because they refund only the overlapping periods.
+
 ## Contents
 
 - <a id="refunds-renewal-notifications-admin-grants-feature-flag-and-agent-prompt-slots"></a>[Refunds, Renewal Notifications, Admin Grants, Feature Flag, and Agent Prompt Slots](reference-memberships-refunds.md)

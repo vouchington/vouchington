@@ -10294,6 +10294,8 @@
 {"alias":"notifications.kind.follow_referral_signup.byUser","consumer":"web","copyId":"copy.notifications.kind.follow_referral_signup.byUser"},
 {"alias":"notifications.kind.household_invitation.body","consumer":"web","copyId":"copy.settings.householdInvitations.notificationBody"},
 {"alias":"notifications.kind.household_invitation.title","consumer":"web","copyId":"copy.settings.householdInvitations.notificationTitle"},
+{"alias":"notifications.kind.membership_duplicate_cancelled.body","consumer":"web","copyId":"copy.notifications.kind.membership_duplicate_cancelled.body"},
+{"alias":"notifications.kind.membership_duplicate_cancelled.title","consumer":"web","copyId":"copy.notifications.kind.membership_duplicate_cancelled.title"},
 {"alias":"notifications.kind.moderation_appeal_resolved.title","consumer":"web","copyId":"copy.notifications.kind.moderation_appeal_resolved.title"},
 {"alias":"notifications.kind.modmail.title","consumer":"web","copyId":"copy.notifications.kind.modmail.title"},
 {"alias":"notifications.kind.post_manual_send.discussion.anonymous","consumer":"web","copyId":"copy.notifications.kind.post_manual_send.discussion.anonymous"},

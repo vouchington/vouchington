@@ -18,6 +18,7 @@ import {
   completeStripePurchaseCollisionWork,
   loadStripePurchaseCollisionWork,
 } from './collision-work.mts'
+import { notifyMembershipDuplicateCancelled } from './duplicate-notice.mts'
 
 /** Stripe listing and reconciliation run outside the short case insert transaction. */
 export async function processStripePurchaseCollisionWork(workId: string): Promise<void> {
@@ -25,6 +26,7 @@ export async function processStripePurchaseCollisionWork(workId: string): Promis
   if (!work) return
   const candidates = await prepareStripePurchaseCollisionCandidates(work)
   let caseInputs: PreparedIneligibleStripePurchaseCaseInput[]
+  let everyInvoiceReversed: boolean
   {
     await using transaction = await beginTransaction()
     const purchasePlans = [
@@ -41,6 +43,7 @@ export async function processStripePurchaseCollisionWork(workId: string): Promis
       collisions,
     )
     caseInputs = prepared.caseInputs
+    everyInvoiceReversed = caseInputs.length > 0 && prepared.ambiguousInvoices.length === 0
     await recordPreparedIneligibleStripePurchaseCasesForCollision(
       caseInputs,
       { id: work.sourceId, lineageId: work.lineageId, bindingId: work.bindingId },
@@ -56,5 +59,13 @@ export async function processStripePurchaseCollisionWork(workId: string): Promis
       providerEnvironment: work.sourceIdentity.environment,
     })
   })
+  // Deleting the work comes last, so a failed notice is retried with it.
+  if (work.duplicateCheckout && everyInvoiceReversed) {
+    await notifyMembershipDuplicateCancelled({
+      bindingId: work.bindingId,
+      lineageId: work.lineageId,
+      keptPlan: work.winningPlan,
+    })
+  }
   await completeStripePurchaseCollisionWork(workId)
 }

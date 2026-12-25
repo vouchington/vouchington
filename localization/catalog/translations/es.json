@@ -7081,6 +7081,8 @@
 {"id":"copy.notifications.kind.follow_referral_signup.anonymous","value":"¡Tu referido se registró y te siguió!"},
 {"id":"copy.notifications.kind.follow_referral_signup.byUser","value":"¡Tu referido @{username} se registró y te siguió!"},
 {"id":"copy.notifications.kind.generic.title","value":"Nueva notificación"},
+{"id":"copy.notifications.kind.membership_duplicate_cancelled.body","value":"Pagaste una segunda suscripción cuando ya tenías una. Cancelamos la segunda y te estamos devolviendo el importe completo. Conservas tu suscripción {plan}."},
+{"id":"copy.notifications.kind.membership_duplicate_cancelled.title","value":"Segunda suscripción cancelada"},
 {"id":"copy.notifications.kind.moderation_appeal_resolved.title","value":"Tu apelación de moderación ha sido resuelta"},
 {"id":"copy.notifications.kind.modmail.title","value":"Nuevo mensaje de modmail"},
 {"id":"copy.notifications.kind.post_manual_send.discussion.anonymous","value":"Alguien te envió una discusión"},

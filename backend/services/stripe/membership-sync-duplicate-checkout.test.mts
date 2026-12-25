@@ -4,6 +4,7 @@ import * as stripeClient from '@modules/stripe/client'
 import { getMembershipByUserId } from '@services/memberships'
 import { getIneligiblePurchaseReversalCase } from '@services/memberships/ineligible-stripe-purchase-reversal/case-read'
 import { processStripePurchaseCollisionWork } from '@services/memberships/ineligible-stripe-purchase-reversal/process-collision-work'
+import { readTestNotificationsForUser } from '@voucha/test-helpers/membership-notices'
 import { readTestStripePurchaseCollisionWorkForSubscription } from '@voucha/test-helpers/stripe-purchase-collision-work'
 import { createStripeRefundSdkMock } from '@voucha/test-helpers/stripe-refund-sdk-mock'
 import { payTwoCheckouts, startedAt } from '@voucha/test-helpers/services/stripe/two-checkouts'
@@ -13,6 +14,7 @@ describe('a second Stripe Checkout for one member', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('cancels and refunds in full the second subscription a member pays for', async () => {
+    const signal = vi.spyOn(onError, 'recordStripeSubscriptionLeftBilling')
     const { member, kept, duplicate } = await payTwoCheckouts()
     await kept.deliver()
     await duplicate.deliver()
@@ -43,12 +45,39 @@ describe('a second Stripe Checkout for one member', () => {
       }),
     ).resolves.toMatchObject({ qualifyingAmountMinorUnits: 1_000, refundCapMinorUnits: 1_000 })
 
-    // Stripe's redelivery after the cancellation adds no work.
+    // Stripe's redelivery after the cancellation adds no work and no second notice.
     duplicate.subscription.status = 'canceled'
     await duplicate.deliver()
     await expect(
       readTestStripePurchaseCollisionWorkForSubscription(duplicate.id),
     ).resolves.toHaveLength(0)
+    await expect(readTestNotificationsForUser(member)).resolves.toEqual([
+      {
+        kind: 'membership_duplicate_cancelled',
+        params: { plan: 'plus' },
+        target_path: '/my/membership',
+      },
+    ])
+    expect(signal).not.toHaveBeenCalled()
+  })
+
+  it('tells the member once, only after a failed refund succeeds', async () => {
+    const { member, kept, duplicate } = await payTwoCheckouts()
+    await kept.deliver()
+    await duplicate.deliver()
+    const [work] = await readTestStripePurchaseCollisionWorkForSubscription(duplicate.id)
+    const stripe = mockStripeBilling(duplicate)
+    stripe.createRefund.mockRejectedValueOnce(new Error('Stripe is unavailable'))
+
+    await expect(processStripePurchaseCollisionWork(work!.id)).rejects.toThrow(
+      'Stripe is unavailable',
+    )
+    await expect(readTestNotificationsForUser(member)).resolves.toEqual([])
+
+    await processStripePurchaseCollisionWork(work!.id)
+    await processStripePurchaseCollisionWork(work!.id)
+
+    await expect(readTestNotificationsForUser(member)).resolves.toHaveLength(1)
   })
 
   it('queues the refund when the duplicate is first seen on the Checkout return', async () => {
@@ -84,7 +113,7 @@ describe('a second Stripe Checkout for one member', () => {
     'moves no money and tells an operator once when the case is %s',
     async (situation, keptStatus, reason) => {
       const signal = vi.spyOn(onError, 'recordStripeSubscriptionLeftBilling')
-      const { kept, duplicate } = await payTwoCheckouts()
+      const { member, kept, duplicate } = await payTwoCheckouts()
       await kept.deliver()
       kept.subscription.status = keptStatus
       const [item] = kept.subscription.items.data as { current_period_end: number }[]
@@ -104,6 +133,7 @@ describe('a second Stripe Checkout for one member', () => {
       await expect(
         readTestStripePurchaseCollisionWorkForSubscription(duplicate.id),
       ).resolves.toHaveLength(0)
+      await expect(readTestNotificationsForUser(member)).resolves.toEqual([])
     },
   )
 

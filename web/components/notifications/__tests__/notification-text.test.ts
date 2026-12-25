@@ -69,6 +69,12 @@ describe('renderNotificationText', () => {
     })
   })
 
+  it('names the membership a member keeps after a second one is cancelled', () => {
+    const rendered = render('membership_duplicate_cancelled', { params: { plan: 'plus' } })
+    expect(rendered.title).toBe('Second membership cancelled')
+    expect(rendered.body).toContain('You still have your Plus membership.')
+  })
+
   it('renders title-only and fixed-copy kinds', () => {
     expect(render('referral_click')).toEqual({
       title: 'Someone clicked your referral link',

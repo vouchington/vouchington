@@ -80,6 +80,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_75_AUTHOR_COMMUNITY_REVIEW } from './na
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_76_COMMUNITY_MODLOG_POSTS } from './native-consumer-manifest/claims-76-community-modlog-posts.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_77_MODERATOR_REMOVED_POST } from './native-consumer-manifest/claims-77-moderator-removed-post.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_78_AUTHOR_REJECTED_POST } from './native-consumer-manifest/claims-78-author-rejected-post.mts'
+import { NATIVE_CONSUMER_MANIFEST_CLAIMS_78_MEMBERSHIP_NOTICES } from './native-consumer-manifest/claims-78-membership-notices.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
 export type {
@@ -171,6 +172,7 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_76_COMMUNITY_MODLOG_POSTS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_77_MODERATOR_REMOVED_POST,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_78_AUTHOR_REJECTED_POST,
+  NATIVE_CONSUMER_MANIFEST_CLAIMS_78_MEMBERSHIP_NOTICES,
 ]
 
 export const NATIVE_CONSUMER_MANIFEST =

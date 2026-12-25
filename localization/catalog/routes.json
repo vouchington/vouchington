@@ -92709,6 +92709,8 @@
 {"alias":"notifications.kind.follow_referral_signup.byUser","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.household_invitation.body","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.household_invitation.title","consumer":"web","pattern":"web.chrome"},
+{"alias":"notifications.kind.membership_duplicate_cancelled.body","consumer":"web","pattern":"web.chrome"},
+{"alias":"notifications.kind.membership_duplicate_cancelled.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.moderation_appeal_resolved.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.modmail.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.post_manual_send.discussion.anonymous","consumer":"web","pattern":"web.chrome"},

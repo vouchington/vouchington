@@ -57,6 +57,7 @@
     "@modules/utils": "workspace:^",
     "@queues/background-cpu": "workspace:^",
     "@queues/memberships": "workspace:^",
+    "@queues/notifications": "workspace:^",
     "@queues/unfurl-referral-links": "workspace:^",
     "@queues/vote-aggregation": "workspace:^",
     "@services/entity-cache": "workspace:^",

@@ -7081,6 +7081,8 @@
 {"id":"copy.notifications.kind.follow_referral_signup.anonymous","value":"O seu convidado registou-se e seguiu-lhe!"},
 {"id":"copy.notifications.kind.follow_referral_signup.byUser","value":"O seu convidado @{username} registou-se e seguiu-lhe!"},
 {"id":"copy.notifications.kind.generic.title","value":"Nova notificação"},
+{"id":"copy.notifications.kind.membership_duplicate_cancelled.body","value":"Você pagou uma segunda assinatura quando já tinha uma. Cancelamos a segunda e estamos reembolsando o valor integral. Você continua com sua assinatura {plan}."},
+{"id":"copy.notifications.kind.membership_duplicate_cancelled.title","value":"Segunda assinatura cancelada"},
 {"id":"copy.notifications.kind.moderation_appeal_resolved.title","value":"O seu recurso de moderação foi resolvido"},
 {"id":"copy.notifications.kind.modmail.title","value":"Nova mensagem de modmail"},
 {"id":"copy.notifications.kind.post_manual_send.discussion.anonymous","value":"Alguém lhe enviou uma discussão"},

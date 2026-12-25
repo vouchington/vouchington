@@ -8541,6 +8541,9 @@ importers:
       '@queues/memberships':
         specifier: workspace:^
         version: link:../../queues/memberships
+      '@queues/notifications':
+        specifier: workspace:^
+        version: link:../../queues/notifications
       '@queues/unfurl-referral-links':
         specifier: workspace:^
         version: link:../../queues/unfurl-referral-links

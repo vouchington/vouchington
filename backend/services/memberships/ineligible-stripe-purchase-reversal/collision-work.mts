@@ -10,6 +10,8 @@ type Collision = {
   winningSourceKind: 'direct' | 'family'
   winningPlan: 'plus' | 'pro'
   collisionAt: Date
+  /** A second Stripe Checkout by a member who already held one, who is told it was reversed. */
+  duplicateCheckout?: boolean
 }
 
 export type StripePurchaseCollisionWork = Omit<Collision, 'userId'> & {
@@ -41,10 +43,11 @@ export async function recordIneligibleStripePurchaseCollisionWork(
   const { rows } = await query<{ id: string }>(sql`/* recordIneligibleStripePurchaseCollisionWork */
     INSERT INTO membership_stripe_purchase_collision_work_items (
       membership_source_id, membership_provider_lineage_id, membership_lineage_binding_id,
-      winning_source_kind, winning_plan, collision_at
+      winning_source_kind, winning_plan, collision_at, is_duplicate_checkout
     ) VALUES (
       ${source.id}, ${source.lineageId}, ${source.bindingId},
-      ${options.winningSourceKind}, ${options.winningPlan}, ${options.collisionAt}
+      ${options.winningSourceKind}, ${options.winningPlan}, ${options.collisionAt},
+      ${options.duplicateCheckout ?? false}
     )
     ON CONFLICT (membership_source_id, membership_provider_lineage_id,
       membership_lineage_binding_id, winning_source_kind, winning_plan, collision_at)
@@ -130,7 +133,8 @@ export async function loadStripePurchaseCollisionWork(
       work.membership_provider_lineage_id AS "lineageId",
       work.membership_lineage_binding_id AS "bindingId",
       work.winning_source_kind AS "winningSourceKind", work.winning_plan AS "winningPlan",
-      work.collision_at AS "collisionAt", context.environment,
+      work.collision_at AS "collisionAt", work.is_duplicate_checkout AS "duplicateCheckout",
+      context.environment,
       context.application_id AS "applicationId",
       lineage.provider_lineage_id AS "providerLineageId",
       lineage.provider_account_id AS "providerAccountId"

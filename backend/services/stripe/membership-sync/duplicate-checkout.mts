@@ -63,6 +63,7 @@ export async function recordDuplicateStripeCheckoutWork(
       sourceIdentity: { ...options.sourceIdentity, providerAccountId: options.customerId },
       winningSourceKind: 'direct',
       winningPlan: membership.plan,
+      duplicateCheckout: true,
       // The new subscription's start refunds every period it billed, and keeps redeliveries equal.
       collisionAt: new Date(subscription.start_date * 1_000),
     },

@@ -40220,7 +40220,7 @@
     },
     "GET:/api/v1/my/notifications": {
       "bodyKind": "content",
-      "hash": "9614000a58421bcbaeb817419a07c4afb2496beb2ca477b9f691b2dc0a93d669",
+      "hash": "cd1eb47ba06961f13634d793fe4de7b1de7ca15a2abbeb5491c2718d7be2e8c7",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -40371,6 +40371,10 @@
                     {
                       "type": "literal",
                       "value": "household_invitation"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "membership"
                     },
                     {
                       "type": "literal",
@@ -40529,6 +40533,10 @@
                     {
                       "type": "literal",
                       "value": "household_invitation"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "membership_duplicate_cancelled"
                     },
                     {
                       "type": "literal",

@@ -51,6 +51,23 @@ export function simpleBody(
   return SIMPLE_BODIES.has(kind) ? tk(`${kind}.body`) : ''
 }
 
+export function roleOf(role: unknown): 'owner' | 'moderator' | 'member' {
+  return role === 'owner' || role === 'moderator' ? role : 'member'
+}
+
+export function communityName(
+  t: NotificationTranslate,
+  notification: Source,
+  hydration: NotificationHydration,
+): string {
+  const id = notification.community_id
+  return (id ? hydration.communities[id]?.name : null) ?? t(`${PREFIX}fallbackCommunity`)
+}
+
+export function planLabel(plan: unknown): 'Plus' | 'Pro' {
+  return plan === 'pro' ? 'Pro' : 'Plus'
+}
+
 function decisionFallback(
   t: NotificationTranslate,
   notification: Source,

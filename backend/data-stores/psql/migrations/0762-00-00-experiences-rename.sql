@@ -110,6 +110,10 @@ ALTER TABLE notifications ADD CONSTRAINT chk_notifications__params_shape CHECK (
       AND jsonb_typeof(params -> 'moderation_workload') = 'number'
       AND (NOT params ? 'top_discussion_replies'
         OR jsonb_typeof(params -> 'top_discussion_replies') = 'number')
+    WHEN 'membership_duplicate_cancelled' THEN params ?& ARRAY['plan']
+      AND params - 'plan' = '{}'::jsonb
+      AND params ->> 'plan' IN ('plus', 'pro')
+      AND jsonb_typeof(params -> 'plan') = 'string'
     WHEN 'copyright_status_update' THEN params - 'ai_assisted' = '{}'::jsonb
       AND (NOT params ? 'ai_assisted' OR params -> 'ai_assisted' = 'true'::jsonb)
     ELSE params = '{}'::jsonb

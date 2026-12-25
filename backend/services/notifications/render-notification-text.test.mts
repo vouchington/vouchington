@@ -48,6 +48,15 @@ function render(
 }
 
 describe('renderNotificationText', () => {
+  it('names the membership a member keeps after a second one is cancelled', () => {
+    const { title, body } = render({
+      kind: 'membership_duplicate_cancelled',
+      params: { plan: 'pro' },
+    })
+    expect(title).toBe('Second membership cancelled')
+    expect(body).toContain('You still have your Pro membership.')
+  })
+
   it('names only the visible community for a removed post', () => {
     expect(render({ kind: 'post_removed', community_id: 'c1', post_id: 'p1' }).body).toBe(
       'Book Club',

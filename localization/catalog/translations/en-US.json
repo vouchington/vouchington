@@ -7087,6 +7087,8 @@
 {"id":"copy.notifications.kind.follow_referral_signup.anonymous","value":"Your referral signed up and followed you!"},
 {"id":"copy.notifications.kind.follow_referral_signup.byUser","value":"Your referral @{username} signed up and followed you!"},
 {"id":"copy.notifications.kind.generic.title","value":"New notification"},
+{"id":"copy.notifications.kind.membership_duplicate_cancelled.body","value":"You paid for a second membership while you already had one. We cancelled the second one and are refunding it in full. You still have your {plan} membership."},
+{"id":"copy.notifications.kind.membership_duplicate_cancelled.title","value":"Second membership cancelled"},
 {"id":"copy.notifications.kind.moderation_appeal_resolved.title","value":"Your moderation appeal has been resolved"},
 {"id":"copy.notifications.kind.modmail.title","value":"New modmail message"},
 {"id":"copy.notifications.kind.post_manual_send.discussion.anonymous","value":"Someone sent you a discussion"},
