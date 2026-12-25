@@ -10,5 +10,6 @@ End-to-end reference for what happens after a post or comment is created, update
 - <a id="comment-specific-behavior"></a>[Comment-Specific Behavior](reference-post-lifecycle-comment-specific-behavior.md)
 - <a id="post-update-pipeline"></a>[Post Update Pipeline](reference-post-lifecycle-comment-specific-behavior.md#post-update-pipeline)
 - <a id="community-moderation-pipeline"></a>[Community Moderation Pipeline](reference-post-lifecycle-community-moderation-pipeline.md)
+- <a id="classifier-slots"></a>[Classifier Slots](reference-post-lifecycle-community-classifier-slots.md)
 - <a id="public-eligibility"></a>[Public Eligibility](reference-post-lifecycle-public-eligibility.md)
 - <a id="notification-reconciliation"></a>[Notification Reconciliation](reference-post-lifecycle-community-moderation-pipeline.md#notification-reconciliation)
