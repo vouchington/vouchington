@@ -3,6 +3,7 @@
 import { MARKDOWN_CONTENT_FEATURES_RICH } from '@/components/shared/markdown-content-features'
 import { MarkdownContent } from '@/components/shared/markdown-content'
 import { PostContentText } from '@/components/posts/post-content-text'
+import { CommentPendingReviewLabel } from './comment-pending-review-label'
 import type { Post } from '@/types/posts'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -34,22 +35,12 @@ export function CommentNodeContent({
           : t('extracted.comments.commentNodeContent.pendingReview_f1c45f3f')}
       </p>
     )
-  // Only its author and staff get the text of a comment that is not cleared yet.
-  const isPendingReview =
-    post.clearance_status === 'pending' || post.clearance_status === 'in_review'
   return (
     <div
       className='mb-2 text-sm'
       data-pw='comment-node-content'
     >
-      {isPendingReview && (
-        <p
-          className='text-xs text-muted-foreground'
-          data-pw='comment-pending-review'
-        >
-          {t('extracted.comments.commentNodeContent.pendingReview_f1c45f3f')}
-        </p>
-      )}
+      <CommentPendingReviewLabel post={post} />
       {html !== null ? (
         <MarkdownContent
           html={html}

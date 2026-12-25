@@ -120,6 +120,7 @@ export function CommentTree({
               comments.setQuoteMarkdown('')
             }}
             onCommentAdded={comments.handleCommentAdded}
+            onCommentChanged={comments.handleCommentChanged}
             onQuote={handleQuote}
             isAdmin={isAdmin}
             isThreadLocked={isThreadLocked}

@@ -9,9 +9,12 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 export function usePostLockToggle({
   postIdOrSlug,
   lockedAt,
+  onLockChange,
 }: {
   postIdOrSlug: string
   lockedAt: string | null | undefined
+  /** For a post held in client state, which `refresh()` does not update. */
+  onLockChange?: ((isLocked: boolean) => void) | undefined
 }) {
   const t = useTranslations()
   const { refresh } = useRouter()
@@ -31,6 +34,7 @@ export function usePostLockToggle({
     try {
       if (next) await lockPost(postIdOrSlug)
       else await unlockPost(postIdOrSlug)
+      onLockChange?.(next)
       refresh()
     } catch (err) {
       setLockState({ key: lockKey, isLocked: !next })

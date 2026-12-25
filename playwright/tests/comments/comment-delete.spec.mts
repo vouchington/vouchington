@@ -119,7 +119,9 @@ test.describe('Comment Delete', () => {
     )
   })
 
-  test('author can delete a comment they just posted, without a reload', async ({ page }) => {
+  test('author can lock and delete a comment they just posted, without a reload', async ({
+    page,
+  }) => {
     const newSuffix = randomSuffix()
     const author = requireTestValue(
       await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS, {
@@ -128,9 +130,16 @@ test.describe('Comment Delete', () => {
       'Failed to create new comment author',
     )
     const newCommentText = `Posted by mistake ${newSuffix}`
+    const postId = await insertTestPost({
+      title: `Comment Delete New Comment ${newSuffix}`,
+      slug: `pw-comment-delete-new-${newSuffix}`,
+      createdById: TEST_USER_ID,
+      markdown: 'Root post for deleting a new comment.',
+      postType: 'discussion',
+    })
 
     await loginAsUser(page, author.id)
-    await navigateTo(page, `/discussion/${rootPostId}`)
+    await navigateTo(page, `/discussion/${postId}`)
     await waitForCommentTree(page.getByTestId('comment-tree'))
     const textarea = page.getByTestId('root-comment-textarea')
     await textarea.click()
@@ -141,10 +150,13 @@ test.describe('Comment Delete', () => {
     const newComment = page.getByTestId('comment-node').filter({ hasText: newCommentText })
     await expect(newComment.getByTestId('comment-pending-review')).toBeVisible()
     await expect(newComment.getByTestId('comment-edit-button')).toBeVisible()
+    await expect(newComment.getByTestId('comment-reply-button')).toBeVisible()
+    await newComment.getByTestId('post-lock-button-toggle').click()
+    await expect(newComment.getByTestId('comment-reply-button')).toHaveCount(0)
     await newComment.getByTestId('delete-comment-button').click()
     await page.getByTestId('comment-delete-confirm-button').click()
 
     await expect(newComment).toHaveCount(0)
-    await expect(page.getByTestId('comment-deleted-placeholder').first()).toBeVisible()
+    await expect(page.getByTestId('comment-deleted-placeholder')).toBeVisible()
   })
 })

@@ -49,7 +49,7 @@ export function buildTree(
 export function buildCommentNodeData(
   comment: CommentTreeNode,
   options: {
-    markdownToHtml: Record<string, string>
+    markdownToHtml: Record<string, string | null>
     electionsMap: Record<string, PostElection>
     electionVotesMap: Record<string, ElectionVote>
     postModerations?: Record<string, AgentModeration[]> | undefined

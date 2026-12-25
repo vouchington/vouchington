@@ -54,6 +54,7 @@ function createCommentNodeProps() {
     onToggleCollapse: vi.fn<VitestLooseMock>(),
     onToggleReply: vi.fn<VitestLooseMock>(),
     onCommentAdded: vi.fn<VitestLooseMock>(),
+    onCommentChanged: vi.fn<VitestLooseMock>(),
     onQuote: vi.fn<VitestLooseMock>(),
     isAdmin: false,
     isThreadLocked: false,

@@ -26,6 +26,7 @@ export function CommentNodeActions({
   onToggleReply,
   onStartEdit,
   onDeleted,
+  onLockChange,
   permalink,
   replyToId,
   isThreadLocked,
@@ -37,6 +38,7 @@ export function CommentNodeActions({
   onToggleReply: (id: string | null) => void
   onStartEdit: () => void
   onDeleted: () => void
+  onLockChange: (isLocked: boolean) => void
   permalink: string
   replyToId: string | null
   isThreadLocked: boolean
@@ -144,6 +146,7 @@ export function CommentNodeActions({
         <PostLockButton
           postIdOrSlug={post.id}
           lockedAt={post.locked_at}
+          onLockChange={onLockChange}
         />
       )}
       {moderations !== undefined && (

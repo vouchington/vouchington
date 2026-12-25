@@ -126,6 +126,7 @@ const defaultProps = {
   onToggleReply: vi.fn<VitestLooseMock>(),
   onStartEdit: vi.fn<VitestLooseMock>(),
   onDeleted: vi.fn<VitestLooseMock>(),
+  onLockChange: vi.fn<VitestLooseMock>(),
   isThreadLocked: false,
 }
 

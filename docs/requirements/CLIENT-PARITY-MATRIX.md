@@ -1632,3 +1632,12 @@ reason as plain text on the post (and nothing extra when absent) and tells commu
 to the reason field that the author will see it. Swift and .NET adoption is pending (`pending: true`
 for both). The notice texts, moderator hint text, and fixture
 `native.posts.author-community-review.community-rejected` are published as pending.
+
+## Comments waiting for review
+
+`POST /api/v1/posts` returns `can_edit_content`, `can_delete` and `can_lock` for a new comment, as the
+comment list does. Swift and .NET already decode these fields, so they need no change.
+
+Web shows "Pending review" above a comment whose `clearance_status` is `pending` or `in_review`, in the
+thread, on the comment's own page and on the comments above it. Swift and .NET do not show it yet
+([vouchington-clients#1125](https://github.com/vouchington/vouchington-clients/issues/1125)).

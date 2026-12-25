@@ -27,7 +27,7 @@ export function useCommentTreeState({
 }: UseCommentTreeStateOptions) {
   const postsMap = data.posts ?? EMPTY_POSTS_MAP
   const [extraComments, setExtraComments] = useState<Post[]>([])
-  const [extraMarkdownToHtml, setExtraMarkdownToHtml] = useState<Record<string, string>>({})
+  const [extraMarkdownToHtml, setExtraMarkdownToHtml] = useState<Record<string, string | null>>({})
   const [extra, setExtra] = useState<Sidecars>(EMPTY_SIDECARS)
   const [moreAfter, setMoreAfter] = useState<Record<string, string>>({})
   const [replyToId, setReplyToId] = useState<string | null>(null)
@@ -137,10 +137,18 @@ export function useCommentTreeState({
     }
   }
 
+  /** Only comments added or loaded here; `refresh()` updates the ones the page was served with. */
+  function handleCommentChanged(id: string, changes: Partial<Post>, html?: string | null) {
+    if (!extraComments.some(c => c.id === id)) return
+    setExtraComments(prev => prev.map(c => (c.id === id ? { ...c, ...changes } : c)))
+    if (html !== undefined) setExtraMarkdownToHtml(prev => ({ ...prev, [id]: html }))
+  }
+
   return {
     collapsedIds: collapse.collapsedIds,
     commentNodes,
     handleCommentAdded,
+    handleCommentChanged,
     handleToggleCollapse: (id: string) => {
       // Only a saved hide changes what later root pages return; signed-out collapse is local.
       if (currentUserId !== null && !collapse.collapsedIds.has(id)) collapsedHere.current.add(id)

@@ -155,6 +155,22 @@ function makeCommentsData(targetComment: Post): PostsResponseBody {
   }
 }
 
+function renderPermalink(rootPost: Post, commentsData: PostsResponseBody) {
+  render(
+    <CommentPermalink
+      targetCommentId='comment-1'
+      rootPostId='root-1'
+      rootPostType='discussion'
+      rootPost={rootPost}
+      ancestors={commentsData}
+      descendants={{ ...commentsData, results: [] }}
+      isAdmin={false}
+      hideDownCount={false}
+      t={stubT}
+    />,
+  )
+}
+
 describe('CommentPermalink', () => {
   it('renders a page heading and continues descendants from the target comment', async () => {
     const rootPost = makeRootPost()
@@ -214,19 +230,7 @@ describe('CommentPermalink', () => {
     })
     const commentsData = makeCommentsData(targetComment)
 
-    render(
-      <CommentPermalink
-        targetCommentId='comment-1'
-        rootPostId='root-1'
-        rootPostType='discussion'
-        rootPost={rootPost}
-        ancestors={commentsData}
-        descendants={{ ...commentsData, results: [] }}
-        isAdmin={false}
-        hideDownCount={false}
-        t={stubT}
-      />,
-    )
+    renderPermalink(rootPost, commentsData)
 
     const rootTitle = screen.getByText('عنوان الجذر')
     expect(rootTitle).toHaveAttribute('lang', 'ar')
@@ -238,24 +242,26 @@ describe('CommentPermalink', () => {
     const targetComment = makeTargetComment(rootPost, { placeholder_state: 'unmoderated' })
     const commentsData = makeCommentsData(targetComment)
 
-    render(
-      <CommentPermalink
-        targetCommentId='comment-1'
-        rootPostId='root-1'
-        rootPostType='discussion'
-        rootPost={rootPost}
-        ancestors={commentsData}
-        descendants={{ ...commentsData, results: [] }}
-        isAdmin={false}
-        hideDownCount={false}
-        t={stubT}
-      />,
-    )
+    renderPermalink(rootPost, commentsData)
 
     expect(
       screen.getAllByText('extracted.comments.commentPermalink.pendingReview_f1c45f3f').length,
     ).toBeGreaterThan(0)
     expect(screen.queryByText('author')).toBeNull()
+  })
+
+  it.each([
+    ['pending', 1],
+    ['in_review', 1],
+    ['approved', 0],
+  ] as const)('labels a target comment that is %s', (clearance_status, labels) => {
+    const rootPost = makeRootPost()
+    const commentsData = makeCommentsData(makeTargetComment(rootPost, { clearance_status }))
+
+    renderPermalink(rootPost, commentsData)
+
+    expect(screen.queryAllByText('Pending review')).toHaveLength(labels)
+    expect(screen.getByText('author')).toBeVisible()
   })
 
   it('renders the localized fallback title on the root post link when untitled', () => {
@@ -271,19 +277,7 @@ describe('CommentPermalink', () => {
     })
     const commentsData = makeCommentsData(targetComment)
 
-    render(
-      <CommentPermalink
-        targetCommentId='comment-1'
-        rootPostId='root-1'
-        rootPostType='discussion'
-        rootPost={rootPost}
-        ancestors={commentsData}
-        descendants={{ ...commentsData, results: [] }}
-        isAdmin={false}
-        hideDownCount={false}
-        t={stubT}
-      />,
-    )
+    renderPermalink(rootPost, commentsData)
 
     const rootTitle = screen.getByText('Untitled Post')
     expect(rootTitle.closest('a')).not.toBeNull()

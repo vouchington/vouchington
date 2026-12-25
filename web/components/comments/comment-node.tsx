@@ -33,6 +33,7 @@ export function CommentNode({
   onToggleCollapse,
   onToggleReply,
   onCommentAdded,
+  onCommentChanged,
   onQuote,
   isAdmin,
   isThreadLocked,
@@ -78,18 +79,28 @@ export function CommentNode({
       : t('shared.user.deletedUser'))
   const isAnonymous = localPost.is_anonymous && !localPost.created_by
 
+  // The tree may hold this comment too, and gives its copy back when the comment mounts again.
+  function applyChange(changes: Partial<Post>, html?: string | null) {
+    setLocalPost(prev => ({ ...prev, ...changes }))
+    if (html !== undefined) setLocalHtml(html)
+    onCommentChanged(node.post.id, changes, html)
+  }
+
   function handleEditSave(updatedPost: Post) {
     // The edit response has no permission flags, so keep the ones the page loaded with.
-    setLocalPost(prev => ({ ...prev, ...updatedPost }))
+    applyChange(updatedPost, null)
     setIsEditing(false)
-    setLocalHtml(null)
     previewMarkdown(updatedPost.markdown ?? '')
-      .then(r => setLocalHtml(r.html))
+      .then(r => applyChange({}, r.html))
       .catch(Sentry.captureException)
   }
 
   function handleDeleted() {
-    setLocalPost(p => ({ ...p, deleted_at: new Date().toISOString(), created_by: null }))
+    applyChange({ deleted_at: new Date().toISOString(), created_by: null })
+  }
+
+  function handleLockChange(isLocked: boolean) {
+    applyChange({ locked_at: isLocked ? new Date().toISOString() : null })
   }
 
   return (
@@ -141,6 +152,7 @@ export function CommentNode({
                     onToggleReply={onToggleReply}
                     onStartEdit={() => setIsEditing(true)}
                     onDeleted={handleDeleted}
+                    onLockChange={handleLockChange}
                     permalink={permalink}
                     replyToId={replyToId}
                     isThreadLocked={isThreadLocked}
@@ -184,6 +196,7 @@ export function CommentNode({
                       onToggleCollapse={onToggleCollapse}
                       onToggleReply={onToggleReply}
                       onCommentAdded={onCommentAdded}
+                      onCommentChanged={onCommentChanged}
                       onQuote={onQuote}
                       isAdmin={isAdmin}
                       isThreadLocked={isThreadLocked}

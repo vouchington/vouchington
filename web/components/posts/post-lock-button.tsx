@@ -7,12 +7,14 @@ import { usePostLockToggle } from './use-post-lock-toggle'
 interface PostLockButtonProps {
   postIdOrSlug: string
   lockedAt: string | null | undefined
+  onLockChange?: ((isLocked: boolean) => void) | undefined
 }
 
-export function PostLockButton({ postIdOrSlug, lockedAt }: PostLockButtonProps) {
+export function PostLockButton({ postIdOrSlug, lockedAt, onLockChange }: PostLockButtonProps) {
   const { isLocked, isPending, label, tooltip, handleToggle } = usePostLockToggle({
     postIdOrSlug,
     lockedAt,
+    onLockChange,
   })
 
   return (
