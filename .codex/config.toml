@@ -1,5 +1,5 @@
 # Codex reads checked-in AGENTS.md files. Do not add a CLAUDE.md fallback.
-# Sandbox, approval, and model settings belong to the user's Codex config (vouchington-machines).
+# Sandbox, approval, and model settings belong to the user's Codex config (jongleberry/machines).
 
 [[hooks.SessionStart]]
 
