@@ -1,6 +1,5 @@
 import { createSlugFromTitle, normalizeUrlForUrlTable } from '@modules/utils'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { initSqlAst } from 'vouchington-tooling/sql-ast'
 
 import { loadSqlParserModule, splitSqlStatements } from '@vouchington/postgres'
 import {
@@ -25,10 +24,9 @@ const CLOUDFLARE_URL = 'https://blog.cloudflare.com/rss/'
 const QUANTA_URL = 'https://www.quantamagazine.org/feed/'
 const SPEC_FEED_URLS = [GUARDIAN_URL, CLOUDFLARE_URL, QUANTA_URL]
 const urls = STAGING_RSS_FEEDS.map(feed => feed.url)
-const loadSqlTooling = () => Promise.all([loadSqlParserModule(), initSqlAst()])
 
 describe('0080-00-01a-staging-rss-feeds environment gate', () => {
-  beforeAll(loadSqlTooling)
+  beforeAll(() => loadSqlParserModule())
   afterEach(() => vi.unstubAllEnvs())
 
   it.each([undefined, 'production', 'development', 'test', ''])(
@@ -92,7 +90,6 @@ describe('0080-00-01a-staging-rss-feeds feed list', () => {
 })
 
 describe('0080-00-01a-staging-rss-feeds generated SQL guards', () => {
-  beforeAll(loadSqlTooling)
   const stagingSql = generateStagingRssFeedsSQL('staging')
 
   it('passes the UUIDv7 created_at guard', async () => {

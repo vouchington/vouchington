@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { initSqlAst } from 'vouchington-tooling/sql-ast'
 
 import { setupRepoFilePolicyTest } from '../test-helpers/repo-file-policy-fixtures.mts'
 import { migrationTableNames } from './migration-table-policy.mts'
@@ -50,11 +49,17 @@ describe('migration constraint guard', () => {
       ),
       track(dir, configDriven, 'CREATE TABLE config_driven (id uuid);'),
     ])
-    await initSqlAst()
 
-    expect(migrationTableNames(dir, [migration, configDriven])).toEqual(
+    expect(await migrationTableNames(dir, [migration, configDriven])).toEqual(
       new Set(['migrated_generated', 'QuotedName']),
     )
+  })
+
+  it('rejects partial table facts when a migration contains malformed SQL', async () => {
+    const dir = await makeRepo()
+    const migration = 'backend/data-stores/psql/migrations/0999-broken.sql'
+    await track(dir, migration, 'CREATE TABLE ok (id uuid); CREATE TABLE broken (')
+    await expect(migrationTableNames(dir, [migration])).rejects.toThrow(migration)
   })
 
   it('permits generated entity columns backed by a concrete foreign key', async () => {
