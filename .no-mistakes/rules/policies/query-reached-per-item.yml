@@ -336,7 +336,7 @@
       - {
           file: backend/services/rss-feed-items/upsert-changed-items.mts,
           callee: 'write',
-          line: 65,
+          line: 66,
         }
       # Process normalized categories in batches capped by category_sql_batch_size.
       # Run batches sequentially to avoid competing for locks on the same feed.

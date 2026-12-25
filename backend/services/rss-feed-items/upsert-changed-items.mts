@@ -41,8 +41,9 @@ export async function readRssFeedItemsToWrite(
 
 /**
  * A feed whose HTML changes on every request misses the source hash skip although nothing that is
- * saved changed. Such an item gets only its new hash, so the next crawl can skip it, and no
- * follow-up work. Returns the items that still have to be written.
+ * saved changed. Such an item gets only its new hash, so the next crawl can skip it, and is then
+ * handled like any other unchanged item: a missing source link or embedding, or a requested
+ * language check, is still queued. Returns the items that still have to be written.
  */
 async function saveUnchangedRssFeedItemSourceHashes(
   items: RssFeedItemWithHash[],
@@ -82,9 +83,9 @@ async function saveUnchangedRssFeedItemSourceHashes(
 /** `url_id` and `playback` are the saved columns that do not come from `data`. */
 function hasSameSavedValues(item: RssFeedItemWithHash, saved: ExistingRssFeedItemRow): boolean {
   return (
-    saved.changed_source_data !== null &&
+    !saved.is_saved_markdown_omitted &&
     saved.url_id === item.url_id &&
     saved.playback === item.playback &&
-    !jsonValueChanged(saved.changed_source_data, item.feedItem)
+    !jsonValueChanged(saved.saved_data, item.feedItem)
   )
 }

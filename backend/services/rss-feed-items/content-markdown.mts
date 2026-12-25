@@ -8,8 +8,8 @@ import type { CrawledRssFeedItem, RssFeedItemToUpsert } from './types.mts'
 const CONVERSION_VERSION = 1
 
 /**
- * Identifies everything an item's text is made from. A crawl skips an item when this hash and the
- * other fields that `getRssFeedItemsToUpsert` compares match its saved row. An item that misses
+ * Identifies everything an item's text is made from. A crawl skips an item when this hash, its URL,
+ * its playback and every other saved field match its saved row. An item that misses
  * only because of markup the conversion discards is converted, then only its new hash is saved.
  */
 export function rssFeedItemSourceHash(item: CrawledRssFeedItem): Buffer {

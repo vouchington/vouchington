@@ -32,22 +32,14 @@ export function buildExistingRssFeedItemsQuery(
   return sql`/* upsertRssFeedItems */
   SELECT rss_feed_item_guids.id, rss_feed_item_guids.guid, rss_feed_items.url_id,
          rss_feed_items.source_sha256,
-         -- Only a row whose text may be converted again needs its saved data to compare with.
-         CASE WHEN rss_feed_items.source_sha256 = ANY(${crawledSourceHashes}::bytea[]) THEN NULL
-              ELSE rss_feed_items.data END AS changed_source_data,
-         rss_feed_items.data->'media:starRating' AS media_star_rating,
-         rss_feed_items.data->'media:statistics' AS media_statistics,
-         rss_feed_items.data->>'chapters_url' AS chapters_url,
-         rss_feed_items.data->>'chapters_type' AS chapters_type,
-         rss_feed_items.data->>'isoDate' AS iso_date,
-         rss_feed_items.data->>'pubDate' AS pub_date,
-         rss_feed_items.data->>'player_url' AS player_url,
-         rss_feed_items.media_type::text AS media_type,
+         -- The body is the large part of data. A matching hash already covers it, so only a row
+         -- whose body may be converted again returns it.
+         CASE WHEN rss_feed_items.source_sha256 = ANY(${crawledSourceHashes}::bytea[])
+              THEN rss_feed_items.data - 'markdown'
+              ELSE rss_feed_items.data END AS saved_data,
+         (rss_feed_items.source_sha256 = ANY(${crawledSourceHashes}::bytea[])) IS TRUE
+           AS is_saved_markdown_omitted,
          rss_feed_items.playback,
-         rss_feed_items.enclosure_url,
-         rss_feed_items.data->>'enclosure_type' AS enclosure_type,
-         rss_feed_items.video_id,
-         rss_feed_items.video_platform,
          (rss_feed_items.gemini_embedding_2_embedding IS NOT NULL) AS has_embedding,
          rss_feed_items.published_at,
          EXISTS (

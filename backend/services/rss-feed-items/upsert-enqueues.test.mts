@@ -15,28 +15,7 @@ import {
   closeScopedDynamicConfigContext,
   overrideDynamicConfigFieldsForTest,
 } from '@voucha/test-helpers/dynamic-config'
-
-type AddedJob = { name: string; data: unknown }
-
-function observeAddedJobs(queue: typeof backgroundCpu) {
-  const added: AddedJob[] = []
-  const waiters: Array<{ matches: (job: AddedJob) => boolean; resolve: () => void }> = []
-  const onAdded = (job: AddedJob) => {
-    added.push(job)
-    for (const waiter of waiters) if (waiter.matches(job)) waiter.resolve()
-  }
-  queue.on('added', onAdded)
-  return {
-    added,
-    close: () => queue.off('added', onAdded),
-    waitFor: (matches: (job: AddedJob) => boolean) => {
-      if (added.some(matches)) return Promise.resolve()
-      return new Promise<void>(resolve => {
-        waiters.push({ matches, resolve })
-      })
-    },
-  }
-}
+import { observeAddedJobs, rssFeedItemLanguageJobFor } from '@voucha/test-helpers/added-jobs'
 
 async function removeOwnedLanguageJobs(id: string) {
   const jobs = await backgroundCpu.searchJobs({
@@ -46,17 +25,8 @@ async function removeOwnedLanguageJobs(id: string) {
   await Promise.all(jobs.map(job => job.remove()))
 }
 
-function languageJobFor(id: string) {
-  return (job: AddedJob) =>
-    job.name === 'content-analysis.rss_feed_item' &&
-    typeof job.data === 'object' &&
-    job.data !== null &&
-    'id' in job.data &&
-    job.data.id === id
-}
-
 function notificationJobFor(id: string) {
-  return (job: AddedJob) =>
+  return (job: { name: string; data: unknown }) =>
     job.name === 'notifications.processReconcileRssFeedItemNotifications' &&
     typeof job.data === 'object' &&
     job.data !== null &&
@@ -103,7 +73,7 @@ describe('RSS feed item post-upsert enqueue fanout', () => {
     try {
       const [result] = await upsertRssFeedItems(feed.id, [item])
       expect(result).toMatchObject({ has_embedding: false })
-      await language.waitFor(languageJobFor(result.id))
+      await language.waitFor(rssFeedItemLanguageJobFor(result.id))
       const [embeddingJobs, aiAgentJobs, notificationJobs, languageDetectionJobs] =
         await Promise.all([
           backgroundCpu.searchJobs({
@@ -149,14 +119,14 @@ describe('RSS feed item post-upsert enqueue fanout', () => {
     const item = feedItem(hostname, 'shared')
     const firstLanguage = observeAddedJobs(backgroundCpu)
     const [created] = await upsertRssFeedItems(firstFeed.id, [item])
-    await firstLanguage.waitFor(languageJobFor(created.id))
+    await firstLanguage.waitFor(rssFeedItemLanguageJobFor(created.id))
     firstLanguage.close()
     await removeOwnedLanguageJobs(created.id)
     const language = observeAddedJobs(backgroundCpu)
     const notification = observeAddedJobs(background)
     try {
       await expect(upsertRssFeedItems(secondFeed.id, [item])).resolves.toEqual([])
-      await language.waitFor(languageJobFor(created.id))
+      await language.waitFor(rssFeedItemLanguageJobFor(created.id))
       expect(notification.added.some(notificationJobFor(created.id))).toBe(true)
       const jobs = await backgroundCpu.searchJobs({
         name: 'content-analysis.rss_feed_item',
@@ -183,7 +153,7 @@ describe('RSS feed item post-upsert enqueue fanout', () => {
         feedItem(hostname, 'third'),
       ])
       expect(rows).toHaveLength(3)
-      await Promise.all(rows.map(row => language.waitFor(languageJobFor(row.id))))
+      await Promise.all(rows.map(row => language.waitFor(rssFeedItemLanguageJobFor(row.id))))
       for (const row of rows) {
         const jobs = await backgroundCpu.searchJobs({
           name: 'content-analysis.rss_feed_item',
@@ -222,13 +192,15 @@ describe('RSS feed item post-upsert enqueue fanout', () => {
       skippedItem,
     ])
     await Promise.all(
-      [createdFanout, createdSkipped].map(row => firstLanguage.waitFor(languageJobFor(row.id))),
+      [createdFanout, createdSkipped].map(row =>
+        firstLanguage.waitFor(rssFeedItemLanguageJobFor(row.id)),
+      ),
     )
     firstLanguage.close()
     await Promise.all([createdFanout, createdSkipped].map(row => removeOwnedLanguageJobs(row.id)))
     const linkedLanguage = observeAddedJobs(backgroundCpu)
     await upsertRssFeedItems(secondFeed.id, [skippedItem])
-    await linkedLanguage.waitFor(languageJobFor(createdSkipped.id))
+    await linkedLanguage.waitFor(rssFeedItemLanguageJobFor(createdSkipped.id))
     linkedLanguage.close()
     await removeOwnedLanguageJobs(createdFanout.id)
     const language = observeAddedJobs(backgroundCpu)
@@ -241,7 +213,7 @@ describe('RSS feed item post-upsert enqueue fanout', () => {
       expect(result.map(row => row.id).toSorted()).toEqual(
         [createdFanout.id, createdSkipped.id].toSorted(),
       )
-      await language.waitFor(languageJobFor(createdFanout.id))
+      await language.waitFor(rssFeedItemLanguageJobFor(createdFanout.id))
       expect(notification.added.some(notificationJobFor(createdFanout.id))).toBe(true)
       expect(notification.added.some(notificationJobFor(createdSkipped.id))).toBe(false)
     } finally {
