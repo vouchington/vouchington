@@ -84,7 +84,7 @@ export function buildLandingPagesQuery(options?: {
             EXISTS (
               SELECT 1
               FROM user_profile_links upl
-              JOIN urls profile_url ON profile_url.id = upl.url_id
+              LEFT JOIN urls profile_url ON profile_url.id = upl.url_id
               WHERE upl.id = ulpi.profile_link_id
                 AND upl.user_id = u.id
                 AND ulpi.item_type = 'profile_link'
@@ -117,6 +117,9 @@ export function buildLandingPagesQuery(options?: {
             OR EXISTS (
               SELECT 1
               FROM user_referral_program_links urpl
+              JOIN topics program ON program.id = urpl.referral_program_topic_id
+                AND program.deleted_at IS NULL
+                AND program.merged_into_topic_id IS NULL
               WHERE urpl.id = ulpi.referral_link_id
                 AND urpl.user_id = u.id
                 AND ulpi.item_type = 'referral_link'
@@ -144,6 +147,13 @@ export function buildLandingPagesQuery(options?: {
                 AND group_link.deleted_at IS NULL
                 AND group_link.activated_at IS NOT NULL
                 AND group_link.deactivated_at IS NULL
+                AND EXISTS (
+                  SELECT 1
+                  FROM topics group_program
+                  WHERE group_program.id = group_link.referral_program_topic_id
+                    AND group_program.deleted_at IS NULL
+                    AND group_program.merged_into_topic_id IS NULL
+                )
               WHERE ulpgm.landing_page_item_id = ulpi.id
                 AND ulpi.item_type = 'topic_group'
                 AND EXISTS (

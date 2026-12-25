@@ -152,10 +152,8 @@ describe('web worker routing tests', () => {
       expect(Array.isArray(json.results)).toBe(true)
     })
 
-    it('bot API requests strip session cookies and dispatch through CachedOrigin on repeated requests', async () => {
-      const authCookies = await createTestAuthCookies(TEST_USER_ID, GOOGLEBOT_UA)
-      client.setCookie('dt', authCookies.dt)
-      client.setCookie('st', authCookies.st)
+    it('signed-out bot API requests strip cookies and dispatch through CachedOrigin on repeated requests', async () => {
+      client.setCookie('bot-probe', '1')
 
       const nonce = randomUUID()
       const first = await client.request(`/api/v1/posts?bot-cache=${nonce}`, {
@@ -164,10 +162,11 @@ describe('web worker routing tests', () => {
       expect(first.status).toBe(200)
       expect(first.headers.get('x-voucha-cache')).toBe('DISPATCHED')
 
-      const requestId1 = first.headers.get('x-request-id')
-      const tracedRequests = await client.getTraceRequests(requestId1 ?? undefined)
-      expect(tracedRequests.every(request => !request.cookieHeader?.includes('st='))).toBe(true)
-      expect(tracedRequests.every(request => !request.cookieHeader?.includes('dt='))).toBe(true)
+      const tracedRequests = await client.getTraceRequests(first.headers.get('x-request-id'))
+      expect(tracedRequests.length).toBeGreaterThan(0)
+      expect(tracedRequests.every(request => !request.cookieHeader?.includes('bot-probe='))).toBe(
+        true,
+      )
 
       // See the staging-only-HIT note above — repeated dispatch, not a real HIT.
       const repeated = await client.request(`/api/v1/posts?bot-cache=${nonce}`, {

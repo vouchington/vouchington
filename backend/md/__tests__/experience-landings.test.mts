@@ -21,6 +21,7 @@ describe('experience guide Markdown', () => {
     expect(response.text).toContain(
       '[Qu’est-ce qu’une expérience ?](https://voucha.ai/article/experiences-explained)',
     )
+    expect(response.text).toContain('](https://voucha.ai/experiences/create?template=credit_card)')
   })
 
   it.each([
