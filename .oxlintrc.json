@@ -1464,6 +1464,7 @@
           "@vouchington/ai/openai",
           "@vouchington/ai/providers",
           "@vouchington/ai/structured-decisions",
+          "@vouchington/aws/athena",
           "@vouchington/aws/firehose",
           "@vouchington/aws/ses",
           "@vouchington/aws/sqs",
