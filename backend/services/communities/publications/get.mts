@@ -26,10 +26,11 @@ export const AUTOMOD_HOLD_COLUMN = `CASE WHEN cpr.automod_action = 'hold' THEN j
     ) END AS automod_hold`
 
 /**
- * The version of a post a moderator reviews, as SQL over a `posts` row with the given alias: its
- * moderation content digest and, for a link post, the link. Reads return it as `review_version`
- * and an approval applies only while it is unchanged. Opaque to clients. It uses no function that
- * static analysis could mistake for an aggregate, so a paginated read keeps its `LIMIT`.
+ * The version of a post's content, as SQL over a `posts` row with the given alias: its moderation
+ * content digest and, for a link post, the link. Post creation returns it and Automod decides by
+ * it; moderators are shown and decide by `moderatorReviewVersionSql`. Opaque to clients. It uses
+ * no function that static analysis could mistake for an aggregate, so a paginated read keeps its
+ * `LIMIT`.
  */
 export function reviewVersionSql(
   alias: 'post' | 'posts' | 'live_post' | 'rp' | 'target_post',

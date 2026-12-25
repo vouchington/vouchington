@@ -21,23 +21,35 @@ const BULK_REFUSED =
   'Posts that changed after you loaded them were not rejected and are still selected. Review the new versions, then decide again.'
 
 /** `changed-1` changed after the page loaded; every other post is as it was shown. */
-function respond(url: string, init?: RequestInit) {
+function respond(url: string, init?: RequestInit, retryStatus = 204) {
   const path = new URL(url, window.location.origin).pathname
   if (init?.method === 'PATCH') {
+    if (path !== `${POSTS_PATH}/changed-1`) return Promise.resolve(noContent())
+    const { review_version } = JSON.parse(init.body as string) as { review_version: string }
+    if (review_version !== CURRENT) {
+      return Promise.resolve(
+        Response.json(
+          { code: 'COMMUNITY_POST_CONTENT_CHANGED', message: 'The post changed' },
+          { status: 409 },
+        ),
+      )
+    }
     return Promise.resolve(
-      path === `${POSTS_PATH}/changed-1`
-        ? Response.json(
-            { code: 'COMMUNITY_POST_CONTENT_CHANGED', message: 'The post changed' },
-            { status: 409 },
-          )
-        : new Response(null, { status: 204 }),
+      retryStatus === 204
+        ? noContent()
+        : Response.json({ message: 'Broken' }, { status: retryStatus }),
     )
   }
   // Reads made on render never settle; the reads after a refusal return the changed post.
   if (!sentPatches().length) return new Promise<Response>(() => {})
   if (path === `${POSTS_PATH}/pending`) {
     return Promise.resolve(
-      Response.json(postsPage([makePost('changed-1', 'Edited text', CURRENT)])),
+      Response.json(
+        postsPage([
+          makePost('changed-1', 'Edited text', CURRENT),
+          makePost('post-3', 'Waiting text', SHOWN),
+        ]),
+      ),
     )
   }
   if (path.endsWith('/reports/pending')) {
@@ -73,22 +85,54 @@ describe('ModQueue refused rejections', () => {
   })
 
   it('keeps the refused post selected when a bulk removal rejects the others', async () => {
-    renderQueue('posts', [
-      makePost('changed-1', 'Shown text', SHOWN),
-      makePost('post-2', 'Unchanged text', SHOWN),
-    ])
+    await refuseInBulk()
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /select pending post shown text/i }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /select pending post unchanged text/i }))
-    fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
-    fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Confirm' }))
-
-    expect(await screen.findByText(BULK_REFUSED)).toBeVisible()
     expect(screen.getByText('1 succeeded, 1 failed')).toBeVisible()
-    expect(
-      await screen.findByRole('checkbox', { name: /select pending post edited text/i }),
-    ).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /select pending post edited text/i })).toBeChecked()
     expect(screen.queryByText('Unchanged text')).not.toBeInTheDocument()
+  })
+
+  it('drops the refusal when the bulk removal is confirmed again and succeeds', async () => {
+    await refuseInBulk()
+
+    confirmBulkRemoval()
+
+    await waitFor(() => expect(screen.queryByText('Edited text')).not.toBeInTheDocument())
+    expect(screen.queryByText(BULK_REFUSED)).not.toBeInTheDocument()
+    expect(sentPatches().at(-1)).toEqual([
+      `${POSTS_PATH}/changed-1`,
+      { status: 'rejected', reason: '', review_version: CURRENT },
+    ])
+  })
+
+  it('drops the refusal when the next bulk removal fails for another reason', async () => {
+    await refuseInBulk()
+    mockFetch.mockImplementation((url, init) => respond(url as string, init ?? undefined, 500))
+
+    confirmBulkRemoval()
+
+    expect(await screen.findByText('0 succeeded, 1 failed')).toBeVisible()
+    expect(screen.queryByText(BULK_REFUSED)).not.toBeInTheDocument()
+  })
+
+  it('keeps the refusal through a cancelled confirm and drops it on the next one', async () => {
+    await refuseInBulk()
+
+    fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
+    fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText(BULK_REFUSED)).toBeVisible()
+    confirmBulkRemoval()
+
+    await waitFor(() => expect(screen.queryByText('Edited text')).not.toBeInTheDocument())
+    expect(screen.queryByText(BULK_REFUSED)).not.toBeInTheDocument()
+  })
+
+  it('drops the refusal when the selection it describes is cleared', async () => {
+    await refuseInBulk()
+
+    fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Clear' }))
+
+    expect(screen.queryByText(BULK_REFUSED)).not.toBeInTheDocument()
   })
 
   it("sends the report's version and reloads the report when it is refused", async () => {
@@ -106,6 +150,32 @@ describe('ModQueue refused rejections', () => {
     )
   })
 })
+
+function noContent() {
+  return new Response(null, { status: 204 })
+}
+
+async function refuseInBulk() {
+  renderQueue('posts', [
+    makePost('changed-1', 'Shown text', SHOWN),
+    makePost('post-2', 'Unchanged text', SHOWN),
+    // Never selected, so the queue is still on screen once the others are decided.
+    makePost('post-3', 'Waiting text', SHOWN),
+  ])
+  fireEvent.click(screen.getByRole('checkbox', { name: /select pending post shown text/i }))
+  fireEvent.click(screen.getByRole('checkbox', { name: /select pending post unchanged text/i }))
+  confirmBulkRemoval()
+  await screen.findByText(BULK_REFUSED)
+  await screen.findByText('Edited text')
+  await waitFor(() =>
+    expect(within(getBulkToolbar()).getByRole('button', { name: 'Remove' })).toBeEnabled(),
+  )
+}
+
+function confirmBulkRemoval() {
+  fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
+  fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Confirm' }))
+}
 
 function makePost(
   id: string,

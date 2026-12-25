@@ -125,6 +125,7 @@ export function ModQueueView({
             setSelectedKeys(new Set())
             setBulkAction(null)
             setBulkMessage(null)
+            queue.dispatch({ type: 'error-cleared' })
           }}
           onConfirm={onBulkConfirm}
           onRemoveReasonChange={setBulkReason}

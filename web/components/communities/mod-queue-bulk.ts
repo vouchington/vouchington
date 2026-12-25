@@ -64,6 +64,8 @@ export async function confirmModQueueBulk({
     .slice(0, isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : MODERATOR_REASON_MAX_LENGTH)
   let decidedElsewhere = false
   let hasChangedPost = false
+  // A refusal shown for an earlier attempt says nothing about this one.
+  dispatch({ type: 'error-cleared' })
   const { deleteCommentOnce, rejectPostOnce, unpublishPostOnce } = createModQueueBulkRequests({
     communitySlug,
     isStaff,
