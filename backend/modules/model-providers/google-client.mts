@@ -7,14 +7,22 @@ import {
   parseRetryAfter,
 } from '@vouchington/ai/providers'
 
-export type GeminiClient = (model: string, body: unknown, signal?: AbortSignal) => Promise<unknown>
+/**
+ * The function `@vouchington/ai/providers` calls to send a `generateContent` body. Its `maxRetries`
+ * option is not read: every request here makes a single attempt.
+ */
+export type GeminiClient = (
+  model: string,
+  body: unknown,
+  options?: { signal?: AbortSignal },
+) => Promise<unknown>
 
-export const vertexGeminiClient: GeminiClient = async (model, body, signal) => {
+export const vertexGeminiClient: GeminiClient = async (model, body, options) => {
   if (!isPricedModel('gemini', model))
     throw new ModelProviderError('unsupported-parameter', 'Model unavailable on Vertex US.', {
       retryClass: 'permanent',
     })
-  return generateContent(model, body, signal, null)
+  return generateContent(model, body, options?.signal, null)
 }
 
 /** The key lives only in this caller's closure. Never fall back to the platform account. */
@@ -23,7 +31,7 @@ export function createGeminiApiClient(apiKey: string): GeminiClient {
     throw new ModelProviderError('client-unavailable', 'Invalid Gemini API key.', {
       retryClass: 'permanent',
     })
-  return (model, body, signal) => generateContent(model, body, signal, apiKey)
+  return (model, body, options) => generateContent(model, body, options?.signal, apiKey)
 }
 
 /** Fail closed after one attempt. A network failure after dispatch can still be billed. */

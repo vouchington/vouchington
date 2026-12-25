@@ -2,6 +2,7 @@ import {
   type ToolTurnRequest,
   type ToolTurnResult,
   callAnthropicToolTurn,
+  callGeminiToolTurn,
   callOpenAIToolTurn,
 } from '@vouchington/ai/providers'
 import {
@@ -13,7 +14,6 @@ import {
 import { getAnthropicClient } from './anthropic-client.mts'
 import { getOpenAIClient } from '@modules/openai-utils/client'
 import { assertPersonalCredential, assertSupportedRequest } from './generate.mts'
-import { callGeminiToolTurn } from './gemini.mts'
 import { createGeminiApiClient, vertexGeminiClient } from './google-client.mts'
 import type { ModelSelection } from './types.mts'
 
@@ -27,7 +27,7 @@ export type GenerateToolTurnOptions = {
 /**
  * One turn of a tool-using agent on whichever provider the caller selected. Anthropic turns let the
  * model choose (`tool_choice: auto`, so Haiku 5.5 can think), and a completed turn may return no
- * tool calls: the caller must handle an empty `toolCalls`. OpenAI turns still require a call. A
+ * tool calls: the caller must handle an empty `toolCalls`. OpenAI and Gemini turns require a call. A
  * billed turn that cannot be used is a `ModelProviderError` carrying its billed response.
  */
 /* no-mistakes: integration=anthropic */
@@ -51,8 +51,7 @@ export async function generateToolTurn(
           : createGeminiApiClient(options.geminiApiKey)),
       selection.model,
       request,
-      userKey ? 'gemini-api' : 'standard',
-      options.signal,
+      { serviceTier: userKey ? 'gemini-api' : 'standard', signal: options.signal },
     )
   }
   if (selection.provider === 'anthropic') {

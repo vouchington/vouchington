@@ -4,6 +4,7 @@ import {
   type ModelCallResult,
   assertSupportedRequest as assertSupported,
   callAnthropicJson,
+  callGeminiJson,
   callOpenAIJson,
 } from '@vouchington/ai/providers'
 import {
@@ -16,7 +17,6 @@ import { isPricedModel } from './pricing.mts'
 import { getOpenAIClient } from '@modules/openai-utils/client'
 import { getAnthropicClient } from './anthropic-client.mts'
 import { MODEL_PRICES } from './pricing-table.mts'
-import { callGeminiJson } from './gemini.mts'
 import { createGeminiApiClient, vertexGeminiClient } from './google-client.mts'
 import type { ModelSelection } from './types.mts'
 
@@ -87,8 +87,7 @@ export async function generateJson<T>(
           : createGeminiApiClient(options.geminiApiKey)),
       selection.model,
       request,
-      userKey ? 'gemini-api' : 'standard',
-      options.signal,
+      { serviceTier: userKey ? 'gemini-api' : 'standard', signal: options.signal },
     )
   }
   if (selection.provider === 'anthropic') {

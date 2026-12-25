@@ -228,6 +228,6 @@ describe('Gemini HTTP transport', () => {
   it('preserves cancellation before dispatch', async () => {
     const reason = new Error('cancelled')
     const client = createGeminiApiClient('synthetic-key')
-    await expect(client(model, body, AbortSignal.abort(reason))).rejects.toBe(reason)
+    await expect(client(model, body, { signal: AbortSignal.abort(reason) })).rejects.toBe(reason)
   })
 })
