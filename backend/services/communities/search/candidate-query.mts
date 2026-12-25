@@ -6,6 +6,10 @@ import type { CommunitySearchCursor } from './cursor.mts'
 
 type RankColumn = 'member_count' | 'discovery_score' | 'virtual_subscription_count'
 
+// How far below the newest snapshot ID a new community's ID can be. IDs are made before the row
+// commits, on servers whose clocks differ, so this covers save time plus clock difference.
+const SNAPSHOT_ID_OVERLAP_SECONDS = 60
+
 export function startCommunityCandidates(
   sort: CommunitySortMode,
   hasListItems: boolean,
@@ -98,12 +102,19 @@ export function appendNewCommunityCandidates(
   if (search) appendCommunityTextProbe(query, search)
   query.append(sql`
       WHERE c.deleted_at IS NULL`)
-  // Snapshot rows with zero counts are already ranked. Seek from the newest snapshot ID.
+  // Snapshot rows with zero counts are already ranked. Ids are not saved in id order, so seek
+  // from just below the newest snapshot ID and skip the rows the snapshot already holds.
   query
     .append(sql`
       AND c.id > COALESCE((
-        SELECT community_id FROM mv_community_search_counts ORDER BY community_id DESC LIMIT 1
-      ), '00000000-0000-0000-0000-000000000000'::uuid)`)
+        SELECT fn_min_uuidv7(
+          uuid_extract_timestamp(community_id) - make_interval(secs => ${SNAPSHOT_ID_OVERLAP_SECONDS})
+        )
+        FROM mv_community_search_counts ORDER BY community_id DESC LIMIT 1
+      ), '00000000-0000-0000-0000-000000000000'::uuid)
+      AND NOT EXISTS (
+        SELECT 1 FROM mv_community_search_counts snapshot WHERE snapshot.community_id = c.id
+      )`)
     .append(eligibility)
   if (cursor.cursorScore === 0 && cursor.cursorId !== undefined)
     query.append(sql` AND c.id < ${cursor.cursorId}`)

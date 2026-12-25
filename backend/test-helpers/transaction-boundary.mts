@@ -71,25 +71,30 @@ export function revokeAtSessionCheck(sid: string) {
   return boundary.observations
 }
 
+/**
+ * With `logoutAfterRead`, the login runs 2 seconds in the past until it reads the cutoff, then a
+ * logout lands at that past second and the real clock returns. A login that reads the clock again
+ * to date its credential gets a time after the logout. The clock never runs ahead, because `uuid`
+ * v7 would keep issuing later ids in this process.
+ */
 export function observeLoginCutoff(userId: string, logoutAfterRead = false) {
   const key = getJwtUserRevokedBeforeKey(userId)
   const boundary = observeTransactionBoundary()
   const get = sessionValkeyClient.get
+  const earlier = Date.now() - 2000
+  const clock = logoutAfterRead ? vi.spyOn(Date, 'now').mockReturnValue(earlier) : undefined
   const spy = vi.spyOn(sessionValkeyClient, 'get').mockImplementation(async (...args) => {
     if (args[0] !== key) return get.call(sessionValkeyClient, ...args)
     boundary.sample()
     const value = await get.call(sessionValkeyClient, ...args)
-    if (logoutAfterRead && boundary.observations.length === 1) {
-      await revokeUserSessionsBefore(userId)
-      const later = Date.now() + 2000
-      const clock = vi.spyOn(Date, 'now').mockReturnValue(later)
-      onTestFinished(() => {
-        clock.mockRestore()
-      })
+    if (clock && boundary.observations.length === 1) {
+      await revokeUserSessionsBefore(userId, Math.floor(earlier / 1000))
+      clock.mockRestore()
     }
     return value
   })
   onTestFinished(() => {
+    clock?.mockRestore()
     spy.mockRestore()
   })
   return boundary.observations
