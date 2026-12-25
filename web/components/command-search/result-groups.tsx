@@ -18,6 +18,7 @@ import {
   CommunityResults,
   FediverseResults,
 } from './result-groups-extra'
+import { ListResults } from './result-groups-lists'
 import { PeopleResults, SourceResults } from './result-groups-people-sources'
 
 interface Shortcut {
@@ -73,6 +74,7 @@ export function ResultGroups({
       <CommunityResults {...group} />
       <PeopleResults {...group} />
       <SourceResults {...group} />
+      <ListResults {...group} />
       <PostResults
         {...group}
         onLoadMorePosts={onLoadMorePosts}

@@ -23,10 +23,12 @@
   },
   "scripts": {},
   "dependencies": {
+    "@modules/on-error": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/bookmarks": "workspace:^",
     "@services/communities": "workspace:^",
     "@services/entity-fetch": "workspace:^",
+    "@services/lists": "workspace:^",
     "@services/pagination": "workspace:^",
     "@services/posts": "workspace:^",
     "@services/rss-feed-items": "workspace:^",

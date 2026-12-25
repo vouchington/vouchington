@@ -27,6 +27,7 @@
     "@data-stores/valkey": "workspace:^",
     "@modules/feed-query-builders": "workspace:^",
     "@modules/pagination": "workspace:^",
+    "@modules/search-utils": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/entity-relations": "workspace:^",
     "@services/pagination": "workspace:^",

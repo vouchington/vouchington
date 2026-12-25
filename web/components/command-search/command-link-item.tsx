@@ -1,7 +1,7 @@
 /* oxlint-disable no-mistakes/playwright-literals, no-mistakes/playwright-defaults -- dataPw is a static prop passed from callers with literal values; ast-grep bans dynamic data-pw but this is a safe prop passthrough. */
 'use client'
 
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 import { CommandItem } from '@/components/ui/command'
 import { TextLink } from '@/components/ui/text-link'
 import { PostContentText, type PostContentTextValue } from '@/components/posts/post-content-text'
@@ -43,6 +43,8 @@ export function CommandLinkItem({
   onOpenChange,
   pushRoute,
 }: CommandLinkItemProps) {
+  // Without a value, cmdk identifies an item by its text, and results can share a title.
+  const itemValue = useId()
   const interactionRef = useRef<InteractionKind>('keyboard')
   const externalAnchorRef = useRef<HTMLAnchorElement>(null)
 
@@ -116,6 +118,7 @@ export function CommandLinkItem({
     return (
       <CommandItem
         asChild
+        value={itemValue}
         data-pw={dataPw}
         onSelect={handleSelect}
       >
@@ -135,6 +138,7 @@ export function CommandLinkItem({
   return (
     <CommandItem
       asChild
+      value={itemValue}
       data-pw={dataPw}
       onSelect={handleSelect}
     >

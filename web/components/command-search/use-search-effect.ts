@@ -5,7 +5,7 @@
  *
  * Two paths, chosen per keystroke:
  *   "all" tab → single /api/v1/search request
- *   other tab → single per-entity endpoint
+ *   other tab → one request, chosen by `searchByTab`
  */
 
 import { useEffect, useEffectEvent } from 'react'
@@ -59,7 +59,7 @@ export function useSearchEffect(
           }
         } catch (err) {
           if (!signal.aborted) {
-            setResults(EMPTY_RESULTS)
+            setResults({ ...EMPTY_RESULTS, searchKey: `${activeTab}\0${query}`, failed: true })
             setLoading(false)
             reportSearchError(err)
           }
@@ -87,7 +87,7 @@ export function useSearchEffect(
           }
         } catch (err) {
           if (!signal.aborted) {
-            setResults(EMPTY_RESULTS)
+            setResults({ ...EMPTY_RESULTS, searchKey: `${activeTab}\0${query}`, failed: true })
             setLoading(false)
             reportSearchError(err)
           }

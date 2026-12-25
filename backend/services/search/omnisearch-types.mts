@@ -32,8 +32,13 @@ export type OmnisearchSource = {
   topic: { id: string; name: string; slug: string; topic_type: string }
 }
 
+export type OmnisearchList = {
+  id: string
+  name: string
+}
+
 /** Groups the search dialog reads on their own, without the other groups. */
-export const OMNISEARCH_GROUPS = ['people', 'sources'] as const
+export const OMNISEARCH_GROUPS = ['people', 'sources', 'lists'] as const
 
 export type OmnisearchOptions = {
   /** Search only this group; every other group comes back empty. */
@@ -52,4 +57,16 @@ export type OmnisearchOptions = {
   limit?: number
   /** Opaque post-search continuation cursor; other verticals remain on their first page. */
   postAfter?: string
+}
+
+export type OmnisearchDomain = {
+  id: string
+  hostname: string
+}
+
+export type OmnisearchCommunity = {
+  id: string
+  name: string
+  slug: string
+  bookmarked: boolean
 }

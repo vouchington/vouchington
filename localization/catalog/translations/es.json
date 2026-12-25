@@ -187,6 +187,8 @@
 {"id":"copy.articleLanding.vouchington.title","value":"Por qué Vouchington"},
 {"id":"copy.botChallenge.completeToContinue","value":"Completa la verificación de seguridad para continuar."},
 {"id":"copy.botChallenge.securityVerification","value":"Verificación de seguridad"},
+{"id":"copy.commandSearch.groups.list","value":"Lista"},
+{"id":"copy.commandSearch.groups.lists","value":"Listas"},
 {"id":"copy.commandSearch.groups.people","value":"Personas"},
 {"id":"copy.commandSearch.groups.person","value":"Persona"},
 {"id":"copy.commandSearch.groups.source","value":"Fuente"},

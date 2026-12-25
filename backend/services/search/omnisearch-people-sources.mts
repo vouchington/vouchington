@@ -1,8 +1,14 @@
 import { searchRssFeedsCached } from '@services/entity-fetch/rss-feeds'
+import { searchPublicLists } from '@services/lists/search-public'
 import { getPaginationLimits } from '@services/pagination'
 import { searchRssFeeds } from '@services/rss-feeds/search'
 import { searchDiscoverableUsers } from '@services/users/search-discoverable'
-import type { OmnisearchOptions, OmnisearchPerson, OmnisearchSource } from './omnisearch-types.mts'
+import type {
+  OmnisearchList,
+  OmnisearchOptions,
+  OmnisearchPerson,
+  OmnisearchSource,
+} from './omnisearch-types.mts'
 
 /** People are found by username, and only by a signed-in viewer, like `GET /api/v1/users?q=`. */
 export async function searchPeopleVertical(
@@ -17,7 +23,7 @@ export async function searchPeopleVertical(
   })
 }
 
-/** Only sources that `/sources` lists: enabled, discoverable and not of a type the viewer muted. */
+/** Only enabled, discoverable sources of types the viewer has not muted. `/sources` also lists undiscoverable ones. */
 export async function searchSourcesVertical(
   options: OmnisearchOptions,
 ): Promise<OmnisearchSource[]> {
@@ -41,4 +47,15 @@ export async function searchSourcesVertical(
     home_page_url: home_page_url && { url: home_page_url.url },
     topic: { id: topic.id, name: topic.name, slug: topic.slug, topic_type: topic.topic_type },
   }))
+}
+
+/** Not cached on the server, even for signed-out viewers, so a list made private or removed is not read from an old result. */
+export async function searchListsVertical(options: OmnisearchOptions): Promise<OmnisearchList[]> {
+  const { currentUser, textSearchQuery, hashtagTopicIds, hashtagAliasIds, limit } = options
+  if (!textSearchQuery) return []
+  if (options.hasUnknownHashtag || hashtagTopicIds?.length || hashtagAliasIds?.length) return []
+  return searchPublicLists(textSearchQuery, {
+    limit: limit ?? getPaginationLimits(3).default,
+    viewerId: currentUser?.id,
+  })
 }

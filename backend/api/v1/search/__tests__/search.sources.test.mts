@@ -1,7 +1,14 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as anonymousCacheGeneration from '@services/entity-cache/anonymous-cache-generation'
 import type { PrivateUser } from '@services/users/types'
-import { createRandomString, createTestUser, insertTestTopic } from '@voucha/test-helpers'
+import { getPublisherTypeTopics } from '@services/topics/publisher-type-topics'
+import {
+  addRssFeedTopicPublisherTypeWithScore,
+  createRandomString,
+  createTestUser,
+  insertEntityRelation,
+  insertTestTopic,
+} from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { disableTestRssFeed, insertTestRssFeed } from '@voucha/test-helpers/entities/rss-feeds'
 import { setTestRssFeedDiscoverable } from '@voucha/test-helpers/entities/rss-feeds-discovery'
@@ -78,6 +85,47 @@ describe('GET /api/v1/search sources', () => {
 
     expect(body.sources.map((found: { id: string }) => found.id)).toEqual([source.id])
     expect(body.topics.map((topic: { id: string }) => topic.id)).toEqual([plainTopicId])
+  })
+
+  it('fills the topics that sources replaced with other matches', async () => {
+    const word = `src${createRandomString(9).toLowerCase()}`
+    // The oldest of equal matches ranks last, so the sources' topics fill the first two places.
+    const plainTopicId = await insertTestTopic({
+      name: `${word} c`,
+      slug: `${word}-c`,
+      createdById: viewer.id,
+    })
+    const [first, second] = await Promise.all([
+      createSource(`${word} a`, 'article'),
+      createSource(`${word} b`, 'article'),
+    ])
+
+    const body = await search({ q: word, limit: '2' }, viewer)
+
+    expect(body.sources.map((found: { id: string }) => found.id).toSorted()).toEqual(
+      [first.id, second.id].toSorted(),
+    )
+    expect(body.topics.map((topic: { id: string }) => topic.id)).toEqual([plainTopicId])
+  })
+
+  it('leaves out sources of a muted publisher type for that viewer only', async () => {
+    const word = `src${createRandomString(9).toLowerCase()}`
+    const [source, muter, [publisherType]] = await Promise.all([
+      createSource(word, 'article'),
+      createTestUser(),
+      getPublisherTypeTopics(),
+    ])
+    await Promise.all([
+      addRssFeedTopicPublisherTypeWithScore(source.topicId, publisherType!.id, 1),
+      insertEntityRelation('relation__user__mute__topic', muter.id, publisherType!.id),
+    ])
+    const ids = async (as: PrivateUser) =>
+      (await search({ q: word, group: 'sources' }, as)).sources.map(
+        (found: { id: string }) => found.id,
+      )
+
+    expect(await ids(muter)).toEqual([])
+    expect(await ids(viewer)).toEqual([source.id])
   })
 
   it('leaves out disabled and undiscoverable sources', async () => {

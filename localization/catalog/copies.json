@@ -187,6 +187,8 @@
 {"descriptor":null,"id":"copy.articleLanding.vouchington.title"},
 {"descriptor":null,"id":"copy.botChallenge.completeToContinue"},
 {"descriptor":null,"id":"copy.botChallenge.securityVerification"},
+{"descriptor":null,"id":"copy.commandSearch.groups.list"},
+{"descriptor":null,"id":"copy.commandSearch.groups.lists"},
 {"descriptor":null,"id":"copy.commandSearch.groups.people"},
 {"descriptor":null,"id":"copy.commandSearch.groups.person"},
 {"descriptor":null,"id":"copy.commandSearch.groups.source"},

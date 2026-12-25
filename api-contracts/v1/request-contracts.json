@@ -47727,7 +47727,7 @@
       "query": {
         "properties": {
           "group": {
-            "enum": ["people", "sources"],
+            "enum": ["people", "sources", "lists"],
             "type": "string"
           },
           "limit": {

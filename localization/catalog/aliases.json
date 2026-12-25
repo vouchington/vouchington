@@ -10725,6 +10725,8 @@
 {"alias":"shared.checkout.logIn","consumer":"web","copyId":"copy.shared.checkout.logIn"},
 {"alias":"shared.checkout.subscribeTo","consumer":"web","copyId":"copy.shared.checkout.subscribeTo"},
 {"alias":"shared.commandDialog.scope","consumer":"web","copyId":"copy.shared.commandDialog.scope"},
+{"alias":"shared.commandSearch.groups.list","consumer":"web","copyId":"copy.commandSearch.groups.list"},
+{"alias":"shared.commandSearch.groups.lists","consumer":"web","copyId":"copy.commandSearch.groups.lists"},
 {"alias":"shared.commandSearch.groups.people","consumer":"web","copyId":"copy.commandSearch.groups.people"},
 {"alias":"shared.commandSearch.groups.person","consumer":"web","copyId":"copy.commandSearch.groups.person"},
 {"alias":"shared.commandSearch.groups.source","consumer":"web","copyId":"copy.commandSearch.groups.source"},

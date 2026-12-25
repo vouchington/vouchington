@@ -31,16 +31,21 @@ export type CommandSearchSource = Pick<ViewRssFeed, 'id' | 'title' | 'feed_type'
   topic: Pick<Topic, 'id' | 'name' | 'slug' | 'topic_type'>
 }
 
+export type CommandSearchList = { id: string; name: string }
+
 export type SearchResults = {
   topics: Topic[]
   posts: CommandSearchPost[]
   posts_page_info?: PageInfo
   /** Identifies the query and tab that produced this result for safe continuation. */
   searchKey?: string
+  /** The search itself failed, so an empty result does not mean that nothing matched. */
+  failed?: boolean
   news: RssFeedItem[]
   domains: Hostname[]
   communities: Community[]
   people: CommandSearchPerson[]
   sources: CommandSearchSource[]
+  lists: CommandSearchList[]
   fediverse: FediverseSearchResult[]
 }

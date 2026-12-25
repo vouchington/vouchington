@@ -27,6 +27,7 @@ const baseResponse = {
     { id: 'c2', name: 'JavaScript', slug: 'javascript', bookmarked: true },
   ],
   people: [{ id: 'u1', username: 'typed_ada' }],
+  lists: [{ id: 'l1', name: 'Typed lists' }],
   sources: [
     {
       id: 's1',
@@ -65,6 +66,7 @@ describe('fetchCombinedSearch', () => {
     expect(communityIds).toEqual(['c2', 'c1'])
     expect(result.people).toEqual(baseResponse.people)
     expect(result.sources).toEqual(baseResponse.sources)
+    expect(result.lists).toEqual(baseResponse.lists)
   })
 
   it('asks for a single group', async () => {

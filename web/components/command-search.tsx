@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Global search dialog with entity-type tabs (All, Topics, People, Sources, Posts, News, Domains),
+ * Global search dialog with entity-type tabs (All, Topics, People, Sources, Lists, Posts, News, Domains),
  * page shortcut autocomplete, and admin page shortcuts.
  */
 
@@ -173,9 +173,11 @@ export function CommandSearch({
           <output className='block py-6 text-center text-sm'>
             {loading
               ? t('extracted.components.commandSearch.searching_78c9d9f6')
-              : query.trim()
-                ? t('extracted.components.commandSearch.noResultsFound_7ecdbfee')
-                : t('extracted.components.commandSearch.typeToSearch_6552c370')}
+              : visibleResults.failed
+                ? t('extracted.components.commandSearch.searchFailedPleaseTryAgain_46a6a88b')
+                : query.trim()
+                  ? t('extracted.components.commandSearch.noResultsFound_7ecdbfee')
+                  : t('extracted.components.commandSearch.typeToSearch_6552c370')}
           </output>
         )}
         {onOpenShortcuts ? (

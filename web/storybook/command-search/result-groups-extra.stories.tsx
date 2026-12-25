@@ -5,6 +5,7 @@ import {
   FediverseResults,
   NewsResults,
 } from '@/components/command-search/result-groups-extra'
+import { ListResults } from '@/components/command-search/result-groups-lists'
 import {
   PeopleResults,
   SourceResults,
@@ -31,6 +32,12 @@ function ExtraResults({ empty }: { empty?: boolean }) {
         results={results}
       />
       <PeopleResults
+        activeTab='all'
+        onOpenChange={() => {}}
+        pushRoute={() => {}}
+        results={results}
+      />
+      <ListResults
         activeTab='all'
         onOpenChange={() => {}}
         pushRoute={() => {}}

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { Command, CommandList } from '@/components/ui/command'
@@ -104,5 +104,40 @@ describe('CommandLinkItem authored language', () => {
     const fallback = screen.getByText('Untitled')
     expect(fallback).not.toHaveAttribute('lang')
     expect(fallback).not.toHaveAttribute('dir')
+  })
+})
+
+describe('CommandLinkItem keyboard navigation', () => {
+  it.each([false, true])('reaches every result that shares its text (external: %s)', external => {
+    const pushRoute = vi.fn<(href: string) => void>()
+    render(
+      <Command shouldFilter={false}>
+        <CommandList>
+          {['https://example.com/1', 'https://example.com/2', 'https://example.com/3'].map(href => (
+            <CommandLinkItem
+              key={href}
+              href={href}
+              external={external}
+              label={{ kind: 'ui-text', text: 'Favorites' }}
+              sublabel='List'
+              onOpenChange={vi.fn<(open: boolean) => void>()}
+              pushRoute={pushRoute}
+            />
+          ))}
+        </CommandList>
+      </Command>,
+    )
+    const selected = () =>
+      screen.getAllByRole('option').map(option => option.getAttribute('aria-selected') === 'true')
+    const list = screen.getByRole('listbox')
+
+    expect(selected()).toEqual([true, false, false])
+    fireEvent.keyDown(list, { key: 'ArrowDown' })
+    expect(selected()).toEqual([false, true, false])
+    fireEvent.keyDown(list, { key: 'ArrowDown' })
+    expect(selected()).toEqual([false, false, true])
+
+    fireEvent.keyDown(list, { key: 'Enter' })
+    expect(pushRoute.mock.calls).toEqual(external ? [] : [['https://example.com/3']])
   })
 })
