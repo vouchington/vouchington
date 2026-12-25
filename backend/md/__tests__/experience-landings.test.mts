@@ -2,9 +2,11 @@ import { ARTICLE_LANDING_SLUGS, LANDING_PATHS } from '@ts-shared/route-classific
 import * as anonymousCacheGeneration from '@services/entity-cache/anonymous-cache-generation'
 import {
   createTestUser,
+  insertTestCommunity,
   insertTestExperience,
   setMarkdownPostVotesForTest,
 } from '@voucha/test-helpers'
+import { updatePostTitleMarkdown } from '@voucha/test-helpers/entities/posts'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderLatestExperiences } from '../experience-landings.mts'
@@ -144,6 +146,70 @@ describe('latest experiences in Markdown', () => {
     expect(text).toContain(`- [listed ${id}](https://voucha.ai/experience/listed-${id})`)
     expect(text).not.toContain(`unvoted ${id}`)
     expect(text).toContain('](https://voucha.ai/experiences?template=airline_loyalty)')
+  })
+
+  it('keeps an older voted experience when three newer ones have no votes', async () => {
+    const user = await createTestUser()
+    const id = crypto.randomUUID()
+    const seed = (name: string) =>
+      insertTestExperience({
+        title: `${name} ${id}`,
+        slug: `${name}-${id}`,
+        createdById: user.id,
+        vertical: 'airline_loyalty',
+      })
+    const olderVoted = await seed('older-voted')
+    await setMarkdownPostVotesForTest({ postId: olderVoted, countUp: 1 })
+    await seed('newer-unvoted-1')
+    await seed('newer-unvoted-2')
+    await seed('newer-unvoted-3')
+
+    const section = await renderLatestExperiences('airline_loyalty', key => key)
+    const joined = section.join('\n')
+
+    expect(joined).toContain(
+      `- [older-voted ${id}](https://voucha.ai/experience/older-voted-${id})`,
+    )
+    expect(joined).not.toContain(`newer-unvoted-1 ${id}`)
+    expect(joined).not.toContain(`newer-unvoted-2 ${id}`)
+    expect(joined).not.toContain(`newer-unvoted-3 ${id}`)
+  })
+
+  it('includes the popular communities card section on /md/explore/communities', async () => {
+    const user = await createTestUser()
+    const suffix = crypto.randomUUID()
+    await insertTestCommunity({
+      name: `MD Cards ${suffix}`,
+      slug: `md-cards-${suffix}`,
+      createdById: user.id,
+    })
+
+    const { text } = await createRequest().get('/md/explore/communities').expect(200)
+
+    expect(text).toContain('## Popular communities')
+    expect(text).toMatch(/^- \[.+\]\(https:\/\/voucha\.ai\/communities\/[^/)]+\)$/m)
+    expect(text).toContain('](https://voucha.ai/communities?sort=members)')
+  })
+
+  it('uses the translated untitled post label on /md/explore/home-and-family', async () => {
+    const user = await createTestUser()
+    const id = crypto.randomUUID()
+    const slug = `untitled-home-${id}`
+    const postId = await insertTestExperience({
+      title: `temp-${id}`,
+      slug,
+      createdById: user.id,
+      vertical: 'airline_loyalty',
+    })
+    // posts_check requires non-empty title, markdown, or ai_summary_markdown.
+    await updatePostTitleMarkdown(postId, '', 'Body without a title.')
+    await setMarkdownPostVotesForTest({ postId, countUp: 1 })
+
+    const { text } = await createRequest().get('/md/explore/home-and-family').expect(200)
+
+    expect(text).toContain('## Latest experiences')
+    expect(text).toContain(`- [Untitled Experience](https://voucha.ai/experience/${slug})`)
+    expect(text).toContain('](https://voucha.ai/experiences)')
   })
 
   it('asks for the first experience when none match', async () => {

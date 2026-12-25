@@ -96,6 +96,26 @@ describe('posts', () => {
       expect(response.text).not.toContain(`https://voucha.ai/blog_post/${slug}`)
     })
 
+    it('labels untitled posts in markdown listings', async () => {
+      const slug = `untitled-review-md-listing-${crypto.randomUUID()}`
+      const postId = await insertTestPost({
+        title: '',
+        slug,
+        createdById: user.id,
+        markdown: 'Body without a title.',
+        postType: 'review',
+        broadcast: 'everyone',
+        privacy: 'public',
+      })
+      await setMarkdownPostVotesForTest({ postId, countUp: 1 })
+      const request = createRequest()
+      const response = await request
+        .get(`/md/posts?post_types=review&creator=${user.id}`)
+        .expect(200)
+      expect(response.text).toContain(`## [Untitled Review](https://voucha.ai/review/${slug})`)
+      expect(response.text).not.toContain('## [](')
+    })
+
     it('should support pagination with limit', async () => {
       const request = createRequest()
       const response = await request.get('/md/posts?limit=2').expect(200)

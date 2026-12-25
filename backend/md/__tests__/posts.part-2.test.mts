@@ -99,6 +99,25 @@ describe('posts', () => {
       expect(response.text).not.toContain(`https://voucha.ai/data-point/${slug}`)
     })
 
+    it('labels untitled posts in detail frontmatter and heading', async () => {
+      const slug = `untitled-review-md-detail-${crypto.randomUUID()}`
+      const postId = await insertTestPost({
+        title: '',
+        slug,
+        createdById: user.id,
+        markdown: 'Body without a title.',
+        postType: 'review',
+        broadcast: 'everyone',
+        privacy: 'public',
+      })
+      await setMarkdownPostVotesForTest({ postId, countUp: 1 })
+      const request = createRequest()
+      const response = await request.get(`/md/posts/${postId}`).expect(200)
+      expect(response.text).toContain('title: Untitled Review')
+      expect(response.text).toContain('\n# Untitled Review\n')
+      expect(response.text).toContain('Body without a title.')
+    })
+
     it('enforces detail post type constraints', async () => {
       const random = Math.random().toString(36).slice(2, 8)
       const postId = await insertTestPost({

@@ -58,7 +58,7 @@ export function LandingCardsSkeleton() {
   )
 }
 
-/** A few public items below a landing page's guide. With nothing to show, the page goes without. */
+/** A few items below a landing page's guide (public when signed out; a member's post cards can also include followers-only and their own restricted posts). With nothing to show, the page goes without. */
 export function LandingCards({
   heading,
   viewAll,

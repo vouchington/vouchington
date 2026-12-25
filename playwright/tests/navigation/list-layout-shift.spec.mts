@@ -2,6 +2,7 @@ import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expectStableLayout } from '../../helpers/layout-shift.mts'
+import { insertTestCommunity } from '../../../backend/test-helpers/index.mts'
 
 for (const [title, path, marker] of [
   ['signed-in list layout shift on /news', '/news', 'news-item-card'],
@@ -32,6 +33,23 @@ test('signed-in layout shift on an explore page', async ({ page }) => {
   await navigateTo(page, '/explore/ai')
   await page.waitForLoadState('load')
   await expect(page.getByRole('heading', { name: 'AI tools', level: 1 })).toBeVisible()
+  await expectStableLayout(page)
+})
+
+test('signed-in layout shift on an explore page with cards', async ({ page }) => {
+  const user = await withCleanUser(page)
+  const suffix = crypto.randomUUID()
+  await insertTestCommunity({
+    name: `Layout Shift ${suffix}`,
+    slug: `layout-shift-${suffix}`,
+    createdById: user.id,
+  })
+  const session = await page.context().newCDPSession(page)
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+  // Direct navigation measures layout shift on this specific page right after seeding its cards.
+  await navigateTo(page, '/explore/communities')
+  await page.waitForLoadState('load')
+  await expect(page.getByTestId('landing-cards')).toBeVisible()
   await expectStableLayout(page)
 })
 

@@ -22,14 +22,14 @@ interface TrendingHttpBody {
 
 function boundaryAfter(feedId: string): string {
   const hex = (BigInt(`0x${feedId.replaceAll('-', '')}`) + 1n).toString(16).padStart(32, '0')
-  const id = [
+  const parts = [
     hex.slice(0, 8),
     hex.slice(8, 12),
     hex.slice(12, 16),
     hex.slice(16, 20),
     hex.slice(20),
-  ].join('-')
-  return encodeCursor({ id, score: 3 })
+  ]
+  return encodeCursor({ id: parts.join('-'), score: 3 })
 }
 
 async function verifyOrdinaryReadProfileThreshold(
@@ -76,20 +76,20 @@ async function verifyOrdinaryReadProfileThreshold(
 /** Real HTTP route and populated MV assertions moved from backend-data-stores Vitest. */
 export async function checkTrendingHttpContracts(): Promise<void> {
   const admin = await createTestUserDirect({ administrator: true, withEmail: true })
-  const feedIds = await Promise.all([
-    createNativeTrendingFeed(0, admin.id),
-    createNativeTrendingFeed(0, admin.id),
-    createNativeTrendingFeed(0, admin.id),
-  ])
-  const [trendingId, hiddenId, secondaryId] = feedIds.toSorted().toReversed()
-  assert.ok(trendingId && hiddenId && secondaryId)
+  const feedIds = await Promise.all(
+    Array.from({ length: 4 }, () => createNativeTrendingFeed(0, admin.id)),
+  )
+  const [trendingId, hiddenId, secondaryId, videoId] = feedIds.toSorted().toReversed()
+  assert.ok(trendingId && hiddenId && secondaryId && videoId)
+  const videoTitle = `Native Trending Channel ${crypto.randomUUID()}`
   const requestFetch = getExternalFetch()
   await verifyOrdinaryReadProfileThreshold(trendingId, requestFetch)
   await Promise.all([
     updateRssFeedById(hiddenId, { discoverable: false }),
     updateRssFeedById(secondaryId, { feed_type: 'podcast', title: null }),
+    updateRssFeedById(videoId, { feed_type: 'video', title: videoTitle }),
   ])
-  for (const feedId of [trendingId, hiddenId, secondaryId]) {
+  for (const feedId of [trendingId, hiddenId, secondaryId, videoId]) {
     await insertEntityRelation('relation__user__follow__rss_feed', admin.id, feedId)
   }
   await refreshMaterializedView('mv_trending_rss_feeds')
@@ -134,10 +134,7 @@ export async function checkTrendingHttpContracts(): Promise<void> {
             `${url.pathname}${url.search}: HTTP ${response.status}: ${await response.text()}`,
           )
         }
-        return {
-          body: (await response.json()) as TrendingHttpBody,
-          headers: response.headers,
-        }
+        return { body: (await response.json()) as TrendingHttpBody, headers: response.headers }
       }
 
       for (const timeRange of ['week', 'month']) {
@@ -159,6 +156,9 @@ export async function checkTrendingHttpContracts(): Promise<void> {
       // A feed can have no title. Its link then uses the name of its topic.
       assert.ok(podcastLinks.some(link => link.startsWith('- [Native Trending Feed Topic ')))
       const channelLinks = await listLandingCardLinks({ kind: 'channels' }, key => key)
+      assert.ok(channelLinks.length > 0 && channelLinks.length <= 3)
+      for (const link of channelLinks) assert.match(link, /^- \[.+\]\(https?:.+\/latest\)$/)
+      assert.ok(channelLinks.some(link => link.startsWith(`- [${videoTitle}](`)))
       assert.ok(!channelLinks.some(link => podcastLinks.includes(link)))
 
       const ownedBoundary = boundaryAfter(trendingId)

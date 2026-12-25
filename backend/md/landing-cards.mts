@@ -5,9 +5,9 @@ import {
   getTopicIdsCached,
   searchCommunitiesCached,
 } from '@services/entity-fetch/search-caches'
-import { getPaginationLimits } from '@services/pagination'
+import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import { getAnonymousPostRowsByIdsCached } from '@services/posts/anonymous-snapshot'
-import { parsePostsSearchParams } from '@services/search-params'
+import { preparePostsSearchParams, resolvePostsSearchParams } from '@services/search-params'
 import {
   ARTICLE_LANDING_CARD_LIMIT,
   landingPostsQuery,
@@ -22,19 +22,27 @@ const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
 
 type Translate = (key: string) => string
 
+/** Bounds candidate reads so recent unvoted posts do not hide older indexable ones. */
+export const MARKDOWN_POST_CARD_CANDIDATE_LIMIT = 25
+
 /** Links what `/md/posts` would list: a new post without a positive score stays out. */
-export async function listPostLinks(postIds: string[], untitled: string): Promise<string[]> {
+export async function listPostLinks(
+  postIds: string[],
+  untitled: string,
+  limit?: number,
+): Promise<string[]> {
   if (postIds.length === 0) return []
   const [rows, elections] = await Promise.all([
     getAnonymousPostRowsByIdsCached(postIds, 'discovery'),
     getPostElectionByIdCachedBatch(postIds),
   ])
   const votes = new Map(elections.flatMap(vote => (vote ? [[vote.id, vote] as const] : [])))
-  return rows.flatMap(({ post }) =>
+  const links = rows.flatMap(({ post }) =>
     post && canIndexMarkdownPost(post, votes.get(post.id))
       ? [`- ${linkUserText(post.title?.trim() || untitled, getPostUrl(post))}`]
       : [],
   )
+  return limit === undefined ? links : links.slice(0, limit)
 }
 
 /** The signed-out version of the cards on the matching web page. */
@@ -45,10 +53,14 @@ export async function listLandingCardLinks(
   switch (source.kind) {
     case 'reviews':
     case 'experiences': {
-      const { shouldReturnEmpty, searchOptions } = await parsePostsSearchParams(
-        { ...landingPostsQuery(source), sort: 'new', limit: String(ARTICLE_LANDING_CARD_LIMIT) },
-        getPaginationLimits(ARTICLE_LANDING_CARD_LIMIT),
+      const candidateLimit = clampAnonLimit(MARKDOWN_POST_CARD_CANDIDATE_LIMIT)
+      const prepared = preparePostsSearchParams(
+        { ...landingPostsQuery(source), sort: 'new', limit: String(candidateLimit) },
+        getPaginationLimits(candidateLimit),
       )
+      const { shouldReturnEmpty, searchOptions } = await resolvePostsSearchParams(prepared, {
+        anonymous: true,
+      })
       if (shouldReturnEmpty) return []
       const { results } = await getPostIdsCached(searchOptions)
       return listPostLinks(
@@ -58,6 +70,7 @@ export async function listLandingCardLinks(
             ? 'shared.untitledPost.review'
             : 'shared.untitledPost.experience',
         ),
+        ARTICLE_LANDING_CARD_LIMIT,
       )
     }
     case 'podcasts':

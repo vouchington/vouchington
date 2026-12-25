@@ -5,6 +5,7 @@ import { headerValue } from '@services/localization'
 import { resolvePublicLocalizationBatch } from '@services/localization/resolve'
 import { bestAcceptLanguageMatch } from '@ts-shared/languages/accept-language'
 import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
+import { clampAnonLimit } from '@services/pagination'
 import { getPostIdsCached } from '@services/entity-fetch/search-caches'
 import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
 import {
@@ -31,7 +32,11 @@ import {
 } from '@ts-shared/route-classification/experience-links'
 import { latestExperiencesCopy } from '@ts-shared/route-classification/latest-experiences'
 import app from '@voucha/api/app'
-import { listLandingCardLinks, listPostLinks } from './landing-cards.mts'
+import {
+  listLandingCardLinks,
+  listPostLinks,
+  MARKDOWN_POST_CARD_CANDIDATE_LIMIT,
+} from './landing-cards.mts'
 import { markdownLink } from './markdown-link.mts'
 import { optionalSection } from './optional-section.mts'
 
@@ -86,14 +91,7 @@ async function sendLanding(
     url: new URL(page.path, siteOrigin).href,
     language: locale,
   })
-  const markdown = `${frontmatter}
-
-# ${page.title}
-
-${page.description}
-
-${page.body}
-`
+  const markdown = `${frontmatter}\n\n# ${page.title}\n\n${page.description}\n\n${page.body}\n`
 
   ctx.set('Content-Language', locale)
   ctx.set('Vary', 'Accept-Language')
@@ -122,7 +120,7 @@ export async function renderLatestExperiences(template: string, t: Translate): P
     post_types: ['experience'],
     experience_template_key: template,
     sort: 'new',
-    limit: LATEST_EXPERIENCES_LIMIT,
+    limit: clampAnonLimit(MARKDOWN_POST_CARD_CANDIDATE_LIMIT),
   })
   const heading = `## ${copy.heading}`
   if (results.length === 0) {
@@ -132,6 +130,7 @@ export async function renderLatestExperiences(template: string, t: Translate): P
   const links = await listPostLinks(
     results.map(({ id }) => id),
     t('shared.untitledPost.experience'),
+    LATEST_EXPERIENCES_LIMIT,
   )
   return [
     heading,

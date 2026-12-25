@@ -8,7 +8,13 @@ import {
   getPostMetricsByAnyCachedBatch,
 } from '@services/entity-fetch'
 import { getPostIdsCached } from '@services/entity-fetch/search-caches'
-import { parsePostsSearchParams, toSignedOutSearchQuery } from '@services/search-params'
+import { resolvePublicLocalizationBatch } from '@services/localization/resolve'
+import {
+  preparePostsSearchParams,
+  resolvePostsSearchParams,
+  toSignedOutSearchQuery,
+} from '@services/search-params'
+import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
 
 import { toFrontmatter } from '@modules/utils'
 import {
@@ -20,6 +26,35 @@ import { linkUserText } from './markdown-link.mts'
 import { canIndexMarkdownPost, getPostUrl } from './post-markdown.mts'
 
 const MD_CONTENT_TYPE = 'text/markdown; charset=utf-8'
+const UNTITLED_POST_KEYS = new Map<string, string>([
+  ['article', 'shared.untitledPost.article'],
+  ['blog_post', 'shared.untitledPost.blog_post'],
+  ['experience', 'shared.untitledPost.experience'],
+  ['discussion', 'shared.untitledPost.discussion'],
+  ['link', 'shared.untitledPost.link'],
+  ['review', 'shared.untitledPost.review'],
+  ['story', 'shared.untitledPost.story'],
+])
+
+function getUntitledPostLabels(): Record<string, unknown> {
+  return resolvePublicLocalizationBatch({
+    consumer: 'web',
+    locales: [DEFAULT_UI_LOCALE],
+    selectors: ['shared.untitledPost.*'],
+  }).messages
+}
+
+function getMarkdownPostTitle(
+  post: Post,
+  getLabels: () => Record<string, unknown> = getUntitledPostLabels,
+): string {
+  const title = post.title?.trim()
+  if (title) return title
+  const key = UNTITLED_POST_KEYS.get(post.post_type ?? '') ?? 'shared.untitledPost.discussion'
+  const label = getLabels()[key]
+  if (typeof label !== 'string') throw new TypeError(`Expected plain catalog copy for ${key}`)
+  return label
+}
 
 function sendMarkdown(ctx: Context, content: string): void {
   ctx.response.buffer(Buffer.from(content, 'utf8'), MD_CONTENT_TYPE)
@@ -39,10 +74,13 @@ function parseTypeConstraint(value: unknown): string[] {
 }
 
 app.route('/md/posts').get(async (ctx: Context) => {
-  const { shouldReturnEmpty, searchOptions } = await parsePostsSearchParams(
+  const prepared = preparePostsSearchParams(
     toSignedOutSearchQuery(ctx.query),
     getPaginationLimits(25),
   )
+  const { shouldReturnEmpty, searchOptions } = await resolvePostsSearchParams(prepared, {
+    anonymous: true,
+  })
   searchOptions.limit = clampAnonLimit(searchOptions.limit)
   searchOptions.omitLimit = false
 
@@ -81,11 +119,13 @@ app.route('/md/posts').get(async (ctx: Context) => {
   })
 
   const lines: string[] = [frontmatter, '']
+  let untitledLabels: Record<string, unknown> | undefined
+  const getLabels = () => (untitledLabels ??= getUntitledPostLabels())
 
   for (const post of indexablePosts) {
     const url = getPostUrl(post)
     const m = metricsMap.get(post.id)
-    lines.push(`## ${linkUserText(post.title ?? '', url)}`)
+    lines.push(`## ${linkUserText(getMarkdownPostTitle(post, getLabels), url)}`)
     lines.push('')
     lines.push(`- **Type**: ${post.post_type}`)
     lines.push(`- **Created**: ${new Date(post.created_at as unknown as string).toISOString()}`)
@@ -114,8 +154,9 @@ app.route('/md/posts/:idOrSlug').get(async (ctx: Context) => {
   setPublicCacheHeaders(ctx)
 
   const url = getPostUrl(post)
+  const title = getMarkdownPostTitle(post)
   const frontmatter = toFrontmatter({
-    title: post.title,
+    title,
     url,
     post_type: post.post_type,
     created_at:
@@ -125,5 +166,5 @@ app.route('/md/posts/:idOrSlug').get(async (ctx: Context) => {
     slug: post.slug,
   })
 
-  sendMarkdown(ctx, `${frontmatter}\n\n# ${post.title}\n\n${getPostMarkdownBody(post)}\n`)
+  sendMarkdown(ctx, `${frontmatter}\n\n# ${title}\n\n${getPostMarkdownBody(post)}\n`)
 })

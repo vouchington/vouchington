@@ -9,7 +9,7 @@ export type ArticleLandingCardSource =
 
 export const ARTICLE_LANDING_CARD_LIMIT = 3
 
-/** The newest public posts with this tag or type. */
+/** The newest posts visible to the viewer with this tag or type (public when signed out; a member can also see followers-only and their own restricted posts). */
 export function landingPostsQuery(
   source: { kind: 'reviews'; tag: string } | { kind: 'experiences' },
 ) {
