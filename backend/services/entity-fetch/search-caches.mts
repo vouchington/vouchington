@@ -26,6 +26,7 @@ export const getPostIdsCached = createSearchCache(
   (options: PostSearchOptions) => getPostIds(undefined, options),
 )
 
+// Fills from the read replica on purpose: see "Search/List Cache" in the Tier 3 cache reference.
 export const getTopicIdsCached = createSearchCache(
   TOPIC_IDS_ANON_CACHE,
   (options: TopicSearchOptions) => getTopicIds(options),
