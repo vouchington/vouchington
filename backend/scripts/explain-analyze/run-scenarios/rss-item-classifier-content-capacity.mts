@@ -23,11 +23,11 @@ export async function runRssItemClassifierContentCapacityScenario(): Promise<voi
     },
     expectations: [
       { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: ITEM_COUNT },
-      // 204 measured: two sources per item, and a hash join evaluates the lookup twice (+20%).
+      // 102 measured: two sources per item (+20%).
       {
         kind: 'maxProcessedRows',
         relation: 'rss_feed_item_sources',
-        max: Math.ceil(ITEM_COUNT * 4 * 1.2),
+        max: Math.ceil(ITEM_COUNT * 2 * 1.2),
       },
       {
         kind: 'boundedIndexRead',
