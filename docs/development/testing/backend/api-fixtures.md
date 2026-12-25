@@ -1,6 +1,6 @@
 # API Fixtures
 
-`api-fixtures/v1` is the shared fixture corpus that backend, web, Swift, and .NET tests all read. The checked-in `backendResponseContracts` in its `manifest.json` are explicit data; nothing is inferred from TypeScript handlers (compiler discovery and OpenAPI publication were removed pending contract redesign). The checks therefore do not prove every handler still matches its declared schema; focused handler and tool integration tests must exercise that boundary when a contract changes.
+`api-fixtures/v1` is the shared fixture corpus that backend, web, Swift, and .NET tests all read. The checked-in `backendResponseContracts` in its `manifest.json` are explicit data; nothing is inferred from TypeScript handlers (compiler discovery and OpenAPI publication were removed pending contract redesign). The checks therefore do not prove every handler still matches its declared schema; focused handler and tool integration tests must exercise that boundary when a contract changes. Closed string unions are one exception: [`finite-set-consistency`](../../../../.no-mistakes/rules/policies/fixture-manifest-unions.yml) compares the listed ones with the type or SQL enum behind each field, so add an entry there with a new closed union.
 
 After editing a response schema, run `pnpm run api-fixtures:generate` to refresh the manifest. Each contract hash is the SHA-256 hex digest of its compact JSON schema with object keys sorted recursively. `pnpm run api-fixtures:check` rejects stale hashes.
 
