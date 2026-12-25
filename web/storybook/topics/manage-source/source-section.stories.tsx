@@ -3,7 +3,10 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { SourceSection } from '@/components/topics/manage-source/source-section'
 import { StoryFrame } from '@/storybook/story-frame'
 
-const prevent = (event: SubmitEvent<HTMLFormElement>) => event.preventDefault()
+const prevent = async (event: SubmitEvent<HTMLFormElement>) => {
+  event.preventDefault()
+  return false
+}
 
 const meta = {
   title: 'Topics/Source Section',

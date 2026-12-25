@@ -104,4 +104,48 @@ describe('the source form title', () => {
 
     expect(titleField()).toHaveValue('Renamed elsewhere')
   })
+
+  it('follows the server again after saving a title with surrounding spaces', async () => {
+    render(<SourceForm />)
+    fireEvent.change(titleField(), { target: { value: '  My title ' } })
+    serverAnswers('My title')
+    await click('Update Source')
+
+    expect(mockUpdate).toHaveBeenLastCalledWith('feed-1', {
+      title: 'My title',
+      rss_feed_url: 'https://example.com/feed',
+      topic_id: 'topic-1',
+    })
+    expect(titleField()).toHaveValue('My title')
+
+    serverAnswers('Renamed elsewhere')
+    await click('Toggle')
+
+    expect(titleField()).toHaveValue('Renamed elsewhere')
+  })
+
+  it('keeps the edit when the save fails', async () => {
+    render(<SourceForm />)
+    fireEvent.change(titleField(), { target: { value: 'My title ' } })
+    mockUpdate.mockRejectedValueOnce(new Error('nope'))
+    await click('Update Source')
+    serverAnswers('Renamed elsewhere')
+    await click('Toggle')
+
+    expect(titleField()).toHaveValue('My title ')
+  })
+
+  it('keeps text typed while the save is in flight', async () => {
+    render(<SourceForm />)
+    fireEvent.change(titleField(), { target: { value: 'My title ' } })
+    const response = Promise.withResolvers<Awaited<ReturnType<typeof updateRssFeed>>>()
+    mockUpdate.mockReturnValueOnce(response.promise)
+    await click('Update Source')
+    fireEvent.change(titleField(), { target: { value: 'My title, revised' } })
+    await act(async () => {
+      response.resolve(makeRssFeedResponse({ ...rssFeed, title: 'My title' }))
+    })
+
+    expect(titleField()).toHaveValue('My title, revised')
+  })
 })
