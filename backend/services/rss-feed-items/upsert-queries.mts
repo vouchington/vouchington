@@ -9,21 +9,10 @@ export type ExistingRssFeedItemRow = {
   guid: string
   url_id: string
   source_sha256: Buffer | null
-  /** `data`, or null when the saved source hash matches a crawled one. */
-  changed_source_data: unknown
-  media_star_rating: unknown
-  media_statistics: unknown
-  chapters_url: string | null
-  chapters_type: string | null
-  iso_date: string | null
-  pub_date: string | null
-  player_url: string | null
-  media_type: string | null
+  /** `data`, without `markdown` when `is_saved_markdown_omitted`. */
+  saved_data: Record<string, unknown>
+  is_saved_markdown_omitted: boolean
   playback: RssFeedItemWithHash['playback']
-  enclosure_url: string | null
-  enclosure_type: string | null
-  video_id: string | null
-  video_platform: string | null
   has_embedding: boolean
   is_linked_to_current_feed: boolean
   has_eligible_source: boolean
@@ -69,23 +58,11 @@ function rssFeedItemNeedsUpsert(
   if (!existing) return true
   if (!existing.source_sha256?.equals(item.source_sha256)) return true
   if (existing.url_id !== item.url_id) return true
-  if (jsonValueChanged(existing.media_star_rating, item.feedItem['media:starRating'])) return true
-  if (jsonValueChanged(existing.media_statistics, item.feedItem['media:statistics'])) return true
-  if (nullableStringChanged(existing.chapters_url, item.feedItem.chapters_url)) return true
-  if (nullableStringChanged(existing.chapters_type, item.feedItem.chapters_type)) return true
-  if (nullableStringChanged(existing.iso_date, item.feedItem.isoDate)) return true
-  if (nullableStringChanged(existing.pub_date, item.feedItem.pubDate)) return true
-  if (nullableStringChanged(existing.player_url, item.feedItem.player_url)) return true
-  if (existing.media_type !== (item.feedItem.media_type ?? 'article')) return true
   if (existing.playback !== item.playback) return true
-  if (nullableStringChanged(existing.enclosure_url, item.feedItem.enclosure_url)) return true
-  if (nullableStringChanged(existing.enclosure_type, item.feedItem.enclosure_type)) return true
-  if (nullableStringChanged(existing.video_id, item.feedItem.video_id)) return true
-  return nullableStringChanged(existing.video_platform, item.feedItem.video_platform)
-}
-
-function nullableStringChanged(previous: string | null, next: string | undefined) {
-  return previous !== (next ?? null)
+  // Every other saved value is a key of `data`, or a column written from one. The matching hash
+  // covers the body and its Markdown.
+  const { body_html: _html, markdown: _markdown, ...fields } = item.feedItem
+  return jsonValueChanged(existing.saved_data, fields)
 }
 
 export function jsonValueChanged(previous: unknown, next: unknown) {
