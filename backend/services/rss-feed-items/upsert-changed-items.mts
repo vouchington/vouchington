@@ -42,8 +42,10 @@ export async function readRssFeedItemsToWrite(
 /**
  * A feed whose HTML changes on every request misses the source hash skip although nothing that is
  * saved changed. Such an item gets only its new hash, so the next crawl can skip it, and is then
- * handled like any other unchanged item: a missing source link or embedding, or a requested
- * language check, is still queued. Returns the items that still have to be written.
+ * handled like any other unchanged item: a missing source link is added and a requested language
+ * check is queued. The crawl queues a missing embedding only if the link was missing or it writes
+ * nothing; the scheduled embedding sweeps find the rest by themselves. Returns the items
+ * that still have to be written.
  */
 async function saveUnchangedRssFeedItemSourceHashes(
   items: RssFeedItemWithHash[],
