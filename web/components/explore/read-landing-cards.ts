@@ -63,18 +63,13 @@ async function readCards(
       }))
     }
     case 'communities': {
-      // A member's own private communities can rank here too, so read past them.
       const data = await getCommunities({
-        searchParams: { sort: 'members', limit: ARTICLE_LANDING_CARD_LIMIT * 4 },
+        searchParams: { sort: 'members', visibility: 'public', limit: ARTICLE_LANDING_CARD_LIMIT },
       })
-      return data.results
-        .flatMap(({ id }) => {
-          const community = data.communities[id]
-          return community?.visibility === 'public'
-            ? [{ id, href: communityHref(community), title: community.name }]
-            : []
-        })
-        .slice(0, ARTICLE_LANDING_CARD_LIMIT)
+      return data.results.flatMap(({ id }) => {
+        const community = data.communities[id]
+        return community ? [{ id, href: communityHref(community), title: community.name }] : []
+      })
     }
     case 'referral_programs': {
       const data = await getTrendingReferralPrograms({

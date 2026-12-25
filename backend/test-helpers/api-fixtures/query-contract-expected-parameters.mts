@@ -15,6 +15,7 @@ export const newExpectedParameters = {
     'q',
     'sort',
     'topic',
+    'visibility',
   ],
   'GET:/api/v1/communities/:idOrSlug/applications': ['after', 'limit', 'status'],
   'GET:/api/v1/communities/:idOrSlug/automod/recent-actions': [

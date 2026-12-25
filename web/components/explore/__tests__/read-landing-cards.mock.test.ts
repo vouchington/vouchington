@@ -118,13 +118,11 @@ describe('readLandingCards', () => {
     ])
   })
 
-  it('shows at most three communities, all public', async () => {
-    const ids = ['mine', 'a', 'b', 'c', 'd']
+  it('asks for the three largest public communities', async () => {
+    const ids = ['a', 'b', 'c']
     mockGet.mockResolvedValue(
       makeCommunitiesSearchResponse({
-        communities: ids.map(id =>
-          makeCommunity({ id, slug: id, visibility: id === 'mine' ? 'private' : 'public' }),
-        ),
+        communities: ids.map(id => makeCommunity({ id, slug: id })),
       }),
     )
 
@@ -135,7 +133,7 @@ describe('readLandingCards', () => {
       '/communities/b',
       '/communities/c',
     ])
-    expect(request().searchParams).toMatchObject({ sort: 'members' })
+    expect(request().searchParams).toEqual({ sort: 'members', visibility: 'public', limit: 3 })
   })
 
   it('links the programs with the most referral links', async () => {

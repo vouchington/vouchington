@@ -109,8 +109,9 @@ app
       hashtagHasNoMatches: hashtagQuery.hashtagHasNoMatches,
       eligiblePostType,
     }
+    const publicOnly = ctx.query.visibility === 'public'
     const result = currentUser
-      ? await searchCommunities({ ...communitySearch, currentUser })
+      ? await searchCommunities({ ...communitySearch, publicOnly, currentUser })
       : await searchCommunitiesCached(communitySearch)
 
     const communities = result.results
