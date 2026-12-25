@@ -1,6 +1,6 @@
 import type { CrawlerHtmlToMarkdownOptions } from '@services/crawlers/html-to-md-config'
 import {
-  classifyCrawlContentType,
+  parseCrawlContentType,
   extractHtmlDocument,
   extractTextDocument,
 } from './extract-content.mts'
@@ -97,8 +97,8 @@ async function fetchCrawlerHtml(
     return output
   }
   const contentType = response.headers?.get('content-type')
-  const contentKind = classifyCrawlContentType(contentType)
-  if (!contentType || !contentKind) {
+  const parsedContentType = parseCrawlContentType(contentType)
+  if (!contentType || !parsedContentType) {
     cancelResponseBody(response)
     return output
   }
@@ -111,8 +111,8 @@ async function fetchCrawlerHtml(
   )
   try {
     const body = await readFile(responseFile.filePath)
-    if (contentKind === 'text') {
-      const content = extractTextDocument(body, contentType)
+    if (parsedContentType.kind === 'text') {
+      const content = extractTextDocument(body, parsedContentType.charset)
       await responseFile.cleanup()
       return { ...output, content }
     }

@@ -11,16 +11,24 @@ export type CrawlContentKind = 'html' | 'text'
 const HTML_CONTENT_TYPES = ['text/html', 'application/xhtml+xml']
 const TEXT_CONTENT_TYPES = ['text/markdown', 'text/plain']
 
-/** Classifies an HTTP Content-Type header as HTML, text/Markdown, or unsupported. */
-export function classifyCrawlContentType(
+export interface ParsedCrawlContentType {
+  kind: CrawlContentKind
+  charset: string
+}
+
+/** Parses an HTTP Content-Type header as HTML, text/Markdown, or unsupported. */
+export function parseCrawlContentType(
   contentType: string | null | undefined,
-): CrawlContentKind | null {
+): ParsedCrawlContentType | null {
   if (!contentType) return null
   try {
-    const essence = new MIMEType(contentType).essence
-    if (HTML_CONTENT_TYPES.includes(essence)) return 'html'
-    if (TEXT_CONTENT_TYPES.includes(essence)) return 'text'
-    return null
+    const parsed = new MIMEType(contentType)
+    const kind = HTML_CONTENT_TYPES.includes(parsed.essence)
+      ? 'html'
+      : TEXT_CONTENT_TYPES.includes(parsed.essence)
+        ? 'text'
+        : null
+    return kind ? { kind, charset: parsed.params.get('charset') || 'utf8' } : null
   } catch {
     return null
   }
@@ -40,11 +48,8 @@ export async function extractHtmlDocument(
  * Decodes and normalizes an untrusted text/markdown or text/plain response body.
  * TextDecoder strips a UTF-8 BOM and replaces invalid byte sequences with U+FFFD.
  */
-export function extractTextDocument(
-  bytes: Buffer,
-  contentType: string,
-): CrawlerHtmlToMarkdownResult {
-  const decoder = createTextDecoder(contentType)
+export function extractTextDocument(bytes: Buffer, charset: string): CrawlerHtmlToMarkdownResult {
+  const decoder = createTextDecoder(charset)
   const cleaned = decoder
     .decode(bytes)
     .replaceAll('\0', '\uFFFD')
@@ -54,19 +59,10 @@ export function extractTextDocument(
   return { content: cleaned, meta: {}, links: {} }
 }
 
-function createTextDecoder(contentType: string): TextDecoder {
-  const charset = readCharset(contentType)
+function createTextDecoder(charset: string): TextDecoder {
   try {
     return new TextDecoder(charset as ConstructorParameters<typeof TextDecoder>[0])
   } catch {
     return new TextDecoder('utf-8')
-  }
-}
-
-function readCharset(contentType: string): string {
-  try {
-    return new MIMEType(contentType).params.get('charset') || 'utf8'
-  } catch {
-    return 'utf8'
   }
 }

@@ -2,6 +2,7 @@ import * as http from '@modules/utils/http'
 import { CrawlerResponseSizeExceededError } from '@modules/on-error/errors'
 import { HttpResponseSizeError } from '@vouchington/sentry'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as responseFile from '../response-file.mts'
 import CrawlerHtml from '../index.mts'
 
 const fetched = (response: Response) => ({
@@ -130,4 +131,47 @@ describe('fetchCrawlerHtml text and Markdown responses', () => {
       expect(cancel).toHaveBeenCalledOnce()
     },
   )
+
+  it('skips responses with a malformed content-type header', async () => {
+    const cancel = vi.fn<() => void>()
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(Buffer.from('ignored'))
+      },
+      cancel,
+    })
+    vi.spyOn(http, 'fetchWithTimeout').mockResolvedValueOnce(
+      fetched(new Response(stream, { status: 200, headers: { 'content-type': 'not-a-mime' } })),
+    )
+
+    const result = await CrawlerHtml({ url: 'https://example.com/bad-type' }, {})
+
+    expect(result.content).toBeUndefined()
+    expect(result.htmlFile).toBeUndefined()
+    expect(cancel).toHaveBeenCalledOnce()
+  })
+
+  it('cleans up the temp file and rethrows when content extraction fails', async () => {
+    const cleanup = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
+    vi.spyOn(responseFile, 'writeResponseToTemporaryFile').mockResolvedValueOnce({
+      filePath: '/var/tmp/nonexistent-crawler-html-test-file.html',
+      byteLength: 10,
+      cleanup,
+    })
+    vi.spyOn(http, 'fetchWithTimeout').mockResolvedValueOnce(
+      fetched(
+        new Response('<html><body>hi</body></html>', {
+          status: 200,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        }),
+      ),
+    )
+
+    const err = await CrawlerHtml({ url: 'https://example.com/broken' }, {}).catch(
+      (err_: unknown) => err_,
+    )
+
+    expect(cleanup).toHaveBeenCalledOnce()
+    expect(err).toMatchObject({ cause: { code: 'ENOENT' } })
+  })
 })
