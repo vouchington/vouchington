@@ -25,7 +25,7 @@
   "scripts": {},
   "dependencies": {
     "@atproto-labs/fetch": "^0.5.1",
-    "@atproto/oauth-client-node": "^0.6.0",
+    "@atproto/oauth-client-node": "^0.6.1",
     "@modules/api-egress-proxy": "workspace:^",
     "@modules/utils": "workspace:^",
     "@vouchington/oauth-client": "^0.4.1"
