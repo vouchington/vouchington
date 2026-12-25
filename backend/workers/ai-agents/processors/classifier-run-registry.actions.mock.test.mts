@@ -156,9 +156,7 @@ describe('a rule moved to another question and asked about the same text', () =>
       applied_action: true,
     })
     // The post is back, so its removal is no longer an action to act on.
-    await expect(recordAutomodActionFeedback(reinstatement)).rejects.toThrow(
-      'Automod action not found',
-    )
+    await expect(recordAutomodActionFeedback(reinstatement)).rejects.toMatchObject({ status: 404 })
 
     expect(await labelsFor(approval.agent_moderation_id!, postId)).toEqual(approvalLabels)
     expect(await labelsFor(removal.agent_moderation_id!, postId)).toEqual([
@@ -217,9 +215,7 @@ describe('a rule moved to another question and asked about the same text', () =>
         action: 'label_only',
       } as const
       await recordAutomodActionFeedback(label)
-      await expect(recordAutomodActionFeedback(label)).rejects.toThrow(
-        'Automod action already reviewed',
-      )
+      await expect(recordAutomodActionFeedback(label)).rejects.toMatchObject({ status: 409 })
       labelled.push(id)
     }
 

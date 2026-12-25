@@ -16,7 +16,7 @@ import {
   type CommunityModerationFixture,
 } from './community-moderation-fixture.mts'
 
-/** The request a submission, approval or edit writes, in its own committed transaction. */
+/** The request a submission or edit writes, in its own committed transaction. */
 export async function requestTestCommunityModerationRun(
   postId: string,
   intent?: Parameters<typeof requestCommunityModerationRun>[2],

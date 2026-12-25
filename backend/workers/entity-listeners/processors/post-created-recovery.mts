@@ -29,7 +29,7 @@ export async function recoverPostCreatedEffects(post: CreatedPost): Promise<void
 
   await Promise.all([
     recoverPostUrlEffects(post),
-    recoverApprovedCommunityModeration(post),
+    recoverCommunityModeration(post),
     recoverStoryEffects(post),
   ])
 }
@@ -59,8 +59,8 @@ async function getPostRecoveryUrlIds(post: CreatedPost): Promise<string[]> {
   return [...new Set([...canonicalUrlIds, ...sourceUrlIds, ...storyUrlIds])]
 }
 
-/** Re-requests the C8 run for a published post; idempotent per content digest. */
-async function recoverApprovedCommunityModeration(post: CreatedPost): Promise<void> {
+/** Re-requests the C8 run for a published or waiting post; idempotent per content digest. */
+async function recoverCommunityModeration(post: CreatedPost): Promise<void> {
   if (post.community_id === null) return
   await recoverCommunityModerationRunForPost(post.id)
 }

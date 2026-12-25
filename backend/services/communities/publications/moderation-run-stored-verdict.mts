@@ -13,9 +13,10 @@ export type StoredCommunityVerdict = 'applied' | 'rules-changed' | null
  * matched against a hold or remove rule. The caller has already ruled out text a person approved.
  * The rule's current action then applies in the caller's transaction, from the stored matches:
  * they outlive the run, and no classifier or provider is needed. A match acts only while its rule
- * keeps the wording and question it was made with, and never approves. When nothing applies and a
- * rule was added, reworded or given an action that asks the other question since the text was
- * classified, the caller classifies it again.
+ * keeps the wording and question it was made with, and never approves. When nothing applies, the
+ * caller classifies it again if a rule was added, reworded or given an action that asks the other
+ * question since the text was classified, or if a match no longer has its rule's wording or
+ * question: a rule can change after its page was checked and before the whole check finished.
  */
 export async function applyStoredCommunityVerdict(
   query: TransactionQuery,
@@ -28,9 +29,16 @@ export async function applyStoredCommunityVerdict(
     SELECT request.id, EXISTS (
         SELECT 1 FROM community_agent_prompts rule
         JOIN agent_prompts prompt ON prompt.id = rule.id AND prompt.deleted_at IS NULL
+        LEFT JOIN classifier_run_request_matches matched ON matched.request_id = request.id
+          AND matched.community_agent_prompt_id = rule.id
+          AND matched.traversal = request.community_prompt_traversal
         WHERE rule.community_id = ${communityId} AND rule.deleted_at IS NULL
           AND rule.is_slot_allocated AND rule.deactivated_at IS NULL
-          AND prompt.updated_at > request.community_prompt_completed_at
+          AND (
+            prompt.updated_at > request.community_prompt_completed_at
+            OR matched.rule_text_sha256 <> sha256(convert_to(prompt.prompt, 'UTF8'))
+            OR (matched.rule_question = 'fits') <> (rule.automod_action = 'approve')
+          )
       ) AS rules_changed
     FROM classifier_run_requests request
     JOIN classifiers classifier ON classifier.id = request.classifier_id
