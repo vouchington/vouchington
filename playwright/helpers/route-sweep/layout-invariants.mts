@@ -1,6 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { SHORT_WAIT_TIMEOUT_MS } from '../timeouts.mts'
-import { KNOWN_LONE_TAB_PATTERNS } from './aliases.mts'
 import type { RouteSweepPersona } from './catalog.mts'
 import { readToggleOverlaps } from './toggle-overlap.mts'
 
@@ -79,23 +78,14 @@ export async function readLayoutViolations(root: Locator): Promise<string[]> {
   return [...structure, ...(await root.evaluate(readToggleOverlaps))]
 }
 
-const LONE_TAB_VIOLATION = '[data-pw=entity-menubar-nav] offers only one choice'
-
 export async function assertRouteLayout(
   page: Page,
   persona: RouteSweepPersona,
   route: { path: string; pattern: string },
   width: string,
 ): Promise<void> {
-  // The known lone tabs are a signed-out defect; signed-in tab bars stay checked.
-  const loneTabKnown = persona === 'signed-out' && !!KNOWN_LONE_TAB_PATTERNS[route.pattern]
-  const readDefects = async () => {
-    const defects = await readLayoutViolations(page.locator('main'))
-    if (!loneTabKnown) return defects
-    return defects.filter(defect => defect !== LONE_TAB_VIOLATION)
-  }
   await expect
-    .poll(readDefects, {
+    .poll(() => readLayoutViolations(page.locator('main')), {
       message: `[${persona}] ${route.path} (${width}): layout defect`,
       timeout: SHORT_WAIT_TIMEOUT_MS,
       intervals: [50, 100],

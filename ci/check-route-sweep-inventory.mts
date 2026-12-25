@@ -1,7 +1,6 @@
 import {
   KNOWN_NARROW_OVERFLOW_BUG_PATTERNS,
   KNOWN_BARE_TITLE_BUG_PATTERNS,
-  KNOWN_LONE_TAB_PATTERNS,
 } from '../playwright/helpers/route-sweep/aliases.mts'
 import {
   routesWithoutA11yCheck,
@@ -38,7 +37,6 @@ export function checkRouteSweepInventory(root: string): string[] {
   for (const [pattern, issue] of [
     ...Object.entries(KNOWN_BARE_TITLE_BUG_PATTERNS),
     ...Object.entries(KNOWN_NARROW_OVERFLOW_BUG_PATTERNS),
-    ...Object.entries(KNOWN_LONE_TAB_PATTERNS),
   ]) {
     if (!patterns.has(pattern))
       violations.push(`Route sweep deferral refers to missing route ${pattern}`)

@@ -39,6 +39,23 @@ describe('comment-tree', () => {
       expect(screen.getByRole('option', { name: 'New' })).toBeInTheDocument()
     })
 
+    it('shows the given heading in place of Comments', () => {
+      renderWithAuth(
+        <CommentTree
+          data={makeData([])}
+          rootPostId='root-1'
+          rootPostType='discussion'
+          rootLockedAt={null}
+          isAdmin={false}
+          hideDownCount={false}
+          heading='Comments (4)'
+        />,
+      )
+
+      expect(screen.getByRole('heading', { level: 2, name: 'Comments (4)' })).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Comments' })).toBeNull()
+    })
+
     it('marks itself interactive only after hydration', () => {
       const tree = (
         <CommentTree

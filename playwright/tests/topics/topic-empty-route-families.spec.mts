@@ -3,6 +3,12 @@ import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../he
 import { randomSuffix } from '@vouchington/playwright'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestEmptyReferralProgram } from '../../helpers/insert-test-referral-program.mts'
+import {
+  emptyTopicTitles,
+  expectEmptyTopicSection,
+  expectLoneTopicSection,
+  topicSectionNames,
+} from '../../helpers/topic-section.mts'
 
 type TopicTab = 'posts' | 'reviews' | 'experiences' | 'latest' | 'news'
 
@@ -260,7 +266,7 @@ async function expectEmptyTopicTab(
   page: Page,
   name: string,
   tab: TopicTab,
-  rootTab = 'posts',
+  rootTab: keyof typeof topicSectionNames = 'posts',
 ): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
   const tabs = {
@@ -270,15 +276,8 @@ async function expectEmptyTopicTab(
     latest: 'topic-detail-tab-latest',
     news: 'topic-detail-tab-news',
   }
-  await expect(page.getByTestId(tabs[tab])).toHaveAttribute('aria-current', 'page')
-  const emptyTitles = {
-    posts: 'No posts found',
-    reviews: 'No posts found',
-    experiences: 'No experiences found',
-    latest: 'No news found',
-    news: 'No news found',
-  }
-  await expect(page.getByTestId('empty-state-title')).toHaveText(emptyTitles[tab])
+  await expectEmptyTopicSection(page, tab, page.getByTestId(tabs[tab]))
+  await expect(page.getByTestId('empty-state-title')).toHaveText(emptyTopicTitles[tab])
   if (tab === 'posts') await expect(page).toHaveURL(/\/posts$/)
   if (tab !== 'latest') {
     const search = page.getByTestId('list-filters-search-input')
@@ -291,9 +290,6 @@ async function expectEmptyTopicTab(
   } else {
     await page.getByRole('heading', { level: 1 }).getByRole('link', { name, exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/${rootTab}$`))
-    await expect(page.getByTestId(`topic-detail-tab-${rootTab}`)).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    await expectLoneTopicSection(page, topicSectionNames[rootTab])
   }
 }

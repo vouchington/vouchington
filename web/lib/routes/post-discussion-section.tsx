@@ -1,4 +1,7 @@
 import { PostDetailTabs } from '@/components/posts/post-detail-tabs'
+import { isCommentsTabAlone } from '@/components/posts/post-detail-tab-visibility'
+import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
+import { formatNumber } from '@ts-shared/utils/format'
 import { renderPostComments } from './post-comments-section'
 import type { User } from '@/types/user'
 import type { Post } from '@/types/posts'
@@ -32,16 +35,24 @@ export async function renderPostDiscussion(
 ) {
   if (communityReviewState === 'community_removed' || communityReviewState === 'community_rejected')
     return null
+  const commentCount = comments ? (metrics?.count.descendants ?? 0) : null
+  const isAuthenticated = !!currentUser
+  const commentsHeading = isCommentsTabAlone({ commentCount, isAuthenticated })
+    ? t('extracted.posts.postDetailTabs.commentsCount_147198f2', {
+        count: formatNumber(commentCount ?? 0, await getResolvedUiLocale()),
+      })
+    : undefined
   return (
     <>
       <PostDetailTabs
         activeTab='comments'
-        commentCount={comments ? (metrics?.count.descendants ?? 0) : null}
+        commentCount={commentCount}
         postType={slug}
         postId={post.slug || post.id}
-        isAuthenticated={!!currentUser}
+        isAuthenticated={isAuthenticated}
       />
-      {comments && (await renderPostComments(id, comments, post, slug, currentUser, t))}
+      {comments &&
+        (await renderPostComments(id, comments, post, slug, currentUser, t, commentsHeading))}
     </>
   )
 }
