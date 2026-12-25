@@ -22,12 +22,14 @@ export function CaseRow({
   edit,
   remove,
   pilot,
+  pending,
 }: {
   grader: Suite['grader_kind']
   example: Example
-  edit?: (data: FormData) => void
+  edit?: (data: FormData, saved: () => void) => void
   remove?: () => void
   pilot?: () => void
+  pending?: boolean
 }) {
   const t = useTranslations()
   const [mode, setMode] = useState<'edit' | 'archive'>()
@@ -98,16 +100,20 @@ export function CaseRow({
             <DialogContent>
               <DialogTitle>{t('evals.editPriority')}</DialogTitle>
               <DialogDescription>{title}</DialogDescription>
-              <form
-                className='grid gap-4'
-                action={data => {
-                  edit(data)
-                  setMode(undefined)
-                }}
-              >
-                <Priority example={example} />
-                <Button type='submit'>{t('evals.savePriority')}</Button>
-              </form>
+              {/* The dialog is outside the page's disabled fieldset. */}
+              <fieldset disabled={pending}>
+                <form
+                  className='grid gap-4'
+                  // Not `action=`: React resets an action form even when the save fails.
+                  onSubmit={event => {
+                    event.preventDefault()
+                    edit(new FormData(event.currentTarget), () => setMode(undefined))
+                  }}
+                >
+                  <Priority example={example} />
+                  <Button type='submit'>{t('evals.savePriority')}</Button>
+                </form>
+              </fieldset>
             </DialogContent>
           </Dialog>
           {remove && (

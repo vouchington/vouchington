@@ -88,14 +88,19 @@ export function RunControls({
       {!blocked && platformEligible && suite.has_cases && prompt && (
         <form
           className='flex flex-wrap items-center gap-2'
-          action={data => {
-            change(() => {
-              if (data.has('compare') && active === prompt)
+          // Not `action=`: React resets an action form even when the request fails.
+          onSubmit={event => {
+            event.preventDefault()
+            const form = event.currentTarget
+            const compare = new FormData(form).has('compare')
+            change(async () => {
+              if (compare && active === prompt)
                 throw new EvalValidationError(t('evals.chooseADraftToCompareAgainstThe'))
-              return evals.start(
+              await evals.start(
                 suite.id,
-                data.has('compare') && active && active !== prompt ? [prompt, active] : [prompt],
+                compare && active && active !== prompt ? [prompt, active] : [prompt],
               )
+              form.reset()
             }, t('evals.runQueuedRefreshResultsToCheckFor'))
           }}
         >

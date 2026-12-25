@@ -37,16 +37,19 @@ export function Personal({ model }: { model: Model }) {
         ))}
         <form
           className='flex flex-wrap gap-2'
-          action={data =>
-            change(
-              () =>
-                api.save(
-                  getFormText(data, 'provider') ?? '',
-                  getFormText(data, 'key')?.trim() ?? '',
-                ),
-              t('evals.keySaved'),
-            )
-          }
+          // Not `action=`: React resets an action form even when the save fails.
+          onSubmit={event => {
+            event.preventDefault()
+            const form = event.currentTarget
+            const data = new FormData(form)
+            change(async () => {
+              await api.save(
+                getFormText(data, 'provider') ?? '',
+                getFormText(data, 'key')?.trim() ?? '',
+              )
+              form.reset()
+            }, t('evals.keySaved'))
+          }}
         >
           <Label className='grid gap-1.5'>
             {t('evals.provider')}{' '}

@@ -50,7 +50,11 @@ export function Sets({ model }: { model: Model }) {
               )}
               <form
                 className='flex flex-wrap items-end gap-3'
-                action={data =>
+                // Not `action=`: React resets an action form even when the create fails.
+                onSubmit={event => {
+                  event.preventDefault()
+                  const form = event.currentTarget
+                  const data = new FormData(form)
                   perform(async () => {
                     const created = await evals.create(
                       communityId
@@ -59,9 +63,10 @@ export function Sets({ model }: { model: Model }) {
                           ? { classifier: getFormText(data, 'classifier')?.trim() ?? '' }
                           : { graderKind: grader },
                     )
+                    form.reset()
                     await reload(created.id)
                   }, t('evals.setCreated'))
-                }
+                }}
               >
                 {!communityId && grader === 'classifier' && (
                   <Label className='grid gap-1.5'>
