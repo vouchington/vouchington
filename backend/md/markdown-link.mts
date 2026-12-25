@@ -5,8 +5,8 @@ export function markdownLink({ href, label }: { href: string; label: string }): 
   return `[${label}](${new URL(href, siteOrigin).href})`
 }
 
-/** Links text a member wrote, so a bracket, backtick or line break in it shows as written. */
+/** Links text a member wrote, so a bracket, backtick, `<` or line break in it shows as written. */
 export function linkUserText(label: string, url: string): string {
-  const escaped = label.replaceAll(/\s+/g, ' ').replaceAll(/[\\[\]`]/g, String.raw`\$&`)
+  const escaped = label.replaceAll(/\s+/g, ' ').replaceAll(/[\\[\]`<]/g, String.raw`\$&`)
   return `[${escaped}](${url})`
 }

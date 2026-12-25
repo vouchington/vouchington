@@ -56,6 +56,24 @@ describe('posts', () => {
       expect(countCapturedQueriesByAnnotation(queries, 'getPublicPostIds')).toBe(0)
     })
 
+    it('names a post without a title by its type in the list and its document', async () => {
+      const author = await createTestUser()
+      const slug = `md-untitled-${crypto.randomUUID()}`
+      const postId = await insertTestPost({
+        title: '',
+        slug,
+        createdById: author.id,
+        markdown: 'A body without a title.',
+      })
+      await setMarkdownPostVotesForTest({ postId, countUp: 1 })
+      const request = createRequest()
+
+      const list = await request.get(`/md/posts?creator=${author.id}`).expect(200)
+      expect(list.text).toContain(`## [Untitled Discussion](https://voucha.ai/discussion/${slug})`)
+      const detail = await request.get(`/md/posts/${postId}`).expect(200)
+      expect(detail.text).toContain('\n# Untitled Discussion\n')
+    })
+
     it('should return markdown with frontmatter', async () => {
       const request = createRequest()
       const response = await request.get('/md/posts').expect(200)

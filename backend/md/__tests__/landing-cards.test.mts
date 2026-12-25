@@ -34,11 +34,33 @@ describe('tagged reviews on a topic page', () => {
       return postId
     }
     const listed = await seed('listed', topicId!, 1)
-    await seed('unvoted', topicId!, 0)
+    // As many newer reviews as the page shows must not push the voted one out.
+    for (const name of ['unvoted-1', 'unvoted-2', 'unvoted-3']) await seed(name, topicId!, 0)
     await seed('elsewhere', otherTopicId!, 1)
 
     expect(await listLandingCardLinks({ kind: 'reviews', tag }, key => key)).toEqual([
       `- [listed ${tag}](https://voucha.ai/review/${listed})`,
+    ])
+  })
+
+  it('links the three newest voted reviews', async () => {
+    const user = await createTestUser()
+    const tag = `cards-${crypto.randomUUID()}`
+    const topicId = await insertTestTopic({ name: tag, slug: tag, createdById: user.id })
+    for (const title of ['first', 'second', 'third', 'fourth']) {
+      const postId = await insertTestReview({
+        userId: user.id,
+        title,
+        topicRatings: [{ topicId, rating: 4 }],
+      })
+      await insertScoredPostTopicCategoryRelation(postId, topicId, user.id)
+      await setMarkdownPostVotesForTest({ postId, countUp: 1 })
+    }
+
+    expect(await listLandingCardLinks({ kind: 'reviews', tag }, key => key)).toEqual([
+      expect.stringContaining('[fourth]'),
+      expect.stringContaining('[third]'),
+      expect.stringContaining('[second]'),
     ])
   })
 

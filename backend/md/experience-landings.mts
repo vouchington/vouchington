@@ -2,7 +2,6 @@ import { setPublicCacheHeaders } from '@voucha/api/cache-headers'
 import type { Context } from '@jongleberry/api-server'
 import { toFrontmatter } from '@modules/utils'
 import { headerValue } from '@services/localization'
-import { resolvePublicLocalizationBatch } from '@services/localization/resolve'
 import { bestAcceptLanguageMatch } from '@ts-shared/languages/accept-language'
 import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
 import { getPostIdsCached } from '@services/entity-fetch/search-caches'
@@ -31,13 +30,12 @@ import {
 } from '@ts-shared/route-classification/experience-links'
 import { latestExperiencesCopy } from '@ts-shared/route-classification/latest-experiences'
 import app from '@voucha/api/app'
-import { listLandingCardLinks, listPostLinks } from './landing-cards.mts'
+import { listLandingCardLinks, listPostLinks, POST_CARD_CANDIDATES } from './landing-cards.mts'
+import { markdownCopy, type Translate } from './markdown-copy.mts'
 import { markdownLink } from './markdown-link.mts'
 import { optionalSection } from './optional-section.mts'
 
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
-
-type Translate = (key: string) => string
 
 app.route('/md/explore').get((ctx: Context) => sendLanding(ctx, renderIndex))
 
@@ -64,21 +62,12 @@ async function sendLanding(
 ) {
   const locale =
     bestAcceptLanguageMatch(headerValue(ctx.req.headers['accept-language'])) ?? DEFAULT_UI_LOCALE
-  const batch = resolvePublicLocalizationBatch({
-    consumer: 'web',
-    locales: [locale],
-    selectors: [
-      'shared.articleLanding.*',
-      'shared.experienceLanding.*',
-      'shared.sourceKind.untitled',
-      'shared.untitledPost.*',
-    ],
-  })
-  const t: Translate = key => {
-    const message = batch.messages[key]
-    if (typeof message !== 'string') throw new TypeError(`Expected plain catalog copy for ${key}`)
-    return message
-  }
+  const t = markdownCopy(locale, [
+    'shared.articleLanding.*',
+    'shared.experienceLanding.*',
+    'shared.sourceKind.untitled',
+    'shared.untitledPost.*',
+  ])
   const page = await render(t)
   const frontmatter = toFrontmatter({
     title: page.title,
@@ -122,7 +111,7 @@ export async function renderLatestExperiences(template: string, t: Translate): P
     post_types: ['experience'],
     experience_template_key: template,
     sort: 'new',
-    limit: LATEST_EXPERIENCES_LIMIT,
+    limit: POST_CARD_CANDIDATES,
   })
   const heading = `## ${copy.heading}`
   if (results.length === 0) {
@@ -132,6 +121,7 @@ export async function renderLatestExperiences(template: string, t: Translate): P
   const links = await listPostLinks(
     results.map(({ id }) => id),
     t('shared.untitledPost.experience'),
+    LATEST_EXPERIENCES_LIMIT,
   )
   return [
     heading,

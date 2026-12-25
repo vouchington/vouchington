@@ -3,10 +3,10 @@ import { v7 } from 'uuid'
 import { refreshMaterializedView } from '@data-stores/psql/migrate'
 import { getExternalFetch } from '@modules/utils/http'
 import { encodeCursor } from '@modules/pagination'
+import { advanceAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
 import { createDeviceAndSessionTokens } from '@services/jwt-session'
 import { getRssFeedsByIdBatch } from '@services/rss-feeds/get-batch'
 import { updateRssFeedById } from '@services/rss-feeds/update'
-import { listLandingCardLinks } from '../../md/landing-cards.mts'
 import app, { createApiRequestGuardedListener } from '../../api/app.mts'
 import '../../api/index.mts'
 import { withOwnedApiServer } from '../../test-helpers/api-query-options-server.mts'
@@ -14,6 +14,7 @@ import { withRequestQueryProfileGuard } from '../../test-helpers/api/request-que
 import { insertEntityRelation } from '../../test-helpers/entities/entity-relations.mts'
 import { createTestUserDirect } from '../../test-helpers/entities/users-direct.mts'
 import { createNativeTrendingFeed } from '../../test-helpers/native-trending-rss-feeds.mts'
+import { checkLandingCardLinks } from './landing-card-links.mts'
 
 interface TrendingHttpBody {
   results: Array<{ id: string }>
@@ -82,17 +83,21 @@ export async function checkTrendingHttpContracts(): Promise<void> {
     createNativeTrendingFeed(0, admin.id),
   ])
   const [trendingId, hiddenId, secondaryId] = feedIds.toSorted().toReversed()
+  const channelId = await createNativeTrendingFeed(0, admin.id)
   assert.ok(trendingId && hiddenId && secondaryId)
   const requestFetch = getExternalFetch()
   await verifyOrdinaryReadProfileThreshold(trendingId, requestFetch)
   await Promise.all([
     updateRssFeedById(hiddenId, { discoverable: false }),
     updateRssFeedById(secondaryId, { feed_type: 'podcast', title: null }),
+    updateRssFeedById(channelId, { feed_type: 'video' }),
   ])
-  for (const feedId of [trendingId, hiddenId, secondaryId]) {
+  for (const feedId of [trendingId, hiddenId, secondaryId, channelId]) {
     await insertEntityRelation('relation__user__follow__rss_feed', admin.id, feedId)
   }
   await refreshMaterializedView('mv_trending_rss_feeds')
+  // A signed-out list cached before this refresh would hide the new feeds.
+  await advanceAnonymousCacheGeneration()
 
   const userAgent = `VouchaNativeMv/${crypto.randomUUID()}`
   const { deviceToken, sessionToken } = await createDeviceAndSessionTokens({
@@ -153,13 +158,7 @@ export async function checkTrendingHttpContracts(): Promise<void> {
       assert.ok(podcastIds.includes(secondaryId))
       assert.ok(!podcastIds.includes(trendingId))
 
-      const podcastLinks = await listLandingCardLinks({ kind: 'podcasts' }, key => key)
-      assert.ok(podcastLinks.length > 0 && podcastLinks.length <= 3)
-      for (const link of podcastLinks) assert.match(link, /^- \[.+\]\(https?:.+\/latest\)$/)
-      // A feed can have no title. Its link then uses the name of its topic.
-      assert.ok(podcastLinks.some(link => link.startsWith('- [Native Trending Feed Topic ')))
-      const channelLinks = await listLandingCardLinks({ kind: 'channels' }, key => key)
-      assert.ok(!channelLinks.some(link => podcastLinks.includes(link)))
+      await checkLandingCardLinks()
 
       const ownedBoundary = boundaryAfter(trendingId)
       const large = await getTrending({ limit: 25, after: ownedBoundary }, true)
