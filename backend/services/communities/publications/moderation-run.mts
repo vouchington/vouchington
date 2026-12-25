@@ -15,7 +15,7 @@ import { reviewVersionSql } from './get.mts'
  * `createPostModerationContent().texts`. A post without any has nothing to classify, so it never
  * requests a run instead of holding a request no provider call could ever settle.
  */
-const POST_HAS_MODERATION_TEXT = `(
+export const POST_HAS_MODERATION_TEXT = `(
       post.title <> ''
       OR post.markdown <> ''
       OR EXISTS (
@@ -33,12 +33,15 @@ const POST_HAS_MODERATION_TEXT = `(
 
 /**
  * SQL over `review` and `post`: the post is published in its community, or is waiting for an
- * approval the classifier may still settle. Text a person approved, restored or reinstated is
- * decided: it is neither classified nor paid for again until it changes. A waiting post is also
- * left alone once platform clearance rejected it or a platform override covers it.
+ * approval the classifier may still settle, so its review is neither rejected nor unpublished.
+ * Text a person approved, restored or reinstated is decided: it is neither classified nor paid for
+ * again until it changes. A waiting post is also left alone once platform clearance rejected it or
+ * a platform override covers it. Over an outer-joined `review`, also require the row.
  */
-const CLASSIFIABLE_REVIEW = `(
-      review.reviewed_content_sha256 IS DISTINCT FROM post.llm_moderation_content_sha256
+export const CLASSIFIABLE_REVIEW = `(
+      review.rejected_at IS NULL
+      AND review.unpublished_at IS NULL
+      AND review.reviewed_content_sha256 IS DISTINCT FROM post.llm_moderation_content_sha256
       AND (
         review.approved_at IS NOT NULL
         OR (review.platform_override_at IS NULL AND post.rejected_at IS NULL)
@@ -70,8 +73,6 @@ export async function readCommunityModerationInput(
     JOIN community_post_reviews review ON review.post_id = post.id
     WHERE post.id = ${subject.postId}
       AND post.deleted_at IS NULL
-      AND review.rejected_at IS NULL
-      AND review.unpublished_at IS NULL
       AND `)
       .append(CLASSIFIABLE_REVIEW)
       .append(' AND ')
@@ -95,8 +96,6 @@ export function communityModerationRequestEligibility(): SQLStatement {
       JOIN community_post_reviews review ON review.post_id = post.id
       WHERE post.id = request.post_id
         AND post.deleted_at IS NULL
-        AND review.rejected_at IS NULL
-        AND review.unpublished_at IS NULL
         AND post.llm_moderation_content_sha256 = request.input_sha256
         AND `
     .append(CLASSIFIABLE_REVIEW)

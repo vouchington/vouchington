@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryOptions } from '@data-stores/psql'
 import { getMinUUIDv7ForParentHistory } from '@modules/utils/ids'
 import sql from 'sql-template-strings'
 
@@ -11,6 +11,7 @@ type InsertTestCommunityPostReviewOptions = {
 
 export async function insertTestCommunityPostReview(
   options: InsertTestCommunityPostReviewOptions,
+  queryOptions?: QueryOptions,
 ): Promise<void> {
   const approvedAt = (options.approvedAt ?? new Date()).toISOString()
   await write(
@@ -19,6 +20,7 @@ export async function insertTestCommunityPostReview(
     VALUES (${options.communityId}, ${options.postId}, ${options.submittedById ?? null}, ${approvedAt}::timestamptz, ${approvedAt}::timestamptz)
     ON CONFLICT (post_id) DO NOTHING
     `,
+    queryOptions,
   )
 }
 

@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { beginTransaction, read } from '@data-stores/psql'
-import { getCapturedQueries } from '@voucha/test-helpers/explain-analyze'
 import { assertCanDistribute } from '@services/follower-distributions/create-guards'
-import { hasPostCreationModerationBypass } from '@services/posts/create/moderation-bypass'
+import { recoverCommunityModerationRunForPost } from '@services/communities/publications/moderation-run-recovery'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedPostId, seedUser } from '../run-support.mts'
 import { deleteRetentionCandidates } from '@services/data-retention/cleanup-federation-delete'
@@ -42,25 +41,23 @@ export async function runFollowerDistributionScenarios(): Promise<void> {
   await runSelectedRecipientsScenario()
   await runRetentionScenario('deliveries', 600_000)
   await runRetentionScenario('selected', 600_001)
-  registerScenarioContract('post-creation-moderation-bypass', {
+  await runCommunityModerationRecoveryScenario()
+}
+
+async function runCommunityModerationRecoveryScenario(): Promise<void> {
+  registerScenarioContract('community-moderation-run-recovery', {
     expectations: [
-      { kind: 'custom', name: 'postCreationBypassPointRead' },
       { kind: 'maxProcessedRows', relation: 'posts', max: 1 },
+      { kind: 'maxProcessedRows', relation: 'community_post_reviews', max: 1 },
     ],
   })
-  await runAndCapture('post-creation-moderation-bypass', async () => {
+  await runAndCapture('community-moderation-run-recovery', async () => {
     assert.equal(
-      await hasPostCreationModerationBypass(seedPostId),
-      true,
-      'The post point read must return its seeded bypass decision',
+      await recoverCommunityModerationRunForPost(seedPostId),
+      false,
+      'A creation bypass must leave the seeded post unrequested',
     )
   })
-  const captured = getCapturedQueries().find(query =>
-    query.text.includes('hasPostCreationModerationBypass'),
-  )
-  const bound = captured?.text.match(/\bWHERE\s+id\s*=\s*\$(\d+)/iu)
-  assert.ok(captured && bound, 'Moderation bypass must bind the post id')
-  assert.equal(captured.values[Number(bound[1]) - 1], seedPostId)
 }
 
 // The recent-distribution check and the selected-follower check share one statement that runs

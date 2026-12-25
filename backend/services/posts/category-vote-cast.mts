@@ -89,7 +89,7 @@ export async function loadActorCategoryVoteInputs(
   }
 }
 
-/** Reads topic rows sync already wrote. Experience topics are inserted here when sync had none. */
+/** Uses `knownExisting`, else reads, the topic rows sync wrote. Inserts any topic without one. */
 export async function ensureTopicCategoryRelations(
   query: TransactionQuery,
   actor: PrivateUser,

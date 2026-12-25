@@ -191,7 +191,7 @@ export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'follower-distribution-selected-recipients',
   'follower-retention-deliveries',
   'follower-retention-selected',
-  'post-creation-moderation-bypass',
+  'community-moderation-run-recovery',
   'spam-content-hash-duplicate',
   'spam-embeddings-similarity',
 ]

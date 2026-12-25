@@ -31,7 +31,7 @@ export const AUTOMOD_HOLD_COLUMN = `CASE WHEN cpr.automod_action = 'hold' THEN j
  * and an approval applies only while it is unchanged. Opaque to clients. It uses no function that
  * static analysis could mistake for an aggregate, so a paginated read keeps its `LIMIT`.
  */
-export function reviewVersionSql(alias: 'post' | 'live_post' | 'rp'): string {
+export function reviewVersionSql(alias: 'post' | 'posts' | 'live_post' | 'rp'): string {
   return `encode(${alias}.llm_moderation_content_sha256, 'hex') ||
     COALESCE(':' || ${alias}.url_id::text, '')`
 }
