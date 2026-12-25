@@ -16,6 +16,7 @@ const POST_PATH = '/api/v1/communities/credit-cards/posts/post-2'
 const REPORT_PATH = '/api/v1/communities/credit-cards/reports/report-post'
 const UNPUBLISH = { status: 'unpublished', reason_code: 'staff_unpublished' }
 const COMMENT_NOTICE = 'Selected comments will not keep this note.'
+const AUTHOR_SEES_REASON = 'The author will see this reason on the rejected post.'
 const NOT_SAVED_NOTICE =
   'This reason will not be saved for the selected published posts and comments.'
 
@@ -88,7 +89,9 @@ describe('ModQueue bulk removal staff notes', () => {
       openBulkRemoval()
       const reason = within(getBulkToolbar()).getByRole('textbox')
       expect(screen.queryByText(NOT_SAVED_NOTICE)).not.toBeInTheDocument()
-      expect(reason).toHaveAccessibleDescription('Use 1000 characters or fewer.')
+      expect(reason).toHaveAccessibleDescription(
+        `Use 1000 characters or fewer. ${AUTHOR_SEES_REASON}`,
+      )
 
       select(label)
       expect(reason).toHaveAccessibleDescription(

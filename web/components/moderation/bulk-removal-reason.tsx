@@ -26,7 +26,8 @@ export function BulkRemovalReason({
   const visibilityNoteId = useId()
   const noticeId = useId()
   const maxLength = privateNoteMaxLength ?? reasonMaxLength
-  const showAuthorSeesReason = !privateNoteMaxLength && Boolean(reasonMaxLength)
+  const showAuthorSeesReason =
+    !privateNoteMaxLength && Boolean(reasonMaxLength) && !publishedContentDropsReason
   const notice = commentsDropPrivateNote
     ? t('extracted.moderation.staffPrivateNote.selectedCommentsWillNotKeepThis_d24918cf')
     : publishedContentDropsReason
