@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -44,17 +45,7 @@ export function SourceSection({
             <Label htmlFor='title'>
               {t('extracted.manageSource.sourceSection.title_7e8cd205')}
             </Label>
-            <Input
-              type='text'
-              id='title'
-              name='title'
-              data-pw='source-title-input'
-              defaultValue={rssFeed.title ?? ''}
-              placeholder={t(
-                'extracted.manageSource.sourceSection.autoDetectedFromFeedIfLeft_ec122285',
-              )}
-              className='mt-1'
-            />
+            <SourceTitleInput title={rssFeed.title ?? ''} />
             <p className='mt-1 text-xs text-muted-foreground'>
               {t('extracted.manageSource.sourceSection.optionalLeaveBlankToAutoDetect_dffc3fb5')}
             </p>
@@ -101,5 +92,25 @@ export function SourceSection({
         </p>
       )}
     </section>
+  )
+}
+
+/** Follows the server's title until the admin types something else, which is never overwritten. */
+function SourceTitleInput({ title }: { title: string }) {
+  const t = useTranslations()
+  const [draft, setDraft] = useState<string | null>(null)
+  // A saved draft matches the server's title, so the field follows the server again.
+  if (draft !== null && draft === title) setDraft(null)
+  return (
+    <Input
+      type='text'
+      id='title'
+      name='title'
+      data-pw='source-title-input'
+      value={draft ?? title}
+      onChange={e => setDraft(e.target.value)}
+      placeholder={t('extracted.manageSource.sourceSection.autoDetectedFromFeedIfLeft_ec122285')}
+      className='mt-1'
+    />
   )
 }

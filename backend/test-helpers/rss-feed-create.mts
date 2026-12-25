@@ -14,6 +14,8 @@ import { createRssFeed } from '../services/rss-feeds/create.mts'
 export async function createTestRssFeed(options: {
   topicId?: string
   topicHostname?: string
+  /** Makes a feed whose publisher gave no title. */
+  untitled?: boolean
   title?: string
   rssFeedUrl?: string
 }) {
@@ -33,7 +35,7 @@ export async function createTestRssFeed(options: {
     skipRemoteValidation: true,
     rss_feed_url: rssFeedUrl,
     topic_id: topicId,
-    title: options.title || `Test Feed ${random}`,
+    title: options.untitled ? undefined : options.title || `Test Feed ${random}`,
   })
   return feed
 }
