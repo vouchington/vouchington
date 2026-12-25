@@ -58,7 +58,7 @@ COMMENT ON COLUMN moderation_cases.post_id IS 'Affected post or comment; set whe
 COMMENT ON COLUMN moderation_cases.reported_user_id IS 'Affected user; set when entity is a user.';
 COMMENT ON COLUMN moderation_cases.hostname_id IS 'Affected URL hostname; set when entity is url_hostname.';
 COMMENT ON COLUMN moderation_cases.rss_feed_item_id IS 'Affected RSS feed item; set when entity is rss_feed_item.';
-COMMENT ON COLUMN moderation_cases.resolved_at IS 'When this case was closed (all open reports and appeals for the entity resolved). NULL means the case is still open.';
+COMMENT ON COLUMN moderation_cases.resolved_at IS 'When this case was closed. Best effort: no report or appeal was pending on it at the check, but one still uncommitted then can stay pending on the resolved case. NULL means the case is still open.';
 COMMENT ON COLUMN moderation_cases.resolved_by_id IS 'The staff user who triggered the final resolution. NULL for system-resolved cases.';
 
 -- Each moderation record family advances independently through an id-bounded pass.

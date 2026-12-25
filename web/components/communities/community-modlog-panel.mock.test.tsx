@@ -2,12 +2,16 @@ import type { ReactNode } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CommunityModlogPanel } from './community-modlog-panel'
-import type { Community, ModlogResponseBody } from '@/types/api-responses'
+import type { Community, CommunityModlogResponseBody } from '@/types/api-responses'
 
 const fetchModlogMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 
 vi.mock(import('@/lib/api/client'), () => ({
   fetchCommunityModlog: fetchModlogMock,
+}))
+
+vi.mock(import('next/navigation'), () => ({
+  useRouter: () => ({ push: vi.fn<VitestLooseMock>() }) as never,
 }))
 
 vi.mock(
@@ -65,7 +69,7 @@ const action1 = {
   created_at: '2026-06-01T10:00:00.000Z',
 }
 
-const dataWithAction: ModlogResponseBody = {
+const dataWithAction: CommunityModlogResponseBody = {
   results: [{ __entity_type: 'moderator_action', id: 'a-1' }],
   page_info: { has_next_page: true, end_cursor: 'cursor-1', start_cursor: 'a-1' },
   moderator_actions: { 'a-1': action1 },
@@ -74,7 +78,7 @@ const dataWithAction: ModlogResponseBody = {
   automod_rules: {},
 }
 
-const emptyData: ModlogResponseBody = {
+const emptyData: CommunityModlogResponseBody = {
   results: [],
   page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
   moderator_actions: {},
@@ -174,11 +178,11 @@ describe('CommunityModlogPanel', () => {
             [nullUsernameActorUuid]: {
               id: nullUsernameActorUuid,
               username: null,
-            } as unknown as ModlogResponseBody['users'][string],
+            } as unknown as CommunityModlogResponseBody['users'][string],
             [namedActorUuid]: {
               id: namedActorUuid,
               username: 'mod_alice',
-            } as unknown as ModlogResponseBody['users'][string],
+            } as unknown as CommunityModlogResponseBody['users'][string],
           },
         }}
       />,
@@ -199,7 +203,7 @@ describe('CommunityModlogPanel', () => {
   })
 
   it('loads more actions when Load more button is clicked', async () => {
-    const page2Data: ModlogResponseBody = {
+    const page2Data: CommunityModlogResponseBody = {
       results: [{ __entity_type: 'moderator_action', id: 'a-2' }],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: 'a-2' },
       moderator_actions: {

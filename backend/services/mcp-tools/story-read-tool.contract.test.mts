@@ -37,6 +37,12 @@ function itemIds(result: StoryResult) {
   return result.items?.map(item => item['id'])
 }
 
+function wrapped(source: string, contentType: string, text: string): unknown {
+  return expect.stringContaining(
+    `<external-content source="${source}" contentType="${contentType}">\n${text}`,
+  )
+}
+
 describe('get_story — real DB', () => {
   let caller: Caller
 
@@ -52,15 +58,18 @@ describe('get_story — real DB', () => {
     expect(result.success).toBe(true)
     expect(result.story).toMatchObject({
       id: story.id,
-      title: 'Bounded story members',
+      title: wrapped('story', 'title', 'Bounded story members'),
       official_rss_feed_item_id: null,
     })
     expect(result.story).not.toHaveProperty('official_locked_at')
     expect(result.story).not.toHaveProperty('deleted_at')
     expect(itemIds(result)).toEqual(expected)
-    expect(result.items?.[0]).toMatchObject({ title: 'Story member', rss_feed_id: feed.id })
-    expect(result.items?.[0]?.['markdown']).toContain('Related article.')
-    expect(result.items?.[0]?.['markdown']).toContain('external-content')
+    expect(result.items?.[0]).toMatchObject({
+      title: wrapped('rss_feed', 'article_title', 'Story member'),
+      markdown: wrapped('rss_feed', 'article', 'Related article.'),
+      rss_feed_id: feed.id,
+      rss_feed_title: wrapped('rss_feed', 'title', ''),
+    })
     expect(result.items?.[0]?.['url']).toEqual(expect.stringMatching(/^https?:\/\//))
     expect(result.page_info).toMatchObject({ has_next_page: false, end_cursor: null })
   })

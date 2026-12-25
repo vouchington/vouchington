@@ -1,6 +1,7 @@
 import type { MergedToolSource } from './create-merged-tool.mts'
 import { postReferenceSchema } from './entity-reference-schema.mts'
-import type { BasicUser } from '@services/users/types'
+import type { BasicUser, PrivateUser } from '@services/users/types'
+import { canViewPost } from '@services/posts/check-privacy-access'
 import { resolveReadableThread } from './mcp-post-access.mts'
 import { mcpPostSchema, toMcpPosts, type McpPost } from './mcp-post-output.mts'
 import type { Post } from '@services/posts/types'
@@ -13,6 +14,16 @@ import { sanitizePromptInjection, wrapExternalContent } from '@jongleberry/vurst
 
 type ToolArgs = {
   post_id: string
+}
+
+/**
+ * The thread has already admitted the post. A community review the direct rule would refuse was
+ * admitted as its author's own or as a removal its moderator may read, so is not checked again.
+ */
+async function getAdmittedReviewLinkedExperiences(viewer: PrivateUser | null, post: Post) {
+  const isBeyondDirectRead =
+    post.post_type === 'review' && post.community_id != null && !(await canViewPost(viewer, post))
+  return getReviewLinkedExperiences(viewer, post, { isBeyondDirectRead })
 }
 
 type DetailedPost = McpPost & Pick<Post, 'experience_template_key' | 'structured_data'>
@@ -64,11 +75,12 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
     async (args: ToolArgs): Promise<ToolResult> => {
       const thread = await resolveReadableThread(currentUser, args.post_id, {
         includeOwnUnapprovedCommunityPost: true,
+        includeModeratedRemovedPost: true,
       })
       if (!thread) return { success: false, error: 'Post not found' }
       const [posts, linkedExperiences] = await Promise.all([
         toMcpPosts([thread.post], { details: true, viewer: thread.viewer }),
-        getReviewLinkedExperiences(thread.viewer ?? null, thread.post).then(
+        getAdmittedReviewLinkedExperiences(thread.viewer ?? null, thread.post).then(
           experiences => experiences && Promise.all(experiences.map(sanitizeLinkedExperience)),
         ),
       ])

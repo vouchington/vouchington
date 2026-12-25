@@ -80,6 +80,12 @@ pages.
   enumerated reliably by a headless browser.
 - **Bloom filters can be rebuilt and lost.** Startup hygiene gives orphaned build keys a TTL so a
   crashed rebuild cannot sit on a no-eviction Valkey forever.
+- **A rebuild marks a filter ready only if no add failed while it ran.** The blocklist filters
+  compare a generation that also tells a replica how current it must be. The other filters store a
+  token before reading their source, and a failed add unlinks it with the ready marker: `UNLINK`
+  still works when Valkey is out of memory, which is when adds fail. They read their source from the
+  primary. An add that cannot reach Valkey at all leaves no record there, so it asks the queue for
+  a rebuild.
 
 ## Related
 

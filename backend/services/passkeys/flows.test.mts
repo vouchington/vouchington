@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createTestUser, insertTestPasskey } from '@voucha/test-helpers'
+import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import {
   getPasskeyAuthenticationOptions,
   verifyPasskeyAuthentication,
@@ -127,6 +128,37 @@ describe('passkey flows', () => {
           authenticator.createAssertion(wrongOptions.challenge, { origin }),
         ),
       ).resolves.toEqual({ verified: false, passkeyId: authenticator.passkeyId })
+    })
+
+    it('rejects an assertion from a credential that is not registered', async () => {
+      const user = await createTestUser()
+      const authenticator = await createTestPasskeyAuthenticator(user.id, 'localhost', origin)
+      const deviceId = `authentication-unknown-${randomUUID()}`
+      const options = await getPasskeyAuthenticationOptions(user.id, deviceId, origin)
+      const unknown = randomUUID()
+
+      await expect(
+        verifyPasskeyAuthentication(user.id, deviceId, origin, {
+          ...authenticator.createAssertion(options.challenge),
+          id: unknown,
+          rawId: unknown,
+        }),
+      ).rejects.toMatchObject({ status: 400, message: 'Passkey not found' })
+    })
+
+    it('passes an unexpected error through unchanged', async () => {
+      const deviceId = `authentication-outage-${randomUUID()}`
+      const failure = new Error('challenge store unavailable')
+      const restore = rejectPostgresWriteForTest(
+        'consumeAuthenticationChallenge',
+        failure,
+        values => values.some(value => String(value).endsWith(deviceId)),
+      )
+
+      await expect(verifyPasskeyAuthentication(randomUUID(), deviceId, origin, {})).rejects.toBe(
+        failure,
+      )
+      restore()
     })
   })
 })

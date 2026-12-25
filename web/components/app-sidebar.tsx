@@ -88,6 +88,9 @@ export function AppSidebar({ siteFooter }: { siteFooter?: ReactNode }) {
               data-pw='app-sidebar-trigger'
             >
               <PanelLeft />
+              <span className='sr-only'>
+                {t('extracted.sidebar.layout.toggleSidebar_1d4c17db')}
+              </span>
               <Kbd className='ml-auto shrink-0'>{isMac ? '⌘/' : 'Ctrl+/'}</Kbd>
             </SidebarMenuButton>
           </SidebarMenuItem>

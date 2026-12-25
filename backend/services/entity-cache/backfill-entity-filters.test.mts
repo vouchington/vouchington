@@ -22,10 +22,7 @@ import {
   withRecordedBloomRebuild,
 } from '@voucha/test-helpers/bloom-rebuild-recording'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import {
-  rejectPostgresReadForTest,
-  rejectPostgresWriteForTest,
-} from '@voucha/test-helpers/injected-failures'
+import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import {
   backfillCommunitiesBloomFilter,
   backfillPostsBloomFilter,
@@ -56,9 +53,6 @@ const firstPageStatements: Record<EntityBloomFilterType, string> = {
   rss_feed_items: 'readRssFeedItemBloomKeyPage',
 }
 
-/** Unique values of these can move to another row, which a lagging replica's pages can miss. */
-const primaryTypes = new Set<EntityBloomFilterType>(['topics', 'users', 'communities'])
-
 const pageStatements: [EntityBloomFilterType, string][] = [
   ...(Object.entries(firstPageStatements) as [EntityBloomFilterType, string][]),
   ['posts', 'readPostSlugBloomKeyPage'],
@@ -67,14 +61,10 @@ const pageStatements: [EntityBloomFilterType, string][] = [
 ]
 
 function rejectPages(
-  entityType: EntityBloomFilterType,
   statement: string,
   matchesValues?: (values: readonly unknown[]) => boolean,
 ): () => void {
-  const error = new Error('page failed')
-  return primaryTypes.has(entityType)
-    ? rejectPostgresWriteForTest(statement, error, matchesValues)
-    : rejectPostgresReadForTest(statement, error, undefined, matchesValues)
+  return rejectPostgresWriteForTest(statement, new Error('page failed'), matchesValues)
 }
 
 const BEFORE_FIRST_ID = '00000000-0000-0000-0000-000000000000'
@@ -201,11 +191,7 @@ describe('entity Bloom rebuild pages', () => {
   it.each(entityTypes)('discards the %s build when a later page fails', async entityType => {
     usePageSize(1)
     onTestFinished(
-      rejectPages(
-        entityType,
-        firstPageStatements[entityType],
-        values => values[0] !== BEFORE_FIRST_ID,
-      ),
+      rejectPages(firstPageStatements[entityType], values => values[0] !== BEFORE_FIRST_ID),
     )
     const target = { name: entityType, readyKey: entityBloomReadyKey(entityType) }
     await withRecordedBloomRebuild(target, async steps => {
@@ -218,16 +204,13 @@ describe('entity Bloom rebuild pages', () => {
     })
   })
 
-  // Rejecting one pool fails the rebuild only if the page is read from that pool.
-  it.each(pageStatements)(
-    'reads %s rows of %s from the expected pool',
-    async (entityType, statement) => {
-      usePageSize(await readBloomTestPageSize(entityType))
-      onTestFinished(rejectPages(entityType, statement))
-      const target = { name: entityType, readyKey: entityBloomReadyKey(entityType) }
-      await withRecordedBloomRebuild(target, async () => {
-        await expect(rebuilds[entityType]()).rejects.toThrow('page failed')
-      })
-    },
-  )
+  // Rejecting the primary fails the rebuild only if the page is read from it.
+  it.each(pageStatements)('reads %s rows of %s from the primary', async (entityType, statement) => {
+    usePageSize(await readBloomTestPageSize(entityType))
+    onTestFinished(rejectPages(statement))
+    const target = { name: entityType, readyKey: entityBloomReadyKey(entityType) }
+    await withRecordedBloomRebuild(target, async () => {
+      await expect(rebuilds[entityType]()).rejects.toThrow('page failed')
+    })
+  })
 })

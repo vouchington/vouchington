@@ -1,6 +1,8 @@
 'use client'
 
 import { Badge, type BadgeProps } from '@/components/ui/badge'
+import type { PostType } from '@/types/posts'
+import { postTypeKeys } from '@/components/posts/post-type-keys'
 import type { AdminReviewQueuePost } from '@/types/admin-review-queue'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -101,9 +103,10 @@ const POST_TYPE_BADGE_VARIANTS = new Set([
   'blog_post',
 ])
 
-export function PostTypeBadge({ postType }: { postType: string }) {
+export function PostTypeBadge({ postType }: { postType: PostType }) {
+  const t = useTranslations()
   const variant = (
     POST_TYPE_BADGE_VARIANTS.has(postType) ? postType : 'secondary'
   ) as BadgeProps['variant']
-  return <Badge variant={variant}>{postType.replaceAll('_', ' ')}</Badge>
+  return <Badge variant={variant}>{t(postTypeKeys[postType])}</Badge>
 }

@@ -8,7 +8,10 @@ import { assertNotSuspended } from '@services/users'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { getPendingCopyrightStaffCases } from './read-models-staff-case.mts'
 import { copyrightStaffQueueKeysSql } from './read-models-staff-queue-sql.mts'
-import { isCopyrightTrustedFlaggerPriorityEnabled } from './config.mts'
+import {
+  isCopyrightStaydownMatchingEnabled,
+  isCopyrightTrustedFlaggerPriorityEnabled,
+} from './config.mts'
 import { findCurrentCopyrightJurisdictionPolicy } from './jurisdiction-policy.mts'
 import type {
   CopyrightStaffQueueCase,
@@ -61,7 +64,11 @@ export async function listCopyrightStaffQueue(
       (await findCurrentCopyrightJurisdictionPolicy('eu_dsa', transaction)) !== null
     const noticeIds = options.noticeIds ? [...options.noticeIds] : null
     const query = sql`/* listPendingCopyrightStaffCases */`.append(
-      copyrightStaffQueueKeysSql({ trustedFlaggerBoost, now: queryOptions.now }),
+      copyrightStaffQueueKeysSql({
+        trustedFlaggerBoost,
+        staydownMatching: await isCopyrightStaydownMatchingEnabled(),
+        now: queryOptions.now,
+      }),
     ).append(sql`
     SELECT queue_key.id, queue_key.tier, queue_key.reasons, queue_key.waiting_since,
       to_char(queue_key.waiting_since AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')

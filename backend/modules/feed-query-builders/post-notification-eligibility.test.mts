@@ -13,7 +13,7 @@ describe('buildNotificationPostRecipientEligibilityFilter', () => {
     expect(statement.text).toContain('candidate_post.approved_at IS NOT NULL')
     expect(statement.text).toContain('root_post.approved_at IS NOT NULL')
     expect(statement.text).toContain('publication_discovery_follow.subject_id')
-    expect(statement.text).toContain('publication_member.user_id')
+    expect(statement.text).toContain('FROM community_members member')
     expect(statement.values).toContain(userId)
   })
 })

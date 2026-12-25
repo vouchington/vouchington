@@ -5,6 +5,7 @@ import sql from 'sql-template-strings'
 import { isModerationStaff } from '@services/users'
 import {
   buildDirectPostEligibilityFilter,
+  buildModeratorReadPostEligibilityFilter,
   buildOwnPostEligibilityFilter,
 } from '@modules/feed-query-builders'
 
@@ -20,10 +21,13 @@ export async function canViewPostsBatch(
     query,
     forVote,
     includeOwnUnapprovedCommunityPost,
+    includeModeratedRemovedPost,
     ...options
   }: {
     forVote?: boolean
     includeOwnUnapprovedCommunityPost?: boolean
+    /** Only for reading one post: also what the viewer's community rejected or removed. */
+    includeModeratedRemovedPost?: boolean
     query?: QueryExecutor
     client?: QueryOptions['client']
     readOnly?: boolean
@@ -36,9 +40,16 @@ export async function canViewPostsBatch(
     currentUserId: currentUser?.id ?? null,
     isModerationStaff: isModerationStaff(currentUser),
   }
-  const eligibility = includeOwnUnapprovedCommunityPost
-    ? buildOwnPostEligibilityFilter('candidate_post', 'access_post', viewer)
-    : buildDirectPostEligibilityFilter('candidate_post', 'access_post', viewer)
+  const eligibility =
+    includeModeratedRemovedPost && currentUser
+      ? buildModeratorReadPostEligibilityFilter('candidate_post', 'access_post', {
+          ...viewer,
+          currentUserId: currentUser.id,
+          includeOwnUnapproved: includeOwnUnapprovedCommunityPost === true,
+        })
+      : includeOwnUnapprovedCommunityPost
+        ? buildOwnPostEligibilityFilter('candidate_post', 'access_post', viewer)
+        : buildDirectPostEligibilityFilter('candidate_post', 'access_post', viewer)
   if (forVote && currentUser) {
     eligibility.append(sql` AND `).append(postCommunityContributionSql(currentUser.id))
   }

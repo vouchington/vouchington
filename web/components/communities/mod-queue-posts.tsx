@@ -1,5 +1,6 @@
 'use client'
 
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
 import { ModQueuePostCard } from './mod-queue-post-card'
@@ -56,6 +57,7 @@ export function ModQueuePosts({
   selectedIds,
 }: ModQueuePostsProps) {
   const t = useTranslations()
+  const rowFocus = useRowFocus({ editingId: null, confirmingId: activeAction?.postId ?? null })
   const postActions = useModQueuePostActions({
     communitySlug,
     onClaimToggle,
@@ -67,7 +69,10 @@ export function ModQueuePosts({
       <h3 className='text-sm font-semibold uppercase text-muted-foreground'>
         {t('extracted.communities.modQueuePosts.pendingPosts_816ee56f')}
       </h3>
-      <div className='space-y-4'>
+      <div
+        ref={rowFocus}
+        className='space-y-4'
+      >
         {posts.map(post => (
           <ModQueuePostCard
             key={post.id}

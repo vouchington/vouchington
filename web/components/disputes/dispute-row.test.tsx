@@ -45,7 +45,7 @@ describe('DisputeRow', () => {
     expect(screen.getByText('A Review')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'A Review' })).toBeNull()
     expect(screen.getByText('Factually inaccurate')).toBeInTheDocument()
-    expect(screen.getByText('pending')).toBeInTheDocument()
+    expect(screen.getByText('Pending')).toBeInTheDocument()
   })
 
   it('links the review and names the disputant from summary fields', () => {
@@ -69,7 +69,7 @@ describe('DisputeRow', () => {
 
   it('flags whether an AI draft exists without loading it', () => {
     renderRow({ dispute: makeSummary({ has_ai_draft: true, recommended_action: 'remove' }) })
-    expect(screen.getByText(/remove/)).toBeInTheDocument()
+    expect(screen.getByText('AI: Remove')).toBeInTheDocument()
   })
 
   it('shows a response only when the summary carries one', () => {

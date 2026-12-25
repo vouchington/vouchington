@@ -1,4 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
+import { buildActiveCommunityMemberClause } from '@modules/feed-query-builders/active-community-member'
 
 export function buildCommunityListProxyFollowedTopicsCTE(userId: string): SQLStatement {
   return sql`/* buildCommunityListProxyFollowedTopicsCTE:fragment */
@@ -8,15 +9,11 @@ export function buildCommunityListProxyFollowedTopicsCTE(userId: string): SQLSta
     JOIN communities c ON c.id = clit.community_id AND c.deleted_at IS NULL
     WHERE r.subject_id = ${userId} AND r.deleted_at IS NULL AND clit.removed_at IS NULL
       AND (c.visibility = 'public' OR EXISTS (
-        SELECT 1 FROM community_members cm
-        WHERE cm.community_id = c.id AND cm.user_id = ${userId} AND cm.removed_at IS NULL
-          AND NOT EXISTS (
-            SELECT 1 FROM community_bans ban
-            WHERE ban.community_id = cm.community_id AND ban.user_id = cm.user_id
-              AND ban.lifted_at IS NULL
-              AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-          )
-      ))`
+        SELECT 1 FROM community_members member
+        WHERE member.community_id = c.id AND member.user_id = ${userId} AND `.append(
+    buildActiveCommunityMemberClause(),
+  ).append(sql`
+      ))`)
 }
 
 export function buildCommunityListTopicsCTE(communityId: string): SQLStatement {
@@ -36,13 +33,9 @@ export function buildCommunityListProxyMutedTopicsCTE(userId: string): SQLStatem
     JOIN communities c ON c.id = clit.community_id AND c.deleted_at IS NULL
     WHERE r.subject_id = ${userId} AND r.deleted_at IS NULL AND clit.removed_at IS NULL
       AND (c.visibility = 'public' OR EXISTS (
-        SELECT 1 FROM community_members cm
-        WHERE cm.community_id = c.id AND cm.user_id = ${userId} AND cm.removed_at IS NULL
-          AND NOT EXISTS (
-            SELECT 1 FROM community_bans ban
-            WHERE ban.community_id = cm.community_id AND ban.user_id = cm.user_id
-              AND ban.lifted_at IS NULL
-              AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-          )
-      ))`
+        SELECT 1 FROM community_members member
+        WHERE member.community_id = c.id AND member.user_id = ${userId} AND `.append(
+    buildActiveCommunityMemberClause(),
+  ).append(sql`
+      ))`)
 }

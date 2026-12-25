@@ -127,32 +127,6 @@
       "error",
       { "extraModules": ["@data-stores/psql", "@data-stores/psql/setup"] }
     ],
-    "no-mistakes/postgres-no-external-call-while-holding-client": [
-      "error",
-      {
-        "checkoutHelpers": ["checkoutPoolClient"],
-        "extraModules": ["@data-stores/psql", "@data-stores/psql/setup"],
-        "transactionFactories": [
-          {
-            "module": "@data-stores/psql",
-            "export": "beginTransaction"
-          },
-          {
-            "module": "@data-stores/psql",
-            "export": "beginBoundedTransaction"
-          },
-          {
-            "module": "@data-stores/psql/setup",
-            "export": "beginTransaction"
-          },
-          {
-            "module": "@data-stores/psql/setup",
-            "export": "beginBoundedTransaction"
-          }
-        ],
-        "transactionHelpers": ["withTransactionOptions", "runWithTransaction", "runCleanupPage"]
-      }
-    ],
     "no-mistakes/postgres-no-pool-query-while-holding-client": [
       "error",
       {
@@ -196,6 +170,16 @@
     ]
   },
   "overrides": [
+    {
+      // Repeats the root override (nested configs lose it).
+      "files": ["**/*.test.mts"],
+      "rules": {
+        "no-mistakes/test-no-typed-enqueue-fake": [
+          "error",
+          { "singleExportPattern": "^enqueue[A-Z]" }
+        ]
+      }
+    },
     {
       // Repeats the root override (nested configs lose it).
       "files": [

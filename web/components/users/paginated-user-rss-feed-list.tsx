@@ -1,6 +1,7 @@
 'use client'
 
 import { RelationPages, type RelationListProps } from './relation-pages'
+import { RelationRow } from './relation-row'
 import type { RssFeedsListResponseBody } from '@/types/api-responses'
 import { mergeRecords } from '@ts-shared/utils/collections'
 import { RssFeedListItem } from '@/components/sources/rss-feed-list-item'
@@ -20,27 +21,31 @@ export function PaginatedUserRssFeedList({
         return (
           <div className='space-y-4'>
             {results.map(feed => (
-              <RssFeedListItem
+              <RelationRow
                 key={feed.id}
-                feed={feed}
-                action={
-                  relationAction
-                    ? { kind: 'relation', config: relationAction, onRemoved: remove }
-                    : { kind: 'follow' }
-                }
-                isFollowing={bookmarks[feed.id]?.follow === true}
-                isFollowingTopic={bookmarks[feed.topic.id]?.follow === true}
-                hostnameElection={
-                  feed.hostname?.id ? hostnameElections[feed.hostname.id] : undefined
-                }
-                topicElection={topicElections[feed.topic.id]}
-                electionVoteChoice={
-                  electionVotes[feed.topic.id]?.choice as
-                    | import('@/lib/api/client/elections').SentimentChoice
-                    | undefined
-                }
-                refreshOnUnfollow={refreshOnUnfollow}
-              />
+                id={feed.id}
+              >
+                <RssFeedListItem
+                  feed={feed}
+                  action={
+                    relationAction
+                      ? { kind: 'relation', config: relationAction, onRemoved: remove }
+                      : { kind: 'follow' }
+                  }
+                  isFollowing={bookmarks[feed.id]?.follow === true}
+                  isFollowingTopic={bookmarks[feed.topic.id]?.follow === true}
+                  hostnameElection={
+                    feed.hostname?.id ? hostnameElections[feed.hostname.id] : undefined
+                  }
+                  topicElection={topicElections[feed.topic.id]}
+                  electionVoteChoice={
+                    electionVotes[feed.topic.id]?.choice as
+                      | import('@/lib/api/client/elections').SentimentChoice
+                      | undefined
+                  }
+                  refreshOnUnfollow={refreshOnUnfollow}
+                />
+              </RelationRow>
             ))}
           </div>
         )

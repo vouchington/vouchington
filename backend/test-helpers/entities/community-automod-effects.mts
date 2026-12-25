@@ -66,6 +66,7 @@ export async function holdTestCommunityPost(input: {
   postId: string
   contentSha256: Buffer
   ruleId: string
+  ruleText: string
 }): Promise<boolean> {
   const moderationSystemUserId = await getModerationSystemUserId()
   await using query = await beginTransaction()
@@ -168,7 +169,7 @@ export async function readTestAutomodReinstate(communityId: string, actorUserId:
     submit: () => recordAutomodActionFeedback(input),
     applyAsRead: async () => {
       await using query = await beginTransaction()
-      const applied = await applyAutomodReinstate(query, input, context!, parsed)
+      const { applied } = await applyAutomodReinstate(query, input, context!, parsed)
       await query.commit()
       return applied
     },

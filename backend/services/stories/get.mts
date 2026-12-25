@@ -88,13 +88,7 @@ export async function getStoryItemSummaries(
           'title',
           rfi.data->>'title',
           'summary',
-          COALESCE(
-            NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(rfi.data->>'contentSnippet', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''),
-            NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(rfi.data->>'summary', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''),
-            NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(rfi.data->>'description', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''),
-            NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(rfi.data->>'media:description', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''),
-            ''
-          )
+          COALESCE(rfi.data->>'description', '')
         )
         ORDER BY rfi.published_at ASC
       ) FILTER (WHERE rfi.data->>'title' IS NOT NULL AND rfi.data->>'title' <> '') AS item_summaries`.append(

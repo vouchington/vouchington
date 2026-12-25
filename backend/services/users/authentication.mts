@@ -1,13 +1,15 @@
-import { hashToken as hashSecretToken } from '@modules/token-secrets'
 import { awaitReportedEnqueueAdmission } from '@data-stores/valkey-glide-mq'
 import { validateEmailAddress } from '@services/email-address-validator'
+import onError from '@modules/on-error'
 import { withTransactionOptions, type QueryOptions } from '@data-stores/psql'
 import { isUniqueViolation } from '@vouchington/postgres'
 import createHttpError from 'http-errors'
 import {
+  hashEmailLoginToken,
   lockEmailAuthenticationScope,
   type EmailAuthenticationScope,
 } from './email-authentication-scope.mts'
+import { bindReAuthEmailCodeRequestSlot } from './email-auth-rate-limits.mts'
 import {
   enqueueSendEmailAddressLoginToken,
   enqueueSendReauthenticationToken,
@@ -17,17 +19,6 @@ import { logLocalDevelopmentEmailCode } from './local-email-code-log.mts'
 
 const EMAIL_AUTHENTICATION_TOKEN_EXPIRATION_MINUTES = 15
 const LOGIN_EXPIRATION = `${EMAIL_AUTHENTICATION_TOKEN_EXPIRATION_MINUTES} minutes`
-const EMAIL_LOGIN_TOKEN_PURPOSE = 'email-address-login-token'
-const EMAIL_REAUTH_TOKEN_PURPOSE = 'email-address-re-auth-token'
-
-function hashEmailLoginToken(token: string, scope: EmailAuthenticationScope): string {
-  return hashSecretToken(
-    scope.purpose === 'login'
-      ? EMAIL_LOGIN_TOKEN_PURPOSE
-      : `${EMAIL_REAUTH_TOKEN_PURPOSE}:${scope.session.sid}`,
-    token,
-  )
-}
 
 /** Issues a code for an address that `validateEmailAddress` already accepted. */
 export const issueEmailAddressLoginToken = async (
@@ -97,6 +88,7 @@ export const verifyEmailAddressLoginToken = async (
     await lockEmailAuthenticationScope(validatedEmailAddress, scope, query)
     const sessionId = scope.purpose === 're_auth' ? scope.session.sid : null
     const currentUserId = scope.purpose === 're_auth' ? scope.currentUserId : null
+    const tokenHash = hashEmailLoginToken(normalizedToken, scope)
     const result = await query(
       `/* verifyEmailAddressLoginToken */
        UPDATE email_address_login_tokens SET consumed_at = CURRENT_TIMESTAMP
@@ -105,15 +97,9 @@ export const verifyEmailAddressLoginToken = async (
          AND user_id IS NOT DISTINCT FROM $5::uuid
          AND invalidated_at IS NULL AND consumed_at IS NULL
          AND id >= fn_min_uuidv7(CURRENT_TIMESTAMP - INTERVAL '${LOGIN_EXPIRATION}' + INTERVAL '1 millisecond')`,
-      [
-        validatedEmailAddress,
-        hashEmailLoginToken(normalizedToken, scope),
-        scope.purpose,
-        sessionId,
-        currentUserId,
-      ],
+      [validatedEmailAddress, tokenHash, scope.purpose, sessionId, currentUserId],
     )
-    return { success: result.rowCount === 1, emailAddress: validatedEmailAddress }
+    return { success: result.rowCount === 1, emailAddress: validatedEmailAddress, tokenHash }
   })
 }
 
@@ -135,6 +121,11 @@ export async function createAndEnqueueEmailAddressReAuthToken(
   scope: Extract<EmailAuthenticationScope, { purpose: 're_auth' }>,
 ): Promise<string> {
   const result = await issueEmailAddressLoginToken(validatedEmailAddress, scope)
+  // Failing to name the code only keeps the resend interval; it must not stop the send.
+  await bindReAuthEmailCodeRequestSlot(
+    scope.session.sid,
+    hashEmailLoginToken(result.token, scope),
+  ).catch(onError)
   await awaitReportedEnqueueAdmission(async () => {
     await enqueueSendReauthenticationToken(
       { emailAddress: result.emailAddress, uiLocale },

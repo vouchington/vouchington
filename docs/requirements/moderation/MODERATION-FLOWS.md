@@ -32,8 +32,21 @@ publish a waiting post, while a held post stays in the queue until a moderator d
 
 Nobody else gains access, the post stays out of every list, search, profile, feed and sitemap, and
 voting (on the post and on its tags), saving, subscribing, commenting and following its experience
-series stay unavailable until it is published. Only site moderation staff can lock it. A post a moderator or platform staff rejected
-or removed is not covered.
+series stay unavailable until it is published. Only site moderation staff can lock it. The author
+gets no access to a post a moderator or platform staff rejected or removed.
+
+## Posts a community removed
+
+An active owner or moderator of a community can read the full page of a post that was rejected or
+removed from that community, so they can judge the removal and reinstate it with the post in front
+of them. It is a read only: the page says why, and offers no vote, comment, edit, tag, save,
+subscription or share. Moderation history links the post for the same readers. The post stays out of
+every list, search, profile, feed, sitemap and public cache, and its comments stay closed.
+
+It stays closed when the post is deleted, when platform staff rejected or held it (clearance
+included) or acted on the community's review of it, and after a `sexual_minors` decision. Former
+and banned moderators, moderators of other communities, members, anonymous visitors and the post's
+author get no access. An anonymous post does not name its author to the moderator.
 
 ## Record lifecycle
 

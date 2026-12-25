@@ -1,6 +1,6 @@
 import type { Post } from '@services/posts/types'
 import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
-import { firstSanitizableRssTextField } from '@modules/utils/rss-text-fields'
+import { rssItemText } from '@modules/utils/rss-text-fields'
 import {
   sanitizeClassifierExternalContentParts,
   type ClassifierExternalContentPart,
@@ -23,14 +23,8 @@ export async function buildRssFeedItemClassifierState(
 ): Promise<ClassifierSafeText> {
   const parts: ClassifierExternalContentPart[] = []
   if (item.data.title) parts.push({ content: item.data.title, isTitle: true })
-  const body = await firstSanitizableRssTextField([
-    item.data['content:encoded'],
-    item.data.content,
-    item.data.description,
-    item.data.summary,
-    item.data['media:description'],
-  ])
-  if (body) parts.push({ content: body, isRssHtml: true })
+  const body = rssItemText(item.data)
+  if (body) parts.push({ content: body })
   return sanitizeClassifierExternalContentParts(parts, '\n\n', {
     source: 'rss_feed',
     contentType: item.data.media_type ?? 'article',

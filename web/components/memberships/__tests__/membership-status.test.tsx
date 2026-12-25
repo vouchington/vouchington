@@ -51,6 +51,18 @@ describe('MembershipStatus', () => {
     expect(screen.queryByText(/\$5\.00/)).not.toBeInTheDocument()
   })
 
+  it('shows the status in the language of the reader', () => {
+    mergeMessages('es', esMessages)
+
+    render(
+      <UiLocaleProvider uiLocale='es'>
+        <MembershipStatus membership={{ ...membership, status: 'past_due' }} />
+      </UiLocaleProvider>,
+    )
+
+    expect(screen.getByText('Pago atrasado')).toBeVisible()
+  })
+
   it('labels finite administrator grant dates as expiry dates', () => {
     render(
       <UiLocaleProvider uiLocale='en'>

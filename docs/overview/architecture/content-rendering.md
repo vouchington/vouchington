@@ -5,6 +5,11 @@
 - **Non-admin posts**: strict markdown (no raw HTML), `nofollow ugc` on external links, images proxied via the image host's `/sideload/v2/` route
 - **Admin posts**: markdown + sanitized HTML (permissive allowlist, no `<script>`/`<iframe>`/event handlers), dofollow external links (`rel="noopener"`), images proxied via the image host's `/sideload/v2/` route
 
+## Feed Items
+
+Feed items render like non-admin posts. Their body is stored as Markdown and their description as
+plain text; see [feed item HTML](html-markdown-rendering-passes.md#feed-item-html).
+
 ## Image Proxying
 
 An uploaded image may be attached to posts and profile, topic, or community surfaces. When an

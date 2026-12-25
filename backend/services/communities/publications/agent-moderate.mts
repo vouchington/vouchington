@@ -20,6 +20,8 @@ type AutomodWithdrawalInput = {
   postId: string
   contentSha256: Buffer
   ruleId: string
+  /** The first 200 characters of the wording that matched, kept on the history entry. */
+  ruleText: string
   moderationSystemUserId: string
 }
 
@@ -158,7 +160,10 @@ export async function holdPostForAutomodFlag(
 /** What every withdrawal from a community writes with its review update, in the same transaction. */
 export async function recordWithdrawalEffects(
   query: TransactionQuery,
-  input: { communityId: string; postId: string; moderationSystemUserId: string },
+  input: { communityId: string; postId: string; moderationSystemUserId: string } & (
+    | { ruleId: string; ruleText: string }
+    | { ruleId?: never; ruleText?: never }
+  ),
   action: 'unpublish' | 'hold',
 ): Promise<void> {
   const { communityId, postId, moderationSystemUserId } = input
@@ -177,7 +182,13 @@ export async function recordWithdrawalEffects(
   })
   await recordModeratorAction(
     moderationSystemUserId,
-    { actionType: action === 'hold' ? 'hold' : 'remove', communityId, postId },
+    {
+      actionType: action === 'hold' ? 'hold' : 'remove',
+      communityId,
+      postId,
+      automodRule:
+        input.ruleId === undefined ? undefined : { id: input.ruleId, text: input.ruleText },
+    },
     { query },
   )
 }

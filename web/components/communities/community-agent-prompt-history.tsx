@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
 import {
@@ -8,6 +9,7 @@ import {
 } from '@/lib/api/client/community-agent-prompts'
 import onError from '@/lib/on-error'
 import { useState, useTransition } from 'react'
+import type { MessageKey } from '@ts-shared/ui-messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
@@ -27,6 +29,15 @@ const ACTION_COLORS: Record<CommunityAgentPromptHistoryEntry['action'], string> 
   allocated: 'text-purple-600 bg-purple-50',
   deallocated: 'text-gray-600 bg-gray-100',
   deactivated: 'text-gray-600 bg-gray-100',
+}
+
+const ACTION_LABEL_KEYS: Record<CommunityAgentPromptHistoryEntry['action'], MessageKey> = {
+  created: 'shared.promptHistory.created',
+  updated: 'shared.promptHistory.updated',
+  deleted: 'shared.promptHistory.deleted',
+  allocated: 'shared.promptHistory.allocated',
+  deallocated: 'shared.promptHistory.deallocated',
+  deactivated: 'shared.promptHistory.deactivated',
 }
 
 export function CommunityAgentPromptHistory({
@@ -93,7 +104,7 @@ export function CommunityAgentPromptHistory({
                     <span
                       className={`rounded px-1.5 py-0.5 text-xs font-medium ${ACTION_COLORS[entry.action]}`}
                     >
-                      {entry.action}
+                      {codeLabel(ACTION_LABEL_KEYS, entry.action, t)}
                     </span>
                     <span className='font-medium'>
                       {getUserLabel(entry.changed_by, t('shared.user.deletedUser'))}

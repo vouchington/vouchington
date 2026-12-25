@@ -1,3 +1,5 @@
+type EvalRunStatus = 'completed' | 'failed' | 'cancelled'
+type EvalVerdict = 'met' | 'missed' | 'undecided'
 export type Page<T> = {
   results: T[]
   page_info: { has_next_page: boolean; start_cursor: string | null; end_cursor: string | null }
@@ -18,7 +20,7 @@ export type Suite = {
   case_count: number
   active_model: string | null
   active_prompt_created_at: string | null
-  last_status: string | null
+  last_status: EvalRunStatus | null
   personal_allowed: boolean
 }
 export type Workspace = Page<Suite> & {
@@ -41,9 +43,9 @@ export type HistoryItem = {
   id: string
   created_at: string
   judge_model?: string | null
-  verdict: string
+  verdict: EvalVerdict
   attempts_per_arm: number
-  status: string
+  status: EvalRunStatus
   arms: { prompt_version_id: string; model: string; is_production_equivalent: boolean }[]
 }
 type Interval = { low: number; high: number }
@@ -51,7 +53,7 @@ type Rate = { attempts: number; passes: number; rate: number; credible95: Interv
 type CaseResult = {
   id: string
   priority: string
-  verdict: string | null
+  verdict: EvalVerdict | null
   passes: number
   attempts: number
   outcomeDependent: boolean
@@ -64,7 +66,7 @@ export type Detail = {
   versions: Record<string, string>
   score: {
     pilot: boolean
-    verdict: string
+    verdict: EvalVerdict
     targets: { priority: string; met: number; total: number }[]
     gap: { cases: number; difference: number; credible95: Interval } | null
     arms: {

@@ -93,7 +93,7 @@ app.route('/api/v1/hostnames/:id').get(async ctx => {
       cachedTopicPromise.then(cachedTopic => attachTopicProvenance([cachedTopic], currentUser)),
       getHostnameElectionByIdCachedBatch([hostname.id]).then(elections => elections[0] ?? null),
       currentUser ? getHostnameElectionVote(currentUser.id, hostname.id) : Promise.resolve(null),
-      searchHostnameUrls(currentUser, hostname.id),
+      searchHostnameUrls(currentUser, hostname),
       cachedTopicPromise.then(cachedTopic =>
         cachedTopic
           ? searchHostnameRssFeeds(currentUser, cachedTopic.id).then(feeds =>

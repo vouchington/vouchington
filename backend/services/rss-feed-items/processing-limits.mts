@@ -8,12 +8,14 @@ const defaultFields = {
   fetch_max_items: RSS_FEED_FETCH_MAX_ITEMS,
   item_max_categories: RSS_FEED_ITEM_MAX_CATEGORIES,
   item_content_max_bytes: 256 * 1024,
+  item_description_max_characters: 2000,
   podcast_chapters_max_count: 200,
 }
 
 export const rssFeedItemIngestionMaxValues: typeof defaultFields = {
   ...defaultFields,
   item_content_max_bytes: 2 * 1024 * 1024,
+  item_description_max_characters: 10_000,
 }
 
 export const rssFeedItemIngestionConfig = new DynamicConfig({
@@ -22,6 +24,7 @@ export const rssFeedItemIngestionConfig = new DynamicConfig({
     fetch_max_items: 'number',
     item_max_categories: 'number',
     item_content_max_bytes: 'number',
+    item_description_max_characters: 'number',
     podcast_chapters_max_count: 'number',
   },
   defaultFields,

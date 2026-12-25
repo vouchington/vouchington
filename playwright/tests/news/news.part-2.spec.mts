@@ -84,7 +84,7 @@ test.describe('News Page', () => {
         media_type: 'video',
         video_platform: 'youtube',
         video_id: 'abc123def456',
-        'media:description': 'Playwright YouTube media description body.',
+        description: 'Playwright YouTube media description body.',
         'media:starRating': { average: 5, count: 659, min: 1, max: 5 },
         'media:statistics': { views: 11_740 },
       },

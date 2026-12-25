@@ -14,7 +14,9 @@ export const COPYRIGHT_CASE_CHILD_BLOCKERS: Readonly<Record<string, string>> = {
   copyright_restrictions: 'child.lifted_at IS NULL',
   copyright_repeat_infringer_incidents: 'child.is_operative',
   copyright_notice_delivery_work_items: "child.state IN ('pending', 'claimed')",
-  copyright_notice_action_work_items: "child.state IN ('pending', 'claimed', 'failed')",
+  copyright_notice_action_work_items: `child.state IN ('pending', 'claimed', 'failed')
+    OR EXISTS (SELECT 1 FROM copyright_notice_cache_purge_work_items purge
+      WHERE purge.copyright_notice_action_work_item_id = child.id AND purge.completed_at IS NULL)`,
   copyright_notice_guest_capabilities: `child.revoked_at IS NULL AND child.expires_at >
     ((clock_timestamp() AT TIME ZONE 'UTC') - make_interval(months => 72)) AT TIME ZONE 'UTC'`,
   copyright_notice_legal_hold_assessments: UNRESOLVED_QUALIFYING_COURT_HOLD,

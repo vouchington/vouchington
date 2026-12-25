@@ -32,12 +32,18 @@ export function appendRssFeedItemViewerEligibilityFilters(
       )
   `)
   appendRssFeedItemTopicMuteFilters(query, rssFeedItemId)
+  // `urls` is read by primary key inside a correlated subquery, so no plan can join the whole table.
+  // Joined directly, a sequential scan of `urls` could estimate within 1% of the key lookups and win
+  // on its lower startup cost, so one new URL row changed the plan (#9791). The outer NOT EXISTS
+  // stays an anti join, which runs after the filters above have dropped most candidates.
   query.append(sql`
       AND NOT EXISTS (
-        SELECT 1 FROM urls target_url
-        JOIN url_hostnames target_hostname ON target_hostname.id = target_url.hostname_id
-        WHERE target_url.id = `)
+        SELECT 1 FROM url_hostnames target_hostname
+        WHERE target_hostname.id = (
+            SELECT target_url.hostname_id FROM urls target_url
+            WHERE target_url.id = `)
   query.append(rssFeedItemUrlId).append(sql`
+          )
           AND (
             target_hostname.is_blocked
             OR EXISTS (

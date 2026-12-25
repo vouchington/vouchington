@@ -96,7 +96,7 @@ describe('language-detection backfill streams', () => {
         rssFeedId: feedId,
         urlId: urlObj!.id,
         guid: `guid-needs-${random}`,
-        itemData: { title: `Item ${random}`, contentSnippet: 'Some content' },
+        itemData: { title: `Item ${random}`, description: 'Some content' },
         contentSha256: contentSha,
       })
 
@@ -106,7 +106,7 @@ describe('language-detection backfill streams', () => {
         rssFeedId: feedId,
         urlId: urlObj2!.id,
         guid: `guid-done-${random}`,
-        itemData: { title: `Done Item ${random}`, contentSnippet: 'Done content' },
+        itemData: { title: `Done Item ${random}`, description: 'Done content' },
         contentSha256: contentSha,
       })
       await setRssFeedItemLanguageInputShaForTest(itemDoneId, Buffer.alloc(32, 2))

@@ -12,6 +12,7 @@ import {
 import {
   seedGlobalTransparency,
   seedConfigHistory,
+  seedGlobalModeratorRanking,
 } from '@voucha/test-helpers/api/statement-global'
 import type { ModeratorWorkloadMetrics } from '@services/moderation-analytics/types'
 import { createTestPreservationHold } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
@@ -19,10 +20,10 @@ import {
   insertTestModeratorAction,
   deleteTestModeratorActions,
 } from '@voucha/test-helpers/entities/moderator-actions'
-import { insertTestModeratorWorkloadDailyTotal } from '@voucha/test-helpers/reporting-daily-rollups'
 import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
 import { beforeEach, beforeAll, onTestFinished, describe, it, expect, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import { requestPaths } from '@voucha/test-helpers/api/statement-requests'
 import { memberPaths } from '@voucha/test-helpers/api/statement-member'
 import {
@@ -45,8 +46,12 @@ function expectResultIds(body: unknown, ids: readonly string[]) {
   expect(body).toMatchObject({ results: ids.map(id => ({ id })) })
 }
 
-function expectModeratorWorkload({ moderators, users }: ModeratorWorkloadMetrics) {
-  expect(moderators.length).toBeGreaterThan(0)
+function expectModeratorWorkload(
+  { moderators, users }: ModeratorWorkloadMetrics,
+  rankedIds: readonly string[],
+) {
+  expect(moderators.map(moderator => moderator.actor_user_id)).toEqual(rankedIds)
+  expect(Object.keys(users).toSorted()).toEqual(rankedIds)
   for (const [id, user] of Object.entries(users)) expect(user).toMatchObject({ id })
 }
 
@@ -68,6 +73,8 @@ describe.each([
   { persona: 'administrator with MFA', admin: true, inventory: administrator },
 ])('$persona GET statement budgets', ({ admin, inventory }) => {
   useFeatureFlags('moderationTransparency', 'moderationQueueClaims')
+  // Budgets measure every copyright route with its launch switch on.
+  useCopyrightSwitches('euRedress', 'staydownMatching', 'trustedFlaggerPriority')
   const report = staffReportPage()
   const agent = createRequest()
   let penaltyId: string
@@ -146,7 +153,10 @@ describe.each([
       await createTestPreservationHold(account.id, actorId, 'Budget fixture')
       url = `/api/v1/users/${account.id}/preservation-hold`
     }
-    const workload = template === '/api/v1/admin/moderation-analytics'
+    const rankedIds =
+      template === '/api/v1/admin/moderation-analytics'
+        ? await seedGlobalModeratorRanking()
+        : undefined
     let modlog: ModlogFixture | undefined
     if (template === '/api/v1/admin/modlog') {
       const moderator = await createTestUser()
@@ -157,17 +167,6 @@ describe.each([
       onTestFinished(() => deleteTestModeratorActions([action.id]))
       modlog = { id: action.id, actorId: moderator.id }
       url = `${template}?actor_user_id=${moderator.id}`
-    }
-    if (workload) {
-      // Keep the global leaderboard populated even when no other tests have run.
-      // Use a completed day: today's actions leave the leaderboard when midnight UTC passes.
-      await insertTestModeratorWorkloadDailyTotal({
-        day: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
-        communityId: null,
-        actorUserId: actorId,
-        actionType: 'approve',
-        count: 1,
-      })
     }
     async function get(id: string) {
       const close = registerEmailQueueBudget(url, actorId)
@@ -184,7 +183,7 @@ describe.each([
         history?.check(response.body)
         if (modlog) expectModlog(response.body, modlog)
         expectSeededPage(template, response.body, { ...fixtures, matchingImageId })
-        if (workload) expectModeratorWorkload(response.body.moderator_workload)
+        if (rankedIds) expectModeratorWorkload(response.body.moderator_workload, rankedIds)
       } finally {
         close?.()
       }

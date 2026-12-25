@@ -156,8 +156,7 @@ describe('batch-detect — posts, rss-feed-items, crawls', () => {
         guid: `guid-batch-${random}`,
         itemData: {
           title: 'Batch Item',
-          contentSnippet: '<p>&nbsp;</p>',
-          'media:description': GERMAN,
+          markdown: GERMAN,
         },
         contentSha256: Buffer.alloc(32, 0),
       })

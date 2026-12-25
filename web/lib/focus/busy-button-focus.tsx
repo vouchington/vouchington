@@ -6,6 +6,9 @@ import { useEffect } from 'react'
  * Gives the keyboard focus back to a control that was disabled while its request ran. The browser
  * moves the focus to the page when the focused control is disabled, and leaves it there.
  *
+ * A choice in an open select or menu counts as its button: the list is gone once the request starts,
+ * and a disabled button cannot take the focus back from it.
+ *
  * It does nothing after a click or tap, or when something else has the focus by then.
  */
 export function BusyButtonFocus() {
@@ -14,7 +17,7 @@ export function BusyButtonFocus() {
     let usesKeyboard = false
 
     function onFocusIn(event: FocusEvent) {
-      last = event.target instanceof HTMLElement ? event.target : null
+      last = event.target instanceof HTMLElement ? controlOf(event.target) : null
     }
     function onKeyDown(event: KeyboardEvent) {
       // A key pressed while nothing has the focus, such as Page Down, does not use the control.
@@ -49,4 +52,11 @@ export function BusyButtonFocus() {
   }, [])
 
   return null
+}
+
+/** The button that opened the select or menu around an element, or else the element itself. */
+function controlOf(element: HTMLElement): HTMLElement {
+  const popup = element.closest('[role="listbox"][id], [role="menu"][id]')
+  if (!popup) return element
+  return document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(popup.id)}"]`) ?? element
 }

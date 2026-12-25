@@ -78,7 +78,9 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
       feedType,
     ),
   })
-  const hashtagSearchOptions = await resolveHashtagTopicSearch(ctx.query.q)
+  const hashtagSearchOptions = await resolveHashtagTopicSearch(ctx.query.q, {
+    anonymous: !currentUser,
+  })
 
   const options = {
     ...paginationOptions,

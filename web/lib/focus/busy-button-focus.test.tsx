@@ -83,4 +83,39 @@ describe('BusyButtonFocus', () => {
     await act(async () => rerender(form(false)))
     expect(run).toHaveFocus()
   })
+
+  it.each(['listbox', 'menu'])(
+    'returns the focus to the button of a %s whose choice disabled it',
+    async role => {
+      const form = ({ open = false, busy = false }) => (
+        <>
+          <BusyButtonFocus />
+          <button
+            type='button'
+            aria-controls={open ? 'choices' : undefined}
+            disabled={busy}
+          >
+            Audience
+          </button>
+          {open && (
+            <div
+              id='choices'
+              role={role}
+              tabIndex={-1}
+            >
+              <button type='button'>Followers</button>
+            </div>
+          )}
+        </>
+      )
+      const { rerender } = render(form({ open: true }))
+      const choice = screen.getByText('Followers')
+      choice.focus()
+      fireEvent.keyDown(choice, { key: 'Enter' })
+      rerender(form({ busy: true }))
+      expect(document.body).toHaveFocus()
+      await act(async () => rerender(form({})))
+      expect(screen.getByText('Audience')).toHaveFocus()
+    },
+  )
 })

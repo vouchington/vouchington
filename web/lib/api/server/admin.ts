@@ -9,7 +9,7 @@ type Crawler = {
   hostname_id: string
   hostname: string
   description: string
-  crawler_type: string
+  crawler_type: 'fetch' | 'automation'
   priority: number
   created_at: string
 }

@@ -160,9 +160,8 @@ describe('buildItems', () => {
     }
     const result = buildItems(feed)
     expect(result).toHaveLength(1)
-    expect(result[0].content).toBe('<p>HTML body</p>')
-    expect(result[0].description).toBe('Plain body')
-    expect(result[0].summary).toBe('Short summary')
+    expect(result[0].body_html).toBe('<p>HTML body</p>')
+    expect(result[0].description).toBe('Short summary')
   })
 
   it('uses JSON Feed content_text when content_html is blank', () => {
@@ -172,14 +171,14 @@ describe('buildItems', () => {
           url: 'https://example.com/json-text',
           id: 'json-text-1',
           content_html: '   ',
-          content_text: 'Plain only',
+          content_text: 'Plain <only>\nSecond line',
         },
       ],
     }
     const result = buildItems(feed)
     expect(result).toHaveLength(1)
-    expect(result[0].content).toBeUndefined()
-    expect(result[0].description).toBe('Plain only')
+    expect(result[0].body_html).toBe('Plain &lt;only&gt;<br>Second line')
+    expect(result[0].description).toBe('Plain <only> Second line')
   })
 
   it('keeps RSS content and description ahead of JSON Feed body fields', () => {
@@ -197,7 +196,7 @@ describe('buildItems', () => {
     }
     const result = buildItems(feed)
     expect(result).toHaveLength(1)
-    expect(result[0].content).toBe('<p>RSS content</p>')
+    expect(result[0].body_html).toBe('<p>RSS content</p>')
     expect(result[0].description).toBe('RSS description')
   })
 })

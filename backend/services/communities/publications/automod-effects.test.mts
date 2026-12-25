@@ -38,11 +38,9 @@ async function publishedPost() {
   })
   const contentSha256 = randomBytes(32)
   await setPostLLMModerationContentSha256(postId, contentSha256)
-  const rule = await insertTestCommunityAgentPrompt({
-    communityId: community.id,
-    createdById: author.id,
-  })
-  return { author, communityId: community.id, postId, contentSha256, ruleId: rule.id }
+  const communityId = community.id
+  const rule = await insertTestCommunityAgentPrompt({ communityId, createdById: author.id })
+  return { author, communityId, postId, contentSha256, ruleId: rule.id, ruleText: rule.prompt }
 }
 
 describe('stale moderation verdicts', () => {

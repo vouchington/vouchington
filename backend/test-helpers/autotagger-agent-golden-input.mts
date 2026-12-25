@@ -21,7 +21,7 @@ export async function prepareAutotaggerAgentFixture(fixture: ClassifierGoldenFix
           markdown: fixture.state,
         } as Parameters<typeof buildPostClassifierState>[0])
       : await buildRssFeedItemClassifierState({
-          data: { title: 'Synthetic airport lounge review', content: fixture.state },
+          data: { title: 'Synthetic airport lounge review', markdown: fixture.state },
         } as Parameters<typeof buildRssFeedItemClassifierState>[0])
   return {
     candidates,

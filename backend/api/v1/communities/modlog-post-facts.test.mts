@@ -1,18 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { unpublishPost } from '@services/communities/publications/moderate'
 import { removeCommentAsAgent } from '@services/posts/agent-moderate'
-import { updateCommunityAgentPrompt } from '@services/community-agent-prompts'
+import {
+  deleteCommunityAgentPrompt,
+  updateCommunityAgentPrompt,
+} from '@services/community-agent-prompts'
 import { setPostClearanceStatus } from '@services/post-clearance'
 import {
+  archiveTestCommunity,
   createTestUser,
   deleteTestPost,
   insertTestPost,
   recordTestPostModerationDisposition,
+  updateTestCommunityPostReviewState,
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createPublishedPost,
   removeByRule,
+  removeWaitingByRule,
   flagByAgent,
   removeByAgent,
   readModlog,
@@ -30,8 +36,8 @@ describe('GET modlog post facts', () => {
     expect(before.posts[post.postId]).toMatchObject({
       title_state: 'shown',
       title: post.title,
-      can_open: false,
-      slug: null,
+      can_open: true,
+      slug: post.slug,
       reinstate_source_key: sourceKey,
     })
     expect(Object.values(before.automod_rules)).toEqual([{ rule_text: 'No adverts.' }])
@@ -56,8 +62,17 @@ describe('GET modlog post facts', () => {
     )
 
     const body = await readModlog(post)
-    expect(Object.values(body.automod_rules)).toEqual([{ rule_text: null }])
+    expect(Object.values(body.automod_rules)).toEqual([{ rule_text: 'No adverts.' }])
     expect(JSON.stringify(body.automod_rules)).not.toContain('No jokes.')
+  })
+
+  it('names the wording that acted after the rule is deleted', async () => {
+    const post = await createPublishedPost()
+    const { rule } = await removeByRule(post)
+    await deleteCommunityAgentPrompt(post.owner, rule)
+
+    const body = await readModlog(post)
+    expect(Object.values(body.automod_rules)).toEqual([{ rule_text: 'No adverts.' }])
   })
 
   it('offers nothing for a removal a moderator made', async () => {
@@ -67,7 +82,7 @@ describe('GET modlog post facts', () => {
     const body = await readModlog(post)
     expect(body.posts[post.postId]).toMatchObject({
       title: post.title,
-      can_open: false,
+      can_open: true,
       reinstate_source_key: null,
     })
     expect(body.automod_rules).toEqual({})
@@ -148,6 +163,20 @@ describe('GET modlog post facts', () => {
     })
   })
 
+  it('offers nothing in an archived community', async () => {
+    const post = await createPublishedPost()
+    const { sourceKey } = await removeByRule(post)
+    expect((await readModlog(post)).posts[post.postId]).toMatchObject({
+      reinstate_source_key: sourceKey,
+    })
+
+    await archiveTestCommunity({ communityId: post.community.id, archivedById: post.owner.id })
+
+    expect((await readModlog(post)).posts[post.postId]).toMatchObject({
+      reinstate_source_key: null,
+    })
+  })
+
   it('says a removed comment is a comment, without its text', async () => {
     const post = await createPublishedPost()
     const commentId = await insertTestPost({
@@ -186,4 +215,59 @@ describe('GET modlog post facts', () => {
     })
     expect(JSON.stringify(body.posts)).not.toContain(post.slug)
   })
+})
+
+type PublishedPost = Awaited<ReturnType<typeof createPublishedPost>>
+
+const waitForApproval = (post: PublishedPost) =>
+  updateTestCommunityPostReviewState({
+    communityId: post.community.id,
+    postId: post.postId,
+    approvedAt: null,
+  })
+
+describe('reinstating from moderation history', () => {
+  it.each([
+    ['a public post a rule removed', (post: PublishedPost) => removeByRule(post), false, 'approve'],
+    [
+      'a waiting post a rule removed',
+      async (post: PublishedPost) => {
+        await waitForApproval(post)
+        return removeWaitingByRule(post)
+      },
+      true,
+      'hold',
+    ],
+    [
+      'a public post a platform agent rejected',
+      async (post: PublishedPost) => ({ sourceKey: await removeByAgent(post) }),
+      false,
+      'approve',
+    ],
+    [
+      'a waiting post a platform agent rejected',
+      async (post: PublishedPost) => {
+        await waitForApproval(post)
+        return { sourceKey: await removeByAgent(post) }
+      },
+      true,
+      'hold',
+    ],
+  ] as const)(
+    'says where %s went, in the response and the history',
+    async (_name, withdraw, returnedToQueue, actionType) => {
+      const post = await createPublishedPost()
+      const { sourceKey } = await withdraw(post)
+
+      expect((await reinstate(post, sourceKey)).body).toMatchObject({
+        applied_action: true,
+        returned_to_queue: returnedToQueue,
+      })
+      const entries = Object.values((await readModlog(post)).moderator_actions).filter(
+        entry => entry.metadata.source_key === sourceKey,
+      )
+      expect(entries.map(entry => entry.action_type)).toEqual([actionType])
+      expect(entries[0]!.metadata.returned_to_queue ?? false).toBe(returnedToQueue)
+    },
+  )
 })

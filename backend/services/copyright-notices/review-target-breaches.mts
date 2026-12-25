@@ -3,6 +3,7 @@ import sql from 'sql-template-strings'
 import { observeSharedDbScope } from '@data-stores/psql/shared-db-scope-observer'
 import { sharedDbIdsScope } from '@vouchington/postgres/query-telemetry'
 import { heldCopyrightDeadlineSql } from './held-deadline-sql.mts'
+import { isCopyrightStaydownMatchingEnabled } from './config.mts'
 import { copyrightStaffQueueKeysSql } from './read-models-staff-queue-sql.mts'
 import { copyrightEmailIntakeAwaitingReviewSql } from './read-models-staff-email-intakes-sql.mts'
 
@@ -46,7 +47,12 @@ export async function readCopyrightReviewTargetBreaches(options: {
       ? null
       : new Date(options.now.getTime() - options.reviewTargetMinutes * 60_000)
   const query = sql`/* readCopyrightReviewTargetBreaches */`
-  query.append(copyrightStaffQueueKeysSql({ paging: true }))
+  query.append(
+    copyrightStaffQueueKeysSql({
+      paging: true,
+      staydownMatching: await isCopyrightStaydownMatchingEnabled(),
+    }),
+  )
   query
     .append(sql`
     , waiting AS (

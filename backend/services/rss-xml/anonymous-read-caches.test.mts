@@ -66,7 +66,7 @@ describe('anonymous read caches', () => {
   it('caches hashtag topic resolution while preserving surrounding text', async () => {
     const topic = await createTestTopic()
     const result = await expectCachedRead('hashtag_topics_anon', () =>
-      resolveHashtagTopicSearch(`hello #${topic.slug}`),
+      resolveHashtagTopicSearch(`hello #${topic.slug}`, { anonymous: true }),
     )
     expect(result.topicIds).toEqual([topic.id])
     expect(result.textSearchQuery).toBe('hello')

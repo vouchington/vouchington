@@ -42,10 +42,13 @@ export interface CommunityAutomodFeedbackInput {
 
 export interface CommunityAutomodFeedbackResponseBody {
   applied_action: boolean
+  /** A reinstated post that still waits for approval, so it is not published yet. */
+  returned_to_queue: boolean
   feedback: {
     actor_user_id: string
     agent_moderation_id: string | null
     applied_action: boolean
+    returned_to_queue: boolean
     community_id: string
     created_at: string
     event_type: string

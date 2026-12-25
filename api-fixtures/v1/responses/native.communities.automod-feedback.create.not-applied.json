@@ -1,0 +1,32 @@
+{
+  "applied_action": false,
+  "feedback": {
+    "actor_user_id": "user-1",
+    "agent_moderation_id": "70000000-0000-7000-8000-000000009845",
+    "applied_action": false,
+    "community_id": "community-1",
+    "created_at": "2026-01-01T00:00:00Z",
+    "event_type": "automod_reviewed",
+    "human_action": "reinstate",
+    "id": "70000000-0000-7000-8000-000000009880",
+    "input_sha256": null,
+    "label": "false_positive",
+    "label_confidence": 1,
+    "metadata": {
+      "outcome": "false_positive",
+      "source_key": "agent_moderation:70000000-0000-7000-8000-000000009845",
+      "source_type": "agent_moderation"
+    },
+    "moderation_appeal_id": null,
+    "moderation_report_id": null,
+    "note": null,
+    "post_clearance_change_id": null,
+    "post_id": "70000000-0000-7000-8000-000000009855",
+    "reason_code": null,
+    "returned_to_queue": false,
+    "review_dispute_id": null,
+    "source_type": "agent_moderation",
+    "updated_at": "2026-01-01T00:00:00Z"
+  },
+  "returned_to_queue": false
+}

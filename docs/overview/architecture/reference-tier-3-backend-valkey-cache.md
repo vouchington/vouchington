@@ -154,6 +154,13 @@ TTL ends: evicting every holder of a relation to a deleted target would be an un
 #### Search/List Cache
 
 Cached wrappers for list/search queries, used for logged-out users only. Config: `backend/services/entity-cache/search-cache.mts`.
+Signed-in requests never read or fill them, so an editor always reads live results.
+
+Feed, community, hostname, hostname URL and web search entries hold result ids and the values that
+belong to the search (cursor score, snippet, community counts). Their rows are read by id from the entity caches in
+one batch, which writes evict, so a saved edit shows to logged-out readers too. Which rows a search
+returns, and their order, can trail a write until the entry expires. A community made private drops
+out on the next read.
 
 Anonymous RSS, web search, and hashtag resolution reuse backend caches across edge misses.
 RSS description caching includes the author-role lookup used to render trusted HTML.
@@ -166,10 +173,11 @@ miss. They are isolated from the mutable entity cache: retained search IDs canno
 private edit, while a warm RSS snapshot can continue serving its previously public content.
 Legal removal advances the RSS snapshot namespace before edge purging. The generation is
 read from Valkey's primary and is never advanced for an ordinary edit or a completed restore.
-Copyright withholds and restore denials share one legal-removal hook. It runs only after the
-public projection change has committed and before the intent outcome commits, so that commit
-is the eviction receipt and a failure leaves the intent owed. User deletion runs the same
-surfaces from its durable legal-removal work row, which recovery retries until it succeeds.
+Copyright actions owe their purge as a durable work row, written in the same transaction as a
+withhold's terminal outcome, a restore's completion or a restore denial. The first attempt follows
+that commit, and reconciliation retries it with growing delays until it succeeds, so a purge outage
+delays eviction without failing the action. User deletion runs the same legal-removal surfaces from
+its own durable work row.
 Retired snapshots expire naturally without a key scan.
 
 #### Recently viewed

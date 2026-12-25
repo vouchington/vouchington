@@ -11,14 +11,16 @@ import { getUrlById } from '@services/urls'
 import { getRssFeedItemById } from '../get.mts'
 import { getRssFeedItemKeyByGuid } from '@voucha/test-helpers/rss-feed-item-guid-lookup'
 import { upsertRssFeedItems } from '../upsert.mts'
-import { prepareRssFeedItemsForUpsert } from '../upsert-prepare.mts'
+import { convertPreparedRssFeedItems, prepareRssFeedItemsForUpsert } from '../upsert-prepare.mts'
 import { upsertRssFeedItemIdentities } from '../upsert-identities.mts'
 import { upsertRssFeedItemContent, upsertRssFeedItemSources } from '../upsert-queries.mts'
 
 describe('RSS feed item concurrent upsert ordering', () => {
   it('dispatches reverse-order identity, content, and source writers on two PostgreSQL clients', async () => {
     const { firstFeed, secondFeed, items, urlHostnameId } = await createSharedFeedItems()
-    const preparedItems = await prepareRssFeedItemsForUpsert(items)
+    const preparedItems = await convertPreparedRssFeedItems(
+      await prepareRssFeedItemsForUpsert(items),
+    )
     const firstDispatching = Promise.withResolvers<void>()
     const secondDispatching = Promise.withResolvers<void>()
 
@@ -56,7 +58,9 @@ describe('RSS feed item concurrent upsert ordering', () => {
 
   it('dispatches reverse-order content and source writes after identities already exist', async () => {
     const { firstFeed, items, urlHostnameId } = await createSharedFeedItems()
-    const preparedItems = await prepareRssFeedItemsForUpsert(items)
+    const preparedItems = await convertPreparedRssFeedItems(
+      await prepareRssFeedItemsForUpsert(items),
+    )
     const identities = await insertIdentities(urlHostnameId, preparedItems)
     const firstContentDispatching = Promise.withResolvers<void>()
     const secondContentDispatching = Promise.withResolvers<void>()
@@ -152,7 +156,7 @@ describe('RSS feed item concurrent upsert ordering', () => {
 
 async function writeSharedItems(
   rssFeedId: string,
-  items: Awaited<ReturnType<typeof prepareRssFeedItemsForUpsert>>,
+  items: Awaited<ReturnType<typeof convertPreparedRssFeedItems>>,
   urlHostnameId: string,
   dispatching: PromiseWithResolvers<void>,
   peerDispatching: PromiseWithResolvers<void>,
@@ -167,7 +171,7 @@ async function writeSharedItems(
 
 async function insertIdentities(
   urlHostnameId: string,
-  items: Awaited<ReturnType<typeof prepareRssFeedItemsForUpsert>>,
+  items: Awaited<ReturnType<typeof convertPreparedRssFeedItems>>,
 ) {
   await using transaction = await beginTransaction()
   const identities = await upsertRssFeedItemIdentities(transaction, urlHostnameId, items)
@@ -179,7 +183,7 @@ async function writeBarrieredContent(
   dispatching: PromiseWithResolvers<void>,
   peerDispatching: PromiseWithResolvers<void>,
   identities: Awaited<ReturnType<typeof upsertRssFeedItemIdentities>>,
-  items: Awaited<ReturnType<typeof prepareRssFeedItemsForUpsert>>,
+  items: Awaited<ReturnType<typeof convertPreparedRssFeedItems>>,
 ) {
   await using transaction = await beginTransaction()
   const barrieredQuery = createBarrieredQuery(transaction, dispatching, peerDispatching)

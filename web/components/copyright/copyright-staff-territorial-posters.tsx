@@ -29,7 +29,12 @@ export function CopyrightStaffTerritorialPosters({ posters, ...footer }: Props) 
         <ul className='space-y-1 text-sm'>
           {posters.map((poster, index) => (
             <li key={`${poster.target_id}:${poster.user_id ?? 'guest'}`}>
-              Poster {index + 1}: {poster.state ?? 'not sent'}; informed{' '}
+              Poster {index + 1}:{' '}
+              {
+                // ast-grep-ignore: web-no-raw-code-in-text -- this staff record is in English
+                poster.state ?? 'not sent'
+              }
+              ; informed{' '}
               {poster.informed_at
                 ? formatUtcDateTime(poster.informed_at, uiLocale)
                 : 'Not recorded'}

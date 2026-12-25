@@ -144,6 +144,63 @@ describe('MyPostsFollowingPage', () => {
     expect(screen.getByRole('article')).toHaveTextContent('01:02:03 UTC')
   })
 
+  it('moves the focus to the row, the next row, then the end of the list', async () => {
+    remove.mockResolvedValue(undefined)
+    const row = {
+      title: null,
+      declared_language: null,
+      lingua_rs_detected_language: null,
+      followed_at: '2026-10-01T00:00:00Z',
+      subscribed_at: null,
+    }
+    render(
+      <SeriesRelationships
+        initialData={{
+          results: [
+            { ...row, id: 'first', subscribed_at: '2026-10-02T00:00:00Z' },
+            { ...row, id: 'second' },
+          ],
+          page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+        }}
+      />,
+    )
+    const [first, second] = screen.getAllByRole('article')
+
+    pressByKeyboard(within(first!).getByRole('button', { name: 'Unfollow' }))
+    await waitFor(() => expect(first).toHaveFocus())
+    expect(within(first!).getByRole('button', { name: 'Unsubscribe' })).toBeEnabled()
+
+    pressByKeyboard(within(first!).getByRole('button', { name: 'Unsubscribe' }))
+    await waitFor(() => expect(second).toHaveFocus())
+
+    pressByKeyboard(within(second!).getByRole('button', { name: 'Unfollow' }))
+    await waitFor(() => expect(screen.getByText('End of list')).toHaveFocus())
+  })
+
+  it('moves the focus to the heading when the only loaded row goes and more pages remain', async () => {
+    remove.mockResolvedValue(undefined)
+    render(
+      <SeriesRelationships
+        initialData={{
+          results: [
+            {
+              id: 'first',
+              title: null,
+              declared_language: null,
+              lingua_rs_detected_language: null,
+              followed_at: '2026-10-01T00:00:00Z',
+              subscribed_at: null,
+            },
+          ],
+          page_info: { has_next_page: true, start_cursor: 'first', end_cursor: 'next-page' },
+        }}
+      />,
+    )
+    pressByKeyboard(screen.getByRole('button', { name: 'Unfollow' }))
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2 })).toHaveFocus())
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeVisible()
+  })
+
   it('shows the heading while the list is pending', async () => {
     mockRequireCurrentUser.mockResolvedValue(baseUser)
     const { container } = await act(async () => render(await MyPostsFollowingPage()))
@@ -152,3 +209,10 @@ describe('MyPostsFollowingPage', () => {
     expect(container.querySelector('[data-pw="my-posts-following-page"]')).toBeTruthy()
   })
 })
+
+/** A browser drops the focus when the pressed button is disabled, and jsdom does not. */
+function pressByKeyboard(button: HTMLElement) {
+  button.focus()
+  fireEvent.click(button)
+  button.blur()
+}

@@ -33,7 +33,7 @@ app.route('/api/v1/search').get(async ctx => {
   validateRequestContract(ctx, 'GET:/api/v1/search', { query })
 
   validateTopicSearchTerms(ctx.query, [], true)
-  const hashtagResult = await resolveHashtagTopicSearch(rawQ)
+  const hashtagResult = await resolveHashtagTopicSearch(rawQ, { anonymous: !currentUser })
   const textSearchQuery = hashtagResult.textSearchQuery
   const hashtagTopicIds = hashtagResult.topicIds
   const hashtagAliasIds = hashtagResult.filters.flatMap(filter =>

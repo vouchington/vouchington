@@ -18,7 +18,7 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/valkey-glide-mq": "workspace:^",
-    "@jongleberry/vurst-html": "^0.6.0",
+    "@jongleberry/vurst-html": "^0.8.0",
     "@queues/background-cpu": "workspace:^",
     "@queues/crawl-dispatch": "workspace:^",
     "@queues/crawler": "workspace:^",

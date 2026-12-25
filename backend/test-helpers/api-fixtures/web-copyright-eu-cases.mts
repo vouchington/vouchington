@@ -176,7 +176,11 @@ export const webCopyrightEuApiFixtureCases: ApiFixtureCase[] = [
     },
     auth: 'fixture-admin',
     status: 200,
-    body: { copyright_eu_dispute_settlements: [], page_info: pageInfo },
+    body: {
+      copyright_eu_dispute_settlements: [],
+      page_info: pageInfo,
+      can_record_referral: false,
+    },
     consumers: ['web'],
     migratedFrom: ['backend/api/v1/copyright-notices/case-collection-routes.mts'],
   },

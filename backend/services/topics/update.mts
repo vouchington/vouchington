@@ -59,7 +59,7 @@ export const updateTopic = async (
       if (logoImageId !== undefined || heroImageId !== undefined) {
         const imageQuery = options.query ?? write
         assertImageDeliveryTransaction(imageQuery)
-        // lock-reason: prevents: concurrent image edits making conflicting placement decisions on the same topic; writer: updateTopic
+        // lock-reason: prevents: concurrent image edits making conflicting placement decisions on the same topic, and placing an image on a topic as it is merged or deleted; writer: updateTopic, processTopicMergeOperationPage, disableAndHideSource
         const { rows: activeTopics } = await imageQuery<{ id: string }>(sql`
           /* updateTopic:lockActiveImageOwner */
           SELECT id FROM topics

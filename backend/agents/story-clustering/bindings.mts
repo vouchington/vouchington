@@ -5,7 +5,6 @@ import type {
   ChoiceClassifierCriterion,
   ClassifierDecisionCandidate,
 } from '@agents/classifiers/types'
-import { firstVisibleRssTextField } from '@modules/utils'
 import type { StoryRunCandidate } from '@services/classifier-runs'
 import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
 import {
@@ -57,14 +56,10 @@ function toDecisionCandidate(candidate: StoryRunCandidate): ClassifierDecisionCa
 }
 
 function articleFromRssFeedItem(item: ViewRssFeedItem): FrozenStoryClusteringArticle {
-  const description = firstVisibleRssTextField([
-    item.data.description,
-    item.data['media:description'],
-  ])
   return {
     feedTitle: item.rss_feed.title || null,
     title: item.data.title || null,
-    body: description || null,
+    body: item.data.description || null,
     publishedAt: item.published_at.toISOString(),
   }
 }

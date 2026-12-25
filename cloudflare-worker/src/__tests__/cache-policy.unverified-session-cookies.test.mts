@@ -29,7 +29,7 @@ describe('unverified session cookies cache policy', () => {
     })
   })
 
-  it('bot audience takes precedence over unverified session cookies', () => {
+  it('keeps a bot-classified request with unverified session cookies out of the shared cache', () => {
     expect(
       getCachePolicy({
         ...baseInput,
@@ -37,8 +37,8 @@ describe('unverified session cookies cache policy', () => {
         botTier: 'known',
         isAuthenticated: false,
         hasUnverifiedSessionCookies: true,
-      }).audience,
-    ).toBe('bot')
+      }),
+    ).toMatchObject({ mode: 'bypass', audience: null })
   })
 
   it('fully-cached routes take precedence over unverified session cookies', () => {

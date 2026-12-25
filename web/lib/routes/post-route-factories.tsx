@@ -55,8 +55,10 @@ export function createPostDetailPage(postType: PostType, slug: string) {
       ? (postResponse.communities?.[post.community_id] ?? post.community)
       : null
     // The page omits discussion while a post is unpublished; a held post may already have comments.
+    // A moderator reading a removed post can change nothing, so it gets no dispute entry either.
     const communityReviewState = postResponse.community_review_state
     const comments = communityReviewState ? null : startPostComments(id)
+    const isReadOnly = communityReviewState === 'community_removed'
     const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
     const descendants = currentUser ? null : await comments
     const pinState =
@@ -169,7 +171,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             experiences={postResponse.review_linked_experiences}
             t={t}
           />
-          {currentUser != null && reviewedTopics.length > 0 && (
+          {!isReadOnly && currentUser != null && reviewedTopics.length > 0 && (
             <Suspense fallback={null}>
               <ReviewDisputeEntry
                 postId={post.id}
@@ -177,7 +179,10 @@ export function createPostDetailPage(postType: PostType, slug: string) {
               />
             </Suspense>
           )}
-          {await renderPostDiscussion(id, comments, post, slug, currentUser, t, metrics)}
+          {await renderPostDiscussion(
+            { id, post, slug, comments, communityReviewState },
+            { currentUser, t, metrics },
+          )}
         </div>
       </PageWithAside>
     )

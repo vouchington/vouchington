@@ -29,6 +29,7 @@ export async function approvePostForAutomodRule(
     contentSha256: Buffer
     reviewVersion: string
     ruleId: string
+    ruleText: string
     ruleTextSha256: Buffer
     /** The question the match answered. Only a post that fits its rule is approved. */
     ruleQuestion: CommunityRuleQuestion
@@ -107,7 +108,12 @@ export async function approvePostForAutomodRule(
   await recordCommunityPublicationChange(query, communityId, postId)
   await recordModeratorAction(
     moderationSystemUserId,
-    { actionType: 'approve', communityId, postId },
+    {
+      actionType: 'approve',
+      communityId,
+      postId,
+      automodRule: { id: ruleId, text: input.ruleText },
+    },
     { query },
   )
   registerPostCommitAction(query, async () => {
@@ -131,6 +137,7 @@ export async function removeWaitingPostForAutomodRule(
     contentSha256: Buffer
     reviewVersion: string
     ruleId: string
+    ruleText: string
     moderationSystemUserId: string
   },
 ): Promise<boolean> {

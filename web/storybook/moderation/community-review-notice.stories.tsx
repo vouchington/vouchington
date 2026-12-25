@@ -31,3 +31,14 @@ export const AutomodHeld: Story = {
     await expect(within(canvasElement).getByRole('alert')).toBeVisible()
   },
 }
+
+export const CommunityRemoved: Story = {
+  render: () => (
+    <StoryFrame>
+      <CommunityReviewNotice state='community_removed' />
+    </StoryFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('alert')).toBeVisible()
+  },
+}

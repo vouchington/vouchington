@@ -2,6 +2,7 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
+import { isCopyrightEuRedressEnabled } from './config.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 import { getTerritorialInformedWindow } from './territorial-informed-at.mts'
 import { territorialLabels } from './territorial-labels.mts'
@@ -17,6 +18,12 @@ export async function createGuestTerritorialComplaintFromEmail(
   },
   transaction: TransactionQuery,
 ): Promise<void> {
+  // Refusing leaves the email in the staff queue with its receipt time, which the window uses.
+  assert(
+    await isCopyrightEuRedressEnabled(),
+    409,
+    'EU complaints are switched off. The email stays in the queue: turn on copyright.euRedress to admit it.',
+  )
   const { rows } = await transaction<{
     id: string
     decided_at: Date

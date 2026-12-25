@@ -1,7 +1,7 @@
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { runBatch } from './batch-helpers.mts'
-import { firstVisibleRssTextField } from '@modules/utils/rss-text-fields'
+import { rssItemText } from '@modules/utils/rss-text-fields'
 
 export async function detectPostLanguageBatch(ids: string[]): Promise<{ updated: number }> {
   const { rows } = await read<{
@@ -64,15 +64,7 @@ export async function detectRssFeedItemLanguageBatch(ids: string[]): Promise<{ u
     rows: rows.map(r => {
       const d = r.data
       const title = typeof d['title'] === 'string' ? d['title'] : ''
-      const content = firstVisibleRssTextField([
-        d['content:encodedSnippet'],
-        d['content:encoded'],
-        d['contentSnippet'],
-        d['content'],
-        d['summary'],
-        d['description'],
-        d['media:description'],
-      ])
+      const content = rssItemText(d)
       return {
         id: r.id,
         text: [title, content].filter(Boolean).join('\n\n'),

@@ -119,13 +119,14 @@ test.describe('Community ban-evasion — CM persona', () => {
     await expect(page.getByTestId('community-ban-evasion-confirm')).not.toBeAttached()
     await expect(page.getByTestId('community-ban-evasion-dismiss')).toBeVisible()
 
-    // CM can dismiss
+    // CM can dismiss, and the keyboard focus stays in the queue
     const dismissResponse = page.waitForResponse(
       resp => resp.url().includes('/ban-evasion') && resp.request().method() === 'DELETE',
     )
-    await page.getByTestId('community-ban-evasion-dismiss').click()
+    await page.getByTestId('community-ban-evasion-dismiss').press('Enter')
     await dismissResponse
 
     await expect(page.getByTestId('community-ban-evasion-badge')).not.toBeAttached()
+    await expect(page.getByTestId('mod-queue-empty')).toBeFocused()
   })
 })

@@ -35,7 +35,7 @@ function makeCrawler({
   linkTextContentToRemove = [],
   priority = 0,
 }: {
-  crawlerType?: string
+  crawlerType?: CrawlerResponse['crawler_type']
   cssSelectorsToRemove?: string[]
   description?: string
   id?: string

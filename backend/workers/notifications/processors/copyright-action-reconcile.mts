@@ -14,6 +14,8 @@ import {
   recoverRejectedCopyrightFormReviewEffect,
   recoverBlockedCopyrightHoldRestoration,
   searchBlockedCopyrightHoldRestorationIntentIds,
+  runCopyrightCachePurge,
+  searchDueCopyrightCachePurgeIds,
   searchDueStatutoryCopyrightRestorationDeadlineIds,
   searchPendingCopyrightEnforcementAssessmentIds,
   searchRecoverableCopyrightActionIntentIds,
@@ -89,6 +91,14 @@ const stageWalks: Record<CopyrightActionReconcileStage, StageWalk> = {
       settleCopyrightSweepByBulkEnqueue(enqueueBulkApplyCopyrightActions),
       options,
     ),
+  purges: (evaluatedAt, ids, options) =>
+    walkCopyrightSweep(
+      // An attempted purge leaves the due set, so each page reads from the front: no cursor.
+      ({ limit }) => searchDueCopyrightCachePurgeIds({ now: evaluatedAt, limit, ids }),
+      pageIds =>
+        settleCopyrightSweepSequentially(pageIds, id => runCopyrightCachePurge(id, evaluatedAt)),
+      options,
+    ),
 }
 
 /**
@@ -126,4 +136,5 @@ export const copyrightActionReconcileProcessors = {
   blocked: createStageProcessor('blocked'),
   restorations: createStageProcessor('restorations'),
   actions: createStageProcessor('actions'),
+  purges: createStageProcessor('purges'),
 } as const satisfies Record<CopyrightActionReconcileStage, unknown>

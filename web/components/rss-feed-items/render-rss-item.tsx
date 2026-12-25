@@ -19,7 +19,6 @@ import { YoutubeRssMetadataRow } from '@/components/news/youtube-rss-metadata-ro
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import type { Post } from '@/types/posts'
 import type { NewsCommunityDiscussionTarget } from '@/components/news/community-discussion-types'
-import { stripHtmlTags } from '@/lib/utils/strip-html-tags'
 import { topicHref } from '@/lib/links/entity-href'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { HackerNewsReferencesMenu } from '@/components/hacker-news/hacker-news-references-menu'
@@ -47,22 +46,11 @@ export async function renderItem(
   const embed = response.rss_feed_item_embeds?.[item.id]
   const preview = selectEmbedPreview(embed, {
     title: item.data.title,
-    description: item.data.description ?? item.data.summary,
+    description: item.data.description,
     thumbnailUrl: response.rss_feed_item_thumbnail_url?.[item.id],
     sourceUrl: item.url.url,
   })
   const contentHtml = response.content_html ?? null
-  // Plain-text fallback when sanitized HTML is unavailable
-  const textFallback = !contentHtml
-    ? firstNonBlankTextFallback(
-        preview.description ?? undefined,
-        item.data['content:encodedSnippet'],
-        item.data.contentSnippet,
-        item.data.summary,
-        item.data.description,
-        item.data['media:description'],
-      )
-    : null
   const viewerBookmarks = response.bookmarks?.[item.id]
   const contentLanguage = getEffectiveContentLanguage({
     detectedLanguage: item.lingua_rs_detected_language,
@@ -137,13 +125,13 @@ export async function renderItem(
                 features={MARKDOWN_CONTENT_FEATURES_RICH}
                 lang={contentLanguage}
               />
-            ) : textFallback ? (
+            ) : preview.description ? (
               <p
                 className='whitespace-pre-line break-words text-sm text-muted-foreground'
                 lang={contentLanguage ?? ''}
                 dir={getContentLanguageDir(contentLanguage)}
               >
-                {textFallback}
+                {preview.description}
               </p>
             ) : (
               <p className='text-sm text-muted-foreground'>
@@ -167,12 +155,5 @@ export async function renderItem(
         itemId={item.id}
       />
     </RssFeedItemModalShell>
-  )
-}
-function firstNonBlankTextFallback(...fields: Array<string | undefined>): string | null {
-  return (
-    fields
-      .map(field => decodeHtmlEntities(field || ''))
-      .find(field => stripHtmlTags(field).trim()) ?? null
   )
 }

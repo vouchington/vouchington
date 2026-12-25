@@ -175,7 +175,7 @@ test.describe('Plans Page', () => {
     await page.getByRole('link', { name: 'Complete checkout' }).click()
     await returning
     await expect(page.getByTestId('membership-plan-name')).toContainText(/plus Plan/i)
-    await expect(page.getByTestId('membership-status-badge')).toContainText('active')
+    await expect(page.getByTestId('membership-status-badge')).toContainText('Active')
     await expect(page).toHaveURL('/my/membership')
   })
 

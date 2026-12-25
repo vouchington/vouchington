@@ -27,6 +27,7 @@ import { nativeHouseholdPaginationApiFixtureCases } from './native-household-pag
 import { topicClaimPaginationApiFixtureCases as topicClaimCases } from './topic-claim-pagination-cases.mts'
 import { nativeAccountPaginationApiFixtureCases } from './native-account-pagination-cases.mts'
 import { nativeAuthorCommunityReviewApiFixtureCases } from './native-author-community-review-cases.mts'
+import { nativeCommunityModlogPostApiFixtureCases } from './native-community-modlog-post-cases.mts'
 import { nativeCommentThreadApiFixtureCases } from './native-comment-thread-cases.mts'
 import { nativeCommentAncestorPaginationApiFixtureCases } from './native-comment-ancestor-pagination-cases.mts'
 import { nativeLandingPageApiFixtureCases } from './native-landing-page-cases.mts'
@@ -111,6 +112,10 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
   ...fromCaseFile(
     `${caseRoot}native-author-community-review-cases.mts`,
     nativeAuthorCommunityReviewApiFixtureCases,
+  ),
+  ...fromCaseFile(
+    `${caseRoot}native-community-modlog-post-cases.mts`,
+    nativeCommunityModlogPostApiFixtureCases,
   ),
   ...fromCaseFile(`${caseRoot}native-comment-thread-cases.mts`, nativeCommentThreadApiFixtureCases),
   ...fromCaseFile(

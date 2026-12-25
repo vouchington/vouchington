@@ -54,45 +54,7 @@ describe('news feed sanitization', () => {
     await updateRssFeedTiming(feedId, new Date())
   })
 
-  async function createItemWithContent(content: string): Promise<string> {
-    const random = randomHex()
-    const guid = `guid-${random}`
-    const urlObj = await addUrl(null, `https://example.com/news-${random}`, {
-      content_type: 'text/html',
-    })
-    const contentSha256 = createHash('sha256').update(random).digest()
-    return insertTestRssFeedItem({
-      rssFeedId: feedId,
-      urlId: urlObj!.id,
-      guid,
-      itemData: {
-        title: `Test News Item ${random}`,
-        link: `https://example.com/news-${random}`,
-        'content:encodedSnippet': content,
-      },
-      contentSha256,
-    })
-  }
-
-  it('creates items with sanitized descriptions in feed XML', async () => {
-    await createItemWithContent('<p>Clean news content</p><script>alert("owned-script")</script>')
-
-    const xml = await buildNewsFeed({ sourceTopicSlugs: [sourceTopicSlug] })
-
-    expect(xml).toContain('Clean news content')
-    expect([...xml.matchAll(/<item>/g)]).toHaveLength(1)
-
-    // Should contain at least one description block
-    const descriptions = extractDescriptions(xml)
-    expect(descriptions.length).toBeGreaterThan(0)
-
-    // No description should contain script tags
-    for (const desc of descriptions) {
-      expect(desc).not.toContain('<script')
-    }
-  })
-
-  it('uses media:description for news feed XML descriptions', async () => {
+  it('shows the plain-text description of an item as text', async () => {
     const random = randomHex()
     const urlObj = await addUrl(null, `https://example.com/news-${random}`, {
       content_type: 'text/html',
@@ -104,15 +66,14 @@ describe('news feed sanitization', () => {
       itemData: {
         title: `Test News Item ${random}`,
         link: `https://example.com/news-${random}`,
-        'content:encodedSnippet': '<p>&nbsp;</p>',
-        'media:description': '<p>YouTube XML description</p>',
+        description: 'Use <script> & <b> tags',
       },
       contentSha256: createHash('sha256').update(random).digest(),
     })
 
-    const xml = await buildNewsFeed({ sourceTopicSlugs: [sourceTopicSlug], limit: 10 })
+    const xml = await buildNewsFeed({ sourceTopicSlugs: [sourceTopicSlug] })
 
-    expect(xml).toContain('YouTube XML description')
+    expect(extractDescriptions(xml)).toContain('Use &lt;script&gt; &amp; &lt;b&gt; tags')
   })
 
   it('filters by multiple source topic slugs with one source feed lookup', async () => {
@@ -169,7 +130,7 @@ async function createFeedItem(rssFeedId: string, title: string): Promise<string>
     itemData: {
       title,
       link: `https://example.com/news-source-${random}`,
-      'content:encodedSnippet': '<p>Source content</p>',
+      description: 'Source content',
     },
     contentSha256: createHash('sha256').update(random).digest(),
   })

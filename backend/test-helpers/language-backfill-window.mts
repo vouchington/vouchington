@@ -74,7 +74,7 @@ async function entityInserter(table: LanguageDetectionEntityTable) {
         rssFeedId: feedId,
         urlId: url.id,
         guid: token,
-        itemData: { title, contentSnippet: text },
+        itemData: { title, description: text },
         contentSha256: Buffer.alloc(32, 0),
       })
     }

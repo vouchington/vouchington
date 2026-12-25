@@ -27,7 +27,7 @@
       "__entity_type": "rss_feed_item",
       "categories": [],
       "data": {
-        "contentSnippet": "A short snippet",
+        "description": "A short snippet",
         "guid": "70000000-0000-7000-8000-000000005461",
         "link": "https://example.com/article",
         "title": "Source follow"

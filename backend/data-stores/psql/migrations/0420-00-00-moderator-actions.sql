@@ -109,13 +109,18 @@ CREATE TABLE IF NOT EXISTS moderator_actions (
   membership_ineligible_purchase_reversal_case_id uuid,
   reason text,
   metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+  -- guardrails-disable-next-line uuid-must-be-key
+  automod_community_agent_prompt_id uuid REFERENCES community_agent_prompts (id) ON DELETE SET NULL,
+  automod_rule_text text CHECK (char_length(automod_rule_text) <= 200),
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   -- Note: no num_nonnulls >= 1 CHECK here — ON DELETE SET NULL on FK columns could
   -- null out the only target reference and cause the CHECK to block hard-deletes.
   CHECK (jsonb_typeof(metadata) = 'object'),
   CONSTRAINT fk_moderator_actions__agent_moderation_post__agent_moderation FOREIGN KEY (agent_moderation_post_id, agent_moderation_id)
     REFERENCES agent_moderations (post_id, id) ON DELETE SET NULL,
-  CHECK ((agent_moderation_id IS NULL) = (agent_moderation_post_id IS NULL))
+  CHECK ((agent_moderation_id IS NULL) = (agent_moderation_post_id IS NULL)),
+  -- One way only: ON DELETE SET NULL drops the rule id and keeps the wording that acted.
+  CHECK (automod_community_agent_prompt_id IS NULL OR automod_rule_text IS NOT NULL)
 );
 
 CREATE INDEX IF NOT EXISTS idx_moderator_actions__community__id
@@ -177,6 +182,8 @@ COMMENT ON COLUMN moderator_actions.membership_ineligible_purchase_reversal_case
 COMMENT ON COLUMN moderator_actions.reason IS 'Optional free-text reason for the action.';
 
 COMMENT ON COLUMN moderator_actions.metadata IS 'Structured context snapshot (e.g. role change target role, topic slugs for tags).';
+COMMENT ON COLUMN moderator_actions.automod_community_agent_prompt_id IS 'Community rule that made this automod hold, removal or approval; NULL for every other action.';
+COMMENT ON COLUMN moderator_actions.automod_rule_text IS 'First 200 characters of the rule wording that acted, kept after the rule is reworded or deleted. Shown only to community moderators and platform staff.';
 
 -- Current indexes for fresh schema bootstrap.
 CREATE INDEX IF NOT EXISTS idx_moderator_actions__community_application_id
@@ -231,5 +238,9 @@ CREATE INDEX IF NOT EXISTS idx_moderator_actions__admin_import_batch_id
 CREATE INDEX IF NOT EXISTS idx_moderator_actions__ineligible_purchase_reversal_case_id
   ON moderator_actions (membership_ineligible_purchase_reversal_case_id)
   WHERE membership_ineligible_purchase_reversal_case_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_moderator_actions__automod_community_agent_prompt_id
+  ON moderator_actions (automod_community_agent_prompt_id)
+  WHERE automod_community_agent_prompt_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_moderator_actions__topic_claim_id__id ON moderator_actions(topic_claim_id,id) WHERE topic_claim_id IS NOT NULL;

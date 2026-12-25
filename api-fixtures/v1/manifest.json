@@ -17765,7 +17765,7 @@
     },
     "GET:/api/v1/copyright-notices/:id/eu-dispute-settlements/staff": {
       "bodyKind": "content",
-      "hash": "56224d73718147da44ed63d68947bdc38f1c238241135a85ffac6c4780e8586b",
+      "hash": "1bdc7a3ffc436288e88a9ce154ad28b7137fbe11eef1dbf39a723ab0af450fd6",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -17901,6 +17901,12 @@
         "root": {
           "additionalProperties": false,
           "properties": {
+            "can_record_referral": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
+              }
+            },
             "copyright_eu_dispute_settlements": {
               "required": true,
               "schema": {
@@ -89524,7 +89530,7 @@
     },
     "POST:/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback": {
       "bodyKind": "content",
-      "hash": "303d9e3e68e6df4535536400c0c114a2946e80380e57b1b89aacc715a67be306",
+      "hash": "804a8739c8918d07abd3cf227a4e11bf48c4766e5ee36403d95001d2032c1170",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -89995,6 +90001,12 @@
                         "schema": {
                           "type": "boolean"
                         }
+                      },
+                      "returned_to_queue": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
                       }
                     },
                     "type": "object"
@@ -90004,6 +90016,12 @@
                     "type": "ref"
                   }
                 ]
+              }
+            },
+            "returned_to_queue": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
               }
             }
           },
@@ -101830,7 +101848,7 @@
       "migratedFrom": ["backend/api/v1/rss-feed-items/rss-feed-item.mts"],
       "path": "/api/v1/rss-feed-items/00000000-0000-7000-8000-000000007886",
       "responseSchema": {
-        "hash": "6021319f8c85549c0864dfaca6e0cf33338fc9ee02e1e76c141fe3c07c267f36",
+        "hash": "61f991fdcf0b086fdb46da288ed6ad7e1fd6ab0c9ba695e558d9962597cdacf6",
         "key": "native.rss-feed-items.hacker-news.detail"
       },
       "route": {
@@ -101857,7 +101875,7 @@
         "limit": "20"
       },
       "responseSchema": {
-        "hash": "e45a25cfd087b730a73cc81da9708354345859664f89aca3ed17ac8d0e2c5461",
+        "hash": "90f0f1943d527df76beaa650866f447df153d26ef7ce5ca4b7959035211fd070",
         "key": "native.rss-feed-items.hacker-news.list"
       },
       "route": {
@@ -101884,7 +101902,7 @@
         "media_type": "audio"
       },
       "responseSchema": {
-        "hash": "3dfd2db8dee5a852be85517485e977823e15a14fd729324631a67e52b53bdaea",
+        "hash": "1d7ea579255b42c7e7702e47f8ef42943e554066383ceecd30b8c0b4c0c21c1b",
         "key": "native.podcast-episodes.hacker-news.list"
       },
       "route": {
@@ -102421,7 +102439,7 @@
         "time_range": "1m"
       },
       "responseSchema": {
-        "hash": "2512aa3c001c829549836320b6d60ebae39212807f8cca1a783f29393e02d08b",
+        "hash": "771152d6cd00797df22508985311c718e76b6fd34170e82731400dad26ee002b",
         "key": "native.rss-personal.seven-day.1m"
       },
       "route": {
@@ -102452,7 +102470,7 @@
         "time_range": "1y"
       },
       "responseSchema": {
-        "hash": "2512aa3c001c829549836320b6d60ebae39212807f8cca1a783f29393e02d08b",
+        "hash": "771152d6cd00797df22508985311c718e76b6fd34170e82731400dad26ee002b",
         "key": "native.rss-personal.seven-day.1y"
       },
       "route": {
@@ -102483,7 +102501,7 @@
         "time_range": "all"
       },
       "responseSchema": {
-        "hash": "2512aa3c001c829549836320b6d60ebae39212807f8cca1a783f29393e02d08b",
+        "hash": "771152d6cd00797df22508985311c718e76b6fd34170e82731400dad26ee002b",
         "key": "native.rss-personal.seven-day.all"
       },
       "route": {
@@ -102514,7 +102532,7 @@
         "time_range": "1d"
       },
       "responseSchema": {
-        "hash": "2c4ae680f778a213a4d8ffee95859918c444dc9b128c8885e312c05e74c8a8ca",
+        "hash": "a2a21f99b4d012caa73dc4b3d67170ea1d1437383b420b723f6cd13b0868910f",
         "key": "native.rss-personal.one-day"
       },
       "route": {
@@ -102545,7 +102563,7 @@
         "time_range": "all"
       },
       "responseSchema": {
-        "hash": "ce4ac1008532fac4be3b89b28d6a269cd09f291bf65912fa36ca576081ed5061",
+        "hash": "cb85ee32fc3407c1ea66811552175a150dfc212a5f546d27730343f20ad38837",
         "key": "native.rss-personal.union.first-page"
       },
       "route": {
@@ -102577,7 +102595,7 @@
         "time_range": "all"
       },
       "responseSchema": {
-        "hash": "638d455378f5504e1bdd02b577b36742a44d3b3a1abc29e1e4f179bd79dd87ee",
+        "hash": "44fc9ef49e8ef721ea72405a4f31570b1c31ad4711fa466414ce27dc85b2e697",
         "key": "native.rss-personal.union.next-page"
       },
       "route": {
@@ -103084,7 +103102,7 @@
       "migratedFrom": ["backend/api/v1/copyright-notices/case-collection-routes.mts"],
       "path": "/api/v1/copyright-notices/00000000-0000-7000-8000-000000001218/eu-dispute-settlements/staff",
       "responseSchema": {
-        "hash": "18a68f57833d8975118713b3c550d27891d47b25cf40014d6d2c026ec6f34873",
+        "hash": "5d8a2c001a00582fd46e33b2f3c9b80d7cecff06fcba06db57b3baf9bc749ddf",
         "key": "web.copyright.eu.dispute-settlements.staff"
       },
       "route": {
@@ -107157,7 +107175,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "50c1c763956da4893031ff5fa8225db988bf323525aa2920fca5aa545035872b",
+        "hash": "c9b6aa1ec77ce27aad3df5b32617e1b8fcdc074a2ce11ea882f0fc9a5edf3229",
         "key": "web.communities.news.default"
       },
       "route": {
@@ -108400,13 +108418,43 @@
         "reason_code": "correct"
       },
       "responseSchema": {
-        "hash": "7e32c1f7fe4ccd5c8efb5b8c37bd25a4648a5c37d4ded545bfda544f5581d314",
+        "hash": "1b496dcc13ab53341912a544993eeaa14e7ef24def01111bbd04f1bfc47ca361",
         "key": "web.communities.automod-feedback.create.default"
       },
       "route": {
         "pathParams": {
           "communitySlug": "test-community",
           "sourceKey": "agent_moderation:post-1"
+        },
+        "routeTemplate": "/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 201
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback",
+      "bodyFile": "responses/native.communities.automod-feedback.create.not-applied.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.communities.automod-feedback.create.not-applied",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/communities/automod-recent-actions.mts"],
+      "path": "/api/v1/communities/test-community/automod/recent-actions/agent_moderation%3A70000000-0000-7000-8000-000000009845/feedback",
+      "pending": true,
+      "requestBody": {
+        "action": "reinstate",
+        "outcome": "false_positive"
+      },
+      "responseSchema": {
+        "hash": "8c2831fd35907c8fb1d3946649e0b54e7db0cbff2601b9a7a13a9e3c742548b6",
+        "key": "native.communities.automod-feedback.create.not-applied"
+      },
+      "route": {
+        "pathParams": {
+          "communitySlug": "test-community",
+          "sourceKey": "agent_moderation:70000000-0000-7000-8000-000000009845"
         },
         "routeTemplate": "/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback"
       },
@@ -108610,7 +108658,7 @@
         "media_type": "article"
       },
       "responseSchema": {
-        "hash": "dd95863b6725d1474d5458e191361696df7f543645f038e1381ed54a59768d5d",
+        "hash": "06c345d5fc54ab17e6cbd4daabd15bc1654fe4791f045b8ba36f5042e7cbb21e",
         "key": "web.rss-feed-items.feed.default"
       },
       "route": {
@@ -109061,7 +109109,7 @@
         "limit": "1"
       },
       "responseSchema": {
-        "hash": "4e224177d8d74fd0c7918a58b84705ae2ff7d867fa34d5377fc423e6f9d298d2",
+        "hash": "e32e6b6374cfcf2910946abab4f203fd20d1c99432079699b3fe0592ca3e5b7e",
         "key": "native.stories.get.default"
       },
       "route": {
@@ -109090,7 +109138,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "02e31f9b92e00e711cfe35e4152c88bb555300c1ddcfc4a488c86adf9f96855a",
+        "hash": "a364da63874910d0d9c6b57bf593ab7526f553f5aabbd5dd817f98e70862d4b4",
         "key": "native.stories.get.after"
       },
       "route": {
@@ -109118,7 +109166,7 @@
       ],
       "path": "/api/v1/rss-feed-items/00000000-0000-7000-8000-000000007886",
       "responseSchema": {
-        "hash": "0bd2b872e1d58e58394b05c6f79a79148a0d8a4142b97e94f940a6cf7d140d74",
+        "hash": "63cf8288fae757fb20bdf6a175b1332a882bf8d079d3b981c019045a2a1a1121",
         "key": "native.rss-feed-item.detail.default"
       },
       "route": {
@@ -109390,7 +109438,7 @@
         "media_type": "article"
       },
       "responseSchema": {
-        "hash": "2b323c9a1aec82f821289deda731890ef3fb5159d34a185f652469a0fba71c8d",
+        "hash": "43e46b10ab38ae840608fddab9d607ef7ad315abdd0225323d2ccb4767d5d641",
         "key": "native.bookmarks.rss-feed-items.saved.default"
       },
       "route": {
@@ -110580,7 +110628,7 @@
         "media_type": "video"
       },
       "responseSchema": {
-        "hash": "dd95863b6725d1474d5458e191361696df7f543645f038e1381ed54a59768d5d",
+        "hash": "06c345d5fc54ab17e6cbd4daabd15bc1654fe4791f045b8ba36f5042e7cbb21e",
         "key": "swift.integration.rss-feed-items.video"
       },
       "route": {
@@ -110611,7 +110659,7 @@
         "media_type": "audio"
       },
       "responseSchema": {
-        "hash": "a3cfe433b203e131d3d52d06533bcbec7ff910b652ba4b10dbef24db684bd78f",
+        "hash": "2b6f8c52e0776fe322e447bf6853db7346cd4788430a1fdf06a7538b91b653da",
         "key": "swift.integration.rss-feed-items.audio"
       },
       "route": {
@@ -110724,6 +110772,58 @@
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/native-author-community-review-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
+      "bodyFile": "responses/native.posts.moderator-removed-community-post.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.moderator-removed-community-post",
+      "method": "GET",
+      "migratedFrom": [
+        "backend/api/v1/posts/__tests__/post.moderator-removed-community-post.test.mts"
+      ],
+      "path": "/api/v1/posts/removed-community-post",
+      "pending": true,
+      "responseSchema": {
+        "hash": "d26fffaba170ed96aa61ac648599ab6c7cd69acd245e33093ec42aa8689222a1",
+        "key": "native.posts.moderator-removed-community-post"
+      },
+      "route": {
+        "pathParams": {
+          "postIdOrSlug": "removed-community-post"
+        },
+        "routeTemplate": "/api/v1/posts/:postIdOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-author-community-review-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/modlog",
+      "bodyFile": "responses/native.communities.modlog.posts.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.communities.modlog.posts",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/communities/modlog.mts"],
+      "path": "/api/v1/communities/test-community/modlog",
+      "pending": true,
+      "responseSchema": {
+        "hash": "edc2033c98095e9d05409aed26ad2d104ad133a3817a61726ce03c47bc91b8bf",
+        "key": "native.communities.modlog.posts"
+      },
+      "route": {
+        "pathParams": {
+          "communitySlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:communitySlug/modlog"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-community-modlog-post-cases.mts"
       },
       "status": 200
     },

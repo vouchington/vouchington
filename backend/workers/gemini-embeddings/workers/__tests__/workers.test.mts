@@ -114,7 +114,7 @@ describe('gemini embeddings single worker', () => {
     const urlId = await createTestUrlWithHostname()
     const itemData = {
       categories: ['integration-test'],
-      contentSnippet: 'RSS item body with a preseeded embedding.',
+      description: 'RSS item body with a preseeded embedding.',
       guid: `worker-rss-${randomUUID()}`,
       link: `https://example.com/rss-worker-${randomUUID()}`,
       title: `RSS item ${randomUUID()}`,

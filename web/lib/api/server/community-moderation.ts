@@ -4,7 +4,7 @@ import { serverApi } from './instance'
 import type {
   CommunityBansResponseBody,
   CommunityModeratorStatsResponseBody,
-  ModlogResponseBody,
+  CommunityModlogResponseBody,
 } from '@/types/api-responses'
 import type { CommunityModerationQueueResponseBody } from '@/types/api-responses/community-moderation-queue'
 
@@ -20,8 +20,11 @@ export const getCommunityBans = cache(
 )
 
 export const getCommunityModlog = cache(
-  async (idOrSlug: string, options: GetOptions = {}): Promise<ModlogResponseBody> => {
-    return serverApi.get<ModlogResponseBody>(`/api/v1/communities/${idOrSlug}/modlog`, options)
+  async (idOrSlug: string, options: GetOptions = {}): Promise<CommunityModlogResponseBody> => {
+    return serverApi.get<CommunityModlogResponseBody>(
+      `/api/v1/communities/${idOrSlug}/modlog`,
+      options,
+    )
   },
 )
 

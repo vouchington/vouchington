@@ -1,6 +1,10 @@
+import { TimeUnit } from '@valkey/valkey-glide'
 import createHttpError from 'http-errors'
 import { getRateLimitIp } from '@ts-shared/utils/rate-limit-ip'
+import { sessionValkeyClient } from '@data-stores/valkey/clients'
+import { unlinkIfValueMatches } from '@data-stores/valkey/conditional'
 import { RateLimiter } from '@data-stores/valkey-rate-limiter'
+import onError from '@modules/on-error'
 import { sanitizeEmailAddress, validateEmailAddress } from '@services/email-address-validator'
 import { getEmailCodeRequestMinIntervalSeconds } from './email-auth-limits-config.mts'
 
@@ -80,15 +84,39 @@ export async function reserveEmailCodeRequestSlot(
       retryAfterSeconds: Math.max(1, Math.ceil(retryAfterMs / 1000)),
     })
   }
+  // A new slot belongs to no code until one is issued, so an older code cannot free it.
+  if (scope === 'reauth') await sessionValkeyClient.unlink([reAuthSlotCodeKey(id)]).catch(onError)
   return { resendAfterSeconds }
 }
 
+function reAuthSlotCodeKey(sessionId: string): string {
+  return `voucha:email-re-auth-slot-code:${sessionId}`
+}
+
+/** Names the code that the session's current re-auth interval slot was spent on. */
+export async function bindReAuthEmailCodeRequestSlot(
+  sessionId: string,
+  codeHash: string,
+): Promise<void> {
+  const seconds = getEmailCodeRequestMinIntervalSeconds()
+  if (seconds === 0) return
+  await sessionValkeyClient.set(reAuthSlotCodeKey(sessionId), codeHash, {
+    expiry: { type: TimeUnit.Seconds, count: seconds },
+  })
+}
+
 /**
- * Frees the session's re-auth interval slot once its code was admitted and used, so the next
- * confirmation sends a new code at once. Unused codes keep the interval.
+ * Frees the session's re-auth interval slot once the code it was spent on is used, so the next
+ * confirmation sends a new code at once. Unused codes, and newer sends, keep the interval.
  */
-export async function releaseReAuthEmailCodeRequestSlot(sessionId: string): Promise<void> {
-  await reAuthCodeIntervalLimiter.delete(sessionId)
+export async function releaseReAuthEmailCodeRequestSlot(
+  sessionId: string,
+  codeHash: string,
+): Promise<void> {
+  const spentOnThisCode = await unlinkIfValueMatches(reAuthSlotCodeKey(sessionId), codeHash, {
+    client: sessionValkeyClient,
+  })
+  if (spentOnThisCode) await reAuthCodeIntervalLimiter.delete(sessionId)
 }
 
 async function validateThenReserveReAuthSlot(

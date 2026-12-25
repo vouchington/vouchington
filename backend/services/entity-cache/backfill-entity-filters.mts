@@ -1,8 +1,12 @@
 import { getEntityCacheWorkLimit } from './work-limits.mts'
 import { read } from '@data-stores/psql'
 import { normalizeKey } from '@ts-shared/utils/strings'
-import { bloomValkeyClient } from '@data-stores/valkey'
-import { entityBloomReadyKey } from './bloom-filter-repair.mts'
+import {
+  bloomRebuildTokenKey,
+  publishBloomReadyAfterRebuild,
+} from '@data-stores/valkey/bloom-ready-guard'
+import { enqueueCoveringBloomBackfill } from '@queues/bloom-filters/enqueues'
+import { entityBloomReadyKey, type EntityBloomFilterType } from './bloom-filter-repair.mts'
 import { entityCacheBloomFilters } from './bloom-filter-instances.mts'
 import { estimatePartitionedRowCount } from './estimate-partitioned-row-count.mts'
 import {
@@ -28,8 +32,9 @@ export async function backfillPostsBloomFilter(): Promise<void> {
   ])
   const count = postCount + (r2[0]?.count ?? 0)
   const capacity = Math.max(posts.getConfig().capacity, 2 * count)
-  await posts.rebuildFromStream(inBatches(postKeysFromDb()), capacity)
-  await bloomValkeyClient.set(entityBloomReadyKey('posts'), '1')
+  await publishEntityBloomReady('posts', () =>
+    posts.rebuildFromStream(inBatches(postKeysFromDb()), capacity),
+  )
 }
 
 async function* postKeysFromDb(): AsyncGenerator<string> {
@@ -66,8 +71,9 @@ export async function backfillTopicsBloomFilter(): Promise<void> {
   ])
   const count = (r1[0]?.count ?? 0) * 3 + (r2[0]?.count ?? 0) + (r3[0]?.count ?? 0) * 2
   const capacity = Math.max(topics.getConfig().capacity, 2 * count)
-  await topics.rebuildFromStream(inBatches(topicsKeysFromDb()), capacity)
-  await bloomValkeyClient.set(entityBloomReadyKey('topics'), '1')
+  await publishEntityBloomReady('topics', () =>
+    topics.rebuildFromStream(inBatches(topicsKeysFromDb()), capacity),
+  )
 }
 
 async function* topicsKeysFromDb(): AsyncGenerator<string> {
@@ -97,8 +103,9 @@ export async function backfillUsersBloomFilter(): Promise<void> {
   )
   const count = (rows[0]?.count ?? 0) * 2 // id + username per user
   const capacity = Math.max(users.getConfig().capacity, 2 * count)
-  await users.rebuildFromStream(inBatches(usersKeysFromDb()), capacity)
-  await bloomValkeyClient.set(entityBloomReadyKey('users'), '1')
+  await publishEntityBloomReady('users', () =>
+    users.rebuildFromStream(inBatches(usersKeysFromDb()), capacity),
+  )
 }
 
 async function* usersKeysFromDb(): AsyncGenerator<string> {
@@ -118,8 +125,9 @@ export async function backfillCommunitiesBloomFilter(): Promise<void> {
   )
   const count = (rows[0]?.count ?? 0) * 2 // id + slug per community
   const capacity = Math.max(communities.getConfig().capacity, 2 * count)
-  await communities.rebuildFromStream(inBatches(communitiesKeysFromDb()), capacity)
-  await bloomValkeyClient.set(entityBloomReadyKey('communities'), '1')
+  await publishEntityBloomReady('communities', () =>
+    communities.rebuildFromStream(inBatches(communitiesKeysFromDb()), capacity),
+  )
 }
 
 async function* communitiesKeysFromDb(): AsyncGenerator<string> {
@@ -135,14 +143,29 @@ export async function backfillRssFeedItemsBloomFilter(): Promise<void> {
   const { rss_feed_items } = entityCacheBloomFilters
   const count = await estimatePartitionedRowCount('rss_feed_items')
   const capacity = Math.max(rss_feed_items.getConfig().capacity, 2 * count)
-  await rss_feed_items.rebuildFromStream(inBatches(rssFeedItemsKeysFromDb()), capacity)
-  await bloomValkeyClient.set(entityBloomReadyKey('rss_feed_items'), '1')
+  await publishEntityBloomReady('rss_feed_items', () =>
+    rss_feed_items.rebuildFromStream(inBatches(rssFeedItemsKeysFromDb()), capacity),
+  )
 }
 
 async function* rssFeedItemsKeysFromDb(): AsyncGenerator<string> {
   const BATCH_SIZE = getEntityCacheWorkLimit('bloom_backfill_batch_size')
   for await (const page of readAllBloomKeyPages(BATCH_SIZE, readRssFeedItemBloomKeyPage))
     for (const { id } of page) yield normalizeKey(id)
+}
+
+function publishEntityBloomReady(
+  entityType: EntityBloomFilterType,
+  rebuild: () => Promise<unknown>,
+): Promise<void> {
+  const readyKey = entityBloomReadyKey(entityType)
+  return publishBloomReadyAfterRebuild({
+    tokenKey: bloomRebuildTokenKey(readyKey),
+    readyKeys: [readyKey],
+    value: '1',
+    rebuild,
+    enqueueCoveringRebuild: () => enqueueCoveringBloomBackfill({ entityType }),
+  })
 }
 
 // Groups individual keys into fixed-size batches for bloom filter population via rebuildFromStream.

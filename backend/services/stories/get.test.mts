@@ -91,8 +91,7 @@ describe('get', () => {
       guid: `media-summary-${random}`,
       title: `Media Summary Item ${random}`,
       link: `https://example.com/media-summary-${random}`,
-      contentSnippet: '<p>&#xA0;</p>',
-      'media:description': 'Story summary from YouTube media description.',
+      description: 'Story summary from YouTube media description.',
     }
     const itemId = await insertTestRssFeedItem({
       rssFeedId: feed.id,

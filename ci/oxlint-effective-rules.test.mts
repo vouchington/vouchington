@@ -51,12 +51,41 @@ export { paginateListObjectsV2, spawn }
 `
 const envSource = `process.env.ENVIRONMENT = 'test'
 `
+// One awaited call per listed module under test, while the transaction is open and after it commits.
+const heldClientSource = (
+  beforeCalls: string,
+) => `import { beginTransaction } from '@data-stores/psql'
+import { createJsonProvider } from '@modules/model-providers'
+import { getAndDelete } from 'valkyries'
+export async function run() {
+  await using query = await beginTransaction()
+  ${beforeCalls}
+  await createJsonProvider()
+  await getAndDelete('key')
+}
+`
+const heldSource = heldClientSource('await query(sql)')
+const committedSource = heldClientSource('await query.commit()')
+
+const enqueueFakeSource = `import { vi } from 'vitest'
+export const fakes = [vi.fn<Deps['enqueueNext']>(), vi.fn<typeof queues.enqueueEmail>()]
+export const allowed = [vi.fn(), vi.fn<Deps['sendEmail']>()]
+`
+const voidedLocatorSource = `import { test } from '../helpers/test.mts'
+
+test('opens', async ({ page }) => {
+  void page.getByRole('button', { name: 'Go' })
+})
+`
 
 const chat = 'forbidden-member-chains: chat.completions'
 const exit = 'forbidden-member-chains: process.exit'
 const read = 'restricted-member-reads'
 const fanout = 'no-eager-promise-fanout'
+const enqueueFake = 'test-no-typed-enqueue-fake'
+const voidedLocator = 'playwright-no-voided-locator'
 const env = 'forbidden-member-chains: process.env.ENVIRONMENT'
+const held = 'postgres-no-external-call-while-holding-client'
 const paginate = 'restricted-api-usage: paginate'
 const dynamicConfig = 'restricted-api-usage: dynamic-config'
 const childProcess = 'restricted-api-usage: child_process'
@@ -66,7 +95,19 @@ const apiBans = [
   [childProcess, 'child processes'],
 ] as const
 
+const heldClientProbes = [
+  'backend/services/probe',
+  'backend/agents',
+  'backend/scripts',
+  'backend/services/crawler-rss',
+  'backend/test-helpers/entities',
+].flatMap((dir): Array<[string, string, string[]]> => [
+  [`${dir}/held-client.mts`, heldSource, [held, held]],
+  [`${dir}/committed-client.mts`, committedSource, []],
+])
+
 const probes: Array<[path: string, source: string, expected: string[]]> = [
+  ...heldClientProbes,
   ['backend/types/probe.mts', chatSource, [chat]],
   ['backend/services/probe/probe.mts', chatSource, [chat, exit]],
   ['backend/services/crawler-rss/probe.mts', chatSource, [chat, exit]],
@@ -96,6 +137,10 @@ const probes: Array<[path: string, source: string, expected: string[]]> = [
   ['backend/test-helpers/entities/imports.mts', importSource, [paginate, dynamicConfig]],
   ['backend/agents/imports.test.mts', importSource, [paginate, dynamicConfig]],
   ['backend/test-helpers/entities/imports.test.mts', importSource, [paginate, dynamicConfig]],
+  ['backend/workers/probe/fake.test.mts', enqueueFakeSource, [enqueueFake, enqueueFake]],
+  ['backend/services/crawler-rss/fake.test.mts', enqueueFakeSource, [enqueueFake, enqueueFake]],
+  ['backend/services/probe/fake.mts', enqueueFakeSource, []],
+  ['playwright/tests/voided.spec.mts', voidedLocatorSource, [voidedLocator]],
   ['backend/services/probe/env.test.mts', envSource, [env]],
   ['backend/services/crawler-rss/env.test.mts', envSource, [env]],
   ['backend/agents/env.test.mts', envSource, [env]],
@@ -128,7 +173,7 @@ describe('effective Oxlint rules', () => {
           .filter(diagnostic => diagnostic.filename === path)
           .flatMap(({ code, message }) => {
             const rule = code.slice(code.indexOf('(') + 1, -1)
-            if (rule === read || rule === fanout) return [rule]
+            if ([read, fanout, held, enqueueFake, voidedLocator].includes(rule)) return [rule]
             if (rule === 'restricted-api-usage') {
               return apiBans.filter(([, text]) => message.includes(text)).map(([name]) => name)
             }

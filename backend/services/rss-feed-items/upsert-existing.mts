@@ -29,7 +29,7 @@ export function buildExistingRssFeedItemsQuery(
 ) {
   return sql`/* upsertRssFeedItems */
   SELECT rss_feed_item_guids.id, rss_feed_item_guids.guid, rss_feed_items.url_id,
-         rss_feed_items.gemini_embedding_2_content_sha256,
+         rss_feed_items.source_sha256,
          rss_feed_items.data->'media:starRating' AS media_star_rating,
          rss_feed_items.data->'media:statistics' AS media_statistics,
          rss_feed_items.data->>'chapters_url' AS chapters_url,

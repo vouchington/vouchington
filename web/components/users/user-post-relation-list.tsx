@@ -1,10 +1,8 @@
 import { EmptyState } from '@/components/shared/empty-state'
 import { PostCard } from '@/components/posts/post-card'
 import type { Post } from '@/types/posts'
-import {
-  RelationManagementAction,
-  type RelationManagementActionConfig,
-} from './relation-management-action'
+import type { RelationManagementActionConfig } from './relation-management-action'
+import { RelationRow } from './relation-row'
 
 export function UserPostRelationList({
   posts,
@@ -31,24 +29,17 @@ export function UserPostRelationList({
   return (
     <div className='space-y-4'>
       {posts.map(post => (
-        <div
+        <RelationRow
           key={post.id}
-          className='space-y-2'
-          data-pw='post-relation-row'
-          data-post-id={post.id}
+          id={post.id}
+          relationAction={relationAction}
+          onRemoved={onRemoved}
         >
           <PostCard
             post={post}
             hideBookmarkActions={!!relationAction}
           />
-          {relationAction ? (
-            <RelationManagementAction
-              entityId={post.id}
-              config={relationAction}
-              onRemoved={onRemoved}
-            />
-          ) : null}
-        </div>
+        </RelationRow>
       ))}
     </div>
   )

@@ -12,14 +12,15 @@ type Story = StoryObj<typeof meta>
 
 const labels = {
   yourFeedIsEmpty: 'Your feed is empty',
-  followTopicsAndPeople: 'Follow topics and people to see their posts.',
+  followTopicsAndPeople:
+    'Posts from topics and people you follow, and from communities you joined, appear here',
   noPostsFromPeople: 'No posts from people you follow',
-  followPeople: 'Follow people to see their posts.',
+  followPeople: 'Posts from people you follow appear here',
   noPostsYet: 'No posts yet',
-  followSomeTopics: 'Follow topics to see posts.',
+  followSomeTopics: 'Posts from topics you follow appear here',
   browseTopics: 'Browse topics',
   browseFollowedTopics: 'Browse topics',
-  joinCommunities: 'Join communities to see their posts.',
+  joinCommunities: 'Posts from communities you joined appear here',
   browseCommunities: 'Browse communities',
   findFriends: 'Find friends',
 }

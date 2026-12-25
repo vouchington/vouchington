@@ -104,6 +104,10 @@ export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
   ...STORY_POST_RELATED_URL_PROJECTION_UUID_COLUMNS_WITHOUT_KEYS,
   ...USER_DELETION_UUID_COLUMNS_WITHOUT_KEYS,
   [
+    'copyright_notice_cache_purge_work_items.lease_token',
+    'Opaque attempt ownership token, not a relation.',
+  ],
+  [
     'copyright_notice_action_work_items.lease_token',
     'Opaque worker fencing token, not a durable relation.',
   ],

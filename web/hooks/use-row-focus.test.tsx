@@ -162,6 +162,39 @@ function press(name: string) {
   fireEvent.click(button)
 }
 
+/** A paged list: between the removal of its only loaded row and the next page it shows no row. */
+function Paged() {
+  const [ids, setIds] = useState(['a'])
+  const container = useRowFocus({
+    editingId: null,
+    confirmingId: null,
+    acting: { rowId: 'a', selector: 'button' },
+  })
+  return (
+    <>
+      <div ref={container}>
+        {ids.map(id => (
+          <button
+            key={id}
+            type='button'
+            data-focus-row={id}
+            data-focus-return
+            onClick={() => setIds([])}
+          >
+            Remove {id}
+          </button>
+        ))}
+      </div>
+      <button
+        type='button'
+        onClick={() => setIds(['b', 'c'])}
+      >
+        Next page
+      </button>
+    </>
+  )
+}
+
 describe('useRowFocus', () => {
   it('moves to the first field of the row being edited', () => {
     render(<Rows />)
@@ -229,5 +262,20 @@ describe('useRowFocus', () => {
     screen.getByRole('button', { name: 'Move up' }).blur()
     fireEvent.click(screen.getByRole('button', { name: 'Finish at the top' }))
     expect(screen.getByRole('button', { name: 'Edit label' })).toHaveFocus()
+  })
+
+  it('moves to the first row of the next page when the only loaded row went', () => {
+    render(<Paged />)
+    press('Remove a')
+    expect(document.body).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(screen.getByRole('button', { name: 'Remove b' })).toHaveFocus()
+  })
+
+  it('leaves the focus alone when the person moved on before the next page came', () => {
+    render(<Paged />)
+    press('Remove a')
+    press('Next page')
+    expect(screen.getByRole('button', { name: 'Next page' })).toHaveFocus()
   })
 })

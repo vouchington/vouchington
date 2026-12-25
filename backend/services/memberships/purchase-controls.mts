@@ -1,4 +1,6 @@
 import { DynamicConfig } from '@data-stores/valkey'
+import { createCodedError } from '@vouchington/sentry'
+import { SERVICE_UNAVAILABLE } from '@modules/on-error/error-codes'
 import type { MembershipPurchaseProvider } from './purchase-intent-launches.mts'
 
 export const membershipBillingControls = new DynamicConfig({
@@ -30,4 +32,22 @@ export function isMembershipPurchaseEnabled(provider: MembershipPurchaseProvider
     ...membershipBillingControls.getFields(),
   }
   return fields[PROVIDER_CONTROL[provider]] === true
+}
+
+export type StoreBillingProvider = Exclude<MembershipPurchaseProvider, 'stripe'>
+
+/**
+ * A store's switch gates new purchase intents, client verification, its scheduled recovery and, for
+ * Microsoft, the service-ticket route. Store notification webhooks keep verifying, storing and
+ * answering 2xx: stores stop retrying after a bounded time, so a refused refund or renewal would be
+ * lost. The Google signing-key refresh those webhooks depend on runs whatever the switch says.
+ */
+export async function isStoreBillingEnabled(provider: StoreBillingProvider): Promise<boolean> {
+  await membershipBillingControls.waitForInitialization()
+  return isMembershipPurchaseEnabled(provider)
+}
+
+export async function assertStoreBillingEnabled(provider: StoreBillingProvider): Promise<void> {
+  if (!(await isStoreBillingEnabled(provider)))
+    throw createCodedError(503, 'Billing for this store is disabled.', SERVICE_UNAVAILABLE)
 }

@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import { readKeysetPages } from '@data-stores/psql/keyset-pages'
 import sql from 'sql-template-strings'
 
@@ -9,9 +9,9 @@ const BEFORE_FIRST_ID = '00000000-0000-0000-0000-000000000000'
  * Every row of one entity filter source, ordered by an immutable unique id. Each page's query
  * finishes before the page is yielded, so no connection is held while its keys are written.
  *
- * Sources whose unique values can move to another row (topics, users, communities) are read from
- * the primary: a lagging replica's later page can miss a moved value under both its old and new
- * owner, while the add that followed the move went only to the filters that then existed.
+ * Every source is read from the primary: a lagging replica can miss a key that was added just
+ * before the rebuild reserved its building filter, or a value that moved between rows, and the add
+ * went only to the filters that then existed.
  */
 export function readAllBloomKeyPages<Row extends { id: string }>(
   batchSize: number,
@@ -26,7 +26,7 @@ export function readAllBloomKeyPages<Row extends { id: string }>(
 }
 
 export async function readPostBloomKeyPage(afterId: string, limit: number) {
-  const { rows } = await read<{ id: string }>(sql`/* readPostBloomKeyPage */
+  const { rows } = await write<{ id: string }>(sql`/* readPostBloomKeyPage */
     SELECT id FROM posts
     WHERE deleted_at IS NULL AND id > ${afterId}::uuid
     ORDER BY id LIMIT ${limit}
@@ -35,7 +35,7 @@ export async function readPostBloomKeyPage(afterId: string, limit: number) {
 }
 
 export async function readPostSlugBloomKeyPage(afterId: string, limit: number) {
-  const { rows } = await read<{ id: string; slug: string }>(sql`/* readPostSlugBloomKeyPage */
+  const { rows } = await write<{ id: string; slug: string }>(sql`/* readPostSlugBloomKeyPage */
     SELECT id, slug FROM post_slugs
     WHERE id > ${afterId}::uuid
     ORDER BY id LIMIT ${limit}
@@ -128,7 +128,7 @@ export async function readCommunityBloomKeyPage(afterId: string, limit: number) 
 }
 
 export async function readRssFeedItemBloomKeyPage(afterId: string, limit: number) {
-  const { rows } = await read<{ id: string }>(sql`/* readRssFeedItemBloomKeyPage */
+  const { rows } = await write<{ id: string }>(sql`/* readRssFeedItemBloomKeyPage */
     SELECT id FROM rss_feed_items
     WHERE deleted_at IS NULL AND id > ${afterId}::uuid
     ORDER BY id LIMIT ${limit}

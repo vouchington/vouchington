@@ -25,7 +25,7 @@ const mockItem: RssFeedItem = makeRssFeedItem({
     link: 'https://example.com/article1',
     guid: 'test-guid-1',
     title: 'Test Article Title',
-    contentSnippet: 'This is a test article excerpt.',
+    description: 'This is a test article excerpt.',
   },
   url: { id: 'url-1', url: 'https://example.com/article1' },
   rss_feed: {
@@ -70,7 +70,7 @@ describe('NewsItemCard rendering', () => {
       ...mockItem,
       data: {
         ...mockItem.data,
-        contentSnippet: 'Short excerpt.',
+        description: 'Short excerpt.',
       },
     }
     render(
@@ -106,12 +106,11 @@ describe('NewsItemCard rendering', () => {
       ...mockItem,
       data: {
         ...mockItem.data,
-        contentSnippet: '<p><strong>Bold</strong> text</p>',
+        description: 'Use <strong> for bold text',
       },
     }
     render(<NewsItemCard item={item} />)
-    expect(screen.getByText('Bold text')).toBeInTheDocument()
-    expect(screen.queryByText(/<p>/)).toBeNull()
+    expect(screen.getByText('Use <strong> for bold text')).toBeInTheDocument()
   })
   it('renders categories as topic badges', () => {
     const item: RssFeedItem = {

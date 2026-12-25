@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import Link from 'next/link'
@@ -15,6 +16,7 @@ import { TopicRecommendationRowActions } from './topic-recommendation-row-action
 import type { TopicRecommendationTablePost } from './topic-recommendation-table-post'
 import type { PostsResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { RECOMMENDATION_STATUS_LABEL_KEYS } from '@/lib/i18n/code-labels/recommendation-status'
 import { PostContentText } from '@/components/posts/post-content-text'
 
 interface TopicRecommendationsTableRowProps {
@@ -147,7 +149,9 @@ export function TopicRecommendationsTableRow({
         )}
       </TableCell>
       <TableCell>
-        <Badge variant='outline'>{recommendation.status}</Badge>
+        <Badge variant='outline'>
+          {codeLabel(RECOMMENDATION_STATUS_LABEL_KEYS, recommendation.status, t)}
+        </Badge>
       </TableCell>
       <TableCell className='text-right'>
         <TopicRecommendationRowActions

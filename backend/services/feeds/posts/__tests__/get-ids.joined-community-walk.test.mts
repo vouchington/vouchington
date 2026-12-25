@@ -1,0 +1,101 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import {
+  createTestPost,
+  createTestUser,
+  insertTestCommunity,
+  insertTestCommunityMember,
+  insertTestCommunityPostReview,
+} from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { postsWorkConfig } from '@services/posts/work-limits'
+import type { PrivateUser } from '@services/users/types'
+import { getPostFeedIds } from '../get-ids.mts'
+
+async function createCommunity(owner: PrivateUser) {
+  return insertTestCommunity({ createdById: owner.id, visibility: 'public' })
+}
+
+async function createCommunityPost(owner: PrivateUser, communityId: string) {
+  const post = await createTestPost({ user: owner, community_id: communityId })
+  await insertTestCommunityPostReview({ communityId, postId: post.id, submittedById: owner.id })
+  return post
+}
+
+describe('getPostFeedIds (joined community walk)', () => {
+  let owner: PrivateUser
+
+  beforeAll(async () => {
+    owner = await createTestUser()
+    await postsWorkConfig.waitForInitialization()
+  })
+
+  it('keeps busy and quiet communities in order when a page stops early', async () => {
+    const viewer = await createTestUser()
+    const [busy, quiet] = await Promise.all([createCommunity(owner), createCommunity(owner)])
+    await Promise.all(
+      [busy, quiet].map(community =>
+        insertTestCommunityMember({ communityId: community.id, userId: viewer.id }),
+      ),
+    )
+    const created: string[] = []
+    for (const community of [quiet, busy, busy, quiet, busy, busy, busy, busy])
+      created.push((await createCommunityPost(owner, community.id)).id)
+
+    const restore = overrideDynamicConfigFieldsForTest(postsWorkConfig, {
+      feed_inspected_row_cap: 3,
+    })
+    try {
+      const seen: string[] = []
+      let after: string | undefined
+      for (let page = 0; page <= created.length; page += 1) {
+        const { results, page_info } = await getPostFeedIds(viewer, {
+          feed_type: 'follow_communities',
+          time_range: 'all',
+          limit: 1,
+          after,
+        })
+        seen.push(...results.map(result => result.entity_id))
+        if (!page_info.has_next_page) break
+        after = page_info.end_cursor ?? undefined
+      }
+
+      expect(seen).toEqual(created.toReversed())
+    } finally {
+      restore()
+    }
+  })
+
+  it('does not let comments use up the inspected rows', async () => {
+    const viewer = await createTestUser()
+    const community = await createCommunity(owner)
+    await insertTestCommunityMember({ communityId: community.id, userId: viewer.id })
+    const post = await createCommunityPost(owner, community.id)
+    const comments: string[] = []
+    for (let index = 0; index < 4; index += 1)
+      comments.push(
+        (
+          await createTestPost({
+            user: owner,
+            community_id: community.id,
+            post_type: 'comment',
+            parent_post_id: post.id,
+          })
+        ).id,
+      )
+
+    const restore = overrideDynamicConfigFieldsForTest(postsWorkConfig, {
+      feed_inspected_row_cap: 2,
+    })
+    try {
+      const options = { feed_type: 'follow_communities', limit: 1 } as const
+      const page = await getPostFeedIds(viewer, options)
+      const commentPage = await getPostFeedIds(viewer, { ...options, post_types: ['comment'] })
+
+      expect(page.results.map(result => result.entity_id)).toEqual([post.id])
+      expect(page.page_info.has_next_page).toBe(false)
+      expect(commentPage.results.map(result => result.entity_id)).toEqual([comments.at(-1)])
+    } finally {
+      restore()
+    }
+  })
+})

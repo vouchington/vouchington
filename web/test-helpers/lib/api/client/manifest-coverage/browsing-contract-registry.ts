@@ -11,6 +11,15 @@ export const browsingContractEndpointRegistry = {
       time_range: '1y',
     },
   },
+  'native.communities.modlog.posts': {
+    method: 'GET',
+    path: '/api/v1/communities/test-community/modlog',
+  },
+  'native.communities.automod-feedback.create.not-applied': {
+    method: 'POST',
+    path: '/api/v1/communities/test-community/automod/recent-actions/agent_moderation%3A70000000-0000-7000-8000-000000009845/feedback',
+    requestBody: { outcome: 'false_positive', action: 'reinstate' },
+  },
   'native.posts.author-community-review.automod-held': {
     method: 'GET',
     path: '/api/v1/posts/waiting-community-post',
@@ -18,6 +27,10 @@ export const browsingContractEndpointRegistry = {
   'native.posts.author-community-review.pending-approval': {
     method: 'GET',
     path: '/api/v1/posts/waiting-community-post',
+  },
+  'native.posts.moderator-removed-community-post': {
+    method: 'GET',
+    path: '/api/v1/posts/removed-community-post',
   },
   'native.posts.hacker-news.detail': { method: 'GET', path: '/api/v1/posts/comment-root' },
   'native.rss-feed-items.hacker-news.list': {

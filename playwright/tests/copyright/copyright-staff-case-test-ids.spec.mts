@@ -1,7 +1,8 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { expect, test, type Page } from '../../helpers/test.mts'
+import { expect, protectPlaywrightHookTimeouts, test, type Page } from '../../helpers/test.mts'
 
 import { loginAsMfaUser } from '../../helpers/auth.mts'
+import { copyrightConfig } from '../../../backend/services/copyright-notices/config.mts'
 import { createCopyrightCaseFixture } from '../../helpers/create-copyright-case-fixture.mts'
 import { revealOwnedQueueItem } from '../../helpers/copyright-queue.mts'
 import {
@@ -27,6 +28,13 @@ async function openCase(
   await revealOwnedQueueItem(page, item, QUEUE_ENDPOINT)
   return item
 }
+
+test.beforeAll(async () => {
+  protectPlaywrightHookTimeouts(test.info())
+  // Staydown match review is off at launch. Left on once set: specs share the switch.
+  await copyrightConfig.waitForInitialization()
+  await copyrightConfig.setFields({ staydownMatching: true })
+})
 
 test('staff issue guest access, then ask for information or revoke it', async ({ page }) => {
   const fixture = await createCopyrightCaseFixture()

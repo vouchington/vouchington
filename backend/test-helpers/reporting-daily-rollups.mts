@@ -24,6 +24,14 @@ export async function insertTestModeratorWorkloadDailyTotal(options: {
   `)
 }
 
+export async function deleteTestModeratorWorkloadDailyTotals(
+  actorUserIds: string[],
+): Promise<void> {
+  await write(sql`/* deleteTestModeratorWorkloadDailyTotals */
+    DELETE FROM moderator_workload_daily_totals WHERE actor_user_id = ANY(${actorUserIds}::uuid[])
+  `)
+}
+
 export async function readTestReportingSourceDayEvents(
   day: string,
   sourceType: string,

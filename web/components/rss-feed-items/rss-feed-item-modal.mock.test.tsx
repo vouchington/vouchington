@@ -98,7 +98,7 @@ describe('RssFeedItemModal', () => {
     },
   )
 
-  it('renders media:description and YouTube metadata from the feed item payload', async () => {
+  it('renders the description and YouTube metadata from the feed item payload', async () => {
     mockGetResolvedUiLocale.mockResolvedValue('en')
     mockGetRssFeedItem.mockResolvedValue({
       rss_feed_item: rssFeedItem,

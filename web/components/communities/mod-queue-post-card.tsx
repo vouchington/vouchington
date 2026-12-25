@@ -71,6 +71,9 @@ export function ModQueuePostCard({
       )}
       data-pw='mod-queue-post-card'
       data-post-id={post.id}
+      data-focus-row={post.id}
+      // Not one of its buttons: one more Enter would decide or claim a post nobody chose.
+      data-focus-return={activeAction?.postId === post.id ? undefined : true}
       data-moderation-queue-key={queueKey}
       data-active={active}
       tabIndex={0}

@@ -55,6 +55,7 @@ const initialPage: CopyrightEuDisputeSettlementsPage = {
     },
   ],
   page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+  can_record_referral: true,
 }
 
 const meta = {

@@ -2,8 +2,8 @@
 
 [Back to PostgreSQL Data Store](README.md#contents)
 
-[bounded-cursor-api.mts](../../../backend/data-stores/psql/bounded-cursor-api.mts) wraps `pg-cursor`
-for large reads that must not materialize the full result set. Batch size bounds memory; scheduled
+`createAsyncGeneratorFromCursor` ([cursors.mts](../../../backend/data-stores/psql/cursors.mts)), from
+`@vouchington/postgres`, wraps `pg-cursor` for large reads that must not materialize the full result set. Batch size bounds memory; scheduled
 callers also provide a DynamicConfig `maxRows` budget so one run reads a bounded number of rows.
 
 A cursor holds its connection until it closes. A job that enqueues jobs, calls another service, or
