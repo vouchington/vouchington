@@ -35,6 +35,16 @@ export function CaseRow({
   return (
     <TableRow>
       <TableCell className='w-1/2 whitespace-normal wrap-anywhere'>
+        {example.skip_reason && (
+          <p className='flex flex-wrap items-center gap-2'>
+            <Badge variant='outline'>{t('evals.notRunning')}</Badge>
+            <span className='text-muted-foreground'>
+              {example.skip_reason === 'rule_action_changed'
+                ? t('evals.notRunningRuleActionChanged')
+                : t('evals.notRunningSourceDeleted')}
+            </span>
+          </p>
+        )}
         <strong>{example.input_snapshot.title}</strong>
         <p className='line-clamp-3 whitespace-pre-wrap text-muted-foreground'>
           {example.input_snapshot.body}

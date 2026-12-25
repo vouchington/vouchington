@@ -102,10 +102,13 @@ export async function addCommunityRevisionCase(
       set,
       source: input.source,
       isRevisionCase: true,
-      candidates: await freezeCommunityRuleQuestions(
-        communityId,
-        freezeClassifierCandidates(candidates, set.classifier_primitive),
-        { query },
+      // Freezing drops `ruleQuestion`, since it also takes caller-supplied candidates, so the
+      // question read with each revision is attached afterwards, in the same order.
+      candidates: freezeClassifierCandidates(candidates, set.classifier_primitive).map(
+        (candidate, index) => {
+          const { ruleQuestion } = candidates[index]!
+          return ruleQuestion ? { ...candidate, ruleQuestion } : candidate
+        },
       ),
     },
   )

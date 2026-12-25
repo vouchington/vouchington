@@ -13,6 +13,7 @@ import { write } from '@data-stores/psql'
 import { resolvePromptModel } from '@modules/model-providers/prompt-model'
 import { validatePersonalCredential } from '@modules/model-providers/validate-key'
 import { authorizeEvalScope, type EvalActor } from '@services/evals/authorization'
+import { EVAL_CASE_RUNS_SQL } from '@services/evals/case-eligibility'
 import {
   listPersonalKeys,
   personalModels,
@@ -54,15 +55,20 @@ export async function personalOptions(actor: EvalActor, communityId: string, bef
  SELECT s.id,cl.slug AS classifier_slug,s.created_at,p.id AS prompt_id,p.model_class,p.model_version,summary.source_visibilities,
  (SELECT left(concat_ws(' · ',nullif(c.candidate_snapshot->0->>'body',''),
  nullif(c.input_snapshot->>'title',''),c.input_snapshot->>'body'), 240)
- FROM eval_cases c LEFT JOIN posts post ON post.id=c.source_post_id
+ FROM eval_cases c LEFT JOIN posts p ON p.id=c.source_post_id
  LEFT JOIN rss_feed_items item ON item.id=c.source_rss_feed_item_id
+ LEFT JOIN stories story ON story.id=c.source_story_id
  WHERE c.eval_set_id=s.id AND c.archived_at IS NULL AND c.source_visibility IN ('public','custom')
- AND c.source_deleted_at IS NULL AND post.deleted_at IS NULL AND item.deleted_at IS NULL
+ AND c.source_deleted_at IS NULL AND p.deleted_at IS NULL AND item.deleted_at IS NULL
+ AND ${EVAL_CASE_RUNS_SQL}
  ORDER BY c.id LIMIT 1) AS preview
  FROM eval_sets s JOIN classifiers cl ON cl.id=s.classifier_id JOIN classifier_prompt_versions p ON p.classifier_id=s.classifier_id
  CROSS JOIN LATERAL (
    SELECT array_agg(DISTINCT c.source_visibility::text ORDER BY c.source_visibility::text) AS source_visibilities
-   FROM eval_cases c WHERE c.eval_set_id=s.id AND c.archived_at IS NULL
+   FROM eval_cases c LEFT JOIN posts p ON p.id=c.source_post_id
+   LEFT JOIN rss_feed_items item ON item.id=c.source_rss_feed_item_id
+   LEFT JOIN stories story ON story.id=c.source_story_id
+   WHERE c.eval_set_id=s.id AND c.archived_at IS NULL AND ${EVAL_CASE_RUNS_SQL}
    HAVING count(*) BETWEEN 1 AND $4
      AND bool_and(c.source_visibility IN ('public','custom')
        AND c.has_candidates)

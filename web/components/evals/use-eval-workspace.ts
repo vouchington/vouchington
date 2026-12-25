@@ -2,19 +2,16 @@
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
+import { EVAL_ERROR_MESSAGE_KEYS } from '@/lib/i18n/code-labels/eval-run'
 import { evals, EvalValidationError } from '@/lib/api/client/evals'
 import type { Workspace, Suite, Example, Page, HistoryItem, Detail, Curve } from '@/types/evals'
 
 function reportEvalError(err: unknown, t: ReturnType<typeof useTranslations>) {
   const code = err instanceof Error && 'code' in err ? err.code : null
-  if (code === 'EVAL_QUOTA_EXHAUSTED') {
-    const message = t('evals.quota')
-    onError(err, { fallback: message, displayMessageByCode: { EVAL_QUOTA_EXHAUSTED: message } })
-    return
-  }
-  if (code === 'EVAL_SLOT_REQUIRED') {
-    const message = t('evals.slot')
-    onError(err, { fallback: message, displayMessageByCode: { EVAL_SLOT_REQUIRED: message } })
+  const key = EVAL_ERROR_MESSAGE_KEYS.get(code)
+  if (key) {
+    const message = t(key)
+    onError(err, { fallback: message, displayMessageByCode: { [String(code)]: message } })
     return
   }
   if (err instanceof EvalValidationError) {

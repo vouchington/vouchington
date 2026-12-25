@@ -11,7 +11,8 @@ import { setup } from '@voucha/test-helpers/entities/eval-worker'
 import { restrictEvalSource } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { addEvalCase } from './cases.mts'
 import { evalConfig } from './config.mts'
-import { getEvalCaseForRun, getEvalCasesForRun } from './case-reads.mts'
+import { listEvalSets } from './management.mts'
+import { getEvalCaseForRun, getEvalCasesForRun, listEvalCases } from './case-reads.mts'
 
 describe('frozen eval case reads', () => {
   it('rejects admission and replay before repair marks a source deleted 91 days ago', async () => {
@@ -26,6 +27,13 @@ describe('frozen eval case reads', () => {
         async () => {},
       ),
     ).rejects.toThrow('No eligible eval suite')
+    const actor = await loadEvalJobActor(id)
+    expect((await listEvalCases(actor, request.evalSetId)).results).toMatchObject([
+      { id: caseId, skip_reason: 'source_deleted' },
+    ])
+    expect(
+      (await listEvalSets(actor, null, undefined, { setId: request.evalSetId })).results,
+    ).toMatchObject([{ case_count: 0, skipped_case_count: 1, has_cases: false }])
     expect(await getEvalCasesForRun(request.evalSetId, [caseId], 'platform')).toEqual([])
   })
 

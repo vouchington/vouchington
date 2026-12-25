@@ -7,13 +7,14 @@ import {
   authorizeEvalSet,
   type EvalActor,
 } from './authorization.mts'
-import { getEvalConfig } from './config.mts'
+import { evalLimits, getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import { readSlotTarget } from './community-slot-inventory.mts'
 import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
 import { listPersonalKeys } from './provider-keys.mts'
 import { createEvalSet } from './sets.mts'
 import type { PlannedCase } from './run-types.mts'
+import { EVAL_SET_CASE_COUNTS_SQL, type EvalSetCaseCounts } from './case-eligibility.mts'
 
 export async function listEvalSets(
   actor: EvalActor,
@@ -50,8 +51,7 @@ export async function listEvalSets(
     active_provider: string | null
     active_platform_eligible: boolean
     precision_floor: number
-    personal_allowed: boolean
-    case_count: number
+    saved_cases: EvalSetCaseCounts
     active_model: string | null
     active_prompt_created_at: Date | null
     last_status: string | null
@@ -67,9 +67,8 @@ export async function listEvalSets(
  AND (s.grader_kind IN ('classifier','story_choice') OR v.model_class <> 'gemini/decision')
  AND (s.grader_kind <> 'classifier' OR v.model_class IN ('openai/luna','gemini/decision','typesafe/jev')) AND v.id < $4 AND ($7::uuid IS NULL OR v.id=$7) ORDER BY v.id DESC LIMIT $5) AS versions,
  p.model_class::text AS active_model, p.created_at AS active_prompt_created_at,
- (SELECT count(*)::integer FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL) AS case_count,
- (SELECT r.status FROM eval_runs r WHERE r.eval_set_id=s.id AND r.retirement_started_at IS NULL ORDER BY r.id DESC LIMIT 1) AS last_status,
- NOT EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL AND e.source_visibility NOT IN ('public','custom')) AS personal_allowed
+ ${EVAL_SET_CASE_COUNTS_SQL},
+ (SELECT r.status FROM eval_runs r WHERE r.eval_set_id=s.id AND r.retirement_started_at IS NULL ORDER BY r.id DESC LIMIT 1) AS last_status
  FROM eval_sets s JOIN classifiers c ON c.id=s.classifier_id
  LEFT JOIN classifier_prompt_versions p ON p.classifier_id=c.id AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
  WHERE (s.community_id=$1 OR ($1::uuid IS NULL AND s.community_id IS NULL)) AND s.archived_at IS NULL
@@ -83,6 +82,7 @@ export async function listEvalSets(
       versionLimit + 1,
       versions?.setId ?? null,
       versions?.id ?? null,
+      evalLimits.max_cases.maxValue,
     ],
   )
   const limited = community !== null && !administrator
@@ -103,11 +103,12 @@ export async function listEvalSets(
       ? (await listPersonalKeys(actor.id)).filter(key => key.provider !== 'anthropic')
       : []
   const page = evalPage(rows, limit)
-  const results = page.results.map(row => {
+  const results = page.results.map(({ saved_cases, ...row }) => {
     const versionsPage = evalPage(row.versions, versionLimit)
     return {
       ...row,
-      has_cases: row.case_count > 0,
+      ...saved_cases,
+      has_cases: saved_cases.case_count > 0,
       versions: versionsPage.results,
       versions_next_cursor: versionsPage.next_cursor,
     }

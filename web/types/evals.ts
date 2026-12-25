@@ -20,7 +20,10 @@ export type Suite = {
   precision_floor: number
   can_calibrate: boolean
   has_cases: boolean
+  /** The cases a run would include. */
   case_count: number
+  /** Saved cases a run leaves out. */
+  skipped_case_count: number
   active_model: string | null
   active_prompt_created_at: string | null
   last_status: EvalRunStatus | null
@@ -36,6 +39,8 @@ export type Workspace = Page<Suite> & {
 }
 export type Example = {
   pilot_available: boolean
+  /** Why a run leaves the case out; null when it runs. */
+  skip_reason: 'source_deleted' | 'rule_action_changed' | null
   id: string
   priority: EvalPriority
   required: boolean

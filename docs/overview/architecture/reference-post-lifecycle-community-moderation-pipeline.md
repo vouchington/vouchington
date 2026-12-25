@@ -91,6 +91,9 @@ old question never approves, holds or removes a post. Changing between the other
 nothing again. A saved evaluation case is frozen with its question; once the rule's action asks the
 other one, new runs leave that case out, and take it again if the action changes back. Admission
 compares the case's rule rows (`eval_case_community_rules`) with each rule's current action.
+Admission, the case list and the set counts share that condition
+([`case-eligibility.mts`](../../../backend/services/evals/case-eligibility.mts)), so a left-out case
+is listed as not running and is not counted.
 
 A match therefore does not always mark a problem: an Approve rule match says the post passed.
 Moderation results, the staff moderation view, automod analytics, staff clearance and accuracy
