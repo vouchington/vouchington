@@ -2,7 +2,7 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 import { write } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { getPostByAny } from '@services/posts/get'
-import { getRssFeedItemById } from '@services/rss-feed-items'
+import { getRssFeedItemSourceState } from '@services/rss-feed-items'
 import type { PrivateUser } from '@services/users/types'
 import createError from 'http-errors'
 import sql from 'sql-template-strings'
@@ -41,7 +41,7 @@ async function preflightRssFeedItemDistributionTarget(
   rssFeedItemId: string,
   options?: { query?: TransactionQuery },
 ): Promise<string> {
-  const item = await getRssFeedItemById(rssFeedItemId, { query: options?.query ?? write })
+  const item = await getRssFeedItemSourceState(rssFeedItemId, { query: options?.query ?? write })
   if (!item) throw createError(404, 'RSS feed item not found')
   return item.id
 }
