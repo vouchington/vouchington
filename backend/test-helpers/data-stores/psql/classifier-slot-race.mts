@@ -42,7 +42,7 @@ export function overlapClassifierClaimWithUnrelatedMemberInsert(
   userId: string,
 ) {
   return runBeforePostgresStatementForTest('/* claimCommunityClassifierSlot */', async claim => {
-    // Force relation-wide predicate reads to reproduce SSI escalation regardless of table size.
+    // Force relation-wide reads so a claim moved back to SERIALIZABLE fails here at any table size.
     await forceSequentialScans(claim)
     await claim('/* readMembersForClassifierClaimRace */ SELECT 1 FROM community_members LIMIT 1')
     await using writer = await beginTransaction({ serializable: true })
