@@ -60,6 +60,16 @@ describe('localization merge driver bootstrap', () => {
     expect(stdout.trim()).toBe('Merge localization catalog rows')
   })
 
+  it('leaves a configured repository alone while another process holds the config lock', async () => {
+    const { repo } = await makeRepository()
+    await configure(repo)
+    await writeFile(join(repo, '.git', 'config.lock'), '')
+
+    await configure(repo)
+
+    expect(await configuredDriver(repo)).toEqual([driver])
+  })
+
   it('uses one common config for ordinary linked worktrees', async () => {
     const { repo, root } = await makeRepository()
     await writeFile(join(repo, 'README.md'), 'fixture\n')

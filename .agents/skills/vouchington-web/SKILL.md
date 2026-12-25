@@ -20,6 +20,10 @@ Load `react-rules` (no-mistakes), `ratchet-code:react-app-structure` and `ratche
 
 - Signed-out renders make no requests to `/api/v1/my/*`.
 
+## Copy per route
+
+- A page loads only the strings listed for its route in `localization/catalog/routes.json`. After a component starts using a string, or moves to another page, run `node static-code-analysis/i18n-extract/route-selector-map.mts --write`. Unit tests load every string, so they pass while the real page shows no text, for example an error toast that never appears.
+
 ## Rendering and requests
 
 - Follow [Dynamic Rendering](../../../docs/requirements/navigation/DYNAMIC-RENDERING.md). Use server translations and locale for display-only content. Keep interactive controls small and load signed-in tools and closed dialogs only when needed.
