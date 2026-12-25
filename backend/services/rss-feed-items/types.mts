@@ -1,5 +1,5 @@
 import type { ViewUrl } from '@services/urls/types'
-import type { ViewRssFeed } from '@voucha/types/entities/rss-feed'
+import type { RssFeedRow, ViewRssFeed } from '@voucha/types/entities/rss-feed'
 import type { Topic } from '@services/topics/types'
 import type { RssFeedItemsResult } from '@voucha/types/entities/rss-feed-item-search'
 
@@ -25,6 +25,12 @@ export type ViewRssFeedItem = {
     } | null
     votes_score_net: number | null
   }>
+}
+
+/** An item as `view_rss_feed_items` returns it. */
+export type RssFeedItemRow = Omit<ViewRssFeedItem, 'rss_feed' | 'rss_feed_sources'> & {
+  rss_feed: RssFeedRow
+  rss_feed_sources?: RssFeedRow[]
 }
 
 export type { RssFeedItemsResult }

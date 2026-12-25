@@ -18,3 +18,15 @@ export function parseSourceTopicName(name: string): { title: string; url: string
 export function getSourceTitle(title: string | null | undefined, topicName: string): string {
   return title?.trim() || parseSourceTopicName(topicName).title
 }
+
+/** The title every API response gives a feed: its own, the one in its topic's name, or "Untitled". */
+export function getFeedTitle(title: string | null, topicName: string): string {
+  return getSourceTitle(title, topicName) || 'Untitled'
+}
+
+/** Fills in the title of a feed row, whose stored title can be null. */
+export function withFeedTitle<Row extends { title: string | null; topic: { name: string } }>(
+  row: Row,
+): Row & { title: string } {
+  return { ...row, title: getFeedTitle(row.title, row.topic.name) }
+}

@@ -1,3 +1,4 @@
+import { withFeedTitle } from '@ts-shared/utils/source-topic-name'
 import { invalidate } from '@services/entity-cache/invalidate'
 import type { PrivateUser } from '@services/users/types'
 import { currentUserCanUpdateRssFeed } from './authorization.mts'
@@ -5,7 +6,7 @@ import type { TransactionQuery } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { setRssFeedStatesAsCurrentUser } from './set-states-as-current-user.mts'
-import type { ViewRssFeed } from './types.mts'
+import type { RssFeedRow, ViewRssFeed } from './types.mts'
 import { updateRssFeedById, type UpdateRssFeedChanges } from './update.mts'
 import { omitStateChanges } from './update-state-helpers.mts'
 import { enqueueEvaluateRssFeedDiscoverability } from '@queues/rss-feed-maintenance/enqueues/discoverability'
@@ -72,7 +73,8 @@ export async function updateRssFeedWithStateAsCurrentUser(
     const fresh = await query(
       sql`/* updateRssFeedWithStateAsCurrentUser:fresh */ SELECT * FROM view_rss_feeds WHERE id = ${id}`,
     )
-    return (fresh.rows[0] as ViewRssFeed | undefined) ?? null
+    const row = fresh.rows[0] as RssFeedRow | undefined
+    return row ? withFeedTitle(row) : null
   }
   const updated = await runRssFeedStateTransaction({}, run)
   if (updated) await invalidate.rss_feeds(id)

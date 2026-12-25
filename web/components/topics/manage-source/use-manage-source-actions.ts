@@ -21,7 +21,8 @@ export function useSourceActions(
       const urlRaw = formData.get('rss_feed_url')
       const rss_feed_url = typeof urlRaw === 'string' ? urlRaw.trim() : ''
       const result = await updateRssFeed(state.rssFeed.id, {
-        title,
+        // The server fills in a missing title, so an unedited one must not be saved as the feed's own.
+        ...(title === state.rssFeed.title ? {} : { title }),
         rss_feed_url,
         topic_id: id,
       })

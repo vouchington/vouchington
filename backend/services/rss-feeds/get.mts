@@ -1,28 +1,29 @@
+import { withFeedTitle } from '@ts-shared/utils/source-topic-name'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import type { ViewRssFeed } from './types.mts'
+import type { RssFeedRow } from './types.mts'
 
 export const getRssFeedById = async (id: string) => {
   const { rows } = await read<
-    ViewRssFeed & { canonical_rss_feed_id: string | null }
+    RssFeedRow & { canonical_rss_feed_id: string | null }
   >(sql`/* getRssFeedById */
     SELECT *
     FROM view_rss_feeds
     WHERE view_rss_feeds.id = ${id}
   `)
-  return rows[0] || null
+  return rows[0] ? withFeedTitle(rows[0]) : null
 }
 
 export async function getRssFeedByTopicId(
   topicId: string,
-): Promise<{ id: string; title: string } | null> {
-  const { rows } = await read<{ id: string; title: string }>(sql`/* getRssFeedByTopicId */
+): Promise<{ id: string; title: string | null } | null> {
+  const { rows } = await read<{ id: string; title: string | null }>(sql`/* getRssFeedByTopicId */
     SELECT id, title FROM rss_feeds
     WHERE topic_id = ${topicId}
       AND deleted_at IS NULL
     LIMIT 1
   `)
-  return (rows[0] as { id: string; title: string } | undefined) ?? null
+  return rows[0] ?? null
 }
 
 export async function getRssFeedByUrlId(urlId: string): Promise<{ id: string } | null> {

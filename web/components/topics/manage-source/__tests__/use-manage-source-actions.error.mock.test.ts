@@ -182,3 +182,23 @@ describe('useSourceActions error handling', () => {
     expect(mockFetchRssFeeds).toHaveBeenCalledWith('topic-1', { enabled: null, discoverable: null })
   })
 })
+
+describe('useSourceActions saving a source', () => {
+  it.each([
+    ['leaves out a title that was not edited', 'Planet Money', {}],
+    ['sends an edited title', 'My title', { title: 'My title' }],
+    ['clears the title when it is blank', ' ', { title: null }],
+  ])('%s', async (_name, value, sent) => {
+    const state = { ...baseState, rssFeed: { ...rssFeed, title: 'Planet Money' } }
+    mockUpdate.mockResolvedValue({ rss_feed: state.rssFeed } as never)
+    const { result } = renderHook(() => useSourceActions('topic-1', state, () => {}))
+
+    await act(() => result.current.handleSubmit(makeSubmitEvent({ title: value })))
+
+    expect(mockUpdate).toHaveBeenLastCalledWith('feed-1', {
+      ...sent,
+      rss_feed_url: '',
+      topic_id: 'topic-1',
+    })
+  })
+})

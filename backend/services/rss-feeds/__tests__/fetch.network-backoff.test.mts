@@ -69,11 +69,11 @@ describe('fetch.network-backoff', () => {
     expect(state.is_crawlable).toBe(true)
 
     mockCrawlerRss.mockClear()
-    const lastFetchedAt = (await getRssFeedById(feedId)).last_fetched_at
+    const lastFetchedAt = (await getRssFeedById(feedId))!.last_fetched_at
     await expect(fetchRssFeedForTest(feedId)).resolves.toEqual([])
     expect(mockCrawlerRss).not.toHaveBeenCalled()
     // The skip leaves the feed due, so it is fetched as the probe once the backoff expires.
-    expect((await getRssFeedById(feedId)).last_fetched_at).toEqual(lastFetchedAt)
+    expect((await getRssFeedById(feedId))!.last_fetched_at).toEqual(lastFetchedAt)
   })
 
   it('leaves the probe unclaimed when robots.txt disallows the feed', async () => {
