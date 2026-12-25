@@ -53,6 +53,10 @@ export const ENV_REVIEW_REASONS = new Map<string, string>([
     'Deployment endpoint; keep environment-scoped with infrastructure wiring.',
   ],
   [
+    'LIGHTPANDA_CDP_URL',
+    'Optional override of the crawl endpoint the app defaults to, such as another Lightpanda region.',
+  ],
+  [
     'MINIFLARE_CACHE_DIR',
     'Local runtime cache path; keep environment-scoped for developer machines.',
   ],
