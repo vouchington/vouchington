@@ -19,7 +19,7 @@ import {
   CrawlerSsrfError,
 } from '@modules/on-error/errors'
 import onError from '@modules/on-error'
-import { readBrowserPage, toStorableText } from './page-content.mts'
+import { readBrowserPage, toStorableText } from './processors/page-content.mts'
 
 function isLocalOrPrivateHostname(hostname: string): boolean {
   const cleaned = hostname.replace(/(?<!\.)\.+$/, '').replace(/^\[(.+)\]$/, '$1')
