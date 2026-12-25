@@ -4,8 +4,10 @@ import { createTestUser } from '@voucha/test-helpers'
 import { processMembershipVerification } from './process-verification.mts'
 import { MembershipProviderUnavailableError } from './provider-unavailable.mts'
 import { createMembershipVerification, getMembershipVerification } from './verifications.mts'
+import { useStoreBilling } from '@voucha/test-helpers/store-billing'
 
 describe('membership verification provider dispatch', () => {
+  useStoreBilling()
   afterEach(() => vi.unstubAllEnvs())
 
   it('keeps a Google Play verification pending and replayable when its service account is unconfigured', async () => {

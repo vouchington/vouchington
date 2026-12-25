@@ -15,8 +15,9 @@ export type CommunityHashtagQuery = {
  */
 export async function resolveCommunityHashtagQuery(
   rawQuery: unknown,
+  { anonymous }: { anonymous?: boolean } = {},
 ): Promise<CommunityHashtagQuery> {
-  const result = await resolveHashtagTopicSearch(rawQuery)
+  const result = await resolveHashtagTopicSearch(rawQuery, { anonymous })
   return {
     search: result.textSearchQuery,
     topicIds: result.topicIds,

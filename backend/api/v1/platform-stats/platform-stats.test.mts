@@ -18,7 +18,7 @@ describe('platform-stats', () => {
     })
   })
 
-  it('shares one cold platform aggregate with two authenticated viewers and preserves HTTP headers', async () => {
+  it('keeps signed-in viewers off the shared signed-out entry and preserves HTTP headers', async () => {
     const lifecycle = await createPlatformStatsLifecycle()
     const responses = await lifecycle.withServer(async (address, trackWork, key) => {
       const written = Promise.withResolvers<void>()
@@ -46,7 +46,8 @@ describe('platform-stats', () => {
     })
     const queries = lifecycle.stopQueries()
     const aggregateQueries = countCapturedQueriesByAnnotation(queries, 'getPlatformStats')
-    expect(aggregateQueries).toBe(1)
+    // The signed-out fill, then one live read for each signed-in viewer.
+    expect(aggregateQueries).toBe(3)
     for (const response of responses) {
       expect(response.body).toEqual(responses[0].body)
       for (const field of [

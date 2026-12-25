@@ -18,6 +18,9 @@ A public landing page (`/@username` and `/@username/<slug>`) is indexable only w
 is and it shows at least one public item. Accounts get an empty default page, so the web must not index
 those. The landing-page API reports this as `is_search_indexable`.
 
+The "Create your free page" line under a public landing page opens `/explore/referral-links`, which
+explains the page before it asks a visitor to sign in.
+
 `lastmod` appears only where the page has a content timestamp. Static pages omit it.
 
 ## Structured Data
@@ -33,6 +36,7 @@ those. The landing-page API reports this as `is_search_indexable`.
 - `/md/` is intentionally crawlable because `/llms.txt` advertises public markdown endpoints for agents; non-public markdown responses must still return 404 from the backend.
 - AI crawlers named in `robots.txt` and the Worker's known-bot tier share one list, so a crawler we invite is not rate limited as unknown
 - Route-level `noindex` is still required even when `robots.txt` disallows a path
+- A `noindex` page declares no canonical. Without one of its own it inherits the root canonical, which names the home page, so build its metadata with `createNoIndexMetadata` or `createUnlistedPageMetadata`.
 
 ## Machine-Readable Discovery
 

@@ -1,4 +1,5 @@
 import { createSearchCache } from '@services/entity-cache/search-cache'
+import { getUrlsByIdCachedBatch } from '@services/entity-fetch/get'
 import { clampLimit } from '@services/pagination'
 import { read } from '@data-stores/psql'
 import { sliceRawKeysetPage } from '@vouchington/pagination'
@@ -78,4 +79,26 @@ function toCursor(row: WebSearchRow): WebSearchCursor {
     : { tier: 'url', id: row.id }
 }
 
-export const searchWebCached = createSearchCache('web_search_anon', searchWeb)
+const searchWebRefsCached = createSearchCache(
+  'web_search_anon',
+  async (options: WebSearchOptions) => {
+    const { results, page_info } = await searchWeb(options)
+    return {
+      refs: results.map(({ url, snippet, match_type }) => ({ id: url.id, snippet, match_type })),
+      page_info,
+    }
+  },
+)
+
+/** Signed-out web search: cached ids and snippets, current URL rows read by ID in one batch. */
+export async function searchWebCached(options: WebSearchOptions): Promise<WebSearchResponse> {
+  const { refs, page_info } = await searchWebRefsCached(options)
+  const urls = await getUrlsByIdCachedBatch(refs.map(ref => ref.id))
+  return {
+    results: refs.flatMap(({ snippet, match_type }, index) => {
+      const url = urls[index]
+      return url && !url.hostname.is_blocked ? [{ url, snippet, match_type }] : []
+    }),
+    page_info,
+  }
+}

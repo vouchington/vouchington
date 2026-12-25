@@ -1078,6 +1078,9 @@ importers:
       '@services/passkeys':
         specifier: workspace:^
         version: link:../services/passkeys
+      '@services/platform-stats':
+        specifier: workspace:^
+        version: link:../services/platform-stats
       '@services/podcast-playback-positions':
         specifier: workspace:^
         version: link:../services/podcast-playback-positions
@@ -2047,6 +2050,9 @@ importers:
       '@services/pagination':
         specifier: workspace:^
         version: link:../services/pagination
+      '@services/platform-stats':
+        specifier: workspace:^
+        version: link:../services/platform-stats
       '@services/post-clearance':
         specifier: workspace:^
         version: link:../services/post-clearance
@@ -11721,6 +11727,10 @@ importers:
       valkyries:
         specifier: ^0.18.0
         version: 0.18.0
+    devDependencies:
+      '@services/my':
+        specifier: workspace:^
+        version: link:../my
 
   backend/services/spam-detection:
     dependencies:
@@ -13221,6 +13231,9 @@ importers:
       '@services/entity-cache':
         specifier: workspace:^
         version: link:../entity-cache
+      '@services/entity-fetch':
+        specifier: workspace:^
+        version: link:../entity-fetch
       '@services/pagination':
         specifier: workspace:^
         version: link:../pagination
@@ -13390,6 +13403,9 @@ importers:
       '@vouchington/postgres-testing':
         specifier: ^0.1.0
         version: 0.1.0(@vouchington/postgres@0.10.0)(vitest@5.1.2)
+      '@vouchington/queue-errors':
+        specifier: ^0.2.1
+        version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/rate-limit':
         specifier: ^0.6.0
         version: 0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.18.0)

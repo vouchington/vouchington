@@ -102,13 +102,20 @@ export const getCachePolicy = (input: CachePolicyInput): CachePolicy => {
     return BYPASS_POLICY
   }
 
+  // The only shared responses a signed-in request may receive. Their bytes are the same for every
+  // viewer: the sitemap origin and /rss handlers never read the session, and the static paths are
+  // fixed documents.
   const fullyCachedRoute = isFullyCachedRoute(input.pathname, input.staticCachedPaths)
   if (fullyCachedRoute) {
     const ttlSeconds = getCacheTtlSecondsForAudience('static', input.pathname, input)
     return { ...cachedPolicy('static', ttlSeconds, { stripAllCookies: true }), fullyCachedRoute }
   }
 
-  // Check bots before auth: bots always get cached responses, cookies stripped, regardless of st.
+  // A signed-in request is never served a signed-out reader's cache, whatever its User-Agent says.
+  if (input.isAuthenticated || input.hasUnverifiedSessionCookies) {
+    return BYPASS_POLICY
+  }
+
   if (input.botTier !== null) {
     return {
       ...cachedPolicy('bot', input.botCacheTtlSeconds, {
@@ -117,10 +124,6 @@ export const getCachePolicy = (input: CachePolicyInput): CachePolicy => {
       }),
       fullyCachedRoute: false,
     }
-  }
-
-  if (input.isAuthenticated || input.hasUnverifiedSessionCookies) {
-    return BYPASS_POLICY
   }
 
   return {

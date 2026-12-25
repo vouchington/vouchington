@@ -65,6 +65,7 @@
     "@services/official-referral-program-links": "workspace:^",
     "@services/openai-agents": "workspace:^",
     "@services/pagination": "workspace:^",
+    "@services/platform-stats": "workspace:^",
     "@services/post-clearance": "workspace:^",
     "@services/post-writes": "workspace:^",
     "@services/posts": "workspace:^",

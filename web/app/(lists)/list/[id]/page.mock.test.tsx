@@ -250,7 +250,21 @@ describe('generateMetadata', () => {
     })
     const metadata = await generateMetadata({ params: Promise.resolve({ id: 'list-1' }) })
     expect(metadata.title).toBe('Test List')
-    expect(metadata.openGraph).toBeDefined()
+    expect(metadata.openGraph).toMatchObject({ title: 'Test List', description: 'A description' })
+  })
+
+  it('names itself as the canonical when the list is public', async () => {
+    mockGetList.mockResolvedValue({ list: makeList({ visibility: 'public' }) })
+    const metadata = await generateMetadata({ params: Promise.resolve({ id: 'list-1' }) })
+    expect(metadata.robots).toBeUndefined()
+    expect(metadata.alternates?.canonical).toBe('/list/list-1')
+  })
+
+  it.each(['private', 'unlisted'])('is noindex without a canonical when %s', async visibility => {
+    mockGetList.mockResolvedValue({ list: makeList({ visibility }) })
+    const metadata = await generateMetadata({ params: Promise.resolve({ id: 'list-1' }) })
+    expect(metadata.robots).toMatchObject({ index: false })
+    expect(metadata.alternates).toEqual({ canonical: null })
   })
 })
 

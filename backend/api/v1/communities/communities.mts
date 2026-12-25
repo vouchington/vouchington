@@ -91,7 +91,7 @@ app
     )
     validateRequestContract(ctx, 'GET:/api/v1/communities', { query: validationQuery })
 
-    const hashtagQuery = await resolveCommunityHashtagQuery(rawQ)
+    const hashtagQuery = await resolveCommunityHashtagQuery(rawQ, { anonymous: !currentUser })
     const topicIds = [...new Set([...hashtagQuery.topicIds, ...topicParams])]
 
     const communitySearch = {
