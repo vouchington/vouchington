@@ -1,12 +1,7 @@
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
-import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import sql from 'sql-template-strings'
-import {
-  readSlotInventory,
-  readSlotLimit,
-  readSlotTarget,
-} from '@services/evals/community-slot-inventory'
-import { MAX_CLASSIFIER_SLOTS, moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
+import { readSlotInventory, readSlotTarget } from '@services/evals/community-slot-inventory'
+import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 
 export async function isCommunityClassifierEnabled(
   communityId: string,
@@ -19,7 +14,7 @@ export async function getCommunityClassifierSlot(userId: string, communityId: st
   if (!moderatorEvalsEnabled())
     return { enabled: false, active: false, owned: false, limit: 0, used: 0, slots: [] }
   const inventory = await readSlotInventory({ query: write, userId })
-  const owned = inventory.rows.some(slot => slot.community_id === communityId)
+  const owned = inventory.allocations.some(slot => slot.community_id === communityId)
   return {
     enabled: true,
     active: owned
@@ -27,43 +22,23 @@ export async function getCommunityClassifierSlot(userId: string, communityId: st
       : await isCommunityClassifierEnabled(communityId),
     owned,
     limit: inventory.limit,
-    used: inventory.rows.length,
+    used: inventory.allocations.length,
     slots: inventory.active.map(({ slug, name }) => ({ slug, name })),
   }
 }
 
+/**
+ * Runs at READ COMMITTED, so unrelated changes cannot abort it. The unique keys on the community and
+ * on the moderator's position decide concurrent claims, and the insert checks the moderator again.
+ * Access lost while the insert runs can leave a row behind. Dispatch and capacity both ignore it, and
+ * a later claim deletes it when keeping it would exceed the moderator's limit.
+ */
 export async function claimCommunityClassifierSlot(
   userId: string,
   communityId: string,
   fromCommunitySlug?: string,
 ) {
   if (!moderatorEvalsEnabled()) return 'disabled'
-  return conflictOnSerializationFailure(
-    () => claimSlot(userId, communityId, fromCommunitySlug),
-    'Conflicting classifier slot change. Please try again.',
-  )
-}
-
-// Choose a candidate on the primary before SERIALIZABLE. Even indexed misses inside
-// it predicate-lock shared leaves in both unique indexes. The insert arbitrates both
-// keys. Moves and takeovers must still validate the rows they delete in the transaction.
-async function freeTargetPositions(userId: string, communityId: string) {
-  const { rows } = await write<{ positions: number[] }>(sql`
-    /* freeTargetPositions */
-    SELECT ARRAY(
-      SELECT slot_number FROM community_classifier_slots
-      WHERE user_id = ${userId} ORDER BY slot_number LIMIT ${MAX_CLASSIFIER_SLOTS}
-    ) AS positions
-    WHERE NOT EXISTS (
-      SELECT 1 FROM community_classifier_slots WHERE community_id = ${communityId}
-    )
-  `)
-  return rows[0]?.positions
-}
-
-async function claimSlot(userId: string, communityId: string, fromCommunitySlug?: string) {
-  const positions =
-    fromCommunitySlug === undefined ? await freeTargetPositions(userId, communityId) : undefined
   const eligibleModerator = sql`
     FROM community_members cm JOIN communities c ON c.id = cm.community_id
     WHERE cm.user_id = ${userId} AND cm.community_id = ${communityId}
@@ -71,23 +46,12 @@ async function claimSlot(userId: string, communityId: string, fromCommunitySlug?
       AND c.deleted_at IS NULL AND c.archived_at IS NULL
     LIMIT 1
   `
-  const moderatorCheck = sql`/* claimCommunityClassifierSlot: moderator */ SELECT 1 `.append(
-    eligibleModerator,
+  await using query = await beginTransaction()
+  const moderator = await query(
+    sql`/* claimCommunityClassifierSlot: moderator */ SELECT 1 `.append(eligibleModerator),
   )
-  // Dispatch checks the plan again. Only the guarded insert needs a serializable
-  // snapshot for a vacant target.
-  if (positions) {
-    if (!(await write(moderatorCheck)).rowCount) return 'forbidden'
-    const limit = await readSlotLimit(write, userId)
-    if (!limit) return 'forbidden'
-    if (positions.length >= limit) return 'limit'
-  }
-
-  await using query = await beginTransaction({ serializable: true })
-  if (!positions && !(await query(moderatorCheck)).rowCount) return 'forbidden'
-  const position = positions
-    ? firstFreePosition(positions)
-    : await prepareMoveOrTakeover({ query, userId, communityId, fromCommunitySlug })
+  if (!moderator.rowCount) return 'forbidden'
+  const position = await preparePosition({ query, userId, communityId, fromCommunitySlug })
   if (typeof position !== 'number') return position
 
   const inserted = await query(
@@ -99,19 +63,21 @@ async function claimSlot(userId: string, communityId: string, fromCommunitySlug?
       .append(eligibleModerator)
       .append(sql` ON CONFLICT DO NOTHING`),
   )
-  // Disposal rolls back both deletes when either unique key lost a race.
+  // Disposal rolls back every delete when either unique key lost a race.
   if (!inserted.rowCount) return 'occupied'
   await query.commit()
   return 'ok'
 }
 
-function firstFreePosition(positions: number[]) {
+function firstFreePosition(held: { slot_number: number }[]) {
+  const positions = held.map(slot => slot.slot_number)
   let position = 1
   while (positions.includes(position)) position++
   return position
 }
 
-async function prepareMoveOrTakeover({
+/** Frees the position a move or takeover replaces, and returns the one to insert at. */
+async function preparePosition({
   query,
   userId,
   communityId,
@@ -122,7 +88,7 @@ async function prepareMoveOrTakeover({
   communityId: string
   fromCommunitySlug: string | undefined
 }) {
-  const { limit, active, rows } = await readSlotInventory({ query, userId })
+  const { limit, active, allocations, leftovers } = await readSlotInventory({ query, userId })
   if (!limit) return 'forbidden'
   const target = await readSlotTarget({ query, communityId })
   const source = active.find(slot => slot.slug === fromCommunitySlug)
@@ -133,9 +99,22 @@ async function prepareMoveOrTakeover({
   }
   if (fromCommunitySlug !== undefined && !source) return 'not_owned'
   // Paused allocations still belong to the moderator until explicitly released.
-  if (!source && rows.length >= limit) return target.owner?.user_id === userId ? 'paused' : 'limit'
+  if (!source && allocations.length >= limit)
+    return target.owner?.user_id === userId ? 'paused' : 'limit'
 
-  const position = source?.slot_number ?? firstFreePosition(rows.map(slot => slot.slot_number))
+  // Beyond the limit, a leftover that regains access would displace the slot claimed here.
+  const added = source ? 0 : 1
+  const dropLeftovers =
+    leftovers.length > 0 && allocations.length + leftovers.length + added > limit
+  const held = dropLeftovers ? allocations : [...allocations, ...leftovers]
+  const position = source?.slot_number ?? firstFreePosition(held)
+  if (dropLeftovers) {
+    await query(sql`
+      /* claimCommunityClassifierSlot: delete leftovers */
+      DELETE FROM community_classifier_slots
+      WHERE user_id = ${userId} AND community_id = ANY(${leftovers.map(slot => slot.community_id)}::uuid[])
+    `)
+  }
   if (source) {
     const deleted = await query(sql`
       /* claimCommunityClassifierSlot: move */

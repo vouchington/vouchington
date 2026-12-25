@@ -1,4 +1,3 @@
-import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import { beginTransaction, registerPostCommitAction } from '@data-stores/psql'
 import { invalidate } from '@services/entity-cache/invalidate'
 import assert from 'http-assert'
@@ -19,8 +18,8 @@ export async function deleteCommunity(
   assert(community, 404, 'Community not found')
   assert(currentUserCanDeleteCommunity(currentUser, community, membership), 403, 'Forbidden')
 
-  const changed = await conflictOnSerializationFailure(async () => {
-    await using query = await beginTransaction({ serializable: true })
+  const softDelete = async () => {
+    await using query = await beginTransaction()
     const { rows } = await query<{ id: string }>(
       `/* deleteCommunity */
     UPDATE communities
@@ -49,7 +48,8 @@ export async function deleteCommunity(
 
     await query.commit()
     return result
-  }, 'Conflicting community change, please retry.')
+  }
+  const changed = await softDelete()
   if (changed) await enqueueCommunityMemberMetricInvalidationBestEffort(communityId)
   void enqueueRefreshTopHashtags()
 }

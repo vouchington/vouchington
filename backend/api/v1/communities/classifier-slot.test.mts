@@ -7,10 +7,6 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
-import {
-  archiveTestCommunity,
-  unarchiveTestCommunity,
-} from '@voucha/test-helpers/entities/community-archive'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 
@@ -142,17 +138,8 @@ describe('community classifier slot', () => {
       can_move: true,
       move_sources: [{ slug: community.slug, name: community.name }],
     })
-    await archiveTestCommunity({ communityId: community.id, archivedById: moderator.id })
     const blocked = await request.put(destination).send({}).expect(409)
     expect(blocked.body.code).toBe('CLASSIFIER_SLOT_LIMIT_REACHED')
-    expect((await request.get(destination).expect(200)).body.classifier_slot).toMatchObject({
-      used: 1,
-      can_claim: false,
-      can_move: false,
-      blocked_reason: 'limit_reached',
-      move_sources: [],
-    })
-    await unarchiveTestCommunity(community.id)
     await request.put(destination).send({ from_community_slug: target.slug }).expect(409)
     const moved = await request
       .put(destination)
@@ -187,7 +174,7 @@ describe('community classifier slot', () => {
 
 describe('automatic classifier slot release', () => {
   it.each(['archive', 'delete'] as const)(
-    'rejects an in-flight claim when %s commits before its insert',
+    'keeps capacity free when %s commits while a claim inserts',
     async trigger => {
       const { moderator, community, path, request } = await setupModerator(true)
       await createTestMembership({ user_id: moderator.id, plan: 'plus' })
@@ -210,13 +197,12 @@ describe('automatic classifier slot release', () => {
           else await owner.patch(base).send({ archive: true }).expect(200)
         },
       )
-      if (trigger === 'archive') await owner.patch(base).send({ archive: false }).expect(200)
+      expect(response.status).toBe(200)
       expect((await request.get(available).expect(200)).body.classifier_slot).toMatchObject({
         owned: false,
         used: 0,
         can_claim: true,
       })
-      expect(response.status).toBe(409)
       await request.put(available).send({}).expect(200)
     },
   )

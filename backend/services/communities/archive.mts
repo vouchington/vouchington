@@ -1,4 +1,3 @@
-import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import {
   beginTransaction,
   registerPostCommitAction,
@@ -59,12 +58,10 @@ export async function archiveCommunities(
     return updated
   }
   if (options?.query || options?.client) return withTransactionOptions(options, run)
-  return conflictOnSerializationFailure(async () => {
-    await using transaction = await beginTransaction({ serializable: true })
-    const updated = await run(transaction)
-    await transaction.commit()
-    return updated
-  }, 'Conflicting community change, please retry.')
+  await using transaction = await beginTransaction()
+  const updated = await run(transaction)
+  await transaction.commit()
+  return updated
 }
 
 export async function unarchiveCommunity(
@@ -137,8 +134,8 @@ export async function updateCommunityAndSetArchiveState(
   membership?: CommunityMember | null,
   loadedCommunity?: CommunityWithOwner,
 ): Promise<CommunityWithOwner> {
-  const change = await conflictOnSerializationFailure(async () => {
-    await using transaction = await beginTransaction({ serializable: archive })
+  const applyChange = async () => {
+    await using transaction = await beginTransaction()
     const currentCommunity =
       loadedCommunity ?? (await getCommunity(communityId, { query: transaction }))
     assert(currentCommunity, 404, 'Community not found')
@@ -156,7 +153,8 @@ export async function updateCommunityAndSetArchiveState(
     )
     await transaction.commit()
     return { currentCommunity, updated }
-  }, 'Conflicting community change, please retry.')
+  }
+  const change = await applyChange()
   await Promise.all([
     input.visibility !== undefined ||
     input.member_roster_visibility !== undefined ||

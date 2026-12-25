@@ -1,7 +1,4 @@
-import {
-  classifierClaimConflict,
-  raceClassifierClaimWithAccessLoss,
-} from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
+import { raceClassifierClaimWithAccessLoss } from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
 import { moderatorEvalsConfig } from '../../evals/moderator-evals-config.mts'
 import {
   claimCommunityClassifierSlot,
@@ -55,7 +52,7 @@ describe('community preservation during final user purge', () => {
     const claim = await raceClassifierClaimWithAccessLoss(
       community.id,
       sponsor.id,
-      () => claimCommunityClassifierSlot(sponsor.id, community.id).catch(classifierClaimConflict),
+      () => claimCommunityClassifierSlot(sponsor.id, community.id),
       async () => {
         // The claim already passed eligibility. The sponsor can no longer succeed the owner.
         await suspendTestUser(sponsor.id)
@@ -65,15 +62,11 @@ describe('community preservation during final user purge', () => {
     const afterRace = await getTestPurgeCommunity(community.id)
     expect(afterRace).not.toBeNull()
     const archived = afterRace?.archived_at instanceof Date
-    // Other serializable transactions can cause both participants to abort.
-    expect([
-      { archived: true, claim: 'conflict' },
-      { archived: false, claim: 'ok' },
-      { archived: false, claim: 'conflict' },
-    ]).toContainEqual({ archived, claim })
+    expect(claim).toBe('ok')
+    // An unrelated serializable transaction can defer the archive to the next page.
     expect(await getCommunityClassifierSlot(sponsor.id, community.id)).toMatchObject({
-      owned: claim === 'ok',
-      used: claim === 'ok' ? 1 : 0,
+      owned: !archived,
+      used: archived ? 0 : 1,
     })
     if (!archived) {
       await runUserPurgePage(() => cleanupSoftDeletedUser(owner.id, window.upperBoundDate))
