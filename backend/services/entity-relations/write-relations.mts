@@ -5,7 +5,7 @@ import { buildInsertQuery } from './build-insert-query.mts'
 import { assertRelationLimits } from './relation-limits.mts'
 import { assertPostRelatedUrlsAllowedForSubjects } from './assert-post-related-urls-allowed.mts'
 import { assertUrlObjectsAreValid } from './assert-url-objects-are-valid.mts'
-import { maintainBookmarkBloomForRelations } from './bookmark-bloom-maintenance.mts'
+import { maintainBookmarkBloomAfterWrite } from './bookmark-bloom-maintenance.mts'
 import { runRelationPublicationMutation } from './publication-mutation.mts'
 import {
   handleElectionVotes,
@@ -59,12 +59,10 @@ export async function writeEntityRelations(
     },
   )
 
-  await handleElectionVotes(creator, relation, relations, options)
-
-  // Bloom maintenance writes to Valkey (separate connection from the DB transaction), so
-  // awaiting it does not hold DB row locks. If the transaction later rolls back, the bloom
-  // entry becomes a false positive — which causes a DB fallback read (correct result).
-  await maintainBookmarkBloomForRelations(relation, relations)
+  await Promise.all([
+    handleElectionVotes(creator, relation, relations, options),
+    maintainBookmarkBloomAfterWrite(options?.query, relation, relations),
+  ])
 
   return relations
 }
