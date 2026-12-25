@@ -11,9 +11,11 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 
 let moderatorUserId = ''
+let memberUserId = ''
 let communitySlug = ''
 let approvePostTitle = ''
 let rejectPostTitle = ''
+let rejectPostSlug = ''
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
@@ -28,6 +30,7 @@ test.beforeAll(async () => {
 
   const member = await createTestUser({ username: `cma-member-${suffix}` })
   if (!member) throw new Error('Failed to create member')
+  memberUserId = member.id
 
   communitySlug = `cma-test-${suffix}`
   const community = await insertTestCommunity({
@@ -57,9 +60,10 @@ test.beforeAll(async () => {
   })
 
   rejectPostTitle = `CMA reject post ${suffix}`
+  rejectPostSlug = `cma-reject-${suffix}`
   const rejectPostId = await insertTestPost({
     title: rejectPostTitle,
-    slug: `cma-reject-${suffix}`,
+    slug: rejectPostSlug,
     createdById: member.id,
     markdown: 'Post pending rejection by CM.',
     communityId,
@@ -93,7 +97,10 @@ test.describe('Community mod queue — CM action paths', () => {
     await expect(titleLocator).not.toBeAttached()
   })
 
-  test('community moderator can reject a pending post with reason', async ({ page }) => {
+  test('community moderator can reject a pending post with reason', async ({
+    page,
+    withMonitoredPage,
+  }) => {
     await loginAsUser(page, moderatorUserId)
     await navigateTo(page, `/communities/${communitySlug}/settings/moderation`)
 
@@ -121,5 +128,13 @@ test.describe('Community mod queue — CM action paths', () => {
     await confirmButton.click()
 
     await expect(titleLocator).not.toBeAttached()
+
+    await withMonitoredPage(async authorPage => {
+      await loginAsUser(authorPage, memberUserId)
+      await navigateTo(authorPage, `/discussion/${rejectPostSlug}`)
+      await expect(authorPage.getByTestId('community-rejection-reason')).toContainText(
+        'Does not meet community guidelines.',
+      )
+    })
   })
 })

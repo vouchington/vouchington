@@ -1,5 +1,8 @@
 import { write } from '@data-stores/psql'
-import type { CommunityReviewState } from '@services/communities/publications/author-review-state'
+import {
+  isReadOnlyCommunityReviewState,
+  type CommunityReviewState,
+} from '@services/communities/publications/author-review-state'
 import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
 import { POST_CONTENT_LIMITS_MAX_VALUES } from '@services/post-content-limits'
 import { isModerationStaff, type PrivateUser } from '@services/users'
@@ -22,8 +25,7 @@ export function reviewExperienceSidecars(
     post.post_type === 'review' && canUpdatePost && currentUser?.id === post.created_by_id
   const links = readReviewLinkedExperiences(currentUser, post, {
     includeEditableLinks,
-    isBeyondDirectRead:
-      communityReviewState === 'community_removed' || communityReviewState === 'community_rejected',
+    isBeyondDirectRead: isReadOnlyCommunityReviewState(communityReviewState),
   })
   return {
     review_linked_experiences: links.then(result => result?.linkedExperiences),

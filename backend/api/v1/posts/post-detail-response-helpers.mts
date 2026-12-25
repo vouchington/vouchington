@@ -2,9 +2,10 @@ import { getTopicByAnyCachedBatch, getUserPublicByAnyCachedBatch } from '@servic
 import { getCommunityMember } from '@services/communities/members/get'
 import {
   getAuthorCommunityReviewState,
-  getCommunityRejectionReason,
+  getAuthorizedCommunityRejectionReason,
   getModeratorCommunityReviewState,
   isOwnReviewablePost,
+  isReadOnlyCommunityReviewState,
 } from '@services/communities/publications/author-review-state'
 import { getCommunityPostReview } from '@services/communities/publications/get'
 import type { CommunityMemberRole } from '@services/communities/types'
@@ -28,7 +29,7 @@ export async function getPostDetailPermissions(
   { review, state }: PostDetailCommunityReview,
 ) {
   const fields: Record<string, boolean> = {}
-  const isReadOnlyReview = state === 'community_removed' || state === 'community_rejected'
+  const isReadOnlyReview = isReadOnlyCommunityReviewState(state)
   if (currentUser && canUpdatePost && !isReadOnlyReview) {
     fields.can_edit_content = isPostContentEditable(currentUser, post, Date.now())
   }
@@ -62,21 +63,17 @@ export async function getPostDetailCommunityReview(
   const none: PostDetailCommunityReview = { review: null, state: null, rejectionReason: null }
   if (!currentUser || !post.community_id) return none
   const own = isOwnReviewablePost(currentUser, post)
-  const isStaff = isModerationStaff(currentUser)
   const communityMemberRole = own ? null : ((await membership)?.role ?? null)
-  const isCommunityMod =
-    !own && currentUserCanUnpublishFromCommunity(currentUser, post, { communityMemberRole })
-  if (!own && !isStaff && !isCommunityMod) return none
+  const canModerate =
+    !own &&
+    (isModerationStaff(currentUser) ||
+      currentUserCanUnpublishFromCommunity(currentUser, post, { communityMemberRole }))
+  if (!own && !canModerate) return none
   const review = await getCommunityPostReview(post.community_id, post.id)
   const state = own
     ? getAuthorCommunityReviewState(currentUser, post, review)
     : getModeratorCommunityReviewState(currentUser, post, review, communityMemberRole)
-  const canReadReason =
-    post.clearance_status !== 'rejected' &&
-    (state === 'community_rejected' ||
-      state === 'community_removed' ||
-      (isStaff && post.created_by_id !== currentUser.id))
-  const rejectionReason = canReadReason ? getCommunityRejectionReason(review) : null
+  const rejectionReason = getAuthorizedCommunityRejectionReason(currentUser, post, state, review)
   return { review, state, rejectionReason }
 }
 

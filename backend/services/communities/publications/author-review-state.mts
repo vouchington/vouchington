@@ -41,6 +41,16 @@ export function getAuthorCommunityReviewState(
 }
 
 /**
+ * Whether the review state makes the post strictly read-only on post detail (no edit, delete,
+ * comment, tag, save, subscribe, share, or proof controls).
+ */
+export function isReadOnlyCommunityReviewState(
+  state: CommunityReviewState | null | undefined,
+): boolean {
+  return state === 'community_removed' || state === 'community_rejected'
+}
+
+/**
  * The plain-text rejection reason written by a community moderator, or null when absent, blank,
  * not rejected/removed, or decided by a platform override (which stores a reason code instead).
  */
@@ -49,6 +59,24 @@ export function getCommunityRejectionReason(review: PostReview | null): string |
   if (!review.rejected_at && !review.unpublished_at) return null
   const reason = review.rejection_reason?.trim()
   return reason ? reason : null
+}
+
+/**
+ * The community rejection reason when the viewer is allowed to read it on post detail: the post's
+ * author, an active community owner/moderator, or platform moderation staff on someone else's post,
+ * and never when platform clearance rejected the post.
+ */
+export function getAuthorizedCommunityRejectionReason(
+  viewer: PrivateUser | null | undefined,
+  post: ReviewStatePost,
+  state: CommunityReviewState | null,
+  review: PostReview | null,
+): string | null {
+  if (!viewer || post.clearance_status === 'rejected') return null
+  const canRead =
+    isReadOnlyCommunityReviewState(state) ||
+    (isModerationStaff(viewer) && post.created_by_id !== viewer.id)
+  return canRead ? getCommunityRejectionReason(review) : null
 }
 
 /**
