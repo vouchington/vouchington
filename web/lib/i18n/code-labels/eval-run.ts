@@ -20,3 +20,10 @@ export const EVAL_PRIORITY_LABEL_KEYS: Record<EvalScoredPriority, MessageKey> = 
   medium: 'evals.priorityMedium',
   low: 'evals.priorityLow',
 }
+
+/** Eval API error codes whose message the app words itself. */
+export const EVAL_ERROR_MESSAGE_KEYS = new Map<unknown, MessageKey>([
+  ['EVAL_QUOTA_EXHAUSTED', 'evals.quota'],
+  ['EVAL_SLOT_REQUIRED', 'evals.slot'],
+  ['EVAL_CASES_RULE_ACTION_CHANGED', 'evals.casesRuleActionChanged'],
+])
