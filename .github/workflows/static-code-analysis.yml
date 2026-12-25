@@ -82,6 +82,10 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [listed, rest]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,7 +116,18 @@ jobs:
         env:
           NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA'
           ALLOW_TURNSTILE_TEST_KEY: 'true'
-      - run: pnpm exec oxlint --type-aware --deny-warnings
+      # `listed` lints these directories and `rest` lints everything else, so a new directory is
+      # always linted. Files outside every tsconfig.json (the .cjs configs) must stay together in
+      # `rest`: their type-aware findings depend on which files are linted with them.
+      - name: Oxlint
+        env:
+          SHARD: ${{ matrix.shard }}
+          LISTED_DIRS: backend/services backend/test-helpers backend/api
+        shell: bash
+        run: |
+          read -ra args <<< "$LISTED_DIRS"
+          if [[ "$SHARD" == rest ]]; then args=("${args[@]/#/--ignore-pattern=}"); fi
+          pnpm exec oxlint --type-aware --deny-warnings "${args[@]}"
         timeout-minutes: 5
       - name: Verify no dependency changes needed
         timeout-minutes: 1
