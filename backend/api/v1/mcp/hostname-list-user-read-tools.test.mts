@@ -1,7 +1,15 @@
 import { optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
+import {
+  MCP_CREDENTIAL_KINDS,
+  issueCredential,
+  postMcp,
+  readTool,
+  resultIds,
+  toolCall,
+  type McpBody,
+} from '@voucha/test-helpers/mcp-http-read-tools'
 import type { ApiScope } from '@modules/scopes'
 import { addListItem } from '@services/lists'
-import type { PrivateUser } from '@services/users/types'
 import {
   createRandomString,
   createTestUser,
@@ -10,16 +18,8 @@ import {
   insertTestUrlHostname,
   suspendTestUser,
 } from '@voucha/test-helpers'
-import { createRequest } from '@voucha/test-helpers/api/server'
-import { issueTestOAuthTokens } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import { describe, expect, it } from 'vitest'
-import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
-type Kind = 'api_key' | 'oauth'
-type Body = Record<string, unknown>
-type ToolResult = { isError?: boolean; structuredContent?: Body }
-
-const KINDS = ['api_key', 'oauth'] as const satisfies readonly Kind[]
 const READ = ['hostnames:read', 'users:read', 'lists:read'] as const satisfies readonly ApiScope[]
 // The private-data consent scope can only be granted together with the relation scopes it extends.
 const OWNED_PRIVATE = [
@@ -31,53 +31,8 @@ const OWNED_PRIVATE = [
 const LIST_NOT_FOUND = { success: false, error: 'List not found' }
 const TOOLS = ['read_hostnames', 'read_users', 'read_my_lists']
 
-function postMcp(token: string, body: unknown) {
-  return createRequest()
-    .post('/api/v1/mcp')
-    .set('Content-Type', 'application/json')
-    .set('Authorization', `Bearer ${token}`)
-    .send(body as object)
-}
-
-const toolCall = (name: string, args: Body) => ({
-  jsonrpc: '2.0',
-  id: 1,
-  method: 'tools/call',
-  params: { name, arguments: args },
-})
-
-async function issueCredential(
-  kind: Kind,
-  user: PrivateUser,
-  scopes: readonly ApiScope[],
-): Promise<string> {
-  if (kind === 'oauth') {
-    return (await issueTestOAuthTokens(user, { scope: scopes.join(' ') })).access_token
-  }
-  const { rawKey } = await createTestApiKey(user.id, 'mcp', `Read ${createRandomString(6)}`, [
-    ...scopes,
-  ])
-  return rawKey
-}
-
-async function callTool(token: string, name: string, args: Body = {}): Promise<ToolResult> {
-  const response = await postMcp(token, toolCall(name, args)).expect(200)
-
-  return (response.body as { result: ToolResult }).result
-}
-
-// The structured payload of a tool call that did not fail at the protocol level.
-async function readTool(token: string, name: string, args: Body = {}): Promise<Body> {
-  const result = await callTool(token, name, args)
-
-  expect(result.isError).toBeUndefined()
-  return result.structuredContent!
-}
-
-const resultIds = (page: Body) => (page['results'] as Array<{ id: string }>).map(row => row.id)
-
 describe('hostname, list and user read tools over MCP HTTP', () => {
-  it.each(KINDS)('%s reads users, hostnames and lists end to end', async kind => {
+  it.each(MCP_CREDENTIAL_KINDS)('%s reads users, hostnames and lists end to end', async kind => {
     const owner = await createTestUser()
     const post = await insertTestPost({
       title: `Listed ${createRandomString(6)}`,
@@ -118,7 +73,7 @@ describe('hostname, list and user read tools over MCP HTTP', () => {
     })
   })
 
-  it.each(KINDS)(
+  it.each(MCP_CREDENTIAL_KINDS)(
     '%s gives a stranger the same public list and a private one to nobody',
     async kind => {
       const owner = await createTestUser()
@@ -154,7 +109,7 @@ describe('hostname, list and user read tools over MCP HTTP', () => {
     },
   )
 
-  it.each(KINDS)(
+  it.each(MCP_CREDENTIAL_KINDS)(
     '%s shows a private list to its owner only with the exact private grant',
     async kind => {
       const owner = await createTestUser()
@@ -195,7 +150,7 @@ describe('hostname, list and user read tools over MCP HTTP', () => {
     },
   )
 
-  it.each(KINDS)(
+  it.each(MCP_CREDENTIAL_KINDS)(
     '%s lists the three merged tools with their schemas and nothing without the scopes',
     async kind => {
       const user = await createTestUser()
@@ -206,7 +161,8 @@ describe('hostname, list and user read tools over MCP HTTP', () => {
           method: 'tools/list',
           params: {},
         }).expect(200)
-        return (response.body as { result: { tools: Array<Body & { name: string }> } }).result.tools
+        return (response.body as { result: { tools: Array<McpBody & { name: string }> } }).result
+          .tools
       }
 
       const listed = (await listTools(await issueCredential(kind, user, READ))).filter(tool =>
@@ -251,7 +207,7 @@ describe('hostname, list and user read tools over MCP HTTP', () => {
     expect(response.body).not.toHaveProperty('result')
   })
 
-  it.each(KINDS)('%s is rejected once its owner is suspended', async kind => {
+  it.each(MCP_CREDENTIAL_KINDS)('%s is rejected once its owner is suspended', async kind => {
     const user = await createTestUser()
     const token = await issueCredential(kind, user, READ)
     await readTool(token, 'read_users', optionArgs('details', { user_id: user.id }))

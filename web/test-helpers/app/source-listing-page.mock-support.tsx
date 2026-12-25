@@ -72,4 +72,37 @@ vi.mock(import('@/components/sources/add-source-button'), () => ({
   AddSourceButton: () => <Button type='button'>mock-add-source</Button>,
 }))
 
+export function makeEmptySourceListingResponse() {
+  return {
+    results: [],
+    page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    topic_elections: {},
+    hostname_elections: {},
+    bookmarks: {},
+    election_votes: {},
+  }
+}
+
+export function makeSourceListingFeedResponse(
+  feeds: { title?: string | null }[],
+  defaultTitlePrefix: string,
+) {
+  const results = feeds.map((f, i) => ({
+    id: `feed-${i}`,
+    title: f.title ?? `${defaultTitlePrefix} ${i}`,
+    topic: { id: `topic-${i}` },
+    hostname: null,
+    rss_feed_url: { id: `url-${i}`, url: 'https://example.com/feed.xml' },
+    home_page_url: null,
+  }))
+  return {
+    results,
+    page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    topic_elections: {},
+    hostname_elections: {},
+    bookmarks: {},
+    election_votes: {},
+  }
+}
+
 export { mockGetListSearchErrorMessage, mockGetRssFeeds }

@@ -1,68 +1,14 @@
+import { baseManageSourceInitialData } from '@/test-helpers/components/topics/settings-client.actions.mock-support'
+import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectInputEnterSubmits } from '@/test-helpers/form-keyboard'
 import { DomainsClient } from './domains-client'
 import { updateTopic } from '@/lib/api/client/topics'
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        prefetch: _prefetch,
-        ...props
-      }: {
-        children: React.ReactNode
-        href: string
-        prefetch?: boolean
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
-
-vi.mock(import('@/lib/api/client/topics'), () => ({
-  updateTopic: vi.fn<VitestLooseMock>(),
-}))
-
-vi.mock(import('@/lib/api/client/topic-additional-hostnames'), () => ({
-  addAdditionalHostname: vi.fn<VitestLooseMock>(),
-  removeAdditionalHostname: vi.fn<VitestLooseMock>(),
-}))
-
-vi.mock(import('@/lib/api/client'), () => ({
-  deleteRssFeed: vi.fn<VitestLooseMock>(),
-  getRssFeedCrawls: vi.fn<VitestLooseMock>().mockResolvedValue({ results: [] }),
-  refreshRssFeed: vi.fn<VitestLooseMock>(),
-  updateRssFeed: vi.fn<VitestLooseMock>(),
-}))
-
-vi.mock(
-  import('sonner'),
-  () =>
-    ({
-      toast: { success: vi.fn<VitestLooseMock>(), error: vi.fn<VitestLooseMock>() },
-    }) as unknown as typeof import('sonner'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 const mockUpdateTopic = vi.mocked(updateTopic)
-
-const baseInitialData = {
-  additionalHostnames: [],
-  crawls: [],
-  loading: false,
-  primaryHostname: null,
-  rssFeed: null,
-  topicName: 'Topic',
-}
 
 describe('DomainsClient — keyboard submit', () => {
   beforeEach(() => {
@@ -76,7 +22,7 @@ describe('DomainsClient — keyboard submit', () => {
     render(
       <DomainsClient
         id='topic-1'
-        initialData={baseInitialData}
+        initialData={baseManageSourceInitialData}
       />,
     )
     expect(screen.getByRole('heading', { level: 2, name: 'Domains' })).toBeInTheDocument()
