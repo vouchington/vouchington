@@ -21,9 +21,10 @@ export function useSourceActions(
       const urlRaw = formData.get('rss_feed_url')
       const rss_feed_url = typeof urlRaw === 'string' ? urlRaw.trim() : ''
       const result = await updateRssFeed(state.rssFeed.id, {
-        // The server fills in a missing title, so an unedited one must not be saved as the feed's own.
+        // Unedited fields are left out, so they never overwrite a newer value. For the title this also
+        // keeps a server-filled one from being saved as the feed's own.
         ...(title === state.rssFeed.title ? {} : { title }),
-        rss_feed_url,
+        ...(rss_feed_url === state.rssFeed.rss_feed_url.url ? {} : { rss_feed_url }),
         topic_id: id,
       })
       dispatch({ rssFeed: result.rss_feed as ManageSourceRssFeed })

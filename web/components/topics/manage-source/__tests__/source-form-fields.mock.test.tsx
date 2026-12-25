@@ -58,8 +58,12 @@ const click = (name: string) =>
   act(async () => {
     fireEvent.click(screen.getByRole('button', { name }))
   })
-const serverAnswers = (title: string) =>
-  mockUpdate.mockResolvedValueOnce(makeRssFeedResponse({ ...rssFeed, title }))
+const serverAnswers = (title: string, url = rssFeed.rss_feed_url.url) =>
+  mockUpdate.mockResolvedValueOnce(
+    makeRssFeedResponse({ ...rssFeed, title, rss_feed_url: { url } }),
+  )
+const urlField = () => screen.getByRole('textbox', { name: 'Source URL' })
+const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })
 
 describe('the source form title', () => {
   beforeEach(() => {
@@ -77,7 +81,6 @@ describe('the source form title', () => {
     await click('Update Source')
 
     expect(mockUpdate).toHaveBeenLastCalledWith('feed-1', {
-      rss_feed_url: 'https://example.com/feed',
       topic_id: 'topic-1',
     })
   })
@@ -95,7 +98,6 @@ describe('the source form title', () => {
 
     expect(mockUpdate).toHaveBeenLastCalledWith('feed-1', {
       title: 'My title',
-      rss_feed_url: 'https://example.com/feed',
       topic_id: 'topic-1',
     })
 
@@ -113,7 +115,6 @@ describe('the source form title', () => {
 
     expect(mockUpdate).toHaveBeenLastCalledWith('feed-1', {
       title: 'My title',
-      rss_feed_url: 'https://example.com/feed',
       topic_id: 'topic-1',
     })
     expect(titleField()).toHaveValue('My title')
@@ -147,5 +148,80 @@ describe('the source form title', () => {
     })
 
     expect(titleField()).toHaveValue('My title, revised')
+  })
+})
+
+describe('the source form URL', () => {
+  beforeEach(() => {
+    mockUpdate.mockReset()
+  })
+
+  it('shows a URL changed elsewhere and does not send it with a title-only change', async () => {
+    render(<SourceForm />)
+    serverAnswers('Topic name', 'https://example.com/moved')
+    await click('Toggle')
+
+    expect(urlField()).toHaveValue('https://example.com/moved')
+
+    type(titleField(), 'My title')
+    serverAnswers('My title', 'https://example.com/moved')
+    await click('Update Source')
+
+    expect(mockUpdate).toHaveBeenLastCalledWith('feed-1', {
+      title: 'My title',
+      topic_id: 'topic-1',
+    })
+  })
+
+  it('keeps an edit through a server URL change, saves it, then follows again', async () => {
+    render(<SourceForm />)
+    type(urlField(), 'https://example.com/mine')
+    serverAnswers('Topic name', 'https://example.com/moved')
+    await click('Toggle')
+
+    expect(urlField()).toHaveValue('https://example.com/mine')
+
+    serverAnswers('Topic name', 'https://example.com/mine')
+    await click('Update Source')
+
+    expect(mockUpdate).toHaveBeenLastCalledWith('feed-1', {
+      rss_feed_url: 'https://example.com/mine',
+      topic_id: 'topic-1',
+    })
+
+    serverAnswers('Topic name', 'https://example.com/moved-again')
+    await click('Toggle')
+
+    expect(urlField()).toHaveValue('https://example.com/moved-again')
+  })
+
+  it('keeps the edit when the save fails', async () => {
+    render(<SourceForm />)
+    type(urlField(), 'https://example.com/mine')
+    mockUpdate.mockRejectedValueOnce(new Error('nope'))
+    await click('Update Source')
+    serverAnswers('Topic name', 'https://example.com/moved')
+    await click('Toggle')
+
+    expect(urlField()).toHaveValue('https://example.com/mine')
+  })
+
+  it.each([
+    ['text typed', 'https://example.com/mine-revised'],
+    ['a return to the old URL made', 'https://example.com/feed'],
+  ])('keeps %s while the save is in flight', async (_name, typed) => {
+    render(<SourceForm />)
+    type(urlField(), 'https://example.com/mine')
+    const response = Promise.withResolvers<Awaited<ReturnType<typeof updateRssFeed>>>()
+    mockUpdate.mockReturnValueOnce(response.promise)
+    await click('Update Source')
+    type(urlField(), typed)
+    await act(async () => {
+      response.resolve(
+        makeRssFeedResponse({ ...rssFeed, rss_feed_url: { url: 'https://example.com/mine' } }),
+      )
+    })
+
+    expect(urlField()).toHaveValue(typed)
   })
 })

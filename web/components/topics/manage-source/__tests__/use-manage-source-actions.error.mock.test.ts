@@ -189,16 +189,17 @@ describe('useSourceActions saving a source', () => {
     ['leaves out a title that was not edited', 'Planet Money', {}],
     ['sends an edited title', 'My title', { title: 'My title' }],
     ['clears the title when it is blank', ' ', { title: null }],
+    ['sends an edited URL', 'Planet Money', { rss_feed_url: 'https://example.com/new' }],
   ])('%s', async (_name, value, sent) => {
     const state = { ...baseState, rssFeed: { ...rssFeed, title: 'Planet Money' } }
     mockUpdate.mockResolvedValue(makeRssFeedResponse(state.rssFeed))
     const { result } = renderHook(() => useSourceActions('topic-1', state, () => {}))
 
-    await act(() => result.current.handleSubmit(makeSubmitEvent({ title: value })))
+    const rss_feed_url = 'rss_feed_url' in sent ? sent.rss_feed_url : rssFeed.rss_feed_url.url
+    await act(() => result.current.handleSubmit(makeSubmitEvent({ title: value, rss_feed_url })))
 
     expect(mockUpdate).toHaveBeenLastCalledWith('feed-1', {
       ...sent,
-      rss_feed_url: '',
       topic_id: 'topic-1',
     })
   })
