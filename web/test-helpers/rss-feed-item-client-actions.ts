@@ -1,5 +1,5 @@
 import type { AdmissionIdempotency, ClientRequest } from '@vouchington/api-client'
-import type { PostMutationResponseBody } from '@/types/api-responses/posts-topics-and-feeds'
+import type { PostMutationResponseBody } from '@/types/api-responses/post-responses'
 
 export function createRssFeedItemClientActions(
   clientApi: Pick<ClientRequest, 'post'>,

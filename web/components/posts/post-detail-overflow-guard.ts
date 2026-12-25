@@ -1,5 +1,5 @@
 import type { Post, PostType } from '@/types/posts'
-import { isEditablePostType } from '@/lib/post-editability'
+import { isEditablePostType, isReadOnlyCommunityReview } from '@/lib/post-editability'
 import type { PostResponseBody } from '@/types/api-responses'
 
 export type PostOverflowViewModel = Pick<
@@ -66,11 +66,7 @@ export function getPostOverflowVisibility(
 ): PostOverflowVisibility {
   // A moderator reading a removed post, or an author reading a rejected one, may only read it,
   // so sharing and reporting are refused too.
-  if (
-    !isAuthenticated ||
-    post.community_review_state === 'community_removed' ||
-    post.community_review_state === 'community_rejected'
-  ) {
+  if (!isAuthenticated || isReadOnlyCommunityReview(post.community_review_state)) {
     return {
       canShare: false,
       canSharePublicly: false,

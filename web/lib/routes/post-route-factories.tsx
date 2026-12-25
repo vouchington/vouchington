@@ -31,7 +31,7 @@ import { buildPlacementImagePath } from '@/lib/utils/image-url'
 import { getSchemaOrgType } from '@/lib/seo/schema-org-types'
 import { communityHref, topicHref, userHref } from '@/lib/links/entity-href'
 import { getPostCollectionPath, getPostPath, getPostSchemaKind } from '@/lib/post-helpers'
-import type { PostResponseBody } from '@/types/api-responses'
+import { isReadOnlyCommunityReview } from '@/lib/post-editability'
 import type { PostType } from '@/types/posts'
 
 type DetailPageProps = { params: Promise<{ id: string }> }
@@ -191,8 +191,4 @@ export function createPostDetailPage(postType: PostType, slug: string) {
     )
   }
   return { generateMetadata, default: PostDetailRoutePage }
-}
-
-function isReadOnlyCommunityReview(state: PostResponseBody['community_review_state']): boolean {
-  return state === 'community_removed' || state === 'community_rejected'
 }

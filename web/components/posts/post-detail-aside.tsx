@@ -9,6 +9,7 @@ import { PostReferralLinksAside } from '@/components/posts/post-referral-links-a
 import { PostAuthorAside } from '@/components/posts/post-author-aside'
 import type { Post, AuthorAside } from '@/types/posts'
 import type { PostResponseBody } from '@/types/api-responses'
+import { isReadOnlyCommunityReview } from '@/lib/post-editability'
 import { SequentialSuspense } from '@/components/sequential-suspense'
 import type { getTranslations } from '@/lib/i18n/get-translations'
 
@@ -33,8 +34,7 @@ export function PostDetailAside({
   communityReviewState,
 }: PostDetailAsideProps) {
   const showVoting = !communityReviewState
-  const showRelatedReads =
-    communityReviewState !== 'community_removed' && communityReviewState !== 'community_rejected'
+  const showRelatedReads = !isReadOnlyCommunityReview(communityReviewState)
   return (
     <>
       {post.created_by && !post.is_anonymous && (

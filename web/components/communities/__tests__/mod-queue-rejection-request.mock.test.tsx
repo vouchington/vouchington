@@ -131,7 +131,7 @@ describe('ModQueue rejection requests', () => {
   )
 
   it('omits the author-visibility hint for an automod-held post on single reject', () => {
-    renderPostsTab(false, [makePost('post-held', 'Held post', AUTOMOD_HOLD)])
+    renderPostsTab(false, [makePost('post-held', 'Held post', { automod_hold: AUTOMOD_HOLD })])
 
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
     const input = screen.getByRole('textbox', { name: 'Rejection reason' })
@@ -140,7 +140,7 @@ describe('ModQueue rejection requests', () => {
   })
 
   it('omits the author-visibility hint when bulk removing only an automod-held post', () => {
-    renderPostsTab(false, [makePost('post-held', 'Held post', AUTOMOD_HOLD)])
+    renderPostsTab(false, [makePost('post-held', 'Held post', { automod_hold: AUTOMOD_HOLD })])
 
     fireEvent.click(screen.getByRole('checkbox', { name: /select pending post held post/i }))
     fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
@@ -150,10 +150,36 @@ describe('ModQueue rejection requests', () => {
     expect(input).toHaveAccessibleDescription('Use 1000 characters or fewer.')
   })
 
+  it('omits the author-visibility hint for a platform-rejected post on single reject', () => {
+    renderPostsTab(false, [
+      makePost('post-blocked', 'Blocked post', { clearance_status: 'rejected' }),
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
+    const input = screen.getByRole('textbox', { name: 'Rejection reason' })
+    expect(screen.queryByText(AUTHOR_SEES_REASON)).not.toBeInTheDocument()
+    expect(input).toHaveAccessibleDescription('Use 1000 characters or fewer.')
+  })
+
+  it('scopes the author-visibility hint away from a platform-rejected post in a bulk removal', () => {
+    renderPostsTab(false, [
+      makePost('post-1', 'Pending post'),
+      makePost('post-blocked', 'Blocked post', { clearance_status: 'rejected' }),
+    ])
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /select pending post pending post/i }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /select pending post blocked post/i }))
+    fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
+    const input = screen.getByRole('textbox', { name: 'Bulk removal reason' })
+    expect(input).toHaveAccessibleDescription(
+      `Use 1000 characters or fewer. ${WAITING_AUTHORS_SEE_REASON}`,
+    )
+  })
+
   it('scopes the author-visibility hint to waiting posts when waiting and held posts are selected together', () => {
     renderPostsTab(false, [
       makePost('post-1', 'Pending post'),
-      makePost('post-held', 'Held post', AUTOMOD_HOLD),
+      makePost('post-held', 'Held post', { automod_hold: AUTOMOD_HOLD }),
     ])
 
     fireEvent.click(screen.getByRole('checkbox', { name: /select pending post pending post/i }))
@@ -170,14 +196,14 @@ describe('ModQueue rejection requests', () => {
 function makePost(
   id: string,
   title: string,
-  automod_hold?: CommunityPostsResponseBody['posts'][string]['automod_hold'],
+  overrides: Partial<CommunityPostsResponseBody['posts'][string]> = {},
 ): CommunityPostsResponseBody['posts'][string] {
   return {
     id,
     title,
     markdown: 'Please review this.',
     created_at: '2026-05-31T00:00:00.000Z',
-    ...(automod_hold ? { automod_hold } : {}),
+    ...overrides,
   } as CommunityPostsResponseBody['posts'][string]
 }
 

@@ -3,6 +3,7 @@ import { isCommentsTabAlone } from '@/components/posts/post-detail-tab-visibilit
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { formatNumber } from '@ts-shared/utils/format'
 import { renderPostComments } from './post-comments-section'
+import { isReadOnlyCommunityReview } from '@/lib/post-editability'
 import type { User } from '@/types/user'
 import type { Post } from '@/types/posts'
 import type { Translator } from '@ts-shared/ui-messages'
@@ -33,8 +34,7 @@ export async function renderPostDiscussion(
     metrics,
   }: { currentUser: User | null; t: Translator; metrics: PostResponseBody['post_metrics'] },
 ) {
-  if (communityReviewState === 'community_removed' || communityReviewState === 'community_rejected')
-    return null
+  if (isReadOnlyCommunityReview(communityReviewState)) return null
   const commentCount = comments ? (metrics?.count.descendants ?? 0) : null
   const isAuthenticated = !!currentUser
   const commentsHeading = isCommentsTabAlone({ commentCount, isAuthenticated })

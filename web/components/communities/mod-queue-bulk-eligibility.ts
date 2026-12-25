@@ -1,5 +1,6 @@
 import type { BulkReasonAuthorVisibility } from '@/components/moderation/bulk-removal-reason'
 import type { CommunityModerationReport } from '@/types/api-responses'
+import type { Post } from '@/types/posts'
 import type { ModQueueSelectionKey } from './mod-queue-state'
 
 export function isBulkActionableReport(report: CommunityModerationReport) {
@@ -20,10 +21,10 @@ export function bulkSelectionIncludesPublishedContent(
   )
 }
 
-// Rejecting an automod-held post is stored as a removal, so only non-held waiting posts show the
-// moderator's reason to their author.
+// Rejecting an automod-held post is stored as a removal, and the author of a post that platform
+// clearance rejected cannot open it, so only other waiting posts show them the moderator's reason.
 export function getBulkReasonAuthorVisibility(
-  posts: readonly { id: string; automod_hold?: unknown }[],
+  posts: readonly Pick<Post, 'id' | 'automod_hold' | 'clearance_status'>[],
   reports: readonly CommunityModerationReport[],
   selectedKeys: ReadonlySet<ModQueueSelectionKey>,
 ): BulkReasonAuthorVisibility {
@@ -35,16 +36,14 @@ export function getBulkReasonAuthorVisibility(
     if (key.startsWith('post:')) {
       const post = postById.get(key.slice(5))
       if (!post) continue
-      if (post.automod_hold) hasNonWaiting = true
+      if (hidesReasonFromAuthor(post)) hasNonWaiting = true
       else hasWaiting = true
     } else if (key.startsWith('report:')) {
       const report = reportById.get(key.slice(7))
       if (!report || !isBulkActionableReport(report)) continue
       if (report.entity_type === 'post' && report.target_pending_community_review === true) {
-        if (
-          report.target_automod_held === true ||
-          Boolean(postById.get(report.entity_id)?.automod_hold)
-        ) {
+        const post = postById.get(report.entity_id)
+        if (report.target_automod_held === true || (post && hidesReasonFromAuthor(post))) {
           hasNonWaiting = true
         } else {
           hasWaiting = true
@@ -55,6 +54,10 @@ export function getBulkReasonAuthorVisibility(
     }
   }
   return !hasWaiting ? 'none' : hasNonWaiting ? 'waiting-only' : 'all'
+}
+
+function hidesReasonFromAuthor(post: Pick<Post, 'automod_hold' | 'clearance_status'>) {
+  return Boolean(post.automod_hold) || post.clearance_status === 'rejected'
 }
 
 // Bulk removal deletes reported comments, and deleting a comment takes no note.

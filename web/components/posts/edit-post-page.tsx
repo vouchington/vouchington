@@ -6,6 +6,7 @@ import { PostForm } from '@/components/posts/post-form'
 import { EditPostPageBody } from './edit-post-page-body'
 import { getPostSlugFromType } from '@/lib/route-configs'
 import { toExperienceTopic } from './post-form/initial-state'
+import { isReadOnlyCommunityReview } from '@/lib/post-editability'
 import { isPlatformAccount } from '@/lib/auth/account-type'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
@@ -22,13 +23,8 @@ export async function EditPostPage({ id, postType, title }: Props) {
   const postData = await getPost(id)
   if (!postData) notFound()
 
-  if (
-    !user.roles.includes('administrator') &&
-    (postData.community_review_state === 'community_removed' ||
-      postData.community_review_state === 'community_rejected')
-  ) {
-    notFound()
-  }
+  // Read-only for every viewer, administrators included: the API returns no editable fields.
+  if (isReadOnlyCommunityReview(postData.community_review_state)) notFound()
 
   const post = postData.post
   if (!post || post.post_type !== postType) notFound()
