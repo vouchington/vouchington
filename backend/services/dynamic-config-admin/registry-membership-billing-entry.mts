@@ -12,11 +12,11 @@ export const membershipBillingRegistryEntry = defineDynamicConfigNamespace({
     stripe_enabled: { description: 'Allow new Stripe membership purchase intents.' },
     apple_app_store_enabled: {
       description:
-        'Allow Apple App Store purchase intents, client verification and scheduled recovery. Turning it on also makes the Stripe overlap-reversal pipeline live: it reverses a purchase that lands on a member who already pays through Stripe.',
+        'Allow Apple App Store purchase intents and client verification. Turning it on also makes the Stripe overlap-reversal pipeline live: it reverses a purchase that lands on a member who already pays through Stripe.',
     },
     google_play_enabled: {
       description:
-        'Allow Google Play purchase intents, client verification and scheduled recovery. Turning it on also makes the Stripe overlap-reversal pipeline live: it reverses a purchase that lands on a member who already pays through Stripe.',
+        'Allow Google Play purchase intents, client verification and scheduled source and acknowledgement recovery. Turning it on also makes the Stripe overlap-reversal pipeline live: it reverses a purchase that lands on a member who already pays through Stripe.',
     },
     microsoft_store_enabled: {
       description:
