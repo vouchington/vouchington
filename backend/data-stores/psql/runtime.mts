@@ -15,7 +15,11 @@ import {
 } from '@vouchington/postgres'
 import { resolveDatabaseConnectionString } from './connection-string-env.mts'
 import { withLibpqCompat } from './connection-string-utils.mts'
-import { admissionLeaseMax, getPsqlPoolConfiguration } from './pool-config.mts'
+import {
+  admissionLeaseMax,
+  getPsqlPoolConfiguration,
+  getPsqlPoolEnvironment,
+} from './pool-config.mts'
 import { primaryReadScope } from './primary-read-scope.mts'
 import { startPoolStatsTelemetry } from './pool-stats-telemetry.mts'
 import { maybeCaptureQuery, runWithSingleQueryCapture } from './query-capture.mts'
@@ -29,7 +33,8 @@ assertNotCrossWorktreeConnection(connectionString)
 const readConnectionString = withLibpqCompat(process.env.READ_DATABASE_URL || connectionString)
 assertNotCrossWorktreeConnection(readConnectionString)
 
-const poolConfiguration = getPsqlPoolConfiguration()
+const poolEnvironment = getPsqlPoolEnvironment()
+const poolConfiguration = getPsqlPoolConfiguration(poolEnvironment)
 const vouchaMigrationExtensions = [
   'vector',
   'pgcrypto',
@@ -44,6 +49,7 @@ export const psql: Omit<Psql, 'query' | 'read' | 'write'> & {
   read: QueryMethod
   write: QueryMethod
 } = createPsql({
+  env: poolEnvironment,
   connectionString,
   readConnectionString,
   databaseName,

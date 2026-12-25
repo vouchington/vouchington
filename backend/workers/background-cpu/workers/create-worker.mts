@@ -8,10 +8,14 @@ import onError from '@modules/on-error'
 import { getWorkerConcurrency } from '@vouchington/utils/worker-concurrency'
 import { BACKGROUND_CPU_QUEUE_NAME, type BackgroundCpuDomain } from '@queues/background-cpu/config'
 import { getBackgroundCpuWorkerBaseline } from '@queues/background-cpu/enqueues/registry'
+import { getDeployEnvironment } from '@vouchington/utils/deploy-environment'
 import type { BackgroundCpuHandler } from '@queues/background-cpu/types'
 import { watchQueueDomainControls } from '@services/queue-domain-controls'
 import { buildCpuHandlerMap } from '../processors/handler-map.mts'
 import { createBackgroundCpuProcessor } from '../processors.mts'
+
+// Staging has a 1 GB database. More jobs than this at once, as after a deploy, push it into swap.
+const STAGING_CONCURRENCY = 8
 
 export type BackgroundCpuWorkerOptions = {
   /** Every domain's handlers; the runtime definition passes `BACKGROUND_CPU_HANDLERS`. */
@@ -29,10 +33,11 @@ export type BackgroundCpuWorkerOptions = {
 
 /**
  * One worker for every domain in the `background-cpu` queue. Its concurrency is the combined baseline of
- * the domains it replaced, and it follows pause changes published for those domains.
+ * the domains it replaced (less on staging), and it follows pause changes published for those domains.
  */
 export function createBackgroundCpuWorker(options: BackgroundCpuWorkerOptions) {
-  const baseline = getBackgroundCpuWorkerBaseline()
+  const baseline =
+    getDeployEnvironment() === 'staging' ? STAGING_CONCURRENCY : getBackgroundCpuWorkerBaseline()
   const processor = createBackgroundCpuProcessor(
     buildCpuHandlerMap(options.handlers, options.domains),
   )
