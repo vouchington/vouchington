@@ -1,7 +1,10 @@
 import { write } from '@data-stores/psql'
+import { POST_PAGE_SEGMENTS } from '@ts-shared/utils/post-paths'
 import { getPostNotificationSnapshot } from './reconcile-post-snapshot.mts'
 import { getRssFeedItemNotificationSnapshot } from './reconcile-rss-feed-item-snapshot.mts'
 import { getContentVisibilityPageLimit } from './work-limits.mts'
+
+const POST_PAGE_PATH_PATTERN = `^/(${Object.values(POST_PAGE_SEGMENTS).join('|')})/`
 
 export type ContentVisibilityCursor = { userId: string; notificationId: string }
 const FIRST_UUID = '00000000-0000-0000-0000-000000000000'
@@ -49,7 +52,7 @@ export async function reconcilePostContentNotificationVisibility(
               AND notification.delete_reason = 'system_pruned')
             OR (notification.deleted_at IS NULL
               AND (notification.delivery_type = 'manual_send'
-                OR notification.target_path ~ '^/(posts|reviews|experiences|link|discussion|review|experience)/')
+                OR notification.target_path ~ $7::text)
               AND ((notification.delivery_type = 'subscription'
                   AND NOT $5::boolean AND notification.read_at IS NULL)
                 OR (notification.delivery_type = 'manual_send' AND NOT $4::boolean)))
@@ -67,6 +70,7 @@ export async function reconcilePostContentNotificationVisibility(
       post?.is_manual_send_content_eligible ?? false,
       post?.is_content_eligible ?? false,
       pageSize,
+      POST_PAGE_PATH_PATTERN,
     ],
   )
   return pageResult(rows, pageSize)
