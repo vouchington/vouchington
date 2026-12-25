@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, withPrimaryReads } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { isUUID, isUsername } from '@modules/utils'
 import type { PrivateUser, UserMetrics } from '@services/users/types'
@@ -64,7 +64,11 @@ async function getSharedMetrics(idOrUsername: string, options: QueryOptions = {}
 }
 
 // See docs/overview/architecture/reference-tier-3-backend-valkey-cache.md for the two cache shapes.
-const readSharedMetrics = caches.user_metrics.cacheGetByAny(getSharedMetrics)
+// Filled from the primary: concurrent misses share one load, so the owner, who must see their own
+// writes, can receive the load another viewer started.
+const fillSharedMetrics = (idOrUsername: string) =>
+  withPrimaryReads(() => getSharedMetrics(idOrUsername))
+const readSharedMetrics = caches.user_metrics.cacheGetByAny(fillSharedMetrics)
 
 export async function getUserMetricsByAnyCached(
   id: string,
@@ -88,7 +92,7 @@ export const refreshUserMetricsCache = wrapRefresh(async (...keys: unknown[]): P
   if (cacheKeys.length > 0) {
     // Only an owner's request fills the private cache.
     await Promise.all([
-      caches.user_metrics.refreshById(cacheKeys, getSharedMetrics),
+      caches.user_metrics.refreshById(cacheKeys, fillSharedMetrics),
       caches.user_metrics_owner.invalidateCacheGetByAny(...cacheKeys),
     ])
   }

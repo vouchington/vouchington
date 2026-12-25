@@ -37,7 +37,7 @@
     "@ts-shared/utils": "workspace:^",
     "@voucha/types": "workspace:^",
     "http-assert": "^1.5.0",
-    "valkyries": "^0.18.0"
+    "valkyries": "^0.19.0"
   },
   "devDependencies": {
     "@voucha/test-helpers": "workspace:^"

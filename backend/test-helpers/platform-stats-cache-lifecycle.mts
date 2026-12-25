@@ -17,8 +17,8 @@ export async function observePlatformStatsCache() {
   const pending: Promise<PromiseSettledResult<unknown>>[] = []
   let markerKey: string | undefined
   const wrapped: typeof original = function (this: typeof cacheValkeyClient, ...args) {
-    if (args[1]?.keys?.includes(key) && args[1].keys.length === 2 && args[1].args?.length === 2)
-      markerKey = String(args[1].keys[1])
+    // Single reads, writes and deletes all name the entry first and its invalidation marker second.
+    if (args[1]?.keys?.length === 2 && args[1].keys[0] === key) markerKey = String(args[1].keys[1])
     const task = original.apply(this, args)
     if (args[1]?.keys?.includes(key)) {
       pending.push(

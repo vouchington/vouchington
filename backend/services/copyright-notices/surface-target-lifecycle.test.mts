@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { isCacheFillCommand } from '@voucha/test-helpers/cache-fill-command'
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
 import * as cachePurgeRequest from '@services/entity-cache/purge'
 import { caches } from '@services/entity-cache/caches'
@@ -68,19 +69,11 @@ async function waitForOwnerCacheWarm(fixture: SurfaceFixture): Promise<void> {
   const client = cache.getClient()
   const invokeScript = client.invokeScript
   const physicalKey = cache.getKey(fixture.ownerId)
-  const invalidationKey = physicalKey.replace(':{', ':invalidation:{')
   const write = Promise.withResolvers<PromiseSettledResult<void>>()
   const startedWrites: Promise<unknown>[] = []
   const spy = vi.spyOn(client, 'invokeScript').mockImplementation((script, options) => {
     const pending = invokeScript.call(client, script, options)
-    // Valkyries reads use one key; invalidation uses two keys but only two args.
-    if (
-      options?.keys?.length === 2 &&
-      String(options.keys[0]) === physicalKey &&
-      String(options.keys[1]) === invalidationKey &&
-      options.args?.length === 3 &&
-      String(options.args[0]) === '1'
-    ) {
+    if (isCacheFillCommand(options, physicalKey)) {
       startedWrites.push(pending)
       void pending
         .then(() => write.resolve({ status: 'fulfilled', value: undefined }))
