@@ -169,6 +169,11 @@ and `rule_text`, and an approved action accepts only `label_only` feedback. Swif
 offer Approve in the rule picker, and show that automod approved a post and under which rule
 ([vouchington-clients#1076](https://github.com/vouchington/vouchington-clients/pull/1076)).
 
+`is_flagged` marks a problem. It is `false` for an Approve rule match on
+`GET /api/v1/communities/:idOrSlug/posts/:postId/moderation-results` and in the staff moderation
+results returned with posts, and automod analytics leave those matches out. Automod recent actions
+are unchanged. No field was added or removed, so Swift and .NET need no new parsing.
+
 ## Automod and RSS filters
 
 Automod recent actions use `post_type` (including `comment`) on REST and MCP

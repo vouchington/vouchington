@@ -30,6 +30,8 @@ export async function getAutomodPerformance(
       LEFT JOIN posts p ON p.id = am.post_id
       WHERE am.id >= ${periodStartUuid}::uuid
         AND am.is_flagged = TRUE
+        -- An Approve rule match says the post passed, so it is no action against it.
+        AND am.rule_question IS DISTINCT FROM 'fits'
         AND am.deleted_at IS NULL
       UNION ALL
       SELECT

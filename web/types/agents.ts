@@ -7,6 +7,7 @@ export interface AgentModeration {
   prompt_id: string
   agent_id: string
   moderator_slug: string | null
+  /** The match marks a problem. False for an Approve rule match: the post passed. */
   is_flagged: boolean
   results: AgentModerationResults
   input_sha256: string
