@@ -1,7 +1,6 @@
 'use client'
 
 import type { Dispatch, TransitionStartFunction } from 'react'
-import { ApiError } from '@vouchington/api-client'
 import { rejectPost, unpublishCommunityPost } from '@/lib/api/client'
 import { deletePost } from '@/lib/api/client/post-mutations'
 import { resolveCommunityModerationReport } from '@/lib/api/client/reports'
@@ -9,15 +8,18 @@ import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityModerationReport } from '@/types/api-responses'
 import type { ModQueueAction, ModQueueSelectionKey } from './mod-queue-state'
-import { useModQueueApproval } from './use-mod-queue-approval'
+import { useModQueueApproval, type ModQueueApprovalTarget } from './use-mod-queue-approval'
+import { useModQueueRejection } from './use-mod-queue-rejection'
 
 export function useModQueueItemActions({
   clearSelected,
   communitySlug,
   dispatch,
   isStaff,
+  posts,
   refresh,
   refreshPendingPosts,
+  refreshPendingReports,
   rejectionReason,
   startTransition,
 }: {
@@ -25,8 +27,11 @@ export function useModQueueItemActions({
   communitySlug: string
   dispatch: Dispatch<ModQueueAction>
   isStaff: boolean
+  /** The waiting posts on screen, whose versions a rejection names. */
+  posts: readonly ModQueueApprovalTarget[]
   refresh: () => void
   refreshPendingPosts: () => Promise<void>
+  refreshPendingReports: () => Promise<void>
   rejectionReason: string
   startTransition: TransitionStartFunction
 }) {
@@ -40,58 +45,19 @@ export function useModQueueItemActions({
     refreshPendingPosts,
     startTransition,
   })
-  // 409 means someone else decided the post first: drop it from the queue.
-  async function reloadAfterConflict(err: unknown) {
-    if (err instanceof ApiError && err.status === 409) await refreshPendingPosts()
-  }
-
-  async function handleRejectSubmit(postId: string) {
-    dispatch({ type: 'start', id: postId })
-    try {
-      await rejectPost(communitySlug, postId, { isStaff, text: rejectionReason })
-      dispatch({ type: 'post-resolved', postId })
-      dispatch({ type: 'reject-cancelled' })
-      clearSelected(`post:${postId}`)
-      startTransition(() => {
-        refresh()
-      })
-    } catch (err) {
-      dispatch({
-        type: 'fail',
-        message: onError(err, {
-          display: 'inline',
-          fallback: t('extracted.communities.modQueue.failedToRejectPost_05661041'),
-        }),
-      })
-      await reloadAfterConflict(err)
-    } finally {
-      dispatch({ type: 'stop' })
-    }
-  }
-
-  async function handleRejectImmediate(postId: string) {
-    dispatch({ type: 'start', id: postId })
-    try {
-      await rejectPost(communitySlug, postId, { isStaff, text: '' })
-      dispatch({ type: 'post-resolved', postId })
-      dispatch({ type: 'reject-cancelled' })
-      clearSelected(`post:${postId}`)
-      startTransition(() => {
-        refresh()
-      })
-    } catch (err) {
-      dispatch({
-        type: 'fail',
-        message: onError(err, {
-          display: 'inline',
-          fallback: t('extracted.communities.modQueue.failedToRejectPost_05661041'),
-        }),
-      })
-      await reloadAfterConflict(err)
-    } finally {
-      dispatch({ type: 'stop' })
-    }
-  }
+  const { changedMessageByCode, handleRejectImmediate, handleRejectSubmit, reloadAfterConflict } =
+    useModQueueRejection({
+      clearSelected,
+      communitySlug,
+      dispatch,
+      isStaff,
+      posts,
+      refresh,
+      refreshPendingPosts,
+      refreshPendingReports,
+      rejectionReason,
+      startTransition,
+    })
 
   async function handleResolveReport(
     report: CommunityModerationReport,
@@ -129,7 +95,11 @@ export function useModQueueItemActions({
         // Deleting the comment closes its pending reports.
         await deletePost(report.entity_id)
       } else if (report.target_pending_community_review === true) {
-        await rejectPost(communitySlug, report.entity_id, { isStaff, text: '' })
+        await rejectPost(communitySlug, report.entity_id, {
+          isStaff,
+          text: '',
+          reviewVersion: report.target_review_version ?? undefined,
+        })
         contentRemoved = true
         dispatch({ type: 'post-resolved', postId: report.entity_id })
         await resolveCommunityModerationReport(communitySlug, report.id, 'reviewed')
@@ -159,6 +129,7 @@ export function useModQueueItemActions({
           message: onError(err, {
             display: 'inline',
             fallback: t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
+            displayMessageByCode: changedMessageByCode,
           }),
         })
         await reloadAfterConflict(err)

@@ -1,4 +1,4 @@
-import { reviewVersionSql } from '../../services/communities/publications/get.mts'
+import { moderatorReviewVersionSql } from '../../services/communities/publications/get.mts'
 import { read, write } from '@data-stores/psql'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import sql from 'sql-template-strings'
@@ -50,12 +50,13 @@ export async function getPostContentSha256Hex(postId: string): Promise<string> {
   return sha256.toString('hex')
 }
 
-/** The post version a moderator would send back with an approval. */
+/** The post version a moderator would send back with a decision. */
 export async function getTestPostReviewVersion(postId: string): Promise<string> {
   const { rows } = await read<{ version: string }>(
-    sql`/* getTestPostReviewVersion */ SELECT `
-      .append(reviewVersionSql('post'))
-      .append(sql` AS version FROM posts post WHERE post.id = ${postId}`),
+    sql`/* getTestPostReviewVersion */ SELECT `.append(moderatorReviewVersionSql('post', 'cpr'))
+      .append(sql` AS version FROM posts post
+        LEFT JOIN community_post_reviews cpr ON cpr.post_id = post.id
+        WHERE post.id = ${postId}`),
   )
   if (!rows[0]) throw new Error(`No post ${postId}`)
   return rows[0].version

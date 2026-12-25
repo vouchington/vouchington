@@ -89,6 +89,18 @@ export function useModQueueData({
     () => mergeVisibleReports(reportPagination.pages, initialReportsPage, state.resolvedReportIds),
     [initialReportsPage, reportPagination.pages, state.resolvedReportIds],
   )
+  // Only reports on screen can hold a stale version. Loading the first ones here would move a
+  // moderator who has not picked a tab away from the post just refused.
+  const refreshPendingReports = async () => {
+    if (reports.length === 0) return
+    await reportPagination.refreshLoadedPages(async () =>
+      createInitialReportsPage(
+        await getCommunityPendingModerationReportsClient(communitySlug, {
+          sort: effectiveReportSort,
+        }),
+      ),
+    )
+  }
   const pendingReports = useMemo(() => reports.filter(report => !report.escalated_at), [reports])
   const pendingPosts = useMemo(() => posts.filter(post => !post.escalated_at), [posts])
   const escalatedReports = useMemo(
@@ -139,6 +151,7 @@ export function useModQueueData({
     posts,
     refresh,
     refreshPendingPosts,
+    refreshPendingReports,
     reportPagination,
     reports,
     reportsById,

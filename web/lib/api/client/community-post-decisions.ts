@@ -1,7 +1,8 @@
 'use client'
 import { clientApi } from './instance'
 
-// The approval names the version the moderator saw, and fails with 409 once the post has changed.
+// A decision on a waiting post names the version the moderator saw, and fails with 409 once it has
+// changed.
 export function approvePost(
   idOrSlug: string,
   postId: string,
@@ -26,14 +27,14 @@ export const MODERATOR_REASON_MAX_LENGTH = 1000
 export function rejectPost(
   idOrSlug: string,
   postId: string,
-  { isStaff, text }: { isStaff: boolean; text: string },
+  { isStaff, text, reviewVersion }: { isStaff: boolean; text: string; reviewVersion?: string },
 ): Promise<void> {
   const privateNote = text.trim()
   return clientApi.patch(`/api/v1/communities/${idOrSlug}/posts/${postId}`, {
     status: 'rejected',
     ...(isStaff
       ? { reason_code: 'staff_rejected', ...(privateNote ? { private_note: privateNote } : {}) }
-      : { reason: text }),
+      : { reason: text, review_version: reviewVersion }),
   })
 }
 

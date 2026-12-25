@@ -8941,6 +8941,9 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
+      '@services/communities':
+        specifier: workspace:^
+        version: link:../communities
       '@services/feature-flags':
         specifier: workspace:^
         version: link:../feature-flags

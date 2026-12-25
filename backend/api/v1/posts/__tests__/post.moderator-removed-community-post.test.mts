@@ -21,10 +21,10 @@ import {
 } from '@voucha/test-helpers/author-unpublished-community-post'
 import { insertTestCommunityBan } from '@voucha/test-helpers/entities/community-bans'
 import { insertTestCommunityPostReview } from '@voucha/test-helpers/entities/community-post-reviews'
-import { rejectPublication } from '@services/communities/publications/moderate'
 import { unpublishPost } from '@services/communities/publications/unpublish'
 import { replaceReviewExperienceLinks } from '@services/posts/review-experience-links'
 import type { PrivateUser } from '@services/users/types'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 type Fixture = Awaited<ReturnType<typeof createUnpublishedPostCommunity>>
 
@@ -94,7 +94,7 @@ describe('a community moderator and a post removed from their community', () => 
       else {
         const state = decision === 'rejected' ? 'waiting' : 'held'
         post = await insertUnpublishedPost(fixture, fixture.author, state)
-        await rejectPublication(owner, community.id, post.postId)
+        await rejectTestCommunityPost(owner, community.id, post.postId)
       }
 
       for (const viewer of [fixture.owner, fixture.moderator]) {
@@ -213,7 +213,7 @@ describe('a community moderator and a post removed from their community', () => 
     let postId: string
     if (decision === 'platform rejection') {
       ;({ postId } = await insertUnpublishedPost(fixture, fixture.author, 'waiting'))
-      await rejectPublication(staff, community.id, postId)
+      await rejectTestCommunityPost(staff, community.id, postId)
     } else if (decision === 'platform removal') {
       ;({ postId } = await insertPublished(fixture, fixture.author))
       await unpublishPost(staff, community.id, postId)

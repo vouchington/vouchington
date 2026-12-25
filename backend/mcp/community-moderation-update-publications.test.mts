@@ -87,7 +87,7 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
           community: community.slug,
           postId,
           status,
-          ...(status === 'approved'
+          ...(status !== 'unpublished'
             ? { review_version: await getTestPostReviewVersion(postId) }
             : {}),
         }),

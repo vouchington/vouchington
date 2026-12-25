@@ -9,6 +9,7 @@ import type {
 } from '@/types/api-responses'
 import { confirmModQueueBulk } from './mod-queue-bulk'
 import { usePostsQueueTabRequest } from './mod-queue-tab-request'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { ModQueueView } from './mod-queue-view'
 import type { ModQueueSelectionKey, ModQueueTab } from './mod-queue-state'
 import { useModQueueData } from './use-mod-queue-data'
@@ -52,8 +53,10 @@ export function ModQueue({
     communitySlug,
     dispatch: queue.dispatch,
     isStaff,
+    posts: queue.posts,
     refresh: queue.refresh,
     refreshPendingPosts: queue.refreshPendingPosts,
+    refreshPendingReports: queue.refreshPendingReports,
     rejectionReason: queue.state.rejectionReason,
     startTransition: queue.startTransition,
   })
@@ -105,12 +108,15 @@ export function ModQueue({
     queue.router.push(`?${next.toString()}`, { scroll: false })
   }
 
+  const t = useTranslations()
+
   function handleBulkConfirm(action: ModerationBulkAction) {
     return confirmModQueueBulk({
       action,
       communitySlug,
       queue,
       selection,
+      changedMessage: t('moderation.bulkActionToolbar.changedPostsNotRejected'),
     })
   }
 

@@ -1,8 +1,6 @@
 import { beginTransaction, write } from '@data-stores/psql'
-import { createCodedError } from '@vouchington/sentry'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
-import { CONFLICT } from '@modules/on-error/error-codes'
 import type { PrivateUser } from '@services/users/types'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 import { recordModeratorAction } from '@services/moderator-actions'
@@ -13,12 +11,12 @@ import {
   type PublicationTrainingOptions,
 } from './training-feedback.mts'
 import { recordCommunityPublicationChange } from './publication-change.mts'
-import { assertPublicationModeratorAccess, getPublicationReview } from './access.mts'
+import { assertCommunityPublicationCanChange, assertPublicationModeratorAccess } from './access.mts'
 import { assertNotBanned } from '../bans/get.mts'
 import { overridePublication } from './platform-override.mts'
 import { recordPublicationReviewChange } from './review-change.mts'
-import { createApprovalConflictError, parseReviewVersion } from './approval-content.mts'
-import { reviewVersionSql } from './get.mts'
+import { createReviewConflictError, parseReviewVersion } from './approval-content.mts'
+import { moderatorReviewVersionSql } from './get.mts'
 
 export { assertModeratorAccess } from './access.mts'
 export { unpublishPost } from './unpublish.mts'
@@ -40,7 +38,7 @@ export async function approvePublication(
     })
     return
   }
-  const reviewVersion = parseReviewVersion(options.reviewVersion)
+  const reviewVersion = parseReviewVersion(options.reviewVersion, 'approve')
 
   const publication = await assertCommunityPublicationCanChange(communityId, postId)
   assert(
@@ -71,11 +69,13 @@ export async function approvePublication(
         AND EXISTS (
           SELECT 1 FROM posts post
           WHERE post.id = ${postId} AND post.deleted_at IS NULL
-            AND `.append(reviewVersionSql('post')).append(sql` = ${reviewVersion}
+            AND `.append(moderatorReviewVersionSql('post', 'community_post_reviews'))
+      .append(sql` = ${reviewVersion}
         )`),
     { query },
   )
-  if ((rowCount ?? 0) === 0) throw await createApprovalConflictError(query, postId, reviewVersion)
+  if ((rowCount ?? 0) === 0)
+    throw await createReviewConflictError(query, postId, reviewVersion, 'approve')
   await Promise.all([
     recordPublicationReviewChange(query, {
       communityId,
@@ -102,10 +102,9 @@ export async function rejectPublication(
   currentUser: PrivateUser,
   communityId: string,
   postId: string,
-  rawReason?: string,
-  evidenceOptions: PublicationTrainingOptions = {},
+  options: PublicationTrainingOptions & { reason?: string; reviewVersion: string | undefined },
 ): Promise<void> {
-  const reason = rawReason?.trim() || undefined
+  const reason = options.reason?.trim() || undefined
   const access = await assertPublicationModeratorAccess(currentUser, communityId)
   if (access.isPlatformModerator) {
     await overridePublication(currentUser, communityId, postId, {
@@ -116,6 +115,7 @@ export async function rejectPublication(
     return
   }
   if (reason) assert(reason.length <= 1000, 422, 'Reason must be at most 1000 characters')
+  const reviewVersion = parseReviewVersion(options.reviewVersion, 'reject')
 
   const publication = await assertCommunityPublicationCanChange(communityId, postId)
   assert(
@@ -127,7 +127,8 @@ export async function rejectPublication(
 
   await using query = await beginTransaction()
   // A held post was public, so rejecting it is a removal: the row is written as published and then
-  // removed by this moderator, which gives the author the removal notice and appeal.
+  // removed by this moderator, which gives the author the removal notice and appeal. The version
+  // keeps that to a moderator who was shown the hold.
   const { rows } = await write<{ removed: boolean }>(
     sql`/* rejectPublication */
       UPDATE community_post_reviews
@@ -148,11 +149,20 @@ export async function rejectPublication(
         AND rejected_at IS NULL
         AND unpublished_at IS NULL
         AND platform_override_at IS NULL
+        AND EXISTS (
+          SELECT 1 FROM posts post
+          WHERE post.id = ${postId} AND post.deleted_at IS NULL
+            AND `
+      .append(moderatorReviewVersionSql('post', 'community_post_reviews'))
+      .append(
+        sql` = ${reviewVersion}
+        )
       RETURNING rejected_at IS NULL AS removed`,
+      ),
     { query },
   )
-  // Another moderator or a platform override can decide the post after the read above.
-  if (!rows[0]) throw createCodedError(409, 'Community post review changed concurrently', CONFLICT)
+  // Another moderator, Automod, the author or a platform override changed it after it was shown.
+  if (!rows[0]) throw await createReviewConflictError(query, postId, reviewVersion, 'reject')
   const removed = rows[0].removed
   await recordPublicationReviewChange(query, {
     communityId,
@@ -171,7 +181,7 @@ export async function rejectPublication(
     communityId,
     postId,
     reason,
-    trainingEvidence: evidenceOptions.trainingEvidence ?? 'staff_or_user',
+    trainingEvidence: options.trainingEvidence ?? 'staff_or_user',
   })
   await recordModeratorAction(currentUser.id, {
     actionType: removed ? 'remove' : 'reject',
@@ -180,15 +190,4 @@ export async function rejectPublication(
     reason: reason ?? null,
   })
   void enqueueRefreshTopHashtags()
-}
-
-async function assertCommunityPublicationCanChange(communityId: string, postId: string) {
-  const publication = await getPublicationReview(communityId, postId)
-  assert(publication, 404, 'Community post review not found')
-  assert(
-    !publication.platform_override_at,
-    403,
-    'This publication has a platform moderation override',
-  )
-  return publication
 }

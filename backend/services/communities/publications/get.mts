@@ -31,9 +31,24 @@ export const AUTOMOD_HOLD_COLUMN = `CASE WHEN cpr.automod_action = 'hold' THEN j
  * and an approval applies only while it is unchanged. Opaque to clients. It uses no function that
  * static analysis could mistake for an aggregate, so a paginated read keeps its `LIMIT`.
  */
-export function reviewVersionSql(alias: 'post' | 'posts' | 'live_post' | 'rp'): string {
+export function reviewVersionSql(
+  alias: 'post' | 'posts' | 'live_post' | 'rp' | 'target_post',
+): string {
   return `encode(${alias}.llm_moderation_content_sha256, 'hex') ||
     COALESCE(':' || ${alias}.url_id::text, '')`
+}
+
+/**
+ * The `review_version` a moderator decides a review by: the post's version, marked while Automod
+ * holds it. An approval followed by a hold makes the review wait again, and rejecting it then
+ * removes the post. The text can match the one shown, so the hold is part of the version.
+ */
+export function moderatorReviewVersionSql(
+  postAlias: 'post' | 'live_post' | 'rp' | 'target_post',
+  reviewAlias: 'cpr' | 'cpr_pending' | 'community_post_reviews',
+): string {
+  return `${reviewVersionSql(postAlias)} ||
+    CASE WHEN ${reviewAlias}.automod_action = 'hold' THEN ':held' ELSE '' END`
 }
 
 export async function searchPendingPosts(
@@ -48,7 +63,7 @@ export async function searchPendingPosts(
   const query = sql`/* searchPendingPosts */
     SELECT hydrated.*, cpr.escalated_at,
       `
-    .append(reviewVersionSql('live_post'))
+    .append(moderatorReviewVersionSql('live_post', 'cpr'))
     .append(sql` AS review_version,
       `)
     .append(AUTOMOD_HOLD_COLUMN).append(sql`

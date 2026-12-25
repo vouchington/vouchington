@@ -62,7 +62,10 @@ app.route('/api/v1/communities/:idOrSlug/posts/:postId').patch(async (ctx: Conte
       reviewVersion: body.review_version,
     })
   } else if (body.status === 'rejected') {
-    await rejectPublication(currentUser, community.id, postId, body.reason)
+    await rejectPublication(currentUser, community.id, postId, {
+      reason: body.reason,
+      reviewVersion: body.review_version,
+    })
   } else if (body.status === 'unpublished') {
     await unpublishPost(currentUser, community.id, postId)
   } else {

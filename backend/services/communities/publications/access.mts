@@ -67,3 +67,15 @@ export async function assertPublicationModeratorAccess(
   )
   return { community, isPlatformModerator }
 }
+
+/** The review a community moderator is about to decide: it exists and staff have not overridden it. */
+export async function assertCommunityPublicationCanChange(communityId: string, postId: string) {
+  const publication = await getPublicationReview(communityId, postId)
+  assert(publication, 404, 'Community post review not found')
+  assert(
+    !publication.platform_override_at,
+    403,
+    'This publication has a platform moderation override',
+  )
+  return publication
+}

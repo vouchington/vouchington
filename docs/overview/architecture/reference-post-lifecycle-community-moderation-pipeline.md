@@ -44,6 +44,11 @@ author gets the removal notice, finds it under My Removed Posts and can appeal i
 publishes it again and records the reinstated text as approved, as reinstating from automod feedback
 does. Rejecting a post that was never public gives no notice and no appeal.
 
+A community moderator approves or rejects a waiting post by the `review_version` they were shown: its
+text, its link and whether automod holds it. A decision made before an edit or a hold is refused, so
+a rejection never becomes a removal without the moderator seeing the hold. Platform staff send the
+version only to approve.
+
 A community moderator's approval, a platform staff approval or restore, an accepted appeal and an
 automod feedback reinstate record the digest of the text they publish. While a post keeps that
 digest it is not classified, and no rule holds or removes it: a person's decision on the content

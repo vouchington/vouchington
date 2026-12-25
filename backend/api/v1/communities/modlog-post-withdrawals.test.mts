@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  overridePublication,
-  rejectPublication,
-  unpublishPost,
-} from '@services/communities/publications/moderate'
+import { overridePublication, unpublishPost } from '@services/communities/publications/moderate'
 import { setPostClearanceStatus } from '@services/post-clearance'
 import { updateTestCommunityPostReviewState } from '@voucha/test-helpers'
 import {
@@ -16,6 +12,7 @@ import {
   recordRemoval,
   listWithdrawals,
 } from '@voucha/test-helpers/api/v1/communities/modlog-history-test-support'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 type Post = Awaited<ReturnType<typeof createPublishedPost>>
 
@@ -41,7 +38,7 @@ const COMMUNITY = {
   'hand removal': (post: Post) => unpublishPost(post.owner, post.community.id, post.postId),
   'community rejection': async (post: Post) => {
     await waitForApproval(post)
-    await rejectPublication(post.owner, post.community.id, post.postId)
+    await rejectTestCommunityPost(post.owner, post.community.id, post.postId)
   },
   'staff unpublish': (post: Post) =>
     overridePublication(post.admin, post.community.id, post.postId, {

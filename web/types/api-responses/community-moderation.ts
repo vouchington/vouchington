@@ -38,6 +38,8 @@ export interface CommunityModerationReport {
   target_path: string | null
   target_pending_community_review?: boolean
   target_automod_held?: boolean
+  /** The `review_version` of the waiting post, sent back to reject it. */
+  target_review_version?: string | null
   target_user_id?: string | null
   reason: ReportReason
   /** Present only for site-staff community report viewers; omitted in redacted responses. */

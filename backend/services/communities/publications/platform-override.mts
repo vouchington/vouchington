@@ -9,8 +9,8 @@ import { recordModeratorAction } from '@services/moderator-actions'
 import { assertPublicationModeratorAccess, getPublicationReview } from './access.mts'
 import { recordCommunityPublicationChange } from './publication-change.mts'
 import { recordPublicationReviewChange, type PublicationReviewAction } from './review-change.mts'
-import { createApprovalConflictError, parseReviewVersion } from './approval-content.mts'
-import { reviewVersionSql } from './get.mts'
+import { createReviewConflictError, parseReviewVersion } from './approval-content.mts'
+import { moderatorReviewVersionSql } from './get.mts'
 
 export type PlatformPublicationOverrideAction = Exclude<PublicationReviewAction, 'hold'>
 
@@ -35,7 +35,7 @@ export async function overridePublication(
   if (override.privateNote)
     assert(override.privateNote.length <= 4000, 422, 'Private note must be at most 4000 characters')
   const approvedVersion =
-    override.action === 'approve' ? parseReviewVersion(override.reviewVersion) : null
+    override.action === 'approve' ? parseReviewVersion(override.reviewVersion, 'approve') : null
   assert(await getPublicationReview(communityId, postId), 404, 'Community post review not found')
 
   await using query = await beginTransaction()
@@ -44,7 +44,7 @@ export async function overridePublication(
     { query },
   )
   if (!rows[0] && approvedVersion) {
-    throw await createApprovalConflictError(query, postId, approvedVersion)
+    throw await createReviewConflictError(query, postId, approvedVersion, 'approve')
   }
   assert(
     rows[0] || override.action !== 'reject',
@@ -137,7 +137,8 @@ function createPlatformOverrideUpdate(
       AND (${approvedVersion}::text IS NULL OR EXISTS (
         SELECT 1 FROM posts post
         WHERE post.id = ${postId} AND post.deleted_at IS NULL
-          AND `.append(reviewVersionSql('post')).append(sql` = ${approvedVersion}
+          AND `.append(moderatorReviewVersionSql('post', 'community_post_reviews'))
+    .append(sql` = ${approvedVersion}
       ))
     RETURNING OLD.unpublished_at IS NOT NULL AS already_unpublished,
       ${isReject} AND NEW.unpublished_at IS NOT NULL AS removed_held`)

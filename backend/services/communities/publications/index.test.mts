@@ -8,10 +8,11 @@ import {
   getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entities/community-post-reviews'
-import { approvePublication, rejectPublication } from './moderate.mts'
+import { approvePublication } from './moderate.mts'
 import { getCommunityPostReview, searchPendingPosts } from './get.mts'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '../types.mts'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 describe('index', () => {
   let owner: PrivateUser
@@ -90,7 +91,7 @@ describe('index', () => {
     it('owner can reject a pending publication', async () => {
       const postId = await insertPendingPost(approvalCommunity.id, member.id)
 
-      await rejectPublication(owner, approvalCommunity.id, postId, 'Not relevant')
+      await rejectTestCommunityPost(owner, approvalCommunity.id, postId, 'Not relevant')
 
       const pendingResult = await searchPendingPosts(approvalCommunity.id)
       const pendingIds = pendingResult.results.map(r => r.id)

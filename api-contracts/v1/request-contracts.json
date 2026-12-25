@@ -28236,6 +28236,16 @@
         "target_automod_held": {
           "type": "boolean"
         },
+        "target_review_version": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
         "target_user_id": {
           "anyOf": [
             {
@@ -28382,6 +28392,16 @@
         },
         "target_automod_held": {
           "type": "boolean"
+        },
+        "target_review_version": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         }
       },
       "required": [
@@ -41641,6 +41661,16 @@
         },
         "target_automod_held": {
           "type": "boolean"
+        },
+        "target_review_version": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         },
         "target_user_id": {
           "anyOf": [

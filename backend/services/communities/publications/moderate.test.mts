@@ -29,9 +29,10 @@ import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entit
 import { deliverModerationAppealForTest } from '@voucha/test-helpers/services/moderation-appeals/resolution.fixtures'
 import { getCommunityPostReview, searchPendingPosts } from './get.mts'
 import { listUserRemovedPosts } from './list-user-removed.mts'
-import { approvePublication, rejectPublication } from './moderate.mts'
+import { approvePublication } from './moderate.mts'
 import { requestCommunityModerationRunForPost } from './moderation-run.mts'
 import { unpublishPost } from './unpublish.mts'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 async function communityPost() {
   const [owner, author, staff] = await Promise.all([
@@ -87,7 +88,7 @@ describe('rejecting a community post', () => {
     const post = await heldPost()
     const moderator = post[rejecter]
 
-    await rejectPublication(moderator, post.communityId, post.postId, 'Breaks rule 2')
+    await rejectTestCommunityPost(moderator, post.communityId, post.postId, 'Breaks rule 2')
 
     expect(await getCommunityPostReview(post.communityId, post.postId)).toMatchObject({
       approved_at: expect.any(Date),
@@ -132,7 +133,7 @@ describe('rejecting a community post', () => {
         submittedById: post.author.id,
       })
 
-      await rejectPublication(post[rejecter], communityId, postId)
+      await rejectTestCommunityPost(post[rejecter], communityId, postId)
 
       expect(await getCommunityPostReview(communityId, postId)).toMatchObject({
         approved_at: null,
