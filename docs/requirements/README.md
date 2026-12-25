@@ -10,7 +10,7 @@ points at it. Domain decisions live in subfolders.
 
 | File                                                           | Description                                                                                        |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [Client Parity Matrix](./CLIENT-PARITY-MATRIX.md)              | How to read the web vs. Swift vs. .NET parity contract                                             |
+| [Client Parity Matrix](./CLIENT-PARITY-MATRIX.md)              | How to read the parity contract, the open native gaps, and the rules every client follows          |
 | [Client Feature Parity Contract](./client-feature-parity.json) | Machine-readable capability status, requirement, UI, test, route/API evidence, and issue ownership |
 
 ## Domain Clusters

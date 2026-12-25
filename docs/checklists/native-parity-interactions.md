@@ -6,8 +6,8 @@ chat flows, analytics panels, security-sensitive transport, or role-gated naviga
 
 ## Check
 
-- Update the relevant rows in [Client Parity Matrix](../requirements/CLIENT-PARITY-MATRIX.md)
-  whenever the user can do more or less than before.
+- Add or delete the gap in [Client Parity Matrix](../requirements/CLIENT-PARITY-MATRIX.md) whenever
+  the user can do more or less than before.
 - Update the matching entries in the machine-readable
   [client feature parity contract](../requirements/client-feature-parity.json). A `full` claim
   requires rendered UI evidence plus an executable behavioral test for each native client. When
