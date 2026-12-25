@@ -37,17 +37,20 @@ describe('native consumer usage of Swift shorthand identifiers', () => {
     ).toThrow('unused swift manifest claim "common.cancel"')
   })
 
-  it.each(['let color: Palette = .commonCancel', 'navigate(.moderationReports)'])(
-    'ignores unrelated Swift shorthand enum members in %s',
-    statement => {
-      expect(() =>
-        validateNativeConsumerUsage(
-          [],
-          [source('swift-clients/ui/Sources/Feature/View.swift', statement)],
-        ),
-      ).not.toThrow()
-    },
-  )
+  it.each([
+    'let color: Palette = .commonCancel',
+    'navigate(.moderationReports)',
+    'navigate(.adminReviewQueue)',
+    'navigate(.engineeringPostgresql)',
+    'show(.imagesUploader)',
+  ])('ignores unrelated Swift shorthand enum members in %s', statement => {
+    expect(() =>
+      validateNativeConsumerUsage(
+        [],
+        [source('swift-clients/ui/Sources/Feature/View.swift', statement)],
+      ),
+    ).not.toThrow()
+  })
 
   it.each([
     'let key: UiMessageKey? = .commonCancel',
@@ -103,10 +106,8 @@ describe('native consumer usage of Swift shorthand identifiers', () => {
     ).not.toThrow()
   })
 
-  it('matches the shorthand of every claimed moderation.* Swift key', () => {
-    const claimed = NATIVE_CONSUMER_MANIFEST.filter(
-      claim => claim.key.startsWith('moderation.') && claim.consumers.includes('swift'),
-    )
+  it('matches the shorthand of every claimed Swift key', () => {
+    const claimed = NATIVE_CONSUMER_MANIFEST.filter(claim => claim.consumers.includes('swift'))
     expect(claimed).not.toHaveLength(0)
     const references = claimed.map(claim => `render(.${nativeKeyIdentifier(claim.key, 'swift')})`)
     expect(() =>
