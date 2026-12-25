@@ -21,6 +21,7 @@
   },
   "scripts": {},
   "dependencies": {
+    "@ts-shared/utils": "workspace:^",
     "@vouchington/utils": "^0.16.0"
   }
 }

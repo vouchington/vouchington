@@ -16041,6 +16041,9 @@ importers:
 
   ts-shared/cache:
     dependencies:
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../utils
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
