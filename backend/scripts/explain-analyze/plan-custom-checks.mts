@@ -23,7 +23,6 @@ import {
   assertTopicMergeCompatibilityCursorSeek,
   assertTopicMergePriorityCursorSeek,
 } from './plan-custom/topic-merge-preflight-cursor.mts'
-import { assertPostCreationBypassPointRead } from './plan-custom/post-creation-bypass.mts'
 import { assertRemoteFollowerPagePlanShapeIfApplicable } from './plan-custom/remote-followers.mts'
 import { assertReviewRatingWriteBufferBound } from './plan-custom/review-rating-writes.mts'
 import { assertReviewSuccessionCandidatePlanIfApplicable } from './plan-custom/review-succession.mts'
@@ -65,7 +64,6 @@ const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = 
   embeddingFirstPost: assertEmbeddingReconciliationPlanIfApplicable,
   paginationSpecial: assertPaginationPlanShape,
   referralFeedOwnerWalk: assertReferralFeedOwnerWalk,
-  postCreationBypassPointRead: assertPostCreationBypassPointRead,
   postTopicMembership: assertPostTopicMembershipIsReused,
   topicAliasPrefixCandidates: assertTopicAliasPrefixCandidates,
   topicMergeAliasCursorSeek: assertTopicMergeAliasCursorSeek,

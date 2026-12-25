@@ -15,6 +15,7 @@ import { setPostClearanceStatus } from '@services/post-clearance'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
 import { resolveExperienceSeries } from '../experience-series-write.mts'
 import { replaceReviewExperienceLinks } from '../review-experience-links.mts'
+import { reviewVersionSql } from '@services/communities/publications/get'
 
 export async function insertPost({
   creator,
@@ -59,24 +60,7 @@ export async function insertPost({
     images: updates.images ?? [],
     structured_data: updates.structured_data,
   }).content_sha256
-  const { rows } = await write<
-    Pick<
-      PostsTableRow,
-      | 'id'
-      | 'title'
-      | 'markdown'
-      | 'ai_summary_markdown'
-      | 'broadcast'
-      | 'privacy'
-      | 'is_anonymous'
-      | 'declared_language'
-      | 'deleted_at'
-      | 'archived_at'
-      | 'community_id'
-      | 'root_post_id'
-    >
-  >(
-    sql`/* createPost */
+  const statement = sql`/* createPost */
       INSERT INTO posts (
         post_type, title, markdown, created_by_id, parent_post_id, root_post_id, community_id,
         broadcast, privacy, is_anonymous, gemini_embedding_2_content_sha256,
@@ -94,19 +78,36 @@ export async function insertPost({
         ${provenance.createdVia}, ${provenance.oauthClientId}, ${experienceSeriesId}
       )
       RETURNING id, title, markdown, ai_summary_markdown, broadcast, privacy, is_anonymous,
-        declared_language, deleted_at, archived_at, community_id, root_post_id
-    `,
-    options,
-  )
-  const moderationInput = buildNewPostModerationInput({
-    postType: defaults.postType,
-    communityId: scope.communityId,
-    insertedRow: rows[0]!,
-    moderationContentSha,
-    updates,
-  })
+        declared_language, deleted_at, archived_at, community_id, root_post_id,
+        `
+    .append(reviewVersionSql('posts'))
+    .append(' AS review_version')
+  const { rows } = await write<
+    Pick<
+      PostsTableRow,
+      | 'id'
+      | 'title'
+      | 'markdown'
+      | 'ai_summary_markdown'
+      | 'broadcast'
+      | 'privacy'
+      | 'is_anonymous'
+      | 'declared_language'
+      | 'deleted_at'
+      | 'archived_at'
+      | 'community_id'
+      | 'root_post_id'
+    > & { review_version: string }
+  >(statement, options)
+  const { review_version: reviewVersion, ...insertedRow } = rows[0]!
+  // What `readCommunityModerationInput` answers for this post, without reading it back. Its text
+  // and review rules need no check here: `posts_check` requires a title or markdown, and a new
+  // review is undecided.
+  const moderationInput = scope.communityId
+    ? { inputSha256: moderationContentSha, communityId: scope.communityId, reviewVersion }
+    : null
   const post = {
-    ...(rows[0]! satisfies InsertProjection<(typeof rows)[number], 'post'>),
+    ...(insertedRow satisfies InsertProjection<typeof insertedRow, 'post'>),
     structured_data: updates.structured_data ?? null,
     experience_template_key: updates.experience_template_key ?? null,
   }
@@ -154,41 +155,4 @@ export async function insertPost({
     )
   }
   return { post, moderationInput }
-}
-
-function buildNewPostModerationInput({
-  postType,
-  communityId,
-  insertedRow,
-  moderationContentSha,
-  updates,
-}: {
-  postType: CreatePostDefaults['postType']
-  communityId: string | null
-  insertedRow: { title: string; markdown: string }
-  moderationContentSha: Buffer
-  updates: CreatePostInput
-}) {
-  if (!communityId) return null
-  const structuredData =
-    postType === 'experience' &&
-    updates.structured_data &&
-    typeof updates.structured_data === 'object' &&
-    !Array.isArray(updates.structured_data)
-      ? (updates.structured_data as { outcome_text?: unknown; bonus_requirements?: unknown })
-      : null
-  const hasModerationText =
-    Boolean(insertedRow.title) ||
-    Boolean(insertedRow.markdown) ||
-    (typeof structuredData?.outcome_text === 'string' && structuredData.outcome_text.length > 0) ||
-    (typeof structuredData?.bonus_requirements === 'string' &&
-      structuredData.bonus_requirements.length > 0) ||
-    Boolean(updates.images?.some(img => (img.caption?.trim() ?? '').length > 0))
-  if (!hasModerationText) return null
-  const linkUrlId = postType === 'link' ? (updates.url_id ?? null) : null
-  return {
-    inputSha256: moderationContentSha,
-    communityId,
-    reviewVersion: `${moderationContentSha.toString('hex')}${linkUrlId ? `:${linkUrlId.toLowerCase()}` : ''}`,
-  }
 }

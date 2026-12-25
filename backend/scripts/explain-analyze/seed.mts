@@ -7,7 +7,7 @@ import { cleanupNotificationVisibility } from './seed-data/notification-visibili
 import { seedBloomReconciliation } from './seed-data/bloom-reconciliation.mts'
 import { seedCommunitySearchFixtures } from './seed-data/community-search-fixtures.mts'
 import { seedViewPostsAndUserImportApproval } from './seed-data/user-import-approval.mts'
-import { seedPostCreationModerationBypass } from './seed-data/post-creation-moderation-bypass.mts'
+import { seedCommunityModerationRecovery } from './seed-data/community-moderation-recovery.mts'
 import { seedFollowerDistributions } from './seed-data/follower-distributions.mts'
 import {
   seedAnchorPostReviewTopicRating,
@@ -131,7 +131,7 @@ await withLocalExplainLock(async () => {
   await seedTopicParentRelations(500)
   // Cohorts read committed users and write disjoint relations; global WAL samples cover both.
   await Promise.all([seedRemoteFollowers(), seedPosts(100_000)])
-  await seedPostCreationModerationBypass()
+  await seedCommunityModerationRecovery()
   await seedPostModerationRetention()
   await seedSemanticPosts()
   await seedPostFeedShares()

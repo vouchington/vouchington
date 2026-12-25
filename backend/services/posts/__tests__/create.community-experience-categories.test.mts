@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   createTestUser,
   getEntityRelation,
-  getLatestTestEntityRelationVoteScore,
   insertEntityRelation,
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestTopic,
   insertTopicAliasForTest,
+  readTestEntityRelationUserVotePage,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/metadata'
@@ -81,7 +81,7 @@ describe('community experience category handling on create', () => {
   it('creates both explicit and experience topic category relations and casts author votes once', async () => {
     const owner = await createTestUser()
     const suffix = Math.random().toString(36).slice(2, 12)
-    const [community, explicitTopic, experienceTopic] = await Promise.all([
+    const [community, explicitTopic, experienceTopic, sharedTopic] = await Promise.all([
       insertTestCommunity({
         createdById: owner.id,
         should_allow_experience_posts: true,
@@ -96,6 +96,11 @@ describe('community experience category handling on create', () => {
         slug: `experience-only-topic-${suffix}`,
         createdById: owner.id,
       }),
+      insertTestTopic({
+        name: `Shared topic ${suffix}`,
+        slug: `shared-topic-${suffix}`,
+        createdById: owner.id,
+      }),
     ])
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
 
@@ -105,9 +110,12 @@ describe('community experience category handling on create', () => {
       markdown: 'Experience with both explicit and structured topics.',
       community_id: community.id,
       experience_template_key: null,
-      categories: [{ type: 'topic', topic_id: explicitTopic }],
+      categories: [
+        { type: 'topic', topic_id: explicitTopic },
+        { type: 'topic', topic_id: sharedTopic },
+      ],
       structured_data: {
-        topic_ids: [experienceTopic],
+        topic_ids: [experienceTopic, sharedTopic],
         outcome_text: 'Approved',
         application_date: '2026-11-02',
       },
@@ -118,16 +126,16 @@ describe('community experience category handling on create', () => {
       objectType: 'topic',
       predicate: 'category',
     })
-    for (const topicId of [explicitTopic, experienceTopic]) {
+    for (const topicId of [explicitTopic, experienceTopic, sharedTopic]) {
       const relations = await getEntityRelation(topicRelation.table_name, post!.id, topicId)
       expect(relations).toHaveLength(1)
-      await expect(
-        getLatestTestEntityRelationVoteScore({
-          relationTable: topicRelation.table_name,
-          relationId: (relations[0] as { id: string }).id,
-          userId: owner.id,
-        }),
-      ).resolves.toBe(1)
+      const relationId = (relations[0] as { id: string }).id
+      const votes = await readTestEntityRelationUserVotePage(owner.id, topicRelation.table_name, {
+        limit: 10,
+      })
+      expect(votes.filter(vote => vote.entity_relation_id === relationId)).toMatchObject([
+        { score: 1 },
+      ])
     }
   })
 })
