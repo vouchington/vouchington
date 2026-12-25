@@ -13109,39 +13109,14 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderator-stats": {
       "bodyKind": "content",
-      "hash": "e65c446c0e7a99ad1a433689537b01a8772eeaed757c14301db3cee1456048e1",
+      "hash": "50e327cafe2ec05095bea9b91e16e5584d2a8b7f8c5f7c23571f9e73211112c0",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
       "routeTemplate": "/api/v1/communities/:idOrSlug/moderator-stats",
       "schema": {
         "definitions": {
-          "ModeratorActionCounts": {
-            "additionalProperties": false,
-            "properties": {
-              "actor_user_id": {
-                "required": true,
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "counts": {
-                "required": true,
-                "schema": {
-                  "name": "Partial<Record<\"remove\" | \"warn\" | \"approve\" | \"reject\" | \"ban\" | \"lift_ban\" | \"activate_restriction\" | \"lift_restriction\" | \"lock\" | \"unlock\" | \"pin\" | \"unpin\" | \"suspend\" | \"unsuspend\" | \"remove_member\" | \"change_role\" | \"resolve_report\" | \"dismiss_report\" | \"resolve_appeal\" | \"dismiss_appeal\" | \"topic_claim_verify\" | \"topic_claim_reject\" | \"topic_claim_revoke\" | \"report_claim\" | \"report_unclaim\" | \"report_escalate\" | \"report_deescalate\" | \"report_integrity_flag_review\" | \"report_integrity_penalty_apply\" | \"report_integrity_penalty_review\" | \"report_integrity_penalty_revoke\" | \"vote_weight_set\" | \"vote_weight_reset\" | \"agent_moderation_vote_set\" | \"agent_moderation_vote_delete\" | \"mod_note_delete\" | \"report_judgement_rerun\" | \"appeal_resolution_draft_rerun\" | \"dispute_resolution_draft_rerun\" | \"oauth_client_verify\" | \"oauth_client_unverify\" | \"story_item_add\" | \"story_item_remove\" | \"story_official_item_set\" | \"story_rename\" | \"crawler_create\" | \"crawler_update\" | \"crawler_delete\" | \"rss_category_assign\" | \"rss_category_reject\" | \"rss_category_unreject\" | \"queue_pause\" | \"queue_resume\" | \"queue_retry_failed\" | \"scheduled_job_run\" | \"backfill_run\" | \"article_sync_run\" | \"import_batch_create\" | \"preservation_hold_place\" | \"preservation_hold_release\",number>>",
-                  "type": "ref"
-                }
-              },
-              "total": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
-              }
-            },
-            "type": "object"
-          },
-          "Partial<Record<\"remove\" | \"warn\" | \"approve\" | \"reject\" | \"ban\" | \"lift_ban\" | \"activate_restriction\" | \"lift_restriction\" | \"lock\" | \"unlock\" | \"pin\" | \"unpin\" | \"suspend\" | \"unsuspend\" | \"remove_member\" | \"change_role\" | \"resolve_report\" | \"dismiss_report\" | \"resolve_appeal\" | \"dismiss_appeal\" | \"topic_claim_verify\" | \"topic_claim_reject\" | \"topic_claim_revoke\" | \"report_claim\" | \"report_unclaim\" | \"report_escalate\" | \"report_deescalate\" | \"report_integrity_flag_review\" | \"report_integrity_penalty_apply\" | \"report_integrity_penalty_review\" | \"report_integrity_penalty_revoke\" | \"vote_weight_set\" | \"vote_weight_reset\" | \"agent_moderation_vote_set\" | \"agent_moderation_vote_delete\" | \"mod_note_delete\" | \"report_judgement_rerun\" | \"appeal_resolution_draft_rerun\" | \"dispute_resolution_draft_rerun\" | \"oauth_client_verify\" | \"oauth_client_unverify\" | \"story_item_add\" | \"story_item_remove\" | \"story_official_item_set\" | \"story_rename\" | \"crawler_create\" | \"crawler_update\" | \"crawler_delete\" | \"rss_category_assign\" | \"rss_category_reject\" | \"rss_category_unreject\" | \"queue_pause\" | \"queue_resume\" | \"queue_retry_failed\" | \"scheduled_job_run\" | \"backfill_run\" | \"article_sync_run\" | \"import_batch_create\" | \"preservation_hold_place\" | \"preservation_hold_release\",number>>": {
+          "CountsByModerationAction": {
             "additionalProperties": false,
             "properties": {
               "activate_restriction": {
@@ -13506,6 +13481,31 @@
               },
               "warn": {
                 "required": false,
+                "schema": {
+                  "type": "number"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "ModeratorActionCounts": {
+            "additionalProperties": false,
+            "properties": {
+              "actor_user_id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "counts": {
+                "required": true,
+                "schema": {
+                  "name": "CountsByModerationAction",
+                  "type": "ref"
+                }
+              },
+              "total": {
+                "required": true,
                 "schema": {
                   "type": "number"
                 }
@@ -16672,7 +16672,7 @@
     },
     "GET:/api/v1/copyright-email-intakes/review-queue": {
       "bodyKind": "content",
-      "hash": "6b03a4cd904759d29ee6794ed87cf1a80f7d3102e2126271b6ddfc9a62ef3b93",
+      "hash": "1ee21643428291a0c3b2c18dd19ef9aac13b34a5a9382f553d710dc497839103",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -16753,14 +16753,6 @@
                       "schema": {
                         "type": "union",
                         "variants": [
-                          {
-                            "type": "literal",
-                            "value": "ancestor_notice_conflict"
-                          },
-                          {
-                            "type": "literal",
-                            "value": "duplicate_message_id"
-                          },
                           {
                             "type": "literal",
                             "value": "initial"
@@ -40220,7 +40212,7 @@
     },
     "GET:/api/v1/my/notifications": {
       "bodyKind": "content",
-      "hash": "cd1eb47ba06961f13634d793fe4de7b1de7ca15a2abbeb5491c2718d7be2e8c7",
+      "hash": "1334c3d83ada8f3b690f41090c8b12c2ce5c13e486b68c34b842eaf461117bcd",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -40553,6 +40545,10 @@
                     {
                       "type": "literal",
                       "value": "post_new"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "post_proof_requested"
                     },
                     {
                       "type": "literal",
@@ -47666,7 +47662,7 @@
     },
     "GET:/api/v1/psql/partitions": {
       "bodyKind": "content",
-      "hash": "08444a4b3216dbb33f0f9f0fb37d731ab740a795ce0dcb37cf5c3beee392cf8c",
+      "hash": "88ff807a9929b9f6583429ddf836997e8aab61cfc386ab4c3566c97945a88f23",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -47698,10 +47694,6 @@
                     {
                       "type": "literal",
                       "value": "inside-retention"
-                    },
-                    {
-                      "type": "literal",
-                      "value": "legal-hold"
                     },
                     {
                       "type": "literal",

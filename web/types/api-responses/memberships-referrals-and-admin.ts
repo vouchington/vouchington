@@ -40,13 +40,7 @@ export interface PartitionInfo {
   name: string
   bound: string
   size_bytes: number
-  drop_refusal:
-    | 'no-declared-retention'
-    | 'inside-retention'
-    | 'legal-hold'
-    | 'in-flight'
-    | 'check-pending'
-    | null
+  drop_refusal: 'no-declared-retention' | 'inside-retention' | 'in-flight' | 'check-pending' | null
 }
 
 interface PartitionTable {
