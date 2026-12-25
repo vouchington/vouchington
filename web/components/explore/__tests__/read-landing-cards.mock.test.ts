@@ -119,7 +119,7 @@ describe('readLandingCards', () => {
   })
 
   it('asks for the three largest public communities', async () => {
-    const ids = ['a', 'b', 'c']
+    const ids = ['c', 'a', 'b']
     mockGet.mockResolvedValue(
       makeCommunitiesSearchResponse({
         communities: ids.map(id => makeCommunity({ id, slug: id })),
@@ -129,9 +129,9 @@ describe('readLandingCards', () => {
     const cards = await readLandingCards({ kind: 'communities' }, translations)
 
     expect(cards?.map(card => card.href)).toEqual([
+      '/communities/c',
       '/communities/a',
       '/communities/b',
-      '/communities/c',
     ])
     expect(request().searchParams).toEqual({ sort: 'members', visibility: 'public', limit: 3 })
   })
