@@ -246,7 +246,7 @@
     "@vouchington/server-utils": "^0.2.0",
     "@vouchington/session-jwt": "^0.0.3",
     "@vouchington/utils": "^0.16.0",
-    "@vouchington/worker-runtime": "^0.3.2",
+    "@vouchington/worker-runtime": "^0.4.0",
     "glide-mq": "^0.20.0",
     "http-errors": "^2.0.1",
     "jose": "^6.3.1",
