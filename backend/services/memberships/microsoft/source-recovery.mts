@@ -81,6 +81,7 @@ async function findOrCreateRecoveryVerification(
       userId: context.userId,
       provider: 'microsoft_store',
       purchaseIntentId: null,
+      isServerInitiated: true,
       idempotencyKey: recoveryIdempotencyKey(
         context.sourceId,
         context.collectionsKeyLookupSha256,

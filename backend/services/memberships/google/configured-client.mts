@@ -43,6 +43,17 @@ export function createConfiguredGooglePlaySubscriptionsV2Client(): GooglePlaySub
   )
 }
 
+/** Whether this process holds the service account that every Google Play API call needs. */
+export function isGooglePlayApiConfigured(): boolean {
+  try {
+    getGooglePlayServiceAccountConfig()
+    return true
+  } catch {
+    // Reading the configuration fails only when a value is missing or malformed.
+    return false
+  }
+}
+
 function createGooglePlaySubscriptionsV2Client(
   config: GooglePlayServiceAccountConfig,
   providerFetch: GooglePlayFetch,

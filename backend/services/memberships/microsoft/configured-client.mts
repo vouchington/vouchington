@@ -26,6 +26,17 @@ export function createConfiguredMicrosoftStoreClient(): MicrosoftStoreClient {
   }
 }
 
+/** Whether this process holds the credentials that every Microsoft Store query needs. */
+export function isMicrosoftStoreApiConfigured(): boolean {
+  try {
+    getMicrosoftStoreServiceConfig()
+    return true
+  } catch {
+    // Reading the configuration fails only when a value is missing or malformed.
+    return false
+  }
+}
+
 type MicrosoftStoreServiceConfig = {
   tenantId: string
   clientId: string

@@ -13,10 +13,10 @@ import {
   advanceGooglePlayActiveSourceRecoveryCursor,
   reconcileGooglePlayActiveSource,
   reconcileGooglePlayRtdnNotification,
+  isGooglePlayApiConfigured,
 } from '@services/memberships/google'
 // Ungated: the notification webhook verifies pushes against these keys whatever the store switch says.
 export { refreshConfiguredGoogleOidcTrustMaterial } from '@services/memberships/google'
-import { isStoreBillingEnabled } from '@services/memberships/purchase-controls'
 
 export async function processGooglePlayNotification(data: { evidenceId: string }): Promise<void> {
   await reconcileGooglePlayRtdnNotification({
@@ -32,8 +32,10 @@ export async function recoverGooglePlayNotifications(): Promise<void> {
   return advanceGooglePlayNotificationRecoveryCursor(batch)
 }
 
+// The recovery sweeps below run whatever the store switch says: they keep existing purchases up to
+// date. Without a service account they could only queue work that cannot run.
 export async function recoverGooglePlayActiveSources(): Promise<void> {
-  if (!(await isStoreBillingEnabled('google_play'))) return
+  if (!isGooglePlayApiConfigured()) return
   const batch = await findRecoverableGooglePlayActiveSourceJobs()
   await enqueueBulkReconcileGooglePlayActiveSources(batch.sourceIds.map(sourceId => ({ sourceId })))
   // Checkpoint this source page only after its reconciliation jobs are admitted.
@@ -55,7 +57,7 @@ export async function processGooglePlayAcknowledgement(data: {
 }
 
 export async function recoverGooglePlayAcknowledgements(): Promise<void> {
-  if (!(await isStoreBillingEnabled('google_play'))) return
+  if (!isGooglePlayApiConfigured()) return
   const batch = await findDueGooglePlayAcknowledgementIds()
   await enqueueBulkAcknowledgeGooglePlayPurchases(
     batch.acknowledgementIds.map(acknowledgementId => ({ acknowledgementId })),

@@ -263,6 +263,7 @@ CREATE TABLE IF NOT EXISTS membership_verifications (
   idempotency_key UUID NOT NULL, request_fingerprint TEXT NOT NULL CHECK (request_fingerprint ~ '^[a-f0-9]{64}$'),
   membership_purchase_intent_id UUID, membership_provider_evidence_record_id UUID NOT NULL,
   membership_provider_context_id UUID NOT NULL,
+  is_server_initiated BOOLEAN NOT NULL DEFAULT false,
   verified_at TIMESTAMPTZ, conflicted_at TIMESTAMPTZ, rejected_at TIMESTAMPTZ, result_code membership_verification_result_codes,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -1226,6 +1227,7 @@ COMMENT ON COLUMN membership_verifications.request_fingerprint IS 'SHA-256 diges
 COMMENT ON COLUMN membership_verifications.membership_purchase_intent_id IS 'Optional owner-matched launch that originated this verification.';
 COMMENT ON COLUMN membership_verifications.membership_provider_evidence_record_id IS 'Bounded encrypted evidence persisted before verification processing.';
 COMMENT ON COLUMN membership_verifications.membership_provider_context_id IS 'Provider context constrained to the submitted evidence and purchase intent.';
+COMMENT ON COLUMN membership_verifications.is_server_initiated IS 'Raised by the server for a purchase already on record (a store notification or source recovery), so a switched-off store still processes it.';
 COMMENT ON COLUMN membership_verifications.verified_at IS 'When verification completed successfully.';
 COMMENT ON COLUMN membership_verifications.conflicted_at IS 'When verification completed with an automatically managed conflict.';
 COMMENT ON COLUMN membership_verifications.rejected_at IS 'When verification completed with a rejection.';

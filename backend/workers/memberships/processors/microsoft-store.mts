@@ -5,12 +5,14 @@ import {
 import {
   advanceMicrosoftStoreSourceRecoveryCursor,
   findRecoverableMicrosoftStoreSourceJobs,
+  isMicrosoftStoreApiConfigured,
   reconcileMicrosoftStoreSource,
 } from '@services/memberships/microsoft'
-import { isStoreBillingEnabled } from '@services/memberships/purchase-controls'
 
+// Runs whatever the store switch says: there is no Microsoft notification, so only this sweep sees a
+// refund. Without credentials it could only queue work that cannot run.
 export async function recoverMicrosoftStoreSources(): Promise<void> {
-  if (!(await isStoreBillingEnabled('microsoft_store'))) return
+  if (!isMicrosoftStoreApiConfigured()) return
   // ast-grep-ignore: no-three-sequential-awaits -- stable reconciliation jobs for the source page must finish enqueue admission before CAS advances its recovery cursor, so recovery never checkpoints unqueued source ids
   const batch = await findRecoverableMicrosoftStoreSourceJobs()
   await enqueueBulkReconcileMicrosoftStoreSources(batch.sourceIds.map(sourceId => ({ sourceId })))

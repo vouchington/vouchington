@@ -7,17 +7,11 @@ import { isStoreBillingEnabled } from './purchase-controls.mts'
 import { rejectUnavailableMembershipProvider } from './provider-unavailable.mts'
 
 export async function processMembershipVerification(verificationId: string): Promise<void> {
-  // A store notification's verification is keyed by the ID of the evidence the webhook stored.
   const { rows } = await read<{
     provider: string
-    from_notification: boolean
+    is_server_initiated: boolean
   }>(sql`/* processMembershipVerification.provider */
-    SELECT context.provider, EXISTS (
-      SELECT 1 FROM membership_provider_evidence_records notification
-      WHERE notification.id = verification.idempotency_key
-        AND notification.membership_provider_context_id = verification.membership_provider_context_id
-        AND notification.provider_event_id IS NOT NULL
-    ) AS from_notification
+    SELECT context.provider, verification.is_server_initiated
     FROM membership_verifications verification
     JOIN membership_provider_contexts context ON context.id = verification.membership_provider_context_id
     WHERE verification.id = ${verificationId}
@@ -25,9 +19,9 @@ export async function processMembershipVerification(verificationId: string): Pro
       AND verification.rejected_at IS NULL LIMIT 1`)
   const provider = rows[0]?.provider
   // A client's verification stays pending while its store is switched off; recovery processes it once
-  // the switch is on. A notification's runs anyway: it may revoke access that was already granted.
+  // the switch is on. A server-initiated one runs anyway: it keeps an existing purchase up to date.
   if (
-    !rows[0]?.from_notification &&
+    !rows[0]?.is_server_initiated &&
     (provider === 'apple_app_store' ||
       provider === 'google_play' ||
       provider === 'microsoft_store') &&
