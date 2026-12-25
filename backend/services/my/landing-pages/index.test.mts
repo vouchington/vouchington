@@ -6,6 +6,7 @@ import {
   enableReferralProgramByTopicId,
 } from '@voucha/test-helpers'
 import { insertTestReview, insertTestTopic } from '@voucha/test-helpers/entities/topics'
+import { withRepeatableReadPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { createProfileLink } from '../profile-links.mts'
 import { createMyLandingPage } from './create.mts'
 import { deleteMyLandingPage } from './delete.mts'
@@ -13,6 +14,7 @@ import { getMyLandingPage } from './get.mts'
 import { getMyLandingPageCandidates } from './candidates.mts'
 import { getPublicLandingPage } from './public.mts'
 import { listLandingPagesForUser } from './list.mts'
+import { getUsernameForLandingPages } from './shared.mts'
 import { replaceMyLandingPageItems } from './replace-items.mts'
 import { setMyLandingPageDefault } from './set-default.mts'
 import { landingPageLimitsConfig } from './limits.mts'
@@ -113,6 +115,23 @@ describe('landing page services', () => {
     expect(pagesAfterDelete).toHaveLength(1)
     expect(pagesAfterDelete[0]?.id).toBe(primaryPage.id)
     expect(pagesAfterDelete[0]?.is_default).toBe(true)
+  })
+
+  it('rejects a second first page created from a snapshot that predates the default page', async () => {
+    const user = await createTestUser()
+    await withRepeatableReadPostgresTransactionForTest(async query => {
+      // Take the snapshot while the user has no pages, so both creates claim the default.
+      await getUsernameForLandingPages(user.id, { query })
+      await createMyLandingPage(user.id, { title: 'Winner', slug: 'winner' })
+      await expect(
+        createMyLandingPage(user.id, { title: 'Loser', slug: 'loser' }, { query }),
+      ).rejects.toMatchObject({ status: 409 })
+    })
+
+    const pages = await listLandingPagesForUser(user.id)
+    expect(pages.map(({ slug, is_default }) => ({ slug, is_default }))).toEqual([
+      { slug: 'winner', is_default: true },
+    ])
   })
 
   it('lists candidates and persists ordered mixed landing page items', async () => {

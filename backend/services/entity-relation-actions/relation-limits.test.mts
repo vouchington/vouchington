@@ -14,7 +14,12 @@ import {
   withRelationLimitAdmission,
 } from '@services/entity-relations/relation-limits'
 import { upsertEntityRelation } from '@services/entity-relations/upsert'
-import { upsertBookmarkAction } from './bookmark.mts'
+import { mintUuidv7 } from '@modules/utils'
+import {
+  prepareBookmarkActions,
+  upsertBookmarkAction,
+  upsertPreparedBookmarkActions,
+} from './bookmark.mts'
 
 describe('nested admission reservations', () => {
   it('does not grant a second unwritten slot to an additional nested target', async () => {
@@ -85,5 +90,17 @@ describe('single bookmark admission', () => {
       ),
     ).resolves.toMatchObject({ object_id: feed.id })
     expect(await getRssFeedFollowExistsForTest(user.id, feed.id)).toBe(true)
+  })
+
+  it('returns 404 when a feed is gone between authorization and the write', async () => {
+    const user = await createTestUser()
+    const [prepared] = await prepareBookmarkActions(user, { kind: 'first_party' }, [
+      { entityType: 'rss_feed', entityId: mintUuidv7(), predicate: 'follow', resolved: true },
+    ])
+    if (prepared?.status !== 'fulfilled') throw new Error('Expected an authorized feed')
+
+    await expect(upsertPreparedBookmarkActions(user, [prepared.value])).rejects.toMatchObject({
+      status: 404,
+    })
   })
 })

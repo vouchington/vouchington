@@ -61,8 +61,6 @@ export async function addListItems(
     })
     .catch((err: unknown) => {
       if (isForeignKeyViolation(err)) assert(false, 404, 'Referenced list or entity does not exist')
-      if ((err as { code?: string }).code === '22P02')
-        assert(false, 422, 'Invalid entity ID format')
       throw err
     })
   for (const row of inserted.rows) items.set(row.entity_id as string, rowToListItem(row, itemType))
