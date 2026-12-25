@@ -857,7 +857,7 @@ ensure_https_certificates() {
         echo -e "${GREEN}✓ Generated HTTPS certificates${NC}"
     else
         echo -e "${YELLOW}Warning: mkcert not installed — CF Worker will serve HTTP only${NC}"
-        echo -e "${YELLOW}Provision the host with https://github.com/vouchington/vouchington-machines${NC}"
+        echo -e "${YELLOW}Provision the host with https://github.com/jongleberry/machines${NC}"
         echo -e "${YELLOW}Required capabilities: docs/development/system-dependencies.md${NC}"
     fi
     echo ""
@@ -1283,7 +1283,7 @@ prepare_worktree_database_host() {
 
     if ! command -v brew >/dev/null 2>&1; then
         echo -e "${RED}Error: Homebrew is required to start the default local PostgreSQL service.${NC}" >&2
-        echo "Provision the host with https://github.com/vouchington/vouchington-machines and rerun './dev/initialize $mode'." >&2
+        echo "Provision the host with https://github.com/jongleberry/machines and rerun './dev/initialize $mode'." >&2
         return 1
     fi
 
@@ -1426,7 +1426,7 @@ print_database_connection_error() {
     else
         echo -e "${YELLOW}Confirm that the host PostgreSQL 18 service is running and the configured database target is reachable.${NC}"
     fi
-    echo "Database access must work without prompting. For Linux host authentication repair, run linux/configure-postgres.sh in vouchington-machines." >&2
+    echo "Database access must work without prompting. For Linux host authentication repair, run linux/configure-postgres.sh in jongleberry/machines." >&2
     echo -e "${YELLOW}Inspect DATABASE_URL in .env, correct its host or port if needed, then retry: source .env && ./dev/initialize $mode${NC}"
 }
 
@@ -1688,7 +1688,7 @@ main() {
 
     if ! command -v node >/dev/null 2>&1; then
         echo -e "${RED}Error: Node.js is not available.${NC}"
-        echo -e "${YELLOW}Provision the host with https://github.com/vouchington/vouchington-machines${NC}"
+        echo -e "${YELLOW}Provision the host with https://github.com/jongleberry/machines${NC}"
         echo -e "${YELLOW}Required capabilities: docs/development/system-dependencies.md${NC}"
         exit 1
     fi
@@ -1769,7 +1769,7 @@ main() {
     if mode_at_least "$MODE" backend; then
         if ! command -v docker >/dev/null 2>&1; then
             echo -e "${RED}Error: Docker is not installed.${NC}"
-            echo -e "${YELLOW}Provision the host with https://github.com/vouchington/vouchington-machines${NC}"
+            echo -e "${YELLOW}Provision the host with https://github.com/jongleberry/machines${NC}"
             echo -e "${YELLOW}Required capabilities: docs/development/system-dependencies.md${NC}"
             exit 1
         fi
@@ -1863,7 +1863,7 @@ main() {
             echo -e "${YELLOW}Warning: 'mise install' failed — pinned CI tools may be missing. Re-run './dev/initialize $MODE' or 'mise install' after resolving the error.${NC}\n"
         fi
     else
-        echo -e "${YELLOW}Warning: mise not found — provision the host with https://github.com/vouchington/vouchington-machines${NC}\n"
+        echo -e "${YELLOW}Warning: mise not found — provision the host with https://github.com/jongleberry/machines${NC}\n"
         echo -e "${YELLOW}See docs/development/system-dependencies.md for required host capabilities.${NC}\n"
     fi
 

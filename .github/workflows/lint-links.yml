@@ -18,13 +18,13 @@ jobs:
     with:
       lychee-version: '0.24.2'
       excluded-urls: |
-        https://github.com/vouchington/vouchington-machines
-        https://github.com/vouchington/vouchington-machines/tree/main
-        https://github.com/vouchington/vouchington-machines?tab=readme
-        https://github.com/vouchington/vouchington-machines#readme
+        https://github.com/jongleberry/machines
+        https://github.com/jongleberry/machines/tree/main
+        https://github.com/jongleberry/machines?tab=readme
+        https://github.com/jongleberry/machines#readme
         https://host
         https://host/ap/users/:userId#main-key
       checked-urls: |
         https://github.com/openai/openai-node
-        https://github.com/vouchington/vouchington-machines-evil/pull/5
+        https://github.com/jongleberry/machines-evil/pull/5
         https://hostname/ap/users/1
