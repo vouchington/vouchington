@@ -28,7 +28,7 @@
     "@modules/model-providers": "workspace:^",
     "@services/stories": "workspace:^",
     "@vouchington/ai": "^0.6.0",
-    "openai": "^7.76.0"
+    "openai": "^7.77.0"
   },
   "devDependencies": {
     "@services/classifiers": "workspace:^",
