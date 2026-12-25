@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto'
-import { sessionValkeyClient } from '@data-stores/valkey/clients'
-import { getAndDelete } from '@data-stores/valkey/idempotency-key'
-import { TimeUnit } from '@valkey/valkey-glide'
+import {
+  consumeAuthenticationChallenge,
+  putAuthenticationChallenge,
+} from '@services/authentication-challenges'
 import { createCodedError } from '@vouchington/sentry'
 import { SESSION_REFRESH_REUSED } from '@modules/on-error/error-codes'
 import { revokeAuthenticatedSession } from './user-session-revocation.mts'
@@ -21,7 +22,6 @@ import { sessionAuthorityRequired } from './dbsc-errors.mts'
 export type { WebSessionAuthority, DbscChallenge } from './dbsc-state-schema.mts'
 export { sessionAuthorityRequired } from './dbsc-errors.mts'
 
-const CHALLENGE_PREFIX = 'voucha:dbsc-challenge:'
 export const CHALLENGE_SECONDS = 300
 
 export interface WebSessionAuthorityIdentity {
@@ -52,15 +52,16 @@ export async function readWebSessionAuthority(
 
 export async function issueDbscChallenge(challenge: DbscChallenge): Promise<string> {
   const nonce = randomBytes(32).toString('base64url')
-  await sessionValkeyClient.set(getDbscChallengeKey(nonce), JSON.stringify(challenge), {
-    expiry: { type: TimeUnit.Seconds, count: CHALLENGE_SECONDS },
-  })
+  await putAuthenticationChallenge(
+    getDbscChallengeKey(challenge.sid, nonce),
+    JSON.stringify(challenge),
+    CHALLENGE_SECONDS,
+  )
   return nonce
 }
 
 /**
- * PostgreSQL owns the binding; Valkey holds only a consumable proof challenge.
- * The session check finishes before the Valkey call, so a slow Valkey holds no connection or lock.
+ * The session check finishes before the challenge is used up, in its own statement and transaction.
  * `rotateAuthenticatedDeviceToken` rechecks the session afterwards: it refuses one revoked in between.
  * After a renewal in between, it returns the current credential within the grace window.
  */
@@ -73,14 +74,15 @@ export async function consumeDbscChallenge(options: {
   if (!/^[A-Za-z0-9_-]{43}$/u.test(options.nonce)) return 'missing'
   const { raw } = await readWebSessionAuthority(options.expected)
   if (raw !== options.expectedState) return 'changed'
-  const value = await getAndDelete(getDbscChallengeKey(options.nonce), {
-    client: sessionValkeyClient,
-  })
+  const value = await consumeAuthenticationChallenge(
+    getDbscChallengeKey(options.challenge.sid, options.nonce),
+  )
   return value === JSON.stringify(options.challenge) ? 'consumed' : 'missing'
 }
 
-function getDbscChallengeKey(nonce: string): string {
-  return `${CHALLENGE_PREFIX}${nonce}`
+/** The session is part of the key, so another session cannot find or use up the challenge. */
+export function getDbscChallengeKey(sid: string, nonce: string): string {
+  return `dbsc:${sid}:${nonce}`
 }
 
 function authorityForRow(

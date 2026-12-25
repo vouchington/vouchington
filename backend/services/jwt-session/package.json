@@ -30,6 +30,7 @@
     "@modules/token-secrets": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/analytics": "workspace:^",
+    "@services/authentication-challenges": "workspace:^",
     "@services/user-rate-limits": "workspace:^",
     "@ts-shared/deploy-environment": "workspace:^",
     "@ts-shared/session-jwt": "workspace:^",

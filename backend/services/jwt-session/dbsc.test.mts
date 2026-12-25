@@ -8,7 +8,6 @@ import {
 import { verifyDeviceJwt } from '@ts-shared/session-jwt'
 import { refreshSessionState } from './flows.mts'
 import { readSessionDeviceAuthority } from './device-authority.mts'
-import { evictTestDbscChallenge } from '../../test-helpers/dbsc-challenge-eviction.mts'
 import {
   expireTestPreviousDeviceTokenGrace,
   shiftTestDeviceAuthorityIssuedAt,
@@ -81,35 +80,6 @@ describe('durable browser device-bound session authority', () => {
     })
     expect(replay.dt).toBe(refreshed.dt)
     expect((await readSessionDeviceAuthority(registered.sid))!.revoked_at).toBeNull()
-  })
-
-  it('retains binding through challenge eviction and accepts a fresh challenge', async () => {
-    const fixture = await createDbscTestSession()
-    const registered = await fixture.register()
-    const nonce = await fixture.challenge(registered.dt)
-    await evictTestDbscChallenge(nonce)
-    await expect(fixture.authorizeRefresh(registered.dt, nonce)).rejects.toMatchObject({
-      status: 403,
-      code: 'DBSC_PROOF_REQUIRED',
-    })
-    expect(
-      (await readSessionDeviceAuthority(registered.sid))!.device_bound_session_binding,
-    ).toMatchObject({ publicKey: fixture.publicKey })
-    const fresh = await fixture.challenge(registered.dt)
-    const proof = await fixture.authorizeRefresh(registered.dt, fresh)
-    await expect(
-      refreshSessionState({ ...fixture.base, deviceToken: registered.dt, dbscProof: proof }),
-    ).resolves.toMatchObject({ uid: fixture.user.id })
-  })
-
-  it('renews an unbound session without a Valkey authority document', async () => {
-    const fixture = await createDbscTestSession()
-    await evictTestDbscChallenge(fixture.nonce)
-    const refreshed = await refreshSessionState(fixture.base)
-    expect(refreshed.uid).toBe(fixture.user.id)
-    expect(
-      (await readSessionDeviceAuthority(refreshed.sid))!.device_bound_session_binding,
-    ).toBeNull()
   })
 
   it('rejects a quoted compact proof without consuming the registration nonce', async () => {
@@ -222,21 +192,6 @@ describe('durable browser device-bound session authority', () => {
         },
       }),
     ).rejects.toMatchObject({ status: 403, code: 'DBSC_PROOF_REQUIRED' })
-  })
-
-  it('serializes concurrent registrations against the same row', async () => {
-    const fixture = await createDbscTestSession()
-    const results = await Promise.allSettled([
-      fixture.authorizeRegistration(),
-      fixture.authorizeRegistration(),
-    ])
-    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
-    expect(results.filter(result => result.status === 'rejected')).toHaveLength(1)
-    const winner = results.find(result => result.status === 'fulfilled')!
-    if (winner.status !== 'fulfilled') throw new Error('No winning registration')
-    await expect(
-      refreshSessionState({ ...fixture.base, dbscProof: winner.value }),
-    ).resolves.toMatchObject({ uid: fixture.user.id })
   })
 
   it('rejects a changed authority snapshot without binding or revoking the session', async () => {

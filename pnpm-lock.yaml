@@ -8093,6 +8093,9 @@ importers:
       '@services/analytics':
         specifier: workspace:^
         version: link:../analytics
+      '@services/authentication-challenges':
+        specifier: workspace:^
+        version: link:../authentication-challenges
       '@services/user-rate-limits':
         specifier: workspace:^
         version: link:../user-rate-limits
