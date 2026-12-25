@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { backgroundCpu } from '@queues/background-cpu/queues'
 import { insertTestRssFeedDirect } from '@voucha/test-helpers'
+import { observeAddedJobs, rssFeedItemLanguageJobFor } from '@voucha/test-helpers/added-jobs'
 import { getRssFeedItemSourceHash } from '@voucha/test-helpers/entities/rss-feed-item-storage'
 import { rssFeedItemSourceHash } from '../content-markdown.mts'
 import { getRssFeedItemById } from '../get.mts'
@@ -31,10 +32,12 @@ const searchLanguageJobs = (id: string) =>
 
 describe('upsertRssFeedItems when only discarded HTML changed', () => {
   it('saves the new source hash and queues nothing', async () => {
+    const added = observeAddedJobs(backgroundCpu)
     const { feedId, item, id } = await crawlOnce()
     const stored = await getRssFeedItemById(id)
     // Creation queues language detection without waiting, so wait for it before clearing.
-    await expect.poll(async () => (await searchLanguageJobs(id)).length).toBeGreaterThan(0)
+    await added.waitFor(rssFeedItemLanguageJobFor(id))
+    added.close()
     await Promise.all((await searchLanguageJobs(id)).map(job => job.remove()))
     const recrawled = { ...item, body_html: LAZY }
 

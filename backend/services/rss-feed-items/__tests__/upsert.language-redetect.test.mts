@@ -4,37 +4,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { backgroundCpu } from '@queues/background-cpu/queues'
 import { PRIORITY_DEFAULT } from '@queues/content-analysis/config'
 import { insertTestRssFeedDirect } from '@voucha/test-helpers'
+import {
+  observeAddedJobs,
+  rssFeedItemLanguageJobFor as languageJobFor,
+} from '@voucha/test-helpers/added-jobs'
 import { upsertRssFeedItems } from '../upsert.mts'
-
-type AddedJob = { name: string; data: unknown }
-
-function observeAddedJobs(queue: typeof backgroundCpu) {
-  const added: AddedJob[] = []
-  const waiters: Array<{ matches: (job: AddedJob) => boolean; resolve: () => void }> = []
-  const onAdded = (job: AddedJob) => {
-    added.push(job)
-    for (const waiter of waiters) if (waiter.matches(job)) waiter.resolve()
-  }
-  queue.on('added', onAdded)
-  return {
-    close: () => queue.off('added', onAdded),
-    waitFor: (matches: (job: AddedJob) => boolean) => {
-      if (added.some(matches)) return Promise.resolve()
-      return new Promise<void>(resolve => {
-        waiters.push({ matches, resolve })
-      })
-    },
-  }
-}
-
-function languageJobFor(id: string) {
-  return (job: AddedJob) =>
-    job.name === 'content-analysis.rss_feed_item' &&
-    typeof job.data === 'object' &&
-    job.data !== null &&
-    'id' in job.data &&
-    job.data.id === id
-}
 
 function searchLanguageJobs(id: string) {
   return backgroundCpu.searchJobs({
