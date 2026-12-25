@@ -16,6 +16,7 @@
 // identifier originates, and deliberately not inside the encoder — see
 // `decodeCacheTagPathSegment`.
 
+import { POST_PAGE_SEGMENTS } from '@ts-shared/utils/post-paths'
 import { cacheTag, decodeCacheTagPathSegment } from '@vouchington/utils/cache-tags'
 
 export const postTag = (idOrSlug: string): string => cacheTag('post', idOrSlug)
@@ -48,23 +49,15 @@ const STATIC_TAG = 'static'
 // left untagged.
 export const HTML_TAG = 'html'
 // Detail-route type-slug sets, used to classify the first path segment of a request into
-// an entity family. Kept in sync manually with the routing tables that actually mint these
-// URLs — there is no single canonical source shared by both sides (see the files below), so
-// treat this as a ripple site: when adding/removing a `post_type` or `topic_type` route
-// slug, update this set too (see docs/development/finite-enum-ripple-checklist.md).
-//   - posts: POST_PAGE_SEGMENTS in ts-shared/utils/post-paths.mts, plus topic recommendations
-//   - topics: backend/types/entities/topic.mts's topicTypes[*].slug
+// an entity family. Topic recommendations have their own route but no entry in the shared map.
 export const POST_TYPE_SLUGS: ReadonlySet<string> = new Set([
-  'discussion',
-  'story',
-  'review',
-  'experience',
+  ...Object.values(POST_PAGE_SEGMENTS),
   'topic-recommendations',
-  'article',
-  'blog-post',
-  'link',
 ])
 
+// Kept in sync manually with topicTypes[*].slug in backend/types/entities/topic.mts: when adding
+// or removing a `topic_type` route slug, update this set too (see
+// docs/development/finite-enum-ripple-checklist.md).
 export const TOPIC_TYPE_SLUGS: ReadonlySet<string> = new Set([
   'topic',
   'rewards-program',

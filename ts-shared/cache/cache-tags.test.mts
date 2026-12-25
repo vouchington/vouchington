@@ -1,3 +1,4 @@
+import { getPostPagePath, POST_PAGE_SEGMENTS } from '@ts-shared/utils/post-paths'
 import { describe, expect, it } from 'vitest'
 import {
   postTag,
@@ -54,6 +55,14 @@ describe('deriveCacheTags entity routes', () => {
   it('tags a post detail page by post-type slug', () => {
     expect(deriveCacheTags('/review/my-review-slug', noContext)).toEqual(['post:my-review-slug'])
     expect(deriveCacheTags('/discussion/some-id', noContext)).toEqual(['post:some-id'])
+  })
+
+  it('tags the page of every post type, and topic recommendations, with the post tag', () => {
+    const paths = Object.keys(POST_PAGE_SEGMENTS).map(type => getPostPagePath(type, 'some-id'))
+    const untagged = [...paths, '/topic-recommendations/some-id'].filter(
+      path => deriveCacheTags(path, noContext)[0] !== 'post:some-id',
+    )
+    expect(untagged).toEqual([])
   })
 
   it('tags the separately-routable story detail page with the same post tag as its canonical discussion URL', () => {
