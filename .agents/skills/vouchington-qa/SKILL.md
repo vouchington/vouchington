@@ -63,14 +63,27 @@ tools, only after an authenticator is enrolled. Log in without the role, enroll 
 the "Confirm it's you" email code when setup starts and again when it verifies), then rerun `login-as` with the
 role and enter the authenticator code. `developer` reaches only `/admin/dynamic-config`.
 
-Automated browsers: a `HeadlessChrome` user agent logs in with a 200 and then every request is anonymous. Set a
-normal Chrome user agent on the browser context before logging in. In Playwright, use the browser's own
-version and remove the headless marker:
+Automated browsers: a `HeadlessChrome` user agent logs in with a 200 and then every request is anonymous. Create
+the browser context with a normal one. Do not set it through `setExtraHTTPHeaders`: some requests, such as
+those for `/admin`, then bounce to `/login`.
 
 ```js
-const userAgent = await page.evaluate(() => navigator.userAgent.replace('HeadlessChrome', 'Chrome'))
-await page.context().setExtraHTTPHeaders({ 'User-Agent': userAgent })
+const probe = await browser.newPage()
+const userAgent = await probe.evaluate(() =>
+  navigator.userAgent.replace('HeadlessChrome', 'Chrome'),
+)
+const context = await browser.newContext({ userAgent, ignoreHTTPSErrors: true })
 ```
+
+Keep one persistent profile per persona, and close its context before the script exits. Session cookies rotate; a
+run that exits first loses the new one, and the next run revokes the session.
+
+Before calling a write broken:
+
+- Wait for its last response that is not the `403` bot challenge, then for the page the form opens. In a
+  development build that page can take five seconds, and the form stays on screen until then.
+- Check the author. Accounts made by `createTestUser*` skip the users Bloom filter and show as "Unknown user";
+  sign up through the site when names matter.
 
 ### Volume
 
