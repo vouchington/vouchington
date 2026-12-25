@@ -6,6 +6,7 @@ import {
   createTestUser,
 } from '@voucha/test-helpers'
 import { insertTestList } from '@voucha/test-helpers/entities/lists'
+import { fillPools } from '@voucha/test-helpers/cache-fill-pools'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { observePostgresReadRoutingForTest } from '@voucha/test-helpers/postgres-read-routing'
 import { testCacheReads } from '@data-stores/valkey/cache'
@@ -57,14 +58,6 @@ import {
 import { getUserMetricsByAnyCached, refreshUserMetricsCache } from './metrics.mts'
 import { getRssFeedByIdCachedBatch } from './rss-feeds.mts'
 import { refresh } from './refresh.mts'
-
-/** The pools that ran the marked statement while every cache lookup missed. */
-async function fillPools(marker: string, fill: () => Promise<unknown>) {
-  testCacheReads!.setBypass(true)
-  onTestFinished(() => testCacheReads!.setBypass(false))
-  const { pools } = await observeTestPostgresQueryPools(`/* ${marker} */`, fill)
-  return pools
-}
 
 // A write evicts these entries after its commit, so a lagging replica must never refill them.
 describe('shared cache fills read the primary', () => {

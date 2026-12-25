@@ -16,9 +16,8 @@ loads.
 Entries that writes evict fill and refresh from the PostgreSQL primary. A replica that trails the
 evicting commit would put the old row back until the TTL ends, so an edit or a removal would seem
 undone. Two kinds of entry fill from the replica instead. Ranked referral links
-[accept that lag](../../requirements/users/REFERRAL-LINKS.md). Most search and list entries expire
-within a minute and no ordinary edit evicts them, but a legal removal or account deletion does retire
-them, so a lagging replica could refill one with the removed content until it expires.
+[accept that lag](../../requirements/users/REFERRAL-LINKS.md).
+[Search and list entries](#searchlist-cache) choose per entry.
 
 Markdown renderers share `markdown_admin` by author UUID across viewers. A batch read from the
 PostgreSQL primary fills both positive and negative results. Role grants and account deletion evict
@@ -173,6 +172,14 @@ belong to the search (cursor score, snippet, community counts). Their rows are r
 one batch, which writes evict, so a saved edit shows to logged-out readers too. Which rows a search
 returns, and their order, can trail a write until the entry expires. A community made private drops
 out on the next read.
+
+A legal removal or account deletion retires every search and list entry, and a lagging replica
+could refill one with what was removed. Topic relation previews, news stories and embeds, hostname
+top URLs and RSS post snapshots serve stored content, so they fill from the primary. Entries of IDs
+and counts fill from the replica, and the reads that turn those IDs into content use the primary.
+RSS post descriptions render only the Markdown in their key. Web search (snippets) and topic search
+(names and slugs) serve content and still fill from the replica;
+[#10114](https://github.com/vouchington/vouchington/issues/10114) tracks them.
 
 Anonymous RSS, web search, and hashtag resolution reuse backend caches across edge misses.
 RSS description caching includes the author-role lookup used to render trusted HTML.
