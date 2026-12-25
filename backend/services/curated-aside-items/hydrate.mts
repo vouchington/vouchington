@@ -70,7 +70,7 @@ async function getSourceEntityData(
     return {
       entity_type: 'source',
       id: feed.id,
-      title: feed.title ?? feed.rss_feed_url.url,
+      title: feed.title,
       rss_feed_url: feed.rss_feed_url.url,
       home_page_url: feed.home_page_url?.url ?? null,
       topic_name: topic.name,

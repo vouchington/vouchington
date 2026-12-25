@@ -1,8 +1,9 @@
+import { withFeedTitles } from './with-feed-titles.mts'
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { isUUID } from '@modules/utils'
 import createError from 'http-errors'
-import type { ViewRssFeedItem } from './types.mts'
+import type { RssFeedItemRow, ViewRssFeedItem } from './types.mts'
 
 export async function filterRssFeedItemIdsByMediaType(
   ids: string[],
@@ -46,7 +47,7 @@ export const getRssFeedItemsByIdBatch = async (
 
   const uniqueIds = [...new Set(ids)]
 
-  const { rows } = await read<ViewRssFeedItem>(
+  const { rows } = await read<RssFeedItemRow>(
     `/* getRssFeedItemsByIdBatch */
     SELECT vrfi.*
     FROM unnest($1::uuid[]) AS requested(id)
@@ -64,7 +65,7 @@ export const getRssFeedItemsByIdBatch = async (
   // Build a map of id -> row for O(1) lookups
   const rowMap = new Map<string, ViewRssFeedItem>()
   for (const row of rows) {
-    rowMap.set(row.id, row)
+    rowMap.set(row.id, withFeedTitles(row))
   }
 
   // Return results in input order with nulls for missing entries

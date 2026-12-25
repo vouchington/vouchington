@@ -33,4 +33,4 @@ export type RssFeedSearchRow = ViewRssFeed & { cursor_score?: number }
 // Canonical definitions live in @voucha/types/entities/rss-feed (type-downed so
 // @services/rss-feed-items can consume ViewRssFeed without depending on @services/rss-feeds,
 // avoiding a workspace cycle).
-export type { ViewRssFeed } from '@voucha/types/entities/rss-feed'
+export type { RssFeedRow, ViewRssFeed } from '@voucha/types/entities/rss-feed'

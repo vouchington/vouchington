@@ -161,7 +161,7 @@ describe('RSS fetch worker rate-limit and final-attempt outcomes', () => {
     const timestamps = await getTestRssFeedFetchTimestamps(id)
     expect(timestamps?.last_fetch_succeeded_at).toBeNull()
     expect(timestamps?.last_fetch_failed_at).toBeInstanceOf(Date)
-    expect((await getRssFeedById(id)).last_fetched_at).toBeNull()
+    expect((await getRssFeedById(id))!.last_fetched_at).toBeNull()
   })
 
   it('enqueues failing-lane feeds with retry_interval_ms as ttl', async () => {
@@ -243,7 +243,7 @@ describe('RSS fetch worker rate-limit and final-attempt outcomes', () => {
     const timestamps = await getTestRssFeedFetchTimestamps(id)
     expect(timestamps?.last_fetch_succeeded_at).toBeNull()
     expect(timestamps?.last_fetch_failed_at).toBeInstanceOf(Date)
-    expect((await getRssFeedById(id)).last_fetched_at).toBeNull()
+    expect((await getRssFeedById(id))!.last_fetched_at).toBeNull()
 
     const healthyPage = await getRssFeedsToFetch({
       cursor: { lane: 5, afterLastSucceededAt: null, afterId: uuidBefore(id) },

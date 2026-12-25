@@ -91,7 +91,7 @@ describe('fetch.generated', () => {
 
     await expect(fetchRssFeed(feed.id, 0)).resolves.toEqual([])
     const updatedFeed = await getRssFeedById(feed.id)
-    expect(updatedFeed.last_fetched_at).toBeNull()
+    expect(updatedFeed!.last_fetched_at).toBeNull()
     const timestamps = await getTestRssFeedFetchTimestamps(feed.id)
     expect(timestamps?.last_fetch_succeeded_at).toBeNull()
     expect(timestamps?.last_fetch_failed_at).toBeInstanceOf(Date)

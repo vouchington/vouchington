@@ -1,3 +1,4 @@
+import { getFeedTitle } from '@ts-shared/utils/source-topic-name'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { escapeHtml } from '@ts-shared/utils/html'
@@ -43,8 +44,8 @@ export async function readUserRssFeedsForExport(
     query.append(sql` AND rf.feed_type = ${feedType}`)
   }
   query.append(sql` ORDER BY rf.title ASC, rf.id ASC LIMIT ${maxItems}`)
-  const { rows } = await read<ExportRssFeed>(query)
-  return rows
+  const { rows } = await read<Omit<ExportRssFeed, 'title'> & { title: string | null }>(query)
+  return rows.map(row => ({ ...row, title: getFeedTitle(row.title, row.topic_name) }))
 }
 
 export async function userRssFeedExportExceedsLimit(
@@ -81,10 +82,7 @@ export function* streamUserRssFeedsAsCsv(feeds: Iterable<ExportRssFeed>): Genera
 export function* streamUserRssFeedsAsOpml(feeds: Iterable<ExportRssFeed>): Generator<string> {
   yield '<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n  <head>\n    <title>RSS Feed Export</title>\n  </head>\n  <body>\n'
   for (const feed of feeds) {
-    const attrs = [
-      `text="${escapeHtml(feed.title || feed.topic_name)}"`,
-      `xmlUrl="${escapeHtml(feed.rss_feed_url)}"`,
-    ]
+    const attrs = [`text="${escapeHtml(feed.title)}"`, `xmlUrl="${escapeHtml(feed.rss_feed_url)}"`]
     if (feed.home_page_url) attrs.push(`htmlUrl="${escapeHtml(feed.home_page_url)}"`)
     attrs.push('type="rss"')
     yield `    <outline ${attrs.join(' ')} />\n`
