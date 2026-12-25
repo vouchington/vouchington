@@ -1,6 +1,6 @@
 import { it, expect, describe } from 'vitest'
-import { beginTransaction } from '@data-stores/psql'
 import { createTestUser, insertTestCommunity, createRandomString } from '@voucha/test-helpers'
+import { holdTestCommunitySave } from '@voucha/test-helpers/entities/held-community-save'
 import { acquirePlatformStatsRefreshReservation } from '@voucha/test-helpers/platform-stats-refresh-reservation'
 import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import { searchCommunities } from '../search.mts'
@@ -14,8 +14,8 @@ describe('community search snapshot gap', () => {
       name: `${rand} ${label}`,
       slug: `${rand}-${label}`,
     })
-    await using slowSave = await beginTransaction()
-    const slow = await insertTestCommunity({ ...insert('slow'), query: slowSave })
+    await using slowSave = await holdTestCommunitySave(insert('slow'))
+    const slow = slowSave.community
     const later = await insertTestCommunity(insert('later'))
     await refreshMaterializedViewForTest('mv_community_search_counts')
     const reservation = await acquirePlatformStatsRefreshReservation()
