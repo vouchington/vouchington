@@ -90,8 +90,7 @@ async function handleBrowserCrawlResult(
 ): Promise<void> {
   const isNotFound = result.statusCode === 404 || result.statusCode === 410
 
-  // The browser's title is page text: PostgreSQL rejects NUL, which the parser would have replaced.
-  const browserTitle = result.title.replaceAll('\0', '\uFFFD') || null
+  const browserTitle = toStorableText(result.title) || null
   let crawlId: string | undefined
   if (result.html) {
     const htmlBuffer = Buffer.from(result.html, 'utf8')
@@ -108,7 +107,7 @@ async function handleBrowserCrawlResult(
       response_status_code: result.statusCode,
       completed_at: new Date(),
       preserveFailureStampOnRateLimit: true,
-      markdown: content.content || '',
+      markdown: refused ? toStorableText(result.text ?? '') : content.content || '',
       title: refused ? browserTitle : (content.title ?? null),
       links: (content.links ?? {}) as CrawlerHtmlStructuredObject,
       meta_tags: (content.meta ?? {}) as CrawlerHtmlStructuredObject,
@@ -129,6 +128,11 @@ async function handleBrowserCrawlResult(
     immediateDeactivation: isNotFound,
     crawlId,
   })
+}
+
+// Text from the browser is page text: PostgreSQL rejects NUL, which the parser would have replaced.
+function toStorableText(text: string): string {
+  return text.replaceAll('\0', '\uFFFD')
 }
 
 /**
