@@ -82,6 +82,7 @@ export async function setPostImages(
       })
       const resentImages = await findResentPostImages(query, {
         postId: post.id,
+        approvedAt: approved_at,
         savedImages: previousImages,
         requestedImages: images,
         savedContentSha: llm_moderation_content_sha256,

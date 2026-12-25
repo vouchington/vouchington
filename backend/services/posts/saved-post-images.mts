@@ -24,15 +24,19 @@ export async function readPlacedPostImages(
 }
 
 /**
- * The saved images, when the request sends exactly that set again: then there is nothing new to
- * decide and the current clearance stands. Null for any difference in images, order or captions, a
- * stored digest that is not for this content, or a saved image that is no longer placed, so the
- * caller writes the set and resets clearance.
+ * The saved images, when an approved post is sent exactly that set again: then there is nothing new
+ * to decide and the approval stands. Null for a post that is not approved, any difference in images,
+ * order or captions, a stored digest that is not for this content, or a saved image that is no
+ * longer placed, so the caller writes the set and resets clearance.
+ *
+ * A post that is not approved must take the write: an earlier replacement whose job enqueue fails
+ * rolls itself back unless a later write moved the clearance version, which would undo this resend.
  */
 export async function findResentPostImages(
   query: TransactionQuery,
   input: {
     postId: string
+    approvedAt: Date | null
     savedImages: Parameters<typeof postImagesEqual>[0]
     requestedImages: PostImageInput[]
     savedContentSha: Buffer
@@ -46,7 +50,7 @@ export async function findResentPostImages(
       order_index: image.order_index,
       caption: image.caption?.trim() ?? '',
     }))
-  if (!postImagesEqual(input.savedImages, requested)) return null
+  if (!input.approvedAt || !postImagesEqual(input.savedImages, requested)) return null
   if (!input.savedContentSha.equals(input.requestedContentSha)) return null
   const placed = await readPlacedPostImages(query, input.postId)
   return placed.length === input.savedImages.length ? placed : null

@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setPostClearanceStatus } from '@services/post-clearance'
 import { getPostByAny } from '@services/posts/get'
+import { interceptNextEntityListenerAdd } from '../../test-helpers/entity-listener-add-failure.mts'
 import type { Post } from '@services/posts/types'
 import {
   countPostImageRevisions,
@@ -15,7 +16,7 @@ import {
 import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { background } from '@queues/background/queues'
 import { retireTestPostImagePlacements } from '@voucha/test-helpers/post-image-retire'
-import { setPostImages, type PostImageInput } from './images.mts'
+import { getPostImages, setPostImages, type PostImageInput } from './images.mts'
 
 /** An approved post whose two images were saved through the service. */
 async function approvedImagePost() {
@@ -49,6 +50,10 @@ async function countListenerJobs(postId: string): Promise<number> {
 }
 
 describe('setPostImages with the images already saved', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('keeps the approval and writes nothing, but still asks the listener to settle the post', async () => {
     const { creator, post, images, saved } = await approvedImagePost()
     const [clearance, changes, revisions, jobs] = await Promise.all([
@@ -111,6 +116,24 @@ describe('setPostImages with the images already saved', () => {
 
     await setPostImages(creator, post, images)
 
+    await expect(getTestPostClearanceState(post.id)).resolves.toMatchObject({ approved_at: null })
+  })
+
+  it('keeps a resend that succeeded while the replacement it repeats was failing', async () => {
+    const { creator, post, images, other } = await approvedImagePost()
+    const replacement = [images[0]!, { image_id: other, order_index: 1 }]
+    const enqueueError = new Error('enqueue failed')
+    interceptNextEntityListenerAdd(async () => {
+      await setPostImages(creator, post, replacement)
+      throw enqueueError
+    })
+
+    await expect(setPostImages(creator, post, replacement)).rejects.toThrow(enqueueError)
+
+    await expect(getPostImages(post.id)).resolves.toMatchObject([
+      { image_id: replacement[0]!.image_id },
+      { image_id: other },
+    ])
     await expect(getTestPostClearanceState(post.id)).resolves.toMatchObject({ approved_at: null })
   })
 })

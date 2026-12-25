@@ -7,7 +7,7 @@ import { rollbackPostImages, type PostImageRollback } from './images-rollback.mt
 export async function completePostImageUpdate(input: {
   postId: string
   imageIds: string[]
-  /** Null when the saved images were sent again, which wrote nothing to undo. */
+  /** Null when an approved post's saved images were sent again, which wrote nothing to undo. */
   rollback: PostImageRollback | null
 }): Promise<void> {
   const { postId, imageIds, rollback } = input
