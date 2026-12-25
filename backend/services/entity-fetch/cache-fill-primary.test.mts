@@ -26,11 +26,21 @@ import { getReferralProgramValidationInfoCached } from '@services/topics/attribu
 import { getListProvenanceFacts } from '@services/content-provenance'
 import { getPublicFediverseInstanceAttributesCachedBatch } from '@services/fediverse-instances/public-attributes'
 import { getHackerNewsUrlIdsByPostIds } from '@services/urls/hacker-news-post-urls'
+import { getCommunityListItemCountsCached } from '@services/communities/list-items/get'
 import { getCommunityByAnyCachedBatch } from '@services/communities/get-cached'
 import { getCachedElectionGroups } from '@services/elections-votes/shared/cached-groups'
 import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
 import { getPostsWithRootsByAnyCached } from '@services/posts/get-cached-with-roots'
 import {
+  getAgentModerationElectionByIdCachedBatch,
+  getCanonicalRssFeedByAnyCachedBatch,
+  getCanonicalUrlByAnyCachedBatch,
+  getEntityRelationElectionByTargetCachedBatch,
+  getHostnameElectionByIdCached,
+  getHostnameElectionByIdCachedBatch,
+  getPostElectionByIdCached,
+  getRssFeedItemElectionByIdCachedBatch,
+  getTopicElectionByIdCachedBatch,
   getPostByAnyCached,
   getPostByAnyCachedBatch,
   getPostElectionByIdCachedBatch,
@@ -206,6 +216,36 @@ describe('shared cache fills read the primary', () => {
     onTestFinished(() => routing.close())
 
     await routing.run(() => fill(user.id))
+
+    expect(routing.primaryAcquisitions()).toBeGreaterThan(0)
+    expect(routing.replicaAcquisitions()).toBe(0)
+  })
+
+  // An id that names nothing still runs each query, so no fixture is needed.
+  it.each<[string, (id: string) => Promise<unknown>]>([
+    ['topic_elections', id => getTopicElectionByIdCachedBatch([id])],
+    ['hostname_elections: single', id => getHostnameElectionByIdCached(id)],
+    ['hostname_elections: batch', id => getHostnameElectionByIdCachedBatch([id])],
+    ['post_elections: single', id => getPostElectionByIdCached(id)],
+    ['rss_feed_item_elections', id => getRssFeedItemElectionByIdCachedBatch([id])],
+    ['agent_moderation_elections', id => getAgentModerationElectionByIdCachedBatch([id])],
+    [
+      'entity_relation_elections',
+      id =>
+        getEntityRelationElectionByTargetCachedBatch([
+          { entityRelationId: id, relationTable: 'relation__post__category__topic' },
+        ]),
+    ],
+    ['canonical_urls', id => getCanonicalUrlByAnyCachedBatch([id])],
+    ['canonical_rss_feeds', id => getCanonicalRssFeedByAnyCachedBatch([id])],
+    ['community_list_item_counts', id => getCommunityListItemCountsCached(id)],
+  ])('%s: a miss for an absent id never touches the replica', async (_entry, fill) => {
+    testCacheReads!.setBypass(true)
+    onTestFinished(() => testCacheReads!.setBypass(false))
+    const routing = await observePostgresReadRoutingForTest()
+    onTestFinished(() => routing.close())
+
+    await routing.run(() => fill(crypto.randomUUID()))
 
     expect(routing.primaryAcquisitions()).toBeGreaterThan(0)
     expect(routing.replicaAcquisitions()).toBe(0)
