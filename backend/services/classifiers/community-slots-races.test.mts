@@ -1,4 +1,5 @@
 import { archiveCommunities } from '../communities/archive.mts'
+import { getCommunityMember } from '../communities/members/get.mts'
 import { removeMember } from '../communities/members/remove.mts'
 import {
   overlapClassifierClaimWithUnrelatedMemberInsert,
@@ -99,6 +100,8 @@ describe('community classifier slot races', () => {
 
     onTestFinished(overlapClassifierClaimWithUnrelatedMemberInsert(unrelated.id, member.id))
     expect(await claimCommunityClassifierSlot(moderator.id, target.id)).toBe('ok')
+    // Without this, the claim would also pass if the overlapping insert never ran.
+    expect(await getCommunityMember(unrelated.id, member.id)).toMatchObject({ role: 'member' })
   })
 
   it.for(['remove', 'archive'] as const)(
