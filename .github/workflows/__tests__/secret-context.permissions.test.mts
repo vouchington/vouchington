@@ -178,7 +178,7 @@ describe('secret-backed workflow context gates (permissions and security)', () =
     expect(dispatch).not.toContain('source .github/workflows/dispatch-completed-deploy/')
     expect(dispatch).toContain('SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}')
     expect(dispatch).toContain(
-      'gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?filter=all&per_page=100"',
+      'gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/attempts/$1/jobs?per_page=100"',
     )
     expect(dispatch).toContain('source_workflow=main-backend')
     expect(dispatch).toContain('SOURCE_REVISION: ${{ github.event.workflow_run.head_sha }}')
