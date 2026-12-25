@@ -36,8 +36,10 @@ export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => vo
 
   async function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!url.trim()) return
+    if (!url.trim() || isSubmitting) return
     setIsSubmitting(true)
+    // After a success the form stays locked until the new page opens: a second submit would post again.
+    let created = false
     setError(null)
     setQuotaError(null)
     try {
@@ -48,6 +50,7 @@ export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => vo
       })
       const post = result.post
       if (post) {
+        created = true
         const href = getCanonicalPostPath(post)
         onCreated?.(href)
         router.push(href)
@@ -72,7 +75,7 @@ export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => vo
       )
       turnstile.reset()
     } finally {
-      setIsSubmitting(false)
+      if (!created) setIsSubmitting(false)
     }
   }
 

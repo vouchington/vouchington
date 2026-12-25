@@ -1,5 +1,5 @@
 import { fireEvent, waitFor } from '@testing-library/react'
-import { expect, type Mock } from 'vitest'
+import { expect, vi, type Mock } from 'vitest'
 
 /**
  * Site-wide form-submit keyboard convention helpers.
@@ -65,8 +65,8 @@ export function expectInputEnterSubmits({
  * plain Enter does not.
  *
  * Pass `setup` when the form clears its state after each submit (e.g. ChatInput).
- * It is called after `mockClear()` and before each keydown so the form is ready
- * to submit again (e.g. re-fill the textarea value).
+ * It is called before each keydown so the form is ready to submit again (e.g. re-fill the
+ * textarea value).
  */
 export function expectTextareaCmdEnterSubmits({
   textarea,
@@ -82,16 +82,22 @@ export function expectTextareaCmdEnterSubmits({
 
   onSubmit.mockClear()
   setup?.()
-  fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true })
-  expect(onSubmit).toHaveBeenCalled()
-
-  onSubmit.mockClear()
-  setup?.()
-  fireEvent.keyDown(textarea, { key: 'Enter', ctrlKey: true })
-  expect(onSubmit).toHaveBeenCalled()
-
-  onSubmit.mockClear()
-  setup?.()
   fireEvent.keyDown(textarea, { key: 'Enter' })
   expect(onSubmit).not.toHaveBeenCalled()
+
+  // Stop this submit before React sees it. A form that is still saving ignores the next shortcut.
+  const blockedSubmit = vi.fn<(event: Event) => void>(event => {
+    event.preventDefault()
+    event.stopPropagation()
+  })
+  form.addEventListener('submit', blockedSubmit)
+  setup?.()
+  fireEvent.keyDown(textarea, { key: 'Enter', ctrlKey: true })
+  form.removeEventListener('submit', blockedSubmit)
+  expect(blockedSubmit).toHaveBeenCalledTimes(1)
+
+  onSubmit.mockClear()
+  setup?.()
+  fireEvent.keyDown(textarea, { key: 'Enter', metaKey: true })
+  expect(onSubmit).toHaveBeenCalled()
 }

@@ -86,4 +86,42 @@ describe('submitOnCmdEnter', () => {
     })
     expect(handleSubmit).not.toHaveBeenCalled()
   })
+
+  it.each([
+    ['a disabled submit button', { disabled: true }, false],
+    ['a submit button in a disabled fieldset', {}, true],
+  ])('does not submit past %s', (_name, buttonProps, fieldsetDisabled) => {
+    const handleSubmit = vi.fn<VitestLooseMock>()
+    render(
+      React.createElement(
+        'form',
+        { onSubmit: handleSubmit },
+        React.createElement('textarea', { onKeyDown: submitOnCmdEnter }),
+        React.createElement(
+          'fieldset',
+          { disabled: fieldsetDisabled },
+          React.createElement('button', { type: 'submit', ...buttonProps }),
+        ),
+      ),
+    )
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', ctrlKey: true })
+    expect(handleSubmit).not.toHaveBeenCalled()
+  })
+
+  it('submits when only a non-submit button is disabled', () => {
+    const handleSubmit = vi.fn<VitestLooseMock>((e: React.SubmitEvent<HTMLFormElement>) =>
+      e.preventDefault(),
+    )
+    render(
+      React.createElement(
+        'form',
+        { onSubmit: handleSubmit },
+        React.createElement('textarea', { onKeyDown: submitOnCmdEnter }),
+        React.createElement('button', { type: 'button', disabled: true }),
+        React.createElement('button', { type: 'submit' }),
+      ),
+    )
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', ctrlKey: true })
+    expect(handleSubmit).toHaveBeenCalledOnce()
+  })
 })

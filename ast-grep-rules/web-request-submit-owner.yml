@@ -1,0 +1,35 @@
+id: web-request-submit-owner
+language: Tsx
+severity: error
+message: >-
+  `form.requestSubmit()` submits even when the submit button is disabled, so an incomplete or
+  already saving form is sent. Use `submitOnCmdEnter` from `@/lib/form-submit`, which checks the
+  button first, or let a `type='submit'` button submit the form.
+files:
+  - 'web/**/*.ts'
+  - 'web/**/*.tsx'
+ignores:
+  - 'web/lib/form-submit.ts'
+  - 'web/**/*.test.ts'
+  - 'web/**/*.test.tsx'
+rule:
+  any:
+    - pattern: $FORM.requestSubmit($$$)
+    - pattern: $FORM?.requestSubmit($$$)
+examples:
+  - code: |
+      formRef.current?.requestSubmit()
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      form.requestSubmit(button)
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      form.requestSubmit()
+    isValid: true
+    file: 'web/lib/form-submit.ts'
+  - code: |
+      input.form!.requestSubmit()
+    isValid: true
+    file: 'web/components/a.test.tsx'
