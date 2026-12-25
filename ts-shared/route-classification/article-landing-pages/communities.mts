@@ -36,6 +36,14 @@ export const communitiesLanding = {
     label: 'shared.articleLanding.shared.createCommunity',
   },
   secondary: { href: '/communities', label: 'shared.articleLanding.shared.browseCommunities' },
+  cards: {
+    source: { kind: 'communities' },
+    heading: 'shared.articleLanding.cards.popularCommunities',
+    viewAll: {
+      href: '/communities?sort=members',
+      label: 'shared.articleLanding.shared.browseCommunities',
+    },
+  },
   related: [
     { href: '/explore/podcasts', label: 'shared.articleLanding.podcasts.title' },
     { href: '/explore/learning', label: 'shared.articleLanding.learning.title' },

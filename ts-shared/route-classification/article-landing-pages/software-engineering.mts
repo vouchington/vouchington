@@ -1,3 +1,4 @@
+import { taggedReviewsHref } from '../article-landing-cards.mts'
 import type { ArticleLandingDefinition } from '../article-landing-copy.mts'
 
 export const softwareEngineeringLanding = {
@@ -34,6 +35,14 @@ export const softwareEngineeringLanding = {
   secondary: {
     href: '/article/api-keys-guide',
     label: 'shared.articleLanding.shared.apiKeysGuide',
+  },
+  cards: {
+    source: { kind: 'reviews', tag: 'software-engineering' },
+    heading: 'shared.articleLanding.cards.newestReviews',
+    viewAll: {
+      href: taggedReviewsHref('software-engineering'),
+      label: 'shared.articleLanding.cards.allReviews',
+    },
   },
   related: [
     { href: '/explore/ai', label: 'shared.articleLanding.ai.title' },

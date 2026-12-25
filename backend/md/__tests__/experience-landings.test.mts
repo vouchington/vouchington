@@ -7,6 +7,7 @@ import {
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderLatestExperiences } from '../experience-landings.mts'
 import '../index.mts'
 
 describe('experience guide Markdown', () => {
@@ -146,13 +147,15 @@ describe('latest experiences in Markdown', () => {
   })
 
   it('asks for the first experience when none match', async () => {
-    const { text } = await createRequest().get('/md/explore/property-management').expect(200)
+    // No other test writes a page for a template that does not exist.
+    const template = `unused_${crypto.randomUUID()}`
+    const section = await renderLatestExperiences(template, key => key)
 
-    expect(text).toContain('No one has shared one of these experiences yet.')
-    expect(text).toContain(
-      '[Share the first one](https://voucha.ai/experiences/create?template=property_management)',
-    )
-    expect(text).not.toContain('](https://voucha.ai/experiences?template=')
+    expect(section).toEqual([
+      '## shared.experienceLanding.shared.latest',
+      'shared.experienceLanding.shared.latestEmpty',
+      expect.stringContaining(`](https://voucha.ai/experiences/create?template=${template})`),
+    ])
   })
 
   it('adds matching experiences only to topic pages that name a template', async () => {

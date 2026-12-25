@@ -40,6 +40,7 @@ export async function getTopicRatingStats(topicId: string) {
 export async function insertTestReview(data: {
   userId: string
   topicRatings: Array<{ topicId: string; rating: number }>
+  /** `''` stores a review without a title, which then needs `markdown`. */
   title?: string
   markdown?: string
   createdAt?: Date
@@ -55,7 +56,7 @@ export async function insertTestReview(data: {
       llm_moderation_content_sha256,
       created_via, is_anonymous
     )
-    VALUES (COALESCE(${id}::uuid, uuidv7()), 'review', ${data.title || 'Test Review'}, ${data.markdown || ''}, ${data.userId}, ${sha256}, ${sha256}, 'system', ${data.isAnonymous ?? false})
+    VALUES (COALESCE(${id}::uuid, uuidv7()), 'review', ${data.title ?? 'Test Review'}, ${data.markdown || ''}, ${data.userId}, ${sha256}, ${sha256}, 'system', ${data.isAnonymous ?? false})
     RETURNING id
   `,
   )

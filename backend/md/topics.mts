@@ -12,6 +12,7 @@ import { parseTopicsSearchParams, toSignedOutSearchQuery } from '@services/searc
 
 import { getTopicTypeSlug } from '@voucha/types/entities/topic'
 import { toFrontmatter } from '@modules/utils'
+import { linkUserText } from './markdown-link.mts'
 
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
 const MD_CONTENT_TYPE = 'text/markdown; charset=utf-8'
@@ -70,7 +71,7 @@ app.route('/md/topics').get(async (ctx: Context) => {
     const slug = getTopicTypeSlug(topic.topic_type)
     const url = `${siteOrigin}/${slug}/${topic.slug}`
     const m = metricsMap.get(topic.id)
-    lines.push(`## [${topic.name}](${url})`)
+    lines.push(`## ${linkUserText(topic.name, url)}`)
     lines.push('')
     lines.push(`- **Type**: ${topic.topic_type}`)
     if (m) {

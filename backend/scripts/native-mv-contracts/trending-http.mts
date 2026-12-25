@@ -6,6 +6,7 @@ import { encodeCursor } from '@modules/pagination'
 import { createDeviceAndSessionTokens } from '@services/jwt-session'
 import { getRssFeedsByIdBatch } from '@services/rss-feeds/get-batch'
 import { updateRssFeedById } from '@services/rss-feeds/update'
+import { listLandingCardLinks } from '../../md/landing-cards.mts'
 import app, { createApiRequestGuardedListener } from '../../api/app.mts'
 import '../../api/index.mts'
 import { withOwnedApiServer } from '../../test-helpers/api-query-options-server.mts'
@@ -86,7 +87,7 @@ export async function checkTrendingHttpContracts(): Promise<void> {
   await verifyOrdinaryReadProfileThreshold(trendingId, requestFetch)
   await Promise.all([
     updateRssFeedById(hiddenId, { discoverable: false }),
-    updateRssFeedById(secondaryId, { feed_type: 'podcast' }),
+    updateRssFeedById(secondaryId, { feed_type: 'podcast', title: null }),
   ])
   for (const feedId of [trendingId, hiddenId, secondaryId]) {
     await insertEntityRelation('relation__user__follow__rss_feed', admin.id, feedId)
@@ -151,6 +152,14 @@ export async function checkTrendingHttpContracts(): Promise<void> {
       const podcastIds = podcasts.body.results.map(row => row.id)
       assert.ok(podcastIds.includes(secondaryId))
       assert.ok(!podcastIds.includes(trendingId))
+
+      const podcastLinks = await listLandingCardLinks({ kind: 'podcasts' }, key => key)
+      assert.ok(podcastLinks.length > 0 && podcastLinks.length <= 3)
+      for (const link of podcastLinks) assert.match(link, /^- \[.+\]\(https?:.+\/latest\)$/)
+      // A feed can have no title. Its link then uses the name of its topic.
+      assert.ok(podcastLinks.some(link => link.startsWith('- [Native Trending Feed Topic ')))
+      const channelLinks = await listLandingCardLinks({ kind: 'channels' }, key => key)
+      assert.ok(!channelLinks.some(link => podcastLinks.includes(link)))
 
       const ownedBoundary = boundaryAfter(trendingId)
       const large = await getTrending({ limit: 25, after: ownedBoundary }, true)

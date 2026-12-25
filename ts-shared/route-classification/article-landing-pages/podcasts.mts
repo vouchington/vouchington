@@ -28,6 +28,11 @@ export const podcastsLanding = {
     label: 'shared.articleLanding.shared.getStarted',
   },
   secondary: { href: '/podcasts', label: 'shared.articleLanding.shared.browsePodcasts' },
+  cards: {
+    source: { kind: 'podcasts' },
+    heading: 'shared.articleLanding.cards.popularPodcasts',
+    viewAll: { href: '/podcasts', label: 'shared.articleLanding.shared.browsePodcasts' },
+  },
   related: [
     { href: '/explore/learning', label: 'shared.articleLanding.learning.title' },
     { href: '/explore/communities', label: 'shared.articleLanding.communities.title' },
