@@ -42,6 +42,12 @@ deleting those relations and recording each page's publication change. A hashtag
 after that work so it can be claimed again. Clients receive acceptance, then see the finished
 alias state on a later read.
 
+## Follower preview
+
+The topic follower preview inspects a bounded number of the viewer's follows per request. A response
+with no `users` and a `next_cursor` is unfinished, not empty, and a continuation's `total` counts
+only what follows its cursor.
+
 ## Merge lifecycle
 
 A merge consolidates current references into one topic so follows, content, feeds and program

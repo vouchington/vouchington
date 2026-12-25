@@ -107,7 +107,6 @@ export const nativeCommunityModlogPostApiFixtureCases: ApiFixtureCase[] = [
   {
     id: 'native.communities.modlog.posts',
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
-    pending: true,
     method: 'GET',
     path: `/api/v1/communities/${community.slug}/modlog`,
     route: {

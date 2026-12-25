@@ -6,7 +6,7 @@
       "title": "Community modmail names and account links",
       "domain": "Community",
       "intents": ["communities"],
-      "requirements": ["docs/requirements/CLIENT-PARITY-MATRIX.md"],
+      "requirements": ["docs/requirements/moderation/MODERATION-FLOWS.md"],
       "matrixRows": [],
       "clients": {
         "web": {
@@ -52,7 +52,7 @@
       "title": "Community agent prompt pagination and creation limits",
       "domain": "Community",
       "intents": ["communities"],
-      "requirements": ["docs/requirements/CLIENT-PARITY-MATRIX.md"],
+      "requirements": ["docs/requirements/users/reference-memberships-refunds.md"],
       "matrixRows": [],
       "clients": {
         "web": {
@@ -3760,7 +3760,7 @@
       "title": "Topic follower context continuation",
       "domain": "Topics",
       "intents": ["topics"],
-      "requirements": ["docs/requirements/CLIENT-PARITY-MATRIX.md"],
+      "requirements": ["docs/requirements/content/TOPICS.md"],
       "matrixRows": [
         {
           "table": "B",

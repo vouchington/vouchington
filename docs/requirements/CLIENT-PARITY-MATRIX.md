@@ -64,6 +64,8 @@ the clients repository yet.
   ([clients #962](https://github.com/vouchington/vouchington-clients/issues/962)).
 - Write an experience about a household member, and save it to that member's profile
   ([clients #1077](https://github.com/vouchington/vouchington-clients/issues/1077)).
+- Show the latest experiences of a series on community post lists. Both apps show them only on post
+  feed and profile cards.
 - Show "Pending review" above a comment that waits for review
   ([clients #1125](https://github.com/vouchington/vouchington-clients/issues/1125)).
 - Search a topic's experiences, and sort them by hot.
