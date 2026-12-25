@@ -107,6 +107,7 @@ describe('native consumer usage of Swift shorthand identifiers', () => {
     const claimed = NATIVE_CONSUMER_MANIFEST.filter(
       claim => claim.key.startsWith('moderation.') && claim.consumers.includes('swift'),
     )
+    expect(claimed).not.toHaveLength(0)
     const references = claimed.map(claim => `render(.${nativeKeyIdentifier(claim.key, 'swift')})`)
     expect(() =>
       validateNativeConsumerUsage(
