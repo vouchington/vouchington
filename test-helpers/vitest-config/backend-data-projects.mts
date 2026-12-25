@@ -107,6 +107,7 @@ export const backendDataProjects: TestProjectConfiguration[] = [
         'backend/test-helpers/psql-pool-metrics.test.mts',
         'backend/test-helpers/post-search-query-syntax.test.mts',
         'backend/test-helpers/dynamic-config.test.mts',
+        'backend/test-helpers/settle-cache-fills.test.mts',
         'backend/test-helpers/services/{posts,users}/test-support.test.mts',
         'backend/test-helpers/workers/entity-listeners/test-support.test.mts',
         'backend/test-helpers/entities/{bluesky-link-authorizations,login-tokens}.test.mts',

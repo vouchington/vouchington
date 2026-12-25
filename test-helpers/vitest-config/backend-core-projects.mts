@@ -53,6 +53,7 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
         'backend/test-helpers/psql-pool-metrics.test.mts',
         'backend/test-helpers/post-search-query-syntax.test.mts',
         'backend/test-helpers/dynamic-config.test.mts',
+        'backend/test-helpers/settle-cache-fills.test.mts',
         'backend/test-helpers/services/posts/test-support.test.mts',
         'backend/test-helpers/services/users/test-support.test.mts',
         'backend/test-helpers/workers/entity-listeners/test-support.test.mts',
