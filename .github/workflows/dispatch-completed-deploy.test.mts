@@ -51,6 +51,7 @@ echo '{"jobs":[]}'
         SECOND: second,
         GITHUB_OUTPUT: 'output',
         GITHUB_REPOSITORY: 'o/r',
+        SOURCE_RUN_ATTEMPT: '1',
         SOURCE_RUN_ID: '7',
         SOURCE_WORKFLOW_PATH: '.github/workflows/docs-publish.yml',
       },
@@ -59,11 +60,51 @@ echo '{"jobs":[]}'
     expect(calls).toHaveLength(count)
     for (const call of calls)
       expect(call).toContain(
-        'api --method GET repos/o/r/actions/runs/7/jobs?filter=all&per_page=100',
+        'api --method GET repos/o/r/actions/runs/7/attempts/1/jobs?per_page=100',
       )
     expect(result.status === 0).toBe(ok)
     expect(result.stderr).toContain(first === 'malformed' ? 'parse error' : first)
     expect(result.stderr).toContain(second)
     expect(readFileSync(join(dir, 'output'), 'utf8').includes('should_dispatch=false')).toBe(ok)
   })
+
+  it.each([
+    ['1', ['success'], true],
+    ['1', ['skipped'], false],
+    ['2', ['success', 'none'], true],
+    ['2', ['none', 'success'], true],
+    ['2', ['skipped', 'skipped'], false],
+  ] as const)(
+    'with %s attempts and intents %j, dispatches: %s',
+    (attempts, intents, dispatched) => {
+      const dir = mkdtempSync(join(tmpdir(), 'dispatch-'))
+      onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
+      for (const [index, conclusion] of intents.entries()) {
+        const jobs = conclusion === 'none' ? [] : [{ name: 'docs-deploy-intent', conclusion }]
+        writeFileSync(join(dir, `attempt-${index + 1}.json`), JSON.stringify({ jobs }))
+      }
+      writeFileSync(
+        join(dir, 'gh'),
+        `#!/usr/bin/env bash
+attempt=\${4##*/attempts/}
+cat "attempt-\${attempt%%/*}.json"
+`,
+        { mode: 0o755 },
+      )
+      const result = spawnSync('bash', ['-c', step.run], {
+        cwd: dir,
+        encoding: 'utf8',
+        env: {
+          PATH: `${dir}:${process.env['PATH']}`,
+          GITHUB_OUTPUT: 'output',
+          GITHUB_REPOSITORY: 'o/r',
+          SOURCE_RUN_ATTEMPT: attempts,
+          SOURCE_RUN_ID: '7',
+          SOURCE_WORKFLOW_PATH: '.github/workflows/docs-publish.yml',
+        },
+      })
+      expect(result.stderr).toBe('')
+      expect(readFileSync(join(dir, 'output'), 'utf8')).toContain(`should_dispatch=${dispatched}\n`)
+    },
+  )
 })
