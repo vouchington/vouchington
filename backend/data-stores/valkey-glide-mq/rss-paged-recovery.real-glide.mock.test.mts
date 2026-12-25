@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { Queue, Worker, type Job } from 'glide-mq'
 import { describe, expect, it, vi } from 'vitest'
+import { acquireTerminalJobRemoval } from '@vouchington/utils/terminal-job-removal'
 import { workerQueueConnection, workerQueuePrefix } from '@data-stores/valkey-core/glide-mq-client'
 import { createBulkEnqueueFunction } from '@data-stores/valkey-glide-mq'
 import { createRetryingCommandClient } from './glide-mq-command-client.mts'
-import { acquireTerminalJobRemoval } from './terminal-job-removal.mts'
+import { terminalJobRemovalClient } from './terminal-job-removal.mts'
 import { withPagedDispatchPage } from './paged-dispatch-context.mts'
 
 describe('real-queue recovery for paged RSS rows', () => {
@@ -40,7 +41,11 @@ describe('real-queue recovery for paged RSS rows', () => {
       const retained = await queue.getJob(id)
       expect(await retained?.getState()).toBe('failed')
 
-      const claim = await acquireTerminalJobRemoval(dedicated.client, namespace, id)
+      const claim = await acquireTerminalJobRemoval(
+        terminalJobRemovalClient(dedicated.client),
+        namespace,
+        id,
+      )
       expect(claim.state).toBe('terminal')
       await retained?.retry()
       await retryEntered.promise

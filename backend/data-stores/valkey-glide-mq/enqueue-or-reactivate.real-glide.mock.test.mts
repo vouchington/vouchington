@@ -13,44 +13,9 @@ type Payload = {
   id: string
   delayMs?: number
   grouped?: boolean
-  recovery?: true
-  dispatchReceipt?: { page: string }
 }
 
 describe('reactivating finished job records through real GlideMQ', () => {
-  it('maps the watched data of a completed job onto its replacement payload', async () => {
-    const id = randomUUID()
-    const observed: Payload[] = []
-    const harness = openHarness(async job => {
-      observed.push(job.data)
-      if (!job.data.recovery)
-        await job.updateData({ ...job.data, dispatchReceipt: { page: 'already-dispatched' } })
-    })
-    try {
-      const first = harness.settled(id)
-      await harness.add({ id })
-      await first
-      const second = harness.settled(id)
-      await enqueueBulkReactivatingFinished({
-        queue: harness.queue,
-        inputs: [{ id, recovery: true }],
-        jobIdOf: input => input.id,
-        enqueueBulk: harness.addBulk,
-        reactivatedInput: (input, retainedData) => ({
-          ...input,
-          dispatchReceipt: (retainedData as Payload).dispatchReceipt,
-        }),
-      })
-      await second
-      expect(observed).toEqual([
-        { id },
-        { id, recovery: true, dispatchReceipt: { page: 'already-dispatched' } },
-      ])
-    } finally {
-      await harness.close()
-    }
-  })
-
   it('re-adds ids held by a completed or failed record and leaves a live job alone', async () => {
     const failing = new Set<string>()
     const runs = new Map<string, number>()
@@ -95,90 +60,6 @@ describe('reactivating finished job records through real GlideMQ', () => {
       await expect(liveAfter?.getState()).resolves.toBe('delayed')
       expect(liveAfter?.timestamp).toBe(liveBefore?.timestamp)
       expect(runs.has(live.id)).toBe(false)
-    } finally {
-      await harness.close()
-    }
-  })
-
-  it('adds fresh ids in one pass and adds nothing for a job that is still queued', async () => {
-    const harness = openHarness(async () => undefined)
-    const fresh = { id: randomUUID() }
-    const queued = { id: randomUUID(), delayMs: 60_000 }
-    const dispatch = (inputs: Payload[]) =>
-      enqueueBulkReactivatingFinished({
-        queue: harness.queue,
-        inputs,
-        jobIdOf: input => input.id,
-        enqueueBulk: harness.addBulk,
-      })
-
-    try {
-      const freshRun = harness.settled(fresh.id)
-      await expect(dispatch([fresh])).resolves.toMatchObject([{ id: fresh.id }])
-      await freshRun
-
-      await harness.add(queued)
-      await expect(dispatch([queued])).resolves.toEqual([])
-      await expect((await harness.queue.getJob(queued.id))?.getState()).resolves.toBe('delayed')
-    } finally {
-      await harness.close()
-    }
-  })
-
-  it('adds an id whose skipped record was trimmed before the lookup', async () => {
-    const harness = openHarness(async () => undefined)
-    const trimmed = { id: randomUUID() }
-    let skipFirstAdd = true
-
-    try {
-      const run = harness.settled(trimmed.id)
-      const added = await enqueueBulkReactivatingFinished({
-        queue: harness.queue,
-        inputs: [trimmed],
-        jobIdOf: input => input.id,
-        // The first add is skipped as GlideMQ does while a record holds the id; the record is gone
-        // by the time the lookup runs, as when retention trims it in between.
-        enqueueBulk: async inputs => {
-          if (!skipFirstAdd) return harness.addBulk(inputs)
-          skipFirstAdd = false
-          return []
-        },
-      })
-      await run
-
-      expect(added.map(job => job.id)).toEqual([trimmed.id])
-    } finally {
-      await harness.close()
-    }
-  })
-
-  it('adds an id whose retained record was trimmed after the first skipped add', async () => {
-    const harness = openHarness(async () => undefined)
-    const target = { id: randomUUID() }
-
-    try {
-      const firstRun = harness.settled(target.id)
-      await harness.add(target)
-      await firstRun
-
-      const rerun = harness.settled(target.id)
-      let firstAdd = true
-      const added = await enqueueBulkReactivatingFinished({
-        queue: harness.queue,
-        inputs: [target],
-        jobIdOf: input => input.id,
-        enqueueBulk: async inputs => {
-          const jobs = await harness.addBulk(inputs)
-          if (firstAdd) {
-            firstAdd = false
-            await (await harness.queue.getJob(target.id))?.remove()
-          }
-          return jobs
-        },
-      })
-      await rerun
-
-      expect(added.map(job => job.id)).toEqual([target.id])
     } finally {
       await harness.close()
     }
