@@ -93,7 +93,7 @@ importers:
         version: 0.1.0(vitest@5.1.2)
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       dependency-cruiser:
         specifier: ^18.9.1
         version: 18.9.1
@@ -156,7 +156,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1293,7 +1293,7 @@ importers:
         version: 0.16.0
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -1396,7 +1396,7 @@ importers:
         version: link:../../types
       '@vouchington/aws':
         specifier: ^0.3.0
-        version: 0.3.0(@aws-sdk/client-cloudwatch@3.1193.0)(@aws-sdk/client-firehose@3.1193.0)(@aws-sdk/client-iam@3.1193.0)(@aws-sdk/client-s3@3.1193.0)(@aws-sdk/client-ses@3.1193.0)(@aws-sdk/client-sqs@3.1193.0)(@smithy/node-http-handler@4.14.2)
+        version: 0.3.0(@aws-sdk/client-cloudwatch@3.1194.0)(@aws-sdk/client-firehose@3.1194.0)(@aws-sdk/client-iam@3.1194.0)(@aws-sdk/client-s3@3.1194.0)(@aws-sdk/client-ses@3.1194.0)(@aws-sdk/client-sqs@3.1194.0)(@smithy/node-http-handler@4.14.2)
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -1467,7 +1467,7 @@ importers:
         version: 0.83.0
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2)
 
   backend/data-stores/valkey:
     dependencies:
@@ -1540,7 +1540,7 @@ importers:
         version: 0.16.0
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -1733,7 +1733,7 @@ importers:
         version: link:../../queues/unfurl-referral-links
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       '@workers/ai-agents':
         specifier: workspace:^
         version: link:../../workers/ai-agents
@@ -1860,7 +1860,7 @@ importers:
         version: link:../../queues/vote-aggregation
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       '@workers/background':
         specifier: workspace:^
         version: link:../../workers/background
@@ -2308,32 +2308,32 @@ importers:
   backend/modules/aws:
     dependencies:
       '@aws-sdk/client-athena':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-cloudfront':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-cloudwatch':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-dynamodb':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-firehose':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-s3':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-ses':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-sqs':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/s3-request-presigner':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../on-error
@@ -2351,7 +2351,7 @@ importers:
         version: link:../../../ts-shared/url-signing
       '@vouchington/aws':
         specifier: ^0.3.0
-        version: 0.3.0(@aws-sdk/client-cloudwatch@3.1193.0)(@aws-sdk/client-firehose@3.1193.0)(@aws-sdk/client-iam@3.1193.0)(@aws-sdk/client-s3@3.1193.0)(@aws-sdk/client-ses@3.1193.0)(@aws-sdk/client-sqs@3.1193.0)(@smithy/node-http-handler@4.14.2)
+        version: 0.3.0(@aws-sdk/client-cloudwatch@3.1194.0)(@aws-sdk/client-firehose@3.1194.0)(@aws-sdk/client-iam@3.1194.0)(@aws-sdk/client-s3@3.1194.0)(@aws-sdk/client-ses@3.1194.0)(@aws-sdk/client-sqs@3.1194.0)(@smithy/node-http-handler@4.14.2)
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -2539,7 +2539,7 @@ importers:
         version: link:../utils
       '@vouchington/aws':
         specifier: ^0.3.0
-        version: 0.3.0(@aws-sdk/client-cloudwatch@3.1193.0)(@aws-sdk/client-firehose@3.1193.0)(@aws-sdk/client-iam@3.1193.0)(@aws-sdk/client-s3@3.1193.0)(@aws-sdk/client-ses@3.1193.0)(@aws-sdk/client-sqs@3.1193.0)(@smithy/node-http-handler@4.14.2)
+        version: 0.3.0(@aws-sdk/client-cloudwatch@3.1194.0)(@aws-sdk/client-firehose@3.1194.0)(@aws-sdk/client-iam@3.1194.0)(@aws-sdk/client-s3@3.1194.0)(@aws-sdk/client-ses@3.1194.0)(@aws-sdk/client-sqs@3.1194.0)(@smithy/node-http-handler@4.14.2)
       '@vouchington/queue-errors':
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
@@ -2610,7 +2610,7 @@ importers:
         version: link:../../../ts-shared/deploy-environment
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/modules/scopes:
     dependencies:
@@ -2785,7 +2785,7 @@ importers:
     dependencies:
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/account-lifecycle:
     dependencies:
@@ -2803,7 +2803,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2824,7 +2824,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2929,7 +2929,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2950,7 +2950,7 @@ importers:
         version: link:../../modules/scheduled-job-manifest
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2986,7 +2986,7 @@ importers:
         version: link:../background
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/content-analysis:
     dependencies:
@@ -3116,7 +3116,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3159,7 +3159,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/find-your-friends:
     dependencies:
@@ -3177,7 +3177,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       valkyries:
         specifier: ^0.19.0
         version: 0.19.0
@@ -3235,7 +3235,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3278,7 +3278,7 @@ importers:
         version: link:../background
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       valkyries:
         specifier: ^0.19.0
         version: 0.19.0
@@ -3374,7 +3374,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3392,7 +3392,7 @@ importers:
         version: link:../background
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3414,7 +3414,7 @@ importers:
         version: link:../background
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3502,7 +3502,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -3527,7 +3527,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3561,7 +3561,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3585,7 +3585,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/unfurl-referral-links:
     dependencies:
@@ -3621,7 +3621,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/user-rss-feed-imports:
     dependencies:
@@ -3639,7 +3639,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3663,7 +3663,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -4152,11 +4152,11 @@ importers:
   backend/services/account-data-requests:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/s3-request-presigner':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -4604,8 +4604,8 @@ importers:
   backend/services/articles:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -5512,8 +5512,8 @@ importers:
   backend/services/copyright-notices:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -5938,8 +5938,8 @@ importers:
   backend/services/crawls:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -6990,7 +6990,7 @@ importers:
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/services/entity-cache:
     dependencies:
@@ -7999,11 +7999,11 @@ importers:
   backend/services/images:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/s3-request-presigner':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -10141,7 +10141,7 @@ importers:
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
@@ -11836,8 +11836,8 @@ importers:
   backend/services/sitemaps:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -13251,7 +13251,7 @@ importers:
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/services/valkey-admin:
     dependencies:
@@ -13437,26 +13437,26 @@ importers:
   backend/test-helpers:
     dependencies:
       '@aws-sdk/client-cloudfront':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-dynamodb':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-firehose':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-iam':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-s3':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-ses':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-sqs':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@data-stores/analytics':
         specifier: workspace:^
         version: link:../data-stores/analytics
@@ -13558,7 +13558,7 @@ importers:
         version: 0.7.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/aws':
         specifier: ^0.3.0
-        version: 0.3.0(@aws-sdk/client-cloudwatch@3.1193.0)(@aws-sdk/client-firehose@3.1193.0)(@aws-sdk/client-iam@3.1193.0)(@aws-sdk/client-s3@3.1193.0)(@aws-sdk/client-ses@3.1193.0)(@aws-sdk/client-sqs@3.1193.0)(@smithy/node-http-handler@4.14.2)
+        version: 0.3.0(@aws-sdk/client-cloudwatch@3.1194.0)(@aws-sdk/client-firehose@3.1194.0)(@aws-sdk/client-iam@3.1194.0)(@aws-sdk/client-s3@3.1194.0)(@aws-sdk/client-ses@3.1194.0)(@aws-sdk/client-sqs@3.1194.0)(@smithy/node-http-handler@4.14.2)
       '@vouchington/http-transport':
         specifier: ^0.2.2
         version: 0.2.2
@@ -13597,7 +13597,7 @@ importers:
         version: 0.0.0
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -13636,7 +13636,7 @@ importers:
         version: 0.19.0
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2)
     devDependencies:
       '@apple/app-store-server-library':
         specifier: ^3.1.0
@@ -13727,7 +13727,7 @@ importers:
         version: 0.16.0
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       '@workers/heartbeat':
         specifier: workspace:^
         version: link:../workers/heartbeat
@@ -14716,7 +14716,7 @@ importers:
         version: link:../../services/users
       '@vouchington/aws':
         specifier: ^0.3.0
-        version: 0.3.0(@aws-sdk/client-cloudwatch@3.1193.0)(@aws-sdk/client-firehose@3.1193.0)(@aws-sdk/client-iam@3.1193.0)(@aws-sdk/client-s3@3.1193.0)(@aws-sdk/client-ses@3.1193.0)(@aws-sdk/client-sqs@3.1193.0)(@smithy/node-http-handler@4.14.2)
+        version: 0.3.0(@aws-sdk/client-cloudwatch@3.1194.0)(@aws-sdk/client-firehose@3.1194.0)(@aws-sdk/client-iam@3.1194.0)(@aws-sdk/client-s3@3.1194.0)(@aws-sdk/client-ses@3.1194.0)(@aws-sdk/client-sqs@3.1194.0)(@smithy/node-http-handler@4.14.2)
       '@workers/emails':
         specifier: workspace:^
         version: link:../emails
@@ -15322,7 +15322,7 @@ importers:
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       web-push:
         specifier: ^4.0.0
         version: 4.0.0(supports-color@10.2.2)
@@ -15560,14 +15560,14 @@ importers:
         version: link:../../services/ses-bounce-events
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
     devDependencies:
       '@aws-sdk/client-sqs':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -15575,8 +15575,8 @@ importers:
   backend/workers/ses-inbound:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@modules/aws':
         specifier: workspace:^
         version: link:../../modules/aws
@@ -15631,14 +15631,14 @@ importers:
         version: link:../../../ts-shared/ses-inbound-contract
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
     devDependencies:
       '@aws-sdk/client-sqs':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -15699,11 +15699,11 @@ importers:
         version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/worker-runtime':
         specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
     devDependencies:
       '@aws-sdk/client-sqs':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -15871,7 +15871,7 @@ importers:
         version: 11.0.5
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2)
     devDependencies:
       '@types/picomatch':
         specifier: ^4.0.3
@@ -16011,11 +16011,11 @@ importers:
   lambdas/image-resize:
     dependencies:
       '@aws-sdk/client-dynamodb':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@aws-sdk/client-s3':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@fontsource/inter':
         specifier: ^5.3.2
         version: 5.3.2
@@ -16066,8 +16066,8 @@ importers:
   lambdas/shared:
     dependencies:
       '@aws-sdk/client-ssm':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
       '@sentry/aws-serverless':
         specifier: ^11.28.0
         version: 11.28.0(rollup@4.63.4)
@@ -16088,8 +16088,8 @@ importers:
   lambdas/test-helpers:
     dependencies:
       '@aws-sdk/client-dynamodb':
-        specifier: ^3.1193.0
-        version: 3.1193.0
+        specifier: ^3.1194.0
+        version: 3.1194.0
 
   playwright:
     dependencies:
@@ -16147,7 +16147,7 @@ importers:
         version: 0.118.0(vitest@5.1.2)
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -16719,44 +16719,44 @@ packages:
     resolution: {integrity: sha512-W8qHobioYECJiH7Z6VvkFhkvpFKvN0Uup4MMYvSdWypZvHyd2bmeRwjpI/UWPHOUbYgU6RzoW39pr5YTkloj5Q==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-athena@3.1193.0':
-    resolution: {integrity: sha512-ywoVvuflxsSe523U+TScHJHKWz/DNeBXUeZa/z9zzSOOOBj6/oq8m1EcPLLzGDQiBiBT9uRvhppqsK0H5Xc1yQ==}
+  '@aws-sdk/client-athena@3.1194.0':
+    resolution: {integrity: sha512-+K/QkzqwrVfUd/gMmEl0E5sRxh30XDLlFR5vIsJN13JIWhWPf0oZ8SRxLHatQcJEuvcFNmPFjcQw3WMY/rorow==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-cloudfront@3.1193.0':
-    resolution: {integrity: sha512-dSxFNYQ6OAfliOVr4cMdOV8V3/AdBW0OsDAGGHPTyq0XcF+ITWnFaFxCWAE8sJe1Pf1PbQFmjbwUBSQyE1ukYA==}
+  '@aws-sdk/client-cloudfront@3.1194.0':
+    resolution: {integrity: sha512-+UPlE2s6LGvScMjmCWMV4yNeimZKpqi+6hPlngqijvvtBbwo984iHCm4soeevEFyVmkJACU+WoYPUln4Ngi8XQ==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-cloudwatch@3.1193.0':
-    resolution: {integrity: sha512-8dYkBnyx01Cq/VxIYoqYxgbaWDrflY3AcXyL7q1A4DvqGW1tgYkXLE1R3XgFI52CHMQb3Qs1Ua5OrLT8Tl2oRw==}
+  '@aws-sdk/client-cloudwatch@3.1194.0':
+    resolution: {integrity: sha512-CHI29jEgVUScWLcJjzPhjDqRbBRzvmzhaLYUqYfZPAVJVEg9VOdPZSTCyXDzDwm5FJUlEf7T/Lv+Fg01RAd7Qw==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-dynamodb@3.1193.0':
-    resolution: {integrity: sha512-WofcbF3oi9mJAyqsT6n+4EvT+BomuOupDYJeuZNdjYJWJPLNVDZRwJJSMxn4d32eCcA063Qv8W+DiHSJw5iBmA==}
+  '@aws-sdk/client-dynamodb@3.1194.0':
+    resolution: {integrity: sha512-fklGaWJA+4ULQxx5pwayXWNY986Au8boCCEocWwyKYGYtbs0LdAiEOiyxWqpk/TAICl/LL77AAg3c0iXRRyQeA==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-firehose@3.1193.0':
-    resolution: {integrity: sha512-yxwOnCIdL2LBUDfTpXbL7gHibcCTtNW8c1tVXYW8D6uV12+93meWLJqm+WbU80+kmUpe0BTW2VW7VQ7+obGsfQ==}
+  '@aws-sdk/client-firehose@3.1194.0':
+    resolution: {integrity: sha512-NNf+mn44E2+l8pSTJxrnHLykCWsDmocQgvTSev9Wsr90ai4aHXNUtvT1CPNGrztb9B180EmQRIT4p4jdLEgMGA==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-iam@3.1193.0':
-    resolution: {integrity: sha512-BRxOgmHPzVXDpHWYfqAQ5p9fbXGvwwK5qruou3By6dFzuT1FMkjQXYAdld4Jk/cvcDYVMcAJFDAlm5x/MwBw4Q==}
+  '@aws-sdk/client-iam@3.1194.0':
+    resolution: {integrity: sha512-qnqL6dQnyMotxOUf6kJhAMRSCkGOAcsG3bnyKeTYx+GOS0WdgKBlS+4s6/eCsLs1067zB83/zATWX/sUbpQGzQ==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-s3@3.1193.0':
-    resolution: {integrity: sha512-20RFw8yXwo0+jFmVB9fXN1geoTc1opIfKeFRl5afZExAp7hYO8MHw4cW4F8UcQfWMD7kUXy2pXRf8qHzpqEcOg==}
+  '@aws-sdk/client-s3@3.1194.0':
+    resolution: {integrity: sha512-scABXLy7luUoFY8c7hDxul38lhfheavePbECFINiLfPQENA22aThyR8dAE5KL6P+p6XrlsO1Tu4uWRCuWsgY/Q==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-ses@3.1193.0':
-    resolution: {integrity: sha512-llREFaIkBbtHLpz0GZiMbo72f6Dk5/4/oCHzntowWA/wvcdGg1syVsVjw1Z13ybdYLCSytI3fONHj9gd3tbeWQ==}
+  '@aws-sdk/client-ses@3.1194.0':
+    resolution: {integrity: sha512-efIAJEE5urMXpaQGKiumTSu2LDJ6eby/53A5D63pE90NdVn4ednaV/idErwYvY3R8u2ULrPhWL5qVh3JI9mVFQ==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-sqs@3.1193.0':
-    resolution: {integrity: sha512-t2NX6xZR9YmseGqqTOAG5E+nCQFwAVhVvS/IJwecGtz6Jjxtw2NcIjJtkcGs7tm61qiXxKqaLghiwKXyslU3lg==}
+  '@aws-sdk/client-sqs@3.1194.0':
+    resolution: {integrity: sha512-F9HD7vYP8HdX1GUGtjJdxn3TDn9ov3jy7HQM2XxmsZNIjmBCHLWD71HQ5KNpFgkr0CgMyzFjsRhp4RXuZ2JSaQ==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-ssm@3.1193.0':
-    resolution: {integrity: sha512-zXdRT1/D5SmbYabVM8Du9mZ9Q3l+uNJUelA7wYplG7v0MyzhxHpyZk3bYKQpU9LcaL4iji2ChfcioVB2Za1v3g==}
+  '@aws-sdk/client-ssm@3.1194.0':
+    resolution: {integrity: sha512-1293+Y+ewqKexzGzEVudDq8nhfxoTpwRphv9ox0cPdHAqq43ZgFUg0k7l/6PLLOUisfl4WJDwXKPYgMLlWVpDQ==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/core@3.982.2':
@@ -16819,8 +16819,8 @@ packages:
     resolution: {integrity: sha512-WMKqcts+bR+F6tWUuQD7k/B1W5swrHzB2sB0zrq+CqweUd6yLYsAPVHXXAeDZ43/yir0pJiWmmSZAb384JZ55g==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/s3-request-presigner@3.1193.0':
-    resolution: {integrity: sha512-zRWu6x3Tnu5qpF5U2b0OVzMKFaIXBbWCBC4kpxc0YMPl3vyo3WiTNMydPRBoZr+NhTqhyChepbd1yczL49tppQ==}
+  '@aws-sdk/s3-request-presigner@3.1194.0':
+    resolution: {integrity: sha512-HdGZ8zAS3UJDEgaUCIArNvoBVk8CrOtqTTjQveApz3XPY0mX0ay36u5ZUm8RViMbhF9OBbj2oYiAT67shOuxhA==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/signature-v4-multi-region@3.996.53':
@@ -25378,7 +25378,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-athena@3.1193.0':
+  '@aws-sdk/client-athena@3.1194.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/credential-provider-node': 3.973.2
@@ -25389,7 +25389,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-cloudfront@3.1193.0':
+  '@aws-sdk/client-cloudfront@3.1194.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/credential-provider-node': 3.973.2
@@ -25400,7 +25400,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-cloudwatch@3.1193.0':
+  '@aws-sdk/client-cloudwatch@3.1194.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/credential-provider-node': 3.973.2
@@ -25412,7 +25412,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-dynamodb@3.1193.0':
+  '@aws-sdk/client-dynamodb@3.1194.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/credential-provider-node': 3.973.2
@@ -25425,7 +25425,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-firehose@3.1193.0':
+  '@aws-sdk/client-firehose@3.1194.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/credential-provider-node': 3.973.2
@@ -25436,7 +25436,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-iam@3.1193.0':
+  '@aws-sdk/client-iam@3.1194.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/credential-provider-node': 3.973.2
@@ -25447,7 +25447,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-s3@3.1193.0':
+  '@aws-sdk/client-s3@3.1194.0':
     dependencies:
       '@aws-sdk/checksums': 3.1003.0
       '@aws-sdk/core': 3.982.2
@@ -25461,7 +25461,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-ses@3.1193.0':
+  '@aws-sdk/client-ses@3.1194.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/credential-provider-node': 3.973.2
@@ -25472,7 +25472,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-sqs@3.1193.0':
+  '@aws-sdk/client-sqs@3.1194.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/credential-provider-node': 3.973.2
@@ -25484,7 +25484,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-ssm@3.1193.0':
+  '@aws-sdk/client-ssm@3.1194.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/credential-provider-node': 3.973.2
@@ -25638,7 +25638,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/s3-request-presigner@3.1193.0':
+  '@aws-sdk/s3-request-presigner@3.1194.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/signature-v4-multi-region': 3.996.53
@@ -29693,14 +29693,14 @@ snapshots:
     dependencies:
       '@simplewebauthn/server': 14.2.1
 
-  '@vouchington/aws@0.3.0(@aws-sdk/client-cloudwatch@3.1193.0)(@aws-sdk/client-firehose@3.1193.0)(@aws-sdk/client-iam@3.1193.0)(@aws-sdk/client-s3@3.1193.0)(@aws-sdk/client-ses@3.1193.0)(@aws-sdk/client-sqs@3.1193.0)(@smithy/node-http-handler@4.14.2)':
+  '@vouchington/aws@0.3.0(@aws-sdk/client-cloudwatch@3.1194.0)(@aws-sdk/client-firehose@3.1194.0)(@aws-sdk/client-iam@3.1194.0)(@aws-sdk/client-s3@3.1194.0)(@aws-sdk/client-ses@3.1194.0)(@aws-sdk/client-sqs@3.1194.0)(@smithy/node-http-handler@4.14.2)':
     optionalDependencies:
-      '@aws-sdk/client-cloudwatch': 3.1193.0
-      '@aws-sdk/client-firehose': 3.1193.0
-      '@aws-sdk/client-iam': 3.1193.0
-      '@aws-sdk/client-s3': 3.1193.0
-      '@aws-sdk/client-ses': 3.1193.0
-      '@aws-sdk/client-sqs': 3.1193.0
+      '@aws-sdk/client-cloudwatch': 3.1194.0
+      '@aws-sdk/client-firehose': 3.1194.0
+      '@aws-sdk/client-iam': 3.1194.0
+      '@aws-sdk/client-s3': 3.1194.0
+      '@aws-sdk/client-ses': 3.1194.0
+      '@aws-sdk/client-sqs': 3.1194.0
       '@smithy/node-http-handler': 4.14.2
 
   '@vouchington/browser-crawl@0.1.0(playwright-core@1.66.1)':
@@ -29786,8 +29786,8 @@ snapshots:
 
   '@vouchington/media@0.2.0':
     dependencies:
-      '@aws-sdk/client-s3': 3.1193.0
-      '@aws-sdk/s3-request-presigner': 3.1193.0
+      '@aws-sdk/client-s3': 3.1194.0
+      '@aws-sdk/s3-request-presigner': 3.1194.0
 
   '@vouchington/memberships@0.2.0': {}
 
@@ -29894,12 +29894,12 @@ snapshots:
     dependencies:
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)':
+  '@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)':
     dependencies:
       '@vouchington/utils': 0.16.0
       glide-mq: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
     optionalDependencies:
-      '@aws-sdk/client-sqs': 3.1193.0
+      '@aws-sdk/client-sqs': 3.1194.0
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   '@zone-eu/mailsplit@5.4.31':
@@ -33542,7 +33542,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vouchington-tooling@9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2):
+  vouchington-tooling@9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2):
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
@@ -33558,7 +33558,7 @@ snapshots:
       '@libpg-query/parser': 18.0.0
       '@typescript/typescript6': 6.0.2
       '@vouchington/postgres': 0.11.0
-      '@vouchington/worker-runtime': 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+      '@vouchington/worker-runtime': 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       no-mistakes: 0.118.0(vitest@5.1.2)
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
     transitivePeerDependencies:
