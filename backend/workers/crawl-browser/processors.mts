@@ -19,7 +19,7 @@ import {
   CrawlerSsrfError,
 } from '@modules/on-error/errors'
 import onError from '@modules/on-error'
-import { readBrowserPage, toStorableText } from './processors/page-content.mts'
+import { readBrowserPage, toStorableBodyText, toStorableText } from './processors/page-content.mts'
 
 function isLocalOrPrivateHostname(hostname: string): boolean {
   const cleaned = hostname.replace(/(?<!\.)\.+$/, '').replace(/^\[(.+)\]$/, '$1')
@@ -105,13 +105,17 @@ async function handleBrowserCrawlResult(
     })
     crawlId = reservedCrawlId
   } else {
+    // The browser omits HTML over its size limit; its title and rendered text are what is left.
     const browserTitle = toStorableText(result.title)
+    const browserText = toStorableBodyText(result.text ?? '')
     await updateCrawl(reservedCrawlId, urlId, {
       response_status_code: result.statusCode,
       completed_at: new Date(),
       preserveFailureStampOnRateLimit: true,
       ...(browserTitle ? { title: browserTitle } : {}),
+      ...(browserText ? { markdown: browserText } : {}),
     })
+    if (browserText) crawlId = reservedCrawlId
   }
 
   await updateReferralLinkAfterCrawl(linkId, {

@@ -247,6 +247,8 @@ describe('crawlWithBrowser', () => {
       finalUrl: 'https://example.com',
     })
     expect(result.html).toContain('<html>')
+    // Past the 4 MiB HTML limit, so a page over it keeps its text.
+    expect(page.evaluate.mock.calls[0]?.[1]).toMatchObject({ maxTraversalWork: 12 * 1024 * 1024 })
   })
 
   it('returns undefined html when browser-side bounded extraction omits oversized HTML', async () => {
