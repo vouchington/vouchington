@@ -28,7 +28,7 @@ import {
   getPostExperienceReferralTopics,
   renderPostAuthorBio,
 } from '../post-detail-response-helpers.mts'
-import { getPostDetailRead } from '../post-detail-read.mts'
+import { getPostDetailRead } from '../post-detail-read-helpers.mts'
 
 app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug')
