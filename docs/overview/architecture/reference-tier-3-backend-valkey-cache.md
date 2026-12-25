@@ -177,9 +177,15 @@ A legal removal or account deletion retires every search and list entry, and a l
 could refill one with what was removed. Topic relation previews, news stories and embeds, hostname
 top URLs and RSS post snapshots serve stored content, so they fill from the primary. Entries of IDs
 and counts fill from the replica, and the reads that turn those IDs into content use the primary.
-RSS post descriptions render only the Markdown in their key. Web search (snippets) and topic search
-(names and slugs) serve content and still fill from the replica;
-[#10114](https://github.com/vouchington/vouchington/issues/10114) tracks them.
+RSS post descriptions render only the Markdown in their key.
+
+Two entries serve content and still fill from the replica: `web_search_anon` (page snippets) and
+`topic_ids_anon` (topic ids, names and slugs). The owner accepted that window because full-text and
+semantic search are the costly queries. An entry filled from a trailing replica keeps the old value
+for `SEARCH_CACHE_TTL_SECONDS`, and an edge response built from it then lasts for the Worker's
+anonymous or bot TTL. Omnisearch takes only ids and their order from `topic_ids_anon` and reads
+names and slugs from the topic entity cache. The `results` of `GET /api/v1/topics` and
+`GET /api/v1/fediverse/instances` still carry the stored ones.
 
 Anonymous RSS, web search, and hashtag resolution reuse backend caches across edge misses.
 RSS description caching includes the author-role lookup used to render trusted HTML.

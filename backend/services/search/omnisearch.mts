@@ -2,6 +2,7 @@ import onError from '@modules/on-error'
 import { clampLimit, getPaginationLimits } from '@services/pagination'
 import { getTopicIds } from '@services/topics/search/get-ids'
 import { getTopicIdsCached } from '@services/entity-fetch/search-caches'
+import { getTopicByAnyCachedBatch } from '@services/topics/get-cached'
 import {
   searchCommunitiesVertical,
   searchDomainsVertical,
@@ -59,8 +60,17 @@ async function searchTopicsVertical(options: OmnisearchOptions): Promise<Omnisea
     hashtag_topic_ids: hashtagTopicIds?.length ? hashtagTopicIds : undefined,
     limit,
   }
-  const { results } = currentUser ? await getTopicIds(params) : await getTopicIdsCached(params)
-  return results.map(r => ({ id: r.id, name: r.name, slug: r.slug, topic_type: r.topic_type }))
+  if (currentUser) return (await getTopicIds(params)).results.map(toOmnisearchTopic)
+  const ids = (await getTopicIdsCached(params)).results.map(r => r.id)
+  const topics = await getTopicByAnyCachedBatch(ids)
+  // A merged topic resolves to another id, which this search did not match.
+  return topics.flatMap((topic, index) =>
+    topic?.id === ids[index] ? [toOmnisearchTopic(topic)] : [],
+  )
+}
+
+function toOmnisearchTopic({ id, name, slug, topic_type }: OmnisearchTopic): OmnisearchTopic {
+  return { id, name, slug, topic_type }
 }
 
 const EMPTY_POSTS: Awaited<ReturnType<typeof searchPostsVertical>> = {

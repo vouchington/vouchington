@@ -79,6 +79,7 @@ function toCursor(row: WebSearchRow): WebSearchCursor {
     : { tier: 'url', id: row.id }
 }
 
+// Fills from the read replica on purpose: see "Search/List Cache" in the Tier 3 cache reference.
 const searchWebRefsCached = createSearchCache(
   'web_search_anon',
   async (options: WebSearchOptions) => {

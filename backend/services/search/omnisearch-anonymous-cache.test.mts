@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { createTestUserDirect, insertTestPost } from '@voucha/test-helpers'
+import {
+  createTestTopic,
+  createTestUser,
+  createTestUserDirect,
+  insertTestPost,
+} from '@voucha/test-helpers'
+import { mergeTopicForTest, softDeleteTopic } from '@voucha/test-helpers/entities/topics/deletion'
+import { invalidate } from '../entity-cache/invalidate.mts'
+import { getTopicByAny } from '@services/topics/get'
+import { updateTopic } from '@services/topics/update'
 import { getAnonymousCacheGeneration } from '../entity-cache/anonymous-cache-generation.mts'
 import {
   countCapturedQueriesByAnnotation,
@@ -45,5 +54,27 @@ describe('anonymous omnisearch cache', () => {
     const searchQueries = countCapturedQueriesByAnnotation(second.queries, 'buildPostSearchQuery')
     expect(stableGeneration ? snapshotQueries : 0).toBe(0)
     expect(stableGeneration ? searchQueries : 0).toBe(0)
+  })
+
+  it('keeps the cached topic order but reads names from the topic cache', async () => {
+    const term = `omnitopic${randomUUID().replaceAll('-', '')}`
+    const admin = await createTestUser({ administrator: true })
+    for (const suffix of ['one', 'two', 'three', 'four']) {
+      await createTestTopic({ user: admin, name: `${term} ${suffix}` })
+    }
+    const options = { textSearchQuery: term, limit: 4 }
+    const [first, second, third, fourth] = (await searchOmnisearch(options)).topics
+    const renamedName = `${term} renamed`
+    await updateTopic(admin, (await getTopicByAny(first!.id))!, { name: renamedName })
+    await softDeleteTopic(second!.id, admin.id)
+    await invalidate.topics(second!.id, second!.slug, second!.name)
+    const mergeTarget = await createTestTopic({ user: admin })
+    await mergeTopicForTest(third!.id, mergeTarget.id, admin.id)
+    await invalidate.topics(third!.id, third!.slug, third!.name)
+
+    expect((await searchOmnisearch(options)).topics).toEqual([
+      { ...first, name: renamedName },
+      fourth,
+    ])
   })
 })
