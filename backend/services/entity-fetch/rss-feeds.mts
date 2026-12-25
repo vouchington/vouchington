@@ -1,5 +1,6 @@
 import { RSS_FEEDS_ANON_CACHE } from '@services/entity-cache/anonymous-search-prefixes'
 import { caches } from '@services/entity-cache/caches'
+import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { createSearchCache } from '@services/entity-cache/search-cache'
 import { getRssFeedById } from '@services/rss-feeds/get'
 import { getRssFeedsByIdBatch } from '@services/rss-feeds/get-batch'
@@ -9,8 +10,10 @@ import type { RssFeedSearchRow } from '@services/rss-feeds/types'
 // Do not import search-caches.mts here. It eagerly loads the other search domains.
 // Import this prefix directly to avoid eagerly loading the other search domains.
 
-export const getRssFeedByIdCached = caches.rss_feeds.cacheGetByAny(getRssFeedById)
-export const getRssFeedByIdCachedBatch = caches.rss_feeds.cacheGetByAnyBatch(getRssFeedsByIdBatch)
+export const getRssFeedByIdCached = caches.rss_feeds.cacheGetByAny(fillFromPrimary(getRssFeedById))
+export const getRssFeedByIdCachedBatch = caches.rss_feeds.cacheGetByAnyBatch(
+  fillFromPrimary((ids: string[]) => getRssFeedsByIdBatch(ids)),
+)
 const searchRssFeedRefsCached = createSearchCache(
   RSS_FEEDS_ANON_CACHE,
   async (options: SearchRssFeedsOptions) =>

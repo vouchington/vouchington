@@ -1,4 +1,4 @@
-import { beginTransaction, read } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { addUrl } from '@services/urls/upsert'
@@ -151,9 +151,10 @@ export async function updateProfileLink(
   await transaction.commit()
   await invalidate.profile_links(userId)
   void enqueueReconcileMediaDeliveryRegistry()
-  // For partial updates without url field, fetch the existing url from database
+  // For partial updates without url field, fetch the existing url from the primary: a lagging
+  // replica may not have a url that was only just added.
   if (input.url === undefined) {
-    const { rows: urlRows } = await read<{ url: string }>(sql`/* updateProfileLink:existingUrl */
+    const { rows: urlRows } = await write<{ url: string }>(sql`/* updateProfileLink:existingUrl */
       SELECT u.url
       FROM urls u
       WHERE u.id = ${row.url_id}

@@ -1,5 +1,6 @@
 import { isSlug, isUUID } from '@modules/utils'
 import { caches } from '@services/entity-cache/caches'
+import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
 import createError from 'http-errors'
 import { getCommentReadStateUnderReadableRoot } from './comment-read-state.mts'
@@ -14,7 +15,7 @@ export type AnonymousPostSnapshot = AnonymousPostRows & {
 }
 
 const loadDirectSnapshot = caches.anonymous_post_snapshots.cacheGetByAny<AnonymousPostSnapshot>(
-  async key => {
+  fillFromPrimary(async (key: string) => {
     const identifier = key.slice(key.indexOf(':direct:') + ':direct:'.length)
     const rows = await getAnonymousPostRowsByAnyBatch([identifier], 'direct')
     const { post, root } = rows.get(identifier) ?? { post: null, root: null }
@@ -26,27 +27,27 @@ const loadDirectSnapshot = caches.anonymous_post_snapshots.cacheGetByAny<Anonymo
       root,
       readState: await getCommentReadStateUnderReadableRoot(null, post, root.id),
     }
-  },
+  }),
 )
 
 const loadDiscoveryRows = caches.anonymous_post_snapshots.cacheGetByAnyBatch<AnonymousPostRows>(
-  async keys => {
+  fillFromPrimary(async (keys: string[]) => {
     const identifiers = keys.map(key =>
       key.slice(key.indexOf(':discovery:') + ':discovery:'.length),
     )
     const rows = await getAnonymousPostRowsByAnyBatch(identifiers, 'discovery')
     return identifiers.map(identifier => rows.get(identifier) ?? { post: null, root: null })
-  },
+  }),
 )
 
 const loadDirectBodyRows = caches.anonymous_post_snapshots.cacheGetByAnyBatch<AnonymousPostRows>(
-  async keys => {
+  fillFromPrimary(async (keys: string[]) => {
     const identifiers = keys.map(key =>
       key.slice(key.indexOf(':direct-body:') + ':direct-body:'.length),
     )
     const rows = await getAnonymousPostRowsByAnyBatch(identifiers, 'direct-body')
     return identifiers.map(identifier => rows.get(identifier) ?? { post: null, root: null })
-  },
+  }),
 )
 
 /** The direct route's content and read decision are one cached value. */
@@ -99,8 +100,10 @@ function normalizeIdentifier(identifier: string): string {
   return normalized
 }
 
-const loadCommunityPosts = caches.anonymous_post_snapshots.cacheGetByAnyBatch(async keys =>
-  getAnonymousCommunityPostsByIds(keys.map(key => key.slice(key.lastIndexOf(':') + 1))),
+const loadCommunityPosts = caches.anonymous_post_snapshots.cacheGetByAnyBatch(
+  fillFromPrimary((keys: string[]) =>
+    getAnonymousCommunityPostsByIds(keys.map(key => key.slice(key.lastIndexOf(':') + 1))),
+  ),
 )
 
 /** The route bounds this batch to one anonymous page and at most three pins. */

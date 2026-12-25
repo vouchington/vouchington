@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, withPrimaryReads } from '@data-stores/psql'
 import { isUUID } from '@modules/utils'
 import { isHostname } from '@ts-shared/utils/urls'
 import { normalizeKey } from '@ts-shared/utils/strings'
@@ -42,17 +42,20 @@ export const getUrlHostnameCacheKeys = async (...keys: unknown[]): Promise<strin
     })
   )
     return [...ids, ...hostnames]
-  const filters = []
-  const values = []
+  const filters: string[] = []
+  const values: unknown[] = []
   if (ids.size > 0) filters.push(`id = ANY($${values.push([...ids])})`)
   if (hostnames.size > 0) filters.push(`LOWER(hostname) = ANY($${values.push([...hostnames])})`)
-  const { rows } = await read<{ id: string; hostname: string }>(
-    `/* getUrlHostnameCacheKeys */
+  // The primary has the row the caller just committed.
+  const { rows } = await withPrimaryReads(() =>
+    read<{ id: string; hostname: string }>(
+      `/* getUrlHostnameCacheKeys */
     SELECT id, hostname
     FROM url_hostnames
     WHERE ${filters.join(' OR ')}
   `,
-    values,
+      values,
+    ),
   )
   for (const row of rows) {
     ids.add(normalizeKey(row.id))

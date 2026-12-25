@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 
 type InstanceLookupResult = { topic_id: string; topic_slug: string }
@@ -18,8 +19,10 @@ type InstanceLookupResult = { topic_id: string; topic_slug: string }
  */
 export async function findExistingInstanceByHostnameId(
   hostnameId: string,
+  options?: QueryOptions,
 ): Promise<InstanceLookupResult | null> {
-  const { rows } = await read(sql`/* findExistingInstanceByHostnameId */
+  const { rows } = await read(
+    sql`/* findExistingInstanceByHostnameId */
     SELECT id AS topic_id, slug AS topic_slug
     FROM topics
     WHERE hostname_id = ${hostnameId}
@@ -27,6 +30,8 @@ export async function findExistingInstanceByHostnameId(
       AND deleted_at IS NULL
       AND merged_into_topic_id IS NULL
     LIMIT 1
-  `)
+  `,
+    options,
+  )
   return (rows[0] as InstanceLookupResult | undefined) ?? null
 }

@@ -7,7 +7,15 @@ import {
 } from '@voucha/test-helpers'
 import { insertTestList } from '@voucha/test-helpers/entities/lists'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
+import { observePostgresReadRoutingForTest } from '@voucha/test-helpers/postgres-read-routing'
 import { testCacheReads } from '@data-stores/valkey/cache'
+import {
+  getCommunityCacheKeys,
+  getPostCacheKeys,
+  getTopicCacheKeys,
+  getUrlHostnameCacheKeys,
+  getUserCacheKeys,
+} from '@services/entity-cache/keys'
 import { getCopyrightJurisdictionAvailabilityCached } from '@services/copyright-notices/jurisdiction-policy'
 import { listCurrencies } from '@services/currencies'
 import {
@@ -18,13 +26,26 @@ import { getReferralProgramValidationInfoCached } from '@services/topics/attribu
 import { getListProvenanceFacts } from '@services/content-provenance'
 import { getPublicFediverseInstanceAttributesCachedBatch } from '@services/fediverse-instances/public-attributes'
 import { getHackerNewsUrlIdsByPostIds } from '@services/urls/hacker-news-post-urls'
+import { getCommunityByAnyCachedBatch } from '@services/communities/get-cached'
+import { getCachedElectionGroups } from '@services/elections-votes/shared/cached-groups'
+import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
+import { getPostsWithRootsByAnyCached } from '@services/posts/get-cached-with-roots'
 import {
+  getPostByAnyCached,
+  getPostByAnyCachedBatch,
+  getPostElectionByIdCachedBatch,
+  getPostMetricsByAnyCachedBatch,
+  getRssFeedItemByIdCachedBatch,
+  getTopicByAnyCached,
+  getTopicByAnyCachedBatch,
+  getTopicByAnyWithRedirectCachedBatch,
   getTopicMetricsByAnyCached,
   getTopicMetricsByAnyCachedBatch,
   getUserPublicByAnyCached,
   getUserPublicByAnyCachedBatch,
 } from './get.mts'
 import { getUserMetricsByAnyCached, refreshUserMetricsCache } from './metrics.mts'
+import { getRssFeedByIdCachedBatch } from './rss-feeds.mts'
 import { refresh } from './refresh.mts'
 
 /** The pools that ran the marked statement while every cache lookup missed. */
@@ -129,5 +150,116 @@ describe('shared cache fills read the primary', () => {
     expect(
       await fillPools('getListProvenanceFacts', () => getListProvenanceFacts([list.id])),
     ).toEqual(['write'])
+  })
+
+  it.each([
+    ['posts: a single miss', 'getPostByAny', (id: string) => getPostByAnyCached(id)],
+    ['posts: a batch miss', 'getPostsByAnyBatch', (id: string) => getPostByAnyCachedBatch([id])],
+    [
+      'posts: a miss with roots',
+      'getPostsWithRootsByAnyBatch',
+      (id: string) => getPostsWithRootsByAnyCached([id]),
+    ],
+    [
+      'post_metrics: a batch miss',
+      'getPostMetricsByAnyBatch',
+      (id: string) => getPostMetricsByAnyCachedBatch([id]),
+    ],
+    [
+      'post_metrics: the refresh job',
+      'getPostMetricsByAnyBatch',
+      (id: string) => refresh.post_metrics(id),
+    ],
+    [
+      'post_elections: a grouped miss',
+      'getCachedElectionGroups',
+      (id: string) => getCachedElectionGroups({ post: [id] }),
+    ],
+  ])('%s', async (_entry, marker, fill) => {
+    const post = await createTestPost({ user: await createTestUser() })
+
+    expect(await fillPools(marker, () => fill(post.id))).toEqual(['write'])
+  })
+
+  it.each([
+    ['topics: a single miss', 'getTopicByAny', (id: string) => getTopicByAnyCached(id)],
+    ['topics: a batch miss', 'getTopicsByAnyBatch', (id: string) => getTopicByAnyCachedBatch([id])],
+    [
+      'topics_with_redirect: a batch miss',
+      'getTopicsByAnyWithRedirectBatch',
+      (id: string) => getTopicByAnyWithRedirectCachedBatch([id]),
+    ],
+  ])('%s', async (_entry, marker, fill) => {
+    const topic = await createTestTopic()
+
+    expect(await fillPools(marker, () => fill(topic.id))).toEqual(['write'])
+  })
+
+  it.each([
+    ['a miss', (id: string): Promise<unknown> => getUserMetricsByAnyCached(id)],
+    ['the refresh job', (id: string): Promise<unknown> => refreshUserMetricsCache(id)],
+  ])('user_metrics: %s uses only the primary for every nested count', async (_filler, fill) => {
+    const user = await createTestUser()
+    testCacheReads!.setBypass(true)
+    onTestFinished(() => testCacheReads!.setBypass(false))
+    const routing = await observePostgresReadRoutingForTest()
+    onTestFinished(() => routing.close())
+
+    await routing.run(() => fill(user.id))
+
+    expect(routing.primaryAcquisitions()).toBeGreaterThan(0)
+    expect(routing.replicaAcquisitions()).toBe(0)
+  })
+
+  // These loaders run their query for an id that names nothing, so no fixture is needed.
+  it.each([
+    ['communities', 'getCommunitiesByAnyIds', (id: string) => getCommunityByAnyCachedBatch([id])],
+    ['rss_feeds', 'getRssFeedsByIdBatch', (id: string) => getRssFeedByIdCachedBatch([id])],
+    [
+      'rss_feed_items',
+      'getRssFeedItemsByIdBatch',
+      (id: string) => getRssFeedItemByIdCachedBatch([id]),
+    ],
+  ])('%s: a miss', async (_entry, marker, fill) => {
+    expect(await fillPools(marker, () => fill(crypto.randomUUID()))).toEqual(['write'])
+  })
+
+  it.each([
+    [
+      'anonymous_post_snapshots',
+      (id: string): Promise<unknown> => getAnonymousPostSnapshotByAnyCached(id),
+    ],
+    ['post_elections', (id: string): Promise<unknown> => getPostElectionByIdCachedBatch([id])],
+  ])('%s: a miss never touches the replica', async (_entry, fill) => {
+    const post = await createTestPost({ user: await createTestUser() })
+    testCacheReads!.setBypass(true)
+    onTestFinished(() => testCacheReads!.setBypass(false))
+    const routing = await observePostgresReadRoutingForTest()
+    onTestFinished(() => routing.close())
+
+    await routing.run(() => fill(post.id))
+
+    expect(routing.primaryAcquisitions()).toBeGreaterThan(0)
+    expect(routing.replicaAcquisitions()).toBe(0)
+  })
+})
+
+// Eviction follows the commit, so a key a lagging replica does not know yet would never be evicted.
+describe('cache keys to evict resolve on the primary', () => {
+  it.each([
+    ['getUserCacheKeys', getUserCacheKeys],
+    ['getTopicCacheKeys', getTopicCacheKeys],
+    ['getCommunityCacheKeys', getCommunityCacheKeys],
+    ['getPostCacheKeys', getPostCacheKeys],
+    ['getUrlHostnameCacheKeys', getUrlHostnameCacheKeys],
+  ])('%s', async (marker, resolveKeys) => {
+    const id = crypto.randomUUID()
+
+    const { result, pools } = await observeTestPostgresQueryPools(`/* ${marker} */`, () =>
+      resolveKeys(id),
+    )
+
+    expect(result).toEqual([id])
+    expect(pools).toEqual(['write'])
   })
 })

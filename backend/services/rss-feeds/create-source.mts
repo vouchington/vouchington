@@ -165,7 +165,7 @@ async function createSource(
   })
 
   if (!created) {
-    const raceExisting = await findExistingFeedByUrlId(rssFeedUrlId)
+    const raceExisting = await findExistingFeedByUrlId(rssFeedUrlId, { readOnly: false })
     assert(raceExisting, 500, 'Concurrent source creation race condition')
     await upsertAutomaticTopicUpvote(currentUser, raceExisting.topic_id)
     const followSkipped = follow ? await followSource(currentUser, raceExisting.id) : false

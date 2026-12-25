@@ -17,6 +17,7 @@ import {
   softDeleteTopic,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import type { BasicUser } from '@services/users/types'
 
 const randomSuffix = () => Math.random().toString(36).slice(2, 10)
@@ -98,8 +99,13 @@ describe('createRssFeedSource', () => {
     const first = await createOwnedSource(user, hostname, feedUrl, ids)
     expect(first).not.toBeNull()
 
-    const second = await createOwnedSource(user, hostname, feedUrl, ids)
+    // A lagging replica could miss the first source and report a name conflict instead.
+    const { result: second, pools } = await observeTestPostgresQueryPools(
+      '/* findExistingFeed */',
+      () => createOwnedSource(user, hostname, feedUrl, ids),
+    )
     expect(second).toBeNull()
+    expect(pools).toEqual(['write'])
 
     const existing = await findExistingFeedByUrlId(ids.rssFeedUrlId)
     expect(existing?.topic_id).toBe(first!.topicId)

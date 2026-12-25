@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createTestUserDirect, WEB_PROVENANCE } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { resolveHostname } from '@services/topics/resolve-hostname'
 import { createInstanceFromHostname } from '../fediverse-instances/create-instance.mts'
 import { createInstanceWithRetry } from '../fediverse-instances/create-instance-helpers.mts'
@@ -13,15 +14,20 @@ describe('source creation after a hostname conflict', () => {
     const hostnameId = await resolveHostname(user.id, hostname)
     expect(hostnameId).not.toBeNull()
 
-    await expect(
-      createInstanceWithRetry({
-        provenance: WEB_PROVENANCE,
-        currentUser: user,
-        hostnameId: hostnameId!,
-        hostname,
-        attempt: 0,
-        metadata: null,
-      }),
-    ).resolves.toBeNull()
+    // A lagging replica could miss the existing instance and report a name conflict instead.
+    const { result, pools } = await observeTestPostgresQueryPools(
+      '/* findExistingInstanceByHostnameId */',
+      () =>
+        createInstanceWithRetry({
+          provenance: WEB_PROVENANCE,
+          currentUser: user,
+          hostnameId: hostnameId!,
+          hostname,
+          attempt: 0,
+          metadata: null,
+        }),
+    )
+    expect(result).toBeNull()
+    expect(pools).toEqual(['write'])
   })
 })

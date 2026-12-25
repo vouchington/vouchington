@@ -147,7 +147,8 @@ export async function removeHouseholdMembership(
       )
   `)
   if (!rowCount) {
-    const { rows: ownerRows } = await read(sql`/* removeHouseholdMembership:owner */
+    // Explains the primary's refusal, so it reads the same rows: a lagging replica could answer 404.
+    const { rows: ownerRows } = await write(sql`/* removeHouseholdMembership:owner */
       SELECT 1 FROM household_members hm
       JOIN households h ON h.id = hm.household_id
       JOIN users u ON u.id = h.owner_user_id AND u.individual_id = hm.individual_id

@@ -147,7 +147,7 @@ export async function createFediverseInstance(
   )
   if (!result) return null
   await finalizeClaimedTopicAliases(result.topicId, [result.claimedAlias])
-  const topic = (await getTopicByAny(result.topicId))!
+  const topic = (await getTopicByAny(result.topicId, { readOnly: false }))!
   await finalizeCreatedTopic(topic, {
     name: args.name,
     slug: args.slug,
@@ -183,7 +183,8 @@ export async function createInstanceWithRetry(
   if (result) return result
 
   // After any unique violation, check if it was a hostname race condition first.
-  const raceExisting = await findExistingInstanceByHostnameId(hostnameId)
+  // The winner has just committed, so a lagging replica could miss it.
+  const raceExisting = await findExistingInstanceByHostnameId(hostnameId, { readOnly: false })
   if (raceExisting) return null
 
   assert(attempt < 2, 409, 'An instance topic with this hostname already exists')

@@ -1,6 +1,7 @@
 import { read } from '@data-stores/psql'
 import { isSlug, isUUID } from '@modules/utils'
 import { caches } from '@services/entity-cache/caches'
+import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { getPostsByAnyBatch } from './get-batch.mts'
 import type { Post } from './types.mts'
 
@@ -20,7 +21,9 @@ type StubRow = Pick<
   | 'created_by_id'
 >
 
-const getPostByAnyCachedBatch = caches.posts.cacheGetByAnyBatch<Post>(getPostsByAnyBatch)
+const getPostByAnyCachedBatch = caches.posts.cacheGetByAnyBatch<Post>(
+  fillFromPrimary(ids => getPostsByAnyBatch(ids)),
+)
 
 /**
  * Deleted comments by id or slug, reduced to the fields a placeholder keeps. `view_posts` leaves

@@ -13,6 +13,10 @@ callers never change a cached result. The load runs in the first caller's contex
 caller needs read from the primary fills from the primary for every caller. Batch reads do not share
 loads.
 
+Entries that writes evict fill and refresh from the PostgreSQL primary. A replica that trails the
+evicting commit would put the old row back until the TTL ends, so an edit or a removal would seem
+undone. Search and list entries only expire, so they fill from the replica.
+
 Markdown renderers share `markdown_admin` by author UUID across viewers. A batch read from the
 PostgreSQL primary fills both positive and negative results. Role grants and account deletion evict
 the author's entry after commit. This flag controls author markup and never authorizes a viewer.

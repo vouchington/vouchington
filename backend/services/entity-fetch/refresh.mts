@@ -2,6 +2,7 @@ import { getPostMetricsByAny } from '@services/posts/metrics'
 import { getTopicMetricsByAny } from '@services/topics/metrics'
 import onError from '@modules/on-error'
 import { caches } from '@services/entity-cache/caches'
+import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { getPostCacheKeys, getTopicCacheKeys } from '@services/entity-cache/keys'
 
 type RefreshFunction = (...keys: unknown[]) => Promise<void>
@@ -23,7 +24,10 @@ export const refresh = {
   post_metrics: wrap(async (...keys: unknown[]): Promise<void> => {
     const cacheKeys = await getPostCacheKeys(...keys)
     if (cacheKeys.length > 0) {
-      await caches.post_metrics.refreshById(cacheKeys, getPostMetricsByAny)
+      await caches.post_metrics.refreshById(
+        cacheKeys,
+        fillFromPrimary((key: string) => getPostMetricsByAny(key)),
+      )
     }
   }),
 }
