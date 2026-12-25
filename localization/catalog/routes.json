@@ -37053,6 +37053,7 @@
 {"alias":"extracted.components.asideDrawer.pageSidebar_e6a5a26e","consumer":"web","pattern":"/messages/new"},
 {"alias":"extracted.components.asideDrawer.togglePageSidebar_d151700b","consumer":"web","pattern":"/messages/new"},
 {"alias":"extracted.components.asideDrawer.toggleSidebarShortcuthint_f1704b4a","consumer":"web","pattern":"/messages/new"},
+{"alias":"extracted.conversationid.conversationPageClient.failedToSendMessage_66b8e077","consumer":"web","pattern":"/messages/new"},
 {"alias":"extracted.messages.page.messages_04d7b483","consumer":"web","pattern":"/messages/new"},
 {"alias":"extracted.messages.recipientPicker.noUsersFound_bf1e104f","consumer":"web","pattern":"/messages/new"},
 {"alias":"extracted.messages.recipientPicker.removeName_e6a3c4a1","consumer":"web","pattern":"/messages/new"},

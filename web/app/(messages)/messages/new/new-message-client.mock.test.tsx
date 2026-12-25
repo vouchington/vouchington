@@ -137,4 +137,27 @@ describe('NewMessageClient', () => {
       expect(mockOnError).toHaveBeenCalledWith(err, { fallback: 'Failed to create conversation' })
     })
   })
+
+  it('reuses the created conversation when the message is sent again after a failure', async () => {
+    const err = new Error('send failed')
+    mockCreateDirectConversation.mockResolvedValue({ conversation: { id: 'conv-new' } })
+    mockSendDirectMessage.mockRejectedValueOnce(err).mockResolvedValueOnce({})
+
+    const { container } = render(<NewMessageClient currentUserId='u-1' />)
+    fireEvent.click(screen.getByTestId('add-recipient'))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message body' }), {
+      target: { value: 'Hello!' },
+    })
+    const form = container.querySelector('[data-pw="new-message-form"]') as HTMLFormElement
+    fireEvent.submit(form)
+    await waitFor(() => {
+      expect(mockOnError).toHaveBeenCalledWith(err, { fallback: 'Failed to send message' })
+    })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled())
+
+    fireEvent.submit(form)
+    await waitFor(() => expect(mockNav.push).toHaveBeenCalledWith('/messages/conv-new'))
+    expect(mockCreateDirectConversation).toHaveBeenCalledTimes(1)
+    expect(mockSendDirectMessage).toHaveBeenCalledTimes(2)
+  })
 })

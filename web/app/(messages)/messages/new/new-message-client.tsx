@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { PageWithAside } from '@/components/page-with-aside'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -13,6 +13,7 @@ import { createDirectConversation, sendDirectMessage } from '@/lib/api/client/me
 import { useOptionalMessagesSidebar } from '@/lib/messages-sidebar-context'
 import { useResolvedBreadcrumbs } from '@/lib/navigation/use-resolved-breadcrumbs'
 import onError from '@/lib/on-error'
+import type { DirectConversation } from '@/types/messages'
 import type { UserSearchResult } from '@/types/user'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -36,18 +37,32 @@ export function NewMessageClient({ currentUserId }: Props) {
   const [recipients, setRecipients] = useState<UserSearchResult[]>([])
   const [body, setBody] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  // Every create makes a new group, so a retry after a failed send must reuse this one.
+  const createdRef = useRef<{
+    recipientIds: string
+    conversation: DirectConversation
+  } | null>(null)
 
   async function handleSubmit() {
     if (submitting || recipients.length === 0 || !body.trim()) return
     setSubmitting(true)
+    const userIds = recipients.map(r => r.id)
+    const recipientIds = userIds.toSorted().join()
+    const created = createdRef.current
+    let conversation = created?.recipientIds === recipientIds ? created.conversation : null
     try {
-      const { conversation } = await createDirectConversation(recipients.map(r => r.id))
+      if (!conversation) {
+        conversation = (await createDirectConversation(userIds)).conversation
+        createdRef.current = { recipientIds, conversation }
+      }
       await sendDirectMessage(conversation.id, body.trim())
       sidebar?.prependConversation(conversation)
       router.push(`/messages/${conversation.id}`)
     } catch (err) {
       onError(err, {
-        fallback: t('extracted.new.newMessageClient.failedToCreateConversation_73dbb8f1'),
+        fallback: conversation
+          ? t('extracted.conversationid.conversationPageClient.failedToSendMessage_66b8e077')
+          : t('extracted.new.newMessageClient.failedToCreateConversation_73dbb8f1'),
       })
       setSubmitting(false)
     }
