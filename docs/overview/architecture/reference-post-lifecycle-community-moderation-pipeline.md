@@ -92,6 +92,11 @@ nothing again. A saved evaluation case is frozen with its question; once the rul
 other one, new runs leave that case out, and take it again if the action changes back. Admission
 compares the case's rule rows (`eval_case_community_rules`) with each rule's current action.
 
+A match therefore does not always mark a problem: an Approve rule match says the post passed.
+Moderation results, the staff moderation view, automod analytics, staff clearance and accuracy
+vote training labels, and the wrong-flag estimate treat it that way. Automod review still lists
+it, so moderators can label the approval.
+
 The write applies only while the post is still waiting, in the exact version that was checked (a
 link post's link included), and the winning rule still approves with the wording it matched. It never
 approves a post that a person decided on or escalated, that automod held, or that a platform

@@ -164,4 +164,31 @@ describe('search-post-moderations', () => {
       })),
     ).toEqual(expected)
   })
+  it('searchPostModerationsByPostIds - reports an Approve match as passed', async () => {
+    const random = randomSuffix()
+    const post = await createPost(user, WEB_PROVENANCE, {
+      title: `Test Post ${random}`,
+      markdown: `Content ${random}`,
+      post_type: 'discussion',
+    })
+    const ids: Record<string, string> = {}
+    for (const ruleQuestion of ['fits', 'breaks'] as const) {
+      ids[ruleQuestion] = await insertTestAgentModeration({
+        postId: post.id,
+        // One result per post, content and prompt, so each question needs its own prompt.
+        promptId: await insertTestAgentPrompt({ agentId }),
+        agentId,
+        flagged: true,
+        results: { flagged: true },
+        ruleQuestion,
+      })
+    }
+
+    const results = await searchPostModerationsByPostIds([post.id])
+
+    expect(Object.fromEntries(results.map(row => [row.id, row.is_flagged]))).toEqual({
+      [ids['fits']!]: false,
+      [ids['breaks']!]: true,
+    })
+  })
 })

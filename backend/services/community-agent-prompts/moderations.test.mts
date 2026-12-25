@@ -134,5 +134,50 @@ describe('moderations', () => {
         }),
       ).rejects.toThrow('Invalid moderation cursor')
     })
+
+    it('reports an Approve match as passed and a breaks match as flagged', async () => {
+      const [approveRule, breaksRule] = await Promise.all(
+        [0, 1].map(() =>
+          insertTestCommunityAgentPrompt({
+            communityId: community.id,
+            createdById: user.id,
+            slotAllocated: false,
+          }),
+        ),
+      )
+      const r = createRandomString(8)
+      const matchedPostId = await insertTestPost({
+        title: `Matched post ${r}`,
+        slug: `matched-post-${r}`,
+        markdown: 'matched',
+        createdById: user.id,
+      })
+      await Promise.all(
+        (
+          [
+            [approveRule!, 'fits'],
+            [breaksRule!, 'breaks'],
+          ] as const
+        ).map(([rule, ruleQuestion]) =>
+          insertTestAgentModeration({
+            postId: matchedPostId,
+            promptId: rule.id,
+            agentId: rule.agent_id,
+            flagged: true,
+            results: { flagged: true },
+            ruleQuestion,
+          }),
+        ),
+      )
+
+      const { results } = await searchCommunityAgentModerations(matchedPostId, community.id, {
+        limit: 25,
+      })
+
+      expect(Object.fromEntries(results.map(m => [m.community_prompt_id, m.is_flagged]))).toEqual({
+        [approveRule!.id]: false,
+        [breaksRule!.id]: true,
+      })
+    })
   })
 })

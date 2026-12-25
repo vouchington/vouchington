@@ -7,6 +7,7 @@ export type CommunityAgentModerationSummary = {
   id: string
   post_id: string
   community_prompt_id: string
+  /** The match marks a problem. False for an Approve rule match: the post passed. */
   is_flagged: boolean
   created_at: Date
 }
@@ -28,11 +29,11 @@ export async function searchCommunityAgentModerations(
       am.id,
       am.post_id,
       cap.id AS community_prompt_id,
-      am.is_flagged,
+      am.is_flagged AND am.rule_question IS DISTINCT FROM 'fits' AS is_flagged,
       am.created_at
     FROM community_agent_prompts cap
     CROSS JOIN LATERAL (
-      SELECT am.id, am.post_id, am.is_flagged, am.created_at
+      SELECT am.id, am.post_id, am.is_flagged, am.rule_question, am.created_at
       FROM agent_moderations am
       WHERE am.post_id = ${postId}
         AND am.prompt_id BETWEEN cap.id AND cap.id

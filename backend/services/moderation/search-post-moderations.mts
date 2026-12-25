@@ -9,6 +9,7 @@ export type AgentModerationResult = {
   prompt_id: string
   agent_id: string
   moderator_slug: string | null
+  /** The match marks a problem. False for an Approve rule match: the post passed. */
   is_flagged: boolean
   results: AgentModerationStoredResults
   input_sha256: string
@@ -26,12 +27,13 @@ export async function searchPostModerationsByPostIds(
     sql`/* searchPostModerationsByPostIds */
     SELECT am.id, am.post_id, am.prompt_id, am.agent_id,
       encode(am.input_sha256, 'hex') AS input_sha256,
-      am.is_flagged, am.results, am.created_at, am.updated_at,
+      am.is_flagged AND am.rule_question IS DISTINCT FROM 'fits' AS is_flagged,
+      am.results, am.created_at, am.updated_at,
       agm.slug AS moderator_slug
     FROM unnest(${[...new Set(postIds)]}::uuid[]) AS requested(post_id)
     CROSS JOIN LATERAL (
       SELECT id, post_id, prompt_id, agent_id, input_sha256,
-        is_flagged, results, created_at, updated_at
+        is_flagged, rule_question, results, created_at, updated_at
       FROM agent_moderations
       WHERE post_id = requested.post_id AND deleted_at IS NULL
       ORDER BY id DESC
