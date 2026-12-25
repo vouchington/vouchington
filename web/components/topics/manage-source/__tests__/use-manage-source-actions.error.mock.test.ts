@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteRssFeed, getRssFeedCrawls, refreshRssFeed, updateRssFeed } from '@/lib/api/client'
 import { fetchRssFeeds } from '@/lib/api/client/topics'
+import { makeRssFeedResponse } from '@/test-helpers/api-responses'
 import { useSourceActions } from '../use-manage-source-actions'
 import { initialManageSourceState, type ManageSourceRssFeed } from '../manage-source-model'
 
@@ -190,7 +191,7 @@ describe('useSourceActions saving a source', () => {
     ['clears the title when it is blank', ' ', { title: null }],
   ])('%s', async (_name, value, sent) => {
     const state = { ...baseState, rssFeed: { ...rssFeed, title: 'Planet Money' } }
-    mockUpdate.mockResolvedValue({ rss_feed: state.rssFeed } as never)
+    mockUpdate.mockResolvedValue(makeRssFeedResponse(state.rssFeed))
     const { result } = renderHook(() => useSourceActions('topic-1', state, () => {}))
 
     await act(() => result.current.handleSubmit(makeSubmitEvent({ title: value })))
