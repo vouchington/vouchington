@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { ValkeyBloomFilter, bloomValkeyClient } from '@data-stores/valkey'
+import { retryPendingBloomInvalidationsNow } from '@data-stores/valkey/bloom-invalidation-retry'
 import { suppressedError } from '@voucha/test-helpers/suppressed-error'
 import { addEntityBloomKeys, checkEntityBloomKeys } from './bloom-filter-repair.mts'
 import { EntityBloomCache } from './entity-bloom-cache.mts'
@@ -63,9 +64,11 @@ describe('entity Bloom completeness', () => {
       enqueueRebuild: async () => {
         throw suppressedError('owned dispatch failure')
       },
-      enqueueCoveringRebuild: async () => {
-        throw suppressedError('owned dispatch failure')
-      },
+      // Fails once: a rebuild that never queues would stay pending in this worker's retry.
+      enqueueCoveringRebuild: vi
+        .fn<() => Promise<void>>()
+        .mockRejectedValueOnce(suppressedError('owned dispatch failure'))
+        .mockResolvedValue(),
     }
     try {
       await bloomValkeyClient.set(readyKey, '1')
@@ -75,6 +78,7 @@ describe('entity Bloom completeness', () => {
         checkEntityBloomKeys('users', ['new-user', 'other-user'], target),
       ).resolves.toEqual([null, null])
     } finally {
+      await retryPendingBloomInvalidationsNow()
       await bloomValkeyClient.unlink([readyKey])
     }
   })
