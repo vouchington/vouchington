@@ -90,7 +90,8 @@ export async function runRssIngestExistingItemsCapacity(): Promise<void> {
         const rows: ExistingRssFeedItemRow[] = []
         for (const chunk of chunkArray(guids, chunkSize)) {
           const batch = await transaction<ExistingRssFeedItemRow>(
-            buildExistingRssFeedItemsQuery(fixture.feedId, fixture.hostnameId, chunk),
+            // No crawled hash matches, so every row returns its saved data: the widest read.
+            buildExistingRssFeedItemsQuery(fixture.feedId, fixture.hostnameId, chunk, []),
           )
           rows.push(...batch.rows)
         }

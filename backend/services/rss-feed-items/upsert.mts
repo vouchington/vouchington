@@ -3,9 +3,7 @@ import { getRssFeedItemsWorkLimit } from './work-limits.mts'
 import { randomUUID } from 'node:crypto'
 import type { CrawledRssFeedItem } from './types.mts'
 import {
-  buildExistingRssFeedItemsMap,
   getRevisedStoryIds,
-  getRssFeedItemsToUpsert,
   upsertRssFeedItemContent,
   upsertRssFeedItemSources,
 } from './upsert-queries.mts'
@@ -31,7 +29,7 @@ import {
 } from './upsert-ordering.mts'
 import { finishRssFeedItemUpsert, finishUnchangedRssFeedItemUpsert } from './upsert-result.mts'
 import { markStoryPostRelatedUrlProjectionsForStories } from './story-post-related-url-projections.mts'
-import { getExistingRssFeedItems } from './upsert-existing.mts'
+import { readRssFeedItemsToWrite } from './upsert-changed-items.mts'
 /** redetectLanguage queues language detection for every item in feedItems, unchanged ones too. */
 export type UpsertRssFeedItemsOptions = { redetectLanguage?: boolean }
 export async function upsertRssFeedItems(
@@ -60,16 +58,12 @@ export async function upsertRssFeedItems(
   for (const item of preparedItems) itemsByGuid.set(item.feedItem.guid, item)
   const itemsWithHashes = [...itemsByGuid.values()]
   if (itemsWithHashes.length === 0) return []
-  const guids: string[] = []
   const feedItemsByGuid = new Map<string, (typeof itemsWithHashes)[number]['feedItem']>()
-  for (const item of itemsWithHashes) {
-    guids.push(item.feedItem.guid)
-    feedItemsByGuid.set(item.feedItem.guid, item.feedItem)
-  }
-  const existingRows = await getExistingRssFeedItems(rssFeedId, urlHostnameId, guids)
-  const existingMap = buildExistingRssFeedItemsMap(existingRows)
-  const replicaItemsToUpsert = await convertPreparedRssFeedItems(
-    getRssFeedItemsToUpsert(itemsWithHashes, existingMap),
+  for (const item of itemsWithHashes) feedItemsByGuid.set(item.feedItem.guid, item.feedItem)
+  const { existingRows, replicaItemsToUpsert } = await readRssFeedItemsToWrite(
+    rssFeedId,
+    urlHostnameId,
+    itemsWithHashes,
   )
   const replicaGuidsToUpsert = new Set<string>()
   for (const item of replicaItemsToUpsert) replicaGuidsToUpsert.add(item.feedItem.guid)

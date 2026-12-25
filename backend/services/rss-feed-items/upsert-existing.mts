@@ -8,13 +8,14 @@ export async function getExistingRssFeedItems(
   rssFeedId: string,
   urlHostnameId: string,
   guids: string[],
+  crawledSourceHashes: Buffer[],
 ): Promise<ExistingRssFeedItemRow[]> {
   const RSS_FEED_ITEM_SQL_BATCH_SIZE = getRssFeedItemsWorkLimit('sql_batch_size')
   return (
     await Promise.all(
       chunkArray(guids, RSS_FEED_ITEM_SQL_BATCH_SIZE).map(async guidChunk => {
         const { rows } = await read<ExistingRssFeedItemRow>(
-          buildExistingRssFeedItemsQuery(rssFeedId, urlHostnameId, guidChunk),
+          buildExistingRssFeedItemsQuery(rssFeedId, urlHostnameId, guidChunk, crawledSourceHashes),
         )
         return rows
       }),
@@ -26,10 +27,14 @@ export function buildExistingRssFeedItemsQuery(
   rssFeedId: string,
   urlHostnameId: string,
   guidChunk: string[],
+  crawledSourceHashes: Buffer[],
 ) {
   return sql`/* upsertRssFeedItems */
   SELECT rss_feed_item_guids.id, rss_feed_item_guids.guid, rss_feed_items.url_id,
          rss_feed_items.source_sha256,
+         -- Only a row whose text may be converted again needs its saved data to compare with.
+         CASE WHEN rss_feed_items.source_sha256 = ANY(${crawledSourceHashes}::bytea[]) THEN NULL
+              ELSE rss_feed_items.data END AS changed_source_data,
          rss_feed_items.data->'media:starRating' AS media_star_rating,
          rss_feed_items.data->'media:statistics' AS media_statistics,
          rss_feed_items.data->>'chapters_url' AS chapters_url,

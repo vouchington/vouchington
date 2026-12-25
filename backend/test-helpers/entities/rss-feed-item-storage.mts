@@ -55,3 +55,12 @@ export async function deleteRssFeedUrlHostnameForTest(feedId: string): Promise<v
     )
   `)
 }
+
+export async function getRssFeedItemSourceHash(itemId: string): Promise<Buffer | null> {
+  const { rows } = await read<{ source_sha256: Buffer | null }>(
+    sql`/* getRssFeedItemSourceHash */
+    SELECT source_sha256 FROM rss_feed_items WHERE id = ${itemId}
+  `,
+  )
+  return rows[0]?.source_sha256 ?? null
+}

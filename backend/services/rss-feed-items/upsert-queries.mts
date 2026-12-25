@@ -9,6 +9,8 @@ export type ExistingRssFeedItemRow = {
   guid: string
   url_id: string
   source_sha256: Buffer | null
+  /** `data`, or null when the saved source hash matches a crawled one. */
+  changed_source_data: unknown
   media_star_rating: unknown
   media_statistics: unknown
   chapters_url: string | null
@@ -86,7 +88,7 @@ function nullableStringChanged(previous: string | null, next: string | undefined
   return previous !== (next ?? null)
 }
 
-function jsonValueChanged(previous: unknown, next: unknown) {
+export function jsonValueChanged(previous: unknown, next: unknown) {
   return JSON.stringify(canonicalJson(previous)) !== JSON.stringify(canonicalJson(next))
 }
 
