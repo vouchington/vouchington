@@ -8,6 +8,11 @@ Single-entity lookups cached in Valkey with stale-while-revalidate. Config: `bac
 
 Entity cache uses batch fetching (`get*CachedBatch`) and asynchronous re-fetching when TTLs are about to expire.
 
+Concurrent single-key misses for one key share one load per process and receive the same object, so
+callers never change a cached result. The load runs in the first caller's context: a cache that any
+caller needs read from the primary fills from the primary for every caller. Batch reads do not share
+loads.
+
 Markdown renderers share `markdown_admin` by author UUID across viewers. A batch read from the
 PostgreSQL primary fills both positive and negative results. Role grants and account deletion evict
 the author's entry after commit. This flag controls author markup and never authorizes a viewer.
@@ -127,8 +132,8 @@ there. Any
 viewer-aware tab counts used for `N+` / `0+` UI are computed at request time for authenticated
 topic detail responses and are not written into the shared entity cache.
 
-All viewers share `user_metrics:v3`, keyed by user ID or username. Posts and community
-memberships count public activity only. Collection totals are masked after lookup using cached
+All viewers share `user_metrics:v3`, keyed by user ID or username and filled from the primary.
+Posts and community memberships count public activity only. Collection totals are masked after lookup using cached
 anonymous visibility or live signed-in permissions. The signed-in minimum flag is set on the
 response. A non-administrator owner reads private totals from `user_metrics_owner:v2` by ID in
 parallel. Administrators load authorized private totals live.

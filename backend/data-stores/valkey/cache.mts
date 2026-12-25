@@ -9,6 +9,9 @@ export type EntityCacheEntry = {
   bloomMiss: boolean
 }
 
+/** A single read also carries the token that keeps a miss from joining a load older than a delete. */
+export type EntitySingleCacheEntry = EntityCacheEntry & { invalidationToken: string | null }
+
 // Each cold request gets its own identity so process-local memoization can
 // reuse values loaded during that request. Production has no test controls.
 let coldRequest: symbol | undefined
@@ -35,8 +38,10 @@ export class ValkeyCache<K = string> extends BaseValkeyCache<K> {
     super({ runBackgroundRefresh: detachedBackgroundWork.run, ...options })
   }
 
-  protected override getValueWithTtl(key: string): Promise<EntityCacheEntry> {
-    if (testCacheReads?.coldRequest) return Promise.resolve(miss())
+  protected override getValueWithTtl(key: string): Promise<EntitySingleCacheEntry> {
+    if (testCacheReads?.coldRequest) {
+      return Promise.resolve({ ...miss(), invalidationToken: null })
+    }
     return super.getValueWithTtl(key)
   }
   protected override getValuesWithTtl(keys: string[]): Promise<EntityCacheEntry[]> {

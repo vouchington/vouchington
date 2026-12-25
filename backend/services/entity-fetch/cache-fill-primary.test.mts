@@ -24,6 +24,7 @@ import {
   getUserPublicByAnyCached,
   getUserPublicByAnyCachedBatch,
 } from './get.mts'
+import { getUserMetricsByAnyCached, refreshUserMetricsCache } from './metrics.mts'
 import { refresh } from './refresh.mts'
 
 /** The pools that ran the marked statement while every cache lookup missed. */
@@ -44,6 +45,15 @@ describe('shared cache fills read the primary', () => {
     const topic = await createTestTopic()
 
     expect(await fillPools('getTopicMetricsByAnyBatch', () => fill(topic.id))).toEqual(['write'])
+  })
+
+  it.each([
+    ['a single miss', (id: string) => getUserMetricsByAnyCached(id)],
+    ['the refresh job', (id: string) => refreshUserMetricsCache(id)],
+  ])('user_metrics: %s', async (_filler, fill) => {
+    const user = await createTestUser()
+
+    expect(await fillPools('getUserMetricsRowByAny', () => fill(user.id))).toEqual(['write'])
   })
 
   it('post_hacker_news_urls: a batch miss', async () => {

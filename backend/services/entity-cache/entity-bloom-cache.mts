@@ -1,4 +1,8 @@
-import { type EntityCacheEntry, ValkeyCache } from '@data-stores/valkey/cache'
+import {
+  type EntityCacheEntry,
+  type EntitySingleCacheEntry,
+  ValkeyCache,
+} from '@data-stores/valkey/cache'
 import { entityCacheBloomFilterEnabled } from './bloom-filter-instances.mts'
 import {
   checkEntityBloomKeys,
@@ -24,7 +28,7 @@ export class EntityBloomCache extends ValkeyCache {
     this.dependencies = dependencies
   }
 
-  protected override async getValueWithTtl(serializedKey: string): Promise<EntityCacheEntry> {
+  protected override async getValueWithTtl(serializedKey: string): Promise<EntitySingleCacheEntry> {
     const entry = await super.getValueWithTtl(serializedKey)
     if (entry.value !== null || !this.dependencies.enabled()) return entry
     const [exists] = await checkEntityBloomKeys(

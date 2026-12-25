@@ -16,7 +16,7 @@ export async function getOwnerProfileMetricsCached(
 ): Promise<UserMetrics | null> {
   if (isAdminUser(owner)) throw new Error('Admins read their profile metrics live')
   const [metrics, privateCounts] = await Promise.all([
-    withPrimaryReads(() => getUserMetricsByAnyCached(owner.id, owner)),
+    getUserMetricsByAnyCached(owner.id, owner),
     getOwnerPrivateCounts(owner.id),
   ])
   return metrics && { ...metrics, ...privateCounts }
