@@ -1,14 +1,11 @@
 import '@/test-helpers/components/comments/comment-node.mock-support'
-import {
-  createCommentNodeProps,
-  makeCommentNode,
-  makeCommentPost,
-} from '@/test-helpers/components/comments/comment-node-fixtures'
+import { makeCommentPost } from '@/test-helpers/components/comments/comment-node-fixtures'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeData } from '@/test-helpers/components/comment-tree-fixtures'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import { deletePost, updatePost } from '@/lib/api/client/post-mutations'
-import { CommentNode } from '../comment-node'
+import { CommentTree } from '../comment-tree'
 
 vi.mock(import('@/lib/auth/context'), () => ({
   useAuth: () => ({ currentUser: { id: 'user-1' }, isAuthenticated: true }) as never,
@@ -28,10 +25,15 @@ const post = makeCommentPost({ can_delete: true, can_edit_content: true })
 describe('CommentNode for its author', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // The tree holds what an edit or delete changed. A locked thread has no reply box of its own.
     render(
-      <CommentNode
-        {...createCommentNodeProps()}
-        node={makeCommentNode(post)}
+      <CommentTree
+        data={{ ...makeData([post]), markdown_to_html: { c1: '<p>Hello</p>' } }}
+        rootPostId='root-1'
+        rootPostType='discussion'
+        rootLockedAt='2026-01-01T00:00:00Z'
+        isAdmin={false}
+        hideDownCount={false}
       />,
     )
   })

@@ -86,7 +86,8 @@ describe('CommentTree with a comment posted on this page', () => {
 
   it('keeps the latest edit when an older preview arrives last', async () => {
     const older = Promise.withResolvers<{ html: string }>()
-    vi.mocked(updatePost).mockResolvedValue({ post: posted })
+    // Each response is its own object, as from the API.
+    vi.mocked(updatePost).mockImplementation(async () => ({ post: { ...posted } }))
     vi.mocked(previewMarkdown)
       .mockReturnValueOnce(older.promise)
       .mockResolvedValueOnce({ html: '<p>Third text</p>' })
@@ -158,7 +159,11 @@ describe('useCommentTreeState with a slow preview of a new comment', () => {
       }),
     )
     act(() => result.current.handleCommentAdded('root-1', { ...posted, markdown: 'First text' }))
-    act(() => result.current.handleCommentChanged('new-1', {}, '<p>Second text</p>'))
+    vi.mocked(previewMarkdown).mockResolvedValueOnce({ html: '<p>Second text</p>' })
+    const edited = { ...posted, markdown: 'Second text' }
+    await act(async () =>
+      result.current.handleCommentChanged('new-1', { kind: 'edited', post: edited }),
+    )
 
     await act(async () => late.resolve({ html: '<p>First text</p>' }))
     expect(result.current.commentNodes[0]!.html).toBe('<p>Second text</p>')
