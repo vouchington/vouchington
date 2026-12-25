@@ -24,6 +24,8 @@ export function usePostLockToggle({
     isLocked: lockedAt != null,
   }))
   const [isPending, setIsPending] = useState(false)
+  // Drop the viewer's own toggle once newer data arrives, or it returns when the post goes back.
+  if (lockState.key !== lockKey) setLockState({ key: lockKey, isLocked: lockedAt != null })
   const isLocked = lockState.key === lockKey ? lockState.isLocked : lockedAt != null
 
   const handleToggle = async () => {
