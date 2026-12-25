@@ -6,7 +6,6 @@ CREATE TABLE IF NOT EXISTS bluesky_link_authorizations (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
   user_id UUID NOT NULL REFERENCES users ON DELETE CASCADE,
   initiating_session_id UUID REFERENCES user_sessions(id) ON DELETE SET NULL,
-  handle TEXT CHECK (handle IS NULL OR (char_length(handle) > 0 AND char_length(handle) <= 253)),
   callback_mode oauth_callback_modes NOT NULL CHECK (callback_mode IN ('web', 'native')),
   status bluesky_link_authorization_statuses GENERATED ALWAYS AS (
     CASE WHEN revoked_at IS NOT NULL THEN 'revoked'::bluesky_link_authorization_statuses
@@ -34,10 +33,6 @@ CREATE TABLE IF NOT EXISTS bluesky_link_authorizations (
   ),
   CHECK (claimed_did IS NULL OR (claimed_did LIKE 'did:%' AND char_length(claimed_did) <= 2048)),
   CHECK (status <> 'pending' OR claimed_did IS NULL),
-  CHECK (
-    (status IN ('revoked', 'expired', 'rejected') AND handle IS NULL)
-    OR (status NOT IN ('revoked', 'expired', 'rejected') AND handle IS NOT NULL)
-  ),
   CHECK ((callback_claimed_at IS NULL) = (claimed_did IS NULL)),
   CHECK (handoff_ready_at IS NULL OR (callback_claimed_at IS NOT NULL AND handoff_ready_at >= callback_claimed_at)),
   CHECK (attached_at IS NULL OR (callback_claimed_at IS NOT NULL AND attached_at >= callback_claimed_at AND (handoff_ready_at IS NULL OR attached_at >= handoff_ready_at))),
@@ -70,7 +65,6 @@ WHERE claimed_did IS NOT NULL;
 COMMENT ON TABLE bluesky_link_authorizations IS 'Durable Bluesky OAuth link state machine. UUIDs identify generations but are never compared for lifecycle causality; status transitions and timestamp expiry are authoritative.';
 COMMENT ON COLUMN bluesky_link_authorizations.user_id IS 'Vouchington user who authenticated the begin request and exclusively owns this authorization lifecycle.';
 COMMENT ON COLUMN bluesky_link_authorizations.initiating_session_id IS 'Authenticated initiating session. A retained or null history reference never authorizes an identity claim or first attachment.';
-COMMENT ON COLUMN bluesky_link_authorizations.handle IS 'Unverified handle typed when authorization began, used only to start sign-in; scrubbed when the authorization becomes terminal.';
 COMMENT ON COLUMN bluesky_link_authorizations.callback_mode IS 'web for cookie-bound browser attachment; native for proof-bound custom-scheme completion.';
 COMMENT ON COLUMN bluesky_link_authorizations.status IS 'Generated current lifecycle derived exclusively from ordered authorization timestamps.';
 COMMENT ON COLUMN bluesky_link_authorizations.callback_claimed_at IS 'First successful provider callback claiming the exact DID for this authorization.';

@@ -23,6 +23,11 @@ on the many small servers people run, and follows are cheap to accept: each sour
 server has a rate limit, and unverified deliveries can fill only half the backlog. A block covers the
 server's subdomains and both directions: its deliveries are refused, and nothing more is sent to it.
 
+A site-wide hostname block, by staff or from a URL blocklist, blocks the domain as a server too, so nobody
+has to block it twice. A server's own block is kept on its topic: while it is blocked, that topic cannot be
+merged away, moved to another hostname or given another type. An admin allows the server first, which
+leaves a record.
+
 An actor's inbox must be on the host of the actor itself. Otherwise a follow could point our
 deliveries at a third party, and a block could be avoided by naming an inbox elsewhere.
 

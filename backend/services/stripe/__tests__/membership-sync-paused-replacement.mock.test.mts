@@ -75,20 +75,23 @@ describe('paused Stripe membership coexistence', () => {
     await insertStripeEvent(makeStripeSubscriptionEvent(eventId, subscriptionId))
 
     mockGetStripeCustomer.mockResolvedValue({ metadata: { userId: member.id } } as never)
-    mockGetStripeSubscription.mockResolvedValue({
-      id: subscriptionId,
-      livemode: true,
-      status: 'active',
-      cancel_at_period_end: false,
-      items: {
-        data: [
-          {
-            price: { id: stripeSku.stripe_price_id, unit_amount: 1_000, currency: 'usd' },
-            current_period_end: 1_893_456_000,
+    mockGetStripeSubscription.mockImplementation(
+      async (id: string) =>
+        ({
+          id,
+          livemode: true,
+          status: 'active',
+          cancel_at_period_end: false,
+          items: {
+            data: [
+              {
+                price: { id: stripeSku.stripe_price_id, unit_amount: 1_000, currency: 'usd' },
+                current_period_end: 1_893_456_000,
+              },
+            ],
           },
-        ],
-      },
-    } as never)
+        }) as never,
+    )
 
     await expect(getMembershipByUserId(member.id)).resolves.toMatchObject({
       id: elapsedMembership.id,
@@ -151,18 +154,22 @@ describe('paused Stripe membership coexistence', () => {
     const replacementSubscriptionId = `sub_unpaused_replacement_${member.id}`
 
     mockGetStripeCustomer.mockResolvedValue({ metadata: { userId: member.id } } as never)
-    mockGetStripeSubscription.mockResolvedValue({
-      status: 'active',
-      cancel_at_period_end: false,
-      items: {
-        data: [
-          {
-            price: { id: replacementSku.stripe_price_id },
-            current_period_end: 1_893_456_000,
+    mockGetStripeSubscription.mockImplementation(
+      async (id: string) =>
+        ({
+          id,
+          status: 'active',
+          cancel_at_period_end: false,
+          items: {
+            data: [
+              {
+                price: { id: replacementSku.stripe_price_id },
+                current_period_end: 1_893_456_000,
+              },
+            ],
           },
-        ],
-      },
-    } as never)
+        }) as never,
+    )
 
     await ensureMembershipFromStripeSubscription(
       `evt_elapsed_unpaused_${member.id}`,

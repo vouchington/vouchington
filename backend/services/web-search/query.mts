@@ -103,18 +103,25 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
     FROM merged
     CROSS JOIN q
     /* Takes the Markdown marks off before the headline is cut, so that link addresses do not use up
-       its words. In order: images, links, table rules and rows, line marks, code, emphasis, escapes. */
+       its words. In order: images, links, table and divider rules, table rows, line marks, code, the
+       emphasis marks, _italic_, escapes. The emphasis marks share one pass, so that marks inside a span
+       are not read as a pair with marks outside it. A second pass takes off the asterisks and ~~ found
+       inside another span, and leaves __ alone, so a bold __init__ keeps its underscores. Asterisks and
+       ~~ may open after a non-ASCII letter, as CJK text has no spaces; after an ASCII letter or digit
+       they stay, as in 2**3. An underscore opens no mark inside a word. */
     CROSS JOIN LATERAL (
       SELECT regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(
-        regexp_replace(regexp_replace(regexp_replace(
+        regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(
           merged.chunk_markdown,
           '!\\[(\\\\.|[^][\\\\])*\\]\\(([^()]|\\([^()]*\\))*\\)', ' ', 'g'),
           '\\[((?:\\\\.|[^][\\\\])*)\\]\\(([^()]|\\([^()]*\\))*\\)', '\\1', 'g'),
-          '^[ \\t|:-]{3,}$', '', 'gn'),
+          '^[ \\t|:*_-]{3,}$', '', 'gn'),
           '(^|[ \\t])\\|([ \\t]|$)', '\\1\\2', 'gn'),
-          '^[ \\t]*(#{1,6}|>|[-*+])[ \\t]+', '', 'gn'),
+          '^[ \\t]*((#{1,6}|>|[-*+])[ \\t]+)+', '', 'gn'),
           '\`+([^\`]+)\`+', '\\1', 'g'),
-          '(?<![\\w\\\\])(\\*{1,3}|_{2}|~~)(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\])+)\\1', '\\2', 'g'),
+          '(?<![A-Za-z0-9\\\\])(\\*{2,3})(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\]|\\*(?!\\*))+)\\1|(?<![A-Za-z0-9_\\\\*])\\*(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\])+)(?<!\\s)\\*(?!\\*)|(?<![\\w\\\\])__(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\])+)__|(?<![A-Za-z0-9_\\\\])~~(?!\\s)((?:\\\\[^\\n]|[^~\\n\\\\]|~(?!~))+)~~', '\\2\\3\\4\\5', 'g'),
+          '(?<![A-Za-z0-9\\\\])(\\*{2,3})(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\]|\\*(?!\\*))+)\\1|(?<![A-Za-z0-9_\\\\*])\\*(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\])+)(?<!\\s)\\*(?!\\*)|(?<![A-Za-z0-9_\\\\])~~(?!\\s)((?:\\\\[^\\n]|[^~\\n\\\\]|~(?!~))+)~~', '\\2\\3\\4', 'g'),
+          '(?<![\\w\\\\])_(?![\\s_])((?:\\\\[^\\n]|[^_\\n\\\\]|(?<=[[:alnum:]])_(?=[[:alnum:]]))+)(?<!\\s)_(?!\\w)', '\\1', 'g'),
           '\\\\([][!-/:-@\\\\^_\`{|}~])', '\\1', 'g'
       ) AS plain_text
     ) snippet_source

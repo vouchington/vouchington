@@ -15,7 +15,6 @@ import {
   type InternalEntityRelationMutationResult,
   type UpsertEntityRelationsOptions,
   type UpsertEntityTypes,
-  toPublicEntityRelations,
 } from './upsert-helpers.mts'
 
 export async function writeEntityRelations(
@@ -38,7 +37,7 @@ export async function writeEntityRelations(
   const groups = groupPairsBySubject(pairs)
   await assertPostRelatedUrlsAllowedForSubjects(creator, relation, groups, options)
   const query = buildInsertQuery(relation, creator, pairs, options)
-  const internalRelations = await runRelationPublicationMutation(
+  const relations = await runRelationPublicationMutation(
     options,
     relation.table_name,
     'activate',
@@ -59,7 +58,6 @@ export async function writeEntityRelations(
       return rows
     },
   )
-  const relations = toPublicEntityRelations(internalRelations)
 
   await handleElectionVotes(creator, relation, relations, options)
 
@@ -93,7 +91,7 @@ export async function insertPrevalidatedPostRelatedUrlEntityRelationsInTransacti
     objects.map(object => ({ subject: { id: postId }, object })),
   )
   const { rows } = await query<InternalEntityRelationMutationResult>(insert)
-  return toPublicEntityRelations(rows)
+  return rows
 }
 
 function getPostRelatedUrlRelationMetadata(): EntityRelationMetadata {

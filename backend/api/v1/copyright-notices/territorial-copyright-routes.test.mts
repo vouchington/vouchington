@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 
 function noticeBody() {
   const suffix = crypto.randomUUID()
@@ -18,6 +19,7 @@ function noticeBody() {
 
 describe('territorial copyright notice routes', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
 
   it('lets an administrator approve policy and a claimant record an EU notice', async () => {
     const [claimant, moderator, administrator] = await Promise.all([

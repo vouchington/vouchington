@@ -83,7 +83,7 @@ export function AppealDetail({
             onChange={e => onEdit(appeal.id, e.target.value)}
             placeholder={t('extracted.appeals.appealRow.editThePublicResponse_3f07d3cb')}
             rows={5}
-            className='text-xs'
+            className='md:text-xs'
             disabled={disabled || Boolean(appeal.sent_at)}
             data-pw='appeal-public-response'
           />

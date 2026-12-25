@@ -164,6 +164,7 @@ export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'search-users',
   'search-users-after',
   'search-users-selective',
+  'search-users-discoverable',
   'search-users-missing',
   'topic-by-slug',
   'topic-experience-insights',

@@ -43,7 +43,7 @@ function buildMentionedRelationsQuery(
     }
 
     // Validate table_name format (must match pattern: relation__<type>__<predicate>__<type>)
-    if (!/^relation__[a-z_]+__[a-z_]+__[a-z_]+$/.test(relation.table_name)) {
+    if (!/^relation(?:__[a-z]+(?:_[a-z]+)*){3,}$/.test(relation.table_name)) {
       throw new Error(`Invalid table name: ${relation.table_name}`)
     }
 

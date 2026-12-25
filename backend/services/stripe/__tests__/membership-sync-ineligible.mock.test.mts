@@ -116,11 +116,15 @@ describe('ineligible Stripe membership synchronization', () => {
     })
     const incomingSubscriptionId = `sub_competing_stale_${randomUUID()}`
     mockGetStripeCustomer.mockResolvedValue({ metadata: { userId: user.id } } as never)
-    mockGetStripeSubscription.mockResolvedValue({
-      status: 'active',
-      cancel_at_period_end: false,
-      items: { data: [{ price: { id: incomingSku.stripe_price_id } }] },
-    } as never)
+    mockGetStripeSubscription.mockImplementation(
+      async (id: string) =>
+        ({
+          id,
+          status: 'active',
+          cancel_at_period_end: false,
+          items: { data: [{ price: { id: incomingSku.stripe_price_id } }] },
+        }) as never,
+    )
 
     await expect(
       ensureMembershipFromStripeSubscription(

@@ -7,7 +7,7 @@ import { canonicalizeUrl } from '@vouchington/utils/urls'
 const isFQDN = _validator.isFQDN
 
 export const isPublicHostname = (rawHostname: string): boolean => {
-  const hostname = rawHostname.replace(/\.+$/, '').replace(/^\[(.+)\]$/, '$1')
+  const hostname = rawHostname.replace(/(?<!\.)\.+$/, '').replace(/^\[(.+)\]$/, '$1')
   if (hostname === 'localhost' || hostname.endsWith('.local')) return false
   const ipVersion = net.isIP(hostname)
   if (ipVersion !== 0) return !isPrivateIp(hostname)
@@ -78,7 +78,7 @@ export const normalizeUrlForUrlTable = (href: string, options?: NormalizeUrlOpti
   } catch (err) {
     throw new TypeError(`Invalid URL: ${href}`, { cause: err })
   }
-  const canonicalHostname = url.hostname.replace(/\.+$/, '')
+  const canonicalHostname = url.hostname.replace(/(?<!\.)\.+$/, '')
   if (canonicalHostname !== url.hostname) {
     url.hostname = canonicalHostname
   }

@@ -85,6 +85,7 @@ export async function removeByRule(post: PublishedPost) {
     postId: post.postId,
     contentSha256: DIGEST,
     ruleId: rule.id,
+    ruleText: rule.prompt,
     moderationSystemUserId,
   })
   await query.commit()
@@ -102,6 +103,7 @@ export async function removeWaitingByRule(post: PublishedPost) {
     contentSha256: DIGEST,
     reviewVersion,
     ruleId: rule.id,
+    ruleText: rule.prompt,
     moderationSystemUserId,
   })
   await query.commit()
@@ -143,7 +145,7 @@ export async function readModlog(post: PublishedPost, viewer: PrivateUser = post
       { action_type: string; post_id: string | null; metadata: Record<string, unknown> }
     >
     posts: Record<string, Record<string, unknown>>
-    automod_rules: Record<string, { rule_text: string | null }>
+    automod_rules: Record<string, { rule_text: string }>
   }
 }
 
@@ -151,10 +153,8 @@ export async function reinstate(post: PublishedPost, sourceKey: string) {
   const request = createRequest()
   await request.authenticateAs(post.owner)
   const { status, body } = await request
-    .post(
-      `/api/v1/communities/${post.community.slug}/automod/recent-actions/${encodeURIComponent(sourceKey)}/feedback`,
-    )
-    .send({ outcome: 'false_positive', action: 'reinstate' })
+    .post(`/api/v1/communities/${post.community.slug}/automod/recent-actions/feedback`)
+    .send({ source_key: sourceKey, outcome: 'false_positive', action: 'reinstate' })
   return { status, body: body as { applied_action?: boolean; returned_to_queue?: boolean } }
 }
 

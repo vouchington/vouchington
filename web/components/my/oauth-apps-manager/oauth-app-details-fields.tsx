@@ -48,7 +48,7 @@ export function OAuthAppDetailsFields({
           rows={3}
           aria-describedby={`${idPrefix}-redirect-uris-hint${redirectUriError ? ` ${idPrefix}-redirect-uris-error` : ''}`}
           aria-invalid={redirectUriError ? true : undefined}
-          className='font-mono text-sm'
+          className='font-mono'
           onChange={event => setRedirectUris(event.target.value)}
           data-pw='oauth-app-redirect-uris-input'
         />

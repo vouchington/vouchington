@@ -3,6 +3,7 @@ import { useDsaTransparencyReports } from '@voucha/test-helpers/dsa-switches'
 import { createTestUser } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 
 const KILL_SWITCH_MESSAGE = 'Copyright intake is not available'
 
@@ -89,6 +90,7 @@ async function memberRequest() {
 
 describe('copyright routes with intake switched off', () => {
   useCopyrightIntakeEnvironment({ enabled: false })
+  useCopyrightSwitches('euRedress')
   useDsaTransparencyReports()
 
   it.each(routeClasses.newIntake)('rejects new intake at %s before authentication', async route => {
@@ -112,6 +114,7 @@ describe('copyright routes with intake switched off', () => {
 
 describe('copyright routes with intake switched on', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
   useDsaTransparencyReports()
 
   it.each(routeClasses.newIntake)('lets %s past the intake guard', async route => {

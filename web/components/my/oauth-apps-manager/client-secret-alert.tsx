@@ -49,7 +49,7 @@ export function ClientSecretAlert({ clientId, clientSecret, onDismiss }: ClientS
           id={`${idPrefix}-client-id`}
           value={clientId}
           readOnly
-          className='font-mono text-sm'
+          className='font-mono'
         />
       </div>
       <div className='space-y-1'>
@@ -61,7 +61,7 @@ export function ClientSecretAlert({ clientId, clientSecret, onDismiss }: ClientS
             id={`${idPrefix}-client-secret`}
             value={clientSecret}
             readOnly
-            className='font-mono text-sm'
+            className='font-mono'
             data-pw='oauth-app-client-secret-input'
           />
           <Button

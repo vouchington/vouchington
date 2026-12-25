@@ -67,6 +67,27 @@ export async function createTestLandingPageGroupedReviewItem(
   )
 }
 
+/** Groups the link under any topic, so a test can remove the link's program and keep the group's. */
+export async function createTestLandingPageGroupedReferralItem(
+  landingPageId: string,
+  topicId: string,
+  referralLinkId: string,
+): Promise<void> {
+  const { rows } = await write<{ id: string }>(
+    sql`/* createTestLandingPageGroupedReferralItem:item */
+    INSERT INTO user_landing_page_items (landing_page_id, item_type, topic_id)
+    VALUES (${landingPageId}, 'topic_group', ${topicId})
+    RETURNING id
+  `,
+  )
+  await write(
+    sql`/* createTestLandingPageGroupedReferralItem:member */
+    INSERT INTO user_landing_page_group_members (landing_page_item_id, member_type, referral_link_id)
+    VALUES (${rows[0]!.id}, 'referral_link', ${referralLinkId})
+  `,
+  )
+}
+
 export async function createTestLandingPageProfileLinkItem(
   userId: string,
   landingPageId: string,

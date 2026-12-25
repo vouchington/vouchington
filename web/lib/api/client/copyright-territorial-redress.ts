@@ -29,6 +29,8 @@ export type CopyrightTerritorialClaimantsPage = {
 export type CopyrightEuDisputeSettlementsPage = {
   copyright_eu_dispute_settlements: CopyrightStaffEuDisputeSettlement[]
   page_info: CopyrightTerritorialStaffPageInfo
+  /** False while the operator has EU redress switched off: no new referral can be recorded. */
+  can_record_referral: boolean
 }
 export type CopyrightEuDisputeSettlementResult =
   | 'decided_for_recipient'

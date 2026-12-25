@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { unpublishPost } from '@services/communities/publications/moderate'
 import { removeCommentAsAgent } from '@services/posts/agent-moderate'
-import { updateCommunityAgentPrompt } from '@services/community-agent-prompts'
+import {
+  deleteCommunityAgentPrompt,
+  updateCommunityAgentPrompt,
+} from '@services/community-agent-prompts'
 import { setPostClearanceStatus } from '@services/post-clearance'
 import {
   archiveTestCommunity,
@@ -59,8 +62,17 @@ describe('GET modlog post facts', () => {
     )
 
     const body = await readModlog(post)
-    expect(Object.values(body.automod_rules)).toEqual([{ rule_text: null }])
+    expect(Object.values(body.automod_rules)).toEqual([{ rule_text: 'No adverts.' }])
     expect(JSON.stringify(body.automod_rules)).not.toContain('No jokes.')
+  })
+
+  it('names the wording that acted after the rule is deleted', async () => {
+    const post = await createPublishedPost()
+    const { rule } = await removeByRule(post)
+    await deleteCommunityAgentPrompt(post.owner, rule)
+
+    const body = await readModlog(post)
+    expect(Object.values(body.automod_rules)).toEqual([{ rule_text: 'No adverts.' }])
   })
 
   it('offers nothing for a removal a moderator made', async () => {
@@ -91,8 +103,8 @@ describe('GET modlog post facts', () => {
     })
   })
 
-  // The feedback route cannot match a classifier source key, which is longer than the router's
-  // path parameter limit. Offer it here once the route accepts it.
+  // Moderation history offers only agent and rule reinstatements. Automod review takes the
+  // classifier key.
   it('offers nothing while a platform classifier flag holds the post', async () => {
     const post = await createPublishedPost()
     const sourceKey = await removeByAgent(post)
@@ -107,8 +119,9 @@ describe('GET modlog post facts', () => {
       title: post.title,
       reinstate_source_key: null,
     })
-    await reinstate(post, openAiKey(post)).then(response => expect(response.status).toBe(404))
     expect((await reinstate(post, sourceKey)).body).toMatchObject({ applied_action: false })
+    // Both flags are then labelled false positives, so nothing else holds the post.
+    expect((await reinstate(post, openAiKey(post))).body).toMatchObject({ applied_action: true })
   })
 
   it('offers nothing when a rule and a platform check both withdrew the post', async () => {
@@ -129,10 +142,8 @@ describe('GET modlog post facts', () => {
     const request = createRequest()
     await request.authenticateAs(post.owner)
     await request
-      .post(
-        `/api/v1/communities/${post.community.slug}/automod/recent-actions/${encodeURIComponent(sourceKey)}/feedback`,
-      )
-      .send({ outcome: 'true_positive', action: 'keep_removed' })
+      .post(`/api/v1/communities/${post.community.slug}/automod/recent-actions/feedback`)
+      .send({ source_key: sourceKey, outcome: 'true_positive', action: 'keep_removed' })
       .expect(201)
 
     expect((await readModlog(post)).posts[post.postId]).toMatchObject({

@@ -19,7 +19,7 @@ export const Default: Story = {
           <PopoverTrigger asChild>
             <Button variant='outline'>Open popover</Button>
           </PopoverTrigger>
-          <PopoverContent>
+          <PopoverContent aria-label='Quick info'>
             <div className='flex flex-col gap-2'>
               <h4 className='text-sm font-semibold'>Quick info</h4>
               <p className='text-sm text-muted-foreground'>

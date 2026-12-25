@@ -12,6 +12,7 @@ import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
 import { normalizeKey } from '@ts-shared/utils/strings'
 import { enqueueOnTopicUpdated } from '@queues/entity-listeners/enqueues'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
+import { assertEditKeepsServerBlock } from './assert-server-block-kept.mts'
 import { setTopicHostnameLink } from './hostname-link.mts'
 import { prepareHostnameForOwnedMutation } from './resolve-hostname.mts'
 import sql from 'sql-template-strings'
@@ -54,6 +55,12 @@ export const updateTopic = async (
           changes.hostname,
           query,
         )
+      }
+      if (changes.hostname !== undefined || changes.topic_type !== undefined) {
+        await assertEditKeepsServerBlock(options.query, topic.id, {
+          hostnameId: resolvedHostnameId,
+          topicType: changes.topic_type,
+        })
       }
       const { logo_image_id: logoImageId, hero_image_id: heroImageId } = changes
       if (logoImageId !== undefined || heroImageId !== undefined) {

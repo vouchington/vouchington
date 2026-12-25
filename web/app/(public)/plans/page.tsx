@@ -18,7 +18,7 @@ import { groupStripeMembershipProducts, toUiMembership } from '@/lib/memberships
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations()
   return createPageMetadata({
-    title: 'Plans',
+    title: t('extracted.plans.page.plans_dfe8b2f0'),
     description: t('shared.pages.descriptions.plans'),
     path: '/plans',
   })

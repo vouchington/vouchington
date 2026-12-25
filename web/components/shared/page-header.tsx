@@ -9,7 +9,7 @@ interface PageHeaderProps {
 
 const titleSizeClassPatterns = [
   /^text-(?:xs|sm|base|lg|xl|[2-9]xl)(?:\/\S+)?$/,
-  /^text-\[(?:length:)?(?:-?\d*\.?\d+(?:px|r?em|ch|ex|lh|vw|vh|vmin|vmax|cqw|cqh|cqi|cqb|cqmin|cqmax|%)|calc\(.+\)|clamp\(.+\)|min\(.+\)|max\(.+\))\](?:\/\S+)?$/,
+  /^text-\[(?:length:)?(?:-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|r?em|ch|ex|lh|vw|vh|vmin|vmax|cqw|cqh|cqi|cqb|cqmin|cqmax|%)|calc\(.+\)|clamp\(.+\)|min\(.+\)|max\(.+\))\](?:\/\S+)?$/,
   /^text-\(length:[^)]+\)(?:\/\S+)?$/,
 ]
 

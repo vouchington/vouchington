@@ -15,7 +15,7 @@ import { observeTestPostgresClientQueries } from '@voucha/test-helpers/postgres-
 import { isSessionRevoked } from '@services/jwt-session'
 import { connectBlueskyAccountToUser } from './connect.mts'
 
-// The provider callback has persisted a credential for the exact authorization generation.
+// The provider callback has claimed an account for the exact authorization generation.
 // First attachment still needs the live session that admitted the account-change flow.
 describe('Bluesky account-change session admission', () => {
   it('revokes others and notifies only on first attachment; replay preserves later sessions', async () => {

@@ -15,7 +15,7 @@ export function generateSourceDetails(
     .replace(/[./=?&#]/g, ' ')
   const baseSlug = createSlugFromTitle(`${feedTitle} ${urlPart}`, 250)
     .slice(0, 250)
-    .replace(/-+$/, '')
+    .replace(/(?<!-)-+$/, '')
   if (attempt === 0) return { name: topicName, slug: baseSlug }
   const suffix = randomBytes(2).toString('hex')
   return { name: topicName, slug: `${baseSlug}-${suffix}` }

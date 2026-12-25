@@ -3,12 +3,25 @@ import sql, { type SQLStatement } from 'sql-template-strings'
 
 /*
  * What makes an automod signal one a moderator can act on, per source. Shared by the feedback write
- * (`getAutomodFeedbackContext`, `hasOtherActiveAutomodSignals`) and the read that decides whether
- * moderation history offers a reinstatement (`modlogPostSignalsSql`), so they cannot disagree.
+ * (`getAutomodFeedbackContext`, `hasOtherActiveAutomodSignals`), the Automod review listing
+ * (`searchRecentAutomodActions`) and the read that decides whether moderation history offers a
+ * reinstatement (`modlogPostSignalsSql`), so they cannot disagree.
  * Fragments read the post under the alias `post`, its community review under `review`, the agent
  * moderation under `am`, its community prompt (when it has one) under `cap`, and a moderation
  * version under `version`.
  */
+
+/** A rule's hold or approval that no person has changed since. Only a label applies to it. */
+export function ruleLabelOnlyStandsSql(): SQLStatement {
+  return sql`
+    (
+      (review.automod_action = 'hold' AND review.approved_at IS NULL
+        AND review.rejected_at IS NULL AND review.unpublished_at IS NULL)
+      OR (review.automod_action = 'approve' AND review.approved_at = review.automod_flagged_at
+        AND review.unpublished_at IS NULL)
+    )
+  `
+}
 
 /** A standing flag from an agent on the post's current content. */
 export function currentAgentFlagSql(): SQLStatement {
@@ -53,20 +66,32 @@ export function currentModerationVersionSql(): SQLStatement {
   `
 }
 
+/** A platform classifier counts only while the platform rejects the community's post. */
+export function classifierRejectedPostSql(communityId: string): SQLStatement {
+  return sql`
+    post.community_id = ${communityId}
+    AND post.rejected_at IS NOT NULL
+  `
+}
+
+/** Follows a disposition: the values that ask a person to act. */
+export function actionableDispositionSql(): SQLStatement {
+  return sql`IN ('review', 'reject')`
+}
+
 /**
  * A platform classifier counts while the post is rejected and the classifier's latest disposition
  * of the current version asks for review or rejection. Reads the classifier under `classifier`.
  */
 export function classifierSignalSql(communityId: string): SQLStatement {
-  return sql`
-    post.community_id = ${communityId}
-    AND post.rejected_at IS NOT NULL
+  return classifierRejectedPostSql(communityId)
+    .append(sql`
     AND (
       SELECT disposition FROM post_moderation_dispositions
       WHERE version_id = version.id AND source = classifier.source
       ORDER BY id DESC LIMIT 1
-    ) IN ('review', 'reject')
-  `
+    ) `)
+    .append(actionableDispositionSql())
 }
 
 /** A moderator already reversed this agent flag. */

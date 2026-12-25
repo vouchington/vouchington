@@ -67,6 +67,7 @@ describe('ModQueue rejection requests', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
       const input = screen.getByRole('textbox', { name: field })
       expect(input).toHaveAttribute('maxlength', maxLength)
+      expect(input).toHaveAccessibleDescription(`Use ${maxLength} characters or fewer.`)
       fireEvent.change(input, { target: { value: typed } })
       fireEvent.click(screen.getByRole('button', { name: 'Confirm Reject' }))
 
@@ -109,6 +110,7 @@ describe('ModQueue rejection requests', () => {
       fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
       const input = screen.getByRole('textbox', { name: field })
       expect(input).toHaveAttribute('maxlength', maxLength)
+      expect(input).toHaveAccessibleDescription(`Use ${maxLength} characters or fewer.`)
       fireEvent.change(input, { target: { value: typed } })
       fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Confirm' }))
 

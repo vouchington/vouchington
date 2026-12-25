@@ -24,6 +24,22 @@ describe('PostListEmptyState', () => {
     )
   })
 
+  it('keeps the template of a filtered list on the create button', () => {
+    render(
+      <PostListEmptyState
+        config={postRouteConfigs.experiences}
+        isAuthenticated
+        hasSearch={false}
+        createHref='/experiences/create?template=employer'
+        t={t}
+      />,
+    )
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      '/experiences/create?template=employer',
+    )
+  })
+
   it('asks a visitor to sign in first', () => {
     render(
       <PostListEmptyState

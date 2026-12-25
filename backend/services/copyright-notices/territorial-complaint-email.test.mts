@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createTestUser } from '@voucha/test-helpers'
 import { createTestTerritorialRestrictionScene } from '@voucha/test-helpers/copyright-territorial-restriction-fixtures'
 import {
@@ -10,11 +11,14 @@ import { createTestEuParticipantCase } from '@voucha/test-helpers/copyright-eu-p
 import { createTestGuestEuCase } from '@voucha/test-helpers/copyright-eu-guest-cases'
 import { createTestHistoricalEuDecisionWindow } from '@voucha/test-helpers/copyright-territorial-historical-window'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
+import { copyrightConfig } from './config.mts'
 import { admitCopyrightEmailCorrespondence } from './email-correspondence-admission.mts'
 import { rejectCopyrightEmailCorrespondence } from './email-correspondence-rejection.mts'
 
 describe('territorial complaint email admission', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
 
   it('admits one guest complaint with null requester and preserves the inbound received_at', async () => {
     const scene = await createTestGuestEuCase('decided')
@@ -171,5 +175,45 @@ describe('territorial complaint email admission', () => {
       requests: [],
       submissions: [],
     })
+  })
+})
+
+describe('territorial complaint email admission while EU redress is off', () => {
+  useCopyrightIntakeEnvironment()
+  useCopyrightSwitches()
+
+  it('refuses the complaint, keeps the email, and admits it with its receipt time once on', async () => {
+    const scene = await createTestGuestEuCase('decided')
+    const email = await createTestThreadedTerritorialComplaintEmail({
+      noticeId: scene.noticeId,
+      senderEmail: scene.email,
+    })
+    const admit = () =>
+      admitCopyrightEmailCorrespondence({
+        currentUser: scene.staff,
+        intakeId: email.intake.id,
+        kind: 'complaint',
+        targetIds: [],
+        structuredSubmission: { summary: 'Please review.' },
+        rationale: 'The guest notifier asks for the decision to be reviewed.',
+        recommendationId: null,
+        manualFallbackReason: 'No agent recommendation was available.',
+      })
+
+    await expect(admit()).rejects.toMatchObject({ status: 409 })
+    await expect(readTestTerritorialComplaintEmailRecords(scene.noticeId)).resolves.toEqual({
+      requests: [],
+      submissions: [],
+    })
+
+    const restore = overrideDynamicConfigFieldsForTest(copyrightConfig, { euRedress: true })
+    try {
+      await expect(admit()).resolves.toMatchObject({ isDuplicate: false })
+    } finally {
+      restore()
+    }
+    const records = await readTestTerritorialComplaintEmailRecords(scene.noticeId)
+    expect(records.requests).toHaveLength(1)
+    expect(records.requests[0]?.received_at.getTime()).toBe(email.receivedAt.getTime())
   })
 })

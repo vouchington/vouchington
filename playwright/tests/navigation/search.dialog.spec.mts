@@ -62,6 +62,14 @@ test.describe('Search tabs', () => {
     await expect(page.getByTestId('search-tab-pages')).toHaveText('Pages')
   })
 
+  test('offers People only after signing in', async ({ page }) => {
+    await navigateTo(page, '/')
+    await page.keyboard.press('ControlOrMeta+k')
+
+    await expect(page.getByTestId('search-tab-topics')).toBeVisible()
+    await expect(page.getByTestId('search-tab-people')).toHaveCount(0)
+  })
+
   test('All tab is active by default', async ({ page }) => {
     await navigateTo(page, '/')
     await page.keyboard.press('ControlOrMeta+k')

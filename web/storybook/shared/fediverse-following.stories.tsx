@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { FediverseFollowing } from '@/components/my/fediverse-following'
 import { FeatureFlagsProvider } from '@/lib/feature-flags/context'
+import { RuntimePublicConfigProvider } from '@/lib/runtime-public-config-provider'
 
 const meta = {
   title: 'Shared/FediverseFollowing',
@@ -9,9 +10,11 @@ const meta = {
     Story => (
       <main className='min-h-screen bg-background p-6 text-foreground'>
         <FeatureFlagsProvider globalFlags={{ fediverse: true }}>
-          <div className='mx-auto max-w-2xl'>
-            <Story />
-          </div>
+          <RuntimePublicConfigProvider config={{ siteHostname: 'voucha.ai' }}>
+            <div className='mx-auto max-w-2xl'>
+              <Story />
+            </div>
+          </RuntimePublicConfigProvider>
         </FeatureFlagsProvider>
       </main>
     ),

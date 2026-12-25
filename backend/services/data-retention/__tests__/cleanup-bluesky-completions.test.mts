@@ -217,7 +217,6 @@ describe('cleanupExpiredBlueskyLinkCompletions', () => {
     for (const index of [0, 1]) {
       expect(await getTestBlueskyLinkAuthorizationRow(authorizationIds[index]!)).toMatchObject({
         status: 'expired',
-        handle: null,
       })
       expect(await getTestBlueskyLinkedAccountRow(accounts[index]!.bluesky_did)).toBeNull()
     }

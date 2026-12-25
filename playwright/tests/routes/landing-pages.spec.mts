@@ -44,7 +44,7 @@ test.describe('Landing pages', () => {
     )
   })
 
-  test('public landing page has no site chrome and CTA navigates to login', async ({ page }) => {
+  test('public landing page has no site chrome and CTA explains free pages', async ({ page }) => {
     await navigateTo(page, `/@${TEST_USER_USERNAME}`)
 
     await expect(page.getByTestId('app-sidebar')).toHaveCount(0)
@@ -54,11 +54,11 @@ test.describe('Landing pages', () => {
     await expect(page.getByTestId('landing-page-title')).toBeVisible()
     const cta = page.getByTestId('landing-page-voucha-cta')
     await expect(cta).toBeEnabled()
-    await expect(cta).toHaveAttribute('href', '/login')
+    await expect(cta).toHaveAttribute('href', '/explore/referral-links')
 
     await cta.click()
-    await expect(page).toHaveURL(/\/login/)
-    await expect(page.getByTestId('login-form-heading')).toBeVisible()
+    await expect(page).toHaveURL('/explore/referral-links')
+    await expect(page.getByRole('heading', { name: 'Referral links', level: 1 })).toBeVisible()
   })
 
   test('clean user sees empty state and can create a landing page', async ({ page }) => {

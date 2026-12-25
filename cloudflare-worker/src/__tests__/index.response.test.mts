@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import worker from '../index.mts'
 
-import { LANDING_PATHS, ROBOTS_DISALLOW_PREFIXES } from '@ts-shared/route-classification'
+import { LANDING_TITLES_EN, ROBOTS_DISALLOW_PREFIXES } from '@ts-shared/route-classification'
+import { SITE_DESCRIPTION } from '@ts-shared/utils/site-description'
 
 import {
   createContext,
@@ -198,10 +199,10 @@ describe('worker fetch handler — response headers and edge behaviors', () => {
     expect(response.headers.get('no-vary-search')).toBeNull()
     expect(response.headers.get('cross-origin-opener-policy')).toBe('same-origin-allow-popups')
     const body = await response.text()
-    expect(body).toContain('# Vouchington')
+    expect(body).toContain(`# Vouchington\n\n> ${SITE_DESCRIPTION}\n`)
     expect(body).toContain('/review/example.md')
-    for (const path of LANDING_PATHS) {
-      expect(body).toContain(`https://voucha.ai/md${path}`)
+    for (const [path, title] of Object.entries(LANDING_TITLES_EN)) {
+      expect(body).toContain(`- [${title}](https://voucha.ai/md${path})`)
     }
     expect(fetchSpy).not.toHaveBeenCalled()
   })

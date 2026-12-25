@@ -69,13 +69,18 @@ function assertHashtagCount(count: number, maxMentions: number, status: 400 | 42
 
 export async function resolveHashtagTopicSearch(
   rawQuery: unknown,
-  options: { maxMentions?: number; limitStatus?: 400 | 422 } & QueryOptions = {},
+  options: {
+    maxMentions?: number
+    limitStatus?: 400 | 422
+    /** Only a signed-out request may read or fill the shared lookup cache. */
+    anonymous?: boolean
+  } & QueryOptions = {},
 ): Promise<HashtagTopicSearchResult> {
   if (typeof rawQuery !== 'string' || rawQuery.trim().length === 0) {
     return { filters: [], hasUnknown: false, topicIds: [] }
   }
   const hashtagMatches = findSearchHashtags(rawQuery)
-  const rawTags = hashtagMatches.map(match => match[2]!.replace(/[._-]+$/, ''))
+  const rawTags = hashtagMatches.map(match => match[2]!.replace(/(?<![._-])[._-]+$/, ''))
   if (rawTags.length === 0)
     return { filters: [], hasUnknown: false, textSearchQuery: rawQuery, topicIds: [] }
   const maxMentions = options.maxMentions ?? MAX_HASHTAG_TOPIC_MENTIONS
@@ -87,9 +92,9 @@ export async function resolveHashtagTopicSearch(
   })
   const keys = [...new Set(tags.map(tag => tag.key))].toSorted()
   const rows =
-    options.query || options.client || options.readOnly === false
-      ? await readHashtagTopics({ keys }, options)
-      : await getHashtagTopicsCached({ keys })
+    options.anonymous && !options.query && !options.client && options.readOnly !== false
+      ? await getHashtagTopicsCached({ keys })
+      : await readHashtagTopics({ keys }, options)
   const aliases = new Map(rows.map(row => [row.alias, row]))
   const filters: HashtagSearchFilter[] = []
   let hasUnknown = false

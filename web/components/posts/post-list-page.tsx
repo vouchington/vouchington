@@ -14,6 +14,8 @@ import { PostFilters } from './post-filters'
 import { PostList } from './post-list'
 import { PostViewToggle } from './post-view-toggle'
 import type { PostRouteConfig } from '@/lib/route-configs'
+import type { BuiltInExperienceTemplateKey } from '@ts-shared/experiences'
+import { experienceCreateHref } from '@ts-shared/route-classification/experience-links'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
@@ -34,9 +36,16 @@ interface PostListPageProps {
   config: PostRouteConfig
   searchParams: Promise<Record<string, string | string[] | undefined>>
   beforePosts?: ReactNode
+  /** Limits the list to experiences written with one template. */
+  experienceTemplate?: BuiltInExperienceTemplateKey
 }
 
-export async function PostListPage({ config, searchParams, beforePosts }: PostListPageProps) {
+export async function PostListPage({
+  config,
+  searchParams,
+  beforePosts,
+  experienceTemplate,
+}: PostListPageProps) {
   const params = await searchParams
 
   // Extract search params
@@ -51,6 +60,7 @@ export async function PostListPage({ config, searchParams, beforePosts }: PostLi
       ...(q ? { q } : {}),
       ...(topics ? { topics } : {}),
       ...(postTypes ? { post_types: postTypes } : {}),
+      ...(experienceTemplate ? { experience_template_key: experienceTemplate } : {}),
       ...(filter?.references_visible
         ? { time_range: hackerNewsPostTimeRange(params.time_range, filter.post_time_range_cap) }
         : postTimeRangeParams(params.time_range)),
@@ -77,6 +87,7 @@ export async function PostListPage({ config, searchParams, beforePosts }: PostLi
       config={config}
       isAuthenticated={!!currentUser}
       hasSearch={!!q || !!topics}
+      createHref={experienceTemplate && experienceCreateHref(experienceTemplate)}
       t={t}
     />
   )

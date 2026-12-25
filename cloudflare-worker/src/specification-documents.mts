@@ -1,4 +1,5 @@
-import { LANDING_PATHS } from '@ts-shared/route-classification'
+import { LANDING_TITLES_EN } from '@ts-shared/route-classification'
+import { SITE_DESCRIPTION } from '@ts-shared/utils/site-description'
 import {
   buildAgentAccessLlmsSection,
   buildMcpAgentCardEntry,
@@ -30,7 +31,7 @@ export function buildLlmsTxt(env: Env): string {
   const siteOrigin = getSiteOrigin(env)
   return `# Vouchington
 
-> Vouchington is a community platform for reviews, discussions, and curated content about rewards programs, credit cards, and personal finance.
+> ${SITE_DESCRIPTION}
 
 Public content listed here needs no authentication. The one authenticated interface listed is the user MCP server under Agent Access (MCP), which needs the user's OAuth approval or own API key. Private resources and URLs containing bearer credentials such as RSS \`apikey\` query parameters are intentionally omitted.
 
@@ -47,9 +48,16 @@ All public content below is available as structured markdown with YAML frontmatt
 - ${siteOrigin}/md/posts
 - ${siteOrigin}/md/topics
 - ${siteOrigin}/md/users/{username}
-${LANDING_PATHS.map(path => `- ${siteOrigin}/md${path}`).join('\n')}
 
 Per-page aliases ending in \`.md\` are supported for public posts, topics, and users, for example \`/review/example.md\`, \`/topic/example.md\`, and \`/user/example.md\`.
+
+## Landing Pages
+
+Guides by subject. \`/explore\` lists all of them.
+
+${Object.entries(LANDING_TITLES_EN)
+  .map(([path, title]) => `- [${title}](${siteOrigin}/md${path})`)
+  .join('\n')}
 
 ## Anonymous RSS
 
@@ -129,8 +137,7 @@ export function buildAgentCard(env: Env): string {
   return JSON.stringify(
     {
       name: 'Vouchington',
-      description:
-        'Public reviews, discussions, and curated rewards-program and personal-finance content.',
+      description: SITE_DESCRIPTION,
       url: siteOrigin,
       llms: `${siteOrigin}/llms.txt`,
       skills: `${siteOrigin}/.well-known/agent-skills.json`,

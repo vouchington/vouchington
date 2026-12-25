@@ -13,7 +13,6 @@ import {
 import { getUserPublicByAnyCachedBatch } from '@services/entity-fetch'
 import { isModerationStaff } from '@services/users'
 import { canViewPostsBatch } from '@services/posts'
-import { MODERATION_SYSTEM_USERNAME } from '@services/users/constants'
 import { maskModlogAdminOnlyTarget } from '@services/moderation-reports/target-author'
 import { defineQueryContract, queryEnum } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
@@ -84,7 +83,6 @@ app.route('/api/v1/communities/:idOrSlug/modlog').get(async (ctx: Context) => {
       actions: result.results,
       canViewPosts: posts =>
         canViewPostsBatch(currentUser, posts, { includeModeratedRemovedPost: true }),
-      moderationSystemUsername: MODERATION_SYSTEM_USERNAME,
       viewerCanReinstate:
         !community.archived_at &&
         currentUserCanModerateCommunity(currentUser, community, membership),
@@ -107,5 +105,6 @@ app.route('/api/v1/communities/:idOrSlug/modlog').get(async (ctx: Context) => {
     }, {}),
     users: actors,
     ...context,
+    automod_rules: result.automod_rules,
   })
 })

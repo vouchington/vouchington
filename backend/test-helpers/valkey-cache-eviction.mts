@@ -16,15 +16,23 @@ export async function expectValkeyEviction<T>(
   write: () => PromiseLike<T>,
 ): Promise<T> {
   const [serializedKey] = cache.getPhysicalCacheKeys([key]).serializedKeys
+  const { result, evicted } = await collectValkeyEvictions(cache, write)
+  expect(evicted).toContain(serializedKey)
+  return result
+}
+
+/** Runs a write and returns the serialized keys this process evicted from `cache` during it. */
+export async function collectValkeyEvictions<T>(
+  cache: ValkeyCache,
+  write: () => PromiseLike<T>,
+): Promise<{ result: T; evicted: string[] }> {
   const evicted: string[] = []
   const onDelete = (event: { cacheName: string; keys: string[] }) => {
     if (event.cacheName === cache.prefix) evicted.push(...event.keys)
   }
   valkeyEvents.on('cache:delete', onDelete)
   try {
-    const result = await write()
-    expect(evicted).toContain(serializedKey)
-    return result
+    return { result: await write(), evicted }
   } finally {
     valkeyEvents.off('cache:delete', onDelete)
   }

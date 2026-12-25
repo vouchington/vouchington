@@ -5,8 +5,9 @@ import {
   DomainResults,
   FediverseResults,
   NewsResults,
+  PeopleResults,
 } from '../command-search/result-groups-extra'
-import { EMPTY_RESULTS, type SearchResults } from '../command-search-data'
+import { EMPTY_RESULTS, type SearchResults, type SearchTab } from '../command-search-data'
 
 vi.mock(
   import('@/components/ui/command'),
@@ -71,6 +72,26 @@ function makeResults(overrides: Partial<SearchResults>): SearchResults {
 }
 
 describe('extra command search result groups', () => {
+  it('links people to their profiles, on the all and people tabs only', () => {
+    const pushRoute = vi.fn<(href: string) => void>()
+    const people = (activeTab: SearchTab) => (
+      <PeopleResults
+        activeTab={activeTab}
+        onOpenChange={vi.fn<(open: boolean) => void>()}
+        pushRoute={pushRoute}
+        results={makeResults({ people: [{ id: 'user-1', username: 'ada' }] })}
+      />
+    )
+    const { rerender } = render(people('people'))
+    fireEvent.click(screen.getByRole('button', { name: '@ada' }))
+    expect(pushRoute).toHaveBeenCalledWith('/user/ada')
+
+    rerender(people('all'))
+    expect(screen.getByRole('region', { name: 'People' })).toBeInTheDocument()
+    rerender(people('topics'))
+    expect(screen.queryByRole('region', { name: 'People' })).toBeNull()
+  })
+
   it('passes news results with outbound UTM href to CommandLinkItem and closes the dialog', () => {
     const onOpenChange = vi.fn<(open: boolean) => void>()
 

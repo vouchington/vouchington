@@ -60,7 +60,11 @@ export const copyrightRegistryEntry = defineDynamicConfigNamespace({
     },
     trustedFlaggerPriority: {
       description:
-        'Prioritize in-area EU trusted-flagger notices within their existing urgency tier only while an EU jurisdiction approval is active. Off by default; receipt-time matches are recorded even while off.',
+        'Open the EU trusted-flagger registry and prioritize in-area trusted-flagger notices within their existing urgency tier while an EU jurisdiction approval is active. Off by default; receipt-time matches are recorded even while off.',
+    },
+    euRedress: {
+      description:
+        'Accept new DSA complaints, out-of-court dispute settlement referrals and supervised complaints, including emailed guest complaints. Off by default; filings already on record can still be decided. Turn on before approving EU intake, and leave on while an EU case is open.',
     },
     dsaTransparencyReports: {
       description:

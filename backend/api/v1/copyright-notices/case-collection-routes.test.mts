@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestEuParticipantCase } from '@voucha/test-helpers/copyright-eu-participant-cases'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import {
   recordEuDisputeSettlementOutcome,
   recordEuDisputeSettlementReferral,
@@ -9,6 +10,7 @@ import {
 
 describe('EU case collection continuation', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
 
   it('pages every referral without duplicates and keeps participant and staff projections apart', async () => {
     const scene = await createTestEuParticipantCase('no_action')

@@ -67,12 +67,12 @@ const rows = [
     rule: { rule_text: 'No referral links.' },
   },
   {
-    // The removal was kept, and the rule was reworded since.
+    // The removal was kept. The entry keeps the wording that acted, whatever the rule says now.
     post: post(9852, { title: 'Removed by a rule that changed' }),
     actionId: fixtureId(9872),
     actionType: 'remove',
     actor: automodUser,
-    rule: { rule_text: null },
+    rule: { rule_text: 'No spoilers.' },
   },
   {
     post: post(9853, { title_state: 'deleted' }),

@@ -114,7 +114,6 @@ describe('deleteUser Bluesky cleanup', () => {
     expect(await testBlueskyLinkCompletionExists(flowId)).toBe(false)
     expect(await getTestBlueskyLinkAuthorizationRow(flowId)).toMatchObject({
       status: 'rejected',
-      handle: null,
     })
   })
 

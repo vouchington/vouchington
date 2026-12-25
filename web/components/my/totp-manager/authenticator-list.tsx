@@ -91,10 +91,10 @@ export function AuthenticatorList({
               </Button>
             </form>
           ) : (
-            <div className='flex items-center justify-between'>
-              <div className='space-y-0.5'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <div className='min-w-0 space-y-0.5'>
                 <span
-                  className='text-sm font-medium'
+                  className='block min-w-0 text-sm font-medium wrap-anywhere'
                   data-pw='totp-authenticator-name'
                 >
                   {authenticator.name}
@@ -105,7 +105,7 @@ export function AuthenticatorList({
                   })}
                 </p>
               </div>
-              <div className='flex gap-2'>
+              <div className='flex flex-wrap gap-2'>
                 <Button
                   variant='outline'
                   size='sm'

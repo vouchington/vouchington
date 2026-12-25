@@ -54,14 +54,14 @@ export function CopyrightStaffTerritorialDispute({
         onReview={onReview}
         pending={pending}
       />
-      {territorial.decision && !recipientsComplete ? (
+      {initialPage.can_record_referral && territorial.decision && !recipientsComplete ? (
         <RecipientsGate
           status={recipientsStatus}
           onLoad={onLoadRecipients}
           onRetry={onRetryRecipients}
         />
       ) : null}
-      {territorial.decision && recipientsComplete ? (
+      {initialPage.can_record_referral && territorial.decision && recipientsComplete ? (
         <CopyrightStaffTerritorialReferralFields
           item={item}
           onReview={onReview}

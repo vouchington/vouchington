@@ -14,7 +14,7 @@ export function validateCommunitySlug(slug: string): string {
 export function generateCommunitySlug(name: string, id: string): string {
   const nameSlug = createSlugFromTitle(name, MAX_NAME_SLUG_LENGTH)
     .slice(0, MAX_NAME_SLUG_LENGTH)
-    .replace(/-+$/, '')
+    .replace(/(?<!-)-+$/, '')
   assert(nameSlug.length > 0, 422, 'Could not generate a valid slug from the given name')
   return `${nameSlug}-${uuidv7RandomToBase36(id)}`
 }

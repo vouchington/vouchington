@@ -92,11 +92,6 @@
       "max": 36
     },
     {
-      "file": "backend/services/search-params/parse-posts.mts",
-      "symbol": "resolvePostsSearchParams",
-      "max": 31
-    },
-    {
       "file": "backend/services/sitemaps/generation-page.mts",
       "symbol": "generateSitemapPage",
       "max": 31
@@ -155,11 +150,6 @@
       "file": "static-code-analysis/repo-file-policy/lifecycle-scenario-contract.mts",
       "symbol": "validateLifecycleScenarioContract",
       "max": 37
-    },
-    {
-      "file": "web/proxy.ts",
-      "symbol": "proxy",
-      "max": 48
     }
   ],
   "fileTotals": [
@@ -374,10 +364,6 @@
     {
       "file": "web/lib/podcast-player/context.tsx",
       "max": 58
-    },
-    {
-      "file": "web/proxy.ts",
-      "max": 51
     },
     {
       "file": "web/public/service-worker-push.js",

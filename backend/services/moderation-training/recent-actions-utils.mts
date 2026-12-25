@@ -22,14 +22,15 @@ export type RecentAutomodActionsCursor = {
 export function parseAutomodActionSourceKey(
   sourceKey: string,
 ): { sourceType: RecentAutomodActionSourceType; id: string; inputSha256: Buffer | null } | null {
-  const [sourceType, id, inputSha256Hex] = sourceKey.split(':')
-  if (!id || !isRecentAutomodActionSourceType(sourceType)) return null
+  const [sourceType, id, inputSha256Hex, ...rest] = sourceKey.split(':')
+  // The key arrives in a request body and is stored with the feedback, so nothing may follow it.
+  if (rest.length > 0 || !id || !isRecentAutomodActionSourceType(sourceType)) return null
   if (!isUuid(id)) return null
   if (sourceType === 'openai_omni' || sourceType === 'spam_detection') {
     if (!inputSha256Hex || !/^[a-f0-9]{64}$/i.test(inputSha256Hex)) return null
     return { sourceType, id, inputSha256: Buffer.from(inputSha256Hex, 'hex') }
   }
-  if (inputSha256Hex) return null
+  if (inputSha256Hex !== undefined) return null
   return { sourceType, id, inputSha256: null }
 }
 

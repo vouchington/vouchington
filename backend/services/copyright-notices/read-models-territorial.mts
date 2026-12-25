@@ -11,6 +11,7 @@ import type {
   CopyrightParticipantNoticeDetail,
   CopyrightPublicNoticeDetail,
 } from './read-models-notice-types.mts'
+import { isCopyrightEuRedressEnabled } from './config.mts'
 import { getTerritorialInformedWindow } from './territorial-informed-at.mts'
 import { selectEuParticipantSettlements } from './read-models-eu-settlements.mts'
 import { territorialLabels } from './territorial-labels.mts'
@@ -96,6 +97,7 @@ export async function getEuParticipantNoticeDetail(
   const labels = territorialLabels('eu_dsa')
   const complaint = {
     can_submit:
+      (await isCopyrightEuRedressEnabled()) &&
       !!decision &&
       !decision.reopened_at &&
       !own &&

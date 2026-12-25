@@ -55,6 +55,7 @@ describe('community posts automod holds', () => {
       postId,
       contentSha256,
       ruleId: rule.id,
+      ruleText: rule.prompt,
     })
 
     expect(await listedIds(outsider, feed)).not.toContain(postId)

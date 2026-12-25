@@ -154,7 +154,8 @@ function escapeLikePattern(pattern: string): string {
 }
 
 /** Exclusive upper bound of a prefix in the "C" collation. */
-function nextUsernamePrefix(prefix: string): string | undefined {
+/** The first string after every username that starts with `prefix`, or undefined if none exists. */
+export function nextUsernamePrefix(prefix: string): string | undefined {
   const characters = Array.from(prefix)
   for (let index = characters.length - 1; index >= 0; index--) {
     const codePoint = characters[index]!.codePointAt(0)!

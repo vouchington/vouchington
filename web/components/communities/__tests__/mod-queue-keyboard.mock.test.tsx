@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { nextLinkNavigateMockModule } from '@/test-helpers/next-link-navigate-mock'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import type {
   CommunityModerationReport,
@@ -42,7 +43,10 @@ vi.mock(import('@/lib/api/client/reports'), () => ({
   resolveCommunityModerationReport: mockResolveCommunityModerationReport,
 }))
 
+vi.mock(import('next/link'), () => nextLinkNavigateMockModule)
+
 import { ModQueue } from '../mod-queue'
+import { OpenQueueLink } from '../open-queue-link'
 
 describe('ModQueue keyboard shortcuts', () => {
   afterEach(() => {
@@ -82,6 +86,45 @@ describe('ModQueue keyboard shortcuts', () => {
       expect(
         container.querySelector('[data-moderation-queue-key="report:report-1"]'),
       ).toHaveAttribute('data-active', 'true'),
+    )
+  })
+
+  it('returns to Posts from "Open queue" when the URL names Posts and j/k left it', () => {
+    mockUsePaginatedList.mockReturnValue(makePaginatedListState(makePostsResponse()))
+    const onOpen = vi.fn<() => void>()
+
+    render(
+      <>
+        <ModQueue
+          data={makePostsResponse()}
+          reportsData={makeReportsResponse()}
+          communitySlug='credit-cards'
+          activeTab='posts'
+          activeTabIsExplicit
+        />
+        <OpenQueueLink
+          communitySlug='credit-cards'
+          label='Open queue'
+          onOpen={onOpen}
+        />
+      </>,
+    )
+
+    fireEvent.keyDown(window, { key: 'k' })
+    expect(screen.getByRole('tab', { name: 'Reports (1)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open queue' }))
+
+    expect(screen.getByRole('tab', { name: 'Posts (1)' })).toHaveAttribute('aria-selected', 'true')
+    expect(onOpen).toHaveBeenCalledOnce()
+
+    fireEvent.keyDown(window, { key: 'k' })
+    expect(screen.getByRole('tab', { name: 'Reports (1)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
     )
   })
 

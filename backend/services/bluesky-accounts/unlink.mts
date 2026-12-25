@@ -11,7 +11,7 @@ export async function unlinkBlueskyAccount(userId: string, query: TransactionQue
     rows: [authorization],
   } = await query<{ id: string }>(sql`/* unlinkBlueskyAccount:authorization */
     UPDATE bluesky_link_authorizations
-    SET revoked_at = clock_timestamp(), handle = NULL
+    SET revoked_at = clock_timestamp()
     WHERE id = (SELECT link_authorization_id FROM bluesky_linked_accounts WHERE user_id = ${userId})
       AND status = 'attached'
     RETURNING id`)

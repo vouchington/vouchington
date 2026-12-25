@@ -63,7 +63,7 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
     },
   })
 
-  const hashtags = await resolveHashtagTopicSearch(ctx.query.q)
+  const hashtags = await resolveHashtagTopicSearch(ctx.query.q, { anonymous: !currentUser })
   const pinFilter = {
     hasHashtagFilter: hashtags.hasUnknown || hashtags.filters.length > 0,
     textSearchQuery: hashtags.textSearchQuery,
@@ -82,7 +82,9 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
     limit: limit ?? 20,
     after,
   })
-  const { shouldReturnEmpty, searchOptions } = await resolvePostsSearchParams(prepared)
+  const { shouldReturnEmpty, searchOptions } = await resolvePostsSearchParams(prepared, {
+    anonymous: !currentUser,
+  })
   const options = {
     ...searchOptions,
     limit: anonymousPublic ? clampAnonLimit(searchOptions.limit) : searchOptions.limit,

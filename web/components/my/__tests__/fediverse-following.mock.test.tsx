@@ -1,5 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  clearRuntimePublicConfigForTest,
+  setRuntimePublicConfigForTest,
+} from '@/test-helpers/runtime-public-config'
 import { FediverseFollowing } from '../fediverse-following'
 
 const mocks = vi.hoisted(() => ({
@@ -27,9 +31,12 @@ const alice = { id: 'user-1', username: 'alice', is_fediverse_federation_enabled
 describe('FediverseFollowing', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    setRuntimePublicConfigForTest({ siteHostname: 'staging.example' })
     mocks.fediverseEnabled.mockReturnValue(true)
     mocks.updateMyUser.mockResolvedValue({})
   })
+
+  afterEach(clearRuntimePublicConfigForTest)
 
   it('renders nothing while the fediverse flag is off', () => {
     mocks.fediverseEnabled.mockReturnValue(false)
@@ -54,7 +61,7 @@ describe('FediverseFollowing', () => {
     render(<FediverseFollowing user={alice} />)
     const toggle = screen.getByRole('switch')
     expect(toggle).not.toBeChecked()
-    expect(screen.getByText('@alice@voucha.ai')).toBeVisible()
+    expect(screen.getByText('@alice@staging.example')).toBeVisible()
 
     fireEvent.click(toggle)
 
@@ -82,7 +89,7 @@ describe('FediverseFollowing', () => {
 
     rerender(<FediverseFollowing user={{ ...alice, username: 'alice2' }} />)
     expect(screen.getByRole('switch')).toBeEnabled()
-    expect(screen.getByText('@alice2@voucha.ai')).toBeVisible()
+    expect(screen.getByText('@alice2@staging.example')).toBeVisible()
 
     rerender(
       <FediverseFollowing

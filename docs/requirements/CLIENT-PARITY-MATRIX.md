@@ -147,7 +147,9 @@ reloads the queue. The web queue card shows a link post's destination. A recent-
 that applied nothing (`applied_action: false`) says so. Swift and .NET send `review_version`, say when
 the post changed, read the list again after a 409 and show a waiting link post's destination
 ([vouchington-clients#1052](https://github.com/vouchington/vouchington-clients/pull/1052)). Swift also says
-when a reinstate applied nothing. .NET has no reinstate action, so it does not claim that copy.
+when a reinstate applied nothing. .NET has no reinstate action yet. The manifest claims that copy for
+both apps as pending (`pending: true`,
+[vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)).
 A 409 on this route without `COMMUNITY_POST_CONTENT_CHANGED` means the post's status had already
 changed. Both apps then say that the status has already changed
 ([vouchington-clients#1063](https://github.com/vouchington/vouchington-clients/pull/1063)).
@@ -437,11 +439,10 @@ posts from the communities the viewer has joined, without shares. The `community
 as it is for `follow_users`. Pages may be short or empty while `has_next_page` is true. `any` lists the same community posts among
 everything else the viewer follows, in the requested order. Web shows the feed at
 `/feed/posts/communities` and labels the `follow_users` feeds "People" instead of "Friends". Referral
-links keep "Mutual Friends". Swift and .NET have not adopted the Communities feed. Neither app shows a
-"Friends" feed label, so there is nothing to rename. What they lack is a switcher between the post
-feeds ([vouchington-clients#1030](https://github.com/vouchington/vouchington-clients/issues/1030)).
-The text for the switcher, the Communities feed and its empty state is pending (`pending: true`),
-except where an app already claims the same copy under another key.
+links keep "Mutual Friends". Swift and .NET have both adopted the Communities feed
+([vouchington-clients#1084](https://github.com/vouchington/vouchington-clients/pull/1084)): a switcher
+offers Following, People, Topics and Communities, and `/feed/posts/communities` opens the feed. They
+follow `has_next_page` through at most five empty pages in a row, then offer "Load more".
 
 ## Feed nudge signals
 
@@ -611,6 +612,13 @@ the web page's navigable identity while analytics responses retain IDs as data f
 use the same pair. Swift and .NET route adoption and fixture evidence are tracked in
 [vouchington-clients#525](https://github.com/vouchington/vouchington-clients/issues/525).
 
+## Landing page analytics entry points
+
+Web links the owner to a landing page's analytics from the landing pages list and the page editor.
+Analytics needs a Plus or Pro membership: an owner without one sees that and a link to the plans
+instead of an access-denied page. Swift and .NET adoption of the links and the membership message is
+tracked in [vouchington-clients#1105](https://github.com/vouchington/vouchington-clients/issues/1105).
+
 ## Landing page analytics computation
 
 When `athena_enabled` in `landing-page-analytics-config` is on, landing-page analytics are computed
@@ -728,15 +736,25 @@ and does not change a parity claim in the feature matrix.
 
 `GET /api/v1/communities/:idOrSlug/modlog` and the MCP `read_modlog` option return `posts` (by post
 id: `title_state` (`shown`, `deleted` or `unavailable`), title, whether the viewer can open it, and the Automod feedback source key when the post
-can be reinstated) and `automod_rules` (by action id: the rule wording that acted, or null when it is
-not recorded). The web history shows the title, names the rule and offers Reinstate. Swift and .NET
+can be reinstated) and `automod_rules` (by action id, for each automod hold, removal or approval a
+community rule made: the first 200 characters of the wording that acted, kept after the rule is
+reworded or deleted; other entries have no key). REST never returns a null `rule_text`; MCP marks it
+as outside text, and returns null only when nothing is left to mark. The web history shows the title,
+names the rule and offers Reinstate. Swift and .NET
 do not show the post, the rule or Reinstate in moderation history
 ([vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)). Their
 texts and two fixtures are published as pending (`pending: true`): `native.communities.modlog.posts`
 and `native.communities.automod-feedback.create.not-applied`.
 
-`POST /api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback` returns
-`returned_to_queue`: true when a reinstated post still waits for approval. Its history entry is a
+`POST /api/v1/communities/:idOrSlug/automod/recent-actions/feedback` takes the action's
+`source_key` in its body, beside `outcome`, `action`, `reason_code` and `note`. A key in the path
+could not hold the `openai_omni` and `spam_detection` keys, which are longer than the router allows
+a path parameter to be. Swift and .NET send the key in the path, so their feedback requests answer
+404 until they send `source_key` in the body (`pending: true`). The fixtures
+`web.communities.automod-feedback.create.default` and
+`native.communities.automod-feedback.create.not-applied` carry this request and are pending.
+
+The response carries `returned_to_queue`: true when a reinstated post still waits for approval. Its history entry is a
 `hold` with `metadata.returned_to_queue`, which the web labels as returned to the approval queue.
 Swift and .NET show neither the message nor that label (`pending: true`,
 [vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)).
@@ -1321,7 +1339,11 @@ insights cohort and is available at `GET /api/v1/topics/:idOrSlug/experience-sum
 reports count together and pending outcomes are excluded. Post detail provides referral topic
 links for all REST clients.
 
-Swift and .NET adoption of the timeline, summary, and referral links is pending.
+Swift and .NET open a topic's Experiences on the same summary, timeline and dated list
+([vouchington-clients#1101](https://github.com/vouchington/vouchington-clients/pull/1101)). Their
+list has no search box and no hot sort. Under an empty list they show only the title: the web's
+"Try adjusting your search or filters" line is claimed as pending. Referral topic links on post
+detail are pending in both apps.
 MCP keeps the existing topic insights option.
 
 ## Experience post summary
@@ -1555,9 +1577,12 @@ web page, so neither app sends it.
 The author of a community post that waits for approval or is held by automod can now read, edit and
 delete it through `GET`, `PATCH` and `DELETE /api/v1/posts/:idOrSlug` and the matching MCP tools,
 and can read its images through `GET /api/v1/posts/:idOrSlug/images`. The REST read carries an
-optional `community_review_state` (`pending_approval` or `automod_held`), set only for that author.
+optional `community_review_state`, which is `pending_approval` or `automod_held` for that author. Its
+`community_removed` value is for moderators
+([Moderator access to removed community posts](#moderator-access-to-removed-community-posts)).
 The author can also add and remove its hashtags, and the read omits `can_follow_experience_series`.
 The MCP read does not report `community_review_state`. Web shows the state, keeps tagging open, and hides voting on the
 post and on its tags, saving, subscribing, public sharing and comments. The API refuses the votes,
-saves and comments. Swift and .NET adoption is pending (`pending: true` for both,
-[vouchington-clients#1068](https://github.com/vouchington/vouchington-clients/issues/1068)).
+saves and comments. Swift and .NET say why the post is hidden, show it alone with
+Edit and Delete, and hide the actions the API refuses
+([vouchington-clients#1085](https://github.com/vouchington/vouchington-clients/pull/1085)).

@@ -34,7 +34,8 @@ export const backgroundWorkRegistryEntries7 = {
     maxValues: postsWorkMaxValues,
     descriptions: {
       semantic_post_candidate_limit: 'Maximum post candidates in a semantic search window.',
-      feed_inspected_row_cap: 'Maximum sort-index rows inspected per post feed page.',
+      feed_inspected_row_cap:
+        'Maximum sort-index rows inspected per post feed page. Newest-first Communities can also read one page for each joined community.',
       topic_walk_row_cap:
         'Maximum sort-index rows one topic-filtered post search page inspects before it returns a continuation cursor.',
       max_posts_per_url: 'Most related posts shown for each RSS feed item URL.',

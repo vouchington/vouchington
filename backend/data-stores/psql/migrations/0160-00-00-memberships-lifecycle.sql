@@ -298,6 +298,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_sources__id_lineage_id ON membe
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_sources__id_user_id ON membership_sources (id, user_id);
 CREATE INDEX IF NOT EXISTS idx_membership_sources__user_id ON membership_sources (user_id, id DESC);
 
+CREATE TABLE IF NOT EXISTS membership_source_left_billing_subscriptions (
+  id UUID NOT NULL DEFAULT uuidv7()
+    CONSTRAINT membership_source_left_billing_subscriptions_pkey PRIMARY KEY,
+  membership_source_id UUID NOT NULL,
+  stripe_subscription_id TEXT NOT NULL
+    CONSTRAINT ck_membership_source_left_billing_subscriptions__subscription
+    CHECK (char_length(stripe_subscription_id) BETWEEN 1 AND 255),
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  CONSTRAINT uq_membership_source_left_billing_subscriptions__subscription
+    UNIQUE (membership_source_id, stripe_subscription_id),
+  CONSTRAINT fk_membership_source_left_billing_subscriptions__source
+    FOREIGN KEY (membership_source_id) REFERENCES membership_sources (id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS membership_source_states (
   membership_source_id UUID PRIMARY KEY REFERENCES membership_sources(id) ON DELETE CASCADE,
   source_kind membership_source_kinds NOT NULL,
@@ -1216,6 +1230,11 @@ COMMENT ON TABLE membership_sources IS 'Stable entitlement sources that project 
 COMMENT ON COLUMN membership_sources.user_id IS 'Retained user identity of the current recipient; provider sources detach it during final account purge.';
 COMMENT ON COLUMN membership_sources.source_kind IS 'Origin category of the entitlement source.';
 COMMENT ON COLUMN membership_sources.membership_provider_lineage_id IS 'Provider lineage for non-admin sources.';
+COMMENT ON TABLE membership_source_left_billing_subscriptions IS 'Second Stripe subscriptions left billing beside a kept source and already reported to operators, so redelivered events stay quiet. Cascades with its source. Account purge detaches direct sources and does not delete them, so nothing deletes these rows yet; issue 10043 sets the retention window.';
+COMMENT ON COLUMN membership_source_left_billing_subscriptions.id IS 'UUIDv7 identity of this record.';
+COMMENT ON COLUMN membership_source_left_billing_subscriptions.membership_source_id IS 'Direct source of the Stripe subscription the member keeps.';
+COMMENT ON COLUMN membership_source_left_billing_subscriptions.stripe_subscription_id IS 'Provider id of the second subscription that was reported.';
+COMMENT ON COLUMN membership_source_left_billing_subscriptions.created_at IS 'Time the subscription was first reported, derived from the UUIDv7 identity.';
 
 COMMENT ON TABLE membership_source_states IS 'Current mutable state projected from one membership source.';
 COMMENT ON COLUMN membership_source_states.membership_source_id IS 'Source whose current entitlement state is projected.';
