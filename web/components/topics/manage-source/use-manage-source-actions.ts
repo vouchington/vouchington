@@ -12,7 +12,7 @@ export function useSourceActions(
 ) {
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!state.rssFeed) return
+    if (!state.rssFeed) return false
     dispatch({ saving: true })
     try {
       const formData = new FormData(e.currentTarget)
@@ -28,8 +28,10 @@ export function useSourceActions(
       })
       dispatch({ rssFeed: result.rss_feed as ManageSourceRssFeed })
       onSuccess('Source updated')
+      return true
     } catch (err) {
       onError(err, { fallback: 'Failed to save source', tags: { form: 'admin-topic-source' } })
+      return false
     } finally {
       dispatch({ saving: false })
     }
