@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import { observeSharedDbScope } from '@data-stores/psql/shared-db-scope-observer'
 import onError from '@modules/on-error'
@@ -127,6 +127,6 @@ export async function searchDueCopyrightCachePurgeIds(
   if (options.ids) statement.append(sql` AND id = ANY(${options.ids}::uuid[])`)
   statement.append(sql`
     ORDER BY available_at, id LIMIT ${limit + 1}`)
-  const { rows } = await read<{ id: string }>(statement, options)
+  const { rows } = await write<{ id: string }>(statement, options)
   return toCopyrightSweepIdPage(rows, limit)
 }
