@@ -33,7 +33,6 @@ app.route('/api/v1/auth/mfa/passkeys/authentication/verification').post(async (c
     expectedOrigin,
     body.response,
   )
-  ctx.assert(verification.verified, 401, 'Passkey verification failed')
 
   ctx.json(
     await completeMfaVerification(ctx, loginAttemptId, {

@@ -61,27 +61,28 @@ export default function MfaStep({ loginAttemptId, onSuccess, onBack }: Props) {
 
   async function handlePasskey() {
     setLoading(true)
+    let verifying = false
     try {
       const { options } = await getMfaPasskeyOptions<{
         options: PublicKeyCredentialRequestOptionsJSON
       }>(loginAttemptId)
       const authResponse = await startAuthentication({ optionsJSON: options })
+      verifying = true
       await verifyMfaPasskey(loginAttemptId, authResponse)
       notifySuccess(t('extracted.auth.mfaStep.verified_4f783840'))
       onSuccess()
     } catch (err) {
-      if (err instanceof Error && err.name === 'NotAllowedError') {
-        onError(err, {
-          fallback: t('extracted.auth.mfaStep.passkeyVerificationWasCancelled_11c1e88a'),
-          tags: { form: 'auth-mfa' },
-          skipSentry: true,
-        })
-      } else {
-        onError(err, {
-          fallback: t('extracted.auth.mfaStep.unableToVerifyPleaseTryAgain_b7979b96'),
-          tags: { form: 'auth-mfa' },
-        })
-      }
+      const cancelled = err instanceof Error && err.name === 'NotAllowedError'
+      // The server gives no reason for a rejected passkey, so say what to do next. An options
+      // 401 keeps the server's message, which says when the login attempt has expired.
+      const rejected = verifying && err instanceof ApiError && err.status === 401
+      onError(rejected ? new Error('Passkey verification failed') : err, {
+        fallback: cancelled
+          ? t('extracted.auth.mfaStep.passkeyVerificationWasCancelled_11c1e88a')
+          : t('extracted.auth.mfaStep.unableToVerifyPleaseTryAgain_b7979b96'),
+        tags: { form: 'auth-mfa' },
+        skipSentry: cancelled || rejected,
+      })
       setLoading(false)
     }
   }
