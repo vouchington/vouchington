@@ -1277,8 +1277,8 @@ importers:
         specifier: ^0.0.5
         version: 0.0.5
       '@vouchington/rate-limit':
-        specifier: ^0.6.0
-        version: 0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.19.0)
+        specifier: ^0.7.0
+        version: 0.7.0(@jongleberry/api-server@3.1.1)(valkyries@0.19.0)
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
@@ -6564,8 +6564,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/dynamic-config':
-        specifier: ^0.5.0
-        version: 0.5.0(valkyries@0.19.0)
+        specifier: ^0.6.0
+        version: 0.6.0(valkyries@0.19.0)
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -8427,8 +8427,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/rate-limit':
-        specifier: ^0.6.0
-        version: 0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.18.0)
+        specifier: ^0.7.0
+        version: 0.7.0(@jongleberry/api-server@3.1.1)(valkyries@0.19.0)
 
   backend/services/mcp-work-config:
     dependencies:
@@ -11228,8 +11228,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/rate-limit':
-        specifier: ^0.6.0
-        version: 0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.19.0)
+        specifier: ^0.7.0
+        version: 0.7.0(@jongleberry/api-server@3.1.1)(valkyries@0.19.0)
       valkyries:
         specifier: ^0.19.0
         version: 0.19.0
@@ -13449,8 +13449,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/rate-limit':
-        specifier: ^0.6.0
-        version: 0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.19.0)
+        specifier: ^0.7.0
+        version: 0.7.0(@jongleberry/api-server@3.1.1)(valkyries@0.19.0)
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -15793,8 +15793,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/rate-limit':
-        specifier: ^0.6.0
-        version: 0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.18.0)
+        specifier: ^0.7.0
+        version: 0.7.0(@jongleberry/api-server@3.1.1)(valkyries@0.19.0)
       '@vouchington/session-jwt':
         specifier: ^0.0.3
         version: 0.0.3
@@ -21414,11 +21414,11 @@ packages:
     resolution: {integrity: sha512-AWxONJHvZIYIPIDHbljGuBObr4/SziruqsEfwQ2QM2uJcKOT3Qu2QC9N7Hyvk/JfS54nw84GWoEawSFTNazvHQ==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/dynamic-config@0.5.0':
-    resolution: {integrity: sha512-e4txjVzP4tkp+v6hhaTZLqRU89V+G78FJkhGVLn8X/e1HKmatECR3YI0Vp5tbF7KTJADtbyU2/NhajlNKQyD/g==}
+  '@vouchington/dynamic-config@0.6.0':
+    resolution: {integrity: sha512-/QY5VDNRKXnin1jOdaTKETO4aqw3qKflwRYBoQ3O37v+boydlLs8z+bySiDkCBbS6EfME+/pOjiu0Rasb7tCAA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      valkyries: ^0.18.0
+      valkyries: ^0.19.0
 
   '@vouchington/edge@0.12.0':
     resolution: {integrity: sha512-Lq3uRgK5HMgPHygPyne8MSwK72LcP4FWqXXlhgDEjmERAM0lj5SM9KQuxH6WFe1B2DM/Qqe+tAvQeQArRMbvVA==}
@@ -21529,12 +21529,12 @@ packages:
     peerDependencies:
       glide-mq: ^0.20.0
 
-  '@vouchington/rate-limit@0.6.0':
-    resolution: {integrity: sha512-5fJ6+moom4oKEBhyPPw8nIcfpoBODaMxbCF+FCl2Ab3R5NDqtbt2EPEplv+F44goe/aBdwHrPWKUerBPWmiHWQ==}
+  '@vouchington/rate-limit@0.7.0':
+    resolution: {integrity: sha512-xPkPC6R/RblmPE9TiuBjRpLtwmGmRcVzXSRxJ3V8L28LnGD4jvPYHnih4Z4eYrh/kXpSeJkij+c50wY/Z/EqTg==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@jongleberry/api-server': ^3.1.0
-      valkyries: ^0.18.0
+      valkyries: ^0.19.0
 
   '@vouchington/request-contract-validation@0.0.3':
     resolution: {integrity: sha512-5Fgx4idFm6PMIFcPKfIGA9ectghUc7Ul952v2yjAeeJNf9R2WF/DBTjlb+Z25MXHVc+Yyp+Arrqe1y+/szOqtA==}
@@ -24798,10 +24798,6 @@ packages:
   validator@13.15.35:
     resolution: {integrity: sha512-TQ5pAGhd5whStmqWvYF4OjQROlmv9SMFVt37qoCBdqRffuuklWYQlCNnEs2ZaIBD1kZRNnikiZOS1eqgkar0iw==}
     engines: {node: '>= 0.10'}
-
-  valkyries@0.18.0:
-    resolution: {integrity: sha512-1TzX99725wiB/NYLjGyJCdjzkorPbaieHzA/zg3CX5LscKFc2VAfiJd3vI6FG4M6BV3QHgFZhNfgTZax1cs+gw==}
-    engines: {node: '>=24.0.0'}
 
   valkyries@0.19.0:
     resolution: {integrity: sha512-Lppp5gNOeIUvhS+eNRoXpSpuWJxYcgZdd/9b85J7hd+5x8emK3XldC++6XrOvNTaK+CGrk4o713RNm/34ewT0g==}
@@ -29713,7 +29709,7 @@ snapshots:
 
   '@vouchington/domain-verification@0.1.0': {}
 
-  '@vouchington/dynamic-config@0.5.0(valkyries@0.19.0)':
+  '@vouchington/dynamic-config@0.6.0(valkyries@0.19.0)':
     dependencies:
       valkyries: 0.19.0
 
@@ -29832,12 +29828,7 @@ snapshots:
     dependencies:
       glide-mq: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
 
-  '@vouchington/rate-limit@0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.18.0)':
-    dependencies:
-      '@jongleberry/api-server': 3.1.1
-      valkyries: 0.18.0
-
-  '@vouchington/rate-limit@0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.19.0)':
+  '@vouchington/rate-limit@0.7.0(@jongleberry/api-server@3.1.1)(valkyries@0.19.0)':
     dependencies:
       '@jongleberry/api-server': 3.1.1
       valkyries: 0.19.0
@@ -33459,10 +33450,6 @@ snapshots:
   uuid@14.0.3: {}
 
   validator@13.15.35: {}
-
-  valkyries@0.18.0:
-    dependencies:
-      '@valkey/valkey-glide': 2.7.0
 
   valkyries@0.19.0:
     dependencies:
