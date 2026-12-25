@@ -71,12 +71,16 @@ export function EvalWorkspace({ initial, communityId }: Props) {
                   <form
                     className='flex flex-wrap items-end gap-2'
                     key={`${suite.id}-${suite.precision_floor}`}
-                    action={data =>
+                    // Not `action=`: React resets an action form even when the save fails.
+                    // A saved value remounts the form through its key.
+                    onSubmit={event => {
+                      event.preventDefault()
+                      const data = new FormData(event.currentTarget)
                       change(
                         () => evals.floor(suite.id, Number(data.get('floor'))),
                         t('evals.precisionUpdated'),
                       )
-                    }
+                    }}
                   >
                     {(suite.grader_kind === 'classifier' ||
                       suite.grader_kind === 'story_choice') && (

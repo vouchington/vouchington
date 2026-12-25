@@ -57,13 +57,14 @@ export function CaseTable({ model }: { model: Model }) {
                 example={example}
                 edit={
                   write
-                    ? data =>
-                        change(
-                          () => evals.edit(suite.id, example.id, data),
-                          t('evals.prioritySaved'),
-                        )
+                    ? (data, saved) =>
+                        change(async () => {
+                          await evals.edit(suite.id, example.id, data)
+                          saved()
+                        }, t('evals.prioritySaved'))
                     : undefined
                 }
+                pending={model.pending}
                 remove={
                   write
                     ? () =>

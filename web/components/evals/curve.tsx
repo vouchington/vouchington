@@ -93,7 +93,14 @@ export function Calibration({
             )}
           </p>
           {apply && (
-            <form action={data => apply((getFormText(data, 'candidate') ?? '').trim())}>
+            // Not `action=`: React resets an action form even when the apply fails.
+            <form
+              onSubmit={event => {
+                event.preventDefault()
+                const data = new FormData(event.currentTarget)
+                apply((getFormText(data, 'candidate') ?? '').trim())
+              }}
+            >
               <Label>
                 Candidate ID{' '}
                 <Input

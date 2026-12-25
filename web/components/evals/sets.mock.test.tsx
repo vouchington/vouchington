@@ -1,4 +1,4 @@
-import { post } from '@/test-helpers/lib/api/eval-requests'
+import { get, post } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { Sets } from './sets'
@@ -42,5 +42,24 @@ describe('evaluation set form after a failed create', () => {
     fireEvent.click(create)
     await waitFor(() => expect(mockOnError).toHaveBeenCalledTimes(2))
     expect(post).toHaveBeenLastCalledWith('/api/v1/evals', { graderKind: 'topics' })
+  })
+
+  it('keeps the typed classifier slug until the set is created', async () => {
+    post.mockRejectedValue(new Error('unavailable'))
+    render(<Page />)
+    const slug = screen.getByLabelText(/Classifier slug/)
+    fireEvent.change(slug, { target: { value: 'news' } })
+    const create = screen.getByRole('button', { name: 'Create set' })
+
+    mockOnError.mockClear()
+    fireEvent.click(create)
+    await waitFor(() => expect(mockOnError).toHaveBeenCalledOnce())
+    expect(slug).toHaveValue('news')
+
+    post.mockResolvedValue({ id: 's' })
+    get.mockResolvedValue(workspace)
+    fireEvent.click(create)
+    await waitFor(() => expect(slug).toHaveValue(''))
+    expect(post).toHaveBeenLastCalledWith('/api/v1/evals', { classifier: 'news' })
   })
 })

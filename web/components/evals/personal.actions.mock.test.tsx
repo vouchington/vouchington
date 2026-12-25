@@ -1,4 +1,4 @@
-import { get, post } from '@/test-helpers/lib/api/eval-requests'
+import { get, post, put } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { Personal } from './personal'
@@ -72,5 +72,32 @@ describe('personal eval form after a submit', () => {
     expect(text).toHaveValue('News')
     expect(rule).toHaveValue('Relevant?')
     expect(matches).toBeChecked()
+  })
+
+  it('keeps the provider and API key after a failed save, and clears them once saved', async () => {
+    get.mockResolvedValue(workspace)
+    put.mockRejectedValueOnce(new Error('unavailable'))
+    put.mockResolvedValue({})
+    render(<Form />)
+    fireEvent.click(screen.getByText('Personal provider keys'))
+    const provider = screen.getByLabelText(/Provider/, { selector: 'select' })
+    const apiKey = screen.getByLabelText(/API key/)
+    fireEvent.change(provider, { target: { value: 'gemini' } })
+    fireEvent.change(apiKey, { target: { value: 'example' } })
+    const save = screen.getByRole('button', { name: 'Save key' })
+
+    mockOnError.mockClear()
+    fireEvent.click(save)
+    await waitFor(() => expect(mockOnError).toHaveBeenCalledOnce())
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Approve' })).toBeEnabled())
+    expect(provider).toHaveValue('gemini')
+    expect(apiKey).toHaveValue('example')
+
+    fireEvent.click(save)
+    await waitFor(() => expect(apiKey).toHaveValue(''))
+    expect(put).toHaveBeenLastCalledWith('/api/v1/communities/c/personal-evals', {
+      provider: 'gemini',
+      api_key: 'example',
+    })
   })
 })
