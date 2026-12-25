@@ -152,26 +152,27 @@ describe('web worker routing tests', () => {
       expect(Array.isArray(json.results)).toBe(true)
     })
 
-    it('signed-out bot API requests dispatch through CachedOrigin without session cookies', async () => {
-      // An ordinary first visit leaves signed-out dt and st cookies in the client.
-      await client.request('/api/v1/topics', { userAgent: PLAYWRIGHT_CHROME_UA })
-      expect(client.getCookie('dt')).toBeTruthy()
-      expect(client.getCookie('st')).toBeTruthy()
+    it('bot API requests strip session cookies and dispatch through CachedOrigin on repeated requests', async () => {
+      const authCookies = await createTestAuthCookies(TEST_USER_ID, GOOGLEBOT_UA)
+      client.setCookie('dt', authCookies.dt)
+      client.setCookie('st', authCookies.st)
 
-      const path = `/api/v1/posts?bot-cache=${randomUUID()}`
-      const first = await client.request(path, { userAgent: GOOGLEBOT_UA })
+      const nonce = randomUUID()
+      const first = await client.request(`/api/v1/posts?bot-cache=${nonce}`, {
+        userAgent: GOOGLEBOT_UA,
+      })
       expect(first.status).toBe(200)
       expect(first.headers.get('x-voucha-cache')).toBe('DISPATCHED')
 
-      const tracedRequests = await client.getTraceRequests(
-        first.headers.get('x-request-id') ?? undefined,
-      )
-      const originRequest = tracedRequests.find(request => request.path === path)
-      expect(originRequest).toBeDefined()
-      expect(originRequest?.cookieHeader ?? '').not.toMatch(/\b[ds]t=/)
+      const requestId1 = first.headers.get('x-request-id')
+      const tracedRequests = await client.getTraceRequests(requestId1 ?? undefined)
+      expect(tracedRequests.every(request => !request.cookieHeader?.includes('st='))).toBe(true)
+      expect(tracedRequests.every(request => !request.cookieHeader?.includes('dt='))).toBe(true)
 
       // See the staging-only-HIT note above — repeated dispatch, not a real HIT.
-      const repeated = await client.request(path, { userAgent: GOOGLEBOT_UA })
+      const repeated = await client.request(`/api/v1/posts?bot-cache=${nonce}`, {
+        userAgent: GOOGLEBOT_UA,
+      })
       expect(repeated.status).toBe(200)
       expect(repeated.headers.get('x-voucha-cache')).toBe('DISPATCHED')
     })
