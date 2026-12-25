@@ -2,7 +2,11 @@
 # Smoke tests the API image: serving, health check, one-off entrypoints, and a deployed-mode boot.
 set -euo pipefail
 IMAGE="$IMAGE_REPOSITORY/api:$IMAGE_TAG"
-PORT=$(python3 "$RUNNER_TEMP/vouchington-tooling/node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py" 1)
+# The job runs alone on a fresh hosted runner, so fixed ports are free. They are outside Linux's
+# ephemeral range (32768-60999), so no outgoing connection or port-0 bind can take them.
+PORT=13100
+DEPLOYED_PORT=13101
+POSTGRES_PORT=15432
 SERVER_CONTAINER="voucha-api-server-$$"
 POSTGRES_CONTAINER="voucha-api-postgres-$$"
 ONE_OFF_CONTAINER="voucha-api-oneoff-$$"
@@ -23,7 +27,6 @@ trap cleanup EXIT
 # The infrastructure one-off tasks run these entrypoints from the compiled image, so run
 # both against a disposable database that exists only for this step.
 echo "Starting disposable PostgreSQL for the schema reset and migrate entrypoints..."
-POSTGRES_PORT=$(python3 "$RUNNER_TEMP/vouchington-tooling/node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py" 1)
 run_interruptibly docker run -d --name "$POSTGRES_CONTAINER" -p "127.0.0.1:$POSTGRES_PORT:5432" \
   -e POSTGRES_USER=postgres -e POSTGRES_DB=postgres -e POSTGRES_HOST_AUTH_METHOD=trust \
   ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782 >/dev/null
@@ -147,7 +150,6 @@ echo "✓ an unknown command exited $STATUS without serving"
 # The serving runs above use NODE_ENV=test, which skips the signal handlers and the deployed-only
 # boot guards (schema reset and migrate use staging, but do not serve). Boot the way a deployed
 # task does and require a clean exit on docker stop.
-DEPLOYED_PORT=$(python3 "$RUNNER_TEMP/vouchington-tooling/node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py" 1)
 "$GITHUB_ACTION_PATH/deployed-boot-smoke.sh" "$IMAGE" "API Server: serving" \
   -e PORT="$DEPLOYED_PORT" -e DATABASE_URL="$SMOKE_DATABASE_URL"
 echo "✓ API smoke test passed"

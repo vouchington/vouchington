@@ -85,7 +85,6 @@ export function fakeSmokeTools(root: string) {
     'while [ "$#" -gt 0 ]; do case "$1" in -o) out=$2 ;; -w) code=200 ;; esac; shift; done',
     '[ -z "$code" ] || { printf pong > "$out"; printf 200; }',
   ])
-  executable(root, 'python3', ['echo 40000'])
 }
 
 export function smokeEnvironment(root: string, env: Record<string, string> = {}) {
