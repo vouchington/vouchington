@@ -1,13 +1,10 @@
+import { RSS_FEED_PARAMS } from '@ts-shared/cache/rss-feed-params'
 import { DEFAULT_NO_VARY_SEARCH_PARAM_NAMES, normalizeCacheUrl } from '@vouchington/edge'
 import { RSS_ROUTE_RE } from './routing.mts'
 
 const NO_PARAMS: readonly string[] = []
 
-/** Every parameter the backend RSS handlers read. One missing here never reaches them. */
-const RSS_PARAMS_BY_PATH: ReadonlyMap<string, readonly string[]> = new Map([
-  ['/rss/news', ['apikey', 'category_topic', 'sources', 'topics']],
-  ['/rss/posts', ['after', 'apikey', 'post_type', 'topics', 'user']],
-])
+const RSS_PARAMS_BY_PATH = new Map<string, readonly string[]>(Object.entries(RSS_FEED_PARAMS))
 /** Documents that read no parameter. The Worker answers robots.txt, llms.txt and its own files inline. */
 const FIXED_DOCUMENT_PATHS = new Set([
   '/.well-known/nodeinfo',

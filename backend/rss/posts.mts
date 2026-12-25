@@ -4,14 +4,17 @@ import type { Context } from '@jongleberry/api-server'
 import { validateApiKey } from '@services/api-keys/validate'
 import { buildPostsRssFeed } from '@services/rss-xml/posts-feed'
 import { checkRssRateLimit } from '@services/rss-xml/rate-limiter'
-import { readFeedParam, readFeedSlugs } from './feed-params.mts'
+import { readFeedParams, splitFeedSlugs } from './feed-params.mts'
 
 app.route('/rss/posts').get(async (ctx: Context) => {
-  const apikey = readFeedParam(ctx, 'apikey')
-  const topicSlugs = readFeedSlugs(ctx, 'topics')
-  const postType = readFeedParam(ctx, 'post_type')
-  const username = readFeedParam(ctx, 'user')
-  const after = readFeedParam(ctx, 'after')
+  const {
+    apikey,
+    topics,
+    post_type: postType,
+    user: username,
+    after,
+  } = readFeedParams(ctx, '/rss/posts')
+  const topicSlugs = splitFeedSlugs(topics)
   let rateLimitId: string
 
   if (apikey) {
