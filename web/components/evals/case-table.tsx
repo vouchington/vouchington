@@ -16,6 +16,8 @@ export function CaseTable({ model }: { model: Model }) {
       <div className='flex items-center justify-between gap-3 p-4'>
         <h3 className='font-semibold'>
           {t('evals.cases')} · {suite.case_count}
+          {suite.skipped_case_count > 0 &&
+            ` · ${t('evals.casesNotRunning', { count: suite.skipped_case_count })}`}
         </h3>
         {write &&
           (workspace.administrator || suite.grader_kind === 'classifier') &&
@@ -70,6 +72,7 @@ export function CaseTable({ model }: { model: Model }) {
                 }
                 pilot={
                   write &&
+                  !example.skip_reason &&
                   workspace.slot &&
                   model.platformEligible &&
                   model.promptId &&

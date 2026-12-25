@@ -101,7 +101,14 @@ export function Sets({ model }: { model: Model }) {
                       <Stamp value={row.created_at} />
                     </div>
                   </TableCell>
-                  <TableCell>{row.case_count}</TableCell>
+                  <TableCell>
+                    {row.case_count}
+                    {row.skipped_case_count > 0 && (
+                      <div className='text-xs text-muted-foreground'>
+                        {t('evals.casesNotRunning', { count: row.skipped_case_count })}
+                      </div>
+                    )}
+                  </TableCell>
                   <TableCell>
                     {row.active_model ?? '—'}
                     {row.active_prompt_created_at && (

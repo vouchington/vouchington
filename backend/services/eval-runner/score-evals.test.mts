@@ -193,4 +193,8 @@ describe('score classifier evals', () => {
     expect(graded.passed).toBe(false)
     expect(graded.detail.missed).toEqual(['toString'])
   })
+  it('drops a caller-supplied rule question, so only a rule read for the case can set it', () => {
+    const supplied = { key: 'k', title: 't', body: 'b', ruleQuestion: 'fits' as const }
+    expect(freezeClassifierCandidates([supplied])).toEqual([{ key: 'k', title: 't', body: 'b' }])
+  })
 })

@@ -1550,6 +1550,14 @@ GET `/api/v1/evals` includes `case_count`, `active_model`, `active_prompt_create
 
 GET `/api/v1/evals` includes `grader_kind` for each suite. Administrators can POST to `/api/v1/evals` with a classifier slug or a `graderKind` of `story_choice`, `story_post` or `topics`. POST to `/api/v1/evals/:setId/cases` freezes live candidates according to the set. Clustering supports lower thresholds. History includes `judge_model` for judged runs and details include per-arm rubric or topic metrics. Swift and .NET support remains pending.
 
+A run can leave a saved case out. GET `/api/v1/evals/:setId/cases` reports why in `skip_reason`
+(`rule_action_changed`, `source_deleted` or null); mark such a case as not running and offer no
+pilot for it. GET `/api/v1/evals` counts only running cases in `case_count` and `has_cases`, reports
+the others in `skipped_case_count`, and judges `personal_allowed` by the running cases. The
+personal-eval options list only suites with a case that can run. When a rule's action change is why
+no case can run, starting a run returns HTTP 400 with `EVAL_CASES_RULE_ACTION_CHANGED`. Swift and
+.NET adoption is pending (`pending: true`).
+
 ### Embedding calibration
 
 GET `/api/v1/embedding-calibration` and POST to its `samples`, `labels` and `applied-thresholds` resources are restricted to administrators with admin evals enabled.

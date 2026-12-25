@@ -1,9 +1,9 @@
-import { readAdmissionCases } from './admission-cases.mts'
+import { isEveryCaseLeftOutByRuleAction, readAdmissionCases } from './admission-cases.mts'
 import { assertAdmissionCaseInputs, loadPrompts } from './admission-classifiers.mts'
 import { loadEffectiveBoundsForPrompts } from './bounds.mts'
 import { listPersonalKeys, evalSelection, isProductionDecision } from './provider-keys.mts'
 import createHttpError from 'http-errors'
-import { EVAL_SLOT_REQUIRED } from '@modules/on-error/error-codes'
+import { EVAL_CASES_RULE_ACTION_CHANGED, EVAL_SLOT_REQUIRED } from '@modules/on-error/error-codes'
 import { reserveQuota } from './quota.mts'
 import { readSlotTarget } from './community-slot-inventory.mts'
 import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
@@ -75,7 +75,13 @@ async function admitEvalRun(
   if (pilot || limited || personal)
     assert(promptVersionIds.length === 1 && planned === (pilot ? 1 : 3), 400, 'Invalid eval scope')
   const prompts = await loadPrompts(set.classifier_id, promptVersionIds, query)
-  const rows = await readAdmissionCases(query, { evalSetId, pilotCaseId, maxCases })
+  const suite = { evalSetId, pilotCaseId, maxCases }
+  const rows = await readAdmissionCases(query, suite)
+  if (!rows.length && (await isEveryCaseLeftOutByRuleAction(query, suite))) {
+    throw createHttpError(400, "No eligible eval suite: a rule's action changed for every case", {
+      code: EVAL_CASES_RULE_ACTION_CHANGED,
+    })
+  }
   assert(rows.length && rows.length <= maxCases, 400, 'No eligible eval suite')
   assertAdmissionCaseInputs(set.grader_kind, prompts, rows, Boolean(personal))
   const judgeFields = await resolveRunJudge(

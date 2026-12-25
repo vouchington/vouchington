@@ -52,7 +52,10 @@ export function PersonalEvals({ slug }: { slug: string }) {
           status === 503
             ? t('extracted.communities.personalEvals.unavailable')
             : t('extracted.communities.personalEvals.failed')
-        setNotice(onError(safe, { fallback, extra: { status } }))
+        const displayMessageByCode = {
+          EVAL_CASES_RULE_ACTION_CHANGED: t('evals.casesRuleActionChanged'),
+        }
+        setNotice(onError(safe, { fallback, displayMessageByCode, extra: { status } }))
         return
       }
       setNotice(message)

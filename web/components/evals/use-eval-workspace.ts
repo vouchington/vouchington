@@ -17,6 +17,14 @@ function reportEvalError(err: unknown, t: ReturnType<typeof useTranslations>) {
     onError(err, { fallback: message, displayMessageByCode: { EVAL_SLOT_REQUIRED: message } })
     return
   }
+  if (code === 'EVAL_CASES_RULE_ACTION_CHANGED') {
+    const message = t('evals.casesRuleActionChanged')
+    onError(err, {
+      fallback: message,
+      displayMessageByCode: { EVAL_CASES_RULE_ACTION_CHANGED: message },
+    })
+    return
+  }
   if (err instanceof EvalValidationError) {
     onError(err, { fallback: err.message, skipSentry: true })
     return

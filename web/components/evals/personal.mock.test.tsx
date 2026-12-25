@@ -258,7 +258,7 @@ describe('moderator evaluations', () => {
     expect(screen.queryByRole('button', { name: 'Start full run' })).toBeNull()
     fill(/Custom text/, 'News')
     fill(/^Rule$/, 'Relevant?')
-    fill(/^Rule action/, 'approve')
+    fireEvent.click(screen.getByRole('radio', { name: 'Approve' }))
     fireEvent.click(screen.getByText('Create custom set'))
     await waitFor(() =>
       expect(mockOnSuccess).toHaveBeenCalledWith(
