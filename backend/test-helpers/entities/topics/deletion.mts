@@ -63,3 +63,14 @@ export async function getTopicDeletedById(topicId: string): Promise<{
   )
   return rows[0] ?? null
 }
+
+export async function getTopicEmbeddingContentHashForTest(topicId: string): Promise<Buffer | null> {
+  const { rows } = await read<{ gemini_embedding_2_content_sha256: Buffer | null }>(
+    sql`/* getTopicEmbeddingContentHashForTest */
+    SELECT gemini_embedding_2_content_sha256
+    FROM topics
+    WHERE id = ${topicId}
+  `,
+  )
+  return rows[0]?.gemini_embedding_2_content_sha256 ?? null
+}

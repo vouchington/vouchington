@@ -63,6 +63,7 @@ async function hideSource(rssFeedId: string, query: TransactionQuery): Promise<v
        WHERE topics.id = ANY($1::uuid[])
          AND topics.topic_type = 'rss_feed'
          AND topics.deleted_at IS NULL
+         AND topics.merged_into_topic_id IS NULL
        RETURNING id
       `,
     [topicIds],

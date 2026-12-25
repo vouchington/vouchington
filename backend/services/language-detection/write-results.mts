@@ -163,6 +163,7 @@ async function executeLanguageDetectionUpdate(
         ) AS v(id, lang, content_sha, input_sha, results, name, markdown)
         WHERE t.id = v.id
           AND t.name IS NOT DISTINCT FROM v.name AND t.markdown IS NOT DISTINCT FROM v.markdown
+          AND t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL
         RETURNING t.id`)
       return updated.map(r => r.id)
     }

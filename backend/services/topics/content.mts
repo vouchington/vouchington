@@ -22,8 +22,8 @@ export const updateTopicEmbeddingContentHash = async (topicId: string) => {
     `/* updateTopicEmbeddingContentHash */
     UPDATE topics
     SET gemini_embedding_2_content_sha256 = $1
-    WHERE id = $2
+    WHERE id = $2 AND deleted_at IS NULL AND merged_into_topic_id IS NULL
   `,
-    [content_sha256, topicId],
+    [content_sha256, topic.id],
   )
 }

@@ -69,7 +69,8 @@ export const searchTopicAliases = async ({
     JOIN LATERAL (
       SELECT id, name, slug, topic_type
       FROM topics
-      WHERE topics.id = topic_aliases.topic_id AND topics.deleted_at IS NULL
+      WHERE topics.id = topic_aliases.topic_id
+        AND topics.deleted_at IS NULL AND topics.merged_into_topic_id IS NULL
       LIMIT 1
     ) topics ON TRUE
     WHERE ${filters.join('\n      AND ')}

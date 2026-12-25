@@ -43,6 +43,7 @@ export const getCommunityCacheKeys = async (...keys: unknown[]): Promise<string[
   const { rows } = await write<{ id: string; slug: string }>(
     `/* getCommunityCacheKeys */
     SELECT id, slug
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- Every filter is an ANY list of the caller's keys, and an invalidation must find all of their cache keys.
     FROM communities
     WHERE ${filters.join(' OR ')}
   `,
@@ -129,6 +130,7 @@ export const getPostCacheKeysWithOptions = async (
   const { rows } = await query<{ post_id: string; slug: string }>(
     `/* getPostCacheKeys */
     SELECT post_id, slug
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- Every filter is an ANY list of the caller's keys, and an invalidation must find every slug those posts ever had.
     FROM post_slugs
     WHERE ${filters.join(' OR ')}
   `,

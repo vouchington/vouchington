@@ -56,6 +56,7 @@ async function writeTopicMergeVoteProjection(
   const { metric_snapshot_xmax: xmax, metric_snapshot_xip_count: xipCount } = operation
   if (xmax === null || xipCount === null)
     throw new Error('Topic merge vote metric snapshot was not captured')
+  // no-mistakes-disable-next-line postgres-required-predicates: an admitted merge finishes even when its destination was deleted while it ran.
   await query(
     `/* finalizeTopicMergeDomain destination aliases */ UPDATE topics SET
     aliases=(SELECT (jsonb_populate_record(NULL::topics,

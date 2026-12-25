@@ -20,7 +20,7 @@
   scope: repository
   options:
     tsconfig: web/tsconfig.json
-    baseDir: .
+    baseDir: web
     mappings:
       - prefix: '@'
         root: ''

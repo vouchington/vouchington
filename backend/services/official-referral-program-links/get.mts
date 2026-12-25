@@ -27,6 +27,7 @@ export async function getOfficialReferralLink(
 export async function getOfficialReferralLinks(
   referralProgramId: string,
 ): Promise<OfficialReferralLink[]> {
+  // no-mistakes-disable-next-line postgres-bounded-statements -- Only staff create official links, but nothing caps them per program yet (#10166).
   const { rows } = await read<OfficialReferralLink>(
     sql`/* getOfficialReferralLinks */
     SELECT `
