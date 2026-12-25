@@ -286,8 +286,8 @@ describe('Community Pinned Posts Routes', () => {
         .expect(200)
       expect(firstResponse.body.pinned_post_ids).toContain(postIds[0])
 
-      const cursor = firstResponse.body.page_info?.end_cursor
-      if (!cursor) return // skip if no next page
+      const cursor = firstResponse.body.page_info.end_cursor
+      expect(cursor).toEqual(expect.any(String))
 
       // Get next page via cursor
       const nextRequest = createRequest()

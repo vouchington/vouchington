@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest.mts'
 import type { NativeCatalogs } from './native-resource-catalog.mts'
 import { writeNativeResourceFiles } from './native-resource-writer.mts'
+import { generateNativeResourceFiles } from './native-resources.mts'
 
 const manifest = [
   { key: 'common.save', consumers: ['swift', 'dotnet'] },
@@ -29,8 +30,7 @@ function initializeFixtureRepository(root: string): void {
     GIT_CONFIG_GLOBAL: '/dev/null',
     PATH: process.env.PATH,
   }
-  execFileSync('git', ['-C', root, 'init', '--quiet'], { env })
-  execFileSync('git', ['-C', root, 'add', '--', ...productSources.map(([path]) => path)], { env })
+  execFileSync('git', ['-C', root, 'init', '--quiet', '--template='], { env })
 }
 
 describe('native resource export', () => {
@@ -62,8 +62,10 @@ describe('native resource export', () => {
       initializeFixtureRepository(consumerRoot)
 
       await writeNativeResourceFiles({ outputRoot, consumerRoot, check: false, manifest, catalogs })
+      // Passing the files skips source discovery, which starts a git process on every call.
+      const files = generateNativeResourceFiles({ manifest, catalogs })
       await expect(
-        writeNativeResourceFiles({ outputRoot, consumerRoot, check: true, manifest, catalogs }),
+        writeNativeResourceFiles({ outputRoot, check: true, files }),
       ).resolves.toBeUndefined()
 
       const swiftResources = await readFile(
@@ -96,16 +98,13 @@ describe('native resource export', () => {
       await expect(
         writeNativeResourceFiles({ outputRoot, consumerRoot, check: true, manifest, catalogs }),
       ).rejects.toThrow('unknown swift typed message key "unknown"')
-      await writeFile(swiftSource, productSources[0][1])
 
       const staleResource = join(
         outputRoot,
         'swift-clients/ui/Sources/VouchaLocalization/Generated/Resources/en.lproj/Localizable.strings',
       )
       await writeFile(staleResource, 'stale')
-      await expect(
-        writeNativeResourceFiles({ outputRoot, consumerRoot, check: true, manifest, catalogs }),
-      ).rejects.toThrow(
+      await expect(writeNativeResourceFiles({ outputRoot, check: true, files })).rejects.toThrow(
         'stale swift-clients/ui/Sources/VouchaLocalization/Generated/Resources/en.lproj/Localizable.strings',
       )
     } finally {

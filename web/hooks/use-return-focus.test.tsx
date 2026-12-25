@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import {
   AlertDialog,
@@ -10,6 +10,30 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+
+/** Focuses itself when it mounts, before Radix looks for a field to focus. */
+function EagerField() {
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => field.current?.focus(), [])
+  return (
+    <input
+      ref={field}
+      aria-label='Field'
+    />
+  )
+}
+
+function DialogWithEagerField(props: Props) {
+  return (
+    <Dialog {...props}>
+      <DialogContent>
+        <DialogTitle>Title</DialogTitle>
+        <DialogDescription>Text</DialogDescription>
+        <EagerField />
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 type ContentProps = { onCloseAutoFocus?: (event: Event) => void }
@@ -83,6 +107,7 @@ describe('useReturnFocus', () => {
     ['dialog', 'dialog', PlainDialog],
     ['alert dialog', 'alertdialog', Alert],
     ['side panel', 'dialog', SidePanel],
+    ['dialog whose field focuses itself', 'dialog', DialogWithEagerField],
   ])('returns the focus to the button that opened a %s', async (_name, role, Shown) => {
     render(<Page Shown={Shown} />)
     const opener = await openAndClose(role)

@@ -7,7 +7,7 @@ import { invalidateRssSnapshotsForLegalRemoval } from './rss-snapshot-generation
 export { LEGAL_REMOVAL_TAG }
 
 /**
- * A legal action completes only after the edge confirms removal. The anonymous origin
+ * A legal purge is done only after the edge confirms removal. The anonymous origin
  * namespace advances first so an edge refill cannot read a pre-removal origin snapshot;
  * a failure in either step leaves the caller's durable legal work owed.
  */

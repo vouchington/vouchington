@@ -1,9 +1,11 @@
+import { isModerationStaff } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
+import type { CommunityMemberRole } from '../types.mts'
 import type { Post } from '@voucha/types/entities/post'
 import type { getCommunityPostReview } from './get.mts'
 
-/** Why only its author and the community's moderators see a post. Never names the rule. */
-export type CommunityReviewState = 'pending_approval' | 'automod_held'
+/** Why a post is hidden from others, told to its author or a community moderator. Never names the rule. */
+export type CommunityReviewState = 'pending_approval' | 'automod_held' | 'community_removed'
 
 type ReviewStatePost = Pick<
   Post,
@@ -30,4 +32,19 @@ export function getAuthorCommunityReviewState(
   if (!isOwnReviewablePost(viewer, post)) return null
   if (!review || review.approved_at || review.rejected_at || review.unpublished_at) return null
   return review.automod_action === 'hold' ? 'automod_held' : 'pending_approval'
+}
+
+/**
+ * `community_removed` for a moderator reading a post their community rejected or removed, which is
+ * read-only for them. Call it only once the post access check has admitted the viewer.
+ */
+export function getModeratorCommunityReviewState(
+  viewer: PrivateUser | null | undefined,
+  post: ReviewStatePost,
+  review: PostReview | null,
+  communityMemberRole: CommunityMemberRole | null,
+): CommunityReviewState | null {
+  if (!viewer || post.created_by_id === viewer.id || isModerationStaff(viewer)) return null
+  if (communityMemberRole !== 'owner' && communityMemberRole !== 'moderator') return null
+  return review?.rejected_at || review?.unpublished_at ? 'community_removed' : null
 }

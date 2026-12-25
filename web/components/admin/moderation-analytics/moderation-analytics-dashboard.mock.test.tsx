@@ -102,9 +102,9 @@ describe('ModerationAnalyticsDashboard', () => {
     expect(screen.getByText('4 pending')).toBeInTheDocument()
     expect(screen.getAllByText('25%')).toHaveLength(2)
     expect(screen.getByText('Rule Violations')).toBeInTheDocument()
-    expect(screen.getByText('Spam Link')).toBeInTheDocument()
-    expect(screen.getByText('Bot')).toBeInTheDocument()
-    expect(screen.getByText('High')).toBeInTheDocument()
+    expect(screen.getByText('Illegal content')).toBeInTheDocument()
+    expect(screen.getByText('Community AI')).toBeInTheDocument()
+    expect(screen.getByText('Unknown')).toBeInTheDocument()
     expect(screen.getByText('Moderator Name')).toBeInTheDocument()
     expect(screen.getByText('Remove (7)')).toBeInTheDocument()
     expect(screen.getAllByTestId('bar-name')).toHaveLength(2)
@@ -185,7 +185,7 @@ function makeMetrics(overrides: Partial<ModerationAnalytics> = {}): ModerationAn
       moderator_actions_over_time: [],
     },
     rule_violations: {
-      reasons: [{ reason: 'spam_link', count: 8 }],
+      reasons: [{ reason: 'illegal_content', count: 8 }],
       reasons_over_time: [],
     },
     automod_performance: {
@@ -198,8 +198,8 @@ function makeMetrics(overrides: Partial<ModerationAnalytics> = {}): ModerationAn
         { date: '2026-05-01', type: 'auto_remove', count: 5 },
         { date: '2026-05-01', type: 'warn_user', count: 4 },
       ],
-      confidence_distribution: [{ bucket: 'High', count: 6 }],
-      sources: [{ source_type: 'bot', count: 9 }],
+      confidence_distribution: [{ bucket: 'unknown', count: 6 }],
+      sources: [{ source_type: 'community_prompt', count: 9 }],
     },
     moderator_workload: {
       moderators: [

@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { RefreshCw, Send, X, CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -9,6 +10,8 @@ import {
   type ModerationAppealAction,
   type ModerationAppealViewerRole,
 } from '@/types/appeals'
+import { CaseAiRecommendation } from '@/components/moderation/case-cells'
+import { CASE_ACTION_LABEL_KEYS } from '@/lib/i18n/code-labels/case-action'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { actorLabel } from './actor-label'
 
@@ -66,20 +69,13 @@ export function AppealDetail({
       data-pw='appeal-detail'
     >
       <AppealReason appeal={appeal} />
-      {appeal.ai_public_response ? (
-        <div className='space-y-1'>
-          <p className='text-xs font-medium text-muted-foreground'>
-            {t('extracted.appeals.appealRow.aiRecommendedaction_a89b7966', {
-              recommendedAction: appeal.recommended_action,
-            })}
-          </p>
-          <p className='text-xs'>{appeal.ai_public_response}</p>
-        </div>
-      ) : (
-        <span className='text-xs text-muted-foreground'>
-          {t('extracted.appeals.appealRow.noDraftYet_711e568f')}
-        </span>
-      )}
+      <div className='space-y-1'>
+        <CaseAiRecommendation
+          hasDraft={Boolean(appeal.ai_public_response)}
+          action={appeal.recommended_action}
+        />
+        {appeal.ai_public_response ? <p className='text-xs'>{appeal.ai_public_response}</p> : null}
+      </div>
       {isPending ? (
         <>
           <Textarea
@@ -151,7 +147,12 @@ export function AppealDetail({
           </div>
         </>
       ) : (
-        <p className='text-xs'>{appeal.public_response ?? appeal.resolution_action ?? '—'}</p>
+        <p className='text-xs'>
+          {appeal.public_response ??
+            (appeal.resolution_action
+              ? codeLabel(CASE_ACTION_LABEL_KEYS, appeal.resolution_action, t)
+              : '—')}
+        </p>
       )}
     </div>
   )

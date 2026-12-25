@@ -4,6 +4,7 @@ import type { ApiFixtureCase } from './types.mts'
 
 const postId = '70000000-0000-7000-8000-000000005500'
 const communityId = '70000000-0000-7000-8000-000000005501'
+const removedPostId = '70000000-0000-7000-8000-000000005502'
 const slug = 'waiting-community-post'
 const author = { ...baseAuthor, use_display_name_from: 'username', display_account: null }
 
@@ -85,19 +86,63 @@ const body = {
   },
 }
 
-export const nativeAuthorCommunityReviewApiFixtureCases: ApiFixtureCase[] = (
-  [
-    ['pending-approval', 'pending_approval'],
-    ['automod-held', 'automod_held'],
-  ] as const
-).map(([name, state]) => ({
-  id: `native.posts.author-community-review.${name}`,
-  method: 'GET',
-  path: `/api/v1/posts/${slug}`,
-  route: { routeTemplate: '/api/v1/posts/:postIdOrSlug', pathParams: { postIdOrSlug: slug } },
-  auth: 'fixture-user',
-  consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
-  status: 200,
-  body: { ...body, community_review_state: state },
-  migratedFrom: ['backend/api/v1/posts/__tests__/post.author-unpublished-community-post.test.mts'],
-}))
+const removedSlug = 'removed-community-post'
+const { can_edit_content, can_delete, ...readOnlyPost } = body.post
+
+/** What a community moderator, not the author, reads on a post removed from their community. */
+const moderatorRemovedBody = {
+  ...body,
+  post: {
+    ...readOnlyPost,
+    id: removedPostId,
+    title: 'Removed community post',
+    markdown: 'Text a moderator removed',
+    slug: removedSlug,
+  },
+  html: '<p>Text a moderator removed</p>',
+  post_election: { ...body.post_election, id: removedPostId },
+  post_metrics: { ...body.post_metrics, id: removedPostId },
+  community_review_state: 'community_removed',
+}
+
+function postReadCase(id: string, readSlug: string, response: unknown, testFile: string) {
+  return {
+    id,
+    method: 'GET' as const,
+    path: `/api/v1/posts/${readSlug}`,
+    route: {
+      routeTemplate: '/api/v1/posts/:postIdOrSlug',
+      pathParams: { postIdOrSlug: readSlug },
+    },
+    auth: 'fixture-user' as const,
+    consumers: ['swift-core' as const, 'swift-ui' as const, 'dotnet-core' as const],
+    status: 200,
+    body: response,
+    migratedFrom: [`backend/api/v1/posts/__tests__/${testFile}`],
+  }
+}
+
+export const nativeAuthorCommunityReviewApiFixtureCases: ApiFixtureCase[] = [
+  ...(
+    [
+      ['pending-approval', 'pending_approval'],
+      ['automod-held', 'automod_held'],
+    ] as const
+  ).map(([name, state]) =>
+    postReadCase(
+      `native.posts.author-community-review.${name}`,
+      slug,
+      { ...body, community_review_state: state },
+      'post.author-unpublished-community-post.test.mts',
+    ),
+  ),
+  {
+    ...postReadCase(
+      'native.posts.moderator-removed-community-post',
+      removedSlug,
+      moderatorRemovedBody,
+      'post.moderator-removed-community-post.test.mts',
+    ),
+    pending: true,
+  },
+]

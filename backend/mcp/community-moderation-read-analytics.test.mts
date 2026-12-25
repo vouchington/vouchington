@@ -7,6 +7,7 @@ import {
   insertTestCommunityPostReview,
   insertTestModeratorAction,
   insertTestPost,
+  archiveTestCommunity,
 } from '@voucha/test-helpers'
 import {
   createPublishedPost,
@@ -93,6 +94,25 @@ describe('community moderation MCP read_modlog', () => {
     expectWrappedOnce(posts[commentId]!.root_slug!, rootSlug)
     expect(rules).toHaveLength(1)
     expectWrappedOnce(rules[0]!.rule_text, 'No adverts.')
+  })
+
+  it('offers no Reinstate in an archived community', async () => {
+    const post = await createPublishedPost()
+    const { sourceKey } = await removeByRule(post)
+    const readPost = async () => {
+      const result = await callStructuredMcpTool(
+        { ...post.owner, membership_plan: null },
+        'read_community_moderation',
+        optionArgs('read_modlog', { community: post.community.slug }),
+        ['community-moderation:read'],
+      )
+      return (result.posts as Record<string, { reinstate_source_key: string | null }>)[post.postId]
+    }
+    await expect(readPost()).resolves.toMatchObject({ reinstate_source_key: sourceKey })
+
+    await archiveTestCommunity({ communityId: post.community.id, archivedById: post.owner.id })
+
+    await expect(readPost()).resolves.toMatchObject({ reinstate_source_key: null })
   })
 })
 

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { it, expect, describe } from 'vitest'
 
 import { upsertRssFeedItems } from '../upsert.mts'
@@ -80,6 +81,30 @@ describe('upsert.generated', () => {
     expect(unchangedItems.length).toBe(0)
   })
 
+  it('stores crawled HTML as Markdown and converts it again only when it changes', async () => {
+    const feed = await insertTestRssFeedDirect({})
+    const guid = `markdown-${randomUUID()}`
+    const item = {
+      link: `https://${guid}.example.com/a`,
+      guid,
+      title: 'Markdown',
+      body_html: '<p>One <b>two</b></p>',
+      description: 'One two',
+    }
+
+    const [created] = await upsertRssFeedItems(feed.id, [item])
+    const stored = await getRssFeedItemById(created!.id)
+    expect(stored!.data).toMatchObject({ markdown: 'One **two**', description: 'One two' })
+    expect(stored!.data).not.toHaveProperty('body_html')
+
+    await expect(upsertRssFeedItems(feed.id, [item])).resolves.toEqual([])
+
+    await expect(
+      upsertRssFeedItems(feed.id, [{ ...item, body_html: '<p>Three</p>' }]),
+    ).resolves.toHaveLength(1)
+    expect((await getRssFeedItemById(created!.id))!.data.markdown).toBe('Three')
+  })
+
   it('upsertRssFeedItems updates existing YouTube metrics when content is unchanged', async () => {
     const feed = await insertTestRssFeedDirect({})
     const random = Math.random().toString(36).slice(2, 15)
@@ -88,7 +113,7 @@ describe('upsert.generated', () => {
       link: `https://www.youtube.com/watch?v=metrics-${random}`,
       guid,
       title: 'YouTube Metrics',
-      'media:description': 'Stable YouTube description.',
+      description: 'Stable YouTube description.',
       media_type: 'video' as const,
       video_platform: 'youtube',
       video_id: `metrics-${random}`,

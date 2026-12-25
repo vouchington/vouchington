@@ -1,3 +1,5 @@
+import type { PostType } from './posts'
+
 export interface AdminReviewQueuePost {
   id: string
   title: string
@@ -6,7 +8,7 @@ export interface AdminReviewQueuePost {
   lingua_rs_detected_language: string | null
   slug: string | null
   markdown_preview: string
-  post_type: string
+  post_type: PostType
   created_by_id: string | null
   created_at: string
   root_post_id: string | null

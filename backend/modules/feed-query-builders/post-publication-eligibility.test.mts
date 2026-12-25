@@ -17,7 +17,7 @@ describe('buildNotificationPostEligibilityFilter', () => {
     expect(statement.text).toContain('publication_community.archived_at IS NULL')
     expect(statement.text).toContain('story_posts story_link')
     expect(statement.text).not.toContain("access_post.privacy = 'public'")
-    expect(statement.text).not.toContain('publication_member.user_id')
+    expect(statement.text).not.toContain('FROM community_members member')
   })
 })
 

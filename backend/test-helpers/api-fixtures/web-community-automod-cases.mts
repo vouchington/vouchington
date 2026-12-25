@@ -7,6 +7,8 @@ import {
 } from './web-community-data.mts'
 import type { ApiFixtureCase } from './types.mts'
 
+const notAppliedSourceKey = 'agent_moderation:70000000-0000-7000-8000-000000009845'
+
 export const webCommunityAutomodApiFixtureCases: ApiFixtureCase[] = [
   {
     id: 'web.communities.automod-simulate.default',
@@ -128,12 +130,63 @@ export const webCommunityAutomodApiFixtureCases: ApiFixtureCase[] = [
           source_type: 'agent_moderation',
         },
         applied_action: true,
+        returned_to_queue: false,
         created_at: timestamp,
         updated_at: timestamp,
       },
       applied_action: true,
+      returned_to_queue: false,
     },
     consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],
+    migratedFrom: ['backend/api/v1/communities/automod-recent-actions.mts'],
+  },
+  {
+    // Another platform flag still holds the comment in `native.communities.modlog.posts`, so this reinstatement only records a label.
+    id: 'native.communities.automod-feedback.create.not-applied',
+    consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
+    pending: true,
+    method: 'POST',
+    path: `/api/v1/communities/${community.slug}/automod/recent-actions/${encodeURIComponent(notAppliedSourceKey)}/feedback`,
+    requestBody: { outcome: 'false_positive', action: 'reinstate' },
+    route: {
+      routeTemplate:
+        '/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback',
+      pathParams: { communitySlug: community.slug, sourceKey: notAppliedSourceKey },
+    },
+    auth: 'fixture-user',
+    status: 201,
+    body: {
+      feedback: {
+        id: '70000000-0000-7000-8000-000000009880',
+        source_type: 'agent_moderation',
+        event_type: 'automod_reviewed',
+        label: 'false_positive',
+        human_action: 'reinstate',
+        reason_code: null,
+        note: null,
+        label_confidence: 1,
+        actor_user_id: user.id,
+        community_id: community.id,
+        post_id: '70000000-0000-7000-8000-000000009855',
+        agent_moderation_id: '70000000-0000-7000-8000-000000009845',
+        moderation_report_id: null,
+        moderation_appeal_id: null,
+        review_dispute_id: null,
+        post_clearance_change_id: null,
+        input_sha256: null,
+        metadata: {
+          source_key: notAppliedSourceKey,
+          outcome: 'false_positive',
+          source_type: 'agent_moderation',
+        },
+        applied_action: false,
+        returned_to_queue: false,
+        created_at: timestamp,
+        updated_at: timestamp,
+      },
+      applied_action: false,
+      returned_to_queue: false,
+    },
     migratedFrom: ['backend/api/v1/communities/automod-recent-actions.mts'],
   },
 ]

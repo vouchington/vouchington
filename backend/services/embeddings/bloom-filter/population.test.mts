@@ -7,7 +7,7 @@ import {
 } from '@voucha/test-helpers/bloom-rebuild-recording'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { insertTestEmbeddings } from '@voucha/test-helpers/entities/embeddings'
-import { rejectPostgresReadForTest } from '@voucha/test-helpers/injected-failures'
+import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { geminiEmbeddingsBatchConfig } from '../batch/config.mts'
 import { EMBEDDING_BLOOM_READY_KEY } from './bloom-filter.mts'
 import { rebuildEmbeddingBloomFilter } from './population.mts'
@@ -53,10 +53,9 @@ describe('embedding Bloom rebuild pages', () => {
   it('discards the build when a later page fails', async () => {
     usePageSize(1)
     onTestFinished(
-      rejectPostgresReadForTest(
+      rejectPostgresWriteForTest(
         'readEmbeddingHashBloomPage',
         new Error('later page failed'),
-        undefined,
         values => values[0] !== '',
       ),
     )

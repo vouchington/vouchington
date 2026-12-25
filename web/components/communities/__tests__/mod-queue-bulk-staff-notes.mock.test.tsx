@@ -16,6 +16,8 @@ const POST_PATH = '/api/v1/communities/credit-cards/posts/post-2'
 const REPORT_PATH = '/api/v1/communities/credit-cards/reports/report-post'
 const UNPUBLISH = { status: 'unpublished', reason_code: 'staff_unpublished' }
 const COMMENT_NOTICE = 'Selected comments will not keep this note.'
+const NOT_SAVED_NOTICE =
+  'This reason will not be saved for the selected published posts and comments.'
 
 describe('ModQueue bulk removal staff notes', () => {
   beforeEach(() => {
@@ -73,8 +75,35 @@ describe('ModQueue bulk removal staff notes', () => {
     select('reported comment')
     expect(screen.getByText(COMMENT_NOTICE)).toBeInTheDocument()
     expect(within(getBulkToolbar()).getByRole('textbox')).toHaveAccessibleDescription(
-      COMMENT_NOTICE,
+      `Use 4000 characters or fewer. ${COMMENT_NOTICE}`,
     )
+  })
+
+  it.each(['published post', 'reported comment'])(
+    'tells a community moderator that the reason is not saved for a %s',
+    label => {
+      renderReports(false)
+
+      select('pending post')
+      openBulkRemoval()
+      const reason = within(getBulkToolbar()).getByRole('textbox')
+      expect(screen.queryByText(NOT_SAVED_NOTICE)).not.toBeInTheDocument()
+      expect(reason).toHaveAccessibleDescription('Use 1000 characters or fewer.')
+
+      select(label)
+      expect(reason).toHaveAccessibleDescription(
+        `Use 1000 characters or fewer. ${NOT_SAVED_NOTICE}`,
+      )
+    },
+  )
+
+  it('tells staff nothing about an unsaved reason', () => {
+    renderReports(true)
+
+    select('published post')
+    openBulkRemoval()
+
+    expect(screen.queryByText(NOT_SAVED_NOTICE)).not.toBeInTheDocument()
   })
 
   it('shows community moderators no notice about a private note', () => {
@@ -122,6 +151,10 @@ function renderReports(isStaff: boolean) {
         reports: [
           makeReport('report-post', 'post', 'post-2', 'Published post'),
           makeReport('report-comment', 'comment', 'comment-1', 'Reported comment'),
+          {
+            ...makeReport('report-pending', 'post', 'post-3', 'Pending post'),
+            target_pending_community_review: true,
+          },
         ],
       }}
       communitySlug='credit-cards'

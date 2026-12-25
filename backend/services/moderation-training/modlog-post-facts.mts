@@ -1,7 +1,8 @@
 import { read, type QueryOptions } from '@data-stores/psql'
 import type { PostType } from '@voucha/types/entities/post'
 import sql from 'sql-template-strings'
-import { blockedAsSexualMinorsSql, reversibleClearanceSql } from './automod-reinstate-guards.mts'
+import { blockedAsSexualMinorsSql } from '@modules/feed-query-builders/post-publication-sexual-minors'
+import { reversibleClearanceSql } from './automod-reinstate-guards.mts'
 import { modlogPostSignalsSql } from './modlog-post-signals.mts'
 
 export type ModlogPostFacts = {
@@ -61,7 +62,7 @@ export async function listModlogPostFacts(
             AND (post.rejected_at IS NOT NULL OR post.in_review_at IS NOT NULL)
           )
           OR `
-    .append(blockedAsSexualMinorsSql())
+    .append(blockedAsSexualMinorsSql('post'))
     .append(sql` AS is_protected,
         `)
     .append(modlogPostSignalsSql(communityId))
@@ -107,7 +108,7 @@ export async function listModlogPostFacts(
               AND post.rejected_at IS NULL
               AND post.in_review_at IS NULL
               AND NOT `)
-    .append(blockedAsSexualMinorsSql())
+    .append(blockedAsSexualMinorsSql('post'))
     .append(sql`
             ELSE review.unpublished_at IS NULL
               AND review.rejected_at IS NULL

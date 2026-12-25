@@ -91,6 +91,8 @@ const CATEGORY_LABEL_KEYS: Record<string, MessageKey> = {
   agent_moderation:
     'extracted.moderationAnalytics.moderationTransparencyPanel.agentModeration_3c1e8b62',
   community_ai: 'extracted.moderationAnalytics.moderationTransparencyPanel.communityAi_05e3ed5f',
+  community_prompt:
+    'extracted.moderationAnalytics.moderationTransparencyPanel.communityAi_05e3ed5f',
   deny: 'extracted.appeals.appealRow.deny_05a2d733',
   harassment: 'extracted.shared.reportReasonFieldset.harassment_98a7655d',
   illegal_content: 'extracted.shared.reportReasonFieldset.illegalContent_641a0f48',
@@ -121,6 +123,17 @@ export function moderationTransparencyMetricLabel(
 export function moderatorActionLabel(actionType: ModeratorActionType, t: Translate) {
   const key = (MODERATOR_ACTION_LABEL_KEYS as Partial<Record<string, MessageKey>>)[actionType]
   return t(key ?? FALLBACK_LABEL_KEY)
+}
+
+/** A history entry's label, which for a post returned to the queue says that and not "Hold". */
+export function moderatorActionEntryLabel(
+  action: { action_type: ModeratorActionType; metadata: Record<string, unknown> },
+  t: Translate,
+) {
+  if (action.action_type === 'hold' && action.metadata.returned_to_queue === true) {
+    return t('moderation.modlog.returnedToQueue')
+  }
+  return moderatorActionLabel(action.action_type, t)
 }
 
 export function moderationTransparencyCategoryLabel(category: string, t: Translate) {

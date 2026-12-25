@@ -80,7 +80,7 @@ export const MainPageContent: Story = {
             {
               id: 'crawler-1',
               description: 'Default HTML crawler',
-              crawler_type: 'html',
+              crawler_type: 'fetch',
               priority: 10,
             },
           ]}
@@ -170,7 +170,7 @@ function DomainAsides() {
           {
             id: 'crawler-2',
             description: 'RSS discovery crawler',
-            crawler_type: 'rss',
+            crawler_type: 'automation',
             priority: 5,
           },
         ]}

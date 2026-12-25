@@ -3,7 +3,7 @@ import sql from 'sql-template-strings'
 import { claimMembershipOperationExecutionWork } from '../../services/memberships/operation-execution-work.mts'
 import type { RefundReconciliationLease } from '../../services/memberships/refund-reconciliation/types.mts'
 
-import { isEligibleSoftDeletedUserForFinalPurge } from '../../services/data-retention/cleanup-soft-deleted-user.mts'
+import { isEligibleSoftDeletedUserForFinalPurge } from '../../services/data-retention/final-purge-eligibility.mts'
 
 export async function recordExpiredRefundAttemptForTest(
   lease: Pick<RefundReconciliationLease, 'id' | 'leaseToken' | 'attemptOrdinal'>,

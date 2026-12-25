@@ -42,7 +42,7 @@ export interface HostnameListResponse {
 export interface ViewCrawler {
   id: string
   description: string
-  crawler_type: string
+  crawler_type: 'fetch' | 'automation'
   priority: number
 }
 

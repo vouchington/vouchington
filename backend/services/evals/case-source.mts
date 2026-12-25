@@ -1,9 +1,6 @@
 import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
 import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
-import {
-  firstSanitizableRssTextField,
-  firstVisibleRssTextField,
-} from '@modules/utils/rss-text-fields'
+import { rssItemText } from '@modules/utils/rss-text-fields'
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
@@ -23,19 +20,17 @@ export async function loadRssInput(
   id: string,
   options?: { storyChoice?: boolean; feedTitle?: string; publishedAt?: string },
 ) {
-  const { rows } = await write<{ fields: unknown[]; title: string; media_type: string }>(
-    options?.storyChoice
-      ? sql`/* evalRssBody */
-          SELECT jsonb_build_array(data->'description', data->'media:description') AS fields,
-            COALESCE(data->>'title', '') AS title,
-            COALESCE(data->>'media_type', 'article') AS media_type
-          FROM rss_feed_items WHERE id = ${id} AND deleted_at IS NULL`
-      : sql`/* evalRssBody */
-          SELECT jsonb_build_array(data->'content:encoded', data->'content', data->'description', data->'summary',
-            data->'media:description') AS fields,
-            COALESCE(data->>'title', '') AS title,
-            COALESCE(data->>'media_type', 'article') AS media_type
-          FROM rss_feed_items WHERE id = ${id} AND deleted_at IS NULL`,
+  const { rows } = await write<{
+    data: Record<string, unknown>
+    title: string
+    media_type: string
+  }>(
+    sql`/* evalRssBody */
+      SELECT jsonb_build_object('markdown', data->'markdown', 'description', data->'description')
+               AS data,
+             COALESCE(data->>'title', '') AS title,
+             COALESCE(data->>'media_type', 'article') AS media_type
+      FROM rss_feed_items WHERE id = ${id} AND deleted_at IS NULL`,
   )
   const item = rows[0]
   assert(item, 409, 'RSS source unavailable')
@@ -43,9 +38,8 @@ export async function loadRssInput(
     kind: 'rss' as const,
     id,
     title: item.title,
-    body: options?.storyChoice
-      ? firstVisibleRssTextField(item.fields)
-      : await firstSanitizableRssTextField(item.fields),
+    // Story choice compares short descriptions, as the live classifier does.
+    body: rssItemText(options?.storyChoice ? { ...item.data, markdown: undefined } : item.data),
     mediaType: item.media_type,
     feedTitle: options?.feedTitle,
     publishedAt: options?.publishedAt,

@@ -6,6 +6,6 @@ export function matchesCapturedSql(
 ): boolean {
   if (!sourceSql) return false
   if (capturedSql.trim() === sourceSql.trim()) return true
-  const bounded = `/* ${annotation} */ SELECT * FROM (${sourceSql.trimEnd().replace(/;$/, '')}) bounded_cursor_rows LIMIT $`
+  const bounded = `/* ${annotation} */ SELECT * FROM (${sourceSql.trimEnd().replace(/;$/, '')}\n) bounded_cursor_rows LIMIT $`
   return capturedSql.startsWith(bounded) && /^[1-9]\d*$/.test(capturedSql.slice(bounded.length))
 }

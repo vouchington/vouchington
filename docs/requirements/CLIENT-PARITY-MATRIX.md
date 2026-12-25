@@ -147,7 +147,9 @@ reloads the queue. The web queue card shows a link post's destination. A recent-
 that applied nothing (`applied_action: false`) says so. Swift and .NET send `review_version`, say when
 the post changed, read the list again after a 409 and show a waiting link post's destination
 ([vouchington-clients#1052](https://github.com/vouchington/vouchington-clients/pull/1052)). Swift also says
-when a reinstate applied nothing. .NET has no reinstate action, so it does not claim that copy.
+when a reinstate applied nothing. .NET has no reinstate action yet. The manifest claims that copy for
+both apps as pending (`pending: true`,
+[vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)).
 A 409 on this route without `COMMUNITY_POST_CONTENT_CHANGED` means the post's status had already
 changed. Both apps then say that the status has already changed
 ([vouchington-clients#1063](https://github.com/vouchington/vouchington-clients/pull/1063)).
@@ -315,6 +317,7 @@ the shared response contract without adding a native UI parity claim; clients ad
 | Disable email code resend for the `resend_after_seconds` returned by login and re-auth code requests, and for `Retry-After` on a 429; on the 429 code `email_code_recently_sent`, continue to the code input because a code is already in the inbox | Full                                             | Full                                                                          | Full                                                                          |
 | Render the "View plans" CTA on gated contribution screens from the additive `can_upgrade` boolean in `GET /api/v1/my/contribution-status` instead of deriving it from tier                                                                          | Full                                             | Pending client adoption                                                       | Pending client adoption                                                       |
 | Read `retry_after_seconds` (plus `Retry-After`) and `can_upgrade` from 429 `CONTRIBUTION_QUOTA_EXCEEDED` responses across windowed, daily-only, and action/submission quota paths (REST and MCP `retryAfterSeconds` / `canUpgrade`)                 | Full                                             | Pending client adoption                                                       | Pending client adoption                                                       |
+| Reuse an unused fresh-authentication proof for the `proof_ttl_seconds` that `GET /api/v1/auth/re-auth/methods` reports, instead of prompting again                                                                                                  | Full                                             | Pending client adoption (`pending: true`)                                     | Pending client adoption (`pending: true`)                                     |
 | Show the retry time from 429 `POSTING_COOLDOWN` (`retry_after_seconds` and `Retry-After`; MCP `retryAfterSeconds`) when a submission or an edit that adds a topic is blocked                                                                        | Full                                             | Pending client adoption (generic error fallback)                              | Pending client adoption (generic error fallback)                              |
 | Poll landing-page analytics while `status` is `pending` (bounded backoff), then render the `ready` result                                                                                                                                           | Full                                             | Full, except Swift inline admin rows, which do not poll                       | Full                                                                          |
 | Handle 409 `POST_WRITE_SERIALIZATION_CONFLICT` as a retryable post write; MCP returns `retryable: true`                                                                                                                                             | Pending client adoption (generic error fallback) | Pending client adoption (generic error fallback)                              | Pending client adoption (generic error fallback)                              |
@@ -614,6 +617,13 @@ the web page's navigable identity while analytics responses retain IDs as data f
 use the same pair. Swift and .NET route adoption and fixture evidence are tracked in
 [vouchington-clients#525](https://github.com/vouchington/vouchington-clients/issues/525).
 
+## Landing page analytics entry points
+
+Web links the owner to a landing page's analytics from the landing pages list and the page editor.
+Analytics needs a Plus or Pro membership: an owner without one sees that and a link to the plans
+instead of an access-denied page. Swift and .NET adoption of the links and the membership message is
+tracked in [vouchington-clients#1105](https://github.com/vouchington/vouchington-clients/issues/1105).
+
 ## Landing page analytics computation
 
 When `athena_enabled` in `landing-page-analytics-config` is on, landing-page analytics are computed
@@ -700,6 +710,14 @@ neither. With `reportId`, the server takes the target from the report. Swift and
 two. For a report row that has both, they send `reportId`
 ([vouchington-clients#1080](https://github.com/vouchington/vouchington-clients/pull/1080)).
 
+## Feed item text
+
+Feed item `data` holds one body, `markdown`, and one plain-text `description`. The fields `content`,
+`content:encoded`, `content:encodedSnippet`, `contentSnippet`, `summary` and `media:description` are
+gone. Web renders both. Swift (`pending: true`) and .NET (`pending: true`) should render
+`data.markdown` as Markdown and `data.description` as plain text
+([vouchington-clients#1090](https://github.com/vouchington/vouchington-clients/issues/1090)).
+
 ## Personalized feed story expansion
 
 `GET /api/v1/feeds/rss_feed_items/:feed_type` adds `story_expansions`, keyed by story id, with
@@ -723,10 +741,33 @@ and does not change a parity claim in the feature matrix.
 
 `GET /api/v1/communities/:idOrSlug/modlog` and the MCP `read_modlog` option return `posts` (by post
 id: `title_state` (`shown`, `deleted` or `unavailable`), title, whether the viewer can open it, and the Automod feedback source key when the post
-can be reinstated) and `automod_rules` (by action id: the rule wording that acted, or null when it is
-not recorded). The web history shows the title, names the rule and offers Reinstate. Swift and .NET
-do not show the post, the rule or Reinstate in moderation history (`pending: true`,
+can be reinstated) and `automod_rules` (by action id, for each automod hold, removal or approval a
+community rule made: the first 200 characters of the wording that acted, kept after the rule is
+reworded or deleted; other entries have no key). REST never returns a null `rule_text`; MCP marks it
+as outside text, and returns null only when nothing is left to mark. The web history shows the title,
+names the rule and offers Reinstate. Swift and .NET
+do not show the post, the rule or Reinstate in moderation history
+([vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)). Their
+texts and two fixtures are published as pending (`pending: true`): `native.communities.modlog.posts`
+and `native.communities.automod-feedback.create.not-applied`.
+
+`POST /api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback` returns
+`returned_to_queue`: true when a reinstated post still waits for approval. Its history entry is a
+`hold` with `metadata.returned_to_queue`, which the web labels as returned to the approval queue.
+Swift and .NET show neither the message nor that label (`pending: true`,
 [vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)).
+
+## Moderator access to removed community posts
+
+An active owner or moderator of a community can read a post that was rejected or removed from it
+through `GET /api/v1/posts/:idOrSlug` and the MCP `read_posts` details, and moderation history
+reports it as openable. The REST read carries `community_review_state: "community_removed"` for
+that reader; the MCP read does not report `community_review_state`. Every write stays refused. Web
+says why the page is read-only and hides voting, saving, subscribing, sharing, reporting, tagging
+and comments. Swift and .NET do not handle the value yet
+([vouchington-clients#1103](https://github.com/vouchington/vouchington-clients/issues/1103)). The
+notice texts and the fixture `native.posts.moderator-removed-community-post` are published as
+pending (`pending: true`).
 
 ## Moderation history retention
 
@@ -1530,9 +1571,11 @@ web page, so neither app sends it.
 The author of a community post that waits for approval or is held by automod can now read, edit and
 delete it through `GET`, `PATCH` and `DELETE /api/v1/posts/:idOrSlug` and the matching MCP tools,
 and can read its images through `GET /api/v1/posts/:idOrSlug/images`. The REST read carries an
-optional `community_review_state` (`pending_approval` or `automod_held`), set only for that author.
+optional `community_review_state`, which is `pending_approval` or `automod_held` for that author. Its
+`community_removed` value is for moderators
+([Moderator access to removed community posts](#moderator-access-to-removed-community-posts)).
 The author can also add and remove its hashtags, and the read omits `can_follow_experience_series`.
-The MCP read does not report it. Web shows the state, keeps tagging open, and hides voting on the
+The MCP read does not report `community_review_state`. Web shows the state, keeps tagging open, and hides voting on the
 post and on its tags, saving, subscribing, public sharing and comments. The API refuses the votes,
 saves and comments. Swift and .NET adoption is pending (`pending: true` for both,
 [vouchington-clients#1068](https://github.com/vouchington/vouchington-clients/issues/1068)).

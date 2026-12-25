@@ -86,7 +86,7 @@ export const CACHE_FLUSH_PREFIXES = CACHE_GROUPS.flatMap(group => [...group.pref
 export const SERVICE_FLUSH_TARGET_PREFIXES = {
   caches: CACHE_FLUSH_PREFIXES.map(prefix => `cache:${prefix}:`),
   'recently-viewed': ['recently-viewed:'],
-  blooms: ['bloom-filter:', 'bookmark-bloom-ready:'],
+  blooms: ['bloom-filter:', 'bookmark-bloom-ready:', 'bookmark-bloom-rebuild-token:'],
   'rate-limiter': ['rate-limiter:'],
   'dynamic-config': ['dynamic-config:'],
   sessions: ['voucha:jwt-stale:', 'voucha:jwt-revoked:', 'mfa-reauth:', 'app-attest-req-nonce:'],

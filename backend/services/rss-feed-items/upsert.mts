@@ -1,7 +1,7 @@
 import { recomputeRssFeedItemHackerNewsFlags } from './hacker-news-flags.mts'
 import { getRssFeedItemsWorkLimit } from './work-limits.mts'
 import { randomUUID } from 'node:crypto'
-import type { RssFeedItemToUpsert } from './types.mts'
+import type { CrawledRssFeedItem } from './types.mts'
 import {
   buildExistingRssFeedItemsMap,
   getRevisedStoryIds,
@@ -10,7 +10,7 @@ import {
   upsertRssFeedItemSources,
 } from './upsert-queries.mts'
 import { resolveRssFeedItemWrites } from './upsert-write-locks.mts'
-import { prepareRssFeedItemsForUpsert } from './upsert-prepare.mts'
+import { convertPreparedRssFeedItems, prepareRssFeedItemsForUpsert } from './upsert-prepare.mts'
 import { beginTransaction, read } from '@data-stores/psql'
 import { enqueueReconcileStoryPostRelatedUrlProjectionsBestEffort } from '@queues/story-post-related-url-projections/enqueues'
 import { persistRssFeedItemCategorySnapshotReconciliations } from './category-snapshot-reconciliations.mts'
@@ -36,7 +36,7 @@ import { getExistingRssFeedItems } from './upsert-existing.mts'
 export type UpsertRssFeedItemsOptions = { redetectLanguage?: boolean }
 export async function upsertRssFeedItems(
   rssFeedId: string,
-  feedItems: RssFeedItemToUpsert[],
+  feedItems: CrawledRssFeedItem[],
   options: UpsertRssFeedItemsOptions = {},
 ) {
   assert(feedItems.length > 0, 400, 'feedItems is required')
@@ -55,9 +55,9 @@ export async function upsertRssFeedItems(
   assert(feedRow, 404, 'RSS feed not found')
   const urlHostnameId = feedRow.url_hostname_id as string
   const isEligibleTopHashtagSource = feedRow.is_enabled === true && feedRow.is_discoverable === true
-  const preparedItemsWithHashes = await prepareRssFeedItemsForUpsert(feedItems)
-  const itemsByGuid = new Map<string, (typeof preparedItemsWithHashes)[number]>()
-  for (const item of preparedItemsWithHashes) itemsByGuid.set(item.feedItem.guid, item)
+  const preparedItems = await prepareRssFeedItemsForUpsert(feedItems)
+  const itemsByGuid = new Map<string, (typeof preparedItems)[number]>()
+  for (const item of preparedItems) itemsByGuid.set(item.feedItem.guid, item)
   const itemsWithHashes = [...itemsByGuid.values()]
   if (itemsWithHashes.length === 0) return []
   const guids: string[] = []
@@ -68,7 +68,9 @@ export async function upsertRssFeedItems(
   }
   const existingRows = await getExistingRssFeedItems(rssFeedId, urlHostnameId, guids)
   const existingMap = buildExistingRssFeedItemsMap(existingRows)
-  const replicaItemsToUpsert = getRssFeedItemsToUpsert(itemsWithHashes, existingMap)
+  const replicaItemsToUpsert = await convertPreparedRssFeedItems(
+    getRssFeedItemsToUpsert(itemsWithHashes, existingMap),
+  )
   const replicaGuidsToUpsert = new Set<string>()
   for (const item of replicaItemsToUpsert) replicaGuidsToUpsert.add(item.feedItem.guid)
   await using txQuery = await beginTransaction()
@@ -91,7 +93,10 @@ export async function upsertRssFeedItems(
       writerRevisionItemsByGuid.set(guid, item)
     }
   }
-  const writerRevisionItems = [...writerRevisionItemsByGuid.values()]
+  // Only items whose URL changed after the replica read, so rarely any.
+  const writerRevisionItems = await convertPreparedRssFeedItems([
+    ...writerRevisionItemsByGuid.values(),
+  ])
   const itemsToUpsert = [...replicaItemsToUpsert, ...writerRevisionItems]
   const orderedItemsToUpsert = sortRssFeedItemsByIdentityId(
     itemsToUpsert,

@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -10,6 +11,7 @@ import type {
 } from '@/types/api-responses'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { MEMBERSHIP_STATUS_LABEL_KEYS } from '@/lib/i18n/code-labels/membership-status'
 import { formatMoney } from '@/lib/money'
 import { ExternalLink } from '@/components/ui/external-link'
 import { BillingPortalButton } from './billing-portal-button'
@@ -72,7 +74,7 @@ export function MembershipStatus({ membership, management = null }: MembershipSt
               : 'border-yellow-200 bg-yellow-100 text-yellow-800 dark:border-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
           }`}
         >
-          {membership.status}
+          {codeLabel(MEMBERSHIP_STATUS_LABEL_KEYS, membership.status, t)}
         </Badge>
       </div>
 

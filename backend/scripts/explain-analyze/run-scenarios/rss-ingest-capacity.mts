@@ -102,6 +102,7 @@ async function seedRssIngestCapacity(capacity: number, existingCount: number) {
     return {
       feedItem: { guid: pathname, link: url, title },
       content_sha256: contentHash(title),
+      source_sha256: contentHash(title),
       url_id: id,
       playback: null,
     }

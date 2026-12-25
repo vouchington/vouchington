@@ -7,15 +7,11 @@ import type {
   HackerNewsReferenceDetail,
 } from '@services/urls/hacker-news-references-types'
 import { mcpHackerNewsReferenceSchema } from './mcp-hacker-news-output.mts'
-import {
-  sanitizePromptInjection,
-  sanitizeRssContent,
-  wrapExternalContent,
-} from '@jongleberry/vurst-prompt'
+import { sanitizePromptInjection, wrapExternalContent } from '@jongleberry/vurst-prompt'
 import { attachRssFeedProvenance } from '@services/content-provenance'
 import type { ViewRssFeed } from '@services/rss-feeds/types'
 import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
-import { firstVisibleRssTextField } from '@modules/utils'
+import { rssItemText } from '@modules/utils'
 import { objectSchema } from '@vouchington/mcp-server/schema'
 import { pickProperties } from './read-tool-output-schema.mts'
 
@@ -101,23 +97,14 @@ export async function toMcpRssFeeds(feeds: ViewRssFeed[]): Promise<McpRssFeed[]>
   return Promise.all((await attachRssFeedProvenance(feeds, null)).map(toMcpRssFeed))
 }
 
-async function projectMcpRssFeedItem(item: ViewRssFeedItem): Promise<McpRssFeedItem> {
-  const markdown = firstVisibleRssTextField([
-    item.data['content:encoded'],
-    item.data['content:encodedSnippet'],
-    item.data.content,
-    item.data.contentSnippet,
-    item.data.summary,
-    item.data.description,
-    item.data['media:description'],
-  ])
+export async function projectMcpRssFeedItem(item: ViewRssFeedItem): Promise<McpRssFeedItem> {
   return {
     id: item.id,
     title: wrapExternalContent(
       await sanitizePromptInjection(item.data.title || item.guid, { isTitle: true }),
       { source: 'rss_feed', contentType: 'article_title' },
     ),
-    markdown: wrapExternalContent(await sanitizeRssContent(markdown), {
+    markdown: wrapExternalContent(await sanitizePromptInjection(rssItemText(item.data)), {
       source: 'rss_feed',
       contentType: 'article',
     }),

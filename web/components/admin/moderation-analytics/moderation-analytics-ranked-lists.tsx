@@ -1,11 +1,11 @@
 'use client'
 
+import { moderationTransparencyCategoryLabel } from '@/components/moderation/moderation-transparency-labels'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatNumber } from '@ts-shared/utils/format'
 import type { ModerationAnalytics } from '@/types/moderation-analytics'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { formatLabel } from './moderation-analytics-format'
 
 export function ModerationAnalyticsRankedLists({ metrics }: { metrics: ModerationAnalytics }) {
   const t = useTranslations()
@@ -21,7 +21,7 @@ export function ModerationAnalyticsRankedLists({ metrics }: { metrics: Moderatio
         )}
         rows={metrics.rule_violations.reasons.map(row => ({
           key: row.reason,
-          label: formatLabel(row.reason),
+          label: moderationTransparencyCategoryLabel(row.reason, t),
           value: formatNumber(row.count, uiLocale),
         }))}
         data-pw='moderation-analytics-list-rule-violations'
@@ -35,7 +35,7 @@ export function ModerationAnalyticsRankedLists({ metrics }: { metrics: Moderatio
         )}
         rows={metrics.automod_performance.sources.map(row => ({
           key: row.source_type,
-          label: formatLabel(row.source_type),
+          label: moderationTransparencyCategoryLabel(row.source_type, t),
           value: formatNumber(row.count, uiLocale),
         }))}
         data-pw='moderation-analytics-list-automod-sources'
@@ -47,7 +47,10 @@ export function ModerationAnalyticsRankedLists({ metrics }: { metrics: Moderatio
         )}
         rows={metrics.automod_performance.confidence_distribution.map(row => ({
           key: row.bucket,
-          label: row.bucket,
+          label:
+            row.bucket === 'unknown'
+              ? t('extracted.appeals.appealRow.unknown_b764cdc0')
+              : row.bucket,
           value: formatNumber(row.count, uiLocale),
         }))}
         data-pw='moderation-analytics-list-confidence'

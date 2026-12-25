@@ -5,7 +5,9 @@ import {
   useQueryScopedRemovals,
 } from '@vouchington/api-client/paginated-list'
 import { mergePageResultsById } from '@ts-shared/utils/collections'
+import { ListEnd } from '@/components/shared/list-end'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
+import { useActionFocus } from '@/hooks/use-action-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import onError, { onSuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
@@ -33,6 +35,7 @@ export function SeriesRelationships({
     getPaginatedQueryKey(endpoint, {}),
   )
   const [removing, setRemoving] = useState(false)
+  const { listFocus, runAction } = useActionFocus<HTMLElement>()
   const rows = mergePageResultsById(pages).filter(
     row =>
       (row.followed_at && !removedIds.has(`${row.id}:follow`)) ||
@@ -52,15 +55,28 @@ export function SeriesRelationships({
     }
   }
   const canLoadMore = hasNextPage && !!endCursor
-  if (!rows.length && !canLoadMore) return null
+  // The section goes with its last row, so the focus needs a place of its own.
+  if (!rows.length && !canLoadMore) return removedIds.size ? <ListEnd /> : null
   return (
-    <section className='space-y-3'>
-      <h2 className='text-lg font-semibold'>{t('shared.experienceSeries.management')}</h2>
+    <section
+      ref={listFocus}
+      className='space-y-3'
+    >
+      <h2
+        className='text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        data-focus-fallback
+        tabIndex={-1}
+      >
+        {t('shared.experienceSeries.management')}
+      </h2>
       {rows.map((row, index) => (
         <article
           key={row.id}
           aria-labelledby={`series-heading-${index}`}
-          className='space-y-2 rounded-md border p-3'
+          className='space-y-2 rounded-md border p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring'
+          data-focus-row={row.id}
+          data-focus-return
+          tabIndex={-1}
         >
           <h3
             id={`series-heading-${index}`}
@@ -90,7 +106,9 @@ export function SeriesRelationships({
                     variant='outline'
                     size='sm'
                     disabled={removing}
-                    onClick={() => remove(row.id, predicate)}
+                    onClick={() => {
+                      void runAction(row.id, predicate, () => remove(row.id, predicate))
+                    }}
                   >
                     {predicate === 'follow'
                       ? t('shared.experienceSeries.unfollow')

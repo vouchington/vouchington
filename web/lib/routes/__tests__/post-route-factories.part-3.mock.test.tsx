@@ -198,6 +198,20 @@ describe('createPostDetailPage — ReviewDisputeEntry gate', () => {
     expect(screen.queryByTestId('review-dispute-entry')).toBeNull()
   })
 
+  it('offers a moderator reading a removed post neither a dispute nor comments', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', roles: [] } as never)
+    vi.mocked(getPost).mockResolvedValue({
+      ...basePostResponse,
+      post: { ...basePost, review_topic_ratings: [baseReviewRating] },
+      community_review_state: 'community_removed',
+    } as never)
+
+    render(await ReviewDetailPage({ params: Promise.resolve({ id: 'post-1' }) }))
+
+    expect(screen.queryByTestId('review-dispute-entry')).toBeNull()
+    expect(getPostDescendants).not.toHaveBeenCalled()
+  })
+
   it('puts the effective content language on review structured data', async () => {
     vi.mocked(getPost).mockResolvedValue({
       ...basePostResponse,

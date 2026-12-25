@@ -80,6 +80,8 @@ export const backgroundWorkRegistryEntries5 = {
       item_max_categories: 'Maximum distinct categories admitted for one RSS feed item.',
       item_content_max_bytes:
         'Largest content field saved for one RSS feed item, in bytes. A larger field is dropped and the item keeps its other text.',
+      item_description_max_characters:
+        'Longest plain-text description saved for one RSS feed item, in characters.',
       podcast_chapters_max_count: 'Maximum podcast chapters returned for one item.',
     },
   }),

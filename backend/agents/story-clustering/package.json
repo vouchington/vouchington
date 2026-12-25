@@ -27,7 +27,6 @@
     "@agents/classifier-runs": "workspace:^",
     "@agents/classifiers": "workspace:^",
     "@modules/structured-decisions": "workspace:^",
-    "@modules/utils": "workspace:^",
     "@services/classifier-runs": "workspace:^",
     "@services/rss-feed-items": "workspace:^",
     "@services/stories": "workspace:^"

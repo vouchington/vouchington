@@ -76,7 +76,7 @@ test.describe('Bookmarks user flows', () => {
     await expect(page).toHaveURL('/my/posts/saved')
     await expect(page.getByTestId('my-posts-saved-page')).toBeVisible()
 
-    const row = page.getByTestId('post-relation-row').filter({ hasText: savePostTitle })
+    const row = page.getByTestId('relation-row').filter({ hasText: savePostTitle })
     await expect(row).toBeVisible()
 
     const removeAction = row.getByTestId('relation-management-action')
@@ -110,7 +110,7 @@ test.describe('Bookmarks user flows', () => {
     await expect(page).toHaveURL('/my/posts/hidden')
     await expect(page.getByTestId('my-posts-hidden-page')).toBeVisible()
 
-    const row = page.getByTestId('post-relation-row').filter({ hasText: hidePostTitle })
+    const row = page.getByTestId('relation-row').filter({ hasText: hidePostTitle })
     await expect(row).toBeVisible()
 
     const removeAction = row.getByTestId('relation-management-action')

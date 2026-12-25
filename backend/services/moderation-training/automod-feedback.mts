@@ -90,13 +90,19 @@ export async function recordAutomodActionFeedback(input: RecordAutomodActionFeed
   )
 
   let appliedAction = true
+  let returnedToQueue = false
   if (input.action === 'reinstate') {
-    appliedAction = await applyAutomodReinstate(query, input, context, parsed)
+    const reinstatement = await applyAutomodReinstate(query, input, context, parsed)
+    appliedAction = reinstatement.applied
+    returnedToQueue = reinstatement.returnedToQueue
   } else if (input.action === 'keep_removed' && parsed.sourceType !== 'community_prompt') {
     appliedAction = await applyAutomodKeepRemoved(query, input, context, parsed)
   }
 
-  const feedback = Object.assign(trainingFeedback, { applied_action: appliedAction })
+  const feedback = Object.assign(trainingFeedback, {
+    applied_action: appliedAction,
+    returned_to_queue: returnedToQueue,
+  })
   await query.commit()
   if (postIdToInvalidate) await invalidate.posts(postIdToInvalidate)
   return feedback

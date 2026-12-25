@@ -6,10 +6,8 @@ import { RssItemNavProvider } from '@/lib/rss-item-nav-provider'
 import type { RssFeedItem } from '@/types/rss-feed-items'
 import type { HackerNewsReferenceCounts } from '@/types/hacker-news'
 import type { UrlEmbed } from '@/types/api-responses/posts-topics-and-feeds'
-import {
-  RelationManagementAction,
-  type RelationManagementActionConfig,
-} from './relation-management-action'
+import type { RelationManagementActionConfig } from './relation-management-action'
+import { RelationRow } from './relation-row'
 
 export function UserRssFeedItemList({
   items,
@@ -50,23 +48,18 @@ export function UserRssFeedItemList({
       <RssItemNavProvider orderedItemIds={orderedItemIds}>
         <div className='space-y-4'>
           {items.map(item => (
-            <div
+            <RelationRow
               key={item.id}
-              className='space-y-2'
+              id={item.id}
+              relationAction={relationAction}
+              onRemoved={onRemoved}
             >
               <NewsItemCard
                 item={item}
                 thumbnailUrl={thumbnailUrls?.[item.id]}
                 embed={embeds?.[item.id]}
               />
-              {relationAction ? (
-                <RelationManagementAction
-                  entityId={item.id}
-                  config={relationAction}
-                  onRemoved={onRemoved}
-                />
-              ) : null}
-            </div>
+            </RelationRow>
           ))}
         </div>
         {children}

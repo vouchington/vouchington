@@ -1,24 +1,43 @@
 import { rssPlayback } from './rss-playback.mts'
 import { getRssFeedItemsWorkLimit } from './work-limits.mts'
 import { createRssFeedItemEmbeddingContent } from './content.mts'
+import { convertRssFeedItemBody, rssFeedItemSourceHash } from './content-markdown.mts'
 import { sanitizeRssFeedItemDates } from './dates.mts'
-import type { RssFeedItemToUpsert } from './types.mts'
+import type { CrawledRssFeedItem, RssFeedItemToUpsert } from './types.mts'
 import { isPublicHostname, normalizeUrlForUrlTable } from '@modules/utils/urls'
 import { addUrls, getUrlsByIdBatch } from '@services/urls'
 import onError from '@modules/on-error'
 import createHttpError from 'http-errors'
 import { chunkArray, normalizeRssFeedItemCategories } from './processing-limits.mts'
 
-export type RssFeedItemWithHash = {
-  feedItem: RssFeedItemToUpsert
-  content_sha256: Buffer
+export type PreparedRssFeedItem = {
+  feedItem: CrawledRssFeedItem
+  source_sha256: Buffer
   url_id: string
   playback: ReturnType<typeof rssPlayback>
 }
 
-export const prepareRssFeedItemsForUpsert = async (feedItems: RssFeedItemToUpsert[]) => {
+/** An item that is ready to be written: its body is Markdown. */
+export type RssFeedItemWithHash = PreparedRssFeedItem & {
+  feedItem: RssFeedItemToUpsert
+  content_sha256: Buffer
+}
+
+export function convertPreparedRssFeedItems(
+  items: PreparedRssFeedItem[],
+): Promise<RssFeedItemWithHash[]> {
+  return Promise.all(
+    items.map(async item => {
+      const feedItem = await convertRssFeedItemBody(item.feedItem)
+      const { content_sha256 } = createRssFeedItemEmbeddingContent(feedItem)
+      return { ...item, feedItem, content_sha256 }
+    }),
+  )
+}
+
+export const prepareRssFeedItemsForUpsert = async (feedItems: CrawledRssFeedItem[]) => {
   const RSS_FEED_ITEM_SQL_BATCH_SIZE = getRssFeedItemsWorkLimit('sql_batch_size')
-  const sanitizedFeedItems: RssFeedItemToUpsert[] = feedItems.map(feedItem => {
+  const sanitizedFeedItems: CrawledRssFeedItem[] = feedItems.map(feedItem => {
     const sanitized = sanitizeRssFeedItemDates(feedItem)
     const categories = normalizeRssFeedItemCategories(sanitized.categories)
     return {
@@ -65,29 +84,26 @@ export const prepareRssFeedItemsForUpsert = async (feedItems: RssFeedItemToUpser
     for (const url of canonical) if (url) sources.set(url.id, url.url)
   }
 
-  const itemsWithHashesOrNull = await Promise.all(
-    sanitizedFeedItems.map(async (feedItem, index) => {
-      const normalizedLink = normalizedLinks[index]
-      if (normalizedLink === null) return null
-      const url_id = urlMap.get(normalizedLink)
-      if (!url_id) {
-        onError(
-          createHttpError(
-            500,
-            `url_id missing after addUrls for link: ${feedItem.link} (normalized: ${normalizedLink})`,
-          ),
-        )
-        return null
-      }
-      const { content_sha256 } = createRssFeedItemEmbeddingContent(feedItem)
-      return {
-        feedItem,
-        content_sha256,
-        url_id,
-        playback: rssPlayback(feedItem, sources.get(url_id)),
-      }
-    }),
-  )
+  const preparedOrNull = sanitizedFeedItems.map((feedItem, index): PreparedRssFeedItem | null => {
+    const normalizedLink = normalizedLinks[index]
+    if (normalizedLink === null) return null
+    const url_id = urlMap.get(normalizedLink)
+    if (!url_id) {
+      onError(
+        createHttpError(
+          500,
+          `url_id missing after addUrls for link: ${feedItem.link} (normalized: ${normalizedLink})`,
+        ),
+      )
+      return null
+    }
+    return {
+      feedItem,
+      source_sha256: rssFeedItemSourceHash(feedItem),
+      url_id,
+      playback: rssPlayback(feedItem, sources.get(url_id)),
+    }
+  })
 
-  return itemsWithHashesOrNull.filter((item): item is RssFeedItemWithHash => item !== null)
+  return preparedOrNull.filter(item => item !== null)
 }

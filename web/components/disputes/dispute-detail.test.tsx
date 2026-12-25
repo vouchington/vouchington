@@ -60,7 +60,7 @@ describe('DisputeDetail', () => {
   it('shows the AI draft and its recommended action', () => {
     renderDetail(makeDispute({ ai_public_response: 'Draft text', recommended_action: 'remove' }))
     expect(screen.getByText('Draft text')).toBeInTheDocument()
-    expect(screen.getByText(/remove/)).toBeInTheDocument()
+    expect(screen.getByText('AI: Remove')).toBeInTheDocument()
   })
 
   it('shows action buttons for a pending dispute', () => {

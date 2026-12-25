@@ -149,7 +149,7 @@ describe('admin evaluations', () => {
     expect(screen.getByRole('button', { name: 'Start full run' })).toBeEnabled()
     expect(screen.queryByLabelText(/Classifier question/)).toBeNull()
     expect(screen.queryByLabelText(/Minimum precision/)).toBeNull()
-    await click(/Full run · completed/)
+    await click(/Full run · Completed/)
     expect(screen.queryByRole('button', { name: /Thresholds/ })).toBeNull()
   })
   it('edits examples and resets expected answers only after saving', async () => {
@@ -204,14 +204,14 @@ describe('admin evaluations', () => {
     tab('Cases')
     await click(/Older cases/)
     tab('Runs')
-    await click(/Full run · completed/)
+    await click(/Full run · Completed/)
     await click(/Thresholds · active/)
     fill(/Candidate ID/, 'candidate')
     await click(/Apply suggested/)
     expect(post).toHaveBeenCalledWith(`${root}/s/runs/r/active/thresholds`, {
       candidateId: 'candidate',
     })
-    await click(/Full run · completed/)
+    await click(/Full run · Completed/)
     await click(/Promote prompt/)
     expect(post).toHaveBeenCalledWith(`${root}/s/runs/r/draft/promote`, {})
     await click(/Start full run/)

@@ -68,7 +68,8 @@ defines the figures and formats.
 
 ## Trusted flaggers
 
-The registry is staff API tooling with no web screen. Staff copy designations by hand from the
+The registry is staff API tooling with no web screen, and its routes answer 404 while
+`copyright.trustedFlaggerPriority` is off. Staff copy designations by hand from the
 Commission's published list; there is no automatic import. An administrator creates an entry with the
 entity, linked Vouchington account, awarding Digital Services Coordinator, member state, award date, and
 area wording. Record `intellectual_property` only for an intellectual-property designation, otherwise
@@ -80,6 +81,15 @@ A signed-in EU notice captures an eligible account match at receipt even while
 change earlier notices. Only intellectual-property matches get copyright priority or count in
 reporting; every matched notice still needs human review. Priority also requires an unwithdrawn
 `eu_dsa` approval ([intake activation](#intake-activation)).
+
+## EU complaints and dispute settlement
+
+`copyright.euRedress` is off by default: new complaints, out-of-court dispute settlement referrals
+and supervised complaints answer 404, and the complaint page is not offered. Admitting an emailed
+reply as `complaint` answers `409`: the email stays in the staff queue with its receipt time, which the
+complaint window uses, so turn the switch on and admit it. Turn it on before approving EU intake, and
+leave it on while any EU case is open, because its parties keep these DSA rights. Decisions, outcomes,
+implementations and resolutions of filings already on record still work while it is off.
 
 ## Queue triage
 
@@ -285,6 +295,9 @@ blocks, hides, or delays one. To triage:
 3. Select **Mark reviewed** so the item leaves the queue. A stale unreviewed item keeps the case in the
    queue and counts toward the review target.
 
+While the switch is off the review route answers 404 and unreviewed matches leave the queue and
+case; they return when it is turned on again.
+
 Uploads made while the switch was off are not matched afterwards, and lifting a restriction removes its
 entry and matches. A near-duplicate that uploads before the confirmed image's perceptual hash exists is
 matched only when its `staydown-hash` job is replayed.
@@ -355,6 +368,11 @@ after a failed publication, use the media-delivery worker's durable exact-key re
 never manufacture an allow or advance a generation by hand (see the
 [media-delivery safety protocol](../overview/architecture/services/README.md)).
 After investigating a provider failure, use the registry replay control to reopen failed records.
+
+A completed withhold can still owe its cache purge. Rows in
+`copyright_notice_cache_purge_work_items` with no `completed_at` are retried automatically without an
+attempt limit, and `last_error_message` holds the latest failure. Fix the cache or CDN fault; no
+replay is needed. Cached owner pages can show the image until the row completes.
 
 The copyright action reconciler automatically recovers historical blocked restores once a court or CCB
 filing is assessed, fenced against the original counter-notice scope and current placement safety.

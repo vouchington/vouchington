@@ -34,8 +34,7 @@ describe('reconcile-rss-feed-item media descriptions', () => {
     const itemData = {
       guid: `rss-notification-media-${random}`,
       link: url!.url,
-      description: '<p>&nbsp;</p>',
-      'media:description': 'Notification body from YouTube media description.',
+      description: 'Notification body from YouTube media description.',
     }
     const itemId = await insertTestRssFeedItem({
       rssFeedId: feed.id,

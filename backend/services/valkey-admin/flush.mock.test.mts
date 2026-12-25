@@ -125,7 +125,7 @@ describe('flushConcern', () => {
       expect(scanAndUnlinkKeyPrefixesMock).toHaveBeenCalledOnce()
       expect(scanAndUnlinkKeyPrefixesMock).toHaveBeenCalledWith(
         bloomValkeyClient,
-        ['bloom-filter:', 'bookmark-bloom-ready:'],
+        ['bloom-filter:', 'bookmark-bloom-ready:', 'bookmark-bloom-rebuild-token:'],
         { signal: undefined },
       )
       expect(result).toEqual({ concern: 'blooms', keysRemoved: 7 })

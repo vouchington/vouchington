@@ -2,7 +2,7 @@ import { optionArgs, callStructuredMcpTool } from '@voucha/test-helpers/mcp-tool
 import { AsyncLocalStorage } from 'node:async_hooks'
 import * as entityListenerEnqueues from '../../queues/entity-listeners/enqueues.mts'
 import * as notificationEnqueues from '@queues/notifications/enqueues'
-import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
+import { entityCacheBloomFilters } from '@services/entity-cache/bloom-filter-instances'
 import { describe, it, expect, beforeAll, onTestFinished, vi } from 'vitest'
 import searchPostsTool from '../search-posts.mts'
 import { approveTestPost, createTestUser, WEB_PROVENANCE } from '@voucha/test-helpers'

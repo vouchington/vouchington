@@ -19,7 +19,7 @@ const ENCLOSURE_URL = `https://${PLAYWRIGHT_PODCAST_HOSTNAME}/episode-1.mp3`
 const EPISODE_DATA = JSON.stringify({
   title: 'Test Episode 1 - Playwright',
   link: `https://${PLAYWRIGHT_PODCAST_HOSTNAME}/episode-1`,
-  contentSnippet: 'A test podcast episode for Playwright tests.',
+  description: 'A test podcast episode for Playwright tests.',
   media_type: 'audio',
   enclosure_url: ENCLOSURE_URL,
   enclosure_type: 'audio/mpeg',

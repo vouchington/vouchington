@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { CommunityModlogPanel } from '@/components/communities/community-modlog-panel'
-import type { Community, ModlogResponseBody } from '@/types/api-responses'
+import type { Community, CommunityModlogResponseBody } from '@/types/api-responses'
 
 const community = {
   id: '019000000000000000000000001',
@@ -8,7 +8,7 @@ const community = {
   name: 'Test Community',
 } as Community
 
-const emptyData: ModlogResponseBody = {
+const emptyData: CommunityModlogResponseBody = {
   results: [],
   page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
   moderator_actions: {},
@@ -17,7 +17,7 @@ const emptyData: ModlogResponseBody = {
   automod_rules: {},
 }
 
-const dataWithActions: ModlogResponseBody = {
+const dataWithActions: CommunityModlogResponseBody = {
   results: [
     { __entity_type: 'moderator_action', id: '019000000000000000000000011' },
     { __entity_type: 'moderator_action', id: '019000000000000000000000012' },

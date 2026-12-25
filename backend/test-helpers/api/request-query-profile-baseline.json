@@ -219,9 +219,9 @@
   {
     "annotation": "getConflictingPurchaseIntent",
     "maxCount": 2,
-    "reason": "A request that loses the one-open-intent constraint reads again, after its insert, to report when the concurrent winner's window ends; the first read ran before the winner committed.",
+    "reason": "A request that loses the one-open-intent constraint checks again, after its insert, for an open intent under another key; the first check ran before the concurrent winner committed.",
     "permanent": true,
-    "code": "backend/services/memberships/purchase-intents.mts:115",
+    "code": "backend/services/memberships/purchase-intents.mts:108",
     "routes": ["POST /api/v1/membership-purchase-intents"]
   },
   {

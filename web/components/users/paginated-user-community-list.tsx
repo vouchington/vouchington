@@ -2,7 +2,7 @@
 
 import { RelationPages, type RelationListProps } from './relation-pages'
 import type { CommunitiesListResponseBody } from '@/types/api-responses'
-import { RelationManagementAction } from './relation-management-action'
+import { RelationRow } from './relation-row'
 import { CommunityCard } from '@/components/communities/community-card'
 
 export function PaginatedUserCommunityList({
@@ -14,21 +14,17 @@ export function PaginatedUserCommunityList({
       {(communities, remove) => (
         <div className='space-y-4'>
           {communities.map(community => (
-            <div key={community.id}>
+            <RelationRow
+              key={community.id}
+              id={community.id}
+              relationAction={relationAction}
+              onRemoved={remove}
+            >
               <CommunityCard
                 community={community}
                 hideJoinButton
               />
-              {relationAction ? (
-                <div className='mt-2'>
-                  <RelationManagementAction
-                    entityId={community.id}
-                    config={relationAction}
-                    onRemoved={remove}
-                  />
-                </div>
-              ) : null}
-            </div>
+            </RelationRow>
           ))}
         </div>
       )}

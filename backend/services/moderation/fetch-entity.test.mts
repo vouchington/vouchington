@@ -108,13 +108,13 @@ describe('fetchEntityContent', () => {
     expect(result!.authorId).toBe(author.id)
   })
 
-  it('returns content for an rss_feed_item, preferring richer content fields', async () => {
+  it('moderates the description of an rss_feed_item without a body', async () => {
     const feed = await insertTestRssFeedDirect({})
     const itemId = await insertTestRssFeedItem({
       rssFeedId: feed.id,
       urlId: feed.rss_feed_url_id,
       guid: `test-guid-${crypto.randomUUID()}`,
-      itemData: { title: 'RSS Item Title', contentSnippet: 'RSS item body text content' },
+      itemData: { title: 'RSS Item Title', description: 'RSS item body text content' },
       contentSha256: Buffer.alloc(32),
     })
 
@@ -126,22 +126,7 @@ describe('fetchEntityContent', () => {
     expect(result!.communityId).toBeNull()
   })
 
-  it('falls back across COALESCE content fields (description)', async () => {
-    const feed = await insertTestRssFeedDirect({})
-    const itemId = await insertTestRssFeedItem({
-      rssFeedId: feed.id,
-      urlId: feed.rss_feed_url_id,
-      guid: `test-guid-coalesce-${crypto.randomUUID()}`,
-      itemData: { title: 'Coalesce Title', description: 'Fallback description content' },
-      contentSha256: Buffer.alloc(32),
-    })
-
-    const result = await fetchEntityContent('rss_feed_item', itemId)
-    expect(result!.text).toContain('Coalesce Title')
-    expect(result!.text).toContain('Fallback description content')
-  })
-
-  it('uses media:description for rss_feed_item moderation content', async () => {
+  it('moderates the article body of an rss_feed_item', async () => {
     const feed = await insertTestRssFeedDirect({})
     const itemId = await insertTestRssFeedItem({
       rssFeedId: feed.id,
@@ -149,8 +134,7 @@ describe('fetchEntityContent', () => {
       guid: `test-guid-media-description-${crypto.randomUUID()}`,
       itemData: {
         title: 'YouTube Report Title',
-        description: '<p>&nbsp;</p>',
-        'media:description': 'Problematic YouTube description text',
+        markdown: 'Problematic YouTube description text',
       },
       contentSha256: Buffer.alloc(32),
     })
@@ -158,6 +142,24 @@ describe('fetchEntityContent', () => {
     const result = await fetchEntityContent('rss_feed_item', itemId)
     expect(result!.text).toContain('YouTube Report Title')
     expect(result!.text).toContain('Problematic YouTube description text')
+  })
+
+  it.each([
+    ['Harmless body', 'Title: T\n\nDescription: Shown  on cards\n\nContent: Harmless body'],
+    ['Shown on\ncards, and more', 'Title: T\n\nContent: Shown on\ncards, and more'],
+    ['![](https://example.com/i.png)', 'Title: T\n\nContent: Shown  on cards'],
+  ])('moderates the description beside the body %j', async (markdown, expected) => {
+    const feed = await insertTestRssFeedDirect({})
+    const itemId = await insertTestRssFeedItem({
+      rssFeedId: feed.id,
+      urlId: feed.rss_feed_url_id,
+      guid: `test-guid-description-${crypto.randomUUID()}`,
+      itemData: { title: 'T', markdown, description: 'Shown  on cards' },
+      contentSha256: Buffer.alloc(32),
+    })
+
+    const result = await fetchEntityContent('rss_feed_item', itemId)
+    expect(result!.text).toBe(expected)
   })
 
   it('returns (no content) for an rss_feed_item with no title or content', async () => {

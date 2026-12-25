@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createTestUser,
@@ -11,8 +11,14 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { TEST_CAPTCHA_TOKEN } from '@voucha/test-helpers/captcha/test-captcha-token'
 import { installEmailDomainDnsMock } from '@voucha/test-helpers/email-domain-dns'
 import { emails } from '@queues/emails/queues'
+import { RateLimiter } from '@data-stores/valkey-rate-limiter'
 import { addDomainsToEmailBloomFilter } from '@services/urls-domains-blacklist'
 import { emailAuthLimitsConfig } from '@services/users/email-auth-limits-config'
+import {
+  bindReAuthEmailCodeRequestSlot,
+  releaseReAuthEmailCodeRequestSlot,
+  reserveEmailCodeRequestSlot,
+} from '@services/users/email-auth-rate-limits'
 
 const loginTokens = '/api/v1/auth/email-address/tokens'
 const reAuthTokens = '/api/v1/auth/mfa/re-auth/email/tokens'
@@ -153,5 +159,40 @@ describe('email code request spacing', () => {
       .post(reAuthVerification)
       .send({ code: lastReAuthToken(enqueue) })
       .expect(200)
+  })
+
+  it('returns the proof even when the interval cannot be released', async () => {
+    enableInterval()
+    const enqueue = vi.spyOn(emails, 'add')
+    const user = await createTestUser()
+    const req = createRequest()
+    await req.authenticateAs(user)
+    await req.post(reAuthTokens).expect(200)
+    vi.spyOn(RateLimiter.prototype, 'delete').mockRejectedValue(new Error('Valkey is unavailable'))
+
+    const verified = await req
+      .post(reAuthVerification)
+      .send({ code: lastReAuthToken(enqueue) })
+      .expect(200)
+
+    expect(verified.body.re_auth_token).toEqual(expect.any(String))
+    await req.post(reAuthTokens).expect(429)
+  })
+
+  it('keeps a newer interval slot when an older code is released', async () => {
+    enableInterval()
+    const sessionId = randomUUID()
+    await reserveEmailCodeRequestSlot('reauth', sessionId)
+    await bindReAuthEmailCodeRequestSlot(sessionId, 'newer-code')
+
+    await releaseReAuthEmailCodeRequestSlot(sessionId, 'older-code')
+    await expect(reserveEmailCodeRequestSlot('reauth', sessionId)).rejects.toMatchObject({
+      status: 429,
+    })
+
+    await releaseReAuthEmailCodeRequestSlot(sessionId, 'newer-code')
+    await expect(reserveEmailCodeRequestSlot('reauth', sessionId)).resolves.toEqual({
+      resendAfterSeconds: 60,
+    })
   })
 })

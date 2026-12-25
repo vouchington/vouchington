@@ -168,8 +168,11 @@ claims after exhausted retries. Pausing deletion leaves pending claims intact.
 
 ## Legal cache removal
 
-Copyright withholds await legal cache eviction before marking the action complete. Failures
-retain the action's existing retry and explicit operator-replay path. Account deletion keeps its
+A copyright action completes with its cache purge recorded as owed, in
+`copyright_notice_cache_purge_work_items`. The first attempt follows the commit, and the `purges`
+stage of the copyright action reconciler retries it until it succeeds, without an attempt limit
+([transition matrix](../../../../backend/workers/notifications/README.md#copyright-cache-purge)).
+Account deletion keeps its
 own durable external-work receipts. See the
 [caching strategy](../reference-caching-strategy-client-side-personalization.md#cache-invalidation)
 for why legal removal uses broad eviction while ordinary freshness follows the Worker TTL.

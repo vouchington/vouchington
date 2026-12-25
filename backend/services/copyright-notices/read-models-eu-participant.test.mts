@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestEuParticipantCase,
@@ -6,6 +7,8 @@ import {
 } from '@voucha/test-helpers/copyright-eu-participant-cases'
 import { readTestCopyrightStatementIntents } from '@voucha/test-helpers/copyright-statement-notices'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
+import { copyrightConfig } from './config.mts'
 import {
   claimCopyrightDeliveryIntent,
   markCopyrightDeliveryIntentSent,
@@ -15,6 +18,7 @@ import { getCopyrightParticipantNoticeDetail } from './read-models-participant.m
 
 describe('EU participant read model', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
 
   it('serves the notifier before acceptance and after a no-action decision', async () => {
     const scene = await createTestEuParticipantCase('pending')
@@ -175,6 +179,37 @@ describe('EU participant read model', () => {
       complaint: { can_submit: true, window_ends_at: null, request: null, decision: null },
     })
     expect(oldComplaint.request.id).not.toBe(successor?.eu?.complaint?.request?.id)
+  })
+
+  it('offers neither a complaint nor a settlement referral while EU redress is off', async () => {
+    const scene = await createTestEuParticipantCase('no_action')
+    const noticeId = scene.receipt.notice_id
+    const staff = createRequest()
+    await staff.authenticateAs(scene.staff)
+    const readOffers = async () => {
+      const detail = await getCopyrightParticipantNoticeDetail(noticeId, scene.notifier)
+      const settlements = await staff
+        .get(`/api/v1/copyright-notices/${noticeId}/eu-dispute-settlements/staff`)
+        .expect(200)
+      return {
+        canSubmitComplaint: detail?.eu?.complaint?.can_submit,
+        canRecordReferral: settlements.body.can_record_referral as boolean,
+      }
+    }
+
+    const restore = overrideDynamicConfigFieldsForTest(copyrightConfig, { euRedress: false })
+    try {
+      await expect(readOffers()).resolves.toEqual({
+        canSubmitComplaint: false,
+        canRecordReferral: false,
+      })
+    } finally {
+      restore()
+    }
+    await expect(readOffers()).resolves.toEqual({
+      canSubmitComplaint: true,
+      canRecordReferral: true,
+    })
   })
 
   it('enforces participant authentication and denies an unrelated signed-in member', async () => {

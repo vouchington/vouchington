@@ -58,8 +58,7 @@ describe('buildItems', () => {
     }
     const result = buildItems(feed)
     expect(result).toHaveLength(1)
-    expect(result[0]['content:encoded']).toBe('<p>Full content</p>')
-    expect(result[0].content).toBe('<p>Full content</p>')
+    expect(result[0].body_html).toBe('<p>Full content</p>')
     expect(result[0].description).toBe('Short')
   })
 

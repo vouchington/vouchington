@@ -4,6 +4,7 @@ import {
   assertTestEuWithdrawalContinuity,
   prepareTestEuWithdrawalGuestCase,
 } from '@voucha/test-helpers/copyright-eu-withdrawal-continuity'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
 import { createHostedImagePost } from '@voucha/test-helpers/services/copyright-notices/hosted-post-audience'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
@@ -70,6 +71,7 @@ async function actionIntent(noticeId: string, action: 'withhold' | 'restore') {
 }
 
 describe('territorial approval withdrawal keeps received-case duties', () => {
+  useCopyrightSwitches('euRedress')
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()

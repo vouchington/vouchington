@@ -51,15 +51,19 @@ describe('RSS ingestion limits', () => {
           content: { encoded: '<p>Far more than the limit</p>' },
           description: 'Short description',
         },
-        { link: `${link}/2`, description: 'é'.repeat(10), summary: 'é'.repeat(11) },
+        { link: `${link}/2`, description: 'é'.repeat(11), summary: 'é'.repeat(10) },
       ],
     })
 
-    expect(result.items[0]).toMatchObject({ link: `${link}/1`, description: 'Short description' })
-    expect(result.items[0]?.content).toBeUndefined()
-    expect(result.items[0]?.['content:encoded']).toBeUndefined()
-    expect(result.items[1]?.description).toBe('é'.repeat(10))
-    expect(result.items[1]?.summary).toBeUndefined()
+    expect(result.items[0]).toMatchObject({
+      link: `${link}/1`,
+      body_html: 'Short description',
+      description: 'Short description',
+    })
+    expect(result.items[1]).toMatchObject({
+      body_html: 'é'.repeat(10),
+      description: 'é'.repeat(10),
+    })
   })
 
   it('returns the earliest chapters and keeps the next chapter as an end boundary', async () => {

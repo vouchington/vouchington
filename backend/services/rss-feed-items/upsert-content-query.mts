@@ -13,7 +13,7 @@ export const upsertRssFeedItemsBody = `
         duration_seconds,
         thumbnail_url,
         video_id,
-        video_platform, playback
+        video_platform, playback, source_sha256
       )
       SELECT
         input.id,
@@ -27,14 +27,14 @@ export const upsertRssFeedItemsBody = `
         input.duration_seconds,
         input.thumbnail_url,
         input.video_id,
-        input.video_platform, input.playback
+        input.video_platform, input.playback, input.source_sha256
       FROM unnest(
         $1::uuid[], $2::uuid[], $3::jsonb[], $4::bytea[], $5::rss_feed_item_media_types[],
-        $6::text[], $7::bigint[], $8::bigint[], $9::integer[], $10::text[], $11::text[], $12::text[], $13::rss_playback_types[]
+        $6::text[], $7::bigint[], $8::bigint[], $9::integer[], $10::text[], $11::text[], $12::text[], $13::rss_playback_types[], $14::bytea[]
       ) AS input(
         id, url_id, data, gemini_embedding_2_content_sha256, media_type,
         enclosure_url, enclosure_media_type_id, enclosure_length, duration_seconds, thumbnail_url,
-        video_id, video_platform, playback
+        video_id, video_platform, playback, source_sha256
       )
       WHERE (SELECT fn_register_retained_rss_feed_item_batch($1::uuid[]))
       ORDER BY input.id
@@ -52,6 +52,7 @@ export const upsertRssFeedItemsBody = `
         video_id = EXCLUDED.video_id,
         video_platform = EXCLUDED.video_platform,
         playback = EXCLUDED.playback,
+        source_sha256 = EXCLUDED.source_sha256,
         deleted_at = NULL
       RETURNING id,
                 url_id,
@@ -96,5 +97,6 @@ export function buildUpsertRssFeedItemsValues(
     rows.map(row => row.item.feedItem.video_id ?? null),
     rows.map(row => row.item.feedItem.video_platform ?? null),
     rows.map(row => row.item.playback),
+    rows.map(row => row.item.source_sha256),
   ]
 }

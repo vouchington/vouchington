@@ -1,10 +1,8 @@
 import { EmptyState } from '@/components/shared/empty-state'
 import { TopicCard } from '@/components/topics/topic-card'
 import type { Topic } from '@/types/topics'
-import {
-  RelationManagementAction,
-  type RelationManagementActionConfig,
-} from './relation-management-action'
+import type { RelationManagementActionConfig } from './relation-management-action'
+import { RelationRow } from './relation-row'
 
 export function UserTopicList({
   topics,
@@ -31,22 +29,17 @@ export function UserTopicList({
   return (
     <div className='space-y-4'>
       {topics.map(topic => (
-        <div
+        <RelationRow
           key={topic.id}
-          className='space-y-2'
+          id={topic.id}
+          relationAction={relationAction}
+          onRemoved={onRemoved}
         >
           <TopicCard
             topic={topic}
             hideBookmarkActions={!!relationAction}
           />
-          {relationAction ? (
-            <RelationManagementAction
-              entityId={topic.id}
-              config={relationAction}
-              onRemoved={onRemoved}
-            />
-          ) : null}
-        </div>
+        </RelationRow>
       ))}
     </div>
   )

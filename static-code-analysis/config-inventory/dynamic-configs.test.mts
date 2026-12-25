@@ -67,6 +67,30 @@ new DynamicConfig({ fields: { key: 'nested-ns' }, key: 'real-ns' })
     ).toEqual({})
   })
 
+  it('fails on a definition whose key it cannot read', async () => {
+    const file = 'backend/services/example/config.mts'
+    await expect(
+      collect({
+        [file]: `import { IMPORTED_KEY } from './keys.mts'
+new DynamicConfig({ key: IMPORTED_KEY })
+new DynamicConfig({ fields: {} })
+`,
+      }),
+    ).rejects.toThrow(
+      `DynamicConfig keys must be static strings in the same file:\n${file}:2: imported-value\n${file}:3: missing-property`,
+    )
+  })
+
+  it('accepts a registry wrapper that passes its namespace through', async () => {
+    const file = 'backend/services/dynamic-config-admin/registry-wrapper.mts'
+    expect(
+      await collect({
+        [file]:
+          'export const wrap = (namespace: string) => defineDynamicConfigNamespace({ namespace })\n',
+      }),
+    ).toEqual({})
+  })
+
   it('fails instead of dropping configs from a file it cannot parse', async () => {
     await expect(
       collect({ 'backend/services/example/config.mts': "new DynamicConfig({ key: 'broken' " }),

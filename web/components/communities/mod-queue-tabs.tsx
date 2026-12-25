@@ -84,13 +84,22 @@ export function ModQueueTabs({
           {escalatedTabLabel}
         </TabsTrigger>
       </TabsList>
-      <TabsContent value='reports'>
+      <TabsContent
+        value='reports'
+        data-moderation-queue-end
+      >
         <ModQueueReportsPanel {...panelProps} />
       </TabsContent>
-      <TabsContent value='posts'>
+      <TabsContent
+        value='posts'
+        data-moderation-queue-end
+      >
         <ModQueuePostsPanel {...panelProps} />
       </TabsContent>
-      <TabsContent value='escalated'>
+      <TabsContent
+        value='escalated'
+        data-moderation-queue-end
+      >
         <ModQueueEscalatedPanel {...panelProps} />
       </TabsContent>
     </Tabs>

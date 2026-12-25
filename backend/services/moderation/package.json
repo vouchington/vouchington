@@ -26,6 +26,7 @@
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey": "workspace:^",
     "@data-stores/valkey-core": "workspace:^",
+    "@modules/utils": "workspace:^",
     "@services/agents": "workspace:^",
     "@services/communities": "workspace:^",
     "@services/users": "workspace:^",

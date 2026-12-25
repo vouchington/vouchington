@@ -114,7 +114,6 @@ minimumReleaseAgeExclude:
   - '@vouchington/uuid-v7'
   - '@vouchington/vitest'
   - '@vouchington/worker-runtime'
-  - coverage-check
   - eslint-plugin-no-mistakes
   - gh-pr-attach-screenshots
   - no-mistakes

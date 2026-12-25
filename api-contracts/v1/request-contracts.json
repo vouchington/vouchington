@@ -34902,18 +34902,6 @@
         "chapters_url": {
           "type": "string"
         },
-        "content": {
-          "type": "string"
-        },
-        "content:encoded": {
-          "type": "string"
-        },
-        "content:encodedSnippet": {
-          "type": "string"
-        },
-        "contentSnippet": {
-          "type": "string"
-        },
         "description": {
           "type": "string"
         },
@@ -34938,7 +34926,7 @@
         "link": {
           "type": "string"
         },
-        "media:description": {
+        "markdown": {
           "type": "string"
         },
         "media:starRating": {
@@ -34976,9 +34964,6 @@
           "type": "string"
         },
         "pubDate": {
-          "type": "string"
-        },
-        "summary": {
           "type": "string"
         },
         "thumbnail_url": {
@@ -54697,7 +54682,7 @@
       "properties": {
         "community_review_state": {
           "type": "string",
-          "enum": ["pending_approval", "automod_held"]
+          "enum": ["pending_approval", "automod_held", "community_removed"]
         },
         "post": {
           "type": "object",

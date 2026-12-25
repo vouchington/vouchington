@@ -34,7 +34,7 @@ import Page from '../page'
 
 const baseCrawler: CrawlerResponse = {
   id: 'crawler-1',
-  crawler_type: 'firecrawl',
+  crawler_type: 'automation',
   priority: 5,
   description: 'A crawler',
   css_selectors_to_remove: [] as string[],
@@ -58,7 +58,7 @@ describe('CrawlerDetailPage', () => {
     })
     render(await Page({ params: Promise.resolve({ id: 'crawler-1' }) }))
     expect(screen.getByText('Crawler Details')).toBeInTheDocument()
-    expect(screen.getByText('firecrawl')).toBeInTheDocument()
+    expect(screen.getByText('Automation')).toBeInTheDocument()
     expect(screen.getByText('.ad')).toBeInTheDocument()
     expect(screen.getByText('Sponsored')).toBeInTheDocument()
     expect(screen.getByText('/promo')).toBeInTheDocument()

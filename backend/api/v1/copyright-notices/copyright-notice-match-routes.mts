@@ -9,6 +9,7 @@ import {
   reviewCopyrightStaydownMatch,
 } from '@services/copyright-notices'
 import { replayCopyrightDeliveryIntentAndEnqueue } from '@services/copyright-notices/copyright-mcp-write-actions'
+import { assertCopyrightStaydownMatchingEnabled } from '@services/copyright-notices/switch-gates'
 import { parseCopyrightSimilarityCandidateLimit } from '@services/copyright-notices/moderator-http-input'
 import { assertNotSuspended } from '@services/users'
 import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
@@ -104,6 +105,7 @@ app
       'POST:/api/v1/copyright-notices/:id/staydown-matches/:matchId/reviews',
     )
     assertNotSuspended(currentUser)
+    await assertCopyrightStaydownMatchingEnabled()
     const noticeId = validateUUIDParam(ctx, 'id')
     const matchId = validateUUIDParam(ctx, 'matchId')
     validateRequestContract(

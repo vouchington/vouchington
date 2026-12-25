@@ -1,4 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
+import { buildActiveCommunityMemberClause } from '@modules/feed-query-builders/active-community-member'
 import type { PostFeedOptions } from '../../types.mts'
 import {
   buildCommunityListProxyFollowedTopicsCTE,
@@ -48,21 +49,14 @@ export function appendPostFeedRelationCTEs(
     )
 }
 
-/** A ban normally removes the membership; this also excludes an active ban whose row is still live. */
 function buildJoinedCommunitiesCTE(currentUserId: string): SQLStatement {
   return sql`/* buildJoinedCommunitiesCTE:fragment */
     joined_communities AS (
       SELECT member.community_id
       FROM community_members member
       WHERE member.user_id = ${currentUserId}
-        AND member.removed_at IS NULL
-        AND NOT EXISTS (
-          SELECT 1 FROM community_bans ban
-          WHERE ban.community_id = member.community_id AND ban.user_id = member.user_id
-            AND ban.lifted_at IS NULL
-            AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-        )
-    )`
+        AND `.append(buildActiveCommunityMemberClause()).append(sql`
+    )`)
 }
 
 function buildFollowedTopicsCTE({

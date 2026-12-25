@@ -1,3 +1,5 @@
+import { codeLabel } from '@/lib/i18n/code-label'
+import { REPORT_REASON_LABEL_KEYS } from '@/lib/i18n/code-labels/report-reason'
 import type { Translator } from '@ts-shared/ui-messages'
 import { formatNumber } from '@ts-shared/utils/format'
 import type { ModerationReportReasonBreakdown } from './reports-client-types'
@@ -8,7 +10,12 @@ export function formatReasonBreakdown(
   t: Translator,
 ): string {
   if (breakdown.length === 0) return t('shared.reports.noReasons')
-  return breakdown.map(item => `${item.reason} ${formatNumber(item.count, uiLocale)}`).join(', ')
+  return breakdown
+    .map(
+      item =>
+        `${codeLabel(REPORT_REASON_LABEL_KEYS, item.reason, t)} ${formatNumber(item.count, uiLocale)}`,
+    )
+    .join(', ')
 }
 
 export function buildReportsPageHref(options: {

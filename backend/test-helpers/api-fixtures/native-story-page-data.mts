@@ -40,7 +40,7 @@ function peerItem(id: string) {
       guid: id,
       title: id === firstPeerId ? 'First related report' : 'Another related report',
       link: `https://example.com/story/${id}`,
-      content: '<p>Related reporting</p>',
+      markdown: 'Related reporting',
     },
     url: {
       ...nativeUrl,

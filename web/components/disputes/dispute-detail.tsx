@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { PostContentText } from '@/components/posts/post-content-text'
 import type { ReviewDispute } from '@/types/review-disputes'
+import { CaseAiRecommendation } from '@/components/moderation/case-cells'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export interface DisputeDetailActions {
@@ -65,20 +66,15 @@ export function DisputeDetail({
       data-pw='dispute-detail'
     >
       <DisputeClaim dispute={dispute} />
-      {dispute.ai_public_response ? (
-        <div className='space-y-1'>
-          <p className='text-xs font-medium text-muted-foreground'>
-            {t('extracted.disputes.disputeRow.aiRecommendedaction_a89b7966', {
-              recommendedAction: dispute.recommended_action,
-            })}
-          </p>
+      <div className='space-y-1'>
+        <CaseAiRecommendation
+          hasDraft={Boolean(dispute.ai_public_response)}
+          action={dispute.recommended_action}
+        />
+        {dispute.ai_public_response ? (
           <p className='text-xs'>{dispute.ai_public_response}</p>
-        </div>
-      ) : (
-        <span className='text-xs text-muted-foreground'>
-          {t('extracted.disputes.disputeRow.noDraftYet_711e568f')}
-        </span>
-      )}
+        ) : null}
+      </div>
       {isPending ? (
         <>
           <Textarea

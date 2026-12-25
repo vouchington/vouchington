@@ -42,6 +42,18 @@
         ]
       }
     ],
+    "no-mistakes/playwright-no-voided-locator": [
+      "error",
+      {
+        "registrationPackages": [
+          "@playwright/test",
+          "../helpers/test.mts",
+          "../../helpers/test.mts",
+          "../../playwright/helpers/test.mts",
+          "./tag-voting-helpers.mts"
+        ]
+      }
+    ],
     // Matches the 30,000 ms Playwright test cap enforced by config/test-timeout.mts.
     "no-mistakes/playwright-test-timeout-cap": ["error", { "max": 30000, "banOverrides": true }],
     "no-mistakes/playwright-no-swallowed-visibility": "error",

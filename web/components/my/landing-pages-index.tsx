@@ -82,6 +82,7 @@ export function LandingPagesIndex({ username, initialPages }: Props) {
               <div
                 key={page.id}
                 className='flex items-center justify-between gap-3 rounded-lg border p-4'
+                data-pw='landing-pages-settings-row'
               >
                 <div className='min-w-0'>
                   <Link
@@ -116,6 +117,19 @@ export function LandingPagesIndex({ username, initialPages }: Props) {
                       prefetch={false}
                     >
                       {t('extracted.my.landingPagesIndex.edit_464c4ffd')}
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant='outline'
+                    size='sm'
+                  >
+                    <Link
+                      href={myLandingPageHref(page, '/analytics')}
+                      prefetch={false}
+                      data-pw='landing-pages-analytics-link'
+                    >
+                      {t('extracted.my.landingPagesIndex.analytics_94c116ee')}
                     </Link>
                   </Button>
                   <Button

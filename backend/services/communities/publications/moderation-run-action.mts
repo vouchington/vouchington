@@ -32,6 +32,7 @@ export async function applyCommunityModerationAction(
   const action = winner.automod_action
   const target = {
     ruleId: winner.id,
+    ruleText: winner.rule_text,
     communityId: input.communityId,
     postId: input.postId,
     contentSha256: input.inputSha256,
@@ -64,9 +65,8 @@ type WinningRule = {
   automod_action: CommunityAutomodAction
   rule_text_sha256: Buffer
   rule_question: CommunityRuleQuestion
-  is_current_match: boolean
   input_review_version: string | null
-}
+} & ({ is_current_match: true; rule_text: string } | { is_current_match: false; rule_text: null })
 
 /**
  * The strongest match: a current removal, then a current hold. A match is current while its rule
@@ -83,16 +83,15 @@ async function readCommunityAutomodAction(
     SELECT rule.id, rule.automod_action, matched.rule_text_sha256, matched.rule_question,
       request.input_review_version,
       rule.automod_action IN ('hold', 'unpublish') AS is_withdrawal,
-      EXISTS (
-        SELECT 1 FROM agent_prompts prompt
-        WHERE prompt.id = rule.id AND prompt.deleted_at IS NULL
-          AND sha256(convert_to(prompt.prompt, 'UTF8')) = matched.rule_text_sha256
-          AND (matched.rule_question = 'fits') = (rule.automod_action = 'approve')
-      ) AS is_current_match
+      prompt.id IS NOT NULL AS is_current_match,
+      LEFT(prompt.prompt, 200) AS rule_text
     FROM classifier_run_requests request
     JOIN classifier_run_request_matches matched ON matched.request_id = request.id
       AND matched.traversal = request.community_prompt_traversal
     JOIN community_agent_prompts rule ON rule.id = matched.community_agent_prompt_id
+    LEFT JOIN agent_prompts prompt ON prompt.id = rule.id AND prompt.deleted_at IS NULL
+      AND sha256(convert_to(prompt.prompt, 'UTF8')) = matched.rule_text_sha256
+      AND (matched.rule_question = 'fits') = (rule.automod_action = 'approve')
     WHERE request.id = ${requestId} AND rule.community_id = ${communityId}
       AND rule.deleted_at IS NULL AND rule.is_slot_allocated AND rule.deactivated_at IS NULL
     -- The action enum is declared weakest first: record only, approve, hold, unpublish.

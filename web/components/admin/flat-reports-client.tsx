@@ -72,7 +72,11 @@ export function FlatReportsClient(props: FlatReportsClientProps) {
       className='space-y-4'
       data-pw='reports-list'
     >
-      <p className='text-sm text-muted-foreground'>
+      <p
+        className='text-sm text-muted-foreground'
+        data-moderation-queue-end
+        tabIndex={-1}
+      >
         {t('shared.countLabel.format', { count: reports.length, unit: 'report' })}
         {viewerTier === 'staff' && reporterCount !== null && reporterCount > 0
           ? ` · ${t('shared.countLabel.format', { count: reporterCount, unit: 'reporter' })}`

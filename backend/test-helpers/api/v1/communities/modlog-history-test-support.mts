@@ -85,6 +85,7 @@ export async function removeByRule(post: PublishedPost) {
     postId: post.postId,
     contentSha256: DIGEST,
     ruleId: rule.id,
+    ruleText: rule.prompt,
     moderationSystemUserId,
   })
   await query.commit()
@@ -93,7 +94,7 @@ export async function removeByRule(post: PublishedPost) {
 
 /** The rule's removal of a post that is still waiting for approval. */
 export async function removeWaitingByRule(post: PublishedPost) {
-  const { rule, moderationSystemUserId } = await flagByRule(post)
+  const { rule, moderationId, moderationSystemUserId } = await flagByRule(post)
   const reviewVersion = await getTestPostReviewVersion(post.postId)
   await using query = await beginTransaction()
   await removeWaitingPostForAutomodRule(query, {
@@ -102,9 +103,11 @@ export async function removeWaitingByRule(post: PublishedPost) {
     contentSha256: DIGEST,
     reviewVersion,
     ruleId: rule.id,
+    ruleText: rule.prompt,
     moderationSystemUserId,
   })
   await query.commit()
+  return { sourceKey: `community_prompt:${moderationId}` }
 }
 
 /** A platform agent flags the post, so clearance can withdraw it under `agent_moderation:`. */
@@ -137,9 +140,12 @@ export async function readModlog(post: PublishedPost, viewer: PrivateUser = post
     .get(`/api/v1/communities/${post.community.slug}/modlog`)
     .expect(200)
   return body as {
-    moderator_actions: Record<string, { action_type: string; post_id: string | null }>
+    moderator_actions: Record<
+      string,
+      { action_type: string; post_id: string | null; metadata: Record<string, unknown> }
+    >
     posts: Record<string, Record<string, unknown>>
-    automod_rules: Record<string, { rule_text: string | null }>
+    automod_rules: Record<string, { rule_text: string }>
   }
 }
 
@@ -151,7 +157,7 @@ export async function reinstate(post: PublishedPost, sourceKey: string) {
       `/api/v1/communities/${post.community.slug}/automod/recent-actions/${encodeURIComponent(sourceKey)}/feedback`,
     )
     .send({ outcome: 'false_positive', action: 'reinstate' })
-  return { status, body: body as { applied_action?: boolean } }
+  return { status, body: body as { applied_action?: boolean; returned_to_queue?: boolean } }
 }
 
 export async function recordRemoval(post: PublishedPost) {

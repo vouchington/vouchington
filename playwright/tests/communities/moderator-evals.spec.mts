@@ -101,8 +101,8 @@ test('a moderator runs a pilot and full suite, then switches to a personal key a
     await page.getByRole('tab', { name: 'Runs' }).click()
     const refresh = page.getByRole('button', { name: 'Refresh results' })
     await refresh.click()
-    await page.getByRole('button', { name: /Pilot · completed/ }).click()
-    await expect(page.getByRole('heading', { name: 'Pilot · met' })).toBeVisible()
+    await page.getByRole('button', { name: /Pilot · Completed/ }).click()
+    await expect(page.getByRole('heading', { name: 'Pilot · Met' })).toBeVisible()
 
     const submitRun = async (name: string, personal: boolean) => {
       const submitted = page.waitForResponse(
@@ -118,16 +118,16 @@ test('a moderator runs a pilot and full suite, then switches to a personal key a
       const published = requireTestValue(history.page.results[0], 'Missing submitted run')
       expect(published.byo_key_id !== null).toBe(personal)
       await refresh.click()
-      const completed = page.getByRole('button', { name: /Full run · completed/ })
+      const completed = page.getByRole('button', { name: /Full run · Completed/ })
       await expect(completed).toHaveCount(personal ? 2 : 1)
       await page
         .getByRole('row')
-        .filter({ has: page.getByRole('cell', { name: personal ? 'missed' : 'met', exact: true }) })
-        .getByRole('button', { name: /Full run · completed/ })
+        .filter({ has: page.getByRole('cell', { name: personal ? 'Missed' : 'Met', exact: true }) })
+        .getByRole('button', { name: /Full run · Completed/ })
         .click()
       await expect(
         page.getByRole('heading', {
-          name: personal ? 'Full run · missed' : 'Full run · met',
+          name: personal ? 'Full run · Missed' : 'Full run · Met',
           exact: true,
         }),
       ).toBeVisible()

@@ -3,13 +3,15 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { recordCommunityAutomodFeedback } from '@/lib/api/client/community-automod'
-import onError, { onSuccess } from '@/lib/on-error'
+import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useReinstateSuccess } from './use-reinstate-success'
 
 /** Reinstates a removed post from moderation history through the Automod review feedback action. */
 export function useModlogReinstate(communitySlug: string, refresh: () => Promise<void>) {
   const t = useTranslations()
   const [reinstating, setReinstating] = useState(false)
+  const reportReinstated = useReinstateSuccess(communitySlug)
 
   async function reinstate(sourceKey: string) {
     if (reinstating) return
@@ -22,7 +24,7 @@ export function useModlogReinstate(communitySlug: string, refresh: () => Promise
         note: null,
       })
       if (result.applied_action) {
-        onSuccess(t('extracted.communities.communityAutomodReviewPanel.postReinstated_7ba8307f'))
+        reportReinstated(result)
       } else {
         toast.warning(
           t('extracted.communities.communityAutomodReviewPanel.postNotReinstated_c4a8f631'),

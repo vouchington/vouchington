@@ -1,7 +1,7 @@
-import type { RssFeedItemWithHash } from './upsert-prepare.mts'
+import type { PreparedRssFeedItem } from './upsert-prepare.mts'
 
 export function snapshotsForRssFeedItemRows(
-  itemsWithHashes: RssFeedItemWithHash[],
+  itemsWithHashes: PreparedRssFeedItem[],
   rows: Array<{ id: string; guid: string }>,
 ) {
   const categoriesByGuid = new Map(

@@ -1,6 +1,7 @@
 // oxlint-disable react-doctor/prefer-dynamic-import -- dedicated chart file; recharts is the core dependency
 'use client'
 
+import { moderationTransparencyCategoryLabel } from '@/components/moderation/moderation-transparency-labels'
 import type { ReactNode } from 'react'
 import {
   Bar,
@@ -19,12 +20,7 @@ import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatNumber } from '@ts-shared/utils/format'
 import type { ModerationAnalytics } from '@/types/moderation-analytics'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import {
-  formatAxisDate,
-  formatLabel,
-  formatPercent,
-  pivotTypedSeries,
-} from './moderation-analytics-format'
+import { formatAxisDate, formatPercent, pivotTypedSeries } from './moderation-analytics-format'
 
 const axisTick = { fontSize: 11 }
 const colors = ['#2563eb', '#16a34a', '#f97316', '#db2777', '#0891b2', '#7c3aed']
@@ -121,7 +117,7 @@ export function ModerationAnalyticsCharts({ metrics }: { metrics: ModerationAnal
                 key={key}
                 dataKey={key}
                 fill={colors[index % colors.length]}
-                name={formatLabel(key)}
+                name={moderationTransparencyCategoryLabel(key, t)}
                 stackId='automod'
               />
             ))}

@@ -85,7 +85,7 @@ const makeItem = (id: string, title: string, excerpt: string) =>
       link: `https://example.com/${id}`,
       guid: `guid-${id}`,
       title,
-      contentSnippet: excerpt,
+      description: excerpt,
     },
     url: { id: `url-${id}`, url: `https://example.com/${id}` },
     rss_feed: {

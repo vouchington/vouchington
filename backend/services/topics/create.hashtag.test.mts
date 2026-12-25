@@ -11,7 +11,7 @@ import {
 import { createTopicAliases, createUnlinkedTopicAlias } from './aliases.mts'
 import { createTopic } from './create.mts'
 import { getTopicByAny } from './get.mts'
-import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
+import { entityCacheBloomFilters } from '@services/entity-cache/bloom-filter-instances'
 import { ValkeyBloomFilter } from '@data-stores/valkey'
 import { normalizeKey } from '@ts-shared/utils/strings'
 

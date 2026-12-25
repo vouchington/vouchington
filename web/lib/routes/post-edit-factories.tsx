@@ -67,6 +67,8 @@ export function createPostTagsPage(postType: PostType, slug: string) {
 
     const [postData, t] = await Promise.all([getPost(id), getTranslations()])
     if (!postData || postData.post.post_type !== postType) notFound()
+    // A moderator may read a removed post, not tag it.
+    if (postData.community_review_state === 'community_removed') notFound()
 
     return (
       <ManagePostTags

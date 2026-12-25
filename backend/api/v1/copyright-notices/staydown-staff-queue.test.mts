@@ -5,6 +5,9 @@ import {
   recordCopyrightStaydownPerceptualMatches,
   recordCopyrightStaydownExactMatch,
 } from '@services/copyright-notices/staydown-matches'
+import { copyrightConfig } from '@services/copyright-notices/config'
+import { listCopyrightStaffQueue } from '@services/copyright-notices/read-models-staff'
+import { readCopyrightReviewTargetBreaches } from '@services/copyright-notices/review-target-breaches'
 import {
   createTestUser,
   insertTestImage,
@@ -19,6 +22,8 @@ import {
   readCopyrightStaydownEntries,
   readCopyrightStaydownMatches,
 } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { readTestCopyrightStaffCase } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import { createClearScreenedForm } from '@voucha/test-helpers/services/copyright-notices/screened-form'
@@ -125,6 +130,44 @@ describe('copyright staydown staff review', () => {
       ],
     })
     expect(Date.parse(queued!.waiting_since)).toBeLessThanOrEqual(Date.now())
+  })
+
+  it('hides an unreviewed match while staydown matching is off and returns it when on', async () => {
+    const matched = await createMatchedCase()
+    const now = new Date(Date.now() + 60 * 60_000)
+    const readOffered = async () => {
+      const queue = await listCopyrightStaffQueue(matched.moderator, {
+        limit: 1,
+        noticeIds: [matched.noticeId],
+      })
+      const breaches = await readCopyrightReviewTargetBreaches({
+        now,
+        reviewTargetMinutes: 1,
+        noticeIds: [matched.noticeId],
+      })
+      const staffCase = await readTestCopyrightStaffCase(matched.noticeId)
+      return {
+        queuedForStaydown: queue.cases.some(queued => queued.reasons.includes('staydown_review')),
+        pastTarget: breaches.waitingPastTarget.noticeIds,
+        caseMatchIds: staffCase?.staydown_matches.map(match => match.id) ?? [],
+      }
+    }
+
+    const restore = overrideDynamicConfigFieldsForTest(copyrightConfig, { staydownMatching: false })
+    try {
+      await expect(readOffered()).resolves.toEqual({
+        queuedForStaydown: false,
+        pastTarget: [],
+        caseMatchIds: [],
+      })
+    } finally {
+      restore()
+    }
+    await expect(readOffered()).resolves.toEqual({
+      queuedForStaydown: true,
+      pastTarget: [matched.noticeId],
+      caseMatchIds: [matched.matchId],
+    })
   })
 
   it('offers only live, permitted placements for inspecting matched image bytes', async () => {

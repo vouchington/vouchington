@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@data-stores/psql": "workspace:^",
+    "@modules/feed-query-builders": "workspace:^",
     "@modules/on-error": "workspace:^",
     "@services/classifier-run-revival": "workspace:^",
     "@services/entity-cache": "workspace:^",

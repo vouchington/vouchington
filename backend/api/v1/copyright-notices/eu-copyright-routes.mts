@@ -13,6 +13,7 @@ import {
   parseEuTerritorialNoticeBody,
   parseTerritorialText,
 } from '@services/copyright-notices/territorial-http-input'
+import { assertCopyrightEuRedressEnabled } from '@services/copyright-notices/switch-gates'
 import { assertNotSuspended } from '@services/users'
 import app from '../../app.mts'
 import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
@@ -74,6 +75,7 @@ app.route('/api/v1/copyright-eu-notices/:id/redress-requests').post(async (ctx: 
     'POST:/api/v1/copyright-eu-notices/:id/redress-requests',
   )
   assertNotSuspended(currentUser)
+  await assertCopyrightEuRedressEnabled()
   const body = await parseJsonBody<CopyrightTerritorialRedressRequest>(ctx)
   await verifyCaptchaOrAttestation(ctx, body, { actionTag: 'copyright-eu-redress.create' })
   const noticeId = validateUUIDParam(ctx, 'id')
@@ -95,6 +97,7 @@ app.route('/api/v1/copyright-eu-notices/:id/supervised-complaints').post(async (
     'POST:/api/v1/copyright-eu-notices/:id/supervised-complaints',
   )
   assertNotSuspended(currentUser)
+  await assertCopyrightEuRedressEnabled()
   ctx.assert(ctx.request.is('json'), 415, 'Invalid Content-Type')
   const body = await parseJsonBody<CopyrightTerritorialSupervisedComplaintRequest>(ctx)
   const noticeId = validateUUIDParam(ctx, 'id')

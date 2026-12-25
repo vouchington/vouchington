@@ -1,10 +1,18 @@
 import { getApiKeyBloomBatchSize } from './work-limits.mts'
 import { ValkeyBloomFilter, bloomValkeyClient } from '@data-stores/valkey'
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import { readKeysetPages } from '@data-stores/psql/keyset-pages'
 import sql from 'sql-template-strings'
 import onError from '@modules/on-error'
-import { enqueueRebuildBloomFilter } from '@queues/bloom-filters/enqueues'
+import {
+  enqueueCoveringBloomRebuild,
+  enqueueRebuildBloomFilter,
+} from '@queues/bloom-filters/enqueues'
+import {
+  bloomRebuildTokenKey,
+  invalidateBloomReadyAfterFailedAdd,
+  publishBloomReadyAfterRebuild,
+} from '@data-stores/valkey/bloom-ready-guard'
 
 function getApiKeyBloomFilter() {
   return new ValkeyBloomFilter({
@@ -38,31 +46,36 @@ export async function checkApiKeyBloomFilter(keyHash: Buffer): Promise<boolean |
   }
 }
 
+async function enqueueCoveringRebuild(): Promise<void> {
+  await enqueueCoveringBloomRebuild({ filter: 'api-keys' })
+}
+
 /**
  * Add a key hash to the bloom filter.
- * On failure, if the filter was previously marked ready, invalidates the readiness marker
- * and enqueues a rebuild — callers fall back to DB until completeness is restored.
- * Skips invalidation if the filter was never ready (e.g. first warmup not yet complete).
+ * On failure, the readiness marker and the token of any running rebuild are unlinked and a
+ * covering rebuild is enqueued — callers fall back to DB until completeness is restored.
+ * Nothing is enqueued if the filter was never ready and no rebuild is running.
  */
 export async function addKeyHashToBloomFilter(keyHash: Buffer): Promise<void> {
   try {
     await getApiKeyBloomFilter().addOrThrow([keyHash.toString('hex')])
   } catch (err) {
     onError(err instanceof Error ? err : new Error(String(err)))
-    try {
-      const removed = await bloomValkeyClient.unlink([BLOOM_READY_KEY])
-      if (removed > 0) {
-        await enqueueRebuildBloomFilter({ filter: 'api-keys' })
-      }
-    } catch (unlinkErr) {
-      onError(unlinkErr instanceof Error ? unlinkErr : new Error(String(unlinkErr)))
-    }
+    await invalidateBloomReadyAfterFailedAdd({
+      readyKey: BLOOM_READY_KEY,
+      tokenKey: bloomRebuildTokenKey(BLOOM_READY_KEY),
+      enqueueCoveringRebuild,
+      onError,
+    })
   }
 }
 
-/** One page of active key hashes in hash order, read through `idx_api_keys__key_hash`. */
+/**
+ * One page of active key hashes in hash order, read through `idx_api_keys__key_hash`. Read from the
+ * primary: a key added just before the rebuild reserved its building filter is only in the pages.
+ */
 async function readApiKeyHashBloomPage(afterHashHex: string, limit: number) {
-  const { rows } = await read<{ key_hash_hex: string }>(sql`/* readApiKeyHashBloomPage */
+  const { rows } = await write<{ key_hash_hex: string }>(sql`/* readApiKeyHashBloomPage */
     SELECT encode(key_hash, 'hex') AS key_hash_hex
     FROM api_keys
     WHERE revoked_at IS NULL AND key_hash > decode(${afterHashHex}, 'hex')
@@ -85,11 +98,17 @@ async function* apiKeyHashBatchesFromDb(): AsyncGenerator<string[]> {
 /**
  * Rebuild the API key bloom filter from scratch using all active API key hashes.
  * Uses atomic RENAME for zero-downtime updates.
- * Sets BLOOM_READY_KEY after the atomic rename so warmup can safely detect readiness.
+ * Sets BLOOM_READY_KEY after the atomic rename so warmup can safely detect readiness, unless an
+ * add failed during the rebuild, which asks for another one instead.
  */
 export async function rebuildApiKeyBloomFilter(): Promise<void> {
-  await getApiKeyBloomFilter().rebuildFromStream(apiKeyHashBatchesFromDb())
-  await bloomValkeyClient.set(BLOOM_READY_KEY, '1')
+  await publishBloomReadyAfterRebuild({
+    tokenKey: bloomRebuildTokenKey(BLOOM_READY_KEY),
+    readyKeys: [BLOOM_READY_KEY],
+    value: '1',
+    rebuild: () => getApiKeyBloomFilter().rebuildFromStream(apiKeyHashBatchesFromDb()),
+    enqueueCoveringRebuild,
+  })
 }
 
 /**

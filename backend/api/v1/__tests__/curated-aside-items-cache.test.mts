@@ -9,7 +9,10 @@ import {
   softDeleteUserAt,
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { expectValkeyEviction } from '@voucha/test-helpers/valkey-cache-eviction'
+import {
+  collectValkeyEvictions,
+  expectValkeyEviction,
+} from '@voucha/test-helpers/valkey-cache-eviction'
 import { mergeTopicIdsForTest } from '@voucha/test-helpers/merge-topics'
 import { caches } from '@services/entity-cache/caches'
 import { updateCommunity } from '@services/communities/update'
@@ -42,11 +45,24 @@ async function seedFeed(createdById: string) {
 }
 
 /**
- * Every test file that writes a curated item or purges a user evicts these shared entries, so assert
- * each write's own eviction rather than priming an entry and waiting for the fill.
+ * Other test files that write curated items evict these shared entries too, so assert each write's
+ * own eviction rather than priming an entry and waiting for the fill.
  */
 function evicting<T>(type: CuratedAsideType, write: () => PromiseLike<T>): Promise<T> {
   return expectValkeyEviction(caches.curated_aside_items, type, write)
+}
+
+/** Purges a freshly soft-deleted account and reports which curated lists the purge evicted. */
+async function purge(userId: string) {
+  const window = createTestRetentionWindow()
+  await softDeleteUserAt(userId, window.firstEligibleDate)
+  return collectValkeyEvictions(caches.curated_aside_items, () =>
+    cleanupSoftDeletedUser(
+      userId,
+      getRetentionCutoffDate(window.retentionDays, window.now),
+      window.lowerBoundDate,
+    ),
+  )
 }
 
 /** The route's items among `ids`, in the order it serves them. */
@@ -104,24 +120,30 @@ describe('curated aside items cache', () => {
     expect(await served('source', hard.id)).toEqual([])
   })
 
-  it('drops the curator of a purged account', async () => {
+  it('drops the curator of a purged account from only the lists that named it', async () => {
     const admin = await createTestUser({ administrator: true })
     const curator = await createTestUser({ administrator: true })
     const item = await createCuratedItem(curator, 'topic', await seedTopic(admin.id), 20000)
-    const window = createTestRetentionWindow()
-    await softDeleteUserAt(curator.id, window.firstEligibleDate)
 
-    const purged = await evicting('topic', () =>
-      cleanupSoftDeletedUser(
-        curator.id,
-        getRetentionCutoffDate(window.retentionDays, window.now),
-        window.lowerBoundDate,
-      ),
+    const { result, evicted } = await purge(curator.id)
+
+    expect(result).toMatchObject({ deleted: 1 })
+    expect(evicted).toEqual(
+      caches.curated_aside_items.getPhysicalCacheKeys(['topic']).serializedKeys,
     )
-
-    expect(purged).toMatchObject({ deleted: 1 })
-
     expect((await served('topic', item.id))[0]?.created_by_id).toBeNull()
+  })
+
+  it('keeps every list when a purged account has no curated item left', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const curator = await createTestUser({ administrator: true })
+    const item = await createCuratedItem(curator, 'topic', await seedTopic(admin.id), 20000)
+    await deleteCuratedItem(curator, item.id)
+
+    const { result, evicted } = await purge(curator.id)
+
+    expect(result).toMatchObject({ deleted: 1 })
+    expect(evicted).toEqual([])
   })
 
   // Entity data is not in the aside's entry, so these rely on each entity cache's own eviction.

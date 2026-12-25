@@ -13,7 +13,7 @@ const mockItem: RssFeedItem = makeRssFeedItem({
     link: 'https://example.com/article1',
     guid: 'test-guid-1',
     title: 'Test Article Title',
-    contentSnippet: 'This is a test article excerpt.',
+    description: 'This is a test article excerpt.',
     media_type: undefined,
     video_platform: undefined,
     video_id: undefined,
@@ -35,39 +35,12 @@ const mockItem: RssFeedItem = makeRssFeedItem({
 })
 
 describe('NewsItemCard summary view (default)', () => {
-  it('falls back to description then summary for excerpt', () => {
-    const item: RssFeedItem = {
-      ...mockItem,
-      data: { ...mockItem.data, contentSnippet: undefined, description: 'Description text' },
-    }
-    render(<NewsItemCard item={item} />)
-    expect(screen.getByText('Description text')).toBeInTheDocument()
-  })
-
-  it('falls back to media:description for YouTube excerpts', () => {
-    const item: RssFeedItem = {
-      ...mockItem,
-      data: {
-        ...mockItem.data,
-        contentSnippet: '<p> </p>',
-        description: ' ',
-        'media:description': 'YouTube description text.',
-        media_type: 'video',
-        video_platform: 'youtube',
-      },
-    }
-    render(<NewsItemCard item={item} />)
-    expect(screen.getByText('YouTube description text.')).toBeInTheDocument()
-  })
-
   it('renders YouTube statistics as a dedicated metadata row', () => {
     const item: RssFeedItem = {
       ...mockItem,
       data: {
         ...mockItem.data,
-        contentSnippet: undefined,
         description: undefined,
-        summary: undefined,
         video_platform: 'youtube',
         'media:starRating': { average: 5, count: 659, min: 1, max: 5 },
         'media:statistics': { views: 11_740 },
@@ -98,9 +71,7 @@ describe('NewsItemCard summary view (default)', () => {
       ...mockItem,
       data: {
         ...mockItem.data,
-        contentSnippet: undefined,
         description: undefined,
-        summary: undefined,
       },
     }
     render(<NewsItemCard item={item} />)
@@ -133,9 +104,7 @@ describe('NewsItemCard summary view (default)', () => {
       ...mockItem,
       data: {
         ...mockItem.data,
-        contentSnippet: undefined,
         description: undefined,
-        summary: undefined,
       },
     }
     const { container } = render(

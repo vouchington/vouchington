@@ -61,3 +61,8 @@ export function getBookmarkBloomFilter(userId: string): ValkeyBloomFilter {
 export function getBookmarkBloomReadyKey(userId: string, tableName: string): string {
   return `bookmark-bloom-ready:${userId}:${tableName}`
 }
+
+/** One per user: a backfill rebuilds every relation into one filter. */
+export function getBookmarkBloomRebuildTokenKey(userId: string): string {
+  return `bookmark-bloom-rebuild-token:${userId}`
+}

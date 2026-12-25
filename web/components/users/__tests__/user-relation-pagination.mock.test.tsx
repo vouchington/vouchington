@@ -1,12 +1,19 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import type { Topic } from '@/types/topics'
 import type { TopicsListResponseBody } from '@/types/api-responses'
 
-const { mockGetPaginatedPage } = vi.hoisted(() => ({
+const { mockGetPaginatedPage, mockUnbookmark } = vi.hoisted(() => ({
+  mockUnbookmark: vi.fn<VitestLooseMock>(),
   mockGetPaginatedPage: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('next/navigation'), () => navMockModule)
+vi.mock(import('@/lib/api/client/bookmarks'), async importOriginal => ({
+  ...(await importOriginal()),
+  unbookmarkEntity: mockUnbookmark,
+}))
 vi.mock(import('@/lib/api/client'), () => ({ getPaginatedPage: mockGetPaginatedPage }))
 vi.mock(
   import('@/components/topics/topic-card'),
@@ -108,5 +115,42 @@ describe('user relation pagination', () => {
       '/api/v1/users/user-1/topics/following',
       { after: 'cursor-retry' },
     )
+  })
+
+  it('keeps the focus in the list when its rows are removed', async () => {
+    mockUnbookmark.mockResolvedValue(undefined)
+    render(
+      <PaginatedUserTopicList
+        initialData={makePage(
+          [makeTopic('topic-a'), makeTopic('topic-b'), makeTopic('topic-c')],
+          null,
+        )}
+        endpoint='/api/v1/users/user-1/topics/following'
+        emptyTitle='No topics'
+        emptyDescription='Nothing here.'
+        relationAction={{
+          entityType: 'topic',
+          predicate: 'follow',
+          activeLabel: 'extracted.userProfileCollections.postsTopics.saved_b5c120b3',
+          inactiveLabel: 'extracted.userProfileCollections.postsTopics.save_1509f561',
+          errorLabel: 'extracted.userProfileCollections.postsTopics.savedPost_f7486726',
+        }}
+      />,
+    )
+    const row = (id: string) => screen.getByTestId(`topic-${id}`).parentElement!
+    async function removeRow(id: string) {
+      const button = within(row(id)).getByRole('button')
+      button.focus()
+      fireEvent.click(button)
+      await waitFor(() => expect(screen.queryByTestId(`topic-${id}`)).toBeNull())
+    }
+
+    await removeRow('topic-b')
+    await waitFor(() => expect(row('topic-c')).toHaveFocus())
+    await removeRow('topic-c')
+    await waitFor(() => expect(row('topic-a')).toHaveFocus())
+    await removeRow('topic-a')
+    await waitFor(() => expect(document.body).not.toHaveFocus())
+    expect(document.activeElement).toHaveTextContent('No topics')
   })
 })

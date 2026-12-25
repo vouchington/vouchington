@@ -1,3 +1,4 @@
+import { readTestCopyrightCachePurges } from '@voucha/test-helpers/copyright-cache-purges'
 import { raceCopyrightCompensationWithLateHold } from '@voucha/test-helpers/copyright-compensation-late-hold-race'
 import { claimCopyrightActionIntent } from './action-delivery-state.mts'
 import { prepareCopyrightAction } from './action-delivery-preparation.mts'
@@ -74,6 +75,34 @@ describe('copyright restore compensation lease ownership', () => {
         row => row.id === scene.restore.id,
       ),
     ).toMatchObject({ state: 'completed', attempt_count: 2 })
+  })
+  it('owes a legal-removal purge with the denial of a restore it compensates', async () => {
+    for (const [key, value] of Object.entries(await mediaDeliveryEdgeEnvironment()))
+      vi.stubEnv(key, value)
+    const scene = await openHeldCounterNoticeRestore()
+    const claimed = await claimCopyrightActionIntent(scene.restore.id, scene.restorationAt)
+    if (!claimed) throw new Error('Restore could not be claimed')
+    const prepared = await prepareCopyrightAction(claimed, scene.restorationAt)
+    if (typeof prepared === 'string' || !prepared.mediaDeliveryRegistryRecordId)
+      throw new Error('Restore could not be prepared')
+    await publishStagedMediaDeliveryRecord(prepared.mediaDeliveryRegistryRecordId)
+    const tuple = {
+      placementId: prepared.placement.placementId,
+      revision: prepared.placement.revision,
+      imageId: prepared.placement.imageId,
+    }
+    const originalError = new Error('Provider receipt failed before compensation.')
+
+    await expect(
+      compensateCopyrightActionFailure(claimed, scene.restorationAt, tuple, originalError),
+    ).rejects.toBe(originalError)
+
+    expect(await readMediaDeliveryRegistryItem(getImagePlacementDeliveryKey(tuple))).toMatchObject({
+      state: 'withheld',
+    })
+    await expect(readTestCopyrightCachePurges(scene.restore.id)).resolves.toEqual([
+      expect.objectContaining({ is_legal_removal: true, completed_at: null, attempt_count: 0 }),
+    ])
   })
   it('retains a qualifying late hold admitted before compensation renews its lease', async () => {
     for (const [key, value] of Object.entries(await mediaDeliveryEdgeEnvironment()))

@@ -22,7 +22,6 @@ export function NewsItemCardMedia({
   audio,
   previewTitle,
   excerpt,
-  fallbackExcerpt,
   videoPlatform,
   renderedThumbnailUrl,
   modalHref,
@@ -35,7 +34,6 @@ export function NewsItemCardMedia({
   audio: EmbedAudio
   previewTitle: string | null
   excerpt: string | null
-  fallbackExcerpt: string | null
   videoPlatform: string | null | undefined
   renderedThumbnailUrl: string | null | undefined
   modalHref: string
@@ -76,7 +74,7 @@ export function NewsItemCardMedia({
           />
         </CardContent>
       )}
-      {view === 'summary' && (excerpt || fallbackExcerpt || videoPlatform === 'youtube') && (
+      {view === 'summary' && (excerpt || videoPlatform === 'youtube') && (
         <CardContent className='pt-0 pb-2'>
           {excerpt && (
             <Link

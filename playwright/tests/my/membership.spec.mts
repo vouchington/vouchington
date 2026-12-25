@@ -91,7 +91,7 @@ test.describe('My Membership', () => {
 
     await expect(page.getByTestId('membership-plan-name')).toContainText(/plus Plan/i)
     await expect(page.getByText(/Renews/)).toBeVisible()
-    await expect(page.getByTestId('membership-status-badge')).toContainText('active')
+    await expect(page.getByTestId('membership-status-badge')).toContainText('Active')
     await expect(page.getByText('Cancels at end of period')).toHaveCount(0)
 
     await openBillingPortal(page)
@@ -100,7 +100,7 @@ test.describe('My Membership', () => {
     await page.getByTestId('stub-portal-return').click()
 
     await expect(page).toHaveURL(/\/my\/membership$/)
-    await expect(page.getByTestId('membership-status-badge')).toContainText('active')
+    await expect(page.getByTestId('membership-status-badge')).toContainText('Active')
     await expect(page.getByText('Cancels at end of period')).toBeVisible()
 
     await reloadPage(page)
@@ -148,7 +148,7 @@ test.describe('My Membership', () => {
 
     await expect(page).toHaveURL(/\/my\/membership$/)
     await expect(page.getByTestId('membership-plan-name')).toContainText(/pro Plan/i)
-    await expect(page.getByTestId('membership-status-badge')).toContainText('active')
+    await expect(page.getByTestId('membership-status-badge')).toContainText('Active')
 
     await reloadPage(page)
     await expect(page.getByTestId('membership-plan-name')).toContainText(/pro Plan/i)

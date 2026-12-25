@@ -53,7 +53,7 @@ createAsyncGeneratorFromCursor(sql\`/* boundedCursorRead */ SELECT id FROM posts
           results: [
             {
               name: 'boundedCursorRead',
-              query_text: `/* boundedCursorRead */ SELECT * FROM (${inner}) bounded_cursor_rows LIMIT $1`,
+              query_text: `/* boundedCursorRead */ SELECT * FROM (${inner}\n) bounded_cursor_rows LIMIT $1`,
               scenario_id: 'bounded',
             },
           ],

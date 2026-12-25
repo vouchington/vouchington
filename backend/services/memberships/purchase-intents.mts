@@ -101,25 +101,20 @@ export async function createMembershipPurchaseIntent(options: {
   const providerContext = getMembershipProviderContext(options.provider)
   await using query = await beginTransaction()
   const lockedExisting = await getPurchaseIntent(options.userId, options.idempotencyKey, query)
-  if (!lockedExisting) {
-    const conflictingIntent = await getConflictingPurchaseIntent(options.userId, query)
-    if (conflictingIntent)
-      throw new MembershipPurchaseIneligibleError(null, conflictingIntent.expires_at)
-  }
+  if (!lockedExisting) await assertNoOtherOpenPurchaseIntent(options, query)
   const insertedRow = await insertPurchaseIntent(query, options, providerContext, fingerprint)
   const inserted = insertedRow !== undefined
+  // The one-open-intent constraint refused the insert: a concurrent request committed first.
+  if (!inserted && !lockedExisting) await assertNoOtherOpenPurchaseIntent(options, query)
+  // Read by key after the last conflict check, so a commit of this request's own intent is seen.
   const row =
     insertedRow ?? (await getPurchaseIntent(options.userId, options.idempotencyKey, query))
-  if (!row) {
-    // The one-open-intent constraint refused the insert: a concurrent request committed first.
-    const winner = await getConflictingPurchaseIntent(options.userId, query)
-    if (winner) throw new MembershipPurchaseIneligibleError(null, winner.expires_at)
+  if (!row)
     throw createCodedError(
       400,
       'No active provider mapping exists for this product.',
       INVALID_INPUT,
     )
-  }
   assertMatchingPurchaseIntent(row, fingerprint)
 
   const admission = await getDirectMembershipSourceAdmission(
@@ -182,11 +177,16 @@ async function getPurchaseIntent(
     LIMIT 1`)
   return rows[0] ?? null
 }
-async function getConflictingPurchaseIntent(userId: string, query: QueryExecutor) {
+// An intent under the request's own idempotency key is a replay, never a conflict.
+async function assertNoOtherOpenPurchaseIntent(
+  options: { userId: string; idempotencyKey: string },
+  query: QueryExecutor,
+): Promise<void> {
   const { rows } = await query<{ expires_at: Date }>(sql`/* getConflictingPurchaseIntent */
     SELECT expires_at FROM membership_purchase_intents
-    WHERE user_id = ${userId} AND failed_at IS NULL AND expires_at > CURRENT_TIMESTAMP
+    WHERE user_id = ${options.userId} AND idempotency_key <> ${options.idempotencyKey}
+      AND failed_at IS NULL AND expires_at > CURRENT_TIMESTAMP
     ORDER BY expires_at DESC, id DESC
     LIMIT 1`)
-  return rows[0] ?? null
+  if (rows[0]) throw new MembershipPurchaseIneligibleError(null, rows[0].expires_at)
 }

@@ -95,6 +95,7 @@ function makePage(settlements: Settlements): CopyrightEuDisputeSettlementsPage {
   return {
     copyright_eu_dispute_settlements: settlements,
     page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    can_record_referral: true,
   }
 }
 
@@ -269,6 +270,7 @@ describe('CopyrightStaffTerritorialDispute', () => {
         { ...first, id: 'referral-2', body_name: 'Second dispute body' },
       ],
       page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+      can_record_referral: true,
     })
     const initialPage: CopyrightEuDisputeSettlementsPage = {
       copyright_eu_dispute_settlements: [first],
@@ -277,6 +279,7 @@ describe('CopyrightStaffTerritorialDispute', () => {
         start_cursor: null,
         end_cursor: 'settlement-cursor',
       },
+      can_record_referral: true,
     }
     render(
       <CopyrightStaffTerritorialDispute
