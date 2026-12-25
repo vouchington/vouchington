@@ -26,8 +26,8 @@ export type CommunityModerationRunAdapter = ClassifierRunAdapter<
 >
 
 /**
- * The C8 adapter: a post still published in its community is classified once per content digest
- * and configuration against a bounded activation-order page of community prompts. The durable
+ * The C8 adapter: a post published in its community, or waiting for approval there, is classified
+ * once per content digest and configuration against a bounded activation-order page of community prompts. The durable
  * request resumes at the next page; only the final page resolves the strongest matching rule action.
  * The shared classifier-run lifecycle owns receipt, lease, attempts, completion, supersession and
  * sweep.

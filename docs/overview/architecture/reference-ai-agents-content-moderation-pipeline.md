@@ -22,17 +22,24 @@ Community prompt moderation, the second layer, is drawn in the
 
 ### Deduplication
 
-Community prompt results are keyed by `(post_id, content_sha256, prompt_id)`. A request walks
-active prompts in bounded activation-order pages. It fixes an upper position when it starts, so
-new activations cannot prolong that traversal. Each page pins the exact rules it asks; reapproval
-under the same complete page configuration replays without another provider call. A changed
-upper cursor changes that configuration even when an earlier page's rules are unchanged. The
-community action waits until the final page, when
-every prompt considered by this traversal has a result. Reapproval at the same content restarts
-the walk; completed pages replay without reapplying the action to a post a moderator restored.
-Prompt edits behind an in-progress cursor enter the next triggered traversal rather than
-rewriting earlier completed pages. Automated review-queue moves and unpublishes are attributed to
-the `automod` system user.
+Community prompt work is deduplicated by post, content digest and rule. The post has one run request
+per digest, and one live answer per digest and rule; asking a rule the other question
+[keeps the old answer](reference-post-lifecycle-community-moderation-pipeline.md#the-question-a-rule-is-asked).
+The request walks active prompts in bounded activation-order pages and fixes an upper position when
+it starts, so new activations cannot prolong that traversal. Each page pins the exact rule texts and
+questions it asks. A page whose pinned configuration already ran replays without another provider
+call, and a changed upper position changes that configuration even when a page's rules are
+unchanged. A rule that changes while its own page is being asked supersedes that run, which is asked
+again. The community action waits until the final page and applies only when the traversal made a
+new decision.
+
+Approval requests no run, and text a person approved, restored or reinstated is not classified again.
+A completed walk starts over only when an edit returns a post to text it checked, no
+[stored match](reference-post-lifecycle-community-moderation-pipeline.md#hold) applies, and either a
+rule has been added, reworded or moved to the other question since the walk finished, or a matched
+rule changed that way between its page and the end of the walk. A rule that did not match, or was
+added, while the walk was still running does not start it over. Review-queue moves, approvals and
+removals made by rules are attributed to the `automod` system user.
 
 Superseded input results have a different lifetime from current moderation decisions and moderator
 evidence. A result becomes retention work when a newer decision displaces it; content edits and

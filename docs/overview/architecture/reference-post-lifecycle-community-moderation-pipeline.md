@@ -121,8 +121,8 @@ The model reads the post's text, not its link. An edit that changes only the lin
 and the post waits for a moderator.
 
 A match made against a rule's earlier wording or question never acts. When an edit returns a post to
-checked text and a rule was added, reworded or moved to the other question since, the text is
-classified again.
+checked text and a rule was added, reworded or moved to the other question since, or a matched rule
+changed that way before the check finished, the text is classified again.
 
 A removed waiting post was never public. Its author finds it under My Removed Posts; a reinstate from
 Automod review or an accepted appeal returns it to the queue, and platform staff restore publishes
