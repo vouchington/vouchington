@@ -1471,6 +1471,9 @@ importers:
 
   backend/data-stores/valkey:
     dependencies:
+      '@data-stores/graceful-shutdown':
+        specifier: workspace:^
+        version: link:../graceful-shutdown
       '@data-stores/valkey-core':
         specifier: workspace:^
         version: link:../valkey-core

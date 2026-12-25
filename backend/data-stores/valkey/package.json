@@ -24,6 +24,7 @@
   },
   "scripts": {},
   "dependencies": {
+    "@data-stores/graceful-shutdown": "workspace:^",
     "@data-stores/valkey-core": "workspace:^",
     "@modules/utils": "workspace:^",
     "@ts-shared/session-jwt": "workspace:^",

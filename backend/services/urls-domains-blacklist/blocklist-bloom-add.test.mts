@@ -3,6 +3,7 @@ import { bloomFilterRebuildJobId } from '@queues/bloom-filters/config'
 import * as bloomFilterEnqueues from '@queues/bloom-filters/enqueues'
 import { bloomFilters } from '@queues/bloom-filters/queues'
 import { bloomValkeyClient } from '@data-stores/valkey'
+import { retryPendingBloomInvalidationsNow } from '@data-stores/valkey/bloom-invalidation-retry'
 import { sentryCaptureExceptionMock as captureException } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import { waitForEmitterEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { withOwnedBlocklistBloomFilter } from '@voucha/test-helpers/owned-blocklist-bloom-filter'
@@ -23,6 +24,7 @@ describe('blocklist bloom add recovery', () => {
 
   afterEach(async () => {
     vi.restoreAllMocks()
+    await retryPendingBloomInvalidationsNow()
     await removeQueuedRebuildJob()
   })
 
@@ -53,16 +55,22 @@ describe('blocklist bloom add recovery', () => {
     })
   })
 
-  it('removes the ready marker and queues a rebuild when the generation bump fails', async () => {
+  it('removes the ready marker at once and queues the rebuild after a failed generation bump', async () => {
     await withOwnedBlocklistBloomFilter('url-blocklist', async ({ readyKey, addTarget }) => {
       await bloomValkeyClient.set(readyKey, 'stale-ready')
-      vi.spyOn(bloomValkeyClient, 'invokeScript').mockRejectedValue(new Error('script refused'))
+      vi.spyOn(bloomValkeyClient, 'invokeScript')
+        // The add, then the first bump.
+        .mockRejectedValueOnce(new Error('script refused'))
+        .mockRejectedValueOnce(new Error('script refused'))
 
-      const queued = waitForEmitterEvent(bloomFilters, 'added')
       await expect(
         addDomainsToBlocklistBloomFilter(['blocked.com'], addTarget),
       ).resolves.toBeUndefined()
+      expect(await bloomValkeyClient.get(readyKey)).toBeNull()
+      expect(await bloomFilters.getJob(rebuildJobId)).toBeNull()
 
+      const queued = waitForEmitterEvent(bloomFilters, 'added')
+      await retryPendingBloomInvalidationsNow()
       await queued
       expect(await bloomValkeyClient.get(readyKey)).toBeNull()
       expect(await bloomFilters.getJob(rebuildJobId)).toMatchObject({
@@ -109,6 +117,30 @@ describe('blocklist bloom add recovery', () => {
         expect(await bloomValkeyClient.get(readyKey)).toBeNull()
       },
     )
+  })
+
+  it('retries the unlink of a failed add and queues the rebuild after it', async () => {
+    await withOwnedBlocklistBloomFilter('url-blocklist', async ({ readyKey, addTarget }) => {
+      await bloomValkeyClient.set(readyKey, 'stale-ready')
+      const unlink = vi
+        .spyOn(bloomValkeyClient, 'unlink')
+        .mockRejectedValueOnce(new Error('Valkey unreachable'))
+
+      await addDomainsToBlocklistBloomFilter(['blocked.example'], {
+        ...addTarget,
+        addOrThrow: () => Promise.reject(new Error('failed Bloom add')),
+      })
+      expect(await bloomValkeyClient.get(readyKey)).toBe('stale-ready')
+      expect(await bloomFilters.getJob(rebuildJobId)).toBeNull()
+
+      const queued = waitForEmitterEvent(bloomFilters, 'added')
+      await retryPendingBloomInvalidationsNow()
+      await queued
+
+      expect(unlink).toHaveBeenCalledTimes(2)
+      expect(await bloomValkeyClient.get(readyKey)).toBeNull()
+      expect(await bloomFilters.getJob(rebuildJobId)).not.toBeNull()
+    })
   })
 
   it('does not let a rebuild that read before the domain was committed publish', async () => {
