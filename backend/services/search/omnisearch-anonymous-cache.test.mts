@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
   createTestTopic,
   createTestUser,
@@ -10,7 +10,7 @@ import { mergeTopicForTest, softDeleteTopic } from '@voucha/test-helpers/entitie
 import { invalidate } from '../entity-cache/invalidate.mts'
 import { getTopicByAny } from '@services/topics/get'
 import { updateTopic } from '@services/topics/update'
-import { getAnonymousCacheGeneration } from '../entity-cache/anonymous-cache-generation.mts'
+import * as anonymousCacheGeneration from '../entity-cache/anonymous-cache-generation.mts'
 import {
   countCapturedQueriesByAnnotation,
   withCapturedTestQueries,
@@ -30,10 +30,10 @@ describe('anonymous omnisearch cache', () => {
       markdown: `Unique omnisearch body ${suffix}`,
     })
     const options = { textSearchQuery: term, limit: 3 }
-    const generationBefore = await getAnonymousCacheGeneration()
+    const generationBefore = await anonymousCacheGeneration.getAnonymousCacheGeneration()
     const first = await withCapturedTestQueries(() => searchOmnisearch(options))
     const second = await withCapturedTestQueries(() => searchOmnisearch(options))
-    const generationAfter = await getAnonymousCacheGeneration()
+    const generationAfter = await anonymousCacheGeneration.getAnonymousCacheGeneration()
 
     for (const read of [first, second]) {
       expect(read.result.posts).toContainEqual(expect.objectContaining({ id: postId, title }))
@@ -57,6 +57,11 @@ describe('anonymous omnisearch cache', () => {
   })
 
   it('keeps the cached topic order but reads names from the topic cache', async () => {
+    // Other test files advance the shared generation, which would make the second search miss.
+    const pin = vi
+      .spyOn(anonymousCacheGeneration, 'getAnonymousCacheGeneration')
+      .mockResolvedValue(randomUUID())
+    onTestFinished(() => pin.mockRestore())
     const term = `omnitopic${randomUUID().replaceAll('-', '')}`
     const admin = await createTestUser({ administrator: true })
     for (const suffix of ['one', 'two', 'three', 'four']) {
@@ -72,9 +77,8 @@ describe('anonymous omnisearch cache', () => {
     await mergeTopicForTest(third!.id, mergeTarget.id, admin.id)
     await invalidate.topics(third!.id, third!.slug, third!.name)
 
-    expect((await searchOmnisearch(options)).topics).toEqual([
-      { ...first, name: renamedName },
-      fourth,
-    ])
+    const reread = await withCapturedTestQueries(() => searchOmnisearch(options))
+    expect(countCapturedQueriesByAnnotation(reread.queries, 'buildTopicSearchQuery')).toBe(0)
+    expect(reread.result.topics).toEqual([{ ...first, name: renamedName }, fourth])
   })
 })
