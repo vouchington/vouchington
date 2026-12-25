@@ -97,7 +97,7 @@ describe('tiered RSS feed selection', () => {
   })
 
   it('neither skips nor double-dispatches when feeds are fetched mid-run', async () => {
-    const { firstId, secondId, thirdId } = createTestUuidWindow()
+    const { firstId, secondId, thirdId } = createTestUuidWindow({ ageMs: 60_000 })
     const fourthId = uuidAfter(thirdId)
     const ids = [firstId, secondId, thirdId, fourthId]
     await Promise.all(ids.map(id => insertTestRssFeedDirect({ id })))
