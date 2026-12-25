@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import { getOrCreateIndividual } from './individuals.mts'
 import {
   toRewardsProgramStatus,
@@ -63,13 +64,11 @@ export async function createIndividualRewardsProgramStatus(
     ))
     await query.commit()
   } catch (err) {
-    const pgError = err as { code?: string; constraint?: string }
     if (
-      pgError.code === '23503' &&
-      pgError.constraint === 'fk_individual_rewards_program_statuses__rewards_program_status'
+      isForeignKeyViolation(err, 'fk_individual_rewards_program_statuses__rewards_program_status')
     )
       assert(false, 404, 'Topic not found')
-    if (pgError.code === '23503') assert(false, 422, 'Invalid rewards_program_status_topic_id')
+    if (isForeignKeyViolation(err)) assert(false, 422, 'Invalid rewards_program_status_topic_id')
     throw err
   }
   const status = await getIndividualRewardsProgramStatusById(

@@ -32,6 +32,7 @@
     "@ts-shared/experiences": "workspace:^",
     "@ts-shared/money": "workspace:^",
     "@voucha/types": "workspace:^",
+    "@vouchington/postgres": "^0.11.0",
     "@vouchington/sentry": "^0.10.0",
     "@vouchington/utils": "^0.16.0",
     "ajv": "^8.20.0",

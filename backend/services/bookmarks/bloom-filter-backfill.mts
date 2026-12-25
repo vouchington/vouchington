@@ -1,5 +1,5 @@
 import { read, write } from '@data-stores/psql'
-import { readKeysetPages } from '@data-stores/psql/keyset-pages'
+import { readKeysetPages } from '@vouchington/postgres'
 import { normalizeKey } from '@ts-shared/utils/strings'
 import type { EntityRelationMetadata } from '@services/entity-relations/metadata'
 import { USER_BOOKMARK_TABLES } from './user-bookmark-tables.mts'

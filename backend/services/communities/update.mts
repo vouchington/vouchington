@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import {
   beginTransaction,
   registerPostCommitAction,
@@ -66,8 +67,7 @@ export async function updateCommunity(
       }
     }
   } catch (err) {
-    const pgError = err as { code?: string }
-    if (pgError.code === '23505') {
+    if (isUniqueViolation(err)) {
       throw createHttpError(409, `Slug "${input.slug}" is already taken`)
     }
     throw err

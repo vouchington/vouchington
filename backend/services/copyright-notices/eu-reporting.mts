@@ -1,3 +1,4 @@
+import { isSerializationFailure } from '@vouchington/postgres'
 import { beginTransaction, write } from '@data-stores/psql'
 import type { PrivateUser } from '@services/users/types'
 import assert from 'http-assert'
@@ -131,8 +132,7 @@ export async function compileEuCopyrightTransparencyReport(
   `)
     ).rows
   } catch (err) {
-    if (typeof err !== 'object' || err === null || !('code' in err) || err.code !== '40001')
-      throw err
+    if (!isSerializationFailure(err)) throw err
     // Repeatable Read raises this when the winner committed after our snapshot.
     rows = []
   }

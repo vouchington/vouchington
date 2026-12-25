@@ -1,13 +1,9 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
 import { isActiveDataRequest } from './derive-status.mts'
 import type { UserDataRequest } from './types.mts'
 import { createDataRequest } from './create.mts'
 import { readLatestDataRequest } from './get.mts'
-
-type PostgresError = {
-  code?: string
-  constraint?: string
-}
 
 type CreateDataRequestOrConflictResult =
   | { type: 'created'; request: UserDataRequest }
@@ -40,7 +36,5 @@ export async function createDataRequestOrConflict(
 }
 
 function isActiveRequestUniqueViolation(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
-  const pgError = error as PostgresError
-  return pgError.code === '23505' && pgError.constraint === 'active_user_data_request_claims_pkey'
+  return isUniqueViolation(error, 'active_user_data_request_claims_pkey')
 }

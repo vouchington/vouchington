@@ -57,10 +57,11 @@ export const issueEmailAddressLoginToken = async (
     return issued
   } catch (err) {
     if (
-      isUniqueViolation(err) &&
-      'constraint' in err &&
-      (err.constraint === 'idx_email_address_login_tokens__pending_login' ||
-        err.constraint === 'idx_email_address_login_tokens__pending_reauthentication')
+      isUniqueViolation(
+        err,
+        'idx_email_address_login_tokens__pending_login',
+        'idx_email_address_login_tokens__pending_reauthentication',
+      )
     ) {
       throw createHttpError(409, 'An email authentication code was issued concurrently', {
         cause: err,

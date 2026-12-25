@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import { getMembershipByStripeSubscriptionId } from '@services/memberships'
 import type {
   StripeMembershipApplicationContext,
@@ -14,7 +15,7 @@ export async function recoverConcurrentStripeMembershipSource(
     applicationContext: StripeMembershipApplicationContext
   },
 ): Promise<boolean> {
-  if (!isUniqueConstraintError(error)) return false
+  if (!isUniqueViolation(error)) return false
   const membership = await getMembershipByStripeSubscriptionId(options.sourceIdentity)
   if (!membership) return false
   await syncMembershipFromStripeSubscription(
@@ -23,8 +24,4 @@ export async function recoverConcurrentStripeMembershipSource(
     options.applicationContext,
   )
   return true
-}
-
-function isUniqueConstraintError(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && (error as { code: string }).code === '23505'
 }

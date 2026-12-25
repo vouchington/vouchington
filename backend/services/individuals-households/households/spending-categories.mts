@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import {
   currentUserCanEditUsersSpendingCategories,
   currentUserCanUpdateHousehold,
@@ -77,12 +78,11 @@ export async function createHouseholdSpendingCategory(
     ))
     await query.commit()
   } catch (err) {
-    const pgError = err as { code?: string; constraint?: string }
-    if (pgError.code === '23503') {
-      if (pgError.constraint?.includes('household_id')) {
+    if (isForeignKeyViolation(err)) {
+      if (err.constraint?.includes('household_id')) {
         assert(false, 422, 'Invalid household_id')
       }
-      if (pgError.constraint === 'spending_entries_spending_category_topic_id_fkey') {
+      if (err.constraint === 'spending_entries_spending_category_topic_id_fkey') {
         assert(false, 404, 'Topic not found')
       }
       assert(false, 422, 'Invalid spending_category_topic_id')

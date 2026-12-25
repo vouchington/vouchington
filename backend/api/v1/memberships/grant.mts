@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
@@ -49,7 +50,7 @@ app.route('/api/v1/membership-grants').post(async (ctx: Context) => {
   } catch (err) {
     if (err instanceof InvalidMembershipGrantSkuError) ctx.throw(400, 'Invalid sku_id')
     if (err instanceof InvalidMembershipGrantUserError) ctx.throw(400, 'Invalid user_id')
-    if (err instanceof Error && 'code' in err && (err as { code: string }).code === '23503') {
+    if (isForeignKeyViolation(err)) {
       ctx.throw(400, 'Invalid user_id')
     }
     throw err

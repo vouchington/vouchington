@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import { write } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { CONFLICT, NOT_FOUND } from '@modules/on-error/error-codes'
@@ -9,12 +10,7 @@ export async function rethrowInsertError(
   programIds: string[],
   query?: TransactionQuery,
 ): Promise<never> {
-  const pgError = error as { code?: string; constraint?: string } | null
-  if (
-    pgError?.code !== '23503' ||
-    pgError.constraint !== 'fk_user_referral_program_links__topic_id_enabled'
-  )
-    throw error
+  if (!isForeignKeyViolation(error, 'fk_user_referral_program_links__topic_id_enabled')) throw error
 
   // The trigger can read the old enabled flag before the FK waits for a status update.
   // The transaction executor remembers the first failed statement. Use its same

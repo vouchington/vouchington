@@ -1,5 +1,5 @@
 import { write } from '@data-stores/psql'
-import { readKeysetPages } from '@data-stores/psql/keyset-pages'
+import { readKeysetPages } from '@vouchington/postgres'
 import sql from 'sql-template-strings'
 
 /** Sorts before every UUID, so the first page and a later page are one statement. */

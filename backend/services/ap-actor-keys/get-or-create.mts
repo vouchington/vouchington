@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import { read, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
@@ -18,15 +19,8 @@ function actorKeySecretPurpose(userId: string): string {
   return `ap:actor-key:${userId}`
 }
 
-type PostgresError = {
-  code?: string
-  constraint?: string
-}
-
 function isKeyIdUniqueViolation(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
-  const pgError = error as PostgresError
-  return pgError.code === '23505' && pgError.constraint === 'idx_activitypub_actor_keys__key_id'
+  return isUniqueViolation(error, 'idx_activitypub_actor_keys__key_id')
 }
 
 async function getActorKeyPairRow(

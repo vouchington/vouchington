@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
@@ -64,7 +65,7 @@ app.route('/api/v1/podcast-episodes/:id/playback-position').put(async (ctx: Cont
     })
   } catch (err: unknown) {
     // FK violation: rss_feed_item does not exist
-    if ((err as { code?: string }).code === '23503') ctx.throw(404, 'Podcast episode not found')
+    if (isForeignKeyViolation(err)) ctx.throw(404, 'Podcast episode not found')
     throw err
   }
 

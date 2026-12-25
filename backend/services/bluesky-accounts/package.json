@@ -32,6 +32,7 @@
     "@services/entity-cache": "workspace:^",
     "@services/jwt-session": "workspace:^",
     "@services/mfa": "workspace:^",
+    "@vouchington/postgres": "^0.11.0",
     "@vouchington/sentry": "^0.10.0",
     "http-errors": "^2.0.1",
     "sql-template-strings": "^2.2.2",

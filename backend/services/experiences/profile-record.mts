@@ -1,3 +1,4 @@
+import { isLockNotAvailable, isSerializationFailure } from '@vouchington/postgres'
 import { beginTransaction } from '@data-stores/psql'
 import { grantedFinancialMembershipSql } from '@services/individuals-households/financial-access'
 import assert from 'http-assert'
@@ -91,7 +92,7 @@ export async function addApprovedExperienceToProfile(
     }
     await query.commit()
   } catch (err) {
-    if (err instanceof Error && 'code' in err && (err.code === '40001' || err.code === '55P03')) {
+    if (isSerializationFailure(err) || isLockNotAvailable(err)) {
       assert(false, 409, 'The experience subject is changing. Try again.')
     }
     throw err

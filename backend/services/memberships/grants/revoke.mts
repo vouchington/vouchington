@@ -1,3 +1,4 @@
+import { isLockNotAvailable } from '@vouchington/postgres'
 import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
@@ -33,7 +34,7 @@ export async function revokeMembershipGrant(
   try {
     return await runRevocation(currentUserId, grantId, revocationReason)
   } catch (err) {
-    if (err instanceof Error && 'code' in err && err.code === '55P03')
+    if (isLockNotAvailable(err))
       throw createHttpError(409, 'The membership grant is being updated. Try again.', {
         code: 'MEMBERSHIP_GRANT_BUSY',
         cause: err,

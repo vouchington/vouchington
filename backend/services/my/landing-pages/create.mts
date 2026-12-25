@@ -60,14 +60,11 @@ export async function createMyLandingPage(
       const { page_count: _pageCount, ...createdLandingPage } = row
       landingPage = createdLandingPage
     } catch (err: unknown) {
-      if (isUniqueViolation(err)) {
-        const constraint = 'constraint' in err ? err.constraint : null
-        if (constraint === 'uq_user_landing_pages__user_id_slug') {
-          throw landingPageSlugTakenError()
-        }
-        if (constraint === 'idx_user_landing_pages__user_id_default') {
-          assert(false, 409, 'You already have a default landing page')
-        }
+      if (isUniqueViolation(err, 'uq_user_landing_pages__user_id_slug')) {
+        throw landingPageSlugTakenError()
+      }
+      if (isUniqueViolation(err, 'idx_user_landing_pages__user_id_default')) {
+        assert(false, 409, 'You already have a default landing page')
       }
       throw err
     }

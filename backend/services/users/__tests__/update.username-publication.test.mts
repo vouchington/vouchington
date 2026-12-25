@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createTestPost, createTestUser, safeUsername } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { captureAddedPublicationEffectsForScope } from '@voucha/test-helpers/publication-effect-jobs'
+import { getPrivateUserByAny } from '../get.mts'
 import { updateUserFields } from '../update-fields.mts'
 
 describe('username publication', () => {
@@ -39,5 +40,13 @@ describe('username publication', () => {
       await updateUserFields(user.id, { username }, user)
     })
     expect(jobs).toEqual([])
+  })
+
+  it('rejects a username another user already holds and keeps the current one', async () => {
+    const [holder, user] = await Promise.all([createTestUser(), createTestUser()])
+    await expect(
+      updateUserFields(user.id, { username: holder.username! }, user),
+    ).rejects.toMatchObject({ status: 422 })
+    expect((await getPrivateUserByAny(user.id, { readOnly: false }))?.username).toBe(user.username)
   })
 })

@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -69,11 +70,10 @@ export async function createIndividualCardRow(
     ))
     await query.commit()
   } catch (err) {
-    const pgError = err as { code?: string; constraint?: string }
-    if (pgError.code === '23503' && pgError.constraint === 'individual_cards_card_topic_id_fkey') {
+    if (isForeignKeyViolation(err, 'individual_cards_card_topic_id_fkey')) {
       assert(false, 404, 'Topic not found')
     }
-    if (pgError.code === '23503') assert(false, 422, 'Invalid card_topic_id')
+    if (isForeignKeyViolation(err)) assert(false, 422, 'Invalid card_topic_id')
     throw err
   }
   return rows[0]!

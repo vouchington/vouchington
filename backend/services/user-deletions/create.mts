@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
@@ -52,13 +53,10 @@ async function createValidatedUserDeletionRequest(
     const request = rows[0]
     if (request) return mapUserDeletionRequest(request)
   } catch (err) {
-    const failure = err as { code?: string; constraint?: string }
-    if (failure.code === '23503') {
-      if (failure.constraint === 'user_deletion_requests_user_id_fkey')
-        assert(false, 409, 'User is already deleted', { cause: err })
-      if (failure.constraint === 'user_deletion_requests_requested_by_id_fkey')
-        assert(false, 409, 'Requesting user does not exist', { cause: err })
-    }
+    if (isForeignKeyViolation(err, 'user_deletion_requests_user_id_fkey'))
+      assert(false, 409, 'User is already deleted', { cause: err })
+    if (isForeignKeyViolation(err, 'user_deletion_requests_requested_by_id_fkey'))
+      assert(false, 409, 'Requesting user does not exist', { cause: err })
     throw err
   }
 

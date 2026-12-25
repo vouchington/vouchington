@@ -1,3 +1,4 @@
+import { isLockNotAvailable } from '@vouchington/postgres'
 import { runWithTransaction } from './run-with-transaction.mts'
 import type { TransactionQuery } from './types.mts'
 
@@ -13,7 +14,7 @@ export async function runCleanupPage<Result>(
     })
   } catch (err) {
     // Only the owner can roll back an aborted transaction, including an EXPLAIN capture.
-    if (!borrowed && err instanceof Error && 'code' in err && err.code === '55P03') return undefined
+    if (!borrowed && isLockNotAvailable(err)) return undefined
     throw err
   }
 }

@@ -1,3 +1,4 @@
+import { isLockNotAvailable } from '@vouchington/postgres'
 import type { TransactionQuery } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
@@ -51,7 +52,7 @@ async function lockServerTopic(
     await query(`/* lockServerTopic:unboundWait */ SET LOCAL lock_timeout TO DEFAULT`)
     return rows[0]
   } catch (err) {
-    if (err instanceof Error && 'code' in err && err.code === '55P03') {
+    if (isLockNotAvailable(err)) {
       throw createHttpError(409, 'The fediverse server is being updated. Try again.', {
         cause: err,
       })

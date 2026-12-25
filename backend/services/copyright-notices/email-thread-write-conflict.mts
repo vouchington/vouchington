@@ -1,3 +1,4 @@
+import { isDeadlockDetected, isSerializationFailure } from '@vouchington/postgres'
 import { COPYRIGHT_EMAIL_THREAD_CHANGED } from '@modules/on-error/error-codes'
 import createError from 'http-errors'
 
@@ -10,7 +11,6 @@ export function copyrightEmailThreadChangedError(cause?: unknown) {
 
 /** An association or decision raced another legal update. */
 export function throwIfCopyrightEmailThreadWriteConflict(err: unknown): void {
-  const failure = err as { code?: string } | null
-  if (failure?.code === '40001' || failure?.code === '40P01')
+  if (isSerializationFailure(err) || isDeadlockDetected(err))
     throw copyrightEmailThreadChangedError(err)
 }

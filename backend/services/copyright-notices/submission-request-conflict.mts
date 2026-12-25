@@ -3,7 +3,7 @@ import { isUniqueViolation } from '@vouchington/postgres'
 import createHttpError from 'http-errors'
 
 export function throwCopyrightSubmissionRequestConflict(err: unknown, constraint: string): never {
-  if (isUniqueViolation(err) && 'constraint' in err && err.constraint === constraint) {
+  if (isUniqueViolation(err, constraint)) {
     throw createHttpError(409, 'Copyright submission in progress. Try again.', {
       code: COPYRIGHT_SUBMISSION_IN_PROGRESS,
       cause: err,

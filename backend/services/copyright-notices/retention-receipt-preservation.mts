@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import { beginTransaction, write } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import type { PrivateUser } from '@services/users/types'
@@ -76,11 +77,7 @@ export async function placeCopyrightEmailReceiptPreservationHold(
     await query.commit()
     return hold
   } catch (err) {
-    const failure = err as { code?: string; constraint?: string } | null
-    if (
-      failure?.code === '23505' &&
-      failure.constraint === 'idx_cpyrght_eml_rcpt_prsrvtn_hlds__one_open'
-    )
+    if (isUniqueViolation(err, 'idx_cpyrght_eml_rcpt_prsrvtn_hlds__one_open'))
       throw createError(409, 'Copyright email receipt changed concurrently', { cause: err })
     throw err
   }

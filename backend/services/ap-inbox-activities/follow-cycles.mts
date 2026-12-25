@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import { assertRemoteActivityHost } from '@modules/activitypub-uris'
 import { write, withTransactionOptions, type QueryOptions } from '@data-stores/psql'
 import { evictOwnerMetricsAfterWrite } from '@services/entity-relations/owner-metrics-eviction'
@@ -66,14 +67,7 @@ export async function reserveRemoteFollowCycle(
     }
     return { id: cycle.id, isNew: false, isUndone: cycle.undone_at !== null }
   }).catch((err: unknown) => {
-    if (
-      typeof err === 'object' &&
-      err !== null &&
-      'code' in err &&
-      err.code === '23505' &&
-      'constraint' in err &&
-      err.constraint === 'idx_activitypub_remote_follow_activities__confirmed_activity'
-    )
+    if (isUniqueViolation(err, 'idx_activitypub_remote_follow_activities__confirmed_activity'))
       throw new Error('ActivityPub Follow id belongs to another actor or target', { cause: err })
     throw err
   })
