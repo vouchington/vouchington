@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as imageEnqueues from '@queues/content-analysis/enqueues/image-jobs'
+import { describe, expect, it } from 'vitest'
+import { backgroundCpu } from '@queues/background-cpu/queues'
 import { createTestUser, insertTestImage } from '@voucha/test-helpers'
 import {
   readCopyrightStaydownEntries,
@@ -35,6 +35,17 @@ function flipBits(hash: string, bits: number): string {
     .join('')
 }
 
+/** The upload-matching hash jobs queued for one image, in any state of the shared queue. */
+async function uploadHashJobs(imageId: string) {
+  const jobs = await backgroundCpu.searchJobs({
+    name: 'content-analysis.staydown-hash',
+    data: { id: imageId },
+  })
+  return jobs.filter(
+    job => job.opts.deduplication?.id === `content-analysis:staydown-hash:upload:${imageId}`,
+  )
+}
+
 /** A confirmed case registered while the switch was on; the caller decides the switch state after. */
 async function createRegisteredCase() {
   const restore = await enableStaydownMatchingForTest()
@@ -47,20 +58,10 @@ async function createRegisteredCase() {
 }
 
 describe('copyright staydown matching', () => {
-  beforeEach(() => {
-    vi.spyOn(imageEnqueues, 'enqueueStaydownHash').mockResolvedValue(undefined as never)
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
   describe('copyright staydown matching with the switch off', () => {
     it('records no match, fills no hash, and queues no hashing', async () => {
       const registeredHash = randomHash()
       const staydownCase = await createRegisteredCase()
-      // Registering the case queued its own hash job; only what the off switch queues counts.
-      vi.mocked(imageEnqueues.enqueueStaydownHash).mockClear()
       await expect(
         fillCopyrightStaydownEntryHash({
           imageId: staydownCase.imageId,
@@ -85,7 +86,9 @@ describe('copyright staydown matching', () => {
       await enqueueCopyrightStaydownUploadMatch(uploadId)
 
       expect(await readCopyrightStaydownMatches(staydownCase.noticeId)).toEqual([])
-      expect(imageEnqueues.enqueueStaydownHash).not.toHaveBeenCalled()
+      // Registering the case queued a registration hash job; only upload matching counts here.
+      expect(await uploadHashJobs(uploadId)).toEqual([])
+      expect(await uploadHashJobs(staydownCase.imageId)).toEqual([])
     })
   })
 
@@ -143,9 +146,14 @@ describe('copyright staydown matching', () => {
     })
 
     it('queues near-duplicate hashing for a new upload', async () => {
-      await enqueueCopyrightStaydownUploadMatch('image-1')
+      const imageId = crypto.randomUUID()
 
-      expect(imageEnqueues.enqueueStaydownHash).toHaveBeenCalledWith('image-1', 'upload')
+      await enqueueCopyrightStaydownUploadMatch(imageId)
+
+      const jobs = await uploadHashJobs(imageId)
+      expect(jobs).toHaveLength(1)
+      expect(jobs[0]?.data).toEqual({ id: imageId })
+      expect(jobs[0]?.opts).toMatchObject({ priority: 10, deduplication: { mode: 'simple' } })
     })
   })
 

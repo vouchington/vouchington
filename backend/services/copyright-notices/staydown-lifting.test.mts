@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as imageEnqueues from '@queues/content-analysis/enqueues/image-jobs'
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
 import { readCopyrightStaydownEntries } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import { createRestrictedStaydownCase } from '@voucha/test-helpers/services/copyright-notices/staydown-fixture'
@@ -17,8 +16,6 @@ describe('copyright staydown entries when a restriction is lifted', () => {
 
   beforeEach(() => {
     installTestMediaDeliveryEdge()
-    vi.spyOn(imageEnqueues, 'enqueueStaydownHash').mockResolvedValue(undefined as never)
-    vi.spyOn(imageEnqueues, 'enqueueBulkStaydownHashes').mockResolvedValue([])
   })
 
   afterEach(() => {
