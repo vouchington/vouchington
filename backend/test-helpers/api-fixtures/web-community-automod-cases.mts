@@ -105,7 +105,6 @@ export const webCommunityAutomodApiFixtureCases: ApiFixtureCase[] = [
     },
     auth: 'fixture-user',
     status: 201,
-    pending: true,
     body: {
       feedback: {
         id: 'automod-feedback-1',

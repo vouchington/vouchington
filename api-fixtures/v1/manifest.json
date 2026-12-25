@@ -108607,7 +108607,6 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/communities/automod-recent-actions.mts"],
       "path": "/api/v1/communities/test-community/automod/recent-actions/feedback",
-      "pending": true,
       "requestBody": {
         "action": "keep_removed",
         "note": "Matches the community rules.",
