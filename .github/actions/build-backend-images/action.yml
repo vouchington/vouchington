@@ -117,21 +117,6 @@ runs:
         ACTIVE_WORKER_IMAGES: ${{ steps.images.outputs.active_worker_images }}
       run: '"$GITHUB_ACTION_PATH/report-image-sizes.sh"'
 
-    - name: Resolve pnpm version
-      if: ${{ inputs.phase == 'smoke' }}
-      id: pnpm-version
-      uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
-    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      if: ${{ inputs.phase == 'smoke' }}
-      with:
-        cache: false
-        version: ${{ steps.pnpm-version.outputs.version }}
-    - name: Install published tooling scripts
-      if: ${{ inputs.phase == 'smoke' }}
-      shell: bash
-      env:
-        DEADLINE_SECONDS: '20'
-      run: timeout -k 5s "$DEADLINE_SECONDS" ci/install-vouchington-tooling.sh "$RUNNER_TEMP/vouchington-tooling" package.json
     - name: Run API smoke test
       if: ${{ inputs.phase == 'smoke' }}
       id: api_smoke
