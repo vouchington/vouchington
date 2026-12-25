@@ -19,7 +19,10 @@ export function getSourceTitle(title: string | null | undefined, topicName: stri
   return title?.trim() || parseSourceTopicName(topicName).title
 }
 
-/** The title every API response gives a feed: its own, the one in its topic's name, or "Untitled". */
+/**
+ * The title a feed is shown under: its own, the one in its topic's name, or "Untitled".
+ * Reads that keep the stored value, such as a link embed's `show_title`, can send null.
+ */
 export function getFeedTitle(title: string | null, topicName: string): string {
   return getSourceTitle(title, topicName) || 'Untitled'
 }
