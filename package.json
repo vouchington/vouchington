@@ -157,7 +157,7 @@
     "eslint-plugin-regexp": "^3.3.3",
     "gh-pr-attach-screenshots": "^0.2.0",
     "glide-mq": "^0.20.0",
-    "jscpd": "^5.4.3",
+    "jscpd": "^5.4.4",
     "jsdom": "^31.3.0",
     "knip": "^6",
     "no-mistakes": "^0.118.0",
