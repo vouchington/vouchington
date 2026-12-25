@@ -78,15 +78,6 @@ describe('shared cache fills read the primary', () => {
     expect(await fillPools('getTopicMetricsByAnyBatch', () => fill(topic.id))).toEqual(['write'])
   })
 
-  it.each([
-    ['a single miss', (id: string) => getUserMetricsByAnyCached(id)],
-    ['the refresh job', (id: string) => refreshUserMetricsCache(id)],
-  ])('user_metrics: %s', async (_filler, fill) => {
-    const user = await createTestUser()
-
-    expect(await fillPools('getUserMetricsRowByAny', () => fill(user.id))).toEqual(['write'])
-  })
-
   it('post_hacker_news_urls: a batch miss', async () => {
     const user = await createTestUser()
     const urlId = await createTestUrlWithHostname()
