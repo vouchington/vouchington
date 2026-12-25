@@ -10,8 +10,8 @@ import {
 } from './context.mts'
 import { getMembershipSourceCancelledAt } from '../get.mts'
 import { completeRefundReconciliation } from './ledger.mts'
+import type { ClaimedRefundReconciliationLease } from './claimed-lease.mts'
 import { updateMembershipFromEvent } from '../update.mts'
-import type { RefundReconciliationLease } from './types.mts'
 import type { RefundReconciliationPolicy } from './reconcile-types.mts'
 
 export const administratorRefundPolicy: RefundReconciliationPolicy<RefundContext> = {
@@ -25,7 +25,7 @@ export const administratorRefundPolicy: RefundReconciliationPolicy<RefundContext
 }
 
 async function recordSucceededAdministratorRefundReceipt(
-  lease: RefundReconciliationLease,
+  lease: ClaimedRefundReconciliationLease,
   context: RefundContext,
   refund: {
     amount: number
@@ -62,9 +62,11 @@ async function recordSucceededAdministratorRefundReceipt(
 }
 
 async function convergeAdministratorRefundCancellation(
-  lease: RefundReconciliationLease,
+  lease: ClaimedRefundReconciliationLease,
   context: RefundContext,
 ): Promise<'completed' | 'pending'> {
+  // A run that outlived its lease may have been closed; it must not call the provider after that.
+  if (!lease.hasLeaseTimeLeft(0)) return 'pending'
   try {
     await stripeSubscriptions.cancelStripeSubscriptionImmediately(
       context.providerSubscriptionReference!,

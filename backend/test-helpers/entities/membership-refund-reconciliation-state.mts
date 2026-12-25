@@ -3,6 +3,8 @@ import sql from 'sql-template-strings'
 import { claimMembershipOperationExecutionWork } from '../../services/memberships/operation-execution-work.mts'
 import type { RefundReconciliationLease } from '../../services/memberships/refund-reconciliation/types.mts'
 
+import { isEligibleSoftDeletedUserForFinalPurge } from '../../services/data-retention/final-purge-eligibility.mts'
+
 export async function recordExpiredRefundAttemptForTest(
   lease: Pick<RefundReconciliationLease, 'id' | 'leaseToken' | 'attemptOrdinal'>,
 ): Promise<string> {
@@ -152,4 +154,9 @@ export async function getRefundAttemptSnapshotForTest(attemptId: string) {
       provider_request_original_attempt_id AS "providerRequestOriginalAttemptId", rejected_at AS "rejectedAt"
     FROM membership_refund_operation_attempts WHERE id = ${attemptId}`)
   return rows[0]
+}
+
+export async function isFinalPurgeEligibleForTest(userId: string, cutoffDate: Date) {
+  await using transaction = await beginTransaction()
+  return await isEligibleSoftDeletedUserForFinalPurge(transaction, userId, cutoffDate)
 }

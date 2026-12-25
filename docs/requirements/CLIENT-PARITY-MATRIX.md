@@ -351,6 +351,13 @@ Swift and .NET adoption for account, post, and refund admission errors is
 tracked in [vouchington-clients#683](https://github.com/vouchington/vouchington-clients/issues/683).
 This producer change makes no new native UI parity claim.
 
+## Stuck administrator refunds
+
+`POST /api/v1/memberships/refund-operations/:operationId/resolution` closes a failing refund. It is
+an administrator operation with no screen on any client and no MCP tool, so it makes no parity claim.
+Replaying a closed refund request answers 409 `MEMBERSHIP_REFUND_CLOSED`; web drops the stored
+attempt, and native refund forms are pending the same handling.
+
 ## Staff membership grants
 
 Released Swift decodes `MembershipGrantResponse.queued` as a required `Bool`, so the 201
