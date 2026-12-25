@@ -129,8 +129,9 @@ export async function authorizeDbscProof(options: {
   if (consumed === 'changed') throw invalidProof()
   if (consumed === 'missing') {
     if (registering) throw invalidProof()
-    // A browser can cache its previous challenge. Eviction or one-time consumption asks for
-    // a new proof without discarding durable authority or rotating credentials.
+    // A browser can cache its previous challenge, which may since have been used, have expired, or
+    // belong to another session. Ask for a new proof without discarding durable authority or
+    // rotating credentials.
     throw proofRequired()
   }
   const authorization = Object.freeze({

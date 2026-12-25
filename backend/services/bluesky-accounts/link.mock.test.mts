@@ -204,13 +204,12 @@ describe('completeBlueskyAccountLink', () => {
     ).rejects.toThrow(/Invalid Bluesky OAuth state/)
   })
 
-  // Codex review round 2, fix #7: the authorization URL from beginBlueskyAccountLink is portable —
-  // an attacker can start their own flow and send the URL to a victim. If the callback trusted
-  // appState.userId alone, the victim's Bluesky DID would land on the attacker's account. The
-  // caller (the callback route) must pass the id of whoever is actually completing the request, and
-  // this must reject when it disagrees with the appState-carried id — before ever touching
-  // connectBlueskyAccountToUser.
-  it("throws 403 when the completing session's user does not match the appState-carried user", async () => {
+  // The authorization URL from beginBlueskyAccountLink is portable: an attacker can start their own
+  // flow and send the URL to a victim. The app state holds only the authorization id, so if the
+  // callback trusted it alone, the victim's Bluesky DID would land on the attacker's account. The
+  // callback route passes the id of whoever is completing the request, and a mismatch with the
+  // authorization's user_id must reject before connectBlueskyAccountToUser.
+  it("throws 403 when the completing session's user does not match the authorization's user", async () => {
     const originator = await createTestUserDirect()
     const attacker = await createTestUserDirect()
     const did = fakeDid()

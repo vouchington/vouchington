@@ -100,7 +100,7 @@ app.route('/api/v1/auth/bluesky/link').post(async (ctx: Context) => {
 // report unexpected failures via onError, then 302 to the linking UI with a bluesky_error code.
 // Web mode calls requireAuth inside the try/catch because SameSite=Lax sends the session cookie on
 // this cross-site GET, but a 401 must still become a bluesky_error redirect. completeBlueskyAccountLink
-// cross-checks this user's id against the authorization and rejects a mismatch — see its doc comment.
+// cross-checks this user's id against the authorization and rejects a mismatch.
 app.route('/api/v1/auth/bluesky/callback').get(async (ctx: Context) => {
   apiOpenApiNoContent('GET:/api/v1/auth/bluesky/callback', 302)
   const params = new URL(ctx.req.url ?? '', getSiteUrl('/')).searchParams

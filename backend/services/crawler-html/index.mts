@@ -34,7 +34,10 @@ export const DEFAULT_RESPONSE_TIMEOUT_MS = 5000
 const DEFAULT_MAX_RESPONSE_SIZE_BYTES = 10 * 1024 * 1024
 const MAX_CRAWLER_HTML_BYTES = 4 * 1024 * 1024
 
-/** Fetches an HTML response under Vouchington transport policy and extracts its content upstream. */
+/**
+ * Fetches an HTML, Markdown, or plain-text response under Vouchington transport policy. HTML is parsed
+ * by vurst-html and returns `htmlFile`; text is normalized locally and does not.
+ */
 /* no-mistakes: integration=http */
 async function fetchCrawlerHtml(
   {
