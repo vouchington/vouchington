@@ -50,4 +50,29 @@ describe('TOTP step consumption', () => {
       }),
     ).toBeNull()
   })
+
+  it('accepts one step of clock drift and no more', async () => {
+    const { user, totp, authenticator } = await createAuthenticator()
+    const later = now + 90_000
+    for (const drift of [-60_000, 60_000]) {
+      const code = totp.generate({ timestamp: later + drift })
+      expect(await verifyTotpCode(user.id, code, { now: later })).toBeNull()
+    }
+    for (const drift of [-30_000, 30_000]) {
+      const code = totp.generate({ timestamp: later + drift })
+      expect(await verifyTotpCode(user.id, code, { now: later })).toMatchObject({
+        authenticatorId: authenticator.id,
+      })
+    }
+  })
+
+  it('consumes the step of a setup code from a fast device clock', async () => {
+    const user = await createTestUserDirect()
+    const setup = await createTotpAuthenticator(user.id, 'Fast clock')
+    const totp = new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(setup.secret) })
+    const ahead = totp.generate({ timestamp: now + 30_000 })
+    await verifyTotpSetup(user.id, setup.authenticator.id, ahead, { now })
+
+    expect(await verifyTotpCode(user.id, ahead, { now: now + 30_000 })).toBeNull()
+  })
 })

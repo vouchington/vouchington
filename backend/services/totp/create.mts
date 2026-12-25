@@ -4,6 +4,7 @@ import { encryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PublicTotpAuthenticator, TotpSetupData } from './types.mts'
+import { createTotp } from './codes.mts'
 
 export async function createTotpAuthenticator(
   userId: string,
@@ -14,14 +15,7 @@ export async function createTotpAuthenticator(
   assert(name.length >= 1 && name.length <= 100, 422, 'Invalid name')
 
   const secret = new OTPAuth.Secret({ size: 20 })
-  const totp = new OTPAuth.TOTP({
-    issuer: 'Vouchington',
-    label: name,
-    algorithm: 'SHA1',
-    digits: 6,
-    period: 30,
-    secret,
-  })
+  const totp = createTotp(secret, name)
 
   return runWithTransaction(options.query, async query => {
     // lock-reason: prevents: storing a new authenticator after credential erasure starts; writer: account deletion.
