@@ -51,26 +51,16 @@ export async function mergeTopicForTest(
   )
 }
 
-export async function getTopicDeletedById(topicId: string): Promise<{
+export async function getTopicDeletionForTest(topicId: string): Promise<{
+  deleted_at: Date | null
   deleted_by_id: string | null
 } | null> {
-  const { rows } = await read<{ deleted_by_id: string | null }>(
-    sql`/* getTopicDeletedById */
-    SELECT deleted_by_id
+  const { rows } = await read<{ deleted_at: Date | null; deleted_by_id: string | null }>(
+    sql`/* getTopicDeletionForTest */
+    SELECT deleted_at, deleted_by_id
     FROM topics
     WHERE id = ${topicId}
   `,
   )
   return rows[0] ?? null
-}
-
-export async function getTopicEmbeddingContentHashForTest(topicId: string): Promise<Buffer | null> {
-  const { rows } = await read<{ gemini_embedding_2_content_sha256: Buffer | null }>(
-    sql`/* getTopicEmbeddingContentHashForTest */
-    SELECT gemini_embedding_2_content_sha256
-    FROM topics
-    WHERE id = ${topicId}
-  `,
-  )
-  return rows[0]?.gemini_embedding_2_content_sha256 ?? null
 }

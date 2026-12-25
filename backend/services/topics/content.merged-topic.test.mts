@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createTestTopic, createTestUser } from '@voucha/test-helpers'
-import {
-  getTopicEmbeddingContentHashForTest,
-  mergeTopicForTest,
-} from '@voucha/test-helpers/entities/topics/deletion'
+import { getTopicEmbeddingReference } from '@voucha/test-helpers/entities/embeddings'
+import { mergeTopicForTest } from '@voucha/test-helpers/entities/topics/deletion'
 import { createTopicEmbeddingContent, updateTopicEmbeddingContentHash } from './content.mts'
 
 describe('updateTopicEmbeddingContentHash merged topics', () => {
@@ -15,7 +13,7 @@ describe('updateTopicEmbeddingContentHash merged topics', () => {
       createTestTopic({ user, name: `Hash destination ${suffix}` }),
     ])
     await mergeTopicForTest(source.id, destination.id, user!.id)
-    const sourceBefore = await getTopicEmbeddingContentHashForTest(source.id)
+    const sourceBefore = await getTopicEmbeddingReference(source.id)
 
     await updateTopicEmbeddingContentHash(source.id)
 
@@ -23,8 +21,10 @@ describe('updateTopicEmbeddingContentHash merged topics', () => {
       name: destination.name,
       aliases: [],
     }).content_sha256
-    expect(await getTopicEmbeddingContentHashForTest(destination.id)).toEqual(expected)
-    expect(await getTopicEmbeddingContentHashForTest(source.id)).toEqual(sourceBefore)
-    expect(sourceBefore).not.toEqual(expected)
+    expect(await getTopicEmbeddingReference(destination.id)).toMatchObject({
+      gemini_embedding_2_content_sha256: expected,
+    })
+    expect(await getTopicEmbeddingReference(source.id)).toEqual(sourceBefore)
+    expect(sourceBefore.gemini_embedding_2_content_sha256).not.toEqual(expected)
   })
 })
