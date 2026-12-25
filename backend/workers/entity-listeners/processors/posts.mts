@@ -92,7 +92,9 @@ export const processPostUpdated = async ({
 
   const content_sha256 = contentChanged ? createPostModerationContent(post).content_sha256 : null
   if (content_sha256) {
-    // The producer reset clearance with the edit; a replay must not reset an approval again.
+    // The producer reset clearance if the edit changed what needs a new decision; a link-only edit,
+    // unchanged text or an approved post's saved images sent again keep it. Nothing resets it here, so a replay
+    // cannot undo an approval.
     if (!(await isPostModerationContentCurrent(id, content_sha256))) return
     // A published or waiting post: apply a stored verdict on this text, or request a C8 run for it.
     await requestCommunityModerationRunForPost(id, 'edit')

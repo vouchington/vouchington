@@ -32,21 +32,8 @@ export function Sets({ model }: { model: Model }) {
         <div className='flex flex-wrap items-center justify-between gap-3 p-4'>
           <h2 className='text-lg font-semibold'>{t('evals.evaluationSets')}</h2>
           {write && workspace.slot ? (
-            <form
-              className='flex flex-wrap items-end gap-3'
-              action={data =>
-                perform(async () => {
-                  const created = await evals.create(
-                    communityId
-                      ? { classifier: 'community-moderation', communityId }
-                      : grader === 'classifier'
-                        ? { classifier: getFormText(data, 'classifier')?.trim() ?? '' }
-                        : { graderKind: grader },
-                  )
-                  await reload(created.id)
-                }, t('evals.setCreated'))
-              }
-            >
+            <div className='flex flex-wrap items-end gap-3'>
+              {/* Outside the form: a form reset would return the picker to its first value. */}
               {!communityId && (
                 <Label className='grid gap-1.5'>
                   {t('evals.setType')}
@@ -61,17 +48,33 @@ export function Sets({ model }: { model: Model }) {
                   </NativeSelect>
                 </Label>
               )}
-              {!communityId && grader === 'classifier' && (
-                <Label className='grid gap-1.5'>
-                  {t('evals.classifierSlug')}{' '}
-                  <Input
-                    name='classifier'
-                    required
-                  />
-                </Label>
-              )}
-              <Button type='submit'>{t('evals.createSet')}</Button>
-            </form>
+              <form
+                className='flex flex-wrap items-end gap-3'
+                action={data =>
+                  perform(async () => {
+                    const created = await evals.create(
+                      communityId
+                        ? { classifier: 'community-moderation', communityId }
+                        : grader === 'classifier'
+                          ? { classifier: getFormText(data, 'classifier')?.trim() ?? '' }
+                          : { graderKind: grader },
+                    )
+                    await reload(created.id)
+                  }, t('evals.setCreated'))
+                }
+              >
+                {!communityId && grader === 'classifier' && (
+                  <Label className='grid gap-1.5'>
+                    {t('evals.classifierSlug')}{' '}
+                    <Input
+                      name='classifier'
+                      required
+                    />
+                  </Label>
+                )}
+                <Button type='submit'>{t('evals.createSet')}</Button>
+              </form>
+            </div>
           ) : null}
         </div>
         {workspace.results.length > 0 && (

@@ -188,11 +188,13 @@ split by provider. Their ceilings are Google's
 which the live classifiers call. The limit counts job starts, not provider requests, and raising
 it speeds up every provider's jobs in the queue.
 
-The default of 200 jobs a minute comes from the daily quota of 150,000 requests. A fresh classifier
-run takes two job starts, its dispatcher and then the run, for one model call, so the default is
-about 100 calls a minute, or 144,000 over a full day. This is a sustained-rate estimate, not an
-enforced daily limit: a retry or a recovery re-enqueue takes one start for its call, and evals and
-rule previews share the same quota without going through the queue.
+The `jobs_per_minute` default is derived from the daily request quota and stays below it. A fresh
+classifier run takes two job starts, its dispatcher and then the run, for one model call, so calls
+run at about half the job rate. This is a sustained-rate estimate, not an enforced daily limit: a
+retry or a recovery re-enqueue takes one start for its call, and evals and rule previews share the
+same quota without going through the queue. The defaults, the `tokens_per_minute` limit, the
+ceilings and the figures behind them are in the
+[queue config](../../../../backend/queues/ai-agents/config.mts).
 
 ## Vote aggregation recovery
 

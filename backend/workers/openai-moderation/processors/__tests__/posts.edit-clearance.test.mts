@@ -34,16 +34,18 @@ import { handleOpenAIModerationOmniSingleJob } from '../openai-moderation-omni-s
 // The OpenAI call is the provider edge; the listener and both clearance workers run for real.
 const requestOpenAIModeration = vi.spyOn(moderation, 'requestOpenAIModeration')
 
+async function runChecks(postId: string): Promise<void> {
+  const version = await ensureCurrentPostModerationVersion(postId)
+  await handleOpenAIModerationOmniSingleJob({
+    name: 'openai-moderation.post',
+    data: { versionId: version.id },
+  } as Job)
+  await processSpamDetection(version.id)
+}
+
 const { approvedPost, editPost, readPost } = createClearanceEditHelpers({
   runListener: processPostUpdated,
-  runChecks: async postId => {
-    const version = await ensureCurrentPostModerationVersion(postId)
-    await handleOpenAIModerationOmniSingleJob({
-      name: 'openai-moderation.post',
-      data: { versionId: version.id },
-    } as Job)
-    await processSpamDetection(version.id)
-  },
+  runChecks,
 })
 
 describe('editing a post without changing its moderated content', () => {
@@ -143,6 +145,8 @@ describe('editing a post without changing its moderated content', () => {
     )
 
     expect(relinked.clearance_status).toBe('pending')
+    await runChecks(post.id)
+    await expect(getPostClearanceStatus(post.id)).resolves.toBe('approved')
   })
 
   it.each(['pending', 'rejected', 'removed'] as const)(
