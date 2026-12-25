@@ -15,14 +15,13 @@ const TRENDING_EXCLUSIVE_FILTERS = [
   'publisher_type_match',
   'enabled',
   'discoverable',
-  'feed_type',
   'category',
 ] as const
 
 /**
  * Trending reads the day, week or month ranking of mv_trending_rss_feeds, which holds only
- * enabled, discoverable feeds and carries no topic, type or text columns. Combining it with
- * another filter would filter after the ranking scan instead of before the limit, so it refuses
+ * enabled, discoverable feeds. It ranks each feed_type through its own index and carries no topic
+ * or text columns. Combining it with another filter would filter after the ranking scan instead of before the limit, so it refuses
  * them. time_range belongs to the trending sort alone.
  */
 export function resolveTrendingOptions(prepared: {

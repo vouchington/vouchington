@@ -5,6 +5,7 @@ import { appendTopicDescendantsCte } from '@services/topics/descendants-sql'
 import type { RssFeedSearchRow, SearchRssFeedsOptions } from './types.mts'
 import { mutedPublisherTypeFilter, publisherTypeFilter } from './search-publisher-types.mts'
 import { feedStateFilters } from './search-state-filters.mts'
+import { feedTopicFilters } from './search-topic-filters.mts'
 import { searchTrendingRssFeeds } from './search-trending.mts'
 export type { SearchRssFeedsOptions }
 
@@ -14,11 +15,7 @@ const DESCENDANT_FEED_TEXT_SEARCH_COLUMNS = `${DESCENDANT_FEED_COLUMNS}, rss_fee
 
 export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
   const {
-    topic_id,
-    topic_ids = [],
     hashtag_topic_ids = [],
-    topic_match = 'any',
-    include_descendants = false,
     publisher_type_id,
     publisher_type_ids = [],
     publisher_type_match = 'any',
@@ -35,40 +32,22 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
     cursorScore,
   } = options
   if (sort === 'trending') {
-    return searchTrendingRssFeeds({ current_user_id, limit, time_range, cursorScore, cursorId })
+    return searchTrendingRssFeeds({
+      current_user_id,
+      feed_type,
+      limit,
+      time_range,
+      cursorScore,
+      cursorId,
+    })
   }
 
-  const filters: ReturnType<typeof sql>[] = [sql`rss_feeds.deleted_at IS NULL`]
+  const topics = feedTopicFilters(options)
+  const filters: ReturnType<typeof sql>[] = [sql`rss_feeds.deleted_at IS NULL`, ...topics.filters]
   let sortBy = sql`rss_feeds.id DESC`
-  const effectiveTopicIds = Array.from(new Set([...(topic_id ? [topic_id] : []), ...topic_ids]))
-  const effectiveTopicMatch = topic_id && effectiveTopicIds.length > 1 ? 'all' : topic_match
-  const usesAnyDescendantTopics =
-    include_descendants &&
-    effectiveTopicIds.length > 0 &&
-    !(effectiveTopicMatch === 'all' && effectiveTopicIds.length > 1)
   const effectivePublisherTypeIds = Array.from(
     new Set(publisher_type_id ? [publisher_type_id] : publisher_type_ids),
   )
-
-  if (effectiveTopicIds.length > 0 && !include_descendants) {
-    if (effectiveTopicIds.length === 1) {
-      filters.push(sql`rss_feeds.topic_id = ${effectiveTopicIds[0]}`)
-    } else if (effectiveTopicMatch === 'all') {
-      filters.push(sql`FALSE`)
-    } else {
-      filters.push(sql`rss_feeds.topic_id = ANY(${effectiveTopicIds})`)
-    }
-  }
-
-  if (include_descendants && effectiveTopicMatch === 'all' && effectiveTopicIds.length > 1) {
-    for (const topicId of effectiveTopicIds) {
-      filters.push(sql`EXISTS (
-        SELECT 1 FROM topic_descendants
-        WHERE topic_descendants.root_post_id = ${topicId}
-          AND topic_descendants.topic_id = rss_feeds.topic_id
-      )`)
-    }
-  }
 
   for (const hashtagTopicId of new Set(hashtag_topic_ids)) {
     filters.push(sql`rss_feeds.topic_id = ${hashtagTopicId}`)
@@ -97,14 +76,13 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
   filters.push(...feedStateFilters(is_enabled, discoverable))
 
   const hasTextSearch = text_search_query && typeof text_search_query === 'string'
-  const shouldIncludeTopicDescendants = include_descendants && effectiveTopicIds.length > 0
 
   const query = sql`/* searchRssFeeds */
     `
-  query.append(hasTextSearch || shouldIncludeTopicDescendants ? sql`WITH RECURSIVE ` : sql`WITH `)
-  if (shouldIncludeTopicDescendants) {
+  query.append(hasTextSearch || topics.includesDescendants ? sql`WITH RECURSIVE ` : sql`WITH `)
+  if (topics.includesDescendants) {
     // Reuse the bounded request inputs in recursion and membership under generic planning.
-    appendTopicDescendantsCte(query, effectiveTopicIds, { shareRootInputs: true })
+    appendTopicDescendantsCte(query, topics.topicIds, { shareRootInputs: true })
   }
 
   if (hasTextSearch) {
@@ -129,7 +107,7 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
         SELECT `)
     query.append(sql`id`)
   }
-  if (usesAnyDescendantTopics) {
+  if (topics.usesAnyDescendantTopics) {
     const descendantFeedColumns = hasTextSearch
       ? DESCENDANT_FEED_TEXT_SEARCH_COLUMNS
       : DESCENDANT_FEED_COLUMNS
