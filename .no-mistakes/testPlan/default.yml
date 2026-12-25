@@ -216,10 +216,12 @@ vitest:
           - backend-openai
           - web-api
           - web-integration
-      # The web integration tests reach the Worker only over HTTP, so the planner sees no import.
+      # The web integration tests start the Worker by path and reach it only over HTTP, so the
+      # planner sees no import.
       - name: cloudflare-worker-integration
         paths:
           - cloudflare-worker/src/**/*.mts
+          - cloudflare-worker/scripts/wrangler/**/*.mts
           - cloudflare-worker/wrangler.local.jsonc
           - '!**/*.test.*'
           - '!**/__tests__/**'
