@@ -35,6 +35,21 @@ describe('TopicDetailTabs with one visible tab', () => {
     expect(screen.queryByRole('menubar')).toBeNull()
   })
 
+  it('renders nothing for a lone Referral Links tab, whose page has its own heading', () => {
+    mockPathname = '/referral-program/topic-1/referral-links'
+
+    const { container } = render(
+      <TopicDetailTabs
+        topicType='referral-program'
+        topicId='topic-1'
+        topicTypeName='referral_program'
+        metrics={makeMetrics({ count: emptyCounts })}
+      />,
+    )
+
+    expect(container).toBeEmptyDOMElement()
+  })
+
   it('keeps the bar when a signed-in viewer also gets Manage Tags', () => {
     renderCard({ latest: 5 }, true)
 

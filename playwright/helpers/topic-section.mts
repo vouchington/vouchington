@@ -12,7 +12,6 @@ export const topicSectionNames = {
   experiences: 'Experiences',
   latest: 'Latest',
   news: 'News',
-  'referral-links': 'Referral Links',
 }
 
 /**
@@ -29,6 +28,21 @@ export async function expectEmptyTopicSection(
   } else {
     await expectLoneTopicSection(page, topicSectionNames[section])
   }
+}
+
+/** The section a topic's title link opens when the topic has nothing in it. */
+export async function expectLoneRootSection(
+  page: Page,
+  rootTab: 'posts' | 'referral-links',
+): Promise<void> {
+  if (rootTab === 'posts') {
+    await expectLoneTopicSection(page, topicSectionNames.posts)
+    return
+  }
+  // Referral Links has its own page heading, so nothing stands in for the tab bar.
+  await expect(page.getByTestId('referral-links-page-heading')).toBeVisible()
+  await expect(page.getByTestId('topic-detail-section-heading')).toHaveCount(0)
+  await expect(page.getByTestId('entity-menubar-nav')).toHaveCount(0)
 }
 
 export const emptyTopicTitles = {

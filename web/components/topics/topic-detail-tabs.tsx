@@ -151,6 +151,8 @@ export function TopicDetailTabs({
     adminMenubarItems.length === 0 &&
     isActiveSegment(pathname, onlyTab.name)
   ) {
+    // The referral links page renders its own heading.
+    if (onlyTab.name === 'referral-links') return null
     return (
       <h2
         className='text-lg font-semibold'

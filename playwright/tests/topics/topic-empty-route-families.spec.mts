@@ -6,8 +6,7 @@ import { insertTestEmptyReferralProgram } from '../../helpers/insert-test-referr
 import {
   emptyTopicTitles,
   expectEmptyTopicSection,
-  expectLoneTopicSection,
-  topicSectionNames,
+  expectLoneRootSection,
 } from '../../helpers/topic-section.mts'
 
 type TopicTab = 'posts' | 'reviews' | 'experiences' | 'latest' | 'news'
@@ -266,7 +265,7 @@ async function expectEmptyTopicTab(
   page: Page,
   name: string,
   tab: TopicTab,
-  rootTab: keyof typeof topicSectionNames = 'posts',
+  rootTab: 'posts' | 'referral-links' = 'posts',
 ): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
   const tabs = {
@@ -290,6 +289,6 @@ async function expectEmptyTopicTab(
   } else {
     await page.getByRole('heading', { level: 1 }).getByRole('link', { name, exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/${rootTab}$`))
-    await expectLoneTopicSection(page, topicSectionNames[rootTab])
+    await expectLoneRootSection(page, rootTab)
   }
 }
