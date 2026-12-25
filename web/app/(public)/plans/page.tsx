@@ -16,11 +16,12 @@ import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { groupStripeMembershipProducts, toUiMembership } from '@/lib/memberships/catalog'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations()
+  const [t, locale] = await Promise.all([getTranslations(), getResolvedUiLocale()])
   return createPageMetadata({
     title: t('extracted.plans.page.plans_dfe8b2f0'),
     description: t('shared.pages.descriptions.plans'),
     path: '/plans',
+    contentLanguage: locale,
   })
 }
 

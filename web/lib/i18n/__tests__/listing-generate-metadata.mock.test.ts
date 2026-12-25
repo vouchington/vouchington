@@ -1,13 +1,19 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 
-const { mockBrowseFeedPage, mockTranslate } = vi.hoisted(() => ({
+const { mockBrowseFeedPage, mockGetResolvedUiLocale, mockTranslate } = vi.hoisted(() => ({
   mockBrowseFeedPage: vi.fn<VitestLooseMock>().mockResolvedValue(null),
+  mockGetResolvedUiLocale: vi.fn<VitestLooseMock>().mockResolvedValue('en'),
   mockTranslate: (key: string) => key,
 }))
 
 vi.mock(import('@/lib/i18n/get-translations'), () => ({
   getTranslations: async () => mockTranslate,
+}))
+
+vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), async importOriginal => ({
+  ...(await importOriginal()),
+  getResolvedUiLocale: mockGetResolvedUiLocale,
 }))
 
 vi.mock(import('@/components/sources/browse-feed-page'), () => ({
@@ -124,6 +130,11 @@ const generators = [
 ]
 
 describe('listing generateMetadata', () => {
+  beforeEach(() => {
+    mockGetResolvedUiLocale.mockReset()
+    mockGetResolvedUiLocale.mockResolvedValue('en')
+  })
+
   it('localizes titles through getTranslations', async () => {
     const metadata = await Promise.all(generators.map(generate => generate()))
     expect(metadata).toHaveLength(generators.length)
@@ -150,11 +161,40 @@ describe('listing generateMetadata', () => {
   })
 
   it.each([
-    ['shared.pages.titles.home', home],
-    ['extracted.plans.page.plans_dfe8b2f0', plans],
-  ])('uses the translated title %s', async (key, generate) => {
-    expect(await generate()).toMatchObject({ title: key, openGraph: { title: key } })
-  })
+    {
+      key: 'shared.pages.titles.home',
+      generate: home,
+      uiLocale: 'es',
+      expectedOgLocale: 'es_ES',
+    },
+    {
+      key: 'shared.pages.titles.home',
+      generate: home,
+      uiLocale: 'fr',
+      expectedOgLocale: 'fr_FR',
+    },
+    {
+      key: 'extracted.plans.page.plans_dfe8b2f0',
+      generate: plans,
+      uiLocale: 'es',
+      expectedOgLocale: 'es_ES',
+    },
+    {
+      key: 'extracted.plans.page.plans_dfe8b2f0',
+      generate: plans,
+      uiLocale: 'pt',
+      expectedOgLocale: 'pt_BR',
+    },
+  ])(
+    'uses the translated title $key and matching $uiLocale Open Graph locale ($expectedOgLocale)',
+    async ({ key, generate, uiLocale, expectedOgLocale }) => {
+      mockGetResolvedUiLocale.mockResolvedValueOnce(uiLocale)
+      expect(await generate()).toMatchObject({
+        title: key,
+        openGraph: { title: key, locale: expectedOgLocale },
+      })
+    },
+  )
 
   it.each([
     ['channels', ChannelsPage],
