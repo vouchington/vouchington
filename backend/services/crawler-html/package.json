@@ -31,7 +31,7 @@
     "@services/crawlers": "workspace:^",
     "@ts-shared/utils": "workspace:^",
     "@voucha/config": "workspace:^",
-    "@vouchington/embeds": "^0.2.0",
+    "@vouchington/embeds": "^0.3.0",
     "@vouchington/http-transport": "^0.2.2",
     "@vouchington/sentry": "^0.10.0",
     "ssrf-guard": "^2.3.0"

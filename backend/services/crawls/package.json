@@ -65,6 +65,6 @@
     "@services/users": "workspace:^",
     "@types/http-errors": "^2.0.5",
     "@voucha/test-helpers": "workspace:^",
-    "@vouchington/embeds": "^0.2.0"
+    "@vouchington/embeds": "^0.3.0"
   }
 }
