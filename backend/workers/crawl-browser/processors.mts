@@ -5,14 +5,11 @@ import type { BrowserCrawlResult } from '@vouchington/browser-crawl'
 import { isUrlCrawlable } from '@services/urls-domains-robots'
 import { isPrivateIp } from 'ssrf-guard'
 import { CRAWLER_USER_AGENT } from '@voucha/config'
-import { getContentFromHtml } from '@jongleberry/vurst-html'
 import type { Crawler } from '@services/crawlers'
-import { applyCrawlerRules } from '@services/crawlers/apply-rules'
 import { createCrawl } from '@services/crawls/create'
 import { updateCrawl } from '@services/crawls/update'
 import { getCrawlById } from '@services/crawls/get'
 import { getCrawlErrorState } from '@services/crawls/error-state'
-import type { CrawlerHtmlStructuredObject } from '@services/crawls/types'
 import { HttpNoBodyError } from '@vouchington/sentry'
 import {
   CrawlerConnectError,
@@ -22,6 +19,7 @@ import {
   CrawlerSsrfError,
 } from '@modules/on-error/errors'
 import onError from '@modules/on-error'
+import { readBrowserPage, toStorableText } from './processors/page-content.mts'
 
 function isLocalOrPrivateHostname(hostname: string): boolean {
   const cleaned = hostname.replace(/(?<!\.)\.+$/, '').replace(/^\[(.+)\]$/, '$1')
@@ -90,14 +88,9 @@ async function handleBrowserCrawlResult(
 ): Promise<void> {
   const isNotFound = result.statusCode === 404 || result.statusCode === 410
 
-  // The browser's title is page text: PostgreSQL rejects NUL, which the parser would have replaced.
-  const browserTitle = result.title.replaceAll('\0', '\uFFFD') || null
   let crawlId: string | undefined
   if (result.html) {
-    const htmlBuffer = Buffer.from(result.html, 'utf8')
-    const options = applyCrawlerRules(crawler)
-    const content = await getContentFromHtml(htmlBuffer, options)
-    const refused = isParserRefusal(content, result)
+    const { refused, fields } = await readBrowserPage(result.html, result, crawler)
     if (refused) {
       console.warn('browser_crawl_html_refused', {
         crawlId: reservedCrawlId,
@@ -108,14 +101,11 @@ async function handleBrowserCrawlResult(
       response_status_code: result.statusCode,
       completed_at: new Date(),
       preserveFailureStampOnRateLimit: true,
-      markdown: content.content || '',
-      title: refused ? browserTitle : (content.title ?? null),
-      links: (content.links ?? {}) as CrawlerHtmlStructuredObject,
-      meta_tags: (content.meta ?? {}) as CrawlerHtmlStructuredObject,
-      language: content.lang ?? null,
+      ...fields,
     })
     crawlId = reservedCrawlId
   } else {
+    const browserTitle = toStorableText(result.title)
     await updateCrawl(reservedCrawlId, urlId, {
       response_status_code: result.statusCode,
       completed_at: new Date(),
@@ -129,23 +119,6 @@ async function handleBrowserCrawlResult(
     immediateDeactivation: isNotFound,
     crawlId,
   })
-}
-
-/**
- * The parser returns an empty result, not an error, for HTML over its nesting or work limits. This
- * infers that from a browser title or text with nothing parsed, so a page with no title, meta or
- * links whose body the crawler's selectors remove also counts.
- */
-function isParserRefusal(
-  content: Awaited<ReturnType<typeof getContentFromHtml>>,
-  result: BrowserCrawlResult,
-): boolean {
-  const parsedNothing =
-    !content.content &&
-    !content.title &&
-    Object.keys(content.meta ?? {}).length === 0 &&
-    Object.keys(content.links ?? {}).length === 0
-  return parsedNothing && (result.title !== '' || result.contentLength > 0)
 }
 
 async function handleBrowserCrawlError(linkId: string, error: unknown): Promise<void> {

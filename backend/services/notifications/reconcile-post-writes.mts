@@ -8,7 +8,7 @@ import {
 import type { PostNotificationSnapshot } from './reconcile-post-snapshot.mts'
 import { POST_NOTIFICATION_RECIPIENT_VISIBILITY } from './reconcile-post-recipient-visibility.mts'
 import { postNotificationRecipientCommunityVisibility } from './reconcile-post-recipient-community-visibility.mts'
-import { getPostRouteSlug } from './shared.mts'
+import { getPostPagePath } from '@ts-shared/utils/post-paths'
 
 /** Both writers bind the entity, cursor, limit, and write-specific value before the post fields. */
 export function postRecipientParameters(post: PostNotificationSnapshot) {
@@ -111,8 +111,8 @@ export async function insertPostNotificationBatch(
   if (!post.is_content_eligible) return []
   const targetPath =
     post.post_type === 'comment'
-      ? `/${getPostRouteSlug(post.root_post_type ?? 'discussion')}/${post.root_slug ?? post.root_post_id ?? post.id}/comment/${post.id}`
-      : `/${getPostRouteSlug(post.post_type)}/${post.slug ?? post.id}`
+      ? `${getPostPagePath(post.root_post_type ?? 'discussion', post.root_slug ?? post.root_post_id ?? post.id)}/comment/${post.id}`
+      : getPostPagePath(post.post_type, post.slug ?? post.id)
 
   const { rows } = await write<RecipientBatchRow>(
     `/* insertPostNotificationBatch */

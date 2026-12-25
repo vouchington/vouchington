@@ -25,7 +25,7 @@ export async function notifyMembershipDuplicateCancelled(input: {
       RETURNING user_id, id`,
   )
   if (rows.length === 0) return
-  // The notice is already in the inbox, so a lost push must not fail the reversal.
+  // Push recovery re-enqueues the notice's durable intent, so a failed enqueue must not fail the reversal.
   try {
     await enqueueBulkDeliverNotificationPushIntents(
       rows.map(row => ({ userId: row.user_id, notificationId: row.id })),

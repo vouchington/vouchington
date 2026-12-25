@@ -32,6 +32,7 @@
     "@services/rss-feed-items": "workspace:^",
     "@services/user-product-limits": "workspace:^",
     "@services/users": "workspace:^",
+    "@ts-shared/utils": "workspace:^",
     "http-errors": "^2.0.1",
     "sql-template-strings": "^2.2.2",
     "valkyries": "^0.18.0"

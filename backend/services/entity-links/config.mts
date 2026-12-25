@@ -5,7 +5,7 @@ import {
 } from '@services/entity-fetch'
 import { getTopicTypeSlug } from '@voucha/types/entities/topic'
 import { getUserDisplayName } from '@services/users/display-name'
-import { getPostRouteSegment } from './routes.mts'
+import { getPostPagePath } from '@ts-shared/utils/post-paths'
 import type {
   EntityMention,
   ResolvedMention,
@@ -93,7 +93,7 @@ export const mentionConfigs = [
         slug,
         title,
         postType: post.post_type,
-        url: `/${getPostRouteSegment(post.post_type)}/${slug}`,
+        url: getPostPagePath(post.post_type, slug),
         displayText: title,
         displayTitle: title,
       } satisfies ResolvedPostMention

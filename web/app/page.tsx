@@ -34,11 +34,12 @@ import { HomePageCta } from './home-page-cta'
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations()
+  const [t, locale] = await Promise.all([getTranslations(), getResolvedUiLocale()])
   return createPageMetadata({
     title: t('shared.pages.titles.home'),
     description: t('shared.pages.descriptions.home'),
     path: '/',
+    contentLanguage: locale,
   })
 }
 

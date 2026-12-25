@@ -29,6 +29,7 @@ export async function buildPostDetailMetadata({
     const isRestrictedAudience = post.privacy !== 'public' || post.broadcast !== 'everyone'
     const noIndex =
       isRestrictedAudience ||
+      !!postResponse.community_review_state ||
       voteScoreNet === null ||
       !isIndexableForSeo(voteScoreNet) ||
       !!post.archived_at

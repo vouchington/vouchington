@@ -5,7 +5,7 @@ export const membershipBillingRegistryEntry = defineDynamicConfigNamespace({
   namespace: 'membership-billing',
   label: 'Membership Billing',
   description:
-    'Independent backend controls for each billing provider. Store notification webhooks accept either way.',
+    'Independent backend controls for each billing provider. Turning a store off only stops new purchases; its notifications and the upkeep of existing purchases carry on.',
   config: membershipBillingControls,
   access: { update_roles: ['developer'] },
   fields: {
@@ -16,11 +16,11 @@ export const membershipBillingRegistryEntry = defineDynamicConfigNamespace({
     },
     google_play_enabled: {
       description:
-        'Allow Google Play purchase intents, client verification and scheduled source and acknowledgement recovery. Turning it on also makes the Stripe overlap-reversal pipeline live: it reverses a purchase that lands on a member who already pays through Stripe.',
+        'Allow Google Play purchase intents and client verification. Turning it on also makes the Stripe overlap-reversal pipeline live: it reverses a purchase that lands on a member who already pays through Stripe.',
     },
     microsoft_store_enabled: {
       description:
-        'Allow Microsoft Store purchase intents, client verification and scheduled recovery, and service tickets. Turning it on also makes the Stripe overlap-reversal pipeline live: it reverses a purchase that lands on a member who already pays through Stripe.',
+        'Allow Microsoft Store purchase intents, client verification and service tickets. Turning it on also makes the Stripe overlap-reversal pipeline live: it reverses a purchase that lands on a member who already pays through Stripe.',
     },
   },
 })

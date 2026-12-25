@@ -5,6 +5,7 @@ import type { ApiFixtureCase } from './types.mts'
 const postId = '70000000-0000-7000-8000-000000005500'
 const communityId = '70000000-0000-7000-8000-000000005501'
 const removedPostId = '70000000-0000-7000-8000-000000005502'
+const rejectedPostId = '70000000-0000-7000-8000-000000005503'
 const slug = 'waiting-community-post'
 const author = { ...baseAuthor, use_display_name_from: 'username', display_account: null }
 
@@ -87,6 +88,7 @@ const body = {
 }
 
 const removedSlug = 'removed-community-post'
+const rejectedSlug = 'rejected-community-post'
 const { can_edit_content, can_delete, ...readOnlyPost } = body.post
 
 /** What a community moderator, not the author, reads on a post removed from their community. */
@@ -103,6 +105,23 @@ const moderatorRemovedBody = {
   post_election: { ...body.post_election, id: removedPostId },
   post_metrics: { ...body.post_metrics, id: removedPostId },
   community_review_state: 'community_removed',
+}
+
+/** What an author reads on their own waiting post after a community moderator rejected it. */
+const authorRejectedBody = {
+  ...body,
+  post: {
+    ...readOnlyPost,
+    id: rejectedPostId,
+    title: 'Rejected community post',
+    markdown: 'Text a moderator rejected',
+    slug: rejectedSlug,
+  },
+  html: '<p>Text a moderator rejected</p>',
+  post_election: { ...body.post_election, id: rejectedPostId },
+  post_metrics: { ...body.post_metrics, id: rejectedPostId },
+  community_review_state: 'community_rejected',
+  community_rejection_reason: 'Off topic for this community.',
 }
 
 function postReadCase(id: string, readSlug: string, response: unknown, testFile: string) {
@@ -136,6 +155,15 @@ export const nativeAuthorCommunityReviewApiFixtureCases: ApiFixtureCase[] = [
       'post.author-unpublished-community-post.test.mts',
     ),
   ),
+  {
+    ...postReadCase(
+      'native.posts.author-community-review.community-rejected',
+      rejectedSlug,
+      authorRejectedBody,
+      'post.author-rejected-community-post.test.mts',
+    ),
+    pending: true,
+  },
   {
     ...postReadCase(
       'native.posts.moderator-removed-community-post',

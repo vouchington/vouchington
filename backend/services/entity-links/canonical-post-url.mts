@@ -1,16 +1,11 @@
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
 import { isSlug, isUUID } from '@modules/utils'
+import { POST_PAGE_SEGMENTS } from '@ts-shared/utils/post-paths'
 import type { PostMention } from './types.mts'
 
 const PRODUCTION_ORIGIN = 'https://voucha.ai'
-const POST_DETAIL_SEGMENTS = new Set([
-  'discussion',
-  'review',
-  'experience',
-  'link',
-  'article',
-  'blog-post',
-])
+/** The first path segments under which a post has its page. */
+export const POST_DETAIL_SEGMENTS: ReadonlySet<string> = new Set(Object.values(POST_PAGE_SEGMENTS))
 let cachedBaseUrlValue: string | null = null
 let cachedBaseUrl: URL | null = null
 

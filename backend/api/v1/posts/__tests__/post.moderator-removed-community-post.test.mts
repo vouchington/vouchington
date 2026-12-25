@@ -110,8 +110,15 @@ describe('a community moderator and a post removed from their community', () => 
           expect(JSON.stringify(response.body)).not.toContain(HELD_RULE_TEXT)
         }
       }
-      for (const viewer of [null, fixture.member, fixture.author])
-        await expectClosed(viewer, post.postId)
+      for (const viewer of [null, fixture.member]) await expectClosed(viewer, post.postId)
+      const authorResponse = await (
+        await signedIn(fixture.author)
+      )
+        .get(`/api/v1/posts/${post.postId}`)
+        .expect(decision === 'rejected' ? 200 : 404)
+      expect(authorResponse.body.community_review_state).toBe(
+        decision === 'rejected' ? 'community_rejected' : undefined,
+      )
     },
   )
 

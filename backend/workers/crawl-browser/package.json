@@ -28,7 +28,7 @@
     "@services/urls": "workspace:^",
     "@services/urls-domains-robots": "workspace:^",
     "@voucha/config": "workspace:^",
-    "@vouchington/browser-crawl": "^0.0.1",
+    "@vouchington/browser-crawl": "^0.1.0",
     "@vouchington/sentry": "^0.10.0",
     "ssrf-guard": "^2.3.0"
   },

@@ -7,8 +7,8 @@ import type { PostResponseBody, PostsResponseBody } from '@/types/api-responses'
 
 /**
  * The tabs and comment thread under a post. An unpublished post's comments are not shown, so its
- * author gets the tabs alone, without the Comments tab. A moderator reading a removed post can act
- * on nothing under it, so gets neither.
+ * author gets the tabs alone, without the Comments tab. A rejected post's author, and a moderator
+ * reading a removed post, can act on nothing under it, so get neither.
  */
 export async function renderPostDiscussion(
   {
@@ -30,7 +30,8 @@ export async function renderPostDiscussion(
     metrics,
   }: { currentUser: User | null; t: Translator; metrics: PostResponseBody['post_metrics'] },
 ) {
-  if (communityReviewState === 'community_removed') return null
+  if (communityReviewState === 'community_removed' || communityReviewState === 'community_rejected')
+    return null
   return (
     <>
       <PostDetailTabs

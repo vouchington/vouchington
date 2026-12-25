@@ -19,6 +19,7 @@ export const States: Story = {
       <div className='space-y-6'>
         <div className='space-y-3'>
           <BulkRemovalReason
+            authorVisibility='all'
             commentsDropPrivateNote={false}
             publishedContentDropsReason={false}
             reasonMaxLength={1000}
@@ -28,6 +29,17 @@ export const States: Story = {
         </div>
         <div className='space-y-3'>
           <BulkRemovalReason
+            authorVisibility='none'
+            commentsDropPrivateNote={false}
+            publishedContentDropsReason={false}
+            reasonMaxLength={1000}
+            value='Held by automod.'
+            onChange={fn()}
+          />
+        </div>
+        <div className='space-y-3'>
+          <BulkRemovalReason
+            authorVisibility='waiting-only'
             commentsDropPrivateNote={false}
             publishedContentDropsReason
             reasonMaxLength={1000}

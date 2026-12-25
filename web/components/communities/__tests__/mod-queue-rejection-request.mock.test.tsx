@@ -14,6 +14,9 @@ import { ModQueue } from '../mod-queue'
 
 const POST_PATH = '/api/v1/communities/credit-cards/posts/post-1'
 const PRIVATE_NOTE_LABEL = 'Private note (the author does not see it)'
+const AUTHOR_SEES_REASON = 'The author will see this reason on the rejected post.'
+const WAITING_AUTHORS_SEE_REASON = 'Authors of the waiting posts will see this reason.'
+const AUTOMOD_HOLD = { rule_id: 'rule-1', rule_text: 'Spam links' }
 
 describe('ModQueue rejection requests', () => {
   beforeEach(() => {
@@ -67,7 +70,11 @@ describe('ModQueue rejection requests', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
       const input = screen.getByRole('textbox', { name: field })
       expect(input).toHaveAttribute('maxlength', maxLength)
-      expect(input).toHaveAccessibleDescription(`Use ${maxLength} characters or fewer.`)
+      expect(input).toHaveAccessibleDescription(
+        isStaff
+          ? `Use ${maxLength} characters or fewer.`
+          : `Use ${maxLength} characters or fewer. ${AUTHOR_SEES_REASON}`,
+      )
       fireEvent.change(input, { target: { value: typed } })
       fireEvent.click(screen.getByRole('button', { name: 'Confirm Reject' }))
 
@@ -110,7 +117,11 @@ describe('ModQueue rejection requests', () => {
       fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
       const input = screen.getByRole('textbox', { name: field })
       expect(input).toHaveAttribute('maxlength', maxLength)
-      expect(input).toHaveAccessibleDescription(`Use ${maxLength} characters or fewer.`)
+      expect(input).toHaveAccessibleDescription(
+        isStaff
+          ? `Use ${maxLength} characters or fewer.`
+          : `Use ${maxLength} characters or fewer. ${AUTHOR_SEES_REASON}`,
+      )
       fireEvent.change(input, { target: { value: typed } })
       fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Confirm' }))
 
@@ -118,7 +129,57 @@ describe('ModQueue rejection requests', () => {
       expect(sentPatches()).toEqual([[POST_PATH, { status: 'rejected', ...body }]])
     },
   )
+
+  it('omits the author-visibility hint for an automod-held post on single reject', () => {
+    renderPostsTab(false, [makePost('post-held', 'Held post', AUTOMOD_HOLD)])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
+    const input = screen.getByRole('textbox', { name: 'Rejection reason' })
+    expect(screen.queryByText(AUTHOR_SEES_REASON)).not.toBeInTheDocument()
+    expect(input).toHaveAccessibleDescription('Use 1000 characters or fewer.')
+  })
+
+  it('omits the author-visibility hint when bulk removing only an automod-held post', () => {
+    renderPostsTab(false, [makePost('post-held', 'Held post', AUTOMOD_HOLD)])
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /select pending post held post/i }))
+    fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
+    const input = screen.getByRole('textbox', { name: 'Bulk removal reason' })
+    expect(screen.queryByText(AUTHOR_SEES_REASON)).not.toBeInTheDocument()
+    expect(screen.queryByText(WAITING_AUTHORS_SEE_REASON)).not.toBeInTheDocument()
+    expect(input).toHaveAccessibleDescription('Use 1000 characters or fewer.')
+  })
+
+  it('scopes the author-visibility hint to waiting posts when waiting and held posts are selected together', () => {
+    renderPostsTab(false, [
+      makePost('post-1', 'Pending post'),
+      makePost('post-held', 'Held post', AUTOMOD_HOLD),
+    ])
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /select pending post pending post/i }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /select pending post held post/i }))
+    fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
+    const input = screen.getByRole('textbox', { name: 'Bulk removal reason' })
+    expect(screen.queryByText(AUTHOR_SEES_REASON)).not.toBeInTheDocument()
+    expect(input).toHaveAccessibleDescription(
+      `Use 1000 characters or fewer. ${WAITING_AUTHORS_SEE_REASON}`,
+    )
+  })
 })
+
+function makePost(
+  id: string,
+  title: string,
+  automod_hold?: CommunityPostsResponseBody['posts'][string]['automod_hold'],
+): CommunityPostsResponseBody['posts'][string] {
+  return {
+    id,
+    title,
+    markdown: 'Please review this.',
+    created_at: '2026-05-31T00:00:00.000Z',
+    ...(automod_hold ? { automod_hold } : {}),
+  } as CommunityPostsResponseBody['posts'][string]
+}
 
 function sentPatches() {
   return mockFetch.mock.calls.flatMap(([url, init]) =>
@@ -128,17 +189,14 @@ function sentPatches() {
   )
 }
 
-function renderPostsTab(isStaff: boolean) {
-  const post = {
-    id: 'post-1',
-    title: 'Pending post',
-    markdown: 'Please review this.',
-    created_at: '2026-05-31T00:00:00.000Z',
-  } as CommunityPostsResponseBody['posts'][string]
+function renderPostsTab(
+  isStaff: boolean,
+  posts: CommunityPostsResponseBody['posts'][string][] = [makePost('post-1', 'Pending post')],
+) {
   const data: CommunityPostsResponseBody = {
-    results: [{ __entity_type: 'post', id: post.id }],
+    results: posts.map(post => ({ __entity_type: 'post', id: post.id })),
     page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
-    posts: { [post.id]: post },
+    posts: Object.fromEntries(posts.map(post => [post.id, post])),
     posts_metrics: {},
   }
 

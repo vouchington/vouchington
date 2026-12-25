@@ -32,6 +32,35 @@ export const AutomodHeld: Story = {
   },
 }
 
+export const CommunityRejected: Story = {
+  render: () => (
+    <StoryFrame>
+      <CommunityReviewNotice
+        state='community_rejected'
+        rejectionReason='Off topic for this community.'
+      />
+    </StoryFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    const alert = within(canvasElement).getByRole('alert')
+    await expect(alert).toBeVisible()
+    await expect(alert).toHaveTextContent('Off topic for this community.')
+  },
+}
+
+export const CommunityRejectedWithoutReason: Story = {
+  render: () => (
+    <StoryFrame>
+      <CommunityReviewNotice state='community_rejected' />
+    </StoryFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    const alert = within(canvasElement).getByRole('alert')
+    await expect(alert).toBeVisible()
+    await expect(canvasElement.querySelector('[data-pw="community-rejection-reason"]')).toBeNull()
+  },
+}
+
 export const CommunityRemoved: Story = {
   render: () => (
     <StoryFrame>

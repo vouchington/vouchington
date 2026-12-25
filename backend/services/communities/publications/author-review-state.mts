@@ -5,7 +5,11 @@ import type { Post } from '@voucha/types/entities/post'
 import type { getCommunityPostReview } from './get.mts'
 
 /** Why a post is hidden from others, told to its author or a community moderator. Never names the rule. */
-export type CommunityReviewState = 'pending_approval' | 'automod_held' | 'community_removed'
+export type CommunityReviewState =
+  | 'pending_approval'
+  | 'automod_held'
+  | 'community_rejected'
+  | 'community_removed'
 
 type ReviewStatePost = Pick<
   Post,
@@ -23,15 +27,53 @@ export function isOwnReviewablePost(
   return post.clearance_status !== 'rejected'
 }
 
-/** The state of the viewer's own unpublished community post, or null for anything else. */
+/** The state of the viewer's own unpublished or community-rejected post, or null for anything else. */
 export function getAuthorCommunityReviewState(
   viewer: PrivateUser | null | undefined,
   post: ReviewStatePost,
   review: PostReview | null,
 ): CommunityReviewState | null {
   if (!isOwnReviewablePost(viewer, post)) return null
-  if (!review || review.approved_at || review.rejected_at || review.unpublished_at) return null
+  if (!review || review.approved_at || review.unpublished_at || review.platform_override_at)
+    return null
+  if (review.rejected_at) return 'community_rejected'
   return review.automod_action === 'hold' ? 'automod_held' : 'pending_approval'
+}
+
+/**
+ * Whether the review state makes the post strictly read-only on post detail (no edit, delete,
+ * comment, tag, save, subscribe, share, or proof controls).
+ */
+export function isReadOnlyCommunityReviewState(
+  state: CommunityReviewState | null | undefined,
+): boolean {
+  return state === 'community_removed' || state === 'community_rejected'
+}
+
+/**
+ * The plain-text rejection reason written by a community moderator, or null when absent, blank,
+ * not rejected/removed, or decided by a platform override (which stores a reason code instead).
+ */
+export function getCommunityRejectionReason(review: PostReview | null): string | null {
+  if (!review || review.platform_override_at) return null
+  if (!review.rejected_at && !review.unpublished_at) return null
+  const reason = review.rejection_reason?.trim()
+  return reason ? reason : null
+}
+
+/**
+ * The community rejection reason when the viewer sees a read-only community review state on
+ * post detail (the post's author for `community_rejected`, or an active community
+ * owner/moderator for `community_removed`), and never when platform clearance rejected the post.
+ */
+export function getAuthorizedCommunityRejectionReason(
+  viewer: PrivateUser | null | undefined,
+  post: ReviewStatePost,
+  state: CommunityReviewState | null,
+  review: PostReview | null,
+): string | null {
+  if (!viewer || post.clearance_status === 'rejected') return null
+  return isReadOnlyCommunityReviewState(state) ? getCommunityRejectionReason(review) : null
 }
 
 /**

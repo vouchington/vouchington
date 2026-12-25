@@ -5,7 +5,10 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
+export type BulkReasonAuthorVisibility = 'none' | 'all' | 'waiting-only'
+
 export function BulkRemovalReason({
+  authorVisibility = 'none',
   commentsDropPrivateNote,
   publishedContentDropsReason,
   privateNoteMaxLength,
@@ -13,6 +16,7 @@ export function BulkRemovalReason({
   value,
   onChange,
 }: {
+  authorVisibility?: BulkReasonAuthorVisibility
   commentsDropPrivateNote: boolean
   publishedContentDropsReason: boolean
   privateNoteMaxLength?: number
@@ -23,14 +27,27 @@ export function BulkRemovalReason({
   const t = useTranslations()
   const reasonId = useId()
   const limitId = useId()
+  const visibilityNoteId = useId()
   const noticeId = useId()
   const maxLength = privateNoteMaxLength ?? reasonMaxLength
+  const authorVisibilityNote =
+    !privateNoteMaxLength && Boolean(reasonMaxLength)
+      ? authorVisibility === 'all'
+        ? t('moderation.rejectPost.authorSeesReason')
+        : authorVisibility === 'waiting-only'
+          ? t('moderation.bulkActionToolbar.waitingPostAuthorsSeeReason')
+          : null
+      : null
   const notice = commentsDropPrivateNote
     ? t('extracted.moderation.staffPrivateNote.selectedCommentsWillNotKeepThis_d24918cf')
     : publishedContentDropsReason
       ? t('moderation.bulkActionToolbar.reasonNotSavedForPublished')
       : null
-  const describedBy = [maxLength ? limitId : null, notice ? noticeId : null]
+  const describedBy = [
+    maxLength ? limitId : null,
+    authorVisibilityNote ? visibilityNoteId : null,
+    notice ? noticeId : null,
+  ]
     .filter(Boolean)
     .join(' ')
 
@@ -65,6 +82,14 @@ export function BulkRemovalReason({
           className='text-sm text-muted-foreground'
         >
           {t('shared.characterLimit', { max: maxLength })}
+        </p>
+      ) : null}
+      {authorVisibilityNote ? (
+        <p
+          id={visibilityNoteId}
+          className='text-sm text-muted-foreground'
+        >
+          {authorVisibilityNote}
         </p>
       ) : null}
       {notice ? (

@@ -37,11 +37,10 @@ export function isMembershipPurchaseEnabled(provider: MembershipPurchaseProvider
 export type StoreBillingProvider = Exclude<MembershipPurchaseProvider, 'stripe'>
 
 /**
- * A store's switch gates new purchase intents, client verification, its scheduled source and
- * acknowledgement recovery and, for Microsoft, the service-ticket route. Store notification webhooks
- * keep verifying, storing and answering 2xx: stores stop retrying after a bounded time, so a refused
- * refund or renewal would be lost. The sweeps that re-queue a stored notification, and the Google
- * signing-key refresh those webhooks depend on, run whatever the switch says.
+ * A store's switch stops new purchases: purchase intents, client verification and, for Microsoft,
+ * the service-ticket route. Upkeep of purchases already on record runs whatever it says. Store
+ * notification webhooks keep verifying, storing and answering 2xx: stores stop retrying after a
+ * bounded time, so a refused refund or renewal would be lost.
  */
 export async function isStoreBillingEnabled(provider: StoreBillingProvider): Promise<boolean> {
   await membershipBillingControls.waitForInitialization()

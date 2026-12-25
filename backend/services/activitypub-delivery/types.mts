@@ -1,3 +1,5 @@
+export type PostActivityType = 'Create' | 'Update' | 'Delete'
+
 type Activity<Type extends string> = Type extends string
   ? {
       activityId: string
@@ -15,6 +17,13 @@ export type BuildActivityInput =
   | (Activity<'Create' | 'Update'> & { note: PublishedNote })
   | (Activity<'Delete'> & { postId: string })
   | Activity<'Leave'>
+
+/** One activity for one inbox. A post's text is read when it is sent. */
+export type ActivityDelivery = { inboxUrl: string } & (
+  | AcceptActivity
+  | (Activity<PostActivityType> & { postId: string })
+  | Activity<'Leave'>
+)
 
 /** What other servers show of a post. */
 export type PublishedNote = {

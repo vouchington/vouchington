@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { postRouteConfigs, topicRouteConfigs, getPostTypeFromSlug } from '../route-configs'
+import { POST_PAGE_SEGMENTS } from '@ts-shared/utils/post-paths'
+import {
+  postRouteConfigs,
+  topicRouteConfigs,
+  getPostSlugFromType,
+  getPostTypeFromSlug,
+} from '../route-configs'
 
 describe.each([
   ['postRouteConfigs', postRouteConfigs] as const,
@@ -60,5 +66,14 @@ describe('getPostTypeFromSlug', () => {
 
   it('unknown slug returns undefined', () => {
     expect(getPostTypeFromSlug('unknown')).toBeUndefined()
+  })
+})
+
+// The route config keeps a literal list, because the finite-enum check compares it with the pages.
+describe('post page segments', () => {
+  it('match the shared map in both directions', () => {
+    const types = Object.keys(POST_PAGE_SEGMENTS) as Array<keyof typeof POST_PAGE_SEGMENTS>
+    expect(types.map(getPostSlugFromType)).toEqual(Object.values(POST_PAGE_SEGMENTS))
+    expect(types.map(type => getPostTypeFromSlug(POST_PAGE_SEGMENTS[type]))).toEqual(types)
   })
 })

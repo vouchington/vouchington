@@ -129,17 +129,20 @@ describe('post tag route factory functions', () => {
       expect(screen.getByTestId('manage-post-tags')).toBeInTheDocument()
     })
 
-    it('has no tags page for a moderator reading a removed post', async () => {
-      vi.mocked(getCurrentUser).mockResolvedValue({ id: 'mod', roles: [] } as never)
-      vi.mocked(getPost).mockResolvedValue({
-        ...basePostResponse,
-        community_review_state: 'community_removed',
-      } as never)
+    it.each(['community_removed', 'community_rejected'] as const)(
+      'has no tags page for a %s post',
+      async state => {
+        vi.mocked(getCurrentUser).mockResolvedValue({ id: 'mod', roles: [] } as never)
+        vi.mocked(getPost).mockResolvedValue({
+          ...basePostResponse,
+          community_review_state: state,
+        } as never)
 
-      await expect(
-        TagsPage({ params: Promise.resolve({ id: 'post-1', objectType: 'topic' }) }),
-      ).rejects.toThrow('notFound')
-    })
+        await expect(
+          TagsPage({ params: Promise.resolve({ id: 'post-1', objectType: 'topic' }) }),
+        ).rejects.toThrow('notFound')
+      },
+    )
 
     it('renders ManagePostTags for authenticated user with valid post', async () => {
       vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1', roles: [] } as never)

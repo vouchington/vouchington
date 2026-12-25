@@ -23,6 +23,7 @@ import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import { getRouteAccessPost, getRoutePostByAnyCached } from '@services/posts/route-access'
 import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
+import { isReadOnlyCommunityReviewState } from '@services/communities/publications/author-review-state'
 import { postDetailExperienceFields } from '../../../experience-series-response.mts'
 import { reviewExperienceSidecars } from '@services/posts/review-experience-link-reads'
 import {
@@ -99,9 +100,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     currentUser && authorId && currentUser.id !== authorId
       ? isFollowingUser(currentUser.id, authorId)
       : Promise.resolve(false)
-
   const bioHtmlPromise = renderPostAuthorBio(authorId, authorBioPromise, adminIdsPromise)
-
   const communityMemberPromise = getPostDetailCommunityMember(currentUser, post)
 
   const [
@@ -136,7 +135,9 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const communityMemberRole: CommunityMemberRole | null = communityMembership?.role ?? null
 
   const maskedPost = (await labelAndMaskPosts([post], currentUser))[0]!
-  const canUpdatePost = currentUserCanUpdatePost(currentUser, post)
+  const canUpdatePost =
+    !isReadOnlyCommunityReviewState(communityReview.state) &&
+    currentUserCanUpdatePost(currentUser, post)
   const postResponse = {
     ...maskedPost,
     ...(await getPostDetailPermissions(
@@ -174,6 +175,8 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     users: usersPromise.then(users => users.reviewers),
   }
   if (communityReview.state) output.community_review_state = communityReview.state
+  if (communityReview.rejectionReason)
+    output.community_rejection_reason = communityReview.rejectionReason
   if (currentUser) {
     output.bookmarks = getBookmarksForEntities(currentUser, 'post', [post.id]).then(b =>
       Object.keys(b).length > 0 ? b : undefined,

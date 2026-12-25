@@ -68,6 +68,7 @@ export async function reconcileGooglePlayActiveSource(options: {
     provider: 'google_play',
     purchaseIntentId: null,
     idempotencyKey,
+    isServerInitiated: true,
     trustedProviderContext: {
       environment: context.environment,
       applicationId: context.applicationId,

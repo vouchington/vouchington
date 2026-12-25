@@ -7,24 +7,6 @@ export function truncateText(value: string | null | undefined, maxLength: number
   return `${trimmed.slice(0, maxLength - 1).trimEnd()}…`
 }
 
-export function getPostRouteSlug(postType: string): string {
-  switch (postType) {
-    case 'review':
-      return 'review'
-    case 'experience':
-      return 'experience'
-    case 'link':
-      return 'link'
-    case 'article':
-    case 'story':
-      return postType
-    case 'blog_post':
-      return 'blog-post'
-    default:
-      return 'discussion'
-  }
-}
-
 export function mapNotificationRow(row: Record<string, unknown>): Notification {
   const notificationId = row.id as string
   const entityType = row.entity_type as Notification['entity_type']

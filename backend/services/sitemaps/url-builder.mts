@@ -1,20 +1,11 @@
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
-import type { SitemapFamilyEntry, SitemapPost, SitemapPostType, SitemapUrl } from './types.mts'
-
-const SITEMAP_POST_ROUTE_SEGMENTS: Record<SitemapPostType, string> = {
-  article: 'article',
-  blog_post: 'blog-post',
-  experience: 'experience',
-  discussion: 'discussion',
-  link: 'link',
-  review: 'review',
-  story: 'story',
-}
+import { getPostPagePath } from '@ts-shared/utils/post-paths'
+import type { SitemapFamilyEntry, SitemapPost, SitemapUrl } from './types.mts'
 
 const getBaseUrl = (): string => SITEMAP_CONFIG.BASE_URL.replace(/\/$/, '')
 
 const buildPostUrl = (post: SitemapPost): string => {
-  return `${getBaseUrl()}/${SITEMAP_POST_ROUTE_SEGMENTS[post.post_type]}/${post.slug}`
+  return getBaseUrl() + getPostPagePath(post.post_type, post.slug)
 }
 
 export const buildSitemapUrl = (path: string): string => {

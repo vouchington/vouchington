@@ -53,6 +53,22 @@ describe('PostListEmptyState', () => {
     expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/login')
   })
 
+  it('keeps the template of a filtered list on the sign-in button', () => {
+    render(
+      <PostListEmptyState
+        config={postRouteConfigs.experiences}
+        isAuthenticated={false}
+        hasSearch={false}
+        createHref='/experiences/create?template=employer'
+        t={t}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fexperiences%2Fcreate%3Ftemplate%3Demployer',
+    )
+  })
+
   it('suggests other filters when a search finds nothing or the type has no form', () => {
     const suggestion = t('extracted.posts.postList.tryAdjustingYourSearchOrFilters_54f7b4c2')
     const { rerender } = render(

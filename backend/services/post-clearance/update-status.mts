@@ -48,6 +48,8 @@ export async function updateClearanceStatus(
           FROM agent_moderations am
           WHERE am.post_id = posts.id
             AND am.is_flagged IS TRUE
+            -- An Approve rule match says the post passed.
+            AND am.rule_question IS DISTINCT FROM 'fits'
             AND am.deleted_at IS NULL
         ) AS automated_moderation_signal
       FROM posts

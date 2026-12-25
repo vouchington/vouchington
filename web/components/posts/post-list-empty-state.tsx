@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { MessageKey, Translator } from '@ts-shared/ui-messages'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Button } from '@/components/ui/button'
+import { buildLoginHref } from '@/lib/auth/login-url'
 import type { PostRouteConfig } from '@/lib/route-configs'
 
 interface CreatableTexts {
@@ -96,7 +97,7 @@ export function PostListEmptyState({
         >
           <Link
             data-pw='post-list-page-sign-in'
-            href='/login'
+            href={createHref ? buildLoginHref({ next: createHref }) : '/login'}
             prefetch={false}
           >
             {t('extracted.comments.commentSignInPrompt.signIn_bfd402b2')}

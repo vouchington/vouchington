@@ -18,6 +18,7 @@ export async function PostDetail({
   linkEmbed,
   hideProofControls,
   communityReviewState,
+  communityRejectionReason,
 }: PostDetailProps) {
   const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
   return (
@@ -37,6 +38,7 @@ export async function PostDetail({
       linkEmbed={linkEmbed}
       hideProofControls={hideProofControls}
       communityReviewState={communityReviewState}
+      communityRejectionReason={communityRejectionReason}
       currentUser={currentUser}
       t={t}
     />

@@ -67,7 +67,8 @@ export async function fetchBanEvasionReports(
       0 AS cursor_severity_rank,
       false AS target_is_restricted,
       false AS target_is_anonymous,
-      false AS target_pending_community_review
+      false AS target_pending_community_review,
+      false AS target_automod_held
     FROM moderation_reports r
     JOIN users ban_sys ON ban_sys.id = r.reporter_user_id AND ban_sys.username = ${BAN_EVASION_SYSTEM_USERNAME}
     LEFT JOIN view_users_public reporter_profile ON reporter_profile.id = r.reporter_user_id

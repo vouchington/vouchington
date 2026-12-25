@@ -17,6 +17,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import {
   bulkSelectionIncludesComment,
   bulkSelectionIncludesPublishedContent,
+  getBulkReasonAuthorVisibility,
 } from './mod-queue-bulk-eligibility'
 import { ModQueueTabs } from './mod-queue-tabs'
 import type { ModQueueTab } from './mod-queue-state'
@@ -106,6 +107,11 @@ export function ModQueueView({
         )}
         <BulkActionToolbar
           action={bulkAction}
+          authorVisibility={
+            queue.isStaff
+              ? 'none'
+              : getBulkReasonAuthorVisibility(queue.posts, queue.reports, selectedKeys)
+          }
           commentsDropPrivateNote={
             queue.isStaff && bulkSelectionIncludesComment(queue.reports, selectedKeys)
           }

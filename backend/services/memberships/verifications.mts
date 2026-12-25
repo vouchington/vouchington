@@ -27,6 +27,8 @@ export type CreateMembershipVerificationOptions = {
   idempotencyKey: string
   evidence: unknown
   trustedProviderContext?: { environment: 'test' | 'production'; applicationId: string }
+  /** Set only by server flows about a purchase already on record; never from a request. */
+  isServerInitiated?: boolean
 }
 
 export async function createMembershipVerification(
@@ -108,10 +110,10 @@ export async function createMembershipVerificationInTransaction(
   const inserted = await query<{ id: string }>(sql`/* createMembershipVerification.insert */
     INSERT INTO membership_verifications (
       user_id, idempotency_key, request_fingerprint, membership_purchase_intent_id,
-      membership_provider_evidence_record_id, membership_provider_context_id
+      membership_provider_evidence_record_id, membership_provider_context_id, is_server_initiated
     ) VALUES (
       ${options.userId}, ${options.idempotencyKey}, ${requestFingerprint},
-      ${options.purchaseIntentId}, ${evidenceId}, ${contextId}
+      ${options.purchaseIntentId}, ${evidenceId}, ${contextId}, ${options.isServerInitiated === true}
     )
     ON CONFLICT (user_id, idempotency_key) DO NOTHING
     RETURNING id`)
