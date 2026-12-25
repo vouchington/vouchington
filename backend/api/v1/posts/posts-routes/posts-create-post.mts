@@ -28,7 +28,6 @@ import { assertNotSuspended, isAdminUser } from '@services/users'
 import { mintUuidv7 as mintUUIDv7 } from '@vouchington/session-jwt'
 import app from '../../../app.mts'
 import { withCommentPermissions } from '../comment-permissions.mts'
-import { getCommunityMember } from '@services/communities/members/get'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../../response-helpers.mts'
 import { apiHeaders, apiRequestContract } from '@vouchington/utils/api-response-contract'
 
@@ -185,12 +184,9 @@ app.route('/api/v1/posts').post(async (ctx: Context) => {
     'Invalid recommendation response',
   )
   let responsePost = recommendation ? projectPublicTopicRecommendation(recommendation) : post
-  if (post.post_type === 'comment') {
-    const membership = post.community_id
-      ? await getCommunityMember(post.community_id, currentUser.id)
-      : null
-    responsePost = withCommentPermissions(currentUser, post, membership?.role ?? null, Date.now())
-  }
+  // The author has every action without a community role. A lookup here could fail a saved comment.
+  if (post.post_type === 'comment')
+    responsePost = withCommentPermissions(currentUser, post, null, Date.now())
   ctx.json({
     post: responsePost,
   })
