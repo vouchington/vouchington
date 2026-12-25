@@ -139,5 +139,5 @@
     "out"
   ],
   "ignoredDirs": ["fixtures", "__fixtures__", "__snapshots__", ".wrangler"],
-  "missingSccHint": "Run mise install; if mise is unavailable, provision the host from https://github.com/vouchington/vouchington-machines. See docs/development/system-dependencies.md."
+  "missingSccHint": "Run mise install; if mise is unavailable, provision the host from https://github.com/jongleberry/machines. See docs/development/system-dependencies.md."
 }

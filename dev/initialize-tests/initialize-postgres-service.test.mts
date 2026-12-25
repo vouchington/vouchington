@@ -278,7 +278,7 @@ ENV
     ).rejects.toMatchObject({
       code: 1,
       stderr: expect.stringMatching(
-        /Homebrew is required to start the default local PostgreSQL service[\s\S]*vouchington-machines/,
+        /Homebrew is required to start the default local PostgreSQL service[\s\S]*jongleberry\/machines/,
       ),
     })
   })
