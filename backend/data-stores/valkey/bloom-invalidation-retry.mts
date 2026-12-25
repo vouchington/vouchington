@@ -96,7 +96,7 @@ async function retryPending(): Promise<void> {
     if (pending.get(entry.readyKey) === entry) pending.delete(entry.readyKey)
     progressed = true
   }
-  failedPasses = progressed ? 0 : failedPasses + 1
+  failedPasses = progressed || pending.size === 0 ? 0 : failedPasses + 1
 }
 
 function moveToBack(entry: PendingInvalidation): void {

@@ -100,6 +100,17 @@ describe('Bloom invalidation retry', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('starts the next outage at the shortest delay', async () => {
+    for (let pass = 0; pass < 6; pass++) await retryPendingBloomInvalidationsNow()
+    const { task, makeUnready } = ownTask()
+    makeUnready.mockRejectedValueOnce(new Error('unreachable'))
+    await invalidateThenRebuildBloom(task)
+
+    await vi.advanceTimersByTimeAsync(1_000)
+
+    expect(makeUnready).toHaveBeenCalledTimes(2)
+  })
+
   it('queues nothing when the first invalidation finds no filter to rebuild', async () => {
     const { task, makeUnready, enqueue } = ownTask()
     makeUnready.mockResolvedValue(false)
