@@ -126,8 +126,9 @@ app.route('/md/posts/:idOrSlug').get(async (ctx: Context) => {
   setPublicCacheHeaders(ctx)
 
   const url = getPostUrl(post)
+  const title = getPostHeading(post)
   const frontmatter = toFrontmatter({
-    title: post.title,
+    title,
     url,
     post_type: post.post_type,
     created_at:
@@ -137,5 +138,5 @@ app.route('/md/posts/:idOrSlug').get(async (ctx: Context) => {
     slug: post.slug,
   })
 
-  sendMarkdown(ctx, `${frontmatter}\n\n# ${getPostHeading(post)}\n\n${getPostMarkdownBody(post)}\n`)
+  sendMarkdown(ctx, `${frontmatter}\n\n# ${title}\n\n${getPostMarkdownBody(post)}\n`)
 })

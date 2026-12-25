@@ -72,6 +72,7 @@ describe('posts', () => {
       expect(list.text).toContain(`## [Untitled Discussion](https://voucha.ai/discussion/${slug})`)
       const detail = await request.get(`/md/posts/${postId}`).expect(200)
       expect(detail.text).toContain('\n# Untitled Discussion\n')
+      expect(detail.text).toMatch(/^title: .?Untitled Discussion/m)
     })
 
     it('should return markdown with frontmatter', async () => {
