@@ -2,6 +2,8 @@ import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
 import { valkeyEvents } from 'valkyries'
 import { onTestFinished, vi } from 'vitest'
 import { caches } from '../services/entity-cache/caches.mts'
+import { isCacheFillCommand } from './cache-fill-command.mts'
+
 let active = false
 
 /** Join the public producer's owned cache terminal, then assert the actual stored value. */
@@ -23,7 +25,6 @@ export async function withPrivateIdentityCacheFill<T>(
   let closing: Promise<void> | undefined
   let restore: (() => void) | undefined
   let cursor = 0
-  let fillPending = false
   const matches = (event: { cacheName: string; keys: string[] }) =>
     event.cacheName === cache.prefix && event.keys.includes(serializedKey)
   const completed = (event: { cacheName: string; keys: string[] }) => {
@@ -31,9 +32,6 @@ export async function withPrivateIdentityCacheFill<T>(
   }
   const skipped = (event: { cacheName: string; keys: string[] }) => {
     if (matches(event)) terminal.reject(new Error('Owned identity cache fill was invalidated'))
-  }
-  const missed = (event: { cacheName: string; keys: string[] }) => {
-    if (matches(event)) fillPending = true
   }
   const close = () => (closing ??= dispose())
   onTestFinished(close)
@@ -45,15 +43,13 @@ export async function withPrivateIdentityCacheFill<T>(
     valkeyEvents.on('cache:set', completed)
     valkeyEvents.on('cache:hit', completed)
     valkeyEvents.on('cache:set-skipped', skipped)
-    valkeyEvents.on('cache:miss', missed)
     const invoke = primaryCacheValkeyClient.invokeScript
     const spy = vi
       .spyOn(primaryCacheValkeyClient, 'invokeScript')
       .mockImplementation((script, options) => {
         if (!options?.keys?.some(key => String(key) === physicalKey))
           return invoke.call(primaryCacheValkeyClient, script, options)
-        const isFill = fillPending
-        fillPending = false
+        const isFill = isCacheFillCommand(options, physicalKey)
         const command = Promise.resolve().then(() => {
           if (closing) throw new Error('Owned identity cache scope is closing')
           return Promise.resolve(isFill ? admission?.beforeWrite() : undefined).then(() => {
@@ -129,7 +125,6 @@ export async function withPrivateIdentityCacheFill<T>(
     valkeyEvents.off('cache:set', completed)
     valkeyEvents.off('cache:hit', completed)
     valkeyEvents.off('cache:set-skipped', skipped)
-    valkeyEvents.off('cache:miss', missed)
     active = false
     if (errors.length)
       throw new AggregateError(errors, 'Identity cache cleanup failed', { cause: errors[0] })
