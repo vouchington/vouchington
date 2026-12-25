@@ -12,6 +12,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 export function ModQueueRejectForm({
   bulkDisabled,
   isAutomodHeld = false,
+  isPlatformRejected = false,
   isStaff,
   loading,
   onCancel,
@@ -22,6 +23,7 @@ export function ModQueueRejectForm({
 }: {
   bulkDisabled: boolean
   isAutomodHeld?: boolean
+  isPlatformRejected?: boolean
   isStaff: boolean
   loading: boolean
   onCancel: () => void
@@ -34,7 +36,7 @@ export function ModQueueRejectForm({
   const maxLength = isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : MODERATOR_REASON_MAX_LENGTH
   const limitId = `rejection-limit-${postId}`
   const visibilityNoteId = `rejection-visibility-${postId}`
-  const showAuthorSeesReason = !isStaff && !isAutomodHeld
+  const showAuthorSeesReason = !isStaff && !isAutomodHeld && !isPlatformRejected
   const describedBy = showAuthorSeesReason ? `${limitId} ${visibilityNoteId}` : limitId
 
   return (

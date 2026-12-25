@@ -15,7 +15,11 @@ import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { canCurrentUserSeeDownvotes } from '@/lib/permissions/can-see-downvotes'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
-import { type EditablePostType, isEditablePostType } from '@/lib/post-editability'
+import {
+  type EditablePostType,
+  isEditablePostType,
+  isReadOnlyCommunityReview,
+} from '@/lib/post-editability'
 import type { MessageKey } from '@ts-shared/ui-messages'
 import type { PostType } from '@/types/posts'
 
@@ -68,11 +72,7 @@ export function createPostTagsPage(postType: PostType, slug: string) {
     const [postData, t] = await Promise.all([getPost(id), getTranslations()])
     if (!postData || postData.post.post_type !== postType) notFound()
     // A moderator reading a removed post, or an author reading a rejected one, cannot tag it.
-    if (
-      postData.community_review_state === 'community_removed' ||
-      postData.community_review_state === 'community_rejected'
-    )
-      notFound()
+    if (isReadOnlyCommunityReview(postData.community_review_state)) notFound()
 
     return (
       <ManagePostTags

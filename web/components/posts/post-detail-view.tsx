@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card'
 import { ProofVerifiedBadge } from './proof-verified-badge'
 import type { Post, PostElection, PostCommunity } from '@/types/posts'
 import { getCanonicalPostPath } from '@/lib/post-helpers'
+import { isReadOnlyCommunityReview } from '@/lib/post-editability'
 import { PostDetailActions } from './post-detail-actions'
 import { PostDetailMetadata } from './post-detail-metadata'
 import type { PostResponseBody } from '@/types/api-responses'
@@ -64,8 +65,7 @@ export function PostDetailView({
   currentUserId = null,
   labels,
 }: PostDetailViewProps) {
-  const isReadOnlyReview =
-    communityReviewState === 'community_removed' || communityReviewState === 'community_rejected'
+  const isReadOnlyReview = isReadOnlyCommunityReview(communityReviewState)
   const authorName =
     post.created_by?.display_account?.name ||
     post.created_by?.username ||

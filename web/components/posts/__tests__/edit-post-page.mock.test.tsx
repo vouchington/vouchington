@@ -283,8 +283,9 @@ describe('EditPostPage — experience topic hydration', () => {
   })
 
   it.each(['community_rejected', 'community_removed'] as const)(
-    'returns notFound for a non-admin viewer of a %s post',
+    'returns notFound for a %s post, even for its administrator author',
     async state => {
+      mockGetCurrentUser.mockResolvedValue({ id: 'user-1', roles: ['administrator'] })
       mockGetPost.mockResolvedValue({
         ...makeExperiencePost(),
         community_review_state: state,

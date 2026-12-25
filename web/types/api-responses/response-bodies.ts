@@ -1,5 +1,6 @@
 export * from './pagination-and-entities'
 export * from './posts-topics-and-feeds'
+export * from './post-responses'
 export * from './recommended-topics'
 export * from './account-and-notifications'
 export * from './memberships-referrals-and-admin'
