@@ -5,9 +5,9 @@ import type { KeyboardEvent } from 'react'
  * textarea. Both modifiers are accepted on all platforms. Plain Enter still inserts a newline.
  *
  * Uses requestSubmit() so the form's onSubmit handler and native HTML5 validation run.
- * requestSubmit() does not check the submit button's disabled state — forms that enforce
- * preconditions via a disabled button must also guard the same preconditions inside
- * handleSubmit (e.g. `if (loading) return`) or via react-hook-form validation rules.
+ * requestSubmit() ignores a disabled submit button, so this checks the form's first submit
+ * button itself, as the browser does for Enter in an input. A disabled one means the form is
+ * incomplete or already sending.
  *
  * The shared <Textarea> component (web/components/ui/textarea.tsx) already wires
  * this handler by default (composed with any caller-provided onKeyDown), so direct
@@ -22,5 +22,11 @@ export function submitOnCmdEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
   const form = event.currentTarget.form
   if (!form) return
   event.preventDefault()
+  const defaultButton = [...form.elements].find(
+    element =>
+      (element instanceof HTMLButtonElement || element instanceof HTMLInputElement) &&
+      element.type === 'submit',
+  )
+  if (defaultButton?.matches(':disabled')) return
   form.requestSubmit()
 }

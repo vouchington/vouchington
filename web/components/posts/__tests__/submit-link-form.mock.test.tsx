@@ -69,6 +69,10 @@ describe('SubmitLinkForm', () => {
       })
       expect(mockPush).toHaveBeenCalledWith('/link/my-link')
     })
+    // The new page is still loading: a second submit must not post the link again.
+    fireEvent.submit(document.querySelector('[data-pw="submit-link-form"]')!)
+    expect(screen.getByRole('button', { name: 'Submitting…' })).toBeDisabled()
+    expect(mockCreateLinkPost).toHaveBeenCalledTimes(1)
   })
 
   it('announces a submission error to assistive technology', async () => {

@@ -62,6 +62,12 @@ describe('DiscussInCommunityAction', () => {
       })
     })
     expect(mockRouterPush).toHaveBeenCalledWith('/discussion/discussion-1')
+
+    fireEvent.click(discussButton)
+    const submitAgain = await screen.findByRole('button', { name: /posting/i })
+    expect(submitAgain.hasAttribute('disabled')).toBe(true)
+    fireEvent.click(submitAgain)
+    expect(mockCreateCommunityPost).toHaveBeenCalledTimes(1)
   })
 
   it('uses private visibility when discussing to a private community', async () => {
