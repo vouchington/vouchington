@@ -28,7 +28,7 @@
     "@services/review-disputes": "workspace:^",
     "@services/topic-claims": "workspace:^",
     "@vouchington/ai": "^0.6.0",
-    "openai": "^7.76.0"
+    "openai": "^7.77.0"
   },
   "devDependencies": {
     "@services/users": "workspace:^",
