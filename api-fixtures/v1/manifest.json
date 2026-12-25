@@ -108639,7 +108639,6 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/communities/automod-recent-actions.mts"],
       "path": "/api/v1/communities/test-community/automod/recent-actions/feedback",
-      "pending": true,
       "requestBody": {
         "action": "reinstate",
         "outcome": "false_positive",
@@ -111035,7 +111034,6 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/communities/modlog.mts"],
       "path": "/api/v1/communities/test-community/modlog",
-      "pending": true,
       "responseSchema": {
         "hash": "edc2033c98095e9d05409aed26ad2d104ad133a3817a61726ce03c47bc91b8bf",
         "key": "native.communities.modlog.posts"

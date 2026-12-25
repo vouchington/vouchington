@@ -53,7 +53,9 @@ and never falls back to Turnstile.
 
 The Cloudflare Worker removes caller-supplied bot-score metadata and forwards a score only from
 Cloudflare's request context. The API trusts that signal only on a Worker-authenticated origin
-request and asks cookie-session mutations with a low score for a separate, generic proof. Missing
+request and asks cookie-session mutations with a low score for a separate, generic proof. A client
+answers it at most once per request: see the bot-challenge rule in
+[Rules for every client](../../requirements/CLIENT-PARITY-MATRIX.md#rules-for-every-client). Missing
 metadata intentionally leaves the request unchanged so deployments without granular Bot
 Management degrade gracefully.
 

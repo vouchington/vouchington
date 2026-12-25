@@ -66,6 +66,12 @@ included) or acted on the community's review of it, and after a `sexual_minors` 
 and banned moderators, moderators of other communities, members, anonymous visitors and the post's
 author get no access. An anonymous post does not name its author to the moderator.
 
+## Modmail names
+
+A modmail thread names its member and its assigned moderator. An account without a username still
+links to its profile by ID. Only `subject_deleted` and `assigned_moderator_deleted` mean that the
+account was deleted, and a deleted account gets no link.
+
 ## Record lifecycle
 
 Operational moderation history is retained only while it can support an open decision, an appeal,
