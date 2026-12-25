@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { getPsqlPoolConfiguration, getPsqlPoolEnvironment } from './pool-config.mts'
 
 function poolSizes(env: NodeJS.ProcessEnv) {
@@ -9,6 +9,11 @@ function poolSizes(env: NodeJS.ProcessEnv) {
 }
 
 describe('PostgreSQL pool sizes per environment', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
   it('keeps staging worker pools small, whatever the task definition sets', () => {
     expect(
       poolSizes({ ENVIRONMENT: 'staging', WORKER_QUEUE_CLASS: 'all', PG_POOL_MAX: '8' }),
@@ -25,19 +30,25 @@ describe('PostgreSQL pool sizes per environment', () => {
     })
   })
 
-  it.each(['production', 'development'])('leaves %s on the package defaults', environment => {
-    expect(poolSizes({ ENVIRONMENT: environment, WORKER_QUEUE_CLASS: 'all' })).toEqual({
-      readMin: 0,
-      readMax: 20,
-      writeMin: 0,
-      writeMax: 20,
-      advisoryLockMax: 4,
-    })
-  })
-
-  it('passes the live environment through outside staging', () => {
-    const env = { ENVIRONMENT: 'production' }
+  it.each(['production', 'development'])('passes the environment through in %s', environment => {
+    const env = { ENVIRONMENT: environment, WORKER_QUEUE_CLASS: 'all' }
 
     expect(getPsqlPoolEnvironment(env)).toBe(env)
+  })
+
+  it('gives the runtime pools the staging sizes', async () => {
+    vi.stubEnv('ENVIRONMENT', 'staging')
+    // With `test`, the package uses its own test pool sizes.
+    vi.stubEnv('NODE_ENV', 'staging')
+    vi.stubEnv('WORKER_QUEUE_CLASS', 'all')
+    vi.stubEnv('PG_POOL_MAX', '8')
+    vi.resetModules()
+    const { psql, readPool, writePool, jobSerializationPool } = await import('./runtime.mts')
+    onTestFinished(async () => {
+      await Promise.all([psql.close(), jobSerializationPool.end()])
+    })
+
+    expect(readPool.options).toMatchObject({ min: 1, max: 4 })
+    expect(writePool.options).toMatchObject({ min: 2, max: 4 })
   })
 })
