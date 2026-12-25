@@ -24,13 +24,13 @@
   },
   "scripts": {},
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.21.0",
+    "@anthropic-ai/sdk": "^1.22.0",
     "@modules/api-egress-proxy": "workspace:^",
     "@modules/openai-utils": "workspace:^",
     "@modules/structured-decisions": "workspace:^",
     "@modules/utils": "workspace:^",
     "@modules/vertex": "workspace:^",
-    "@vouchington/ai": "^0.5.0"
+    "@vouchington/ai": "^0.6.0"
   },
   "devDependencies": {
     "@voucha/test-helpers": "workspace:^",

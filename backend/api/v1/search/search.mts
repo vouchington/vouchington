@@ -3,9 +3,9 @@ import { clampAnonLimit, clampLimit } from '@services/pagination'
 import app from '../../app.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
-import { defineQueryContract, queryInteger, queryString } from '@vouchington/pagination'
+import { defineQueryContract, queryEnum, queryInteger, queryString } from '@vouchington/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
-import { searchOmnisearch } from '@services/search'
+import { OMNISEARCH_GROUPS, searchOmnisearch } from '@services/search'
 import { resolveHashtagTopicSearch, validateTopicSearchTerms } from '@services/search-params'
 import { detectSearchSort, hasTextSearch } from '@modules/search-utils'
 import { decodePostSearchCursor } from '@services/posts/search/get-ids-page-info'
@@ -14,9 +14,11 @@ const searchQuery = defineQueryContract({
   q: queryString(),
   limit: queryInteger({ minimum: 1, maximum: 100, default: 3 }),
   after: queryString(),
+  group: queryEnum(OMNISEARCH_GROUPS),
 })
 
-// GET /api/v1/search — combined omnisearch across all five verticals.
+// GET /api/v1/search — combined omnisearch across every search vertical.
+// `group` limits the search to one of them.
 // Returns a lightweight payload with only the fields the command-search dialog renders.
 // Individual vertical failures degrade to [] for that vertical.
 app.route('/api/v1/search').get(async ctx => {
@@ -33,7 +35,7 @@ app.route('/api/v1/search').get(async ctx => {
   validateRequestContract(ctx, 'GET:/api/v1/search', { query })
 
   validateTopicSearchTerms(ctx.query, [], true)
-  const hashtagResult = await resolveHashtagTopicSearch(rawQ)
+  const hashtagResult = await resolveHashtagTopicSearch(rawQ, { anonymous: !currentUser })
   const textSearchQuery = hashtagResult.textSearchQuery
   const hashtagTopicIds = hashtagResult.topicIds
   const hashtagAliasIds = hashtagResult.filters.flatMap(filter =>
@@ -61,6 +63,7 @@ app.route('/api/v1/search').get(async ctx => {
       news: [],
       domains: [],
       communities: [],
+      people: [],
     })
     return
   }
@@ -73,6 +76,7 @@ app.route('/api/v1/search').get(async ctx => {
     hasUnknownHashtag,
     limit,
     postAfter,
+    group: ctx.query.group as (typeof OMNISEARCH_GROUPS)[number] | undefined,
   })
 
   setAnonymousPublicCacheHeaders(ctx, currentUser)

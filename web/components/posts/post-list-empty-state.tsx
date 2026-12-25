@@ -40,11 +40,13 @@ export function PostListEmptyState({
   config,
   isAuthenticated,
   hasSearch,
+  createHref,
   t,
 }: {
   config: PostRouteConfig
   isAuthenticated: boolean
   hasSearch: boolean
+  createHref?: string
   t: Translator
 }) {
   if (hasSearch) {
@@ -80,7 +82,7 @@ export function PostListEmptyState({
         >
           <Link
             data-pw='post-list-page-create'
-            href={texts.href}
+            href={createHref ?? texts.href}
             prefetch={false}
           >
             {t(texts.create)}

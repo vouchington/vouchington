@@ -9,6 +9,8 @@ ignores:
   - 'backend/api/v1/**/__tests__/**'
   - 'backend/api/v1/web-search/web-search.mts'
   - 'backend/api/v1/hostnames/hostnames.mts'
+  # The empty body of GET /api/v1/posts, sent only when the parsed search proves no post matches.
+  - 'backend/api/v1/posts/posts-routes/send-empty-posts-page.mts'
 rule:
   pattern:
     context: '({ page_info: EMPTY_PAGE_INFO })'

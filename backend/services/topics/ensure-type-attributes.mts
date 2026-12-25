@@ -5,7 +5,7 @@ import sql from 'sql-template-strings'
 
 /**
  * Members' valuations and statuses reference the attributes row, not the topic, so the row has to
- * exist before staff first edit it. Referral programs are left out: their row turns the program on.
+ * exist before staff first edit it. A fediverse server keeps its block there. Referral programs are left out: their row turns the program on.
  */
 export async function ensureTopicTypeAttributes(
   topicId: string,
@@ -19,6 +19,10 @@ export async function ensureTopicTypeAttributes(
   if (topicType === 'rewards_program_status')
     await query(sql`/* ensureTopicTypeAttributes */
       INSERT INTO rewards_program_status_topics (topic_id) VALUES (${topicId})
+      ON CONFLICT (topic_id) DO NOTHING`)
+  if (topicType === 'fediverse_instance')
+    await query(sql`/* ensureTopicTypeAttributes */
+      INSERT INTO fediverse_instance_topics (topic_id) VALUES (${topicId})
       ON CONFLICT (topic_id) DO NOTHING`)
   if (topicType === 'rewards_program' || topicType === 'rewards_program_status')
     registerPostCommitAction(query, () => invalidate.topic_attributes(topicId))

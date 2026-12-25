@@ -20,6 +20,7 @@ export const copyrightConfig = new DynamicConfig({
     claimantTargetsMax: 'number',
     staydownMatching: 'boolean',
     trustedFlaggerPriority: 'boolean',
+    euRedress: 'boolean',
     dsaTransparencyReports: 'boolean',
     dsaSorDatabase: 'boolean',
     dsaSorDatabaseFrom: 'string',
@@ -40,6 +41,7 @@ export const copyrightConfig = new DynamicConfig({
     claimantTargetsMax: 20,
     staydownMatching: false,
     trustedFlaggerPriority: false,
+    euRedress: false,
     dsaTransparencyReports: false,
     dsaSorDatabase: false,
     dsaSorDatabaseFrom: '',
@@ -132,7 +134,16 @@ export async function isCopyrightStaydownMatchingEnabled(): Promise<boolean> {
   return copyrightConfig.getFields().staydownMatching === true
 }
 
-/** Receipt-time matches exist regardless; priority remains disabled until explicitly enabled. */
+/**
+ * Whether new DSA complaints, out-of-court settlement referrals and supervised complaints can be
+ * opened. Filings already on record are followed through whatever the value.
+ */
+export async function isCopyrightEuRedressEnabled(): Promise<boolean> {
+  await copyrightConfig.waitForInitialization()
+  return copyrightConfig.getFields().euRedress === true
+}
+
+/** Receipt-time matches exist regardless; registry and priority stay off until enabled. */
 export async function isCopyrightTrustedFlaggerPriorityEnabled(): Promise<boolean> {
   await copyrightConfig.waitForInitialization()
   return copyrightConfig.getFields().trustedFlaggerPriority === true

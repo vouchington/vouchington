@@ -7,6 +7,8 @@
   "ignoreExportsUsedInFile": true,
   // In CI the config's reporter list holds an absolute path into @vouchington/playwright. The
   // playwright workspace resolves and declares it; Knip credits it to the root config file.
+  // https://github.com/webpro-nl/knip/issues/2697 is fixed upstream after 6.58.0: drop this entry
+  // with the upgrade that ships the fix.
   "ignoreIssues": { "playwright.config.mts": ["unlisted"] },
   "workspaces": {
     ".": {

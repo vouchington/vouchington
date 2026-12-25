@@ -5,8 +5,8 @@ import {
   buildCommunityAccessClause,
   buildNonDeletedClause,
   buildRootAudienceAccessClause,
-  buildStorySourceAccessClause,
 } from './post-publication-eligibility-clauses.mts'
+import { buildStorySourceAccessClause } from './post-publication-story-source-clause.mts'
 
 export function buildPostAccessEligibilityFilter(
   candidateAlias: string,
@@ -17,6 +17,7 @@ export function buildPostAccessEligibilityFilter(
     requireActiveCommunity: boolean
   },
   approval?: SQLStatement,
+  removedReview?: SQLStatement,
 ): SQLStatement {
   assertSafeSqlAlias(candidateAlias)
   assertSafeSqlAlias(rootAlias)
@@ -31,6 +32,7 @@ export function buildPostAccessEligibilityFilter(
     options.currentUserId,
     options.requireActiveCommunity,
     approval,
+    removedReview,
   )
   const audienceAccess = buildRootAudienceAccessClause(rootAlias, options.currentUserId)
   return sql`(`

@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { insertTestFediverseInstance } from '@voucha/test-helpers'
+import {
+  insertTestFediverseInstance,
+  insertTestUrlHostname,
+  updateUrlHostnameBlocked,
+} from '@voucha/test-helpers'
 import { isFediverseServerBlocked } from './is-server-blocked.mts'
 
 const uniqueHostname = () => `${randomUUID()}.example`
@@ -26,6 +30,18 @@ describe('isFediverseServerBlocked', () => {
     await insertTestFediverseInstance(hostname, 'blocked')
 
     expect(await isFediverseServerBlocked(spelling(hostname))).toBe(true)
+  })
+
+  it('follows a site-wide block of the server or a parent domain', async () => {
+    const hostname = uniqueHostname()
+    const hostnameId = await insertTestUrlHostname({ hostname })
+    await updateUrlHostnameBlocked(hostnameId, true)
+
+    expect(await isFediverseServerBlocked(hostname)).toBe(true)
+    expect(await isFediverseServerBlocked(`social.${hostname}`)).toBe(true)
+
+    await updateUrlHostnameBlocked(hostnameId, false)
+    expect(await isFediverseServerBlocked(`social.${hostname}`)).toBe(false)
   })
 
   it('does not block a hostname that only ends in the same letters', async () => {

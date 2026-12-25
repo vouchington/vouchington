@@ -1,19 +1,27 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { communitiesLanding } from '@ts-shared/route-classification/article-landing-pages/communities'
+import { creditCardChurningLanding } from '@ts-shared/route-classification/article-landing-pages/credit-card-churning'
 import { vouchingtonLanding } from '@ts-shared/route-classification/article-landing-pages/vouchington'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { getCurrentUser } from '@/lib/auth/get-current-user'
 import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
+import type { getPosts } from '@/lib/api/server/posts'
 import { createArticleLandingPage } from '../article-landing-factory'
 
-const { mockGetCurrentUser } = vi.hoisted(() => ({
+const { mockGetCurrentUser, mockGetPosts } = vi.hoisted(() => ({
+  mockGetPosts: vi.fn<typeof getPosts>(),
   mockGetCurrentUser: vi.fn<typeof getCurrentUser>(),
 }))
 
 vi.mock(import('@/lib/auth/get-current-user'), async importOriginal => ({
   ...(await importOriginal()),
   getCurrentUser: mockGetCurrentUser,
+}))
+
+vi.mock(import('@/lib/api/server/posts'), async importOriginal => ({
+  ...(await importOriginal()),
+  getPosts: mockGetPosts,
 }))
 
 vi.mock(import('@/lib/i18n/use-translations'), async importOriginal => ({
@@ -27,6 +35,23 @@ describe('article landing page', () => {
   beforeEach(() => {
     mockGetCurrentUser.mockReset()
     mockGetCurrentUser.mockResolvedValue(null)
+    mockGetPosts.mockReset()
+    mockGetPosts.mockResolvedValue({ results: [], posts: {} } as unknown as Awaited<
+      ReturnType<typeof getPosts>
+    >)
+  })
+
+  it('shows matching experiences only on pages that name a template', async () => {
+    const { unmount } = render(await createArticleLandingPage(vouchingtonLanding).Page())
+    expect(screen.queryByRole('heading', { name: 'Latest experiences' })).toBeNull()
+    expect(mockGetPosts).not.toHaveBeenCalled()
+    unmount()
+
+    render(await createArticleLandingPage(creditCardChurningLanding).Page())
+    expect(screen.getByRole('heading', { level: 2, name: 'Latest experiences' })).toBeVisible()
+    expect(mockGetPosts.mock.calls[0]?.[0]?.searchParams).toMatchObject({
+      experience_template_key: 'credit_card',
+    })
   })
 
   it('publishes its own metadata, sections and related pages', async () => {

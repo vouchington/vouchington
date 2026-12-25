@@ -40,6 +40,19 @@ describe('votes-upsert.generated', () => {
     expect(refreshed?.votes_score_net).toBe(1)
   })
 
+  it('writes nothing when the vote is the same as before', async () => {
+    const postId = await insertTestPost({
+      title: 'Post election repeated vote',
+      slug: `post-election-repeated-vote-${Math.random().toString(36).slice(2, 10)}`,
+      createdById: user.id,
+      markdown: 'Post election repeated vote markdown',
+    })
+    const vote = () => upsertPostElectionVotes(user.id, [{ entityId: postId, score: 1 }])
+
+    await expect(vote()).resolves.toMatchObject([{ entity_id: postId, score: 1 }])
+    await expect(vote()).resolves.toEqual([])
+  })
+
   it('does not append a Clear for a user who has never voted', async () => {
     const postId = await insertTestPost({
       title: 'Post election first Clear',

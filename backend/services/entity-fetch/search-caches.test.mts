@@ -3,7 +3,11 @@ import {
   advanceAnonymousCacheGeneration,
   getAnonymousCacheGeneration,
 } from '@services/entity-cache/anonymous-cache-generation'
+import { searchCommunities } from '@services/communities/search'
+import { updateCommunity } from '@services/communities/update'
+import type { CommunityMember } from '@services/communities/types'
 import { searchCommunitiesCached } from './search-caches.mts'
+import { getUserPrivateByAnyCached } from './get.mts'
 import { createRandomString, createTestUser, insertTestCommunity } from '@voucha/test-helpers'
 
 describe('anonymous community search cache', () => {
@@ -34,5 +38,31 @@ describe('anonymous community search cache', () => {
     await advanceAnonymousCacheGeneration()
     const refreshed = await searchCommunitiesCached(options)
     expect(refreshed.results.map(community => community.id)).toContain(secondCommunity.id)
+  })
+})
+
+describe('anonymous community search hydration', () => {
+  it('returns the uncached shape, then drops a community made private after the search', async () => {
+    const owner = await createTestUser()
+    const suffix = createRandomString(8)
+    const community = await insertTestCommunity({
+      createdById: owner.id,
+      name: `Hydrated Community ${suffix}`,
+      slug: `hydrated-community-${suffix}`,
+    })
+    const options = { search: suffix, limit: 10 }
+
+    const cached = await searchCommunitiesCached(options)
+    expect(JSON.parse(JSON.stringify(cached))).toEqual(
+      JSON.parse(JSON.stringify(await searchCommunities(options))),
+    )
+    expect(cached.results.map(result => result.id)).toEqual([community.id])
+
+    const currentUser = await getUserPrivateByAnyCached(owner.id)
+    await updateCommunity(currentUser!, community.id, { visibility: 'private' }, {
+      role: 'owner',
+    } as CommunityMember)
+
+    expect((await searchCommunitiesCached(options)).results).toEqual([])
   })
 })

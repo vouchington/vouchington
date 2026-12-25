@@ -71,5 +71,5 @@ COMMENT ON COLUMN remote_actors.public_key_pem IS 'PEM-encoded RSA public key fe
 COMMENT ON COLUMN remote_actors.inbox_url IS 'The remote actor''s inbox URL for outbound deliveries addressed to this actor specifically. Always on the host of the actor URI.';
 COMMENT ON COLUMN remote_actors.shared_inbox_url IS 'The remote actor''s shared inbox URL, when advertised on the host of the actor URI, for batched outbound deliveries to the same remote instance.';
 COMMENT ON COLUMN remote_actors.fetched_at IS 'When this actor document (and its public key) was last fetched from the remote instance.';
-COMMENT ON COLUMN remote_actors.deleted_at IS 'When this remote actor was removed (e.g. instance blocked or actor deleted upstream). NULL while active.';
+COMMENT ON COLUMN remote_actors.deleted_at IS 'When this remote actor was removed here. NULL while active. Neither a server block nor a deletion upstream sets it: a block is checked by hostname, and an upstream deletion ends the follows.';
 COMMENT ON COLUMN remote_actors.deleted_by_id IS 'Staff user who removed this remote actor, when removal was a manual moderation action. NULL for automated removals.';

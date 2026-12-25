@@ -34,7 +34,8 @@ describe('community parameter on the Communities feed', () => {
   it('is ignored without a lookup on REST and MCP', async () => {
     const viewer = await createTestUser()
     const author = await createTestUser()
-    const [joined, other] = await Promise.all([
+    const [joined, other, looked] = await Promise.all([
+      insertTestCommunity({ createdById: author.id, visibility: 'public' }),
       insertTestCommunity({ createdById: author.id, visibility: 'public' }),
       insertTestCommunity({ createdById: author.id, visibility: 'public' }),
     ])
@@ -65,6 +66,12 @@ describe('community parameter on the Communities feed', () => {
       expect(page).toMatchObject({ success: true, results: [{ entity_id: post.id }] })
     })
 
+    // Following does look the community up, so the capture can see that query.
+    const followingLookups = await countCommunityLookups(async () => {
+      await request.get('/api/v1/feeds/posts/any').query({ community: looked.slug }).expect(200)
+    })
+
     expect({ restLookups, mcpLookups }).toEqual({ restLookups: 0, mcpLookups: 0 })
+    expect(followingLookups).toBeGreaterThan(0)
   })
 })

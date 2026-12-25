@@ -14,6 +14,8 @@ export interface RuntimePublicConfig {
   microsoftTenantId?: string
   recaptchaSiteKey?: string
   sentryDsn?: string
+  /** The host in a member's fediverse address. Other environments answer on their own host. */
+  siteHostname?: string
   turnstileSiteKey?: string
   webPushPublicKey?: string
   xClientId?: string

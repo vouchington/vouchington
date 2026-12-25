@@ -4,6 +4,7 @@ import {
   DomainResults,
   FediverseResults,
   NewsResults,
+  PeopleResults,
 } from '@/components/command-search/result-groups-extra'
 import { Command, CommandList } from '@/components/ui/command'
 import { StoryFrame } from '@/storybook/story-frame'
@@ -21,6 +22,12 @@ function ExtraResults({ empty }: { empty?: boolean }) {
   const groups = (
     <>
       <CommunityResults
+        activeTab='all'
+        onOpenChange={() => {}}
+        pushRoute={() => {}}
+        results={results}
+      />
+      <PeopleResults
         activeTab='all'
         onOpenChange={() => {}}
         pushRoute={() => {}}

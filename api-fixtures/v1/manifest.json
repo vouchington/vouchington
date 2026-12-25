@@ -17765,7 +17765,7 @@
     },
     "GET:/api/v1/copyright-notices/:id/eu-dispute-settlements/staff": {
       "bodyKind": "content",
-      "hash": "56224d73718147da44ed63d68947bdc38f1c238241135a85ffac6c4780e8586b",
+      "hash": "1bdc7a3ffc436288e88a9ce154ad28b7137fbe11eef1dbf39a723ab0af450fd6",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -17901,6 +17901,12 @@
         "root": {
           "additionalProperties": false,
           "properties": {
+            "can_record_referral": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
+              }
+            },
             "copyright_eu_dispute_settlements": {
               "required": true,
               "schema": {
@@ -103096,7 +103102,7 @@
       "migratedFrom": ["backend/api/v1/copyright-notices/case-collection-routes.mts"],
       "path": "/api/v1/copyright-notices/00000000-0000-7000-8000-000000001218/eu-dispute-settlements/staff",
       "responseSchema": {
-        "hash": "18a68f57833d8975118713b3c550d27891d47b25cf40014d6d2c026ec6f34873",
+        "hash": "5d8a2c001a00582fd46e33b2f3c9b80d7cecff06fcba06db57b3baf9bc749ddf",
         "key": "web.copyright.eu.dispute-settlements.staff"
       },
       "route": {
@@ -110771,6 +110777,33 @@
     },
     {
       "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
+      "bodyFile": "responses/native.posts.moderator-removed-community-post.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.moderator-removed-community-post",
+      "method": "GET",
+      "migratedFrom": [
+        "backend/api/v1/posts/__tests__/post.moderator-removed-community-post.test.mts"
+      ],
+      "path": "/api/v1/posts/removed-community-post",
+      "pending": true,
+      "responseSchema": {
+        "hash": "d26fffaba170ed96aa61ac648599ab6c7cd69acd245e33093ec42aa8689222a1",
+        "key": "native.posts.moderator-removed-community-post"
+      },
+      "route": {
+        "pathParams": {
+          "postIdOrSlug": "removed-community-post"
+        },
+        "routeTemplate": "/api/v1/posts/:postIdOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-author-community-review-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/modlog",
       "bodyFile": "responses/native.communities.modlog.posts.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
@@ -110780,7 +110813,7 @@
       "path": "/api/v1/communities/test-community/modlog",
       "pending": true,
       "responseSchema": {
-        "hash": "94db31ed19c9a8b6fe7adfd4503f4151b553c32b075c527206dbe73048bb82d4",
+        "hash": "edc2033c98095e9d05409aed26ad2d104ad133a3817a61726ce03c47bc91b8bf",
         "key": "native.communities.modlog.posts"
       },
       "route": {

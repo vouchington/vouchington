@@ -15,6 +15,7 @@ import { readCopyrightEmailIntakeReview } from '@voucha/test-helpers/data-stores
 import { readCopyrightNoticeTargetId } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import { createCopyrightNoticeAggregate } from '@voucha/test-helpers/services/copyright-notices/create-notice-aggregate'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -76,6 +77,7 @@ async function signedIn(user: Awaited<ReturnType<typeof createTestUser>>) {
 
 describe('copyright in-case responses with intake switched off', () => {
   useCopyrightIntakeEnvironment({ enabled: false })
+  useCopyrightSwitches('euRedress')
   beforeEach(() => {
     installTestMediaDeliveryEdge()
   })

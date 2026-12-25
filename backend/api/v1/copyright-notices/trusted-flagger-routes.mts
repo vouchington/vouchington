@@ -11,6 +11,7 @@ import {
   recordCopyrightTrustedFlaggerChange,
 } from '@services/copyright-notices'
 import { boundedString } from '@services/copyright-notices/http-input'
+import { assertCopyrightTrustedFlaggersEnabled } from '@services/copyright-notices/switch-gates'
 import { assertNotSuspended } from '@services/users'
 import app from '../../app.mts'
 import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
@@ -75,6 +76,7 @@ app.route('/api/v1/copyright-trusted-flaggers').get(async (ctx: Context) => {
     listRoute,
   )
   assertNotSuspended(currentUser)
+  await assertCopyrightTrustedFlaggersEnabled()
   const options = parseAndValidatePaginatedRequest(ctx, listRoute, listParser)
   const afterId = options.after
     ? decodeScopedUuidCursor(
@@ -106,6 +108,7 @@ app.route('/api/v1/copyright-trusted-flaggers').post(async (ctx: Context) => {
     createRoute,
   )
   assertNotSuspended(currentUser)
+  await assertCopyrightTrustedFlaggersEnabled()
   ctx.assert(ctx.request.is('json'), 415, 'Invalid Content-Type')
   const body = await parseJsonBody<CopyrightTrustedFlaggerCreateRequest>(ctx)
 
@@ -137,6 +140,7 @@ app
       'GET:/api/v1/copyright-trusted-flaggers/:id',
     )
     assertNotSuspended(currentUser)
+    await assertCopyrightTrustedFlaggersEnabled()
     const id = validateUUIDParam(ctx, 'id')
     validateRequestContract(ctx, 'GET:/api/v1/copyright-trusted-flaggers/:id', { path: ctx.params })
     const entry = await getCopyrightTrustedFlagger(currentUser, id)
@@ -170,6 +174,7 @@ app.route('/api/v1/copyright-trusted-flaggers/:id/status-changes').post(async (c
     'POST:/api/v1/copyright-trusted-flaggers/:id/status-changes',
   )
   assertNotSuspended(currentUser)
+  await assertCopyrightTrustedFlaggersEnabled()
   ctx.assert(ctx.request.is('json'), 415, 'Invalid Content-Type')
   const id = validateUUIDParam(ctx, 'id')
   const body = await parseJsonBody<CopyrightTrustedFlaggerChangeRequest>(ctx)

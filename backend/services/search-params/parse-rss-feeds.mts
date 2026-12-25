@@ -93,6 +93,7 @@ export function prepareRssFeedsSearchParams(query: Record<string, unknown>) {
 
 export async function resolveRssFeedsSearchParams(
   prepared: ReturnType<typeof prepareRssFeedsSearchParams>,
+  { anonymous }: { anonymous?: boolean } = {},
 ): Promise<ResolvedSearchParams<RssFeedsSearchOptions>> {
   const {
     feedType,
@@ -124,7 +125,7 @@ export async function resolveRssFeedsSearchParams(
       [resolvedCategoryTopicId],
     ],
   ] = await Promise.all([
-    resolveHashtagTopicSearch(q),
+    resolveHashtagTopicSearch(q, { anonymous }),
     resolveFilterIds([
       { entityType: 'topic', identifiers: optionalIdentifier(topicIdentifier) },
       { entityType: 'topic', identifiers: topicIdentifiers },

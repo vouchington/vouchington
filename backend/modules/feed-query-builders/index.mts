@@ -8,6 +8,7 @@ export {
   buildViewerPostDiscoveryEligibilityFilter,
   type DirectPostEligibilityOptions,
 } from './post-publication-eligibility.mts'
+export { buildModeratorReadPostEligibilityFilter } from './post-publication-moderator-read.mts'
 export { buildNotificationPostRecipientEligibilityFilter } from './post-notification-eligibility.mts'
 export { buildExcludedCTE } from './excluded-cte.mts'
 export { buildHostnameExclusionExists } from './hostname-exclusion-filter.mts'

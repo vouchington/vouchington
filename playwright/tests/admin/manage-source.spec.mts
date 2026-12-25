@@ -1,4 +1,4 @@
-import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Locator, type Page } from '../../helpers/test.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
@@ -134,13 +134,10 @@ test.describe('Admin Manage Source', () => {
     await clickAfterBelowFoldHydration(page, page.getByTestId('update-source-submit'))
     const response = await saved
     expect(response.ok()).toBe(true)
-    // The PATCH returns the row re-read inside the write transaction. A reload would read the
-    // topic's feed list through a 60s search cache that this update does not invalidate.
-    const { rss_feed } = (await response.json()) as {
-      rss_feed: { title: string | null; rss_feed_url: { url: string } | null }
-    }
-    expect(rss_feed.title).toBe(updatedTitle)
-    expect(rss_feed.rss_feed_url?.url).toBe(updatedUrl)
+
+    await reloadPage(page)
+    await expect(page.getByTestId('source-title-input')).toHaveValue(updatedTitle)
+    await expect(page.getByTestId('source-url-input')).toHaveValue(updatedUrl)
   })
 
   test('should enable and disable an RSS feed', async ({ page }) => {

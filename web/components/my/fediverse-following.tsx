@@ -7,12 +7,11 @@ import { updateMyUser } from '@/lib/api/client/users'
 import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError, { onSuccess } from '@/lib/on-error'
-import { SITE_ORIGIN } from '@/lib/seo/constants'
+import { useRuntimePublicConfig } from '@/lib/runtime-public-config-context'
 import type { User } from '@/types/user'
 import { useSettingsEdits } from './use-settings-edits'
 
 const FIELD = 'is_fediverse_federation_enabled'
-const SITE_HOSTNAME = new URL(SITE_ORIGIN).hostname
 
 interface Props {
   user: Pick<User, 'id' | 'username' | typeof FIELD>
@@ -22,6 +21,7 @@ interface Props {
 export function FediverseFollowing({ user }: Props) {
   const t = useTranslations()
   const featureFlags = useFeatureFlags()
+  const { siteHostname } = useRuntimePublicConfig()
   const { settings, pending, save } = useSettingsEdits(user, { [FIELD]: user[FIELD] ?? false })
   const isEnabled = settings[FIELD] ?? false
   const isSaving = pending.has(FIELD)
@@ -62,19 +62,18 @@ export function FediverseFollowing({ user }: Props) {
             className='space-y-1 text-sm text-muted-foreground'
           >
             <p>{t('extracted.my.fediverseFollowing.description')}</p>
-            {user.username ? (
+            {user.username && siteHostname ? (
               <p>
                 {t('extracted.my.fediverseFollowing.address')}{' '}
                 <span
                   className='font-medium break-all text-foreground'
                   data-pw='fediverse-following-address'
                 >
-                  @{user.username}@{SITE_HOSTNAME}
+                  @{user.username}@{siteHostname}
                 </span>
               </p>
-            ) : (
-              <p>{t('extracted.my.fediverseFollowing.usernameRequired')}</p>
-            )}
+            ) : null}
+            {user.username ? null : <p>{t('extracted.my.fediverseFollowing.usernameRequired')}</p>}
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Global search dialog with entity-type tabs (All, Topics, Posts, News, Domains),
+ * Global search dialog with entity-type tabs (All, Topics, People, Posts, News, Domains),
  * page shortcut autocomplete, and admin page shortcuts.
  */
 
@@ -50,7 +50,7 @@ export function CommandSearch({
   const tabsRef = useRef<HTMLFieldSetElement>(null)
   const { inputRef, setInputNode } = useSearchInputFocus()
 
-  const searchTabs = getSearchTabs(featureFlags)
+  const searchTabs = getSearchTabs(featureFlags, isAuthenticated)
 
   useSearchEffect(query, activeTab, featureFlags.fediverse === true, setResults, setLoading)
   const postContinuation = usePostContinuation(query, activeTab, results, setResults)

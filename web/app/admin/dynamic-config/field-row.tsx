@@ -59,7 +59,7 @@ export function DynamicConfigFieldRow({
         ) : field.type === 'string' ? (
           <div className='flex min-w-0 flex-wrap items-center gap-2'>
             <Input
-              className='w-full min-w-32 max-w-48 font-mono text-sm sm:w-48'
+              className='w-full min-w-32 max-w-48 font-mono sm:w-48'
               value={displayValue}
               onChange={event => setDraft(event.target.value)}
               disabled={!canUpdate || saving}
@@ -84,7 +84,7 @@ export function DynamicConfigFieldRow({
         ) : (
           <div className='flex min-w-0 flex-wrap items-center gap-2'>
             <Input
-              className='w-full min-w-24 max-w-36 font-mono text-sm sm:w-36'
+              className='w-full min-w-24 max-w-36 font-mono sm:w-36'
               value={displayValue}
               inputMode={field.integer ? 'numeric' : 'decimal'}
               onChange={event => setDraft(event.target.value)}

@@ -48,6 +48,7 @@ describe('community moderation MCP held posts — real PostgreSQL and Valkey', (
       postId,
       contentSha256,
       ruleId: rule.id,
+      ruleText: rule.prompt,
     })
 
     const page = await callStructuredMcpTool(

@@ -39,7 +39,7 @@ export function usePostContinuation(
     try {
       const next =
         activeTab === 'all'
-          ? await fetchCombinedSearch(query, controller.signal, cursor)
+          ? await fetchCombinedSearch(query, controller.signal, { after: cursor })
           : await searchPostsOnly(query, controller.signal, cursor)
       if (controller.signal.aborted) return
       setResults(previous => {

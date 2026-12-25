@@ -3,6 +3,7 @@ import type { PrivateIdentity } from '@/types/my'
 import { hasOAuthAccount, oauthAccountsOf } from '../oauth-accounts'
 
 const identity: PrivateIdentity = {
+  is_fediverse_federation_enabled: false,
   id: 'u1',
   username: 'ada',
   profile_image_id: null,

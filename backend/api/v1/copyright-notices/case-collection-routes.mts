@@ -7,6 +7,7 @@ import {
   listCopyrightTerritorialClaimants,
   listCopyrightTerritorialPosters,
 } from '@services/copyright-notices'
+import { isCopyrightEuRedressEnabled } from '@services/copyright-notices/config'
 import { assertNotSuspended } from '@services/users'
 import app from '../../app.mts'
 import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
@@ -104,6 +105,7 @@ app
       apiResponse('GET:/api/v1/copyright-notices/:id/eu-dispute-settlements/staff', {
         copyright_eu_dispute_settlements: page.results,
         page_info: page.page_info,
+        can_record_referral: await isCopyrightEuRedressEnabled(),
       }),
     )
   })

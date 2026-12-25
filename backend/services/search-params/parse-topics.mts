@@ -79,6 +79,7 @@ export function prepareTopicsSearchParams(
 
 export async function resolveTopicsSearchParams(
   prepared: ReturnType<typeof prepareTopicsSearchParams>,
+  { anonymous }: { anonymous?: boolean } = {},
 ) {
   const {
     paginationOptions,
@@ -92,7 +93,7 @@ export async function resolveTopicsSearchParams(
   } = prepared
 
   const [hashtagSearch, [[similarPostId], [similarTopicId]]] = await Promise.all([
-    resolveHashtagTopicSearch(q),
+    resolveHashtagTopicSearch(q, { anonymous }),
     resolveFilterIds([
       { entityType: 'post', identifiers: optionalIdentifier(similarPostIdentifier) },
       { entityType: 'topic', identifiers: optionalIdentifier(similarTopicIdentifier) },

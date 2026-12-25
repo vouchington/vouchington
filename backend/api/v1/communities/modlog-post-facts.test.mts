@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { unpublishPost } from '@services/communities/publications/moderate'
 import { removeCommentAsAgent } from '@services/posts/agent-moderate'
-import { updateCommunityAgentPrompt } from '@services/community-agent-prompts'
+import {
+  deleteCommunityAgentPrompt,
+  updateCommunityAgentPrompt,
+} from '@services/community-agent-prompts'
 import { setPostClearanceStatus } from '@services/post-clearance'
 import {
   archiveTestCommunity,
@@ -33,8 +36,8 @@ describe('GET modlog post facts', () => {
     expect(before.posts[post.postId]).toMatchObject({
       title_state: 'shown',
       title: post.title,
-      can_open: false,
-      slug: null,
+      can_open: true,
+      slug: post.slug,
       reinstate_source_key: sourceKey,
     })
     expect(Object.values(before.automod_rules)).toEqual([{ rule_text: 'No adverts.' }])
@@ -59,8 +62,17 @@ describe('GET modlog post facts', () => {
     )
 
     const body = await readModlog(post)
-    expect(Object.values(body.automod_rules)).toEqual([{ rule_text: null }])
+    expect(Object.values(body.automod_rules)).toEqual([{ rule_text: 'No adverts.' }])
     expect(JSON.stringify(body.automod_rules)).not.toContain('No jokes.')
+  })
+
+  it('names the wording that acted after the rule is deleted', async () => {
+    const post = await createPublishedPost()
+    const { rule } = await removeByRule(post)
+    await deleteCommunityAgentPrompt(post.owner, rule)
+
+    const body = await readModlog(post)
+    expect(Object.values(body.automod_rules)).toEqual([{ rule_text: 'No adverts.' }])
   })
 
   it('offers nothing for a removal a moderator made', async () => {
@@ -70,7 +82,7 @@ describe('GET modlog post facts', () => {
     const body = await readModlog(post)
     expect(body.posts[post.postId]).toMatchObject({
       title: post.title,
-      can_open: false,
+      can_open: true,
       reinstate_source_key: null,
     })
     expect(body.automod_rules).toEqual({})

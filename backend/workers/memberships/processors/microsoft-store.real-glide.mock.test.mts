@@ -18,10 +18,12 @@ import {
 import { membershipWorkConfig } from '@services/memberships/work-limits'
 import { createActiveMicrosoftStoreFixture } from '@voucha/test-helpers/microsoft-store-source-fixture'
 import { processMicrosoftStoreSource, recoverMicrosoftStoreSources } from './microsoft-store.mts'
+import { useStoreBilling } from '@voucha/test-helpers/store-billing'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
 describe('Microsoft Store source recovery with real GlideMQ', () => {
+  useStoreBilling()
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()

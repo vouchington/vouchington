@@ -22,7 +22,6 @@ import type { CommunityModerationHandler } from './community-moderation-contract
 import { communityWithGuard } from './community-moderation-guards.mts'
 import { currentUserCanModerateCommunity } from '@services/communities'
 import { canViewPostsBatch } from '@services/posts'
-import { MODERATION_SYSTEM_USERNAME } from '@services/users/constants'
 
 const moderatorStatsParser = createPaginationParser({
   cursor: { type: 'score' },
@@ -111,8 +110,8 @@ export const communityModerationReadAnalytics: Record<string, CommunityModeratio
       loadModlogContext({
         communityId: community.id,
         actions: result.results,
-        canViewPosts: posts => canViewPostsBatch(user, posts),
-        moderationSystemUsername: MODERATION_SYSTEM_USERNAME,
+        canViewPosts: posts =>
+          canViewPostsBatch(user, posts, { includeModeratedRemovedPost: true }),
         viewerCanReinstate:
           !community.archived_at && currentUserCanModerateCommunity(user, community, membership),
       }),
@@ -127,7 +126,7 @@ export const communityModerationReadAnalytics: Record<string, CommunityModeratio
         result.results.map(row => [row.id, maskModlogAdminOnlyTarget(row, user)]),
       ),
       users: actors,
-      ...(await wrapModlogText(context)),
+      ...(await wrapModlogText({ ...context, automod_rules: result.automod_rules })),
     }
   },
 }
@@ -137,11 +136,12 @@ export const communityModerationReadAnalytics: Record<string, CommunityModeratio
 async function wrapModlogText({
   posts,
   automod_rules,
-}: Awaited<ReturnType<typeof loadModlogContext>>) {
-  const wrapEach = async <T,>(
+}: Awaited<ReturnType<typeof loadModlogContext>> &
+  Pick<Awaited<ReturnType<typeof searchModeratorActions>>, 'automod_rules'>) {
+  const wrapEach = async <T, R>(
     entries: Record<string, T>,
-    wrap: (entry: T) => Promise<T>,
-  ): Promise<Record<string, T>> =>
+    wrap: (entry: T) => Promise<R>,
+  ): Promise<Record<string, R>> =>
     Object.fromEntries(
       await Promise.all(
         Object.entries(entries).map(async ([id, entry]) => [id, await wrap(entry)] as const),
@@ -153,8 +153,7 @@ async function wrapModlogText({
       root_slug: post.root_slug && (await wrapExternalText(post.root_slug, 'post', 'slug')),
     })),
     automod_rules: await wrapEach(automod_rules, async rule => ({
-      rule_text:
-        rule.rule_text && (await wrapExternalText(rule.rule_text, 'community_rule', 'rule_text')),
+      rule_text: await wrapExternalText(rule.rule_text, 'community_rule', 'rule_text'),
     })),
   }
 }

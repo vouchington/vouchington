@@ -2926,6 +2926,7 @@
     "moderator_actions.idx_moderator_actions__admin_import_batch_id",
     "moderator_actions.idx_moderator_actions__agent_moderation_id",
     "moderator_actions.idx_moderator_actions__agent_moderation_target",
+    "moderator_actions.idx_moderator_actions__automod_community_agent_prompt_id",
     "moderator_actions.idx_moderator_actions__community__id",
     "moderator_actions.idx_moderator_actions__community__type__id",
     "moderator_actions.idx_moderator_actions__community_application_id",

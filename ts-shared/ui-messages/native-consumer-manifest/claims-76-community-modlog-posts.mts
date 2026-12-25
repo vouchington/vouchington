@@ -26,11 +26,6 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_76_COMMUNITY_MODLOG_POSTS = [
     pending: true,
   },
   {
-    key: 'moderation.modlog.automodActed',
-    consumers: ['dotnet', 'swift'],
-    pending: true,
-  },
-  {
     key: 'moderation.modlog.comment',
     consumers: ['dotnet', 'swift'],
     pending: true,

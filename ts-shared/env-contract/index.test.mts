@@ -63,6 +63,16 @@ describe('environment contract', () => {
     ])
   })
 
+  it('assigns the statement timeout to API tasks only', () => {
+    expect(envContractsByName().get('PG_STATEMENT_TIMEOUT_MS')).toEqual([
+      expect.objectContaining({
+        sourceOfTruth: 'vouchington-infra',
+        sensitivity: 'internal',
+        surfaces: ['ecs-backend-environment'],
+      }),
+    ])
+  })
+
   it('assigns every media-delivery variable to both API and worker tasks as internal infra config', () => {
     const names = [
       'MEDIA_DELIVERY_REGISTRY_PUBLICATION_ENABLED',

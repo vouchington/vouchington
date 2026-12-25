@@ -1,6 +1,6 @@
 import { encodeCursor } from '@modules/pagination'
 import { usersSearchCursorScope } from '@services/users/search'
-import { searchAdminUsers, searchUsers } from '../run-services.mts'
+import { searchAdminUsers, searchDiscoverableUsers, searchUsers } from '../run-services.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { ADMIN_EMAIL_PROBE, ADMIN_EMAIL_PROBE_INDEX } from '../seed-data/admin-emails.mts'
 import { seedUuid } from '../seed-data/common.mts'
@@ -39,6 +39,16 @@ export async function runAdminUserSearchScenarios(): Promise<void> {
     const page = await searchUsers('seeduser9999', { limit: 25 })
     if (page.results.length !== 1 || page.results[0]?.username !== 'seeduser9999')
       throw new Error('Selective public username prefix must return its one seeded match')
+  })
+  registerScenarioContract('search-users-discoverable', {
+    expectations: usernameWalkExpectations,
+  })
+  await runAndCapture('search-users-discoverable', async () => {
+    const people = await searchDiscoverableUsers('seeduser', {
+      limit: 25,
+      viewerId: seedUser.id,
+    })
+    if (people.length !== 25) throw new Error('Username search for the top bar must fill the page')
   })
   registerScenarioContract('search-users-missing', {
     expectations: usernameWalkExpectations,

@@ -124,7 +124,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/fetch-base-ref@7fe60226c588f08d822f1975bd3c11914871744f # v8.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/fetch-base-ref@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
         timeout-minutes: 2
         with:
           filter: blob:none

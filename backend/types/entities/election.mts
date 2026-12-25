@@ -63,10 +63,6 @@ export type ElectionVoteEvent = {
   entity_id: string
   score: ElectionVoteScore
   created_at: Date
-  // The same user's latest score for this entity before this vote row was inserted (append-only
-  // vote tables never update in place — see upsertElectionVotesShared). `null` covers both "never
-  // voted before" and upsert implementations that don't populate this field.
-  previous_score?: ElectionVoteScore
 }
 
 type VoteStatsSnapshot = {

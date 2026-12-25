@@ -10,9 +10,11 @@ import {
   searchUrlHostnamesCached,
   searchCommunitiesCached,
 } from '@services/entity-fetch/search-caches'
+import { searchDiscoverableUsers } from '@services/users/search-discoverable'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
 import { searchNewsVertical, searchPostsVertical } from './omnisearch-content-verticals.mts'
 import type { OmnisearchPost, OmnisearchNewsItem, OmnisearchOptions } from './omnisearch-types.mts'
+export { OMNISEARCH_GROUPS } from './omnisearch-types.mts'
 export type { OmnisearchPost, OmnisearchNewsItem, OmnisearchOptions } from './omnisearch-types.mts'
 
 export type OmnisearchTopic = {
@@ -34,6 +36,11 @@ export type OmnisearchCommunity = {
   bookmarked: boolean
 }
 
+export type OmnisearchPerson = {
+  id: string
+  username: string
+}
+
 export type OmnisearchResult = {
   topics: OmnisearchTopic[]
   posts: OmnisearchPost[]
@@ -41,6 +48,7 @@ export type OmnisearchResult = {
   news: OmnisearchNewsItem[]
   domains: OmnisearchDomain[]
   communities: OmnisearchCommunity[]
+  people: OmnisearchPerson[]
 }
 
 function hasPositiveBookmark(p: Record<string, boolean> | undefined): boolean {
@@ -125,31 +133,48 @@ async function searchCommunitiesVertical(
   }))
 }
 
+/** People are found by username, and only by a signed-in viewer, like `GET /api/v1/users?q=`. */
+async function searchPeopleVertical(options: OmnisearchOptions): Promise<OmnisearchPerson[]> {
+  const { currentUser, textSearchQuery, hashtagTopicIds, hashtagAliasIds, limit } = options
+  if (!currentUser || !textSearchQuery) return []
+  if (options.hasUnknownHashtag || hashtagTopicIds?.length || hashtagAliasIds?.length) return []
+  return searchDiscoverableUsers(textSearchQuery.trim().replace(/^@/, ''), {
+    limit: limit ?? getPaginationLimits(3).default,
+    viewerId: currentUser.id,
+  })
+}
+
+const EMPTY_POSTS: Awaited<ReturnType<typeof searchPostsVertical>> = {
+  results: [],
+  page_info: { start_cursor: null, end_cursor: null, has_next_page: false },
+}
+
 /**
- * Fan out across all five search verticals in parallel and return a lightweight
+ * Fan out across the search verticals in parallel and return a lightweight
  * merged payload.  Individual vertical failures degrade to an empty array for
  * that vertical rather than failing the whole request.
  */
-export async function searchOmnisearch(options: OmnisearchOptions): Promise<OmnisearchResult> {
-  const limit = clampLimit(options.limit, 3)
+export async function searchOmnisearch(input: OmnisearchOptions): Promise<OmnisearchResult> {
+  const options = { ...input, limit: clampLimit(input.limit, 3) }
+  const { group } = options
 
-  const [topicsR, postsR, newsR, domainsR, communitiesR] = await Promise.allSettled([
-    searchTopicsVertical({ ...options, limit }),
-    searchPostsVertical({ ...options, limit }),
-    searchNewsVertical({ ...options, limit }),
-    searchDomainsVertical({ ...options, limit }),
-    searchCommunitiesVertical({ ...options, limit }),
+  const [topicsR, postsR, newsR, domainsR, communitiesR, peopleR] = await Promise.allSettled([
+    group ? [] : searchTopicsVertical(options),
+    group ? EMPTY_POSTS : searchPostsVertical(options),
+    group ? [] : searchNewsVertical(options),
+    group ? [] : searchDomainsVertical(options),
+    group ? [] : searchCommunitiesVertical(options),
+    searchPeopleVertical(options),
   ])
+  const posts = postsR.status === 'fulfilled' ? postsR.value : EMPTY_POSTS
 
   return {
     topics: topicsR.status === 'fulfilled' ? topicsR.value : [],
-    posts: postsR.status === 'fulfilled' ? postsR.value.results : [],
-    posts_page_info:
-      postsR.status === 'fulfilled'
-        ? postsR.value.page_info
-        : { start_cursor: null, end_cursor: null, has_next_page: false },
+    posts: posts.results,
+    posts_page_info: posts.page_info,
     news: newsR.status === 'fulfilled' ? newsR.value : [],
     domains: domainsR.status === 'fulfilled' ? domainsR.value : [],
     communities: communitiesR.status === 'fulfilled' ? communitiesR.value : [],
+    people: peopleR.status === 'fulfilled' ? peopleR.value : [],
   }
 }

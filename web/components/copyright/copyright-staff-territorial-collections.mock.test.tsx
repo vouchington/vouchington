@@ -102,7 +102,7 @@ function makeItem(jurisdiction: 'eu_dsa' | 'uk') {
   })
 }
 
-function renderCollections(jurisdiction: 'eu_dsa' | 'uk') {
+function renderCollections(jurisdiction: 'eu_dsa' | 'uk', canRecordReferral = true) {
   mockComplaints.mockResolvedValue({
     copyright_territorial_complaints: [],
     page_info: noMorePages,
@@ -110,6 +110,7 @@ function renderCollections(jurisdiction: 'eu_dsa' | 'uk') {
   mockSettlements.mockResolvedValue({
     copyright_eu_dispute_settlements: [],
     page_info: noMorePages,
+    can_record_referral: canRecordReferral,
   })
   render(
     <CopyrightStaffTerritorialCollections
@@ -168,6 +169,15 @@ describe('CopyrightStaffTerritorialCollections', () => {
     expect(await screen.findByText('Referral form')).toBeVisible()
     expect(mockPosters).toHaveBeenCalledTimes(1)
     expect(mockClaimants).toHaveBeenCalledTimes(2)
+  })
+
+  it('offers no referral action while EU redress is switched off', async () => {
+    answerPosters({ first: postersPage('target-1', 'poster-1', null) })
+    answerClaimants({ first: claimantsPage('receipt-1', null) })
+    renderCollections('eu_dsa', false)
+    expect(await screen.findByText(/Poster 1: sent/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Record referral' })).toBeNull()
+    expect(screen.queryByText('Referral form')).toBeNull()
   })
 
   it('offers no referral action on a UK case and loads no further page', async () => {

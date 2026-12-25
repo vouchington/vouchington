@@ -120,7 +120,7 @@ export function CommunityAutomodReviewAction({
           ))}
         </div>
         <Textarea
-          className='min-h-16 text-sm'
+          className='min-h-16'
           maxLength={1000}
           placeholder={t(
             'extracted.communities.communityAutomodReviewPanel.optionalModeratorNote_89995490',

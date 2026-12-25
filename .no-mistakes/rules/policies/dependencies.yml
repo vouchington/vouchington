@@ -146,8 +146,6 @@
         reason: First-party Vitest diagnostics and timeout helpers published by the repo author.
       - name: '@vouchington/worker-runtime'
         reason: First-party generic worker runtime (queue selection, GlideMQ factory and enqueue helpers, SQS consumers, lifecycle, schedule manifests) published by the repo author.
-      - name: coverage-check
-        reason: First-party transitive dependency of vouchington-tooling.
       - name: eslint-plugin-no-mistakes
         reason: First-party ESLint plugin published by the repo author.
       - name: gh-pr-attach-screenshots

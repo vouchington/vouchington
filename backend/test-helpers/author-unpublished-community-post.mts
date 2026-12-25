@@ -76,6 +76,7 @@ export async function insertUnpublishedPost(
     postId,
     contentSha256,
     ruleId: rule.id,
+    ruleText: rule.prompt,
     moderationSystemUserId: await getModerationSystemUserId(),
   })
   await query.commit()

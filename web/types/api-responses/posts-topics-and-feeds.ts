@@ -64,7 +64,7 @@ export interface TopicsSearchResponseBody extends TopicsResponseBody {
 
 export interface PostResponseBody {
   post: Post
-  community_review_state?: 'pending_approval' | 'automod_held'
+  community_review_state?: 'pending_approval' | 'automod_held' | 'community_removed'
   experience_subject?: {
     individual_id: string
     name: string | null

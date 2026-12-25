@@ -215,6 +215,8 @@ export const ENV_VAR_CONTRACT_GROUPS = [
     ['ecs-backend-environment', 'ecs-worker-environment'],
     ['PG_QUERY_TIMING_SAMPLE', 'PG_POOL_STATS_INTERVAL_MS'],
   ),
+  // API only: a request should fail fast, while worker jobs keep the package's 30-second default.
+  group('vouchington-infra', 'internal', ['ecs-backend-environment'], ['PG_STATEMENT_TIMEOUT_MS']),
   group(
     'vouchington-infra',
     'internal',

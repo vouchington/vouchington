@@ -26,7 +26,6 @@ import { getPostHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import { buildLinkEmbedsSidecar } from '../../../post-link-embeds.mts'
 import app from '../../../app.mts'
 import { apiQuery } from '../../../api-query-contract.mts'
-import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import {
   getPostElectionSidecars,
@@ -34,6 +33,7 @@ import {
   getPostElectionVotesWithModerations,
 } from '../admin-moderation-data.mts'
 import type { PostsResponseInput } from './posts-response-types.mts'
+import { sendEmptyPostsPage } from './send-empty-posts-page.mts'
 import { postListWithExperienceSeries } from '../../../experience-series-response.mts'
 
 app.route('/api/v1/posts').get(async (ctx: Context) => {
@@ -43,8 +43,10 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
   const query = currentUser ? ctx.query : toSignedOutSearchQuery(ctx.query)
   const preparedSearchParams = preparePostsSearchParams(query, getPaginationLimits(25))
   validateRequestContract(ctx, 'GET:/api/v1/posts', { query: preparedSearchParams.validationQuery })
-  const parsedSearchParams = await resolvePostsSearchParams(preparedSearchParams)
-  const { shouldReturnEmpty, searchOptions } = parsedSearchParams
+  const { shouldReturnEmpty, searchOptions } = await resolvePostsSearchParams(
+    preparedSearchParams,
+    { anonymous: !currentUser },
+  )
   if (!currentUser) {
     searchOptions.limit = clampAnonLimit(searchOptions.limit)
     searchOptions.omitLimit = false
@@ -57,29 +59,7 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
       hasCaller: currentUser !== undefined,
     }))
   ) {
-    if (!currentUser) setPublicCacheHeaders(ctx)
-    const output: PostsResponseInput = {
-      results: [],
-      page_info: {
-        has_next_page: false,
-        end_cursor: null,
-        start_cursor: null,
-      },
-      posts: {},
-      posts_metrics: {},
-      post_elections: {},
-      markdown_to_html: {},
-      post_link_embeds: {},
-      post_hacker_news_references: {},
-    }
-
-    if (isAdminUser(currentUser)) {
-      output.post_moderations = {}
-      output.agent_moderation_elections = {}
-    }
-
-    ctx.setType('json')
-    await ctx.pipeline(streamJsonObject(output))
+    await sendEmptyPostsPage(ctx, currentUser)
     return
   }
 

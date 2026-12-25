@@ -31,7 +31,8 @@ type Sort = 'new' | 'hot'
 
 /**
  * The seed records community reviews without setting `posts.community_id`. Place every reviewed
- * post in its community, so the viewer's one community holds about a tenth of the community posts.
+ * post in its community, so the busier of the viewer's two communities holds about a tenth of the
+ * community posts.
  */
 export async function runPostFeedJoinedCommunityScenarios(): Promise<void> {
   await using transaction = await beginTransaction()

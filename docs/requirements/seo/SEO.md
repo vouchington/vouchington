@@ -18,6 +18,9 @@ A public landing page (`/@username` and `/@username/<slug>`) is indexable only w
 is and it shows at least one public item. Accounts get an empty default page, so the web must not index
 those. The landing-page API reports this as `is_search_indexable`.
 
+The "Create your free page" line under a public landing page opens `/explore/referral-links`, which
+explains the page before it asks a visitor to sign in.
+
 `lastmod` appears only where the page has a content timestamp. Static pages omit it.
 
 ## Structured Data
@@ -33,6 +36,7 @@ those. The landing-page API reports this as `is_search_indexable`.
 - `/md/` is intentionally crawlable because `/llms.txt` advertises public markdown endpoints for agents; non-public markdown responses must still return 404 from the backend.
 - AI crawlers named in `robots.txt` and the Worker's known-bot tier share one list, so a crawler we invite is not rate limited as unknown
 - Route-level `noindex` is still required even when `robots.txt` disallows a path
+- A `noindex` page declares no canonical. Without one of its own it inherits the root canonical, which names the home page, so build its metadata with `createNoIndexMetadata` or `createUnlistedPageMetadata`.
 
 ## Machine-Readable Discovery
 
@@ -40,6 +44,7 @@ those. The landing-page API reports this as `is_search_indexable`.
 - Topic landing pages (`ARTICLE_LANDING_SLUGS`) live under `/explore/<term>` with a `/md/explore/<term>` document. Name a page after its topic (`software-engineering`), never its audience (`developers`). Community posts may appear as small cards, never as the main content. Each page has its own route folder because a route inlines all the copy it can render. State only facts we can support: no invented statistics, and no issuer fees or offers that go out of date.
 - Search landing pages under `/explore/<term>` (for example `/explore/credit-card-data-points`) each answer one search intent, link to the guide that covers it, and have a matching `/md/explore/<term>` document. People find them through `/explore`, search, the sitemap and llms.txt. Add one only for an intent the existing pages do not answer: several pages for rewordings of the same query are scaled content abuse.
 - Public experience guides under `/explore/<vertical>` have matching `/md/explore/<vertical>` documents from the same catalog copy. The guides use one canonical URL per vertical. Signed-out browsers and Markdown clients select a translation through `Accept-Language`.
+- Guides, search landing pages and topic landing pages with an `experienceTemplate` show the three newest public experiences for their template below the written copy, with a link to `/experiences?template=<key>`. When none exist they ask for the first one. The Markdown version applies the `/md/posts` rule, so it leaves out posts without a positive score. The filtered list keeps `/experiences` as its canonical URL.
 - An indexable topic's Experiences tab enters the sitemap and allows indexing once its public experiences reach `topic-experience-insights-config.index_minimum`. The sitemap and page metadata use the same setting. The page stays accessible with `noindex` below that minimum.
 - `/llms.txt`, `/.well-known/api-catalog`, and HTTP `Link` headers must advertise only public unauthenticated resources. The one exception is the exact-path agent-interface allowlist in [Agent Access](../platform/agent-access.md): discovery documents may name those authenticated interfaces, and `Link` headers never do.
 - Do not include any other authenticated/private routes, internal URLs, or bearer-token query strings such as RSS `apikey`.

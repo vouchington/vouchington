@@ -148,7 +148,7 @@ export function NativeSelect({ className, ...props }: React.ComponentProps<'sele
   return (
     <select
       className={cn(
-        'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm',
+        'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm',
         className,
       )}
       {...props}

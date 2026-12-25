@@ -14,7 +14,6 @@ import {
   type EntityRelation,
   type InternalEntityRelationMutationResult,
   type UpsertEntityTypes,
-  toPublicEntityRelations,
 } from './upsert-helpers.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import {
@@ -50,7 +49,8 @@ export const upsertEntityRelation = async (
   await assertEntityRelationUpsertAllowed(creator, relation, subject, objects, relationOptions)
   if (!relation.bidirectional || relation.subject_type !== relation.object_type) {
     const query = buildUpsertRelationQuery(relation, creator, subject, objects, relationOptions)
-    const internalRelations = await runRelationPublicationMutation(
+    // ast-grep-ignore: no-three-sequential-awaits -- both follow-ups read the written rows, and the bookmark filter is updated before the vote so a failed vote cannot leave a saved bookmark out of it
+    const relations = await runRelationPublicationMutation(
       relationOptions,
       relation.table_name,
       'activate',
@@ -68,7 +68,6 @@ export const upsertEntityRelation = async (
         return rows
       },
     )
-    const relations = toPublicEntityRelations(internalRelations)
     await maintainBookmarkBloomForRelations(relation, relations)
     await handleElectionVotes(creator, relation, relations, relationOptions)
     // Remote-origin writes must not re-trigger outbound-destined enqueues and delivery loops.
@@ -84,7 +83,7 @@ export const upsertEntityRelation = async (
         relation.object_type === 'user'
       ) {
         // Only fresh or resurrected follows notify.
-        const newlyActiveRelations = internalRelations.filter(r => r.newly_active)
+        const newlyActiveRelations = relations.filter(r => r.newly_active)
         if (newlyActiveRelations.length > 0) {
           void enqueueBulkFollowNotification(
             newlyActiveRelations.map(r => ({ followeeId: r.object_id, followerId: r.subject_id })),
@@ -125,10 +124,9 @@ export const upsertEntityRelation = async (
     await relationOptions?.postMutationGuard?.assertAllowed(transactionQuery)
     return inserted
   }
-  const { relations: internalRelations, reverseRelations: internalReverseRelations } =
-    await conflictOnRelationDeadlock(() => runRelationTransaction(relationOptions, run))
-  const relations = toPublicEntityRelations(internalRelations)
-  const reverseRelations = toPublicEntityRelations(internalReverseRelations)
+  const { relations, reverseRelations } = await conflictOnRelationDeadlock(() =>
+    runRelationTransaction(relationOptions, run),
+  )
   // Post-commit failures cannot roll back this committed transaction.
   await Promise.all([
     maintainBookmarkBloomForRelations(relation, relations),

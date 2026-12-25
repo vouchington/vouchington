@@ -95,3 +95,17 @@ export const COMMUNITY_OWNER_SETTINGS_PATTERNS = new Set([
 export const KNOWN_BARE_TITLE_BUG_PATTERNS: Readonly<Record<string, string>> = {}
 
 export const KNOWN_NARROW_OVERFLOW_BUG_PATTERNS: Readonly<Record<string, string>> = {}
+
+/** Signed out, these show a tab bar holding only the current tab. */
+export const KNOWN_LONE_TAB_PATTERNS: Readonly<Record<string, string>> = {
+  '/article/[id]': 'vouchington/vouchington#9949',
+  '/blog-post/[id]': 'vouchington/vouchington#9949',
+  '/card/[id]/latest': 'vouchington/vouchington#9949',
+  '/discussion/[id]': 'vouchington/vouchington#9949',
+  '/experience/[id]': 'vouchington/vouchington#9949',
+  '/referral-program/[id]': 'vouchington/vouchington#9949',
+  '/review/[id]': 'vouchington/vouchington#9949',
+  '/rewards-program-status/[id]': 'vouchington/vouchington#9949',
+  '/story/[id]': 'vouchington/vouchington#9949',
+  '/topic/[id]': 'vouchington/vouchington#9949',
+}

@@ -1,6 +1,6 @@
 ---
 name: vouchington-web
-description: Vouchington web UI rules - server rendering, request batching, page shell, gated titles, signed-out requests, keyboard focus, layout shift, and the browser route sweep. Use when adding or changing a page, layout, list, dialog, menu, mutation, or form under web/.
+description: Vouchington web UI rules - server rendering, request batching, page shell, gated titles, signed-out requests, keyboard focus, phone fields, layout shift, and the browser route sweep. Use when adding or changing a page, layout, list, dialog, menu, mutation, or form under web/.
 ---
 
 # Vouchington web UI
@@ -43,6 +43,11 @@ When a pressed button disappears or is disabled, the browser drops the focus to 
 - Tabs without a dropdown use `MenubarAction`. A panel that holds buttons, links or fields is a `Popover`, not a menu.
 - A row of badges or labels wraps (`flex-wrap`); it does not scroll sideways. A container that must scroll either always holds a link or button, or takes `tabIndex={0}` and a name, as `TableScrollRegion` does. Otherwise a keyboard user cannot reach the hidden part.
 - Inside a list item, group fields with `<fieldset aria-label>`. A labelled `<section>` is a landmark, and a second item repeats it under the same name.
+- In a unit test, wait for the focus itself: `await waitFor(() => expect(row).toHaveFocus())`. The row leaves the page before the hook moves the focus, so waiting for the row and then reading the focus fails now and then.
+
+## Phones
+
+- Field text is at least 16px on phones, or iPhones zoom the page in when the field is tapped. The shared fields do this; set another size from a breakpoint up, such as `md:text-xs` (lint checks this).
 
 ## Layout while loading
 
@@ -62,4 +67,5 @@ Content that has painted must not move when more HTML arrives or the page hydrat
 - For boundary changes compare production initial JavaScript and Flight bytes on the same route, locale and viewer state. Check first interaction after deferring code.
 
 - A new or changed page is covered by the route sweep: no app console errors, one `main`, a page-specific title, and no horizontal overflow at 320px (1280px at 400% zoom).
+- The sweep also fails a page whose tabs sit above the title, whose aside toggle takes layout height or covers text or a control, whose dividers meet with nothing between them, or which offers a choice group with one enabled option. A header that can reach the top-right corner reserves `pr-12`.
 - axe checks pages in both themes. CI fails when a new page has no check: give it a path, a seeded record or a reason in `playwright/helpers/route-sweep/a11y-coverage.mts`.

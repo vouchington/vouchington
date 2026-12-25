@@ -152,7 +152,6 @@ export function TopicClaimReview({ claim }: TopicClaimReviewProps) {
               value={rejectionReason}
               onChange={e => setRejectionReason(e.target.value)}
               placeholder={t('extracted.admin.topicClaimReview.rejectionReasonRequired_7891700f')}
-              className='text-sm'
             />
             <Button
               size='sm'
@@ -171,7 +170,6 @@ export function TopicClaimReview({ claim }: TopicClaimReviewProps) {
             value={revocationReason}
             onChange={e => setRevocationReason(e.target.value)}
             placeholder={t('extracted.admin.topicClaimReview.revocationReasonRequired_c8ffed1e')}
-            className='text-sm'
           />
           <Button
             size='sm'

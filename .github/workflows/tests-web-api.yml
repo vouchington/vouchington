@@ -51,7 +51,7 @@ jobs:
           fetch-depth: 1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@7fe60226c588f08d822f1975bd3c11914871744f # v8.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
         timeout-minutes: 5
         with:
           install-filters: '@voucha/ci...'
@@ -81,7 +81,7 @@ jobs:
     # Native ARM64 matches the production image architecture and draws from a separate hosted pool.
     # The Postgres and Valkey service images are digest-pinned multi-arch indexes that include linux/arm64.
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 3
+    timeout-minutes: 8
     env:
       LINGUA_RS_SKIP_DOWNLOAD: '1'
     permissions:
@@ -175,7 +175,7 @@ jobs:
         run: |
           source ci/test-plan/vitest-args.sh
           run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web-api
-        timeout-minutes: 3
+        timeout-minutes: 5
       - name: Upload web API JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1
@@ -197,7 +197,7 @@ jobs:
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@7fe60226c588f08d822f1975bd3c11914871744f # v8.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
         with:
           suite: web-api-shard-${{ matrix.shard }}
       - name: Upload full web-api-shard-${{ matrix.shard }} LCOV to GitHub (attempt 2)
@@ -205,7 +205,7 @@ jobs:
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@7fe60226c588f08d822f1975bd3c11914871744f # v8.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
         with:
           suite: web-api-shard-${{ matrix.shard }}
           name-suffix: -retry

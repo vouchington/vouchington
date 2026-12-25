@@ -11,7 +11,7 @@
     "@ts-shared/utils": "workspace:^",
     "@vouchington/localization": "^0.3.1",
     "@vouchington/localization-compiler": "^0.3.1",
-    "@vouchington/postgres": "^0.8.0",
+    "@vouchington/postgres": "^0.10.0",
     "@vouchington/vitest": "^0.1.0",
     "jsonc-parser": "^3.3.1",
     "no-mistakes": "^0.117.0",
@@ -21,7 +21,7 @@
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
     "unified": "^11.0.5",
-    "vouchington-tooling": "^8.0.0"
+    "vouchington-tooling": "^9.0.0"
   },
   "devDependencies": {
     "@types/picomatch": "^4.0.3",
