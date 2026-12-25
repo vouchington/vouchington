@@ -36,7 +36,7 @@
     "@vouchington/image-resize": "^0.2.0",
     "@vouchington/media": "^0.2.0",
     "@vouchington/server-utils": "^0.2.0",
-    "satori": "^0.66.0",
+    "satori": "^0.67.1",
     "sharp": "^0.35.6",
     "ssrf-guard": "^2.3.0"
   },
