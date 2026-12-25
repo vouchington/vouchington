@@ -1,5 +1,7 @@
 export * from './build-activity.mts'
 export * from './deliver-activity.mts'
+export * from './deliver-current-activity.mts'
+export * from './distribution.mts'
 export * from './eligibility.mts'
 export * from './post-publications.mts'
 export * from './publishable-post.mts'

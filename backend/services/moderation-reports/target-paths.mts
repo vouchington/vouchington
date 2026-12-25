@@ -82,6 +82,7 @@ function postTypePathSegmentSql(expression: string) {
       WHEN 'article' THEN 'article'
       WHEN 'blog_post' THEN 'blog-post'
       WHEN 'experience' THEN 'experience'
+      WHEN 'link' THEN 'link'
       ELSE 'discussion'
     END`)
 }

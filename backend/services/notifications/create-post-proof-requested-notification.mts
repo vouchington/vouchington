@@ -1,6 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { getPostRouteSlug } from './shared.mts'
+import { getPostPagePath } from '@ts-shared/utils/post-paths'
 
 export async function createPostProofRequestedNotification(
   query: TransactionQuery,
@@ -14,7 +14,7 @@ export async function createPostProofRequestedNotification(
     INSERT INTO notifications (user_id, entity_type, moderation_report_id, kind, delivery_type, target_path, event_key)
     VALUES (
       ${authorUserId}, 'moderation_report', ${reportId}, 'post_proof_requested', 'subscription',
-      ${`/${getPostRouteSlug(postType)}/${postId}`}, ${`post-proof-request:${reportId}`}
+      ${getPostPagePath(postType, postId)}, ${`post-proof-request:${reportId}`}
     )
   `)
 }

@@ -37,6 +37,26 @@ describe('getAdminReviewQueuePostHref', () => {
     expect(getAdminReviewQueuePostHref(makePost())).toBeNull()
   })
 
+  it.each([
+    ['link', '/link/held-post'],
+    ['blog_post', '/blog-post/held-post'],
+  ] as const)('links a %s and a comment under it to its own page', (postType, path) => {
+    expect(getAdminReviewQueuePostHref(makePost({ slug: 'held-post', post_type: postType }))).toBe(
+      path,
+    )
+    expect(
+      getAdminReviewQueuePostHref(
+        makePost({
+          id: 'comment-1',
+          post_type: 'comment',
+          root_post_id: 'root-1',
+          root_post_type: postType,
+          root_slug: 'held-post',
+        }),
+      ),
+    ).toBe(`${path}/comment/comment-1`)
+  })
+
   it('links comments to routable post comment paths', () => {
     expect(
       getAdminReviewQueuePostHref(

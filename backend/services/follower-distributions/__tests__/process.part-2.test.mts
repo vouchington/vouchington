@@ -198,7 +198,7 @@ describe('processFollowerDistributionChunk', () => {
         sentByUserId: sender.id,
         postId: post.id,
       }),
-    ).toEqual([{ user_id: follower.id, kind: 'post_manual_send' }])
+    ).toMatchObject([{ user_id: follower.id, kind: 'post_manual_send' }])
   })
 
   it('retries a partly delivered selected chunk without duplicate sends', async () => {

@@ -1,3 +1,4 @@
+import { POST_PAGE_SEGMENTS } from '@ts-shared/utils/post-paths'
 import type { PostResponseBody } from '@/types/api-responses'
 import type { Post, PostType } from '@/types/posts'
 
@@ -5,14 +6,8 @@ import type { Post, PostType } from '@/types/posts'
 type RoutablePostType = Exclude<PostType, 'comment'>
 
 const POST_TYPE_PATHS: Record<RoutablePostType, string> = {
-  discussion: 'discussion',
-  review: 'review',
-  experience: 'experience',
+  ...POST_PAGE_SEGMENTS,
   topic_recommendation: 'topic-recommendations',
-  story: 'story',
-  article: 'article',
-  blog_post: 'blog-post',
-  link: 'link',
 }
 
 function getPostTypePath(postType: PostType): string {

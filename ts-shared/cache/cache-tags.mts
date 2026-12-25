@@ -52,10 +52,7 @@ export const HTML_TAG = 'html'
 // URLs — there is no single canonical source shared by both sides (see the files below), so
 // treat this as a ripple site: when adding/removing a `post_type` or `topic_type` route
 // slug, update this set too (see docs/development/finite-enum-ripple-checklist.md).
-//   - posts: web/app/(posts)/*/[id]/page.tsx route dirs. `story` posts' canonical
-//     generated links collapse onto the `discussion` path (see web/lib/post-helpers.ts's
-//     POST_TYPE_PATHS), but `/story/:id` is a separate, independently reachable Next.js
-//     route (web/app/(posts)/story/[id]/page.tsx) and needs its own slug to stay purge-precise.
+//   - posts: POST_PAGE_SEGMENTS in ts-shared/utils/post-paths.mts, plus topic recommendations
 //   - topics: backend/types/entities/topic.mts's topicTypes[*].slug
 export const POST_TYPE_SLUGS: ReadonlySet<string> = new Set([
   'discussion',

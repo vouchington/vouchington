@@ -67,6 +67,12 @@ describe('entity-links', () => {
       })
     })
 
+    it('parses the page of a story', () => {
+      expect(parseEntityMentions('See !https://voucha.ai/story/my-story')).toMatchObject([
+        { type: 'post', identifier: 'my-story', source: 'post_url' },
+      ])
+    })
+
     it('rejects invalid or embedded mention-like text', () => {
       expect(parseEntityMentions('email@test.com')).toEqual([])
       expect(parseEntityMentions('foo@bar')).toEqual([])

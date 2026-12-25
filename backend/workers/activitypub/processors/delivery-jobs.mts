@@ -8,9 +8,10 @@ import {
   enqueueHeldDelivery,
   type PostDeliveryData,
 } from '@queues/activitypub/enqueues/waiting-delivery'
+import { POST_UNDER_REVIEW } from '@services/activitypub-delivery'
 import type { DeliverActivityData } from '@queues/background/enqueues/activitypub-domain'
 import type { Job } from 'glide-mq'
-import { deliverActivity, POST_UNDER_REVIEW } from './delivery.mts'
+import { deliverActivity } from './delivery.mts'
 
 const FIRST_RETRY_MS = 60 * 1000
 const RETRY_WINDOW_MS = 17 * 60 * 60 * 1000
