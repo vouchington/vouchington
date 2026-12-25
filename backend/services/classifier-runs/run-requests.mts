@@ -24,12 +24,15 @@ export async function requestClassifierRuns(
     rearmOnSameContent?: boolean
     /** The post review version this request is armed for; see `input_review_version`. */
     inputReviewVersion?: string
+    /** A brand-new post has no earlier requests to mark stale. */
+    skipStaleInvalidation?: boolean
   },
 ): Promise<void> {
   if (input.classifierSlugs.length === 0) return
   const slugs = [...input.classifierSlugs]
-  await query(
-    sql`/* markStaleClassifierRunRequests */
+  if (!input.skipStaleInvalidation) {
+    await query(
+      sql`/* markStaleClassifierRunRequests */
     -- no-mistakes-disable-next-line postgres-bounded-statements -- The post or item index scopes invalidation to one subject and the requested classifiers. Every unsettled older digest must become stale before current work is armed.
     UPDATE classifier_run_requests request
     SET stale_at = clock_timestamp()
@@ -43,7 +46,8 @@ export async function requestClassifierRuns(
       AND request.input_sha256 <> ${input.inputSha256}
       AND request.run_settled_at IS NULL AND request.no_work_at IS NULL AND request.stale_at IS NULL
       AND `.append(requestSubject(input.subject)),
-  )
+    )
+  }
   const conflict =
     input.subject.postId !== null
       ? sql`(classifier_id, post_id, input_sha256) WHERE post_id IS NOT NULL`

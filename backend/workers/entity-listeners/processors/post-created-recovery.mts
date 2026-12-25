@@ -1,5 +1,5 @@
 import { enqueueBulkCrawlUrls } from '@queues/crawler/enqueues'
-import { requestCommunityModerationRunForPost } from '@services/communities/publications/moderation-run'
+import { recoverCommunityModerationRunForPost } from '@services/communities/publications/moderation-run-recovery'
 import { getOrCreateCrawlersForHostnames } from '@services/crawlers'
 import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
 import { invalidate } from '@services/entity-cache/invalidate'
@@ -12,13 +12,13 @@ import { getPostStoryByPostId } from '@services/stories/get-post-stories'
 import { getUrlsByIdBatch } from '@services/urls/get-batch'
 import { normalizeKey } from '@ts-shared/utils/strings'
 import { enqueueStoryPostAgent } from '@queues/ai-agents/enqueues/story-post'
-import { hasPostCreationModerationBypass } from '@services/posts/create/moderation-bypass'
 
 type CreatedPost = {
   id: string
   slug?: string | null
   post_type: string
   url_id?: string | null
+  community_id?: string | null
 }
 
 /** Rebuilds creation-only effects entirely from durable post, URL, review, and story rows. */
@@ -29,7 +29,7 @@ export async function recoverPostCreatedEffects(post: CreatedPost): Promise<void
 
   await Promise.all([
     recoverPostUrlEffects(post),
-    recoverApprovedCommunityModeration(post.id),
+    recoverApprovedCommunityModeration(post),
     recoverStoryEffects(post),
   ])
 }
@@ -50,7 +50,9 @@ async function recoverPostUrlEffects(post: CreatedPost): Promise<void> {
 }
 
 async function getPostRecoveryUrlIds(post: CreatedPost): Promise<string[]> {
-  const sourceUrlIds = await getPostRecoverySourceUrlIds(post.id, { readOnly: false })
+  // DB constraint posts_creation_source_url_id_check enforces creation_source_url_id IS NULL for non-links.
+  const sourceUrlIds =
+    post.post_type === 'link' ? await getPostRecoverySourceUrlIds(post.id, { readOnly: false }) : []
   const storyUrlIds =
     post.post_type === 'story' ? await getPostRelatedUrlIds(post.id, { readOnly: false }) : []
   const canonicalUrlIds = post.post_type === 'link' && post.url_id ? [post.url_id] : []
@@ -58,9 +60,9 @@ async function getPostRecoveryUrlIds(post: CreatedPost): Promise<string[]> {
 }
 
 /** Re-requests the C8 run for a published post; idempotent per content digest. */
-async function recoverApprovedCommunityModeration(postId: string): Promise<void> {
-  if (await hasPostCreationModerationBypass(postId)) return
-  await requestCommunityModerationRunForPost(postId)
+async function recoverApprovedCommunityModeration(post: CreatedPost): Promise<void> {
+  if (post.community_id === null) return
+  await recoverCommunityModerationRunForPost(post.id)
 }
 
 async function recoverStoryEffects(post: CreatedPost): Promise<void> {
