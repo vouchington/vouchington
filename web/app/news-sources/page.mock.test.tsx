@@ -1,5 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import {
+  makeEmptySourceListingResponse,
+  makeSourceListingFeedResponse,
   mockGetListSearchErrorMessage,
   mockGetRssFeeds,
 } from '@/test-helpers/app/source-listing-page.mock-support'
@@ -27,40 +29,10 @@ vi.mock(import('@/components/sources/rss-feed-list-item'), () => ({
 
 import NewsSourcesPage from './page'
 
-function makeFeedResponse(feeds: { title?: string | null }[]) {
-  const results = feeds.map((f, i) => ({
-    id: `feed-${i}`,
-    title: f.title ?? `Source ${i}`,
-    topic: { id: `topic-${i}` },
-    hostname: null,
-    rss_feed_url: { id: `url-${i}`, url: 'https://example.com/feed.xml' },
-    home_page_url: null,
-  }))
-  return {
-    results,
-    page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
-    topic_elections: {},
-    hostname_elections: {},
-    bookmarks: {},
-    election_votes: {},
-  }
-}
-
-function makeEmptyResponse() {
-  return {
-    results: [],
-    page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
-    topic_elections: {},
-    hostname_elections: {},
-    bookmarks: {},
-    election_votes: {},
-  }
-}
-
 describe('NewsSourcesPage', () => {
   beforeEach(() => {
     mockGetRssFeeds.mockReset()
-    mockGetRssFeeds.mockResolvedValue(makeEmptyResponse())
+    mockGetRssFeeds.mockResolvedValue(makeEmptySourceListingResponse())
     mockGetCurrentUser.mockReset()
     mockGetCurrentUser.mockResolvedValue(null)
   })
@@ -94,7 +66,7 @@ describe('NewsSourcesPage', () => {
 
   it('renders RssFeedListItem for each result when results are non-empty', async () => {
     mockGetRssFeeds.mockResolvedValue(
-      makeFeedResponse([{ title: 'Source A' }, { title: 'Source B' }]),
+      makeSourceListingFeedResponse([{ title: 'Source A' }, { title: 'Source B' }], 'Source'),
     )
     const ui = await NewsSourcesPage({ searchParams: Promise.resolve({}) })
     render(ui)
