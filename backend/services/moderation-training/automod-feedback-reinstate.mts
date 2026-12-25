@@ -46,6 +46,8 @@ export async function applyAutomodReinstate(
           UPDATE community_post_reviews
           SET unpublished_at = NULL,
               unpublished_by_id = NULL,
+              queued_at = CASE WHEN approved_at IS NULL AND rejected_at IS NULL
+                THEN CURRENT_TIMESTAMP ELSE queued_at END,
               reviewed_content_sha256 = automod_flagged_content_sha256
           WHERE community_id = ${input.communityId}
             AND post_id = ${context.post_id}

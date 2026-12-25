@@ -1,18 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
-  createRandomString,
   createTestUser,
   insertTestCommunity,
   insertTestCommunityInvite,
-  insertTestPost,
 } from '@voucha/test-helpers'
-import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entities/community-post-reviews'
 import { decodeUuidCursor, isNameCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from './types.mts'
 import { searchInvites } from './invites/get.mts'
-import { searchPendingPosts } from './publications/get.mts'
 
 type IdPage = {
   results: { id: string }[]
@@ -70,35 +66,7 @@ describe('community id cursor pages', () => {
 
     expect(ids).toEqual(expected)
   })
-
-  it('pages pending posts by post id ascending', async () => {
-    const pendingCommunity = await insertTestCommunity({ createdById: owner.id })
-    const postIds = await Promise.all([
-      insertPendingPost(pendingCommunity.id, owner.id),
-      insertPendingPost(pendingCommunity.id, owner.id),
-    ])
-    const expected = [...postIds].toSorted((left, right) => (left < right ? -1 : 1))
-
-    const ids = await collectIdPages(after =>
-      searchPendingPosts(pendingCommunity.id, { limit: 1, after }),
-    )
-
-    expect(ids).toEqual(expected)
-  })
 })
-
-async function insertPendingPost(communityId: string, createdById: string): Promise<string> {
-  const suffix = createRandomString(8)
-  const postId = await insertTestPost({
-    title: `Pending page post ${suffix}`,
-    slug: `pending-page-post-${suffix}`,
-    markdown: 'Pending page content',
-    createdById,
-    communityId,
-  })
-  await insertTestPendingCommunityPostReview({ communityId, postId, submittedById: createdById })
-  return postId
-}
 
 function decodedNameCursor(cursor: string): { name: string; id: string } {
   return decodeUuidCursor(cursor, isNameCursor, 'Invalid cursor format')

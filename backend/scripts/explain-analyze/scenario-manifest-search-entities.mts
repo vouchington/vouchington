@@ -80,6 +80,7 @@ export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'crawler-refresh-attempt-write',
   'crawler-refresh-success-write',
   'search-pending-posts-dense-approved',
+  'search-pending-posts-continuation',
   'user-removed-community-posts-page',
   'post-search-similar-post-new',
   'post-search-similar-post-relevance',

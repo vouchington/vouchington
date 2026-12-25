@@ -10,13 +10,14 @@ import {
 } from '../seed-data/common.mts'
 
 const APPROVED_COUNT = 2_000
-const PENDING_COUNT = 5
+const PENDING_COUNT = 60
+const PAGE_SIZE = 25
 
 function pendingDensityPostId(index: number): string {
   return seedUuidAtTimestamp(postSeedTimestampMs(0) + (index + 1) * 1000, 800_000 + index)
 }
 
-/** Many approved reviews and a handful of pending ones, so the keyset cannot walk the approved index. */
+/** Many approved reviews and a few pending ones, so the keyset cannot walk the approved rows. */
 export async function runPendingReviewDensityScenario(): Promise<void> {
   const communityId = seedUuid(80_000, '22')
   const authorId = seedUuid(0, '01')
@@ -45,8 +46,10 @@ export async function runPendingReviewDensityScenario(): Promise<void> {
     )
     await transaction(
       `/* seedExplainPendingDensityReviews */ INSERT INTO community_post_reviews
-         (community_id, post_id, submitted_by_id, reviewed_at, approved_at)
+         (community_id, post_id, submitted_by_id, queued_at, reviewed_at, approved_at)
        SELECT $1, input.id, $2,
+         -- Pairs share a queue time, so the page boundary falls on the post id tie-break.
+         CURRENT_TIMESTAMP - (input.ordinal / 2) * INTERVAL '1 second',
          CASE WHEN input.ordinal <= $4 THEN CURRENT_TIMESTAMP END,
          CASE WHEN input.ordinal <= $4 THEN CURRENT_TIMESTAMP END
        FROM unnest($3::uuid[]) WITH ORDINALITY AS input(id, ordinal)
@@ -54,23 +57,30 @@ export async function runPendingReviewDensityScenario(): Promise<void> {
       [communityId, authorId, postIds, APPROVED_COUNT],
     )
     await transaction(`/* analyzeExplainPendingDensity */ ANALYZE community_post_reviews, posts`)
-    registerScenarioContract('search-pending-posts-dense-approved', {
-      expectations: [
-        { kind: 'usesIndexes', indexes: ['idx_comm_post_reviews__pending'] },
-        { kind: 'maxProcessedRows', relation: 'community_post_reviews', max: 40 },
-        { kind: 'maxProcessedRows', relation: 'posts', max: 200 },
-      ],
-      crossPartition: {
-        posts: 'Pending review hydration looks up each inspected post id across post partitions.',
-      },
-    })
-    await runAndCapture(
-      'search-pending-posts-dense-approved',
-      () => searchPendingPosts(communityId, { limit: 25, query: transaction }),
-      undefined,
-      undefined,
-      { transaction },
-    )
+    const first = await searchPendingPosts(communityId, { limit: PAGE_SIZE, query: transaction })
+    const pages = [
+      ['search-pending-posts-dense-approved', undefined],
+      ['search-pending-posts-continuation', first.page_info.end_cursor!],
+    ] as const
+    for (const [scenario, after] of pages) {
+      registerScenarioContract(scenario, {
+        expectations: [
+          { kind: 'usesIndexes', indexes: ['idx_comm_post_reviews__queue_pending'] },
+          { kind: 'maxProcessedRows', relation: 'community_post_reviews', max: 40 },
+          { kind: 'maxProcessedRows', relation: 'posts', max: 200 },
+        ],
+        crossPartition: {
+          posts: 'Pending review hydration looks up each inspected post id across post partitions.',
+        },
+      })
+      await runAndCapture(
+        scenario,
+        () => searchPendingPosts(communityId, { limit: PAGE_SIZE, after, query: transaction }),
+        undefined,
+        'searchPendingPosts',
+        { transaction },
+      )
+    }
   } finally {
     // The rollback restores the statistics rows but not the in-place relation tuple counts.
     await write(

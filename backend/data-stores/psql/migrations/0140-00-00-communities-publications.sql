@@ -414,6 +414,8 @@ CREATE TABLE IF NOT EXISTS community_post_reviews (
   post_id UUID NOT NULL REFERENCES posts ON DELETE CASCADE,
   submitted_by_id UUID REFERENCES users ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  -- When the review last entered the approval queue; both approval lists order by it.
+  queued_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   reviewed_at TIMESTAMPTZ,
   reviewed_by_id UUID REFERENCES users ON DELETE SET NULL,
   approved_at TIMESTAMPTZ,
@@ -487,9 +489,9 @@ CREATE INDEX IF NOT EXISTS idx_comm_post_reviews__pending
   ON community_post_reviews (community_id, post_id)
   WHERE approved_at IS NULL AND rejected_at IS NULL AND unpublished_at IS NULL;
 
--- Community moderation queue order follows review creation time, then post ID.
+-- Both approval lists show the latest to enter the queue first, then by post ID.
 CREATE INDEX IF NOT EXISTS idx_comm_post_reviews__queue_pending
-  ON community_post_reviews (community_id, created_at DESC, post_id DESC)
+  ON community_post_reviews (community_id, queued_at DESC, post_id DESC)
   WHERE approved_at IS NULL AND rejected_at IS NULL AND unpublished_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_comm_post_reviews__approved_visible
@@ -513,6 +515,7 @@ COMMENT ON TABLE community_post_reviews IS 'Tracks the single community review s
 COMMENT ON COLUMN community_post_reviews.community_id IS 'The community the post belongs to.';
 COMMENT ON COLUMN community_post_reviews.post_id IS 'The community-scoped post under review.';
 COMMENT ON COLUMN community_post_reviews.submitted_by_id IS 'User who submitted the post to the community.';
+COMMENT ON COLUMN community_post_reviews.queued_at IS 'When the review last entered the approval queue: submitted, held by automod, or returned by an accepted appeal or automod feedback. It keeps its value while the post waits.';
 COMMENT ON COLUMN community_post_reviews.reviewed_at IS 'When a moderator reviewed the community post.';
 COMMENT ON COLUMN community_post_reviews.reviewed_by_id IS 'Moderator who reviewed the community post.';
 COMMENT ON COLUMN community_post_reviews.approved_at IS 'When the community post was approved. Mutually exclusive with rejected_at.';

@@ -51,8 +51,9 @@ export async function seedCommunityModerationQueue(transaction: TransactionQuery
   }>(sql`
     /* seedCommunityModerationQueue:reviews */
     INSERT INTO community_post_reviews
-      (community_id, post_id, submitted_by_id, created_at, reviewed_at, approved_at)
+      (community_id, post_id, submitted_by_id, created_at, queued_at, reviewed_at, approved_at)
     SELECT community_id, post_id, ${seedUser.id}, uuid_extract_timestamp(post_id),
+      uuid_extract_timestamp(post_id),
       CASE WHEN n % 2 = 0 THEN uuid_extract_timestamp(post_id) END,
       CASE WHEN n % 2 = 0 THEN uuid_extract_timestamp(post_id) END
     FROM (
@@ -60,7 +61,7 @@ export async function seedCommunityModerationQueue(transaction: TransactionQuery
         row_number() OVER (PARTITION BY community_id ORDER BY id) AS n
       FROM posts WHERE id = ANY(${postIds}::uuid[])
     ) AS fixture
-    RETURNING post_id AS id, community_id, created_at, approved_at
+    RETURNING post_id AS id, community_id, queued_at AS created_at, approved_at
   `)
   const approvedPostIds = reviews
     .filter(row => row.approved_at !== null)

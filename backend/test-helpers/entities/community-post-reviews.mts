@@ -64,17 +64,17 @@ export async function updateTestCommunityPostReviewState(options: {
   )
 }
 
-export async function insertTestPendingCommunityPostReview(options: {
-  communityId: string
-  postId: string
-  submittedById?: string
-}): Promise<void> {
+export async function insertTestPendingCommunityPostReview(
+  options: { communityId: string; postId: string; submittedById?: string },
+  queryOptions?: QueryOptions,
+): Promise<void> {
   await write(
     sql`/* insertTestPendingCommunityPostReview */
     INSERT INTO community_post_reviews (community_id, post_id, submitted_by_id)
     VALUES (${options.communityId}, ${options.postId}, ${options.submittedById ?? null})
     ON CONFLICT (post_id) DO NOTHING
     `,
+    queryOptions,
   )
 }
 

@@ -29,7 +29,7 @@ describe('pending community posts past deleted posts', () => {
       postIds.push(postId)
     }
     await deleteTestPost(postIds[1]!)
-    const expected = [postIds[0]!, postIds[2]!].toSorted()
+    const expected = [postIds[2]!, postIds[0]!]
 
     const seen: string[] = []
     let after: string | undefined

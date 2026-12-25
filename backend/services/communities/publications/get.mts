@@ -5,7 +5,7 @@ import type { PageInfo } from '@voucha/types/pagination'
 import type { Post } from '@voucha/types/entities/post'
 import type { CommunityPostReview } from '../types.mts'
 import sql from 'sql-template-strings'
-import { encodeCursor } from '@modules/pagination'
+import { buildPageInfo, decodeScopedPreciseTimestampCursor } from '@modules/pagination'
 import { resolveCommunityIdCursorPage } from '../id-cursor-page.mts'
 import type { CommunityAutomodHold } from './automod-hold.mts'
 
@@ -52,6 +52,7 @@ export function moderatorReviewVersionSql(
     CASE WHEN ${reviewAlias}.automod_action = 'hold' THEN ':held' ELSE '' END`
 }
 
+/** Posts waiting for approval, the latest to enter the queue first. */
 export async function searchPendingPosts(
   communityId: string,
   options?: QueryOptions & {
@@ -59,10 +60,16 @@ export async function searchPendingPosts(
     after?: string
   },
 ): Promise<{ results: PendingCommunityPost[]; page_info: PageInfo }> {
-  const { limit, cursorId } = resolveCommunityIdCursorPage(options)
+  const { limit } = resolveCommunityIdCursorPage({ limit: options?.limit })
+  const scope = `community:${communityId}:pending-posts`
+  const after = options?.after
+    ? decodeScopedPreciseTimestampCursor(options.after, scope, 'Invalid cursor format')
+    : undefined
 
   const query = sql`/* searchPendingPosts */
     SELECT hydrated.*, cpr.escalated_at,
+      to_char(cpr.queued_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+        AS cursor_queued_at,
       `
     .append(moderatorReviewVersionSql('live_post', 'cpr'))
     .append(sql` AS review_version,
@@ -78,26 +85,31 @@ export async function searchPendingPosts(
       AND live_post.community_id = ${communityId}
       AND live_post.deleted_at IS NULL
   `)
-  if (cursorId !== undefined) query.append(sql` AND cpr.post_id > ${cursorId}`)
-  query.append(sql` ORDER BY cpr.post_id ASC LIMIT ${limit + 1}`)
+  if (after) {
+    query.append(
+      sql` AND (cpr.queued_at, cpr.post_id) < (${after.timestamp}::timestamptz, ${after.id}::uuid)`,
+    )
+  }
+  query.append(sql` ORDER BY cpr.queued_at DESC, cpr.post_id DESC LIMIT ${limit + 1}`)
 
   const { rows } = await read<
-    PostViewRow & Pick<PendingCommunityPost, 'escalated_at' | 'review_version' | 'automod_hold'>
+    PostViewRow &
+      Pick<PendingCommunityPost, 'escalated_at' | 'review_version' | 'automod_hold'> & {
+        cursor_queued_at: string
+      }
   >(query, options)
-  const hasNextPage = rows.length > limit
+  const pageRows = rows.slice(0, limit)
+  const page_info = buildPageInfo(pageRows, {
+    hasNextPage: rows.length > limit,
+    getCursor: row => ({ timestamp: row.cursor_queued_at, id: row.id as string, scope }),
+  })
   // The routes return these rows as the posts, not cached ones: the text a moderator reads and the
   // version they approve it by come from one statement.
-  const results: PendingCommunityPost[] = rows.slice(0, limit).map(row => postFromView(row))
-  const endId = results.at(-1)?.id
+  const results: PendingCommunityPost[] = pageRows.map(({ cursor_queued_at: _, ...row }) =>
+    postFromView(row),
+  )
 
-  return {
-    results,
-    page_info: {
-      has_next_page: hasNextPage,
-      end_cursor: hasNextPage && endId ? encodeCursor({ name: endId, id: endId }) : null,
-      start_cursor: results[0] ? encodeCursor({ name: results[0].id, id: results[0].id }) : null,
-    },
-  }
+  return { results, page_info }
 }
 
 export async function getCommunityPostReview(
