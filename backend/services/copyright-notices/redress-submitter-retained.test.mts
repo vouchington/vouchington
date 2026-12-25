@@ -16,10 +16,12 @@ import { createTestEuParticipantCase } from '@voucha/test-helpers/copyright-eu-p
 import { createTestGuestEuCase } from '@voucha/test-helpers/copyright-eu-guest-cases'
 import { admitTestGuestTerritorialComplaintEmail } from '@voucha/test-helpers/copyright-territorial-complaint-email'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import { submitEuCopyrightRedress } from './eu-redress.mts'
 
 describe('retained submitter attribution for EU redress', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
 
   it('preserves notifier, poster, and reviewer request identities through hard deletion', async () => {
     const scene = await createTestEuParticipantCase('restrict')

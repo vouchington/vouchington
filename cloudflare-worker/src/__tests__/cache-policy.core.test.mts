@@ -194,11 +194,13 @@ describe('cache-policy', () => {
     expect(result.audience).toBe('anon')
   })
 
-  it('bot audience takes precedence over authentication', () => {
+  it.each([
+    { isAuthenticated: true, hasUnverifiedSessionCookies: false },
+    { isAuthenticated: false, hasUnverifiedSessionCookies: true },
+  ])('bypasses the bot cache for a signed-in request (%o)', session => {
     const result = getCachePolicy({
       pathname: '/blog',
       botTier: 'known',
-      isAuthenticated: true,
       staticCachedPaths,
       sitemapCacheTtlSeconds: 86_400,
       staticCacheTtlSeconds: 86_400,
@@ -207,13 +209,11 @@ describe('cache-policy', () => {
       rssCacheTtlSeconds: 300,
       hasReferralAttributionSignal: false,
       hasFeatureFlagOverrideCookie: false,
-      hasUnverifiedSessionCookies: false,
+      ...session,
     })
 
-    expect(result.mode).toBe('cache')
-    expect(result.audience).toBe('bot')
-    expect(result.stripCookieNames.has('st')).toBe(true)
-    expect(result.stripAllCookies).toBe(true)
+    expect(result.mode).toBe('bypass')
+    expect(result.stripCookieNames.has('st')).toBe(false)
   })
 
   it('sets staleWhileRevalidateSeconds to 2x TTL', () => {

@@ -13,10 +13,12 @@ export function copyrightStaffQueueKeysSql({
   now,
   paging = false,
   trustedFlaggerBoost = false,
+  staydownMatching = true,
 }: {
   now?: Date
   paging?: boolean
   trustedFlaggerBoost?: boolean
+  staydownMatching?: boolean
 } = {}): SQLStatement {
   if (now && !Number.isFinite(now.getTime()))
     throw new TypeError('Copyright queue clock must be valid')
@@ -127,7 +129,7 @@ export function copyrightStaffQueueKeysSql({
       FROM copyright_staydown_matches staydown_match
       JOIN copyright_staydown_entries entry ON entry.id = staydown_match.copyright_staydown_entry_id
       JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id
-      WHERE staydown_match.reviewed_at IS NULL
+      WHERE staydown_match.reviewed_at IS NULL AND ${staydownMatching}::boolean
       UNION ALL
       SELECT deadline.copyright_notice_id,
         CASE WHEN deadline.restoration_deadline_at <= (SELECT now FROM deadline_clock)

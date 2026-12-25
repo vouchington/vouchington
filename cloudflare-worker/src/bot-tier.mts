@@ -5,7 +5,8 @@ import { AI_CRAWLERS } from './ai-crawlers.mts'
 export type BotTier = 'known' | 'unknown'
 
 // Substrings that identify known, useful bots.
-// Any case-insensitive match against the User-Agent string means 'known'.
+// A bot is 'known' when its User-Agent contains one, ignoring case, and Cloudflare has verified it.
+// A User-Agent alone can be faked, so an unverified match stays 'unknown'.
 const KNOWN_BOT_UA_SUBSTRINGS: string[] = [
   // Search engines
   'Googlebot',

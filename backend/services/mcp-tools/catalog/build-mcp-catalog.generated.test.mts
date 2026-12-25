@@ -171,8 +171,8 @@ describe('generated MCP catalog contracts', () => {
 
   it('pins Reader and Plus participation-discovery snapshots', () => {
     const reader = listMcpToolsForUser(customer, readerScopes, USER_MCP_SERVER_CONFIG)
-    expect(JSON.stringify(reader)).toHaveLength(55788)
-    expect(hash(reader)).toBe('563e2b30bc3ed8bcf07986e7398b565b30de92d3cb1bb96d49b58b95c1a19e10')
+    expect(JSON.stringify(reader)).toHaveLength(55784)
+    expect(hash(reader)).toBe('1cec7cbc85fd3140991d1885d35025b6872d1ee0c5473f46aaa5535684d58c18')
 
     const paid = listMcpToolsForUser(
       { ...customer, membership_plan: 'plus' },
@@ -187,7 +187,7 @@ describe('generated MCP catalog contracts', () => {
         .toSorted(),
     ).toEqual(participationNames.toSorted())
     expect(hash(paid.filter(tool => !participationNames.includes(tool.name)))).toBe(
-      'f834721d1d1984f2ebcffd1e977fd82eb64a5a5a8b37f91047e7d6bfdeb0e751',
+      '166a1f24923d1b3d599c3f45bbab0a6dedd6c3018d6f4dfa08b4c94410f3b4aa',
     )
     for (const config of [USER_MCP_SERVER_CONFIG, ADMIN_MCP_SERVER_CONFIG]) {
       expect(

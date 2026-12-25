@@ -522,8 +522,8 @@
     "isolation": { "owned": "Fixture claimantUserId path parameter" }
   },
   "GET /api/v1/copyright-notices/review-queue": {
-    "cold": 17,
-    "warm": 16,
+    "cold": 18,
+    "warm": 17,
     "isolation": { "global": "One-row page immediately after the fixture predecessor cursor" }
   },
   "GET /api/v1/copyright-trusted-flaggers": {
@@ -1091,7 +1091,7 @@
   },
   "GET /api/v1/platform-stats": {
     "cold": 2,
-    "warm": 0,
+    "warm": 1,
     "isolation": { "global": "Site-wide aggregate, values vary with shared data" }
   },
   "GET /api/v1/podcast-episodes/:id/chapters": {
@@ -1276,7 +1276,7 @@
     "warm": 1,
     "isolation": { "owned": "Fixture id path parameter" }
   },
-  "GET /api/v1/rss-feeds": { "cold": 7, "warm": 2, "isolation": { "owned": "Fixture topic ID" } },
+  "GET /api/v1/rss-feeds": { "cold": 7, "warm": 3, "isolation": { "owned": "Fixture topic ID" } },
   "GET /api/v1/rss-feeds/:id": {
     "cold": 4,
     "warm": 1,

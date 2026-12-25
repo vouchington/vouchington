@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { Worker, type Job, type JobOptions } from 'glide-mq'
-import { throwRateLimited } from '@vouchington/queue-errors'
+import type { Job, JobOptions } from 'glide-mq'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { workerQueueCommandClient } from '@data-stores/valkey-glide-mq'
 import { membershipVerificationQueueConfig } from '@queues/memberships/config'
@@ -14,6 +13,7 @@ import {
 } from '@queues/memberships/enqueues/verification-execution-lease'
 import { GooglePlayPurchasePendingError } from '@services/memberships/google/process-verification'
 import { MembershipProviderUnavailableError } from '@services/memberships/provider-unavailable'
+import { providerRateLimitSignal } from '@voucha/test-helpers/membership-provider-rate-limit'
 import {
   cleanUpGooglePlayDeferralFixtures,
   createGooglePlayDeferralFixtures,
@@ -33,9 +33,12 @@ import { processGooglePlayNotification } from './google-play.mts'
 import { processMembershipProviderJob } from './membership-provider-job.mts'
 import { processMembershipVerificationJob } from './process-verification-job.mts'
 import { runWithMembershipVerificationLeaseRenewal } from './verification-execution-renewal.mts'
+import { useStoreBilling } from '@voucha/test-helpers/store-billing'
 
 // Every test touching the real shared lease slots lives here; a file runs its tests sequentially.
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
+
+useStoreBilling()
 
 describe('membership verification execution lease with real Valkey', () => {
   it('bounds contention and fences renewal and release by owner token', async () => {
@@ -288,13 +291,3 @@ describe('membership verification job deferral with real PostgreSQL and GlideMQ'
     }
   })
 })
-
-function providerRateLimitSignal(): unknown {
-  try {
-    return throwRateLimited(2_000, new Error('provider rate limit'), {
-      RateLimitError: Worker.RateLimitError,
-    })
-  } catch (err) {
-    return err
-  }
-}

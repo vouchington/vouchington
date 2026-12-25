@@ -65,7 +65,9 @@ app
         ...(ctx.query.limit !== undefined && { limit: paginationOptions.limit }),
       },
     })
-    const parsedSearchParams = await resolveRssFeedsSearchParams(preparedSearchParams)
+    const parsedSearchParams = await resolveRssFeedsSearchParams(preparedSearchParams, {
+      anonymous: !currentUser,
+    })
     const { shouldReturnEmpty, searchOptions } = parsedSearchParams
 
     const { limit, after } = paginationOptions
@@ -99,7 +101,7 @@ app
     // Over-fetch by 1 to detect whether there is a next page.
     const effectiveSearchOptions = { ...searchOptions, limit: limit + 1, ...cursor }
 
-    const rawFeeds = currentUserIdForMutes
+    const rawFeeds = currentUser
       ? await searchRssFeeds({ ...effectiveSearchOptions, current_user_id: currentUserIdForMutes })
       : await searchRssFeedsCached(effectiveSearchOptions)
 

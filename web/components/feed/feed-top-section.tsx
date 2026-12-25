@@ -24,20 +24,14 @@ export function FeedTopSection({
       className='space-y-4'
       data-pw='feed-top-section'
     >
-      {action ? (
-        <div className='flex flex-wrap items-start justify-between gap-3 pr-12'>
-          <FeedPageHeader
-            category={category}
-            activeFilterPath={activeFilterPath}
-          />
-          {action}
-        </div>
-      ) : (
+      {/* Room for the floating aside toggle, with or without an action beside the title. */}
+      <div className='flex flex-wrap items-start justify-between gap-3 pr-12'>
         <FeedPageHeader
           category={category}
           activeFilterPath={activeFilterPath}
         />
-      )}
+        {action}
+      </div>
       <FeedSubFilterTabs
         category={category}
         activeFilterPath={activeFilterPath}

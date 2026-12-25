@@ -6,6 +6,7 @@ import {
   readCopyrightRetentionReviewOutcomes,
 } from '@voucha/test-helpers/copyright-retention-review-routes'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 
 const casePath = (noticeId: string) => `/api/v1/copyright-notices/${noticeId}`
 
@@ -17,6 +18,7 @@ async function requestFor(user: Awaited<ReturnType<typeof createTestUser>>) {
 
 describe('copyright retention review routes', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
 
   afterEach(() => vi.restoreAllMocks())
 

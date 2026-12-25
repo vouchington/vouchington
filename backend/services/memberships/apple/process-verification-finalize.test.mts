@@ -24,8 +24,10 @@ import { verifyAppleSignedTransactionEvidence } from './verify-transaction.mts'
 import { MembershipProviderUnavailableError } from '../provider-unavailable.mts'
 import { processAppleMembershipVerification } from './process-verification.mts'
 import type { AppleTransactionVerifier } from './types.mts'
+import { useStoreBilling } from '@voucha/test-helpers/store-billing'
 
 describe('Apple verification finalization', () => {
+  useStoreBilling()
   afterEach(() => vi.unstubAllEnvs())
 
   it('keeps a verification pending through a configuration outage and verifies it once restored', async () => {

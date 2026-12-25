@@ -4,8 +4,9 @@ import { notFound } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getMyLandingPageAnalytics } from '@/lib/api/server/landing-page-analytics'
 import { getMyLandingPage, getMyLandingPages } from '@/lib/api/server'
-import { returnNullForMissingEntity } from '@vouchington/api-client'
+import { ApiError, returnNullForMissingEntity } from '@vouchington/api-client'
 import { LandingPageAnalyticsDashboard } from '@/components/my/landing-page-analytics-dashboard'
+import { LandingPageAnalyticsMembershipRequired } from '@/components/my/landing-page-analytics-membership-required'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 
 export const generateMetadata = translatedNoIndexMetadata(
@@ -14,6 +15,19 @@ export const generateMetadata = translatedNoIndexMetadata(
 
 interface PageProps {
   params: Promise<{ slug: string }>
+}
+
+/**
+ * The API decides who may read analytics: it keeps some memberships entitled past their end date.
+ * It refuses a page's owner only for want of a membership.
+ */
+async function readAnalytics(pageId: string) {
+  try {
+    return await getMyLandingPageAnalytics(pageId)
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) return 'membership-required'
+    throw err
+  }
 }
 
 export default async function LandingPageAnalyticsPage({ params }: PageProps) {
@@ -26,9 +40,10 @@ export default async function LandingPageAnalyticsPage({ params }: PageProps) {
   if (!pageRow) notFound()
 
   const [analytics, landingPage] = await Promise.all([
-    getMyLandingPageAnalytics(pageRow.id),
+    readAnalytics(pageRow.id),
     returnNullForMissingEntity(getMyLandingPage(pageRow.id)),
   ])
+  if (analytics === 'membership-required') return <LandingPageAnalyticsMembershipRequired />
   if (!analytics) notFound()
 
   return (

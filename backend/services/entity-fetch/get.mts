@@ -33,6 +33,7 @@ import {
   getUrlHostnameByAnyCachedBatch,
 } from '@services/urls-hostnames/get-cached'
 import { caches } from '@services/entity-cache/caches'
+import type { ViewHostname } from '@services/urls-hostnames/types'
 
 // finishUserDeletion clears these entries after its commit, so a hit needs no live deletion recheck.
 // A miss fills from the primary: a lagging replica would otherwise re-cache the deleted user
@@ -120,13 +121,19 @@ const getCachedUrls = caches.urls.cacheGetByAnyBatch((ids: string[]) =>
   getUrlsByIdBatch(ids, { readOnly: false }),
 )
 
-/** URL identity is cached; the nested hostname comes from the hostname cache, which writes evict. */
-export async function getUrlsByIdCachedBatch(ids: string[]) {
+/**
+ * URL identity is cached; the nested hostname comes from the hostname cache, which writes evict.
+ * Pass `knownHosts` for hostnames the request already read, so they are not read again.
+ */
+export async function getUrlsByIdCachedBatch(ids: string[], knownHosts: ViewHostname[] = []) {
   const urls = await getCachedUrls(ids.map(id => id.toLowerCase()))
+  const hostsById = new Map(knownHosts.map(host => [host.id, host]))
   const hosts = await getUrlHostnameByAnyCachedBatch([
-    ...new Set(urls.flatMap(url => (url ? [url.hostname.id] : []))),
+    ...new Set(
+      urls.flatMap(url => (url && !hostsById.has(url.hostname.id) ? [url.hostname.id] : [])),
+    ),
   ])
-  const hostsById = new Map(hosts.flatMap(host => (host ? [[host.id, host] as const] : [])))
+  for (const host of hosts) if (host) hostsById.set(host.id, host)
   return urls.map(url => {
     const host = url && hostsById.get(url.hostname.id)
     return url && host ? withCachedHostname(url, host) : null

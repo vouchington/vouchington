@@ -1,5 +1,8 @@
 import { beginTransaction } from '@data-stores/psql'
-import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
+import {
+  getTestPostgresBackendProcessId,
+  waitForBlockedTestWriters,
+} from './postgres-lock-wait.mts'
 
 /**
  * Holds `FOR UPDATE` on one user row in an open transaction, as a concurrent writer of that user
@@ -15,6 +18,9 @@ export async function holdTestUserRowLock(userId: string) {
     let released = false
     return {
       processId,
+      /** Waits until `count` statements containing `marker` queue on this row. */
+      waitForWriters: (marker: string, count: number) =>
+        waitForBlockedTestWriters(holder, marker, count),
       release: async () => {
         if (released) return
         released = true

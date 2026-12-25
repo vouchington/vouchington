@@ -5,8 +5,10 @@ import {
   insertTestCommunity,
   insertTestCommunityClassifierSlot,
   insertTestCommunityMember,
+  readEnqueuedJob,
 } from '@voucha/test-helpers'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
+import { emails } from '@queues/emails/queues'
 import { initiateOwnershipTransfer } from '../../ownership-transfer.mts'
 import { loadCommunityWithViewer } from '../../load-with-viewer.mts'
 import { getCommunityMember } from '../get.mts'
@@ -200,6 +202,26 @@ describe('leaveCommunity with a role change in the middle', () => {
 })
 
 describe('demotion with a role change in the middle', () => {
+  it('treats a member promoted just before the write as a demoted moderator', async () => {
+    const f = await fixture()
+    beforeWrite('demote', () => updateMemberRole(f.owner.id, f.community, f.member.id, 'moderator'))
+
+    const { roleChangeEmailEnqueue } = await updateMemberRole(
+      f.owner.id,
+      f.community,
+      f.member.id,
+      'member',
+    )
+
+    expect(roleChangeEmailEnqueue).not.toBeNull()
+    const job = await readEnqueuedJob(emails, await roleChangeEmailEnqueue)
+    expect(job.data).toMatchObject({
+      input: { userId: f.member.id },
+      variables: { newRole: 'member', direction: 'demoted' },
+    })
+    expect(await f.roleOf(f.member.id)).toBe('member')
+  })
+
   it('refuses when the target has just become an owner', async () => {
     const f = await fixture()
     beforeWrite('demote', () => updateMemberRole(f.owner.id, f.community, f.moderator.id, 'owner'))
