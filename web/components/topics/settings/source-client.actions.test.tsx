@@ -1,56 +1,8 @@
+import { baseManageSourceInitialData } from '@/test-helpers/components/topics/settings-client.actions.mock-support'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SourceClient } from './source-client'
 import { updateRssFeed } from '@/lib/api/client'
-
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        prefetch: _prefetch,
-        ...props
-      }: {
-        children: React.ReactNode
-        href: string
-        prefetch?: boolean
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
-
-vi.mock(import('@/lib/api/client/topics'), () => ({
-  updateTopic: vi.fn<VitestLooseMock>(),
-}))
-
-vi.mock(import('@/lib/api/client/topic-additional-hostnames'), () => ({
-  addAdditionalHostname: vi.fn<VitestLooseMock>(),
-  removeAdditionalHostname: vi.fn<VitestLooseMock>(),
-}))
-
-vi.mock(import('@/lib/api/client'), () => ({
-  deleteRssFeed: vi.fn<VitestLooseMock>(),
-  getRssFeedCrawls: vi.fn<VitestLooseMock>().mockResolvedValue({ results: [] }),
-  refreshRssFeed: vi.fn<VitestLooseMock>(),
-  updateRssFeed: vi.fn<VitestLooseMock>(),
-}))
-
-vi.mock(
-  import('sonner'),
-  () =>
-    ({
-      toast: { success: vi.fn<VitestLooseMock>(), error: vi.fn<VitestLooseMock>() },
-    }) as unknown as typeof import('sonner'),
-)
 
 const mockUpdateRssFeed = vi.mocked(updateRssFeed)
 
@@ -64,15 +16,6 @@ const mockRssFeed = {
   last_fetched_at: null,
   etag: null,
   last_modified_at: null,
-}
-
-const baseInitialData = {
-  additionalHostnames: [],
-  crawls: [],
-  loading: false,
-  primaryHostname: null,
-  rssFeed: null,
-  topicName: 'Topic',
 }
 
 describe('SourceClient — load error', () => {
@@ -105,7 +48,7 @@ describe('SourceClient — feed actions', () => {
     render(
       <SourceClient
         id='topic-1'
-        initialData={{ ...baseInitialData, rssFeed: mockRssFeed }}
+        initialData={{ ...baseManageSourceInitialData, rssFeed: mockRssFeed }}
       />,
     )
     expect(screen.getByRole('button', { name: 'Update Source' })).toBeInTheDocument()
@@ -126,7 +69,7 @@ describe('SourceClient — feed actions', () => {
     render(
       <SourceClient
         id='topic-1'
-        initialData={{ ...baseInitialData, rssFeed: mockRssFeed }}
+        initialData={{ ...baseManageSourceInitialData, rssFeed: mockRssFeed }}
       />,
     )
     expect(screen.getByRole('button', { name: 'Disable' })).toBeInTheDocument()
@@ -145,7 +88,7 @@ describe('SourceClient — feed actions', () => {
     render(
       <SourceClient
         id='topic-1'
-        initialData={{ ...baseInitialData, rssFeed: mockRssFeed }}
+        initialData={{ ...baseManageSourceInitialData, rssFeed: mockRssFeed }}
       />,
     )
     expect(screen.getByRole('button', { name: 'Hide from Discovery' })).toBeInTheDocument()

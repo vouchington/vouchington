@@ -1,7 +1,15 @@
 import { optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
+import {
+  MCP_CREDENTIAL_KINDS,
+  issueCredential,
+  postMcp,
+  readTool,
+  resultIds,
+  toolCall,
+  type McpBody,
+} from '@voucha/test-helpers/mcp-http-read-tools'
 import type { ApiScope } from '@modules/scopes'
 import { createUserReferralLink } from '@services/user-referral-program-links'
-import type { PrivateUser } from '@services/users/types'
 import {
   createRandomString,
   createTestUser,
@@ -12,15 +20,8 @@ import {
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createReferralProgramFixture } from '@voucha/test-helpers/entities/referral-programs'
-import { issueTestOAuthTokens } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import { describe, expect, it } from 'vitest'
-import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
-type Kind = 'api_key' | 'oauth'
-type Body = Record<string, unknown>
-type ToolResult = { isError?: boolean; structuredContent?: Body }
-
-const KINDS = ['api_key', 'oauth'] as const satisfies readonly Kind[]
 const READ = [
   'communities:read',
   'topics:read',
@@ -37,53 +38,8 @@ const TOOLS = [
   'read_reference_data',
 ]
 
-function postMcp(token: string, body: unknown) {
-  return createRequest()
-    .post('/api/v1/mcp')
-    .set('Content-Type', 'application/json')
-    .set('Authorization', `Bearer ${token}`)
-    .send(body as object)
-}
-
-const toolCall = (name: string, args: Body) => ({
-  jsonrpc: '2.0',
-  id: 1,
-  method: 'tools/call',
-  params: { name, arguments: args },
-})
-
-async function issueCredential(
-  kind: Kind,
-  user: PrivateUser,
-  scopes: readonly ApiScope[],
-): Promise<string> {
-  if (kind === 'oauth') {
-    return (await issueTestOAuthTokens(user, { scope: scopes.join(' ') })).access_token
-  }
-  const { rawKey } = await createTestApiKey(user.id, 'mcp', `Read ${createRandomString(6)}`, [
-    ...scopes,
-  ])
-  return rawKey
-}
-
-async function callTool(token: string, name: string, args: Body = {}): Promise<ToolResult> {
-  const response = await postMcp(token, toolCall(name, args)).expect(200)
-
-  return (response.body as { result: ToolResult }).result
-}
-
-// The structured payload of a tool call that did not fail at the protocol level.
-async function readTool(token: string, name: string, args: Body = {}): Promise<Body> {
-  const result = await callTool(token, name, args)
-
-  expect(result.isError).toBeUndefined()
-  return result.structuredContent!
-}
-
-const resultIds = (page: Body) => (page['results'] as Array<{ id: string }>).map(row => row.id)
-
 describe('trending, referral, search and reference-data read tools over MCP HTTP', () => {
-  it.each(KINDS)('%s reads referral programs and links end to end', async kind => {
+  it.each(MCP_CREDENTIAL_KINDS)('%s reads referral programs and links end to end', async kind => {
     const owner = await createTestUser()
     const program = await createReferralProgramFixture({ createdById: owner.id })
     const link = await createUserReferralLink(owner, WEB_PROVENANCE, {
@@ -121,54 +77,60 @@ describe('trending, referral, search and reference-data read tools over MCP HTTP
     expect(mine).toMatchObject({ page_info: { has_next_page: false } })
   })
 
-  it.each(KINDS)('%s reads the trending lists and the reference data', async kind => {
-    const user = await createTestUser()
-    const token = await issueCredential(kind, user, READ)
+  it.each(MCP_CREDENTIAL_KINDS)(
+    '%s reads the trending lists and the reference data',
+    async kind => {
+      const user = await createTestUser()
+      const token = await issueCredential(kind, user, READ)
 
-    const communities = await readTool(token, 'discover_communities', {
-      sort: 'trending',
-      limit: 1,
-    })
-    const programs = await readTool(
-      token,
-      'discover_topics',
-      optionArgs('search', { sort: 'link_count', limit: 1 }),
-    )
-    const countries = await readTool(token, 'read_reference_data', optionArgs('countries', {}))
-    const currencies = await readTool(
-      token,
-      'read_reference_data',
-      optionArgs('currencies', { limit: 2 }),
-    )
-    const stats = await readTool(token, 'read_reference_data', optionArgs('platform_stats', {}))
+      const communities = await readTool(token, 'discover_communities', {
+        sort: 'trending',
+        limit: 1,
+      })
+      const programs = await readTool(
+        token,
+        'discover_topics',
+        optionArgs('search', { sort: 'link_count', limit: 1 }),
+      )
+      const countries = await readTool(token, 'read_reference_data', optionArgs('countries', {}))
+      const currencies = await readTool(
+        token,
+        'read_reference_data',
+        optionArgs('currencies', { limit: 2 }),
+      )
+      const stats = await readTool(token, 'read_reference_data', optionArgs('platform_stats', {}))
 
-    expect(communities).toMatchObject({ success: true, page_info: expect.any(Object) })
-    expect(programs).toMatchObject({ success: true, page_info: expect.any(Object) })
-    expect(countries).toMatchObject({
-      success: true,
-      results: expect.arrayContaining([expect.objectContaining({ code: 'US' })]),
-    })
-    expect(currencies).toMatchObject({ success: true, page_info: { has_next_page: true } })
-    expect(stats).toMatchObject({ success: true, post_count: expect.any(Number) })
-  })
+      expect(communities).toMatchObject({ success: true, page_info: expect.any(Object) })
+      expect(programs).toMatchObject({ success: true, page_info: expect.any(Object) })
+      expect(countries).toMatchObject({
+        success: true,
+        results: expect.arrayContaining([expect.objectContaining({ code: 'US' })]),
+      })
+      expect(currencies).toMatchObject({ success: true, page_info: { has_next_page: true } })
+      expect(stats).toMatchObject({ success: true, post_count: expect.any(Number) })
+    },
+  )
 
-  it.each(KINDS)('%s searches the crawled web and matches a page by its url', async kind => {
-    const user = await createTestUser()
-    const token = await issueCredential(kind, user, READ)
-    const word = createRandomString(10).toLowerCase()
-    const hostname = `e2e-web-${word}.example.com`
-    const hostnameId = await insertTestUrlHostname({ hostname, is_crawlable: true })
-    const urlId = await insertTestUrl({ url: `https://${hostname}/${word}`, hostnameId })
+  it.each(MCP_CREDENTIAL_KINDS)(
+    '%s searches the crawled web and matches a page by its url',
+    async kind => {
+      const user = await createTestUser()
+      const token = await issueCredential(kind, user, READ)
+      const word = createRandomString(10).toLowerCase()
+      const hostname = `e2e-web-${word}.example.com`
+      const hostnameId = await insertTestUrlHostname({ hostname, is_crawlable: true })
+      const urlId = await insertTestUrl({ url: `https://${hostname}/${word}`, hostnameId })
 
-    const page = await readTool(token, 'search_web', { query: word })
+      const page = await readTool(token, 'search_web', { query: word })
 
-    expect(page).toMatchObject({
-      success: true,
-      results: [{ url: { id: urlId }, match_type: 'url', snippet: null }],
-    })
-  })
+      expect(page).toMatchObject({
+        success: true,
+        results: [{ url: { id: urlId }, match_type: 'url', snippet: null }],
+      })
+    },
+  )
 
-  it.each(KINDS)(
+  it.each(MCP_CREDENTIAL_KINDS)(
     '%s lists the tools with their schemas and nothing without the scopes',
     async kind => {
       const user = await createTestUser()
@@ -179,7 +141,8 @@ describe('trending, referral, search and reference-data read tools over MCP HTTP
           method: 'tools/list',
           params: {},
         }).expect(200)
-        return (response.body as { result: { tools: Array<Body & { name: string }> } }).result.tools
+        return (response.body as { result: { tools: Array<McpBody & { name: string }> } }).result
+          .tools
       }
 
       const listed = (await listTools(await issueCredential(kind, user, READ))).filter(tool =>
@@ -218,7 +181,7 @@ describe('trending, referral, search and reference-data read tools over MCP HTTP
     expect(response.body).not.toHaveProperty('result')
   })
 
-  it.each(KINDS)('%s is rejected once its owner is suspended', async kind => {
+  it.each(MCP_CREDENTIAL_KINDS)('%s is rejected once its owner is suspended', async kind => {
     const user = await createTestUser()
     const token = await issueCredential(kind, user, READ)
     await readTool(token, 'read_reference_data', optionArgs('countries', {}))
