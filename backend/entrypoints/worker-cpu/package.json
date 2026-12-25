@@ -41,7 +41,7 @@
     "@queues/heartbeat": "workspace:^",
     "@queues/image-uploads": "workspace:^",
     "@queues/unfurl-referral-links": "workspace:^",
-    "@vouchington/worker-runtime": "^0.3.2",
+    "@vouchington/worker-runtime": "^0.4.0",
     "@workers/ai-agents": "workspace:^",
     "@workers/background-cpu": "workspace:^",
     "@workers/crawl-browser": "workspace:^",

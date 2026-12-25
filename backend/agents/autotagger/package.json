@@ -36,7 +36,7 @@
     "@services/rss-feed-items": "workspace:^",
     "@services/topics": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/ai": "^0.6.0"
+    "@vouchington/ai": "^0.7.0"
   },
   "devDependencies": {
     "@modules/eval-goldens": "workspace:^",

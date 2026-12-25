@@ -33,7 +33,7 @@
     "@ts-shared/utils": "workspace:^",
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/postgres": "^0.10.1",
+    "@vouchington/postgres": "^0.11.0",
     "p-map": "^7.1.2",
     "sql-template-strings": "^2.2.2",
     "valkyries": "^0.19.0"

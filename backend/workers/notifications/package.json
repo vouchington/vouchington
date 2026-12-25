@@ -46,7 +46,7 @@
     "@services/modmail": "workspace:^",
     "@types/web-push": "^3.6.4",
     "@voucha/test-helpers": "workspace:^",
-    "@vouchington/worker-runtime": "^0.3.2",
+    "@vouchington/worker-runtime": "^0.4.0",
     "web-push": "^4.0.0"
   }
 }
