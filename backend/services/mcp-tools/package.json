@@ -39,7 +39,7 @@
     "@services/users": "workspace:^",
     "@voucha/mcp": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/mcp-server": "^0.2.2",
+    "@vouchington/mcp-server": "^0.3.0",
     "http-errors": "^2.0.1",
     "uuid": "^14.0.3"
   },
