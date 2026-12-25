@@ -7,7 +7,6 @@
       "domain": "Community",
       "intents": ["communities"],
       "requirements": ["docs/requirements/moderation/MODERATION-FLOWS.md"],
-      "matrixRows": [],
       "clients": {
         "web": {
           "status": "full",
@@ -53,7 +52,6 @@
       "domain": "Community",
       "intents": ["communities"],
       "requirements": ["docs/requirements/users/reference-memberships-refunds.md"],
-      "matrixRows": [],
       "clients": {
         "web": {
           "status": "full",
@@ -97,7 +95,6 @@
       "domain": "Admin",
       "intents": [],
       "requirements": ["docs/requirements/CLIENT-PARITY-MATRIX.md"],
-      "matrixRows": [],
       "clients": {
         "web": {
           "status": "full",
@@ -132,16 +129,6 @@
       "domain": "Account",
       "intents": [],
       "requirements": ["docs/requirements/security/AUTH.md"],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "authentication (email otp / passkey / apple / mfa)"
-        },
-        {
-          "table": "B",
-          "surface": "auth / account"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -181,16 +168,6 @@
         "docs/requirements/security/AUTH.md",
         "docs/requirements/users/USER_SETTINGS.md"
       ],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "authentication (email otp / passkey / apple / mfa)"
-        },
-        {
-          "table": "B",
-          "surface": "auth / account"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -228,16 +205,6 @@
         "docs/requirements/security/AUTH.md",
         "docs/requirements/users/USER_SETTINGS.md"
       ],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "authentication (email otp / passkey / apple / mfa)"
-        },
-        {
-          "table": "B",
-          "surface": "auth / account"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -273,24 +240,6 @@
       "domain": "Content",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "voting — semantic choices for posts, news, topics, and user trust"
-        },
-        {
-          "table": "B",
-          "surface": "news / rss feed items"
-        },
-        {
-          "table": "B",
-          "surface": "posts / discussions / articles"
-        },
-        {
-          "table": "B",
-          "surface": "topics"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -339,16 +288,6 @@
       "domain": "Content",
       "intents": ["posts"],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "post & community-post compose"
-        },
-        {
-          "table": "B",
-          "surface": "posts / discussions / articles"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -379,20 +318,6 @@
       "domain": "Content",
       "intents": [],
       "requirements": ["docs/requirements/navigation/NOTIFICATIONS.md"],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "follower share and manual send"
-        },
-        {
-          "table": "B",
-          "surface": "news / rss feed items"
-        },
-        {
-          "table": "B",
-          "surface": "posts / discussions / articles"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -433,16 +358,6 @@
       "domain": "Communication",
       "intents": [],
       "requirements": ["docs/requirements/navigation/NOTIFICATIONS.md"],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "notifications inbox"
-        },
-        {
-          "table": "B",
-          "surface": "notifications"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -473,12 +388,6 @@
       "domain": "Content",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "markdown/html rendering & authoring"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -511,12 +420,6 @@
       "domain": "Content",
       "intents": [],
       "requirements": ["docs/requirements/users/LOCALIZATION.md"],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "markdown/html rendering & authoring"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -550,16 +453,6 @@
       "domain": "Library",
       "intents": ["lists"],
       "requirements": ["docs/requirements/content/LISTS.md"],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "lists crud"
-        },
-        {
-          "table": "B",
-          "surface": "lists"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -586,16 +479,6 @@
       "domain": "Content",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "comment / reply thread"
-        },
-        {
-          "table": "B",
-          "surface": "posts / discussions / articles"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -626,16 +509,6 @@
       "domain": "Communication",
       "intents": ["messages"],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "direct-message compose & send"
-        },
-        {
-          "table": "B",
-          "surface": "messages / direct messages"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -669,20 +542,6 @@
       "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/559",
       "intents": [],
       "requirements": ["docs/requirements/users/USER_SETTINGS.md"],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "image upload (posts / profile avatar)"
-        },
-        {
-          "table": "B",
-          "surface": "posts / discussions / articles"
-        },
-        {
-          "table": "B",
-          "surface": "profile (own & others)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -726,20 +585,6 @@
       "domain": "Discovery",
       "intents": ["web-search"],
       "requirements": ["docs/requirements/navigation/TOPBAR-SEARCH.md"],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "omnisearch"
-        },
-        {
-          "table": "B",
-          "surface": "omnisearch"
-        },
-        {
-          "table": "B",
-          "surface": "web search"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -774,20 +619,6 @@
       "domain": "Navigation",
       "intents": [],
       "requirements": ["docs/requirements/navigation/NAVIGATION.md"],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "deep linking"
-        },
-        {
-          "table": "A",
-          "surface": "navigation customization"
-        },
-        {
-          "table": "B",
-          "surface": "navigation customization"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -823,12 +654,6 @@
       "domain": "Community",
       "intents": ["communities"],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "communities"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -865,12 +690,6 @@
       "domain": "Growth",
       "intents": ["referral-links"],
       "requirements": ["docs/requirements/users/REFERRAL-LINKS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "referral links"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -905,16 +724,6 @@
       "domain": "Library",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "tags & bookmarks"
-        },
-        {
-          "table": "B",
-          "surface": "tags"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -945,12 +754,6 @@
       "domain": "Staff",
       "intents": ["growth"],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "growth dashboard (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "read",
@@ -981,12 +784,6 @@
       "domain": "Staff",
       "intents": ["moderation"],
       "requirements": ["docs/requirements/moderation/MODERATION-ANALYTICS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "moderation ops (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1023,12 +820,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": ["docs/requirements/moderation/REPORTING.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "moderation ops (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1067,12 +858,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": ["docs/requirements/moderation/MODERATION-APPEALS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "moderation ops (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1109,12 +894,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": ["docs/requirements/moderation/REVIEW-DISPUTES.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "moderation ops (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1150,12 +929,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "moderation ops (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1195,12 +968,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": ["docs/requirements/moderation/MODERATION-FLOWS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "moderation ops (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1240,12 +1007,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": ["docs/requirements/moderation/MODERATION-FLOWS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "moderation ops (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1289,12 +1050,6 @@
       "domain": "Account",
       "intents": [],
       "requirements": ["docs/requirements/moderation/MODERATION-APPEALS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "member moderation / appeals"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1334,12 +1089,6 @@
       "domain": "Staff",
       "intents": ["engineering"],
       "requirements": ["docs/requirements/platform/JOB-REPLAYABILITY.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "engineering ops (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1372,12 +1121,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "landing page analytics (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1413,12 +1156,6 @@
       "domain": "Account",
       "intents": ["settings"],
       "requirements": ["docs/requirements/users/LOCALIZATION.md"],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "native ui localization"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1453,28 +1190,6 @@
       "domain": "Social",
       "intents": ["friends"],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "friends / social graph"
-        },
-        {
-          "table": "B",
-          "surface": "friends / social graph"
-        },
-        {
-          "table": "A",
-          "surface": "profile — view & edit"
-        },
-        {
-          "table": "A",
-          "surface": "relations — save / hide / follow / mute / block"
-        },
-        {
-          "table": "B",
-          "surface": "profile (own & others)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1509,16 +1224,6 @@
       "domain": "Social",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "friends / social graph"
-        },
-        {
-          "table": "B",
-          "surface": "friends / social graph"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1551,16 +1256,6 @@
       "domain": "Communication",
       "intents": [],
       "requirements": ["docs/requirements/navigation/NOTIFICATIONS.md"],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "notification preferences route"
-        },
-        {
-          "table": "B",
-          "surface": "settings"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1607,12 +1302,6 @@
       "domain": "Account",
       "intents": [],
       "requirements": ["docs/requirements/users/USER_SETTINGS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "settings"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1665,12 +1354,6 @@
       "domain": "Account",
       "intents": [],
       "requirements": ["docs/requirements/users/USER_SETTINGS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "settings"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1739,16 +1422,6 @@
         "docs/requirements/content/TOPICS.md",
         "docs/requirements/users/USER_SETTINGS.md"
       ],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "topics"
-        },
-        {
-          "table": "B",
-          "surface": "settings"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1800,16 +1473,6 @@
         "docs/requirements/content/TOPICS.md",
         "docs/requirements/users/USER_SETTINGS.md"
       ],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "topics"
-        },
-        {
-          "table": "B",
-          "surface": "settings"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1856,16 +1519,6 @@
         "docs/requirements/content/TOPICS.md",
         "docs/requirements/users/USER_SETTINGS.md"
       ],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "topics"
-        },
-        {
-          "table": "B",
-          "surface": "settings"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1908,16 +1561,6 @@
       "domain": "Library",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "tags & bookmarks"
-        },
-        {
-          "table": "B",
-          "surface": "saved / bookmarks"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -1963,12 +1606,6 @@
       "domain": "Topics",
       "intents": ["topics"],
       "requirements": ["docs/requirements/content/TOPICS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "topics"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2011,12 +1648,6 @@
       "domain": "Sources",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "sources / rss feed directory"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2061,12 +1692,6 @@
       "domain": "Landing pages",
       "intents": ["landing-pages"],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "user landing pages / link management"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2109,12 +1734,6 @@
       "domain": "Topics",
       "intents": [],
       "requirements": ["docs/requirements/moderation/REPORTING.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "domains / hostnames / urls"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2145,16 +1764,6 @@
       "domain": "Media",
       "intents": ["videos"],
       "requirements": ["docs/requirements/content/PODCASTS.md"],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "media playback — podcast & video player"
-        },
-        {
-          "table": "B",
-          "surface": "videos"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2183,12 +1792,6 @@
       "domain": "Discovery",
       "intents": ["fediverse"],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "fediverse"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2224,12 +1827,6 @@
       "domain": "Discovery",
       "intents": ["fediverse"],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "fediverse"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2270,16 +1867,6 @@
       "domain": "Memberships",
       "intents": [],
       "requirements": ["docs/requirements/users/memberships.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "plans / memberships / billing"
-        },
-        {
-          "table": "B",
-          "surface": "membership verification outcomes without queue scheduling timestamps"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2315,12 +1902,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": ["docs/requirements/users/memberships.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "plans / memberships / billing"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2357,12 +1938,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "engineering ops (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2398,12 +1973,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "dynamic config (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2444,12 +2013,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "dynamic config (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2481,12 +2044,6 @@
       "domain": "Topics",
       "intents": [],
       "requirements": ["docs/requirements/content/TOPICS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "topics"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2517,12 +2074,6 @@
       "domain": "Topics",
       "intents": ["topics"],
       "requirements": ["docs/requirements/content/TOPICS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "topics"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2554,12 +2105,6 @@
       "domain": "Sources",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "sources / rss feed directory"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2586,12 +2131,6 @@
       "domain": "Topics",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "domains / hostnames / urls"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2623,12 +2162,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "domains / hostnames / urls"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2665,24 +2198,6 @@
       "domain": "Media",
       "intents": ["news", "podcasts"],
       "requirements": ["docs/requirements/content/PODCASTS.md"],
-      "matrixRows": [
-        {
-          "table": "A",
-          "surface": "media playback — podcast & video player"
-        },
-        {
-          "table": "B",
-          "surface": "news / rss feed items"
-        },
-        {
-          "table": "B",
-          "surface": "podcasts"
-        },
-        {
-          "table": "B",
-          "surface": "videos"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2737,12 +2252,6 @@
       "domain": "Landing pages",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "user landing pages / link management"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2771,12 +2280,6 @@
       "domain": "Discovery",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "fediverse"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2807,12 +2310,6 @@
       "domain": "Account",
       "intents": [],
       "requirements": ["docs/requirements/users/api-keys.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "settings"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2857,12 +2354,6 @@
       "domain": "Account",
       "intents": [],
       "requirements": ["docs/requirements/users/USER_SETTINGS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "settings"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2891,16 +2382,6 @@
       "domain": "Content",
       "intents": [],
       "requirements": ["docs/requirements/content/HACKER-NEWS-REFERENCES.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "news / rss feed items"
-        },
-        {
-          "table": "B",
-          "surface": "posts / discussions / articles"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2934,12 +2415,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "user search (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -2973,12 +2448,6 @@
       "domain": "Staff",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "user administration (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -3024,12 +2493,6 @@
       "domain": "Account",
       "intents": [],
       "requirements": ["docs/requirements/users/USER_SETTINGS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "settings"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -3071,28 +2534,6 @@
       "requirements": [
         "docs/requirements/moderation/COPYRIGHT-NOTICES.md",
         "docs/requirements/moderation/COPYRIGHT-NOTICES.md"
-      ],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "copyright policy pages"
-        },
-        {
-          "table": "B",
-          "surface": "copyright cases (member)"
-        },
-        {
-          "table": "B",
-          "surface": "copyright notice filing"
-        },
-        {
-          "table": "B",
-          "surface": "copyright poster responses"
-        },
-        {
-          "table": "B",
-          "surface": "copyright guest filing"
-        }
       ],
       "clients": {
         "web": {
@@ -3155,16 +2596,6 @@
         "docs/requirements/moderation/COPYRIGHT-NOTICES.md",
         "docs/requirements/moderation/COPYRIGHT-NOTICES.md"
       ],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "copyright eu notice filing"
-        },
-        {
-          "table": "B",
-          "surface": "copyright eu complaints"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -3210,12 +2641,6 @@
       "requirements": [
         "docs/requirements/moderation/COPYRIGHT-NOTICES.md",
         "docs/requirements/moderation/COPYRIGHT-NOTICES.md"
-      ],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "copyright review queue (staff)"
-        }
       ],
       "clients": {
         "web": {
@@ -3285,12 +2710,6 @@
         "docs/requirements/moderation/COPYRIGHT-NOTICES.md",
         "docs/requirements/moderation/COPYRIGHT-NOTICES.md"
       ],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "copyright email review (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -3341,12 +2760,6 @@
         "docs/requirements/moderation/COPYRIGHT-NOTICES.md",
         "docs/requirements/moderation/COPYRIGHT-NOTICES.md"
       ],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "copyright guest capabilities (staff)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -3383,16 +2796,6 @@
       "requirements": [
         "docs/requirements/moderation/COPYRIGHT-NOTICES.md",
         "docs/requirements/moderation/COPYRIGHT-NOTICES.md"
-      ],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "copyright ai guidance (staff)"
-        },
-        {
-          "table": "C",
-          "surface": "copyright-staff-ai-guidance"
-        }
       ],
       "clients": {
         "web": {
@@ -3431,12 +2834,6 @@
       "domain": "Community",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "community automod flags (moderator)"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -3497,12 +2894,6 @@
       "domain": "Content",
       "intents": [],
       "requirements": ["docs/requirements/content/content-provenance.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "Post provenance label"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -3545,12 +2936,6 @@
       "domain": "Content",
       "intents": [],
       "requirements": ["docs/requirements/content/content-provenance.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "Community provenance label"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -3589,12 +2974,6 @@
       "domain": "Content",
       "intents": [],
       "requirements": ["docs/requirements/content/content-provenance.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "Topic provenance label"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -3633,12 +3012,6 @@
       "domain": "Content",
       "intents": [],
       "requirements": ["docs/requirements/content/content-provenance.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "List provenance label"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -3677,12 +3050,6 @@
       "domain": "Content",
       "intents": [],
       "requirements": [],
-      "matrixRows": [
-        {
-          "table": "C",
-          "surface": "authored-post-moderation-status"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -3718,12 +3085,6 @@
       "domain": "Content",
       "intents": [],
       "requirements": ["docs/requirements/content/content-provenance.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "RSS feed provenance label"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
@@ -3761,12 +3122,6 @@
       "domain": "Topics",
       "intents": ["topics"],
       "requirements": ["docs/requirements/content/TOPICS.md"],
-      "matrixRows": [
-        {
-          "table": "B",
-          "surface": "topic follower context"
-        }
-      ],
       "clients": {
         "web": {
           "status": "full",
