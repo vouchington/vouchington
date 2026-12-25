@@ -1,3 +1,4 @@
+import type { CrawlerHtmlResult } from '@services/crawler-html/types'
 import { CRAWL_HTML_SNAPSHOT_RETENTION_DAYS } from './constants.mts'
 import type { CrawlerHtmlStructuredValue } from './types.mts'
 
@@ -95,4 +96,25 @@ export function findFirstStructuredString(
   }
 
   return null
+}
+
+/**
+ * The parser returns an empty result, not an error, for HTML over its nesting or work limits.
+ * Without a browser DOM to compare against, this infers a refusal whenever a non-empty HTML
+ * response parses to nothing, so an empty HTML skeleton with no title, lang, canonical, meta,
+ * or links (or a page whose body the crawler's selectors remove) also counts.
+ */
+export function isCrawlHtmlParserRefusal(
+  content: CrawlerHtmlResult['content'],
+  htmlFile: CrawlerHtmlResult['htmlFile'],
+): boolean {
+  if (!content || !htmlFile || htmlFile.byteLength === 0) return false
+  return (
+    !content.content &&
+    !content.title &&
+    !content.lang &&
+    !content.canonicalUrl &&
+    Object.keys(content.meta ?? {}).length === 0 &&
+    Object.keys(content.links ?? {}).length === 0
+  )
 }

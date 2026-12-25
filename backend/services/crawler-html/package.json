@@ -23,6 +23,7 @@
   },
   "scripts": {},
   "dependencies": {
+    "@jongleberry/vurst-html": "^0.8.0",
     "@modules/on-error": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/analytics": "workspace:^",
@@ -30,7 +31,6 @@
     "@services/crawlers": "workspace:^",
     "@ts-shared/utils": "workspace:^",
     "@voucha/config": "workspace:^",
-    "@vouchington/crawler-html": "^0.0.1",
     "@vouchington/embeds": "^0.2.0",
     "@vouchington/http-transport": "^0.2.2",
     "@vouchington/sentry": "^0.10.0",
