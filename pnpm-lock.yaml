@@ -1375,7 +1375,7 @@ importers:
         version: link:../../ts-shared/money
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
 
   backend/data-stores/analytics:
     dependencies:
@@ -2630,13 +2630,13 @@ importers:
         version: link:../../config
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
       stripe:
-        specifier: ^23.3.0
-        version: 23.3.0(@types/node@26.6.12)
+        specifier: ^23.4.0
+        version: 23.4.0(@types/node@26.6.12)
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -8552,7 +8552,7 @@ importers:
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -11945,7 +11945,7 @@ importers:
         version: 0.2.0
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -11953,8 +11953,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       stripe:
-        specifier: ^23.3.0
-        version: 23.3.0(@types/node@26.6.12)
+        specifier: ^23.4.0
+        version: 23.4.0(@types/node@26.6.12)
       valkyries:
         specifier: ^0.18.0
         version: 0.18.0
@@ -11985,10 +11985,10 @@ importers:
         version: link:../stripe
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       stripe:
-        specifier: ^23.3.0
-        version: 23.3.0(@types/node@26.6.12)
+        specifier: ^23.4.0
+        version: 23.4.0(@types/node@26.6.12)
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -13435,7 +13435,7 @@ importers:
         version: 0.2.0
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -13504,8 +13504,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       stripe:
-        specifier: ^23.3.0
-        version: 23.3.0(@types/node@26.6.12)
+        specifier: ^23.4.0
+        version: 23.4.0(@types/node@26.6.12)
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -15546,7 +15546,7 @@ importers:
         version: link:../../services/stripe
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
         version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
@@ -24425,8 +24425,8 @@ packages:
     resolution: {integrity: sha512-1tB5mhVo7U+ETBKNf92xT4hrQa3pm0MZ0PQvuDnWgAAGHDsfp4lPSpiS6psrSiet87wyGPh9ft6wmhOMQ0hDiw==}
     engines: {node: '>=14.16'}
 
-  stripe@23.3.0:
-    resolution: {integrity: sha512-bRi5Ow6G0/d+S+lOhlLnpMUqg5j0ZmW/64/GO+Y37VuJghaRctpF0ypnUcC9WKlFczzyFOgZImZsEfR6PPXG6w==}
+  stripe@23.4.0:
+    resolution: {integrity: sha512-9TCSxe0M1pQheiq1CwF0at7AOLZn3FWQma5KOk3k239jNZRMbknTsMeNPQO2xCxXEzDAoYn9LNznScfroZq91A==}
     engines: {node: '>=20'}
     peerDependencies:
       '@types/node': '>=20'
@@ -29849,9 +29849,9 @@ snapshots:
       '@vouchington/uuid-v7': 0.0.0
       jose: 6.3.1
 
-  '@vouchington/stripe@0.2.1(stripe@23.3.0(@types/node@26.6.12))':
+  '@vouchington/stripe@0.2.1(stripe@23.4.0(@types/node@26.6.12))':
     dependencies:
-      stripe: 23.3.0(@types/node@26.6.12)
+      stripe: 23.4.0(@types/node@26.6.12)
 
   '@vouchington/utils@0.16.0': {}
 
@@ -33108,7 +33108,7 @@ snapshots:
 
   strip-json-comments@5.0.3: {}
 
-  stripe@23.3.0(@types/node@26.6.12):
+  stripe@23.4.0(@types/node@26.6.12):
     optionalDependencies:
       '@types/node': 26.6.12
 
