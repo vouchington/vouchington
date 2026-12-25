@@ -737,11 +737,11 @@
       },
       "update_community_moderation": {
         "measured": {
-          "list": 13789,
-          "core": 5595
+          "list": 13873,
+          "core": 5679
         },
         "max": {
-          "list": 14000,
+          "list": 15000,
           "core": 6000
         }
       },

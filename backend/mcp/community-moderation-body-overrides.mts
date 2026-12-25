@@ -38,7 +38,8 @@ export const bodyFieldOverrides: Record<
       private_note: { type: 'string' },
       reason: {
         type: 'string',
-        description: 'Shown to the author of a rejected waiting post.',
+        description:
+          'Community moderators only; ignored for platform staff. Shown to the author when rejecting a waiting post that automod did not hold.',
       },
       reason_code: { type: 'string' },
       status: { enum: ['approved', 'rejected', 'unpublished', 'restored'] },
