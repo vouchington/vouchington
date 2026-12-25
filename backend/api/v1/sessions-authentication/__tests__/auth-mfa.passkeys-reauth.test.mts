@@ -157,7 +157,10 @@ describe('MFA API Routes', () => {
         answers.push({ body: res.body, headers: Object.keys(res.headers).toSorted() })
       }
 
-      expect(answers[0]!.body.message).toBe('Passkey verification failed')
+      expect(answers[0]!.body).toMatchObject({
+        message: 'Passkey verification failed',
+        code: 'PASSKEY_VERIFICATION_FAILED',
+      })
       expect(answers[1]).toEqual(answers[0])
       expect(answers[2]).toEqual(answers[0])
     })

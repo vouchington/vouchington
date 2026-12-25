@@ -1,5 +1,6 @@
 import createHttpError from 'http-errors'
 import { AuthError } from '@vouchington/auth'
+import { PASSKEY_VERIFICATION_FAILED } from '@modules/on-error/error-codes'
 import { toPasskeyAuthenticationOptions } from './options.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { createPasskeyProtocol } from './protocol.mts'
@@ -51,7 +52,7 @@ export async function verifyPasskeyAuthentication(
 
   // One answer for an unknown, foreign, or failing passkey: a difference would reveal which
   // passkeys belong to the account.
-  throw createHttpError(401, 'Passkey verification failed')
+  throw createHttpError(401, 'Passkey verification failed', { code: PASSKEY_VERIFICATION_FAILED })
 }
 
 type ReAuthScope = { sessionId: string; flowId: string; passkeyId: string; query: TransactionQuery }

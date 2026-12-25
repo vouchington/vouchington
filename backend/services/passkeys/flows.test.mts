@@ -127,7 +127,7 @@ describe('passkey flows', () => {
           origin,
           authenticator.createAssertion(wrongOptions.challenge, { origin }),
         ),
-      ).rejects.toMatchObject({ status: 401, message: 'Passkey verification failed' })
+      ).rejects.toMatchObject({ status: 401, code: 'PASSKEY_VERIFICATION_FAILED' })
     })
 
     it('rejects an assertion from a credential that is not registered', async () => {
@@ -143,7 +143,7 @@ describe('passkey flows', () => {
           id: unknown,
           rawId: unknown,
         }),
-      ).rejects.toMatchObject({ status: 401, message: 'Passkey verification failed' })
+      ).rejects.toMatchObject({ status: 401, code: 'PASSKEY_VERIFICATION_FAILED' })
     })
 
     it('passes an unexpected error through unchanged', async () => {

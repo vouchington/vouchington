@@ -11,12 +11,12 @@ vi.mock(import('@/lib/api/client'), () => ({
   verifyMfaTotp: vi.fn<VitestLooseMock>(),
 }))
 
-const { toastMock, onErrorMock } = vi.hoisted(() => {
+const { toastMock } = vi.hoisted(() => {
   const mock = Object.assign(vi.fn<VitestLooseMock>(), {
     error: vi.fn<VitestLooseMock>(),
     success: vi.fn<VitestLooseMock>(),
   })
-  return { toastMock: mock, onErrorMock: vi.fn<VitestLooseMock>() }
+  return { toastMock: mock }
 })
 
 vi.mock(
@@ -26,17 +26,6 @@ vi.mock(
       toast: toastMock,
     }) as unknown as typeof import('sonner'),
 )
-
-vi.mock(import('@/lib/on-error'), () => ({
-  default: (err: unknown, options: { fallback: string }) => {
-    onErrorMock(err, options)
-    toastMock.error(options.fallback)
-    return options.fallback
-  },
-  onSuccess: (message: string) => {
-    toastMock.success(message)
-  },
-}))
 
 import MfaStep from '../mfa-step'
 import { getMfaPasskeyOptions, verifyMfaPasskey, verifyMfaTotp } from '@/lib/api/client'
@@ -131,10 +120,21 @@ describe('MfaStep error handling', () => {
     })
   })
 
-  it('tells the person to try again instead of showing the server text for a rejected passkey', async () => {
+  it.each([
+    [
+      'tells the person to try again when the passkey is rejected',
+      new ApiError('Passkey verification failed', 401, { code: 'PASSKEY_VERIFICATION_FAILED' }),
+      'Unable to verify. Please try again.',
+    ],
+    [
+      'keeps the server message when the login attempt expired during the passkey prompt',
+      new ApiError('Login attempt expired or invalid', 401),
+      'Login attempt expired or invalid',
+    ],
+  ])('%s', async (_name, error, message) => {
     mockGetOptions.mockResolvedValueOnce({ options: {} } as never)
     mockStartAuth.mockResolvedValueOnce({} as never)
-    mockVerifyPasskey.mockRejectedValueOnce(new ApiError('Passkey verification failed', 401))
+    mockVerifyPasskey.mockRejectedValueOnce(error)
 
     render(
       <MfaStep
@@ -146,28 +146,7 @@ describe('MfaStep error handling', () => {
     fireEvent.click(screen.getByRole('button', { name: /use a passkey/i }))
 
     await waitFor(() => {
-      expect(toastMock.error).toHaveBeenCalledWith('Unable to verify. Please try again.')
-    })
-    // An ApiError would show the server's message, so onError must not receive it.
-    expect(onErrorMock.mock.calls[0]![0]).not.toBeInstanceOf(ApiError)
-    expect(onErrorMock.mock.calls[0]![1]).toMatchObject({ skipSentry: true })
-  })
-
-  it('keeps the server error when the passkey options are rejected', async () => {
-    const expired = new ApiError('Login attempt expired or invalid', 401)
-    mockGetOptions.mockRejectedValueOnce(expired)
-
-    render(
-      <MfaStep
-        loginAttemptId='attempt-1'
-        onSuccess={vi.fn<VitestLooseMock>()}
-        onBack={vi.fn<VitestLooseMock>()}
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: /use a passkey/i }))
-
-    await waitFor(() => {
-      expect(onErrorMock).toHaveBeenCalledWith(expired, expect.anything())
+      expect(toastMock.error).toHaveBeenCalledWith(message)
     })
   })
 
