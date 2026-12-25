@@ -1230,7 +1230,6 @@
           "@modules/gmail-smtp",
           "@modules/model-providers",
           "@modules/model-providers/batch",
-          "@modules/model-providers/gemini",
           "@modules/model-providers/generate",
           "@modules/model-providers/json-provider",
           "@modules/model-providers/prompt-model",

@@ -4,14 +4,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import {
+  buildGeminiJsonRequest,
   isModelProviderError,
+  parseGeminiJson,
   type GenerateJsonRequest,
   type ModelCallResult,
   type ModelProviderError,
 } from '@vouchington/ai/providers'
 import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
 import { assertSupportedRequest } from '@modules/model-providers/generate'
-import { geminiJsonRequest, parseGeminiJson } from '@modules/model-providers/gemini'
 import { MAX_BATCH_INPUT_BYTES } from '@services/embeddings/batch/input-size-limits'
 import { lifecycleColumnForVertexState } from './derive-status.mts'
 import { gcsUri, uploadGcsFile } from './gcs.mts'
@@ -46,7 +47,7 @@ function* requestLines<T>({ requests, model }: GeminiTextBatch<T>) {
     if (!isDeepStrictEqual(schema, request.schema))
       throw new Error('Gemini batch requests must share one response schema')
     assertSupportedRequest({ provider: 'gemini', model }, request)
-    const line = `${JSON.stringify({ key, request: geminiJsonRequest(request) })}\n`
+    const line = `${JSON.stringify({ key, request: buildGeminiJsonRequest(request) })}\n`
     const length = Buffer.byteLength(line)
     bytes += length
     if (length > MAX_REQUEST_BYTES || bytes > MAX_BATCH_INPUT_BYTES)

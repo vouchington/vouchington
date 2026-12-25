@@ -17,11 +17,6 @@
       "max": 32
     },
     {
-      "file": "backend/modules/model-providers/gemini-answer.mts",
-      "symbol": "parseAnswer",
-      "max": 38
-    },
-    {
       "file": "backend/scripts/explain-analyze/plan-custom/media-delivery-replay.mts",
       "symbol": "assertMediaDeliveryReplayPlan",
       "max": 37
