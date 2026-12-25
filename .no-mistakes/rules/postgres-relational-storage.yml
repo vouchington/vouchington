@@ -10,7 +10,42 @@
     checkJson: false
     checkSharedPrimaryKeys: true
     checkCompositePrimaryKeys: true
+    checkGeneratedCompositePrimaryKeys: true
     compositePrimaryKeys:
+      - object: column:agent_moderation_votes.id
+        reason: uuidv7() identifies the row. The foreign key includes agent_moderation_id.
+      - object: column:agent_moderations.id
+        reason: uuidv7() identifies the row. The foreign key includes post_id.
+      - object: column:community_prompt_classifier_results.id
+        reason: uuidv7() identifies the row. The foreign key includes batch_id.
+      - object: column:conversation_messages.id
+        reason: uuidv7() identifies the row. The foreign key includes conversation_id.
+      - object: column:conversation_participants.id
+        reason: uuidv7() identifies the row. The foreign key includes conversation_id.
+      - object: column:hostname_votes.id
+        reason: uuidv7() identifies the row. The foreign key includes hostname_id.
+      - object: column:notifications.id
+        reason: uuidv7() identifies the row. The foreign key includes user_id.
+      - object: column:post_feed_shares.id
+        reason: uuidv7() identifies the row. The foreign key includes recipient_user_id.
+      - object: column:post_votes.id
+        reason: uuidv7() identifies the row. The foreign key includes post_id.
+      - pattern: ^relation__[a-z_]+__votes\.id$
+        reason: uuidv7() identifies the vote. The foreign key includes entity_relation_id.
+      - object: column:rss_feed_item_feed_shares.id
+        reason: uuidv7() identifies the row. The foreign key includes recipient_user_id.
+      - object: column:rss_feed_item_votes.id
+        reason: uuidv7() identifies the row. The foreign key includes rss_feed_item_id.
+      - object: column:story_classifier_results.id
+        reason: uuidv7() identifies the row. The foreign key includes batch_id.
+      - object: column:topic_classifier_results.id
+        reason: uuidv7() identifies the row. The foreign key includes batch_id.
+      - object: column:topic_votes.id
+        reason: uuidv7() identifies the row. The foreign key includes topic_id.
+      - object: column:user_vouch_votes.id
+        reason: uuidv7() identifies the row. The foreign key includes target_user_id.
+      - object: column:web_push_subscriptions.id
+        reason: uuidv7() identifies the row. The foreign key includes user_id.
       - object: column:user_data_request_attempts.processing_attempt_id
         reason: The worker allocates the attempt token; no row owns it.
       - pattern: ^retained_relation__[a-z_]+\.id$
