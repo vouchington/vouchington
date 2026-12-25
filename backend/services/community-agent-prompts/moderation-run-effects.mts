@@ -143,8 +143,8 @@ async function recordAgentModerations(
     CROSS JOIN jsonb_to_recordset(${JSON.stringify(rows)}::jsonb)
       AS projected(prompt_id uuid, flagged boolean, results jsonb, rule_question community_rule_questions)
     JOIN agent_prompts prompt ON prompt.id = projected.prompt_id
-    ORDER BY moderated.post_id ASC NULLS LAST, moderated.input_sha256 ASC NULLS LAST,
-      projected.prompt_id ASC NULLS LAST
+    ORDER BY moderated.post_id ASC NULLS LAST, projected.prompt_id ASC NULLS LAST,
+      moderated.input_sha256 ASC NULLS LAST
     ON CONFLICT (post_id, prompt_id, input_sha256) WHERE deleted_at IS NULL DO UPDATE
       SET results = EXCLUDED.results, is_flagged = EXCLUDED.is_flagged
       WHERE agent_moderations.is_flagged IS FALSE AND EXCLUDED.is_flagged

@@ -47,6 +47,20 @@ async function classifyMatch(fixture: CommunityModerationFixture) {
   await processClassifierRun(classifierRunJobFor(toClassifierRunJobData(SLUG, run)))
 }
 
+/** The id of the rule's answer after its action changed and the same text was classified again. */
+async function answerAfterChange(
+  fixture: CommunityModerationFixture,
+  action: CommunityAutomodAction,
+) {
+  await setTestCommunityAutomodAction(fixture.community.id, action)
+  await classifyMatch(fixture)
+  const { results } = await searchCommunityAgentModerations(fixture.postId, fixture.community.id, {
+    limit: 5,
+  })
+  expect(results).toHaveLength(1)
+  return results[0]!.id
+}
+
 async function onlyAction(fixture: CommunityModerationFixture) {
   const { actions } = await searchRecentAutomodActions(fixture.community.id, {
     sourceType: 'community_prompt',
@@ -141,8 +155,9 @@ describe('a rule moved to another question and asked about the same text', () =>
     await expect(recordAutomodActionFeedback(reinstatement)).resolves.toMatchObject({
       applied_action: true,
     })
+    // The post is back, so its removal is no longer an action to act on.
     await expect(recordAutomodActionFeedback(reinstatement)).rejects.toThrow(
-      'Automod action already reviewed',
+      'Automod action not found',
     )
 
     expect(await labelsFor(approval.agent_moderation_id!, postId)).toEqual(approvalLabels)
@@ -165,23 +180,13 @@ describe('a rule moved to another question and asked about the same text', () =>
         automodAction: first,
         ruleTexts: ['Posts about the community'],
       })
-      const { community, prompts, postId } = fixture
+      const { prompts, postId } = fixture
       const voter = await createTestUser()
-      const answer = async (action: CommunityAutomodAction) => {
-        await setTestCommunityAutomodAction(community.id, action)
-        await classifyMatch(fixture)
-        const { results } = await searchCommunityAgentModerations(postId, community.id, {
-          limit: 5,
-        })
-        expect(results).toHaveLength(1)
-        return results[0]!.id
-      }
-
       const ids: string[] = []
       for (const [index, action] of [first, second, first].entries()) {
         // An unchanged configuration replays its stored run, so moving back asks again only here.
         if (index === 2) await editTestCommunityRule(prompts[0]!.id, 'Posts about this community')
-        const id = await answer(action)
+        const id = await answerAfterChange(fixture, action)
         expect(await getAgentModerationElectionVote(voter.id, id)).toBeNull()
         await expect(vote(voter.id, id, 1)).resolves.toHaveLength(1)
         await expect(vote(voter.id, id, 1)).resolves.toHaveLength(0)
@@ -192,4 +197,35 @@ describe('a rule moved to another question and asked about the same text', () =>
       for (const id of ids) expect(await labelsFor(id, postId)).toHaveLength(1)
     },
   )
+
+  it('takes one label on the held post for each answer its rule gives', async () => {
+    const fixture = await createCommunityModerationFixture({
+      automodAction: 'hold',
+      ruleTexts: ['Posts about the community'],
+    })
+    const moderator = await createTestUser()
+    const labelled: string[] = []
+    for (const action of ['hold', 'approve'] as const) {
+      const id = await answerAfterChange(fixture, action)
+      const listed = await onlyAction(fixture)
+      expect(listed).toMatchObject({ agent_moderation_id: id, feedback_label: null })
+      const label = {
+        communityId: fixture.community.id,
+        sourceKey: listed.source_key,
+        actorUserId: moderator.id,
+        outcome: 'true_positive',
+        action: 'label_only',
+      } as const
+      await recordAutomodActionFeedback(label)
+      await expect(recordAutomodActionFeedback(label)).rejects.toThrow(
+        'Automod action already reviewed',
+      )
+      labelled.push(id)
+    }
+
+    expect(new Set(labelled).size).toBe(2)
+    for (const id of labelled) {
+      expect(await labelsFor(id, fixture.postId)).toEqual(['automod_reviewed:true_positive'])
+    }
+  })
 })

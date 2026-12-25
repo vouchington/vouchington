@@ -519,8 +519,6 @@
         reason: Stable pending-crawl fence for this import row and page URL.
       - object: column:user_topic_import_attempts.idempotency_key
         reason: Client-supplied UUID that identifies one exact ordered topic-import intent for this user.
-      - object: column:agent_moderations.id
-        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
       - object: column:notification_push_intents.id
         reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
       - object: column:post_proofs.id
