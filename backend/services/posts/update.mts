@@ -36,6 +36,7 @@ import {
 } from './update/hashtag-intent.mts'
 import { loadWritablePost } from './authorization.mts'
 import { mapPostUpdateError } from './update/post-update-error.mts'
+import { hasModeratedContentChange } from './update/moderated-content-change.mts'
 import { assertPostingCooldown } from './create/posting-cooldown.mts'
 import { postEditCooldownApplies } from './create/posting-cooldown-topics.mts'
 
@@ -54,6 +55,7 @@ export const updatePost = async (
     let normalizedChanges = assessment.changes
     let changed = false
     let contentChanged = false
+    let moderatedContentChanged = false
     let shouldEnqueuePostUpdated = false
     let previousPost = post
     let changes = normalizedChanges
@@ -112,6 +114,7 @@ export const updatePost = async (
       const hasAiSummaryUpdate =
         changes.ai_summary_markdown !== undefined &&
         changes.ai_summary_markdown !== currentPost.ai_summary_markdown
+      moderatedContentChanged = hasModeratedContentChange(currentPost, changes)
       await assertCommunityLinkEditAllowed(creator, currentPost, changes, options)
       if (changes.slug) {
         await createPostSlug(currentPost, changes.slug, options)
@@ -132,6 +135,7 @@ export const updatePost = async (
         changed,
         changes,
         contentChanged,
+        moderatedContentChanged,
         hasAiSummaryUpdate,
         creator,
         query,
@@ -166,7 +170,7 @@ export const updatePost = async (
         syncHashtagCategories,
       })
 
-      if (contentChanged) {
+      if (moderatedContentChanged) {
         await resetPostClearance(post.id, creator.id, options)
       }
       await recordPostUpdatePublicationChanges(query, {
