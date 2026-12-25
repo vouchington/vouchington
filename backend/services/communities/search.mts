@@ -41,6 +41,8 @@ export async function searchCommunities(
     sort?: CommunitySortMode
     listType?: CommunityListType
     listScope?: 'mine'
+    /** Leaves out the private communities that the viewer could otherwise see. */
+    publicOnly?: boolean
     feedCategory?: CommunityFeedCategory
     hasListType?: boolean
     hasListItems?: boolean
@@ -103,12 +105,13 @@ export async function searchCommunities(
       )`)
   }
 
-  const visibility = sql` AND `.append(communityViewerVisibilitySql(options?.currentUser))
+  const visibilityViewer = options?.publicOnly ? null : options?.currentUser
+  const visibility = sql` AND `.append(communityViewerVisibilitySql(visibilityViewer))
   const isOwnMemberFilter =
     !!options?.memberUserId && options.memberUserId === options?.currentUser?.id
   eligibility.append(
     isOwnMemberFilter
-      ? sql` AND `.append(communityViewerVisibilitySql(options?.currentUser, true))
+      ? sql` AND `.append(communityViewerVisibilitySql(visibilityViewer, true))
       : visibility,
   )
 

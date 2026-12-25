@@ -43997,6 +43997,10 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "visibility": {
+            "enum": ["public"],
+            "type": "string"
           }
         },
         "type": "object"

@@ -48,6 +48,9 @@ export const communitiesQuery = defineQueryContract({
   feed_category: queryEnum(VALID_FEED_CATEGORIES),
   has_list_type: queryBoolean(),
   has_list_items: queryBoolean(),
+  visibility: queryEnum(['public'], {
+    description: 'Leaves out the private communities that the viewer could otherwise see.',
+  }),
   topic: queryCsvArray(queryUuid(), {
     description: 'Comma-separated topic UUIDs; repeated query keys are also accepted.',
   }),
