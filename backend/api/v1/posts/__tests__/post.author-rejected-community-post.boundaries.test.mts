@@ -18,7 +18,7 @@ import {
   createUnpublishedPostCommunity,
   insertUnpublishedPost,
 } from '@voucha/test-helpers/author-unpublished-community-post'
-import { overridePublication, rejectPublication } from '@services/communities/publications/moderate'
+import { overridePublication } from '@services/communities/publications/moderate'
 import { unpublishPost } from '@services/communities/publications/unpublish'
 import {
   createModerationAppeal,
@@ -27,6 +27,7 @@ import {
 } from '@services/moderation-appeals'
 import { listNotifications } from '@services/notifications/list'
 import type { PrivateUser } from '@services/users/types'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 type Fixture = Awaited<ReturnType<typeof createUnpublishedPostCommunity>>
 
@@ -38,7 +39,7 @@ async function signedIn(user: PrivateUser | null) {
 
 async function rejectWaitingPost(fixture: Fixture, author: PrivateUser, reason: string) {
   const post = await insertUnpublishedPost(fixture, author, 'waiting')
-  await rejectPublication(fixture.owner, fixture.community.id, post.postId, reason)
+  await rejectTestCommunityPost(fixture.owner, fixture.community.id, post.postId, reason)
   return post
 }
 
@@ -114,7 +115,7 @@ describe('community post rejection reason boundaries', () => {
   it('never exposes staff rejection codes or private notes', async () => {
     const privateNote = 'Internal staff escalation note.'
     const { postId } = await insertUnpublishedPost(fixture, fixture.author, 'waiting')
-    await rejectPublication(fixture.siteModerator, fixture.community.id, postId, privateNote)
+    await rejectTestCommunityPost(fixture.siteModerator, fixture.community.id, postId, privateNote)
 
     for (const viewer of [null, fixture.author, fixture.owner, fixture.moderator, fixture.member]) {
       const response = await (await signedIn(viewer)).get(`/api/v1/posts/${postId}`).expect(404)
@@ -213,7 +214,7 @@ describe('community post rejection reason boundaries', () => {
   it('clears a rejected held post reason when an accepted appeal reinstates it, without losing modlog history', async () => {
     const oldReason = 'Original held-post removal reason.'
     const { postId } = await insertUnpublishedPost(fixture, fixture.author, 'held')
-    await rejectPublication(fixture.owner, fixture.community.id, postId, oldReason)
+    await rejectTestCommunityPost(fixture.owner, fixture.community.id, postId, oldReason)
 
     const { appeal } = await createModerationAppeal(
       fixture.author,

@@ -11,7 +11,7 @@ import {
 } from 'vitest'
 import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/transport'
 import { spendCapConfig } from '@services/ai-usage'
-import { approvePublication, rejectPublication } from '@services/communities/publications/moderate'
+import { approvePublication } from '@services/communities/publications/moderate'
 import { requestCommunityModerationRunForPost } from '@services/communities/publications/moderation-run'
 import { unpublishPost } from '@services/communities/publications/unpublish'
 import { searchCommunityModerationQueue } from '@services/communities/publications/moderation-queue'
@@ -46,6 +46,7 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { toClassifierRunJobData } from './classifier-run-handler.mts'
 import { getClassifierRunHandler } from './classifier-run-registry.mts'
 import { processClassifierRun, processClassifierRunDispatcher } from './process-classifier-run.mts'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 vi.mock<typeof import('@modules/structured-decisions/transport')>(
   import('@modules/structured-decisions/transport'),
@@ -152,7 +153,7 @@ describe('processClassifierRun holding a community post (real PG, mocked provide
   it('stays removed when a moderator rejects the held post', async () => {
     const { fixture, run } = await heldFixture()
 
-    await rejectPublication(fixture.creator, fixture.community.id, fixture.postId)
+    await rejectTestCommunityPost(fixture.creator, fixture.community.id, fixture.postId)
     await expect(processRun(run)).resolves.toEqual({ kind: 'replay' })
 
     expect(await statusOf(fixture)).toMatchObject({ unpublished_by_id: fixture.creator.id })

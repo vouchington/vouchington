@@ -17,8 +17,8 @@ import {
   insertTestPendingCommunityPostReview,
   updateTestCommunityPostReviewState,
 } from '@voucha/test-helpers/entities/community-post-reviews'
-import { rejectPublication } from '@services/communities/publications/moderate'
 import type { PrivateUser } from '@services/users/types'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 type Fixture = Awaited<ReturnType<typeof createUnpublishedPostCommunity>>
 
@@ -69,7 +69,7 @@ async function rejectWaitingPost(
   } else {
     post = await insertUnpublishedPost(fixture, author, 'waiting')
   }
-  await rejectPublication(fixture.owner, fixture.community.id, post.postId, reason)
+  await rejectTestCommunityPost(fixture.owner, fixture.community.id, post.postId, reason)
   return post
 }
 
@@ -212,7 +212,7 @@ describe('community post rejection reason visibility', () => {
   it('lets a moderator who wrote their own rejected post read it as community_rejected, not community_removed', async () => {
     const reason = 'Self-moderated rejection reason.'
     const { postId } = await insertUnpublishedPost(fixture, fixture.moderator, 'waiting')
-    await rejectPublication(fixture.owner, fixture.community.id, postId, reason)
+    await rejectTestCommunityPost(fixture.owner, fixture.community.id, postId, reason)
 
     const response = await (
       await signedIn(fixture.moderator)

@@ -1,5 +1,4 @@
 import { POSTING_COOLDOWN } from '@modules/on-error/error-codes'
-import { rejectPublication } from '@services/communities/publications/moderate'
 import { rateLimitConfig } from '@services/user-rate-limits/config'
 import {
   createTestUser,
@@ -20,6 +19,7 @@ import { getRetainedPostCategories } from '../hashtag-retained-categories.mts'
 import { addPostRating } from '../post-ratings.mts'
 import { updatePost } from '../update.mts'
 import type { CreatePostInput } from '../types.mts'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 function createPost(...args: Parameters<typeof createPostOnce>) {
   return retryPostWriteForTest(() => createPostOnce(...args))
@@ -210,7 +210,7 @@ describe('posting cooldown', () => {
     await expect(createPost(author, WEB_PROVENANCE, input)).rejects.toMatchObject({
       code: POSTING_COOLDOWN,
     })
-    await rejectPublication(owner, community.id, submission.id)
+    await rejectTestCommunityPost(owner, community.id, submission.id)
     await expect(createPost(author, WEB_PROVENANCE, input)).rejects.toMatchObject({
       code: POSTING_COOLDOWN,
     })

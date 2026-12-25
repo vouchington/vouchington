@@ -20131,6 +20131,9 @@
                           "target_automod_held": {
                             "type": "boolean"
                           },
+                          "target_review_version": {
+                            "$ref": "#/$defs/S2"
+                          },
                           "target_user_id": {
                             "$ref": "#/$defs/S2"
                           },
@@ -21988,14 +21991,14 @@
                         },
                         "review_version": {
                           "type": "string",
-                          "description": "Required to approve; copy from the post."
+                          "description": "Required to approve, and for a community moderator to reject; copy from the post or report."
                         },
                         "private_note": {
                           "type": "string"
                         },
                         "reason": {
                           "type": "string",
-                          "description": "Community moderators only; ignored for platform staff. Shown to the author when rejecting a waiting post that automod did not hold."
+                          "description": "Community moderators only; ignored for platform staff. Shown to the author when rejecting a waiting post that automod did not hold and platform clearance did not reject."
                         },
                         "reason_code": {
                           "type": "string"
@@ -26869,6 +26872,16 @@
                                           "target_automod_held": {
                                             "type": "boolean"
                                           },
+                                          "target_review_version": {
+                                            "anyOf": [
+                                              {
+                                                "type": "null"
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
                                           "target_user_id": {
                                             "anyOf": [
                                               {
@@ -27657,6 +27670,16 @@
                                     "target_automod_held": {
                                       "type": "boolean"
                                     },
+                                    "target_review_version": {
+                                      "anyOf": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    },
                                     "target_user_id": {
                                       "anyOf": [
                                         {
@@ -28094,6 +28117,16 @@
                               },
                               "target_automod_held": {
                                 "type": "boolean"
+                              },
+                              "target_review_version": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
                               }
                             },
                             "required": [
@@ -28582,6 +28615,16 @@
                               },
                               "target_automod_held": {
                                 "type": "boolean"
+                              },
+                              "target_review_version": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
                               },
                               "target_user_id": {
                                 "anyOf": [

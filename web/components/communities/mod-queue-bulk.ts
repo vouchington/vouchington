@@ -6,30 +6,34 @@ import {
   type ModerationBulkOperation,
 } from '@/components/moderation/bulk-operations'
 import { ApiError } from '@vouchington/api-client'
-import { rejectPost, unpublishCommunityPost } from '@/lib/api/client'
 import {
   MODERATOR_REASON_MAX_LENGTH,
   STAFF_PRIVATE_NOTE_MAX_LENGTH,
 } from '@/lib/api/client/community-post-decisions'
-import { deletePost } from '@/lib/api/client/post-mutations'
 import { resolveCommunityModerationReport } from '@/lib/api/client/reports'
 import type { CommunityModerationReport } from '@/types/api-responses'
 import { isBulkActionableReport } from './mod-queue-bulk-eligibility'
+import { createModQueueBulkRequests } from './mod-queue-bulk-requests'
 import type { ModQueueAction, ModQueueSelectionKey } from './mod-queue-state'
 
 export async function confirmModQueueBulk({
   action,
+  changedMessage,
   communitySlug,
   queue,
   selection,
 }: {
   action: ModerationBulkAction
+  /** Shown when a rejection is refused because its post changed. */
+  changedMessage: string
   communitySlug: string
   queue: {
     dispatch: Dispatch<ModQueueAction>
     isStaff: boolean
+    posts: readonly { id: string; review_version?: string }[]
     refresh: () => void
     refreshPendingPosts: () => Promise<void>
+    refreshPendingReports: () => Promise<void>
     reportsById: ReadonlyMap<string, CommunityModerationReport>
     startTransition: TransitionStartFunction
   }
@@ -42,8 +46,8 @@ export async function confirmModQueueBulk({
     setSelectedKeys: Dispatch<SetStateAction<ReadonlySet<ModQueueSelectionKey>>>
   }
 }) {
-  const { dispatch, isStaff, refresh, refreshPendingPosts, reportsById, startTransition } = queue
-  let decidedElsewhere = false
+  const { dispatch, isStaff, refresh, reportsById, startTransition } = queue
+  const postsById = new Map(queue.posts.map(post => [post.id, post]))
   const {
     bulkReason,
     selectedKeys,
@@ -58,42 +62,20 @@ export async function confirmModQueueBulk({
   const normalizedBulkReason = bulkReason
     .trim()
     .slice(0, isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : MODERATOR_REASON_MAX_LENGTH)
-  const rejectPromises = new Map<string, Promise<void>>()
-  const unpublishPromises = new Map<string, Promise<void>>()
-  const deletePromises = new Map<string, Promise<void>>()
-
-  const rejectPostOnce = (postId: string) => {
-    const existing = rejectPromises.get(postId)
-    if (existing) return existing
-    const promise = rejectPost(communitySlug, postId, {
-      isStaff,
-      text: normalizedBulkReason,
-    }).catch((err: unknown) => {
-      if (err instanceof ApiError && err.status === 409) decidedElsewhere = true
-      throw err
-    })
-    rejectPromises.set(postId, promise)
-    return promise
-  }
-
-  const unpublishPostOnce = (postId: string) => {
-    const existing = unpublishPromises.get(postId)
-    if (existing) return existing
-    const promise = unpublishCommunityPost(communitySlug, postId, {
-      isStaff,
-      text: normalizedBulkReason,
-    })
-    unpublishPromises.set(postId, promise)
-    return promise
-  }
-
-  const deleteCommentOnce = (commentId: string) => {
-    const existing = deletePromises.get(commentId)
-    if (existing) return existing
-    const promise = deletePost(commentId)
-    deletePromises.set(commentId, promise)
-    return promise
-  }
+  let decidedElsewhere = false
+  let hasChangedPost = false
+  // A refusal shown for an earlier attempt says nothing about this one.
+  dispatch({ type: 'error-cleared' })
+  const { deleteCommentOnce, rejectPostOnce, unpublishPostOnce } = createModQueueBulkRequests({
+    communitySlug,
+    isStaff,
+    text: normalizedBulkReason,
+    onRejectionError: err => {
+      if (!(err instanceof ApiError)) return
+      if (err.status === 409) decidedElsewhere = true
+      if (err.code === 'COMMUNITY_POST_CONTENT_CHANGED') hasChangedPost = true
+    },
+  })
 
   for (const key of selected) {
     if (key.startsWith('post:')) {
@@ -105,7 +87,7 @@ export async function confirmModQueueBulk({
       operations.push({
         id: key,
         run: async () => {
-          await rejectPostOnce(postId)
+          await rejectPostOnce(postId, postsById.get(postId)?.review_version)
           dispatch({ type: 'post-resolved', postId })
         },
       })
@@ -141,7 +123,7 @@ export async function confirmModQueueBulk({
       operations.push({
         id: key,
         run: async () => {
-          await rejectPostOnce(report.entity_id)
+          await rejectPostOnce(report.entity_id, report.target_review_version ?? undefined)
           dispatch({ type: 'post-resolved', postId: report.entity_id })
           await resolveCommunityModerationReport(communitySlug, report.id, 'reviewed')
           dispatch({ type: 'report-resolved', reportId: report.id })
@@ -187,7 +169,10 @@ export async function confirmModQueueBulk({
       startTransition(() => {
         refresh()
       })
-    if (decidedElsewhere) await refreshPendingPosts()
+    if (hasChangedPost) dispatch({ type: 'fail', message: changedMessage })
+    if (decidedElsewhere) {
+      await Promise.all([queue.refreshPendingPosts(), queue.refreshPendingReports()])
+    }
   } finally {
     setBulkLoading(false)
   }

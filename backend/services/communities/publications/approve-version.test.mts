@@ -5,6 +5,8 @@ import {
   createTestUrlWithHostname,
   createTestUser,
   getPostContentSha256Hex,
+  getPostLLMModerationContentSha256,
+  insertTestCommunityAgentPrompt,
   getPostReviewedContentSha256Hex,
   getTestPostReviewVersion,
   insertTestCommunity,
@@ -13,11 +15,13 @@ import {
   setPostLLMModerationContentSha256,
   setTestPostUrlId,
 } from '@voucha/test-helpers'
+import { approveAndHoldTestCommunityPostUnder } from '@voucha/test-helpers/entities/community-approve-and-hold'
 import { approveTestCommunityPostUnder } from '@voucha/test-helpers/entities/community-automod-effects'
 import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entities/community-post-reviews'
 import { getCommunityPostReview, searchPendingPosts } from './get.mts'
-import { approvePublication, rejectPublication } from './moderate.mts'
+import { approvePublication } from './moderate.mts'
 import { searchCommunityModerationQueue } from './moderation-queue.mts'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 const moderators = ['owner', 'staff'] as const
 
@@ -94,7 +98,7 @@ describe('deciding a community post that was already decided', () => {
 
   it('refuses a staff approval after a community rejection, and writes nothing', async () => {
     const post = await pendingLinkPost()
-    await rejectPublication(post.owner, post.communityId, post.postId, 'Not relevant')
+    await rejectTestCommunityPost(post.owner, post.communityId, post.postId, 'Not relevant')
     const rejected = await getCommunityPostReview(post.communityId, post.postId)
 
     await expect(post.approve(post.staff)).rejects.toMatchObject({ status: 409 })
@@ -106,7 +110,7 @@ describe('deciding a community post that was already decided', () => {
     await post.approve(post.owner)
 
     await expect(
-      rejectPublication(post[rejecter], post.communityId, post.postId),
+      rejectTestCommunityPost(post[rejecter], post.communityId, post.postId),
     ).rejects.toMatchObject({ status: 409 })
   })
 
@@ -116,7 +120,7 @@ describe('deciding a community post that was already decided', () => {
     const refused = await approveTestCommunityPostUnder(
       post.postId,
       '/* rejectPublication */',
-      () => rejectPublication(post.owner, post.communityId, post.postId),
+      () => rejectTestCommunityPost(post.owner, post.communityId, post.postId),
     )
 
     expect(refused).toMatchObject({
@@ -126,6 +130,30 @@ describe('deciding a community post that was already decided', () => {
     expect(await getCommunityPostReview(post.communityId, post.postId)).toMatchObject({
       approved_at: expect.any(Date),
       rejected_at: null,
+    })
+  })
+
+  it('refuses a rejection that was in flight while the post was approved and held', async () => {
+    const { owner, communityId, postId } = await pendingLinkPost()
+    const rule = await insertTestCommunityAgentPrompt({ communityId, createdById: owner.id })
+
+    const refused = await approveAndHoldTestCommunityPostUnder(
+      {
+        communityId,
+        postId,
+        contentSha256: (await getPostLLMModerationContentSha256(postId))!,
+        ruleId: rule.id,
+        ruleText: rule.prompt,
+      },
+      '/* rejectPublication */',
+      () => rejectTestCommunityPost(owner, communityId, postId),
+    )
+
+    expect(refused).toMatchObject({ status: 409, code: 'COMMUNITY_POST_CONTENT_CHANGED' })
+    expect(await getCommunityPostReview(communityId, postId)).toMatchObject({
+      approved_at: null,
+      rejected_at: null,
+      unpublished_at: null,
     })
   })
 })

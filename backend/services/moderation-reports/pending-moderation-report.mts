@@ -27,6 +27,8 @@ export type PendingModerationReport = ModerationReport & {
   target_pending_community_review?: boolean
   /** True for post reports whose pending community review is an automod hold. */
   target_automod_held?: boolean
+  /** The `review_version` of the waiting post, sent back to reject it; null when none waits. */
+  target_review_version?: string | null
   /** True when the target post was submitted anonymously. */
   target_is_anonymous?: boolean
   is_system_generated: boolean

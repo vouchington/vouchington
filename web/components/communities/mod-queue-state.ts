@@ -13,6 +13,7 @@ export interface ModQueueState {
 }
 
 export type ModQueueAction =
+  | { type: 'error-cleared' }
   | { type: 'fail'; message: string }
   | { type: 'reject-cancelled' }
   | { type: 'reject-reason-changed'; value: string }
@@ -37,6 +38,9 @@ export const initialModQueueState: ModQueueState = {
 
 export function modQueueReducer(state: ModQueueState, action: ModQueueAction): ModQueueState {
   switch (action.type) {
+    case 'error-cleared': {
+      return { ...state, error: null }
+    }
     case 'fail': {
       return { ...state, error: action.message, loading: null }
     }

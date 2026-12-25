@@ -16,6 +16,7 @@ const POST_PATH = '/api/v1/communities/credit-cards/posts/post-1'
 const PRIVATE_NOTE_LABEL = 'Private note (the author does not see it)'
 const AUTHOR_SEES_REASON = 'The author will see this reason on the rejected post.'
 const WAITING_AUTHORS_SEE_REASON = 'Authors of the waiting posts will see this reason.'
+const VERSION = 'a'.repeat(64)
 const AUTOMOD_HOLD = { rule_id: 'rule-1', rule_text: 'Spam links' }
 
 describe('ModQueue rejection requests', () => {
@@ -60,7 +61,7 @@ describe('ModQueue rejection requests', () => {
       field: 'Rejection reason',
       maxLength: '1000',
       typed: 'Off topic',
-      body: { reason: 'Off topic' },
+      body: { reason: 'Off topic', review_version: VERSION },
     },
   ])(
     'sends the typed text when $viewer rejects one post',
@@ -106,7 +107,7 @@ describe('ModQueue rejection requests', () => {
       field: 'Bulk removal reason',
       maxLength: '1000',
       typed: '  Off topic  ',
-      body: { reason: 'Off topic' },
+      body: { reason: 'Off topic', review_version: VERSION },
     },
   ])(
     'sends the shared text when $viewer bulk rejects posts',
@@ -203,6 +204,7 @@ function makePost(
     title,
     markdown: 'Please review this.',
     created_at: '2026-05-31T00:00:00.000Z',
+    review_version: VERSION,
     ...overrides,
   } as CommunityPostsResponseBody['posts'][string]
 }

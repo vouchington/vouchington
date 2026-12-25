@@ -17,8 +17,9 @@ import type { Community } from '../types.mts'
 import type { PrivateUser } from '@services/users/types'
 import { getPublicationReview } from './access.mts'
 import { overridePublication } from './platform-override.mts'
-import { approvePublication, rejectPublication } from './moderate.mts'
+import { approvePublication } from './moderate.mts'
 import { unpublishPost } from './unpublish.mts'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 describe('platform publication overrides', () => {
   let owner: PrivateUser
@@ -67,7 +68,7 @@ describe('platform publication overrides', () => {
   it('requires staff to unpublish a published post', async () => {
     const postId = await insertPost(false)
     await expect(
-      rejectPublication(siteModerator, community.id, postId, 'Policy'),
+      rejectTestCommunityPost(siteModerator, community.id, postId, 'Policy'),
     ).rejects.toMatchObject({ status: 409 })
     await expect(getPublicationReview(community.id, postId)).resolves.toMatchObject({
       approved_at: expect.any(Date),
@@ -82,7 +83,7 @@ describe('platform publication overrides', () => {
     const removed = await getPublicationReview(community.id, postId)
     expect(removed?.unpublished_at).toBeInstanceOf(Date)
     await expect(
-      rejectPublication(siteModerator, community.id, postId, 'Policy'),
+      rejectTestCommunityPost(siteModerator, community.id, postId, 'Policy'),
     ).rejects.toMatchObject({
       status: 409,
       message: 'Cannot reject a post that is published or has already been removed',
@@ -95,7 +96,7 @@ describe('platform publication overrides', () => {
 
   it('silently rejects a pending post', async () => {
     const postId = await insertPost(true)
-    await rejectPublication(siteModerator, community.id, postId, 'Policy')
+    await rejectTestCommunityPost(siteModerator, community.id, postId, 'Policy')
     await expect(getPublicationReview(community.id, postId)).resolves.toMatchObject({
       rejected_at: expect.any(Date),
       unpublished_at: null,
@@ -106,7 +107,7 @@ describe('platform publication overrides', () => {
 
   it('lets site moderators override a community decision and prevents a community owner from reversing it', async () => {
     const postId = await insertPost(true)
-    await rejectPublication(owner, community.id, postId, 'Not relevant')
+    await rejectTestCommunityPost(owner, community.id, postId, 'Not relevant')
     await overridePublication(siteModerator, community.id, postId, {
       action: 'restore',
       reasonCode: 'appeal_upheld',
@@ -184,7 +185,12 @@ describe('platform publication overrides', () => {
     await approvePublication(siteModerator, community.id, approvePostId, {
       reviewVersion: await getTestPostReviewVersion(approvePostId),
     })
-    await rejectPublication(siteModerator, community.id, rejectPostId, 'Private staff context')
+    await rejectTestCommunityPost(
+      siteModerator,
+      community.id,
+      rejectPostId,
+      'Private staff context',
+    )
     await unpublishPost(siteModerator, community.id, unpublishPostId)
 
     await expect(getPublicationReview(community.id, approvePostId)).resolves.toMatchObject({

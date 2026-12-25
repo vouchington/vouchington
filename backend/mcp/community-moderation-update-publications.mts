@@ -54,7 +54,9 @@ export const moderateCommunityPost: CommunityModerationHandler = async (user, ar
       trainingEvidence: 'agent',
     })
   } else if (status === 'rejected') {
-    await rejectPublication(user, community.id, postId, args.reason as string | undefined, {
+    await rejectPublication(user, community.id, postId, {
+      reason: args.reason as string | undefined,
+      reviewVersion: args.review_version as string | undefined,
       trainingEvidence: 'agent',
     })
   } else if (status === 'unpublished') {

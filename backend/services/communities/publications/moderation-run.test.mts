@@ -22,9 +22,10 @@ import {
 import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
 import type { Community } from '../types.mts'
 import { createCommunityPostReview } from './add.mts'
-import { approvePublication, rejectPublication } from './moderate.mts'
+import { approvePublication } from './moderate.mts'
 import { requestCommunityModerationRun } from './moderation-run.mts'
 import { overridePublication } from './platform-override.mts'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 const requestsOf = (postId: string) =>
   getClassifierRunRequestFacts(postId, COMMUNITY_MODERATION_CLASSIFIER_SLUG)
@@ -135,7 +136,7 @@ describe('community moderation requests are written with the publication change'
 
     it('requests nothing for a post that was rejected from its community', async () => {
       const postId = await insertPendingPost()
-      await rejectPublication(owner, approvalCommunity.id, postId, 'Off topic')
+      await rejectTestCommunityPost(owner, approvalCommunity.id, postId, 'Off topic')
       await using query = await beginTransaction()
 
       await expect(requestCommunityModerationRun(query, postId)).resolves.toBe(false)
@@ -181,7 +182,7 @@ describe('community moderation requests are written with the publication change'
     it('requests nothing when the post is rejected', async () => {
       const postId = await insertPendingPost()
 
-      await rejectPublication(owner, approvalCommunity.id, postId, 'Off topic')
+      await rejectTestCommunityPost(owner, approvalCommunity.id, postId, 'Off topic')
 
       expect(await requestsOf(postId)).toEqual([])
       expect(await communityDispatchers(postId)).toEqual([])

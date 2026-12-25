@@ -292,7 +292,7 @@
     {
       "path": "backend/services/communities/publications/approval-content.mts",
       "classification": "mutation",
-      "reason": "Tells a refused approval whether the post's content digest changed and returns no post rows.",
+      "reason": "Tells a refused approval or rejection whether the post's content digest changed and returns no post rows.",
       "owner_path": "backend/services/posts/search/query-builder/base-filters.mts",
       "owner_classification": "mixed-discovery-sql"
     },

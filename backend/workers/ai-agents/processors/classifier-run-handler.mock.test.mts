@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/transport'
 import { spendCapConfig } from '@services/ai-usage'
-import { approvePublication, rejectPublication } from '@services/communities/publications/moderate'
+import { approvePublication } from '@services/communities/publications/moderate'
 import {
   getCommunityPostReviewAutomodState,
   getCommunityPostReviewStatus,
@@ -32,6 +32,7 @@ import { setTestPostUrlId } from '@voucha/test-helpers/entities/link-posts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { toClassifierRunJobData } from './classifier-run-handler.mts'
 import { processClassifierRun } from './process-classifier-run.mts'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 vi.mock<typeof import('@modules/structured-decisions/transport')>(
   import('@modules/structured-decisions/transport'),
@@ -229,7 +230,8 @@ describe('what never lets automod decide a waiting post (real PG, mocked provide
     const { fixture, ids } = await waitingFixture('approve')
     const run = await reserveWaitingCommunityModerationRun(fixture)
     answerAfter(
-      () => rejectPublication(fixture.creator, fixture.community.id, fixture.postId, 'Off topic'),
+      () =>
+        rejectTestCommunityPost(fixture.creator, fixture.community.id, fixture.postId, 'Off topic'),
       ids,
     )
 

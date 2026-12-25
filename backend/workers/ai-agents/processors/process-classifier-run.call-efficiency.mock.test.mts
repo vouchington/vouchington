@@ -11,7 +11,7 @@ import {
 } from 'vitest'
 import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/transport'
 import { spendCapConfig } from '@services/ai-usage'
-import { approvePublication, rejectPublication } from '@services/communities/publications/moderate'
+import { approvePublication } from '@services/communities/publications/moderate'
 import { communityAgentPromptsConfig } from '@services/community-agent-prompts/config'
 import { getActiveCommunityAgentPromptPage } from '@services/community-agent-prompts/get-active-prompts'
 import { updateCommunityAgentPrompt } from '@services/community-agent-prompts/update'
@@ -47,6 +47,7 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { toClassifierRunJobData } from './classifier-run-handler.mts'
 import { getClassifierRunHandler } from './classifier-run-registry.mts'
 import { processClassifierRun, processClassifierRunDispatcher } from './process-classifier-run.mts'
+import { rejectTestCommunityPost } from '@voucha/test-helpers/entities/reject-community-post'
 
 vi.mock<typeof import('@modules/structured-decisions/transport')>(
   import('@modules/structured-decisions/transport'),
@@ -178,7 +179,7 @@ describe('automod decisions on a waiting post (real PG, mocked provider)', () =>
     expect(await approvalsBy(fixture)).toEqual([])
     // Removed, it is no longer waiting: a moderator cannot reject it out of history.
     await expect(
-      rejectPublication(fixture.creator, fixture.community.id, fixture.postId, 'Off topic'),
+      rejectTestCommunityPost(fixture.creator, fixture.community.id, fixture.postId, 'Off topic'),
     ).rejects.toMatchObject({ status: 409 })
   })
 

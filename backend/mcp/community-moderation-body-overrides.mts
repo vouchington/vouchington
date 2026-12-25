@@ -33,13 +33,14 @@ export const bodyFieldOverrides: Record<
     properties: {
       review_version: {
         type: 'string',
-        description: 'Required to approve; copy from the post.',
+        description:
+          'Required to approve, and for a community moderator to reject; copy from the post or report.',
       },
       private_note: { type: 'string' },
       reason: {
         type: 'string',
         description:
-          'Community moderators only; ignored for platform staff. Shown to the author when rejecting a waiting post that automod did not hold.',
+          'Community moderators only; ignored for platform staff. Shown to the author when rejecting a waiting post that automod did not hold and platform clearance did not reject.',
       },
       reason_code: { type: 'string' },
       status: { enum: ['approved', 'rejected', 'unpublished', 'restored'] },

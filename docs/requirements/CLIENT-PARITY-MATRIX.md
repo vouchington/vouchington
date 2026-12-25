@@ -86,6 +86,9 @@ the clients repository yet.
   ([clients #1103](https://github.com/vouchington/vouchington-clients/issues/1103)).
 - Show an author why their community post was rejected
   ([clients #1121](https://github.com/vouchington/vouchington-clients/issues/1121)).
+- Send `review_version`, or a report's `target_review_version`, when a community moderator rejects a
+  waiting post, and handle `COMMUNITY_POST_CONTENT_CHANGED`
+  ([clients #1127](https://github.com/vouchington/vouchington-clients/issues/1127)).
 - Send `community_id` with a private community application, and handle
   `COMMUNITY_APPLICATION_RECIPIENT_CHANGED`.
 - Explain the application question and option limits, and the community list feed limit.
@@ -156,8 +159,8 @@ These are web-only, API-only, or browser-only by decision. A change to one needs
   asked for it. On `MFA_REAUTH_REQUIRED`, prompt again and keep what the person typed. If the
   connection drops while an API key is being created, say that a key may exist and read the list
   again.
-- **Review what was seen:** send back the opaque `review_version` when approving a community post.
-  If the post changed, reload it and ask the moderator to look again.
+- **Review what was seen:** send back the opaque `review_version` when approving or rejecting a
+  community post. If the post changed, reload it and ask the moderator to look again.
 - **Dynamic config:** after `DYNAMIC_CONFIG_SAVED_NOT_APPLIED` the value is saved. Read the
   namespace again; do not save again.
 - **Playback position:** use one in-memory session ID per player, and raise `sequence` before
