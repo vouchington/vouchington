@@ -25,7 +25,10 @@ import {
   sortMergedReports,
 } from '@services/moderation-reports/community-get-helpers'
 import { attachEnabledReportClaims } from './enabled.mts'
-import { pendingCommunityReviewColumnsSql } from './community-pending-report-review-sql.mts'
+import {
+  pendingCommunityReviewColumnsSql,
+  pendingCommunityReviewJoinSql,
+} from './community-pending-report-review-sql.mts'
 import type { ModerationQueueClaim } from './types.mts'
 
 export type CommunityPendingModerationReport = PendingModerationReport & {
@@ -170,6 +173,7 @@ async function fetchPostCommentReports(
   `),
   )
   query.append(reportTargetJoinsSql())
+  query.append(pendingCommunityReviewJoinSql())
   query.append(sql`
     LEFT JOIN view_users_public reporter_profile ON reporter_profile.id = r.reporter_user_id
   `)

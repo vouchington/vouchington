@@ -8,11 +8,7 @@ import { getAdminUserIdsFromPosts } from '@services/markdown/admin-users'
 import { getProfileLinksCached } from '@services/my'
 import { getPostCommunitiesRecord } from '@services/communities/post-communities-record'
 import type { CommunityMemberRole } from '@services/communities/types'
-import {
-  currentUserCanUpdatePost,
-  getRequestedPostReadState,
-  maskPlaceholderMetrics,
-} from '@services/posts'
+import { currentUserCanUpdatePost, maskPlaceholderMetrics } from '@services/posts'
 import { labelAndMaskPosts } from '@services/content-provenance'
 import { getUrlEmbedByUrlId } from '@services/rss-feed-items'
 import { getPostHackerNewsDetails } from '@services/urls/hacker-news-sidecars'
@@ -21,8 +17,6 @@ import { userTag } from '@ts-shared/cache/cache-tags'
 import app from '../../../app.mts'
 import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
-import { getRouteAccessPost, getRoutePostByAnyCached } from '@services/posts/route-access'
-import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
 import { isReadOnlyCommunityReviewState } from '@services/communities/publications/author-review-state'
 import { postDetailExperienceFields } from '../../../experience-series-response.mts'
 import { reviewExperienceSidecars } from '@services/posts/review-experience-link-reads'
@@ -34,29 +28,12 @@ import {
   getPostExperienceReferralTopics,
   renderPostAuthorBio,
 } from '../post-detail-response-helpers.mts'
+import { getPostDetailRead } from '../post-detail-read.mts'
 
 app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug')
   validateRequestContract(ctx, 'GET:/api/v1/posts/:idOrSlug', { path: ctx.params })
-  const { post, readState } = currentUser
-    ? await (async () => {
-        const { post: loadedPost, root } = await getRoutePostByAnyCached(ctx.params.idOrSlug!, {
-          includeDeleted: true,
-        })
-        if (!loadedPost || !(await getRouteAccessPost(loadedPost, root)))
-          return { post: null, root: null, readState: null }
-        return {
-          post: loadedPost,
-          root,
-          readState: await getRequestedPostReadState(
-            currentUser,
-            loadedPost,
-            loadedPost.root_post_id ? root : null,
-            { includeOwnUnapprovedCommunityPost: true, includeModeratedRemovedPost: true },
-          ),
-        }
-      })()
-    : await getAnonymousPostSnapshotByAnyCached(ctx.params.idOrSlug!)
+  const { post, readState } = await getPostDetailRead(currentUser, ctx.params.idOrSlug!)
   ctx.assert(post, 404, 'Post not found')
   ctx.assert(readState, 404, 'Post not found')
   ctx.set('Cache-Control', 'private, no-store')
@@ -100,7 +77,9 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     currentUser && authorId && currentUser.id !== authorId
       ? isFollowingUser(currentUser.id, authorId)
       : Promise.resolve(false)
+
   const bioHtmlPromise = renderPostAuthorBio(authorId, authorBioPromise, adminIdsPromise)
+
   const communityMemberPromise = getPostDetailCommunityMember(currentUser, post)
 
   const [
