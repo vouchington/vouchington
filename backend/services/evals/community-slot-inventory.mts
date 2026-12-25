@@ -10,7 +10,7 @@ type Allocation = {
   eligible: boolean
 }
 
-export async function readSlotLimit(query: QueryExecutor, userId: string) {
+async function readSlotLimit(query: QueryExecutor, userId: string) {
   // Use the same effective projection, including family expiry and past-due grace,
   // as getUserActiveMembership. A replacement source keeps the moderator’s allocations.
   const { rows: memberships } = await query<{ plan: string }>(sql`
@@ -46,9 +46,16 @@ export async function readSlotInventory({
     ORDER BY s.slot_number
     LIMIT ${MAX_CLASSIFIER_SLOTS}
   `)
-  // A released position leaves a hole. Count eligible assignments, not the highest position.
-  const active = rows.filter(row => row.eligible).slice(0, limit)
-  return { limit, active, rows }
+  // A claim that overlaps losing access can leave a row behind. The moderator cannot release it, so
+  // it must not spend their capacity. It still occupies its position.
+  const allocations = rows.filter(row => row.eligible)
+  return {
+    limit,
+    allocations,
+    // A released position leaves a hole. Count eligible assignments, not the highest position.
+    active: allocations.slice(0, limit),
+    positions: rows.map(row => row.slot_number),
+  }
 }
 
 export async function readSlotTarget({

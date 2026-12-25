@@ -1,4 +1,3 @@
-import { classifierClaimConflict } from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
 import { readFile } from 'node:fs/promises'
 import {
   archiveTestCommunity,
@@ -81,22 +80,17 @@ describe('community classifier slots', () => {
       expect(await claimCommunityClassifierSlot(user.id, community.id)).toBe('ok')
     }
     expect(await releaseCommunityClassifierSlot(user.id, second.id)).toBe('ok')
-    for (const community of [first, third]) {
-      await archiveTestCommunity({ communityId: community.id, archivedById: user.id })
-    }
-    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { pro_slots: 3 }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { pro_slots: 1 }))
     expect(await claimCommunityClassifierSlot(user.id, second.id)).toBe('limit')
-    for (const community of [first, third]) {
+    for (const community of [third, fourth]) {
       expect(await getCommunityClassifierSlot(user.id, community.id)).toMatchObject({
         owned: true,
         active: false,
+        used: 3,
       })
-      await unarchiveTestCommunity(community.id)
     }
-    expect(await getCommunityClassifierSlot(user.id, second.id)).toMatchObject({
-      owned: false,
-      slots: [{ slug: first.slug }, { slug: third.slug }, { slug: fourth.slug }],
-    })
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { pro_slots: 3 }))
+    expect(await claimCommunityClassifierSlot(user.id, second.id)).toBe('limit')
     expect(await releaseCommunityClassifierSlot(user.id, third.id)).toBe('ok')
     expect(await claimCommunityClassifierSlot(user.id, second.id)).toBe('ok')
     expect(await getCommunityClassifierSlot(user.id, second.id)).toMatchObject({
@@ -150,9 +144,7 @@ describe('community classifier slots', () => {
     await createTestMembership({ user_id: user.id })
     const communities = [await moderatedCommunity(user.id), await moderatedCommunity(user.id)]
     const outcomes = await Promise.all(
-      communities.map(c =>
-        claimCommunityClassifierSlot(user.id, c.id).catch(classifierClaimConflict),
-      ),
+      communities.map(c => claimCommunityClassifierSlot(user.id, c.id)),
     )
     expect(outcomes.filter(outcome => outcome === 'ok')).toHaveLength(1)
     expect(await Promise.all(communities.map(c => isCommunityClassifierEnabled(c.id)))).toEqual(

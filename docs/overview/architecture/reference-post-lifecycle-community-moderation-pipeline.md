@@ -136,6 +136,10 @@ includes five by default. The dispatcher checks the allocation before selecting 
 checks again when claiming a queued run. A lapsed membership stops covering the community and
 another eligible moderator can take over. Global classifiers remain independent.
 
+Archiving a community or losing moderator access deletes the slot. A claim that overlaps either can
+still leave its row behind. That row enables nothing, does not count toward the moderator's limit, and
+another moderator can replace it. It works again only if the same person regains access.
+
 To roll back, turn the same flag off and allow cached configuration to refresh. Existing allocations
 remain stored. Verify that a new publication without a slot can run again. Once the rollout is
 stable everywhere, the moderator evals owner removes the flag and the ungated dispatch path.

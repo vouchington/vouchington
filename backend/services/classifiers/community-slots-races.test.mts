@@ -1,8 +1,8 @@
 import { archiveCommunities } from '../communities/archive.mts'
 import { removeMember } from '../communities/members/remove.mts'
 import {
-  classifierClaimConflict,
   overlapClassifierClaimWithUnrelatedMemberInsert,
+  raceClassifierClaimWithAccessLoss,
 } from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
 import { describe, expect, it } from 'vitest'
 import { interceptPostgresTransactionQueriesForTest } from '@voucha/test-helpers/injected-transaction-queries'
@@ -14,7 +14,11 @@ import {
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
-import { claimCommunityClassifierSlot } from './community-slots.mts'
+import {
+  claimCommunityClassifierSlot,
+  getCommunityClassifierSlot,
+  isCommunityClassifierEnabled,
+} from './community-slots.mts'
 
 async function moderatedCommunity(userId: string) {
   const community = await insertTestCommunity({ createdById: userId })
@@ -83,7 +87,7 @@ describe('community classifier slot races', () => {
     expect(await claimCommunityClassifierSlot(first.id, target.id)).toBe('ok')
   })
 
-  it('reports a conflict when an unrelated member insert forces a serialization failure', async ({
+  it('claims a vacant slot while an unrelated member insert overlaps it', async ({
     onTestFinished,
   }) => {
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
@@ -94,34 +98,45 @@ describe('community classifier slot races', () => {
     const member = await createTestUser()
 
     onTestFinished(overlapClassifierClaimWithUnrelatedMemberInsert(unrelated.id, member.id))
-    await expect(claimCommunityClassifierSlot(moderator.id, target.id)).rejects.toMatchObject({
-      status: 409,
-      cause: { code: '40001' },
-    })
+    expect(await claimCommunityClassifierSlot(moderator.id, target.id)).toBe('ok')
   })
 
-  it('returns 409 on the first serialization failure', async ({ onTestFinished }) => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
-    const moderator = await createTestUser()
-    await createTestMembership({ user_id: moderator.id })
-    const target = await moderatedCommunity(moderator.id)
-    let attempts = 0
-    onTestFinished(
-      interceptPostgresTransactionQueriesForTest(
-        (statement, values) =>
-          statement.includes('/* claimCommunityClassifierSlot */') && values[0] === target.id,
+  it.for(['remove', 'archive'] as const)(
+    'keeps capacity free when %s commits while the claim inserts',
+    async (trigger, { onTestFinished }) => {
+      onTestFinished(
+        overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true, plus_slots: 1 }),
+      )
+      const owner = await createTestUser()
+      const moderator = await createTestUser()
+      await createTestMembership({ user_id: moderator.id })
+      await createTestMembership({ user_id: owner.id })
+      const lost = await moderatedCommunity(owner.id)
+      await insertTestCommunityMember({
+        communityId: lost.id,
+        userId: moderator.id,
+        role: 'moderator',
+      })
+      const kept = await moderatedCommunity(moderator.id)
+      const claim = await raceClassifierClaimWithAccessLoss(
+        lost.id,
+        moderator.id,
+        () => claimCommunityClassifierSlot(moderator.id, lost.id),
         async () => {
-          attempts += 1
-          throw Object.assign(new Error('Serialization failure'), { code: '40001' })
+          if (trigger === 'remove') await removeMember(owner.id, lost, moderator.id)
+          else await archiveCommunities([lost.id], owner.id)
         },
-      ),
-    )
-
-    await expect(claimCommunityClassifierSlot(moderator.id, target.id)).rejects.toMatchObject({
-      status: 409,
-    })
-    expect(attempts).toBe(1)
-  })
+      )
+      expect(claim).toBe('ok')
+      expect(await isCommunityClassifierEnabled(lost.id)).toBe(false)
+      expect(await getCommunityClassifierSlot(moderator.id, kept.id)).toMatchObject({ used: 0 })
+      expect(await claimCommunityClassifierSlot(moderator.id, kept.id)).toBe('ok')
+      // The row left behind does not block the community either.
+      expect(await claimCommunityClassifierSlot(owner.id, lost.id)).toBe(
+        trigger === 'remove' ? 'ok' : 'forbidden',
+      )
+    },
+  )
 
   it('gives one moderator the free slot when two moderators claim it', async ({
     onTestFinished,
@@ -139,10 +154,9 @@ describe('community classifier slot races', () => {
     })
 
     const outcomes = await Promise.all([
-      claimCommunityClassifierSlot(first.id, target.id).catch(classifierClaimConflict),
-      claimCommunityClassifierSlot(second.id, target.id).catch(classifierClaimConflict),
+      claimCommunityClassifierSlot(first.id, target.id),
+      claimCommunityClassifierSlot(second.id, target.id),
     ])
-    expect(outcomes.filter(result => result === 'ok')).toHaveLength(1)
-    expect(['occupied', 'conflict']).toContain(outcomes.find(result => result !== 'ok'))
+    expect(outcomes.toSorted()).toEqual(['occupied', 'ok'])
   })
 })
