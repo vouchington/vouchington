@@ -33,6 +33,7 @@ import {
   getUrlHostnameByAnyCachedBatch,
 } from '@services/urls-hostnames/get-cached'
 import { caches } from '@services/entity-cache/caches'
+import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import type { ViewHostname } from '@services/urls-hostnames/types'
 
 // finishUserDeletion clears these entries after its commit, so a hit needs no live deletion recheck.
@@ -69,10 +70,11 @@ export function getUserPublicByIdOrSlugCached(idOrSlug: string) {
 export { getUserPublicByAnyCachedBatch } from '@services/users/get-public-cached'
 
 export { getTopicByAnyCached, getTopicByAnyCachedBatch } from '@services/topics/get-cached'
-export const getTopicByAnyWithRedirectCached =
-  caches.topics_with_redirect.cacheGetByAny(getTopicByAnyWithRedirect)
+export const getTopicByAnyWithRedirectCached = caches.topics_with_redirect.cacheGetByAny(
+  fillFromPrimary((id: string) => getTopicByAnyWithRedirect(id)),
+)
 export const getTopicByAnyWithRedirectCachedBatch = caches.topics_with_redirect.cacheGetByAnyBatch(
-  getTopicsByAnyWithRedirectBatch,
+  fillFromPrimary((ids: string[]) => getTopicsByAnyWithRedirectBatch(ids)),
 )
 // Filled from the primary: the topic page decides indexability from these counts.
 export const getTopicMetricsByAnyCached = caches.topic_metrics.cacheGetByAny((idOrSlug: string) =>
@@ -82,39 +84,55 @@ export const getTopicMetricsByAnyCachedBatch = caches.topic_metrics.cacheGetByAn
   (idsOrSlugs: string[]) => getTopicMetricsByAnyBatch(idsOrSlugs, { readOnly: false }),
 )
 export const getAgentModerationElectionByIdCachedBatch =
-  caches.agent_moderation_elections.cacheGetByAnyBatch(getAgentModerationElectionsByIdBatch)
+  caches.agent_moderation_elections.cacheGetByAnyBatch(
+    fillFromPrimary((ids: string[]) => getAgentModerationElectionsByIdBatch(ids)),
+  )
 export { getPostByAnyCached } from '@services/posts/get-cached'
-export const getPostByAnyCachedBatch = caches.posts.cacheGetByAnyBatch(getPostsByAnyBatch)
-export const getPostMetricsByAnyCached = caches.post_metrics.cacheGetByAny(getPostMetricsByAny)
-export const getPostMetricsByAnyCachedBatch =
-  caches.post_metrics.cacheGetByAnyBatch(getPostMetricsByAnyBatch)
+export const getPostByAnyCachedBatch = caches.posts.cacheGetByAnyBatch(
+  fillFromPrimary((ids: string[]) => getPostsByAnyBatch(ids)),
+)
+export const getPostMetricsByAnyCached = caches.post_metrics.cacheGetByAny(
+  fillFromPrimary((id: string) => getPostMetricsByAny(id)),
+)
+export const getPostMetricsByAnyCachedBatch = caches.post_metrics.cacheGetByAnyBatch(
+  fillFromPrimary((ids: string[]) => getPostMetricsByAnyBatch(ids)),
+)
 export const getEntityRelationElectionByTargetCachedBatch =
-  caches.entity_relation_elections.cacheGetByAnyBatch(getEntityRelationElectionsByTargetBatch)
-export const getRssFeedItemByIdCachedBatch =
-  caches.rss_feed_items.cacheGetByAnyBatch(getRssFeedItemsByIdBatch)
+  caches.entity_relation_elections.cacheGetByAnyBatch(
+    fillFromPrimary(getEntityRelationElectionsByTargetBatch),
+  )
+export const getRssFeedItemByIdCachedBatch = caches.rss_feed_items.cacheGetByAnyBatch(
+  fillFromPrimary((ids: string[]) => getRssFeedItemsByIdBatch(ids)),
+)
 export { getUrlByAnyCached }
 /** The stored URL's id and hostname text for a URL id or URL text. Hostname visibility is the caller's check. */
 export const getCanonicalUrlByAnyCachedBatch = caches.canonical_urls.cacheGetByAnyBatch(
-  getCanonicalUrlsByAnyBatch,
+  fillFromPrimary((ids: string[]) => getCanonicalUrlsByAnyBatch(ids)),
 )
 /** The canonical RSS feed's id for a feed id or feed URL. */
 export const getCanonicalRssFeedByAnyCachedBatch = caches.canonical_rss_feeds.cacheGetByAnyBatch(
-  getCanonicalRssFeedsByAnyBatch,
+  fillFromPrimary((ids: string[]) => getCanonicalRssFeedsByAnyBatch(ids)),
 )
 export { getUrlHostnameByAnyCached, getUrlHostnameByAnyCachedBatch }
 export const getTopicElectionByIdCachedBatch = caches.topic_elections.cacheGetByAnyBatch(
-  getTopicElectionsByIdBatch,
+  fillFromPrimary((ids: string[]) => getTopicElectionsByIdBatch(ids)),
 )
-export const getHostnameElectionByIdCached =
-  caches.hostname_elections.cacheGetByAny(getHostnameElectionById)
+export const getHostnameElectionByIdCached = caches.hostname_elections.cacheGetByAny(
+  fillFromPrimary((id: string) => getHostnameElectionById(id)),
+)
 export const getHostnameElectionByIdCachedBatch = caches.hostname_elections.cacheGetByAnyBatch(
-  getHostnameElectionsByIdBatch,
+  fillFromPrimary((ids: string[]) => getHostnameElectionsByIdBatch(ids)),
 )
-export const getPostElectionByIdCached = caches.post_elections.cacheGetByAny(getPostElectionById)
-export const getPostElectionByIdCachedBatch =
-  caches.post_elections.cacheGetByAnyBatch(getPostElectionsByIdBatch)
+export const getPostElectionByIdCached = caches.post_elections.cacheGetByAny(
+  fillFromPrimary((id: string) => getPostElectionById(id)),
+)
+export const getPostElectionByIdCachedBatch = caches.post_elections.cacheGetByAnyBatch(
+  fillFromPrimary((ids: string[]) => getPostElectionsByIdBatch(ids)),
+)
 export const getRssFeedItemElectionByIdCachedBatch =
-  caches.rss_feed_item_elections.cacheGetByAnyBatch(getRssFeedItemElectionsByIdBatch)
+  caches.rss_feed_item_elections.cacheGetByAnyBatch(
+    fillFromPrimary((ids: string[]) => getRssFeedItemElectionsByIdBatch(ids)),
+  )
 
 // Misses fill from the primary: a lagging replica would re-cache the row a write just evicted.
 const getCachedUrls = caches.urls.cacheGetByAnyBatch((ids: string[]) =>

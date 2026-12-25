@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { installEmailDomainDnsMock } from '@voucha/test-helpers/email-domain-dns'
 import { validateEmailDomain } from '../domain-validation.mts'
 import { EmailDomainInvalidError } from '../errors.mts'
@@ -37,11 +38,17 @@ describe('database emailable flag', () => {
     const hostname = `test-not-emailable-${Date.now()}.com`
     await insertUrlHostname(hostname, { is_emailable: false })
 
-    const err = await validateEmailDomain(hostname).catch((err_: unknown) => err_)
+    // The bloom filter picks which of the two lookups runs; both share this prefix.
+    const { result: err, pools } = await observeTestPostgresQueryPools(
+      '/* checkHostnameEmailability',
+      () => validateEmailDomain(hostname).catch((err_: unknown) => err_),
+    )
     expect(err).toBeInstanceOf(EmailDomainInvalidError)
     expect((err as EmailDomainInvalidError).reason).toBe(
       'domain marked as not emailable in database',
     )
+    // A lagging replica would cache the domain as valid again after a block evicts it.
+    expect(pools).toEqual(['write'])
   })
 
   it('still requires MX records even if marked emailable', async () => {

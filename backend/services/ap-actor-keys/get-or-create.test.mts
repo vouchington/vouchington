@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { getOrCreateActorKeyPair, getActorPrivateKeyPem } from './get-or-create.mts'
 import { getActorKeyId } from '@modules/activitypub-uris'
 import { createTestUserDirect } from '@voucha/test-helpers'
+import { setTestActorKeyId } from '@voucha/test-helpers/activitypub-publishing-fixtures'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { randomUUID } from 'node:crypto'
 
 describe('getOrCreateActorKeyPair', () => {
@@ -43,6 +45,19 @@ describe('getOrCreateActorKeyPair', () => {
     ])
 
     expect(a.public_key_pem).toBe(b.public_key_pem)
+  })
+
+  it('looks for the winner of a key id conflict on the primary', async () => {
+    const [user, other] = await Promise.all([createTestUserDirect(), createTestUserDirect()])
+    await getOrCreateActorKeyPair(other.id)
+    await setTestActorKeyId(other.id, getActorKeyId(user.id))
+
+    const { result, pools } = await observeTestPostgresQueryPools('/* getActorKeyPairRow */', () =>
+      getOrCreateActorKeyPair(user.id).catch((err: unknown) => err),
+    )
+
+    expect(result).toMatchObject({ code: '23505' })
+    expect(pools).toEqual(['read', 'write'])
   })
 })
 

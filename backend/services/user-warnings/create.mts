@@ -23,7 +23,8 @@ export async function createUserWarning(
     }
     if (code === '23505') {
       if (options.returnExistingForReport && input.reportId) {
-        const { rows: existingRows } = await read<CreatedUserWarning>(
+        // The earlier warning may have just committed, so a lagging replica could miss it.
+        const { rows: existingRows } = await write<CreatedUserWarning>(
           sql`/* createUserWarning:existingForReport */
             SELECT id, case_id, user_id, community_id, issued_by_id, reason, public_message, report_id,
               is_from_report, revoked_at, revoked_by_id, created_at

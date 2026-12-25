@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createTestUser, insertTestModerationReport } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { createUserWarning } from '../create.mts'
 import { listReceivedUserWarnings } from '../get.mts'
 import type { PrivateUser } from '@services/users/types'
@@ -106,20 +107,26 @@ describe('createUserWarning', () => {
       resolveReport: false,
     })
 
-    const retry = await createUserWarning(
-      issuer.id,
-      {
-        userId: postOwner.id,
-        reason: 'Retry warning for same report',
-        publicMessage: null,
-        communityId: null,
-        reportId,
-        resolveReport: false,
-      },
-      { returnExistingForReport: true },
+    // A lagging replica could miss the first warning and turn this retry into a 409.
+    const { result: retry, pools } = await observeTestPostgresQueryPools(
+      '/* createUserWarning:existingForReport */',
+      () =>
+        createUserWarning(
+          issuer.id,
+          {
+            userId: postOwner.id,
+            reason: 'Retry warning for same report',
+            publicMessage: null,
+            communityId: null,
+            reportId,
+            resolveReport: false,
+          },
+          { returnExistingForReport: true },
+        ),
     )
 
     expect(retry.id).toBe(first.id)
+    expect(pools).toEqual(['write'])
   })
 
   it('throws 409 when two warnings are created with the same reportId', async () => {

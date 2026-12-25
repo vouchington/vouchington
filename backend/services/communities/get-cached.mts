@@ -1,9 +1,12 @@
 import type { QueryOptions } from '@data-stores/psql/types'
 import { caches } from '@services/entity-cache/caches'
+import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { getCommunitiesByAnyBatch, needsLiveRead } from './get-by-any-batch.mts'
 import type { CommunityWithOwner } from './get-mapping.mts'
 
-const getCommunitiesFromCache = caches.communities.cacheGetByAnyBatch(getCommunitiesByAnyBatch)
+const getCommunitiesFromCache = caches.communities.cacheGetByAnyBatch(
+  fillFromPrimary((identifiers: string[]) => getCommunitiesByAnyBatch(identifiers)),
+)
 
 const DATE_FIELDS = [
   'member_invites_allowed_at',

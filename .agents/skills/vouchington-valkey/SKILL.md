@@ -13,6 +13,7 @@ Load `typescript-authoring` first.
   `backend/services/jwt-session/scripts/`). Primitive conditional-unlink/idempotency-fencing scripts
   belong in `valkyries`.
 - `preferReplica` routes writes to primary; choose `primary` for strongly consistent reads.
+- Fill a cache that writes evict from the PostgreSQL primary; see the `vouchington-postgres` skill's read routing.
 - Tests close every `createChannelPubSub()` subscription before optional idle-only domain
   `close*Subscriber()` teardown; shutdown uses the registered terminal owner close. Fire-and-forget
   publishes and signals attach `.catch(onError)` or a justified benign catch.

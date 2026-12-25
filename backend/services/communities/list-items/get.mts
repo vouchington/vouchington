@@ -1,4 +1,5 @@
 import { caches } from '@services/entity-cache/caches'
+import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { decodeUuidCursor, buildPageInfo, isRankingCursor } from '@modules/pagination'
@@ -127,5 +128,5 @@ export async function getCommunityListItemCounts(
 
 // The aggregate always returns one row, including for empty lists. This cache has no negative entries.
 export const getCommunityListItemCountsCached = caches.community_list_item_counts.cacheGetByAny(
-  getCommunityListItemCounts,
+  fillFromPrimary((communityId: string) => getCommunityListItemCounts(communityId)),
 ) as (communityId: string) => Promise<CommunityListItemCounts>

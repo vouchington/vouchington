@@ -1,4 +1,4 @@
-import { read, assertWhitelistedSqlIdentifier } from '@data-stores/psql'
+import { assertWhitelistedSqlIdentifier, read, withPrimaryReads } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { caches } from '@services/entity-cache/caches'
 import { createElectionBatchGetter } from './entity-service.mts'
@@ -58,7 +58,9 @@ export async function getCachedElectionGroups<K extends Family>(
     const get = cache.cacheGetByAnyBatch<ViewBaseElection>(misses => {
       // Refresh-ahead is owned by the cache. A later independent refresh must never hang
       // waiting for an already completed foreground batch.
-      if (!collecting) return createElectionBatchGetter<ViewBaseElection>(config)(misses)
+      if (!collecting) {
+        return withPrimaryReads(() => createElectionBatchGetter<ViewBaseElection>(config)(misses))
+      }
       const result = Promise.withResolvers<Array<ViewBaseElection | null>>()
       pending.push({ family, ids: misses, resolve: result.resolve, reject: result.reject })
       discovered.resolve()
@@ -83,7 +85,8 @@ export async function getCachedElectionGroups<K extends Family>(
 
 async function settleMissingElectionGroups(pending: Pending[]): Promise<void> {
   try {
-    const rows = await readMissingElectionGroups(pending)
+    // Fills cache entries that votes evict, so a lagging replica must not serve it.
+    const rows = await withPrimaryReads(() => readMissingElectionGroups(pending))
     for (const [index, request] of pending.entries()) request.resolve(rows[index]!)
   } catch (err) {
     // Each rejection is observed by its foreground cache read or owned refresh-ahead task.

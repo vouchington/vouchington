@@ -20,6 +20,13 @@
   `psql` and `memberships` workers treat both as bounded job deferrals. The second can also mean
   pool saturation, so it does not by itself identify an Aurora resume.
 
+## Read replica
+
+`read()` uses `readPool`, which connects to `READ_DATABASE_URL` and falls back to the primary when it
+is unset. Where it is unset, both pools reach the same server: no read is offloaded and no read can
+lag. A wrong pool choice therefore shows up only once a replica is attached, which is why tests
+assert the pool instead of the result.
+
 ## Pipelining
 
 Do not set `pipeline` on the shared pool configuration. pg pipelining is a same-client submit and

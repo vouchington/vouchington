@@ -132,7 +132,7 @@ async function createRssFeedSource(
   )
   if (!result) return null
   await topicAliases.finalizeClaimedTopicAliases(result.topicId, [result.claimedAlias])
-  const topic = result.topic ?? (await getTopicByAny(result.topicId))
+  const topic = result.topic ?? (await getTopicByAny(result.topicId, { readOnly: false }))
   if (topic) {
     await finalizeCreatedTopic(topic, {
       name: args.topicName,
@@ -174,7 +174,8 @@ export async function createSourceWithRetry(
   if (result) return result
 
   // After any unique violation, check if it was a URL race condition first.
-  const raceExisting = await findExistingFeedByUrlId(rssFeedUrlId)
+  // The winner has just committed, so a lagging replica could miss it.
+  const raceExisting = await findExistingFeedByUrlId(rssFeedUrlId, { readOnly: false })
   if (raceExisting) return null
 
   assert(attempt < 2, 409, 'A source topic with this name already exists')

@@ -11,13 +11,29 @@ Schema and migration rules live in [`backend/data-stores/psql/AGENTS.md`](../../
 
 ## Connections and transactions
 
-- Use `read()` (replica), `write()` (primary), and `beginTransaction()` from `@data-stores/psql`; services never own a pool. Read-after-write and locking reads use `write()` or the active transaction.
+- Use `read()` (replica), `write()` (primary), and `beginTransaction()` from `@data-stores/psql`; services never own a pool. See [Read routing](#read-routing).
 - Newly owned transactions use `await using` from `@vouchington/postgres`; `withTransactionOptions` only joins a client already in a transaction.
 - Use `FOR NO KEY UPDATE` to serialize writers while allowing foreign-key inserts unless the transaction deletes the row, changes a key a foreign key can reference, or must block those inserts.
 - Advisory locks are prohibited. See [Lock scope](../../../docs/development/postgresql/reference-transactions.md#lock-scope) for the local privacy fence and lock annotations.
 - Refuse a staff grant with `MEMBERSHIP_GRANT_CONFLICT` while a membership is active or a covered grant still has time remaining after family coverage lapses.
 - Use `users` as the default aggregate root for privacy, legal, and irreversible-side-effect races. For copyright legal races, use the `copyright_notices` row for a case and the `copyright_notice_email_intakes` row for an email that has yet to be linked to a case.
 - A writer-side reconciliation on an identity-backed lookup table uses `MERGE` or a conditional write.
+
+## Read routing
+
+Default to `read()`. A SELECT on the primary needs a comment naming what a lagging replica would break. These need the primary:
+
+- Read-after-write, locking reads, and the lookup of the winner after a unique violation or an empty `ON CONFLICT DO NOTHING`.
+- The fill and refresh of a cache that writes evict: a lagging replica puts the old row back until the TTL ends. Wrap the loader in `fillFromPrimary` (`@services/entity-cache/fill-from-primary`) and add a case to `cache-fill-primary.test.mts`.
+- The lookup of which cache keys to evict after a write (`entity-cache/keys.mts`).
+- Leases, cursors and other work state, and checks where a stale answer grants access. Read only that check from the primary, not the list or search around it. [Accepted visibility limits](../../../docs/overview/architecture/feeds.md#accepted-visibility-limits) names the checks that may lag.
+
+Mechanics:
+
+- `withPrimaryReads(fn)` moves every nested `read()` to the primary; use it when the reads are inside functions you call. It does not reach `query(..., { readOnly: true })`, cursors, `pipelineBatch`, or a client you check out of `readPool`; choose the primary there explicitly.
+- `query()` runs on the primary unless given `readOnly: true`. Use `read()` or `write()` so the pool is visible at the call.
+- A transaction that only reads, and may lag, takes `beginTransaction({ client: readPool })`.
+- Local and test databases have no lag, so a wrong pool passes every behavior test. Assert the pool with `observeTestPostgresQueryPools` or `observePostgresReadRoutingForTest`.
 
 ## Query shape
 

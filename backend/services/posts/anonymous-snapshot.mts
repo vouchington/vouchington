@@ -1,3 +1,4 @@
+import { withPrimaryReads } from '@data-stores/psql'
 import { isSlug, isUUID } from '@modules/utils'
 import { caches } from '@services/entity-cache/caches'
 import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
@@ -24,7 +25,10 @@ const loadDirectSnapshot = caches.anonymous_post_snapshots.cacheGetByAny<Anonymo
     return {
       post,
       root,
-      readState: await getCommentReadStateUnderReadableRoot(null, post, root.id),
+      // The snapshot rows come from the primary, so the reply check must match them.
+      readState: await withPrimaryReads(() =>
+        getCommentReadStateUnderReadableRoot(null, post, root.id),
+      ),
     }
   },
 )

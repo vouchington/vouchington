@@ -1,4 +1,5 @@
 import { read, write } from '@data-stores/psql'
+import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { generateRsaSha256KeyPair } from '@modules/http-signatures'
 import { getActorKeyId } from '@modules/activitypub-uris'
@@ -28,13 +29,19 @@ function isKeyIdUniqueViolation(error: unknown): boolean {
   return pgError.code === '23505' && pgError.constraint === 'idx_activitypub_actor_keys__key_id'
 }
 
-async function getActorKeyPairRow(userId: string): Promise<ActorKeyPairRow | null> {
-  const { rows } = await read<ActorKeyPairRow>(sql`/* getActorKeyPairRow */
+async function getActorKeyPairRow(
+  userId: string,
+  options?: QueryOptions,
+): Promise<ActorKeyPairRow | null> {
+  const { rows } = await read<ActorKeyPairRow>(
+    sql`/* getActorKeyPairRow */
     SELECT user_id, key_id, public_key_pem, private_key_ciphertext, created_at, updated_at
     FROM activitypub_actor_keys
     WHERE user_id = ${userId}
     LIMIT 1
-  `)
+  `,
+    options,
+  )
   return rows[0] ?? null
 }
 
@@ -59,7 +66,8 @@ export async function getOrCreateActorKeyPair(userId: string): Promise<ActorKeyP
     return rows[0]
   } catch (err) {
     if (isKeyIdUniqueViolation(err)) {
-      const existing = await getActorKeyPairRow(userId)
+      // The winner has just committed, so a lagging replica could miss it.
+      const existing = await getActorKeyPairRow(userId, { readOnly: false })
       if (existing) return existing
     }
     throw err

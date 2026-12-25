@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { read, withPrimaryReads, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { normalizeKey } from '@ts-shared/utils/strings'
 import { isUUID, isUsernameOrSlug } from '@modules/utils'
@@ -7,20 +7,24 @@ import { getCacheKeys } from './classify-cache-keys.mts'
 export { getUrlCacheKeys, getUrlHostnameCacheKeys } from './url-keys.mts'
 export { getCacheKeys } from './classify-cache-keys.mts'
 
+// Eviction runs after the write commits. These lookups read the primary, because a lagging replica
+// would miss the new slug or username, and that entry would then stay until its TTL ends.
 export const getUserCacheKeys = async (...keys: unknown[]): Promise<string[]> => {
   const { ids, slugs } = getCacheKeys(keys)
   if (!(ids.size > 0 || slugs.size > 0)) return []
-  const filters = []
-  const values = []
+  const filters: string[] = []
+  const values: unknown[] = []
   if (ids.size > 0) filters.push(`id = ANY($${values.push([...ids])})`)
   if (slugs.size > 0) filters.push(`LOWER(username) = ANY($${values.push([...slugs])})`)
-  const { rows } = await read<{ id: string; username: string | null }>(
-    `/* getUserCacheKeys */
+  const { rows } = await withPrimaryReads(() =>
+    read<{ id: string; username: string | null }>(
+      `/* getUserCacheKeys */
     SELECT id, username
     FROM users
     WHERE ${filters.join(' OR ')}
   `,
-    values,
+      values,
+    ),
   )
   for (const row of rows) {
     ids.add(normalizeKey(row.id))
@@ -65,8 +69,9 @@ export const getTopicCacheKeys = async (...keys: unknown[]): Promise<string[]> =
       `SELECT topic_id AS id FROM topic_aliases WHERE alias = ANY($${slugPosition}::text[])`,
     )
   }
-  const { rows } = await read<{ id: string; slug: string; name: string; alias: string | null }>(
-    `/* getTopicCacheKeys */
+  const { rows } = await withPrimaryReads(() =>
+    read<{ id: string; slug: string; name: string; alias: string | null }>(
+      `/* getTopicCacheKeys */
     WITH matched_topics AS (
       ${lookups.join(' UNION ')}
     ),
@@ -82,7 +87,8 @@ export const getTopicCacheKeys = async (...keys: unknown[]): Promise<string[]> =
     JOIN topics topic ON topic.id = related_topics.id
     LEFT JOIN topic_aliases ta ON ta.topic_id = topic.id
   `,
-    values,
+      values,
+    ),
   )
   for (const row of rows) {
     ids.add(normalizeKey(row.id))
@@ -139,7 +145,7 @@ export const getPostCacheKeysWithOptions = async (
 }
 
 export const getPostCacheKeys = (...keys: unknown[]): Promise<string[]> =>
-  getPostCacheKeysWithOptions({}, ...keys)
+  getPostCacheKeysWithOptions({ readOnly: false }, ...keys)
 
 export const getElectionCacheKeys = (...keys: unknown[]): Promise<string[]> => {
   const { ids } = getCacheKeys(keys)

@@ -107,3 +107,9 @@ export async function breakActorKey(userId: string): Promise<void> {
     SET private_key_ciphertext = ${ciphertext}
     WHERE user_id = ${userId}`)
 }
+
+/** Gives the member's stored key another key id, so that id's owner collides with it. */
+export async function setTestActorKeyId(userId: string, keyId: string): Promise<void> {
+  await write(sql`/* setTestActorKeyId */
+    UPDATE activitypub_actor_keys SET key_id = ${keyId} WHERE user_id = ${userId}`)
+}

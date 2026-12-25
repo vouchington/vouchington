@@ -5,6 +5,7 @@ import {
   addVerifiedEmailForUser,
   setPrimaryEmailForUser,
 } from '@voucha/test-helpers/entities/email-addresses'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import {
   getVerifiedEmailAddress,
   getVerifiedEmailAddressesBatch,
@@ -42,6 +43,20 @@ describe('verified email resolution', () => {
     await invalidateVerifiedEmailCache(user.id)
     await expect(hasVerifiedNonDisposableEmail(user.id)).resolves.toBe(true)
     await expect(getVerifiedEmailAddress(user.id)).resolves.toBe(primary)
+  })
+
+  it('fills the eligibility cache from the primary', async () => {
+    const user = await createTestUserDirect()
+    await addVerifiedEmailForUser(user.id, `tests+fill-${crypto.randomUUID()}@voucha.ai`)
+    await invalidateVerifiedEmailCache(user.id)
+
+    const { result, pools } = await observeTestPostgresQueryPools(
+      '/* getVerifiedEmailStatesBatch */',
+      () => hasVerifiedNonDisposableEmail(user.id),
+    )
+
+    expect(result).toBe(true)
+    expect(pools).toEqual(['write'])
   })
 
   it('excludes deleted and unknown users from address and eligibility results', async () => {

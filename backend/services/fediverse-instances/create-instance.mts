@@ -51,7 +51,7 @@ export async function createInstanceFromHostname(
 
   if (!created) {
     // Race condition: another request created this instance concurrently — switch to upvote.
-    const raceExisting = await findExistingInstanceByHostnameId(hostnameId)
+    const raceExisting = await findExistingInstanceByHostnameId(hostnameId, { readOnly: false })
     assert(raceExisting, 500, 'Concurrent instance creation race condition')
     await upsertAutomaticTopicUpvote(currentUser, raceExisting.topic_id)
     return {

@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, withPrimaryReads } from '@data-stores/psql'
 import { ValkeyCache } from '@data-stores/valkey/cache'
 import sql from 'sql-template-strings'
 
@@ -82,8 +82,10 @@ async function fetchHasVerifiedNonDisposableEmail(userId: string): Promise<{ has
   return { hasEmail: states.get(userId)?.has_non_disposable ?? false }
 }
 
-const fetchHasVerifiedNonDisposableEmailCached = cache.cacheGetByAny(
-  fetchHasVerifiedNonDisposableEmail,
+// Fill from the primary: verifying an email evicts and refills this entry, and a lagging replica
+// would keep answering "not verified" until the TTL ends.
+const fetchHasVerifiedNonDisposableEmailCached = cache.cacheGetByAny((userId: string) =>
+  withPrimaryReads(() => fetchHasVerifiedNonDisposableEmail(userId)),
 )
 
 export async function hasVerifiedNonDisposableEmail(userId: string): Promise<boolean> {

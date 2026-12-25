@@ -1,6 +1,6 @@
 import { recordModeratorAction } from '@services/moderator-actions'
 import createError from 'http-errors'
-import { read, write, runWithTransaction, type TransactionQuery } from '@data-stores/psql'
+import { write, runWithTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { CLAIM_EXPIRY_MINUTES } from './config.mts'
 import type { ModerationQueueClaim, ClaimResult } from './types.mts'
@@ -119,7 +119,8 @@ async function fetchHolderForPost(
   communityId: string,
   postId: string,
 ): Promise<ClaimResult> {
-  const { rows } = await read<ModerationQueueClaim>(
+  // The holder may have just claimed it, so a lagging replica could miss them.
+  const { rows } = await write<ModerationQueueClaim>(
     sql`/* claimModerationQueueItem:fetch_holder */
     SELECT id, community_id, report_id, post_id, claimed_by_id, claimed_at, released_at
     FROM moderation_queue_claims
