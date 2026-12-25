@@ -94,6 +94,7 @@ export async function searchTopHashtags(
       LEFT JOIN topics active_topic
         ON active_topic.id = aliases.topic_id
         AND active_topic.deleted_at IS NULL
+        AND active_topic.merged_into_topic_id IS NULL
       CROSS JOIN LATERAL (
         SELECT (${filters.join(' AND ')}) AS matches_filters,
           hashtags.inspected_position = ${cap} AS reached_scan_cap

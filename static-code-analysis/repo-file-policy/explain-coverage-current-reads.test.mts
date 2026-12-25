@@ -68,7 +68,6 @@ describe('current EXPLAIN read inventory', () => {
         'getPostStoryIdsByStoryIds',
         'getPostStoryByPostId',
         'getUrlById',
-        'getPostCacheKeys',
         'getPostRecoverySourceUrlIds',
         'getPostRelatedUrlIds',
         'getUrlHostnameCrawlerDetailsById',
@@ -77,6 +76,8 @@ describe('current EXPLAIN read inventory', () => {
       }
       for (const name of ['getHostnameCleanupPage', 'getPrivateUserByAny'])
         expect(names.filter(candidate => candidate === name)).toHaveLength(2)
+      // One read for each filter list: post ids, slugs, or both.
+      expect(names.filter(candidate => candidate === 'getPostCacheKeys')).toHaveLength(3)
       for (const name of ['getTopicsByAnyBatch', 'getUrlHostnamesByAnyBatch', 'getPublicUserByAny'])
         expect(names).toContain(name)
       expect(report.unclassifiedStatements).toEqual(

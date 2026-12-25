@@ -12,8 +12,8 @@ type ApprovedTopic = {
 }
 
 function approvedTopicStatement(userId: string, postId: string) {
-  // lock-reason: a member's withdrawal or removal committing before this save does; profile record
-  // vs setHouseholdFinancialAccess and removeHouseholdMembership
+  // lock-reason: prevents: saving after a member's withdrawal or removal has committed;
+  // writer: setHouseholdFinancialAccess and removeHouseholdMembership.
   return sql`/* addApprovedExperienceToProfile:target */
     SELECT subject.individual_id, topic.id AS topic_id,
       experience.occurred_on::text AS earliest_application_date,

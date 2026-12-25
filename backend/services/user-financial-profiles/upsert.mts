@@ -33,8 +33,8 @@ export async function upsertUserFinancialProfile(
 }
 
 function experienceSubjectStatement(userId: string, experiencePostId: string) {
-  // lock-reason: a member's withdrawal or removal committing before this save does; upsert vs
-  // setHouseholdFinancialAccess and removeHouseholdMembership
+  // lock-reason: prevents: saving after a member's withdrawal or removal has committed;
+  // writer: setHouseholdFinancialAccess and removeHouseholdMembership.
   return sql`/* upsertUserFinancialProfile:getExperienceSubject */
     SELECT experience.subject_individual_id AS individual_id
     FROM experiences experience
