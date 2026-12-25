@@ -1,8 +1,14 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { randomSuffix } from '@vouchington/playwright'
-import { insertTestPost, createTestUser } from '../../../backend/test-helpers/index.mts'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
+import {
+  CONTRIBUTING_USER_AGE_MS,
+  createTestUser,
+  createTestUserWithAge,
+  insertTestPost,
+} from '../../../backend/test-helpers/index.mts'
+import { waitForCommentTree } from '../../helpers/comments.mts'
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 
@@ -111,5 +117,46 @@ test.describe('Comment Delete', () => {
     await expect(page.getByTestId('comment-node').filter({ hasText: commentMarkdown })).toHaveCount(
       0,
     )
+  })
+
+  test('author can lock and delete a comment they just posted, without a reload', async ({
+    page,
+  }) => {
+    const newSuffix = randomSuffix()
+    const author = requireTestValue(
+      await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS, {
+        username: `pw-comment-new-author-${newSuffix}`,
+      }),
+      'Failed to create new comment author',
+    )
+    const newCommentText = `Posted by mistake ${newSuffix}`
+    const postId = await insertTestPost({
+      title: `Comment Delete New Comment ${newSuffix}`,
+      slug: `pw-comment-delete-new-${newSuffix}`,
+      createdById: TEST_USER_ID,
+      markdown: 'Root post for deleting a new comment.',
+      postType: 'discussion',
+    })
+
+    await loginAsUser(page, author.id)
+    await navigateTo(page, `/discussion/${postId}`)
+    await waitForCommentTree(page.getByTestId('comment-tree'))
+    const textarea = page.getByTestId('root-comment-textarea')
+    await textarea.click()
+    await textarea.pressSequentially(newCommentText)
+    // The keyboard shortcut submits the form.
+    await textarea.press('Control+Enter')
+
+    const newComment = page.getByTestId('comment-node').filter({ hasText: newCommentText })
+    await expect(newComment.getByTestId('comment-pending-review')).toBeVisible()
+    await expect(newComment.getByTestId('comment-edit-button')).toBeVisible()
+    await expect(newComment.getByTestId('comment-reply-button')).toBeVisible()
+    await newComment.getByTestId('post-lock-button-toggle').click()
+    await expect(newComment.getByTestId('comment-reply-button')).toHaveCount(0)
+    await newComment.getByTestId('delete-comment-button').click()
+    await page.getByTestId('comment-delete-confirm-button').click()
+
+    await expect(newComment).toHaveCount(0)
+    await expect(page.getByTestId('comment-deleted-placeholder')).toBeVisible()
   })
 })

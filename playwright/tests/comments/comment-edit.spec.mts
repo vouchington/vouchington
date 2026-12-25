@@ -87,6 +87,11 @@ test.describe('Comment Edit', () => {
       page.getByTestId('comment-node').filter({ hasText: updatedText }).first(),
     ).toBeVisible()
     await expect(page.getByTestId('comment-edit-form')).toHaveCount(0)
+
+    // The author can still act on the comment without a reload.
+    const updatedComment = page.getByTestId('comment-node').filter({ hasText: updatedText })
+    await expect(updatedComment.getByTestId('comment-edit-button')).toBeVisible()
+    await expect(updatedComment.getByTestId('delete-comment-button')).toBeVisible()
   })
 
   test('non-author sees no Edit button on comment', async ({ page }) => {

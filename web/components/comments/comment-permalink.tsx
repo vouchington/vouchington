@@ -4,6 +4,7 @@ import { MarkdownContent } from '@/components/shared/markdown-content'
 import { PostComments } from '@/components/posts/post-comments'
 import { PostContentText } from '@/components/posts/post-content-text'
 import { CommentAncestorTrail } from './comment-ancestor-trail'
+import { CommentPendingReviewLabel } from './comment-pending-review-label'
 import type { PostsResponseBody } from '@/types/api-responses'
 import type { Post } from '@/types/posts'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
@@ -98,15 +99,18 @@ export function CommentPermalink({
           {targetPost.deleted_at || targetPost.placeholder_state ? (
             <p className='italic text-muted-foreground'>{getCommentAuthor(targetPost, t)}</p>
           ) : (
-            <MarkdownContent
-              html={targetHtml}
-              className='prose prose-sm max-w-none dark:prose-invert'
-              features={MARKDOWN_CONTENT_FEATURES_RICH}
-              lang={getEffectiveContentLanguage({
-                declaredLanguage: targetPost.declared_language,
-                detectedLanguage: targetPost.lingua_rs_detected_language,
-              })}
-            />
+            <>
+              <CommentPendingReviewLabel post={targetPost} />
+              <MarkdownContent
+                html={targetHtml}
+                className='prose prose-sm max-w-none dark:prose-invert'
+                features={MARKDOWN_CONTENT_FEATURES_RICH}
+                lang={getEffectiveContentLanguage({
+                  declaredLanguage: targetPost.declared_language,
+                  detectedLanguage: targetPost.lingua_rs_detected_language,
+                })}
+              />
+            </>
           )}
         </div>
       )}

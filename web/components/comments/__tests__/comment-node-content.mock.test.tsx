@@ -97,4 +97,30 @@ describe('CommentNodeContent', () => {
 
     expect(screen.getByText('Bonjour le monde')).toHaveAttribute('lang', '')
   })
+
+  it.each(['pending', 'in_review'] as const)(
+    'labels a readable comment that is %s as pending review',
+    clearance_status => {
+      render(
+        <CommentNodeContent
+          html={null}
+          isDeleted={false}
+          post={makeCommentPost({ clearance_status })}
+        />,
+      )
+      expect(screen.getByText('Bonjour le monde')).toBeInTheDocument()
+      expect(screen.getByText('Pending review')).toBeInTheDocument()
+    },
+  )
+
+  it('does not label an approved comment as pending review', () => {
+    render(
+      <CommentNodeContent
+        html={null}
+        isDeleted={false}
+        post={makeCommentPost()}
+      />,
+    )
+    expect(screen.queryByText('Pending review')).toBeNull()
+  })
 })

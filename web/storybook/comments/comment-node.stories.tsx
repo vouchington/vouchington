@@ -50,6 +50,7 @@ function NodePreview({ node }: { node: typeof commentNode }) {
         }}
         onToggleReply={setReplyToId}
         onCommentAdded={() => setAddedReplies(count => count + 1)}
+        onCommentChanged={() => undefined}
         onQuote={comment => {
           setQuoteMarkdown(`> ${comment.id}`)
           setReplyToId(comment.id)

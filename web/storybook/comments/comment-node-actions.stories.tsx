@@ -44,6 +44,7 @@ function ActionsPreview() {
         onToggleReply={setReplyToId}
         onStartEdit={() => setEditing(true)}
         onDeleted={() => setDeleted(true)}
+        onLockChange={() => undefined}
         permalink={commentPermalink}
         replyToId={replyToId}
         isThreadLocked={false}

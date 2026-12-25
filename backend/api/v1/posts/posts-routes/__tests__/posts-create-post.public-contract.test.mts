@@ -52,6 +52,27 @@ describe('post creation public contract', () => {
     }
   })
 
+  it('tells the author of a new comment which actions they have', async () => {
+    const user = await caller()
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const root = await request
+      .post('/api/v1/posts')
+      .send({ post_type: 'discussion', title: 'Root', markdown: 'A useful discussion body.' })
+      .expect(201)
+    const response = await request
+      .post('/api/v1/posts')
+      .send({
+        post_type: 'comment',
+        parent_post_id: root.body.post.id,
+        root_post_id: root.body.post.id,
+        markdown: 'A useful comment.',
+      })
+      .expect(201)
+    expect(response.body.post).toMatchObject({ can_edit_content: true, can_delete: true })
+    expect(validateApiResponseContract('POST:/api/v1/posts', response.body)).toBeNull()
+  })
+
   it('returns the creator recommendation projection without persisted approval metadata, including on replay', async () => {
     const user = await caller()
     const request = createRequest()

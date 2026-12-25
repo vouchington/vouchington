@@ -1,9 +1,8 @@
 // oxlint-disable max-lines -- it renders itself for replies, so a split would only pass the same props through another file
-// oxlint-disable react-doctor/no-derived-useState -- initial state from props is intentional
 'use client'
 
 import { ListContinuation } from '@/components/shared/list-continuation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import Link from 'next/link'
 import { CommentNodeHeader } from './comment-node-header'
@@ -33,6 +32,7 @@ export function CommentNode({
   onToggleCollapse,
   onToggleReply,
   onCommentAdded,
+  onCommentChanged,
   onQuote,
   isAdmin,
   isThreadLocked,
@@ -45,6 +45,14 @@ export function CommentNode({
   const currentUserId = currentUser?.id ?? null
   const [localPost, setLocalPost] = useState<Post>(node.post)
   const [localHtml, setLocalHtml] = useState<string | null>(node.html)
+  const [nodeLockedAt, setNodeLockedAt] = useState(node.post.locked_at)
+  // A new lock state takes the page's copy without a remount, which would drop drafts in replies.
+  if (nodeLockedAt !== node.post.locked_at) {
+    setNodeLockedAt(node.post.locked_at)
+    setLocalPost(node.post)
+    setLocalHtml(node.html)
+  }
+  const latestEdit = useRef(0)
   const [isEditing, setIsEditing] = useState(false)
   const isReplying = replyToId === localPost.id
   const rowFocus = useRowFocus({
@@ -78,17 +86,32 @@ export function CommentNode({
       : t('shared.user.deletedUser'))
   const isAnonymous = localPost.is_anonymous && !localPost.created_by
 
+  // The tree may hold this comment too, and gives its copy back when the comment mounts again.
+  function applyChange(changes: Partial<Post>, html?: string | null) {
+    setLocalPost(prev => ({ ...prev, ...changes }))
+    if (html !== undefined) setLocalHtml(html)
+    onCommentChanged(node.post.id, changes, html)
+  }
+
   function handleEditSave(updatedPost: Post) {
-    setLocalPost(updatedPost)
+    // The edit response has no permission flags, so keep the ones the page loaded with.
+    applyChange(updatedPost, null)
     setIsEditing(false)
-    setLocalHtml(null)
+    const edit = ++latestEdit.current
     previewMarkdown(updatedPost.markdown ?? '')
-      .then(r => setLocalHtml(r.html))
+      .then(r => {
+        // An older edit's preview can arrive after a newer one's.
+        if (edit === latestEdit.current) applyChange({}, r.html)
+      })
       .catch(Sentry.captureException)
   }
 
   function handleDeleted() {
-    setLocalPost(p => ({ ...p, deleted_at: new Date().toISOString(), created_by: null }))
+    applyChange({ deleted_at: new Date().toISOString(), created_by: null })
+  }
+
+  function handleLockChange(isLocked: boolean) {
+    applyChange({ locked_at: isLocked ? new Date().toISOString() : null })
   }
 
   return (
@@ -140,6 +163,7 @@ export function CommentNode({
                     onToggleReply={onToggleReply}
                     onStartEdit={() => setIsEditing(true)}
                     onDeleted={handleDeleted}
+                    onLockChange={handleLockChange}
                     permalink={permalink}
                     replyToId={replyToId}
                     isThreadLocked={isThreadLocked}
@@ -171,7 +195,7 @@ export function CommentNode({
                 ) : (
                   children.map(child => (
                     <CommentNode
-                      key={`${child.post.id}:${child.post.locked_at ?? ''}:${child.post.locked_by_id ?? ''}`}
+                      key={child.post.id}
                       node={child}
                       depth={depth + 1}
                       rootPostId={rootPostId}
@@ -183,6 +207,7 @@ export function CommentNode({
                       onToggleCollapse={onToggleCollapse}
                       onToggleReply={onToggleReply}
                       onCommentAdded={onCommentAdded}
+                      onCommentChanged={onCommentChanged}
                       onQuote={onQuote}
                       isAdmin={isAdmin}
                       isThreadLocked={isThreadLocked}

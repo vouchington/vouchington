@@ -21,6 +21,7 @@ vi.mock(import('@/lib/i18n/use-translations'), () => ({
     if (key.includes('retry')) return 'Retry'
     if (key.includes('failedToLoad')) return 'Failed to load earlier replies.'
     if (key.includes('anonymous')) return 'Anonymous'
+    if (key.includes('pendingReview')) return 'Pending review'
     return '[deleted]'
   },
 }))
@@ -122,5 +123,22 @@ describe('CommentAncestorTrail', () => {
         'parent-2',
       ]),
     )
+  })
+
+  it('labels only an ancestor that waits for review', () => {
+    const data = page(['root', 'parent-1', 'parent-2', 'target'], null)
+    data.posts['parent-1']!.clearance_status = 'pending'
+
+    render(
+      <CommentAncestorTrail
+        targetCommentId='target'
+        rootPostId='root'
+        rootPostPath='/discussion/root'
+        initialAncestors={data}
+      />,
+    )
+
+    expect(screen.getAllByText('Pending review')).toHaveLength(1)
+    expect(screen.getByText('<p>parent-1</p>')).toBeVisible()
   })
 })

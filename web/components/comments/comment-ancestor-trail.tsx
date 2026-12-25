@@ -10,6 +10,7 @@ import { fetchPostAncestors } from '@/lib/api/client/posts'
 import { mergePostAncestorPages } from '@/lib/api/merge-post-descendant-pages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
+import { CommentPendingReviewLabel } from './comment-pending-review-label'
 import type { PostsResponseBody } from '@/types/api-responses'
 import type { Post } from '@/types/posts'
 
@@ -117,15 +118,18 @@ function AncestorComment({ ancestor, html, href }: { ancestor: Post; html: strin
         {ancestor.deleted_at || ancestor.placeholder_state ? (
           <p className='italic text-muted-foreground'>{author}</p>
         ) : (
-          <MarkdownContent
-            html={html}
-            className='prose prose-sm max-w-none dark:prose-invert'
-            features={MARKDOWN_CONTENT_FEATURES_RICH}
-            lang={getEffectiveContentLanguage({
-              declaredLanguage: ancestor.declared_language,
-              detectedLanguage: ancestor.lingua_rs_detected_language,
-            })}
-          />
+          <>
+            <CommentPendingReviewLabel post={ancestor} />
+            <MarkdownContent
+              html={html}
+              className='prose prose-sm max-w-none dark:prose-invert'
+              features={MARKDOWN_CONTENT_FEATURES_RICH}
+              lang={getEffectiveContentLanguage({
+                declaredLanguage: ancestor.declared_language,
+                detectedLanguage: ancestor.lingua_rs_detected_language,
+              })}
+            />
+          </>
         )}
       </div>
       <div className='ml-4 mt-1 text-muted-foreground'>│</div>

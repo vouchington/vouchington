@@ -9,12 +9,6 @@ import { renderMarkdownBatch } from '@services/markdown/batch-render'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
 import { getCommunityMember } from '@services/communities/members/get'
 import { getPostCommunitiesRecord } from '@services/communities/post-communities-record'
-import {
-  currentUserCanDeletePost,
-  currentUserCanLockPost,
-  currentUserCanUpdatePost,
-  isPostContentEditable,
-} from '@services/posts/authorization'
 import { labelAndMaskPosts } from '@services/content-provenance'
 import {
   canViewPost,
@@ -24,6 +18,7 @@ import {
 } from '@services/posts'
 import type { CommunityMemberRole } from '@services/communities/types'
 import app from '../../../app.mts'
+import { withCommentPermissions } from '../comment-permissions.mts'
 import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import { getRouteAccessPost } from '@services/posts/route-access'
@@ -134,22 +129,10 @@ app.route('/api/v1/posts/:idOrSlug/ancestors').get(async (ctx: Context) => {
       if (!currentUser) return byId
       const contentEditNow = Date.now()
       return Object.fromEntries(
-        Object.entries(byId).map(([id, post]) => {
-          // A placeholder carries no text or author, so it offers no action.
-          if (post.placeholder_state) return [id, post]
-          const canUpdatePost = currentUserCanUpdatePost(currentUser, post)
-          return [
-            id,
-            {
-              ...post,
-              ...(canUpdatePost
-                ? { can_edit_content: isPostContentEditable(currentUser, post, contentEditNow) }
-                : {}),
-              can_delete: currentUserCanDeletePost(currentUser, post, { communityMemberRole }),
-              can_lock: currentUserCanLockPost(currentUser, post, { communityMemberRole }),
-            },
-          ]
-        }),
+        Object.entries(byId).map(([id, post]) => [
+          id,
+          withCommentPermissions(currentUser, post, communityMemberRole, contentEditNow),
+        ]),
       )
     }),
     posts_metrics: Promise.all([postsPromise, getPostMetricsByAnyCachedBatch(ancestorIds)]).then(

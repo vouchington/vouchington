@@ -36,8 +36,9 @@ describe('CommentNode for its author', () => {
     )
   })
 
-  it('shows the new text after an edit', async () => {
-    vi.mocked(updatePost).mockResolvedValue({ post: { ...post, markdown: 'Edited' } })
+  it('shows the new text and keeps the actions after an edit', async () => {
+    // The API sends no permission flags with an edit.
+    vi.mocked(updatePost).mockResolvedValue({ post: makeCommentPost({ markdown: 'Edited' }) })
     vi.mocked(previewMarkdown).mockResolvedValue({ html: '<p>Edited</p>' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
@@ -47,6 +48,8 @@ describe('CommentNode for its author', () => {
     expect(await screen.findByText('<p>Edited</p>')).toBeVisible()
     expect(updatePost).toHaveBeenCalledExactlyOnceWith('c1', { markdown: 'Edited' })
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeVisible()
   })
 
   it('keeps the old text when an edit is cancelled', () => {

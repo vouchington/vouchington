@@ -3,6 +3,7 @@
 import { MARKDOWN_CONTENT_FEATURES_RICH } from '@/components/shared/markdown-content-features'
 import { MarkdownContent } from '@/components/shared/markdown-content'
 import { PostContentText } from '@/components/posts/post-content-text'
+import { CommentPendingReviewLabel } from './comment-pending-review-label'
 import type { Post } from '@/types/posts'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -39,6 +40,7 @@ export function CommentNodeContent({
       className='mb-2 text-sm'
       data-pw='comment-node-content'
     >
+      <CommentPendingReviewLabel post={post} />
       {html !== null ? (
         <MarkdownContent
           html={html}
