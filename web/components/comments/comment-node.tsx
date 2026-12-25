@@ -79,7 +79,8 @@ export function CommentNode({
   const isAnonymous = localPost.is_anonymous && !localPost.created_by
 
   function handleEditSave(updatedPost: Post) {
-    setLocalPost(updatedPost)
+    // The edit response has no permission flags, so keep the ones the page loaded with.
+    setLocalPost(prev => ({ ...prev, ...updatedPost }))
     setIsEditing(false)
     setLocalHtml(null)
     previewMarkdown(updatedPost.markdown ?? '')

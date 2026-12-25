@@ -34,11 +34,22 @@ export function CommentNodeContent({
           : t('extracted.comments.commentNodeContent.pendingReview_f1c45f3f')}
       </p>
     )
+  // Only its author and staff get the text of a comment that is not cleared yet.
+  const isPendingReview =
+    post.clearance_status === 'pending' || post.clearance_status === 'in_review'
   return (
     <div
       className='mb-2 text-sm'
       data-pw='comment-node-content'
     >
+      {isPendingReview && (
+        <p
+          className='text-xs text-muted-foreground'
+          data-pw='comment-pending-review'
+        >
+          {t('extracted.comments.commentNodeContent.pendingReview_f1c45f3f')}
+        </p>
+      )}
       {html !== null ? (
         <MarkdownContent
           html={html}
