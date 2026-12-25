@@ -14,7 +14,8 @@ export async function readRssFeedItems(ids: string[], options: QueryOptions) {
     FROM rss_feed_items item
     JOIN rss_feed_item_sources source ON source.rss_feed_item_id = item.id
     JOIN rss_feeds feed ON feed.id = source.rss_feed_id
-    JOIN topics topic ON topic.id = feed.topic_id
+    LEFT JOIN topics topic ON topic.id = feed.topic_id
+      AND topic.deleted_at IS NULL AND topic.merged_into_topic_id IS NULL
     WHERE item.id = ANY(${ids}::uuid[]) AND item.deleted_at IS NULL AND `
   query.append(itemHasDiscoverableSourceSql('item.id')).append(sql`
     ORDER BY item.id, source.created_at ASC
@@ -24,14 +25,14 @@ export async function readRssFeedItems(ids: string[], options: QueryOptions) {
     id: string
     data: Record<string, string | undefined> | null
     feed_title: string | null
-    topic_name: string
+    topic_name: string | null
   }>(query, undefined, options)
   return rows.map((row): NotificationRssFeedItem => {
     const data = row.data ?? {}
     const text = visibleRssText(data.title ?? '') || (data.description ?? '')
     return {
       id: row.id,
-      feed_name: truncateText(getFeedTitle(row.feed_title, row.topic_name), 100),
+      feed_name: truncateText(getFeedTitle(row.feed_title, row.topic_name ?? ''), 100),
       snippet: truncateText(text, 180),
     }
   })
