@@ -10,7 +10,7 @@ import { type RunProcessResult, runProcess } from '../test-helpers/run-process.m
 const nativeAddonConsumers: (readonly [string, string])[] = [
   ['lingua-rs', 'backend/services/language-detection/package.json'],
   ['@jongleberry/vurst-ai', 'backend/workers/ai-agents/package.json'],
-  ['@jongleberry/vurst-html', 'backend/services/crawler-html/package.json'],
+  ['@jongleberry/vurst-html', 'backend/services/crawlers/package.json'],
   ['@jongleberry/vurst-markdown', 'backend/modules/markdown-extraction/package.json'],
 ]
 

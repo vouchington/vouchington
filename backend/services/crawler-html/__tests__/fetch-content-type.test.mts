@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import CrawlerHtml from '../index.mts'
 import type { CrawlerHtmlOptions } from '../types.mts'
-import type { CrawlerHtmlToMarkdownOptions } from '@jongleberry/vurst-html'
+import type { CrawlerHtmlToMarkdownOptions } from '@vouchington/crawler-html'
 import * as embedResolver from '@services/crawl-embeds/embed-resolver'
 
 type UndiciResponse = Awaited<ReturnType<typeof undici.fetch>>

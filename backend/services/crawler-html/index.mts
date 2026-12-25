@@ -1,9 +1,6 @@
 import type { CrawlerHtmlToMarkdownOptions } from '@services/crawlers/html-to-md-config'
-import {
-  parseCrawlContentType,
-  extractHtmlDocument,
-  extractTextDocument,
-} from './extract-content.mts'
+import { extractHtmlContent, isHtmlContentType } from '@vouchington/crawler-html'
+import { parseTextCharset, extractTextDocument } from './extract-content.mts'
 import { readFile } from 'node:fs/promises'
 import { CRAWLER_USER_AGENT } from '@voucha/config'
 import { cancelResponseBody, fetchWithTimeout, handleHttpErrors } from '@modules/utils/http'
@@ -100,8 +97,8 @@ async function fetchCrawlerHtml(
     return output
   }
   const contentType = response.headers?.get('content-type')
-  const parsedContentType = parseCrawlContentType(contentType)
-  if (!contentType || !parsedContentType) {
+  const textCharset = parseTextCharset(contentType)
+  if (!contentType || !(textCharset || isHtmlContentType(contentType))) {
     cancelResponseBody(response)
     return output
   }
@@ -114,12 +111,12 @@ async function fetchCrawlerHtml(
   )
   try {
     const body = await readFile(responseFile.filePath)
-    if (parsedContentType.kind === 'text') {
-      const content = extractTextDocument(body, parsedContentType.charset)
+    if (textCharset) {
+      const content = extractTextDocument(body, textCharset)
       await responseFile.cleanup()
       return { ...output, content }
     }
-    const content = await extractHtmlDocument(body, contentType, markdownOptions)
+    const content = await extractHtmlContent(body, contentType, markdownOptions)
     const plan = skipEmbedResolution ? undefined : await planCrawlerEmbed(url, content)
     return {
       ...output,
