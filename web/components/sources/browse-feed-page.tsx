@@ -22,9 +22,8 @@ export interface BrowseFeedPageConfig {
   searchParams: Promise<Record<string, string | string[] | undefined>>
   feedType: 'video' | 'article' | 'podcast'
   path: '/channels' | '/news-sources' | '/podcasts'
-  title: string
+  titleKey: MessageKey
   collectionDescription: string
-  listName: string
   routeKey: Extract<BrowseRouteKey, 'channels' | 'news-sources' | 'podcasts'>
   sourceKind: AddSourceKind
   listTestId?: 'channels-list' | 'news-sources-list' | 'podcasts-list'
@@ -82,7 +81,7 @@ export async function BrowseFeedPage({
       <div className='space-y-4'>
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
-            title: config.title,
+            title: t(config.titleKey),
             description: config.collectionDescription,
             path: config.path,
           })}
@@ -97,7 +96,7 @@ export async function BrowseFeedPage({
                 name: itemName(feed, config.itemTitle),
                 url: feed.home_page_url?.url ?? feed.rss_feed_url.url,
               })),
-              config.listName,
+              t(config.titleKey),
             )}
           />
         )}

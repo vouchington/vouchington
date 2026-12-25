@@ -77,7 +77,7 @@ import CopyrightNoticesPage from './notices/page'
 import NewCopyrightNoticePage, {
   generateMetadata as generateNewNoticeMetadata,
 } from './notices/new/page'
-import { metadata as newEuNoticeMetadata } from './eu-notices/new/page'
+import { generateMetadata as generateNewEuNoticeMetadata } from './eu-notices/new/page'
 import CopyrightNoticePage from './notices/[id]/page'
 import CopyrightAppealPage from './notices/[id]/appeal/page'
 import CopyrightCounterNoticePage from './notices/[id]/counter-notice/page'
@@ -211,6 +211,7 @@ describe('copyright pages', () => {
 
   it('titles the notice filing pages', async () => {
     expect(await generateNewNoticeMetadata()).toMatchObject({ title: 'Copyright notice' })
+    const newEuNoticeMetadata = await generateNewEuNoticeMetadata()
     expect(newEuNoticeMetadata).toMatchObject({ title: 'EU copyright notice' })
     expect(newEuNoticeMetadata.robots).not.toMatchObject({ index: false })
   })

@@ -10,7 +10,7 @@ import { CommunityFilters } from '@/components/communities/community-filters'
 import { CommunityList } from '@/components/communities/community-list'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
-import { createPageMetadata } from '@/lib/seo/metadata'
+import { createTranslatedPageMetadata } from '@/lib/seo/translated-page-metadata'
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import { createCollectionPageSchema, createItemListSchema } from '@/lib/seo/structured-data'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
@@ -22,11 +22,10 @@ import { communityHref } from '@/lib/links/entity-href'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations()
-  return createPageMetadata({
-    title: 'Communities',
-    description: t('shared.pages.descriptions.communities'),
+export function generateMetadata(): Promise<Metadata> {
+  return createTranslatedPageMetadata({
+    titleKey: 'extracted.communities.page.communities_c864f329',
+    descriptionKey: 'shared.pages.descriptions.communities',
     path: '/communities',
   })
 }
@@ -118,7 +117,7 @@ export default async function CommunitiesPage({ searchParams }: PageProps) {
       <div className='space-y-4'>
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
-            title: 'Communities',
+            title: t('extracted.communities.page.communities_c864f329'),
             description: t('shared.pages.descriptions.communities'),
             path: '/communities',
           })}
@@ -127,7 +126,10 @@ export default async function CommunitiesPage({ searchParams }: PageProps) {
           <AnonymousStructuredDataScript data={createBreadcrumbSchema(breadcrumbItems, t)} />
         )}
         <AnonymousStructuredDataScript
-          data={createItemListSchema(communityItemListItems, 'Communities')}
+          data={createItemListSchema(
+            communityItemListItems,
+            t('extracted.communities.page.communities_c864f329'),
+          )}
         />
         <Breadcrumbs items={breadcrumbItems} />
         <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between pr-12'>

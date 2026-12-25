@@ -2,14 +2,13 @@ export const dynamic = 'force-dynamic'
 
 import type { Metadata } from 'next'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import { createPageMetadata } from '@/lib/seo/metadata'
+import { createTranslatedPageMetadata } from '@/lib/seo/translated-page-metadata'
 import { BrowseFeedPage } from '@/components/sources/browse-feed-page'
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations()
-  return createPageMetadata({
-    title: 'News Sources',
-    description: t('shared.pages.descriptions.newsSources'),
+export function generateMetadata(): Promise<Metadata> {
+  return createTranslatedPageMetadata({
+    titleKey: 'extracted.shared.browsePageHeader.newsSources_238ad263',
+    descriptionKey: 'shared.pages.descriptions.newsSources',
     path: '/news-sources',
   })
 }
@@ -24,10 +23,8 @@ export default async function NewsSourcesPage({
     searchParams,
     feedType: 'article',
     path: '/news-sources',
-    title: 'News Sources',
+    titleKey: 'extracted.shared.browsePageHeader.newsSources_238ad263',
     collectionDescription: t('shared.pages.descriptions.newsSources'),
-    // ast-grep-ignore: web-english -- structured data for search engines, which index the English page
-    listName: 'News Sources',
     routeKey: 'news-sources',
     sourceKind: 'news',
     listTestId: 'news-sources-list',

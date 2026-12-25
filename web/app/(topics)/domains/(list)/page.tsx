@@ -6,7 +6,7 @@ import { DomainsSearchForm } from '@/components/domains/domains-search-form'
 import { BlockHostnameQuickAdd } from '@/components/domains/block-hostname-quick-add'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getHostnames } from '@/lib/api/server/hostnames'
-import { createPageMetadata } from '@/lib/seo/metadata'
+import { createTranslatedPageMetadata } from '@/lib/seo/translated-page-metadata'
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import { createCollectionPageSchema } from '@/lib/seo/structured-data'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
@@ -16,11 +16,10 @@ import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { DomainsListClient } from './domains-list-client'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations()
-  return createPageMetadata({
-    title: 'Domains',
-    description: t('shared.pages.descriptions.domains'),
+export function generateMetadata(): Promise<Metadata> {
+  return createTranslatedPageMetadata({
+    titleKey: 'extracted.domains.page.domains_ced67718',
+    descriptionKey: 'shared.pages.descriptions.domains',
     path: '/domains',
   })
 }
@@ -90,7 +89,7 @@ export default async function DomainsPage({ searchParams }: PageProps) {
       <div className='space-y-4'>
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
-            title: 'Domains',
+            title: t('extracted.domains.page.domains_ced67718'),
             description: t('shared.pages.descriptions.domains'),
             path: '/domains',
           })}

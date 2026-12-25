@@ -2,16 +2,15 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { CopyrightStaffLinks } from '@/components/copyright/copyright-staff-links'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import { createPageMetadata } from '@/lib/seo/metadata'
+import { createTranslatedPageMetadata } from '@/lib/seo/translated-page-metadata'
 import { getCopyrightJurisdictionAvailabilityServer } from '@/lib/api/server/copyright-notices'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations()
-  return createPageMetadata({
-    title: 'Copyright policy',
-    description: t('shared.pages.descriptions.copyright'),
+export function generateMetadata(): Promise<Metadata> {
+  return createTranslatedPageMetadata({
+    titleKey: 'shared.pages.titles.copyright',
+    descriptionKey: 'shared.pages.descriptions.copyright',
     path: '/copyright',
   })
 }
@@ -27,7 +26,7 @@ export default async function CopyrightPage() {
   }
   return (
     <div className='max-w-3xl space-y-6'>
-      <AdminPageHeader title='Copyright policy' />
+      <AdminPageHeader title={t('shared.pages.titles.copyright')} />
       <p>{t('shared.pages.copyright.process')}</p>
       <p>
         Signed-in members can see accepted case records and, when a signed-in member filed the

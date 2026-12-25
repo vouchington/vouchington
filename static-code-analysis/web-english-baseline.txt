@@ -1,10 +1,6 @@
-web/app/(communities)/communities/page.tsx 'Communities'
-web/app/(communities)/communities/page.tsx 'Communities'
 web/app/(fediverse)/fediverse/page.tsx 'All'
 web/app/(fediverse)/fediverse/page.tsx 'Fediverse providers'
 web/app/(fediverse)/fediverse/page.tsx 'Fediverse'
-web/app/(fediverse)/fediverse/page.tsx 'Fediverse'
-web/app/(fediverse)/fediverse/page.tsx 'Search Fediverse posts, profiles, videos, and instances.'
 web/app/(fediverse)/fediverse/page.tsx 'Search Fediverse'
 web/app/(fediverse)/fediverse/page.tsx 'Search posts, profiles, videos, and instances'
 web/app/(fediverse)/fediverse/page.tsx Enter a search term to start.
@@ -13,11 +9,6 @@ web/app/(fediverse)/fediverse/page.tsx No Fediverse results found.
 web/app/(fediverse)/fediverse/page.tsx Search
 web/app/(fediverse)/fediverse/page.tsx Search PeerTube, Mastodon, Lemmy, and Bluesky.
 web/app/(fediverse)/fediverse/provider-bucket.tsx No results from this provider.
-web/app/(podcasts)/podcast-episodes/page.tsx 'Latest podcast episodes from the sources you follow.'
-web/app/(podcasts)/podcast-episodes/page.tsx 'Latest podcast episodes from the sources you follow.'
-web/app/(podcasts)/podcast-episodes/page.tsx 'Podcast Episodes'
-web/app/(podcasts)/podcasts/(list)/page.tsx 'Podcasts'
-web/app/(podcasts)/podcasts/(list)/page.tsx 'Podcasts'
 web/app/(podcasts)/podcasts/[category]/page.tsx `${displayName} Podcasts`
 web/app/(podcasts)/podcasts/[category]/page.tsx `${displayName} Podcasts`
 web/app/(public)/copyright/counter-notice/page.tsx 'Counter-notice and restoration'
@@ -28,8 +19,6 @@ web/app/(public)/copyright/counter-notice/page.tsx If your hosted material was r
 web/app/(public)/copyright/counter-notice/page.tsx for the full timeline and your options.
 web/app/(public)/copyright/designated-agent/page.tsx 'Designated agent status'
 web/app/(public)/copyright/designated-agent/page.tsx This page will be updated only after registration and a monitored contact channel are active.
-web/app/(public)/copyright/eu-notices/new/page.tsx 'EU copyright notice'
-web/app/(public)/copyright/eu-notices/new/page.tsx 'EU copyright notice'
 web/app/(public)/copyright/notices/[id]/appeal/page.tsx 'Appeal copyright action'
 web/app/(public)/copyright/notices/[id]/complaint/page.tsx 'Copyright decision complaint'
 web/app/(public)/copyright/notices/[id]/counter-notice/page.tsx 'Counter-notice'
@@ -39,8 +28,6 @@ web/app/(public)/copyright/notices/page.tsx Case records show a claimant
 web/app/(public)/copyright/notices/page.tsx Claimant:
 web/app/(public)/copyright/notices/page.tsx Load more accepted copyright notices
 web/app/(public)/copyright/notices/page.tsx s current public profile. They exclude private legal identity, correspondence, evidence, and agent analysis.
-web/app/(public)/copyright/page.tsx 'Copyright policy'
-web/app/(public)/copyright/page.tsx 'Copyright policy'
 web/app/(public)/copyright/page.tsx Counter-notice and restoration
 web/app/(public)/copyright/page.tsx Designated agent status
 web/app/(public)/copyright/page.tsx How copyright complaints work
@@ -73,28 +60,12 @@ web/app/(public)/copyright/repeat-infringer-policy/page.tsx copyright policy
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx s post, including on appeal.
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx s second counting incident opens a staff review. Opening that review does not suspend the account.
 web/app/(topics)/domain/[id]/page.tsx `Authority and source details for ${data.hostname.hostname}.`
-web/app/(topics)/domains/(list)/page.tsx 'Domains'
-web/app/(topics)/domains/(list)/page.tsx 'Domains'
-web/app/(topics)/sources/page.tsx 'Sources'
-web/app/(topics)/sources/page.tsx 'Sources'
-web/app/(topics)/web-search/page.tsx 'Web Search'
-web/app/(topics)/web-search/page.tsx 'Web Search'
 web/app/(user)/user/[idOrUsername]/page.tsx `Profile of ${displayName}`
-web/app/(videos)/videos/page.tsx 'Latest videos from the channels you follow.'
-web/app/(videos)/videos/page.tsx 'Latest videos from the channels you follow.'
-web/app/(videos)/videos/page.tsx 'Videos'
 web/app/(videos)/videos/page.tsx Search PeerTube
-web/app/channels/page.tsx 'Channels'
-web/app/channels/page.tsx 'Channels'
 web/app/compare/[slugPair]/page.tsx `${topicA.name} vs ${topicB.name}`
 web/app/compare/[slugPair]/page.tsx `${topicA.name} vs ${topicB.name}`
 web/app/compare/[slugPair]/page.tsx `Side-by-side comparison of ${topicA.name} and ${topicB.name}. Community reviews, ratings, experiences, and voting scores from real users.`
 web/app/manifest.ts 'Community-sourced reviews and recommendations from real people.'
-web/app/news-sources/page.tsx 'News Sources'
-web/app/news-sources/page.tsx 'News Sources'
-web/app/news/page.tsx 'Latest news from across the web on the topics you follow.'
-web/app/news/page.tsx 'Latest news from across the web on the topics you follow.'
-web/app/news/page.tsx 'News'
 web/components/appeals/appeal-reasons.ts 'Important context was not considered'
 web/components/appeals/appeal-reasons.ts 'Other'
 web/components/appeals/appeal-reasons.ts 'The facts cited are incorrect'

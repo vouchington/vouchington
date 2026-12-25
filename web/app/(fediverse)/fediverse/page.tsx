@@ -7,7 +7,7 @@ import { getEffectiveServerFeatureFlag } from '@/lib/feature-flags/server'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { PageWithAside } from '@/components/page-with-aside'
-import { createPageMetadata } from '@/lib/seo/metadata'
+import { createTranslatedPageMetadata } from '@/lib/seo/translated-page-metadata'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FEDIVERSE_PROVIDERS, type FediverseProvider } from '@/types/fediverse-search'
@@ -15,11 +15,13 @@ import { ProviderBucket } from './provider-bucket'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = createPageMetadata({
-  title: 'Fediverse',
-  description: 'Search Fediverse posts, profiles, videos, and instances.',
-  path: '/fediverse',
-})
+export function generateMetadata(): Promise<Metadata> {
+  return createTranslatedPageMetadata({
+    titleKey: 'extracted.commandSearch.resultGroupsExtra.fediverse_5b02ab9d',
+    descriptionKey: 'shared.pages.descriptions.fediverse',
+    path: '/fediverse',
+  })
+}
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>

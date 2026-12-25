@@ -2,14 +2,13 @@ export const dynamic = 'force-dynamic'
 
 import type { Metadata } from 'next'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import { createPageMetadata } from '@/lib/seo/metadata'
+import { createTranslatedPageMetadata } from '@/lib/seo/translated-page-metadata'
 import { BrowseFeedPage } from '@/components/sources/browse-feed-page'
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations()
-  return createPageMetadata({
-    title: 'Podcasts',
-    description: t('shared.pages.descriptions.podcasts'),
+export function generateMetadata(): Promise<Metadata> {
+  return createTranslatedPageMetadata({
+    titleKey: 'extracted.podcasts.page.podcasts_1a2b3c4e',
+    descriptionKey: 'shared.pages.descriptions.podcasts',
     path: '/podcasts',
   })
 }
@@ -24,9 +23,8 @@ export default async function PodcastsPage({
     searchParams,
     feedType: 'podcast',
     path: '/podcasts',
-    title: 'Podcasts',
+    titleKey: 'extracted.podcasts.page.podcasts_1a2b3c4e',
     collectionDescription: t('shared.pages.descriptions.podcasts'),
-    listName: 'Podcasts',
     routeKey: 'podcasts',
     sourceKind: 'podcast',
     listTestId: 'podcasts-list',
