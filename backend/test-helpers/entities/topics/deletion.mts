@@ -51,13 +51,12 @@ export async function mergeTopicForTest(
   )
 }
 
-export async function getTopicDeletionForTest(topicId: string): Promise<{
-  deleted_at: Date | null
+export async function getTopicDeletedById(topicId: string): Promise<{
   deleted_by_id: string | null
 } | null> {
-  const { rows } = await read<{ deleted_at: Date | null; deleted_by_id: string | null }>(
-    sql`/* getTopicDeletionForTest */
-    SELECT deleted_at, deleted_by_id
+  const { rows } = await read<{ deleted_by_id: string | null }>(
+    sql`/* getTopicDeletedById */
+    SELECT deleted_by_id
     FROM topics
     WHERE id = ${topicId}
   `,
