@@ -8,6 +8,7 @@ import { useCommentCollapse } from './use-comment-collapse'
 import { sortCommentTree } from './sort-comment-tree'
 import {
   applyCommentChange,
+  applyHeldSaves,
   holdCommentChange,
   type CommentChange,
   type HeldCommentChange,
@@ -62,7 +63,9 @@ export function useCommentTreeState({
     markdownToHtml[id] = shown.html
   }
 
-  const { bookmarks, posts_metrics: metrics } = merged
+  const { posts_metrics: metrics } = merged
+  const bookmarks = applyHeldSaves(merged.bookmarks, held)
+  const savingIds = new Set(Object.keys(held).filter(id => held[id]!.isSaving))
 
   async function loadReplies(id: string, after?: string) {
     try {
@@ -114,6 +117,7 @@ export function useCommentTreeState({
       postModerations: isAdmin ? merged.post_moderations : undefined,
       bookmarks,
       metrics,
+      savingIds,
     }),
   )
 

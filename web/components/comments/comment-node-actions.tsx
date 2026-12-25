@@ -10,6 +10,7 @@ import { SaveButton } from '@/components/shared/save-button'
 import { DeleteCommentButton } from './delete-comment-button'
 import { PostLockButton } from '@/components/posts/post-lock-button'
 import type { CommentNodeData } from './comment-tree-utils'
+import type { CommentChange } from './comment-changes'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useAuth } from '@/lib/auth/context'
 import type AdminModerationButtonComponent from '@/components/admin/admin-moderation-button'
@@ -27,6 +28,7 @@ export function CommentNodeActions({
   onStartEdit,
   onDeleted,
   onLockChange,
+  onSaveChange,
   permalink,
   replyToId,
   isThreadLocked,
@@ -39,6 +41,7 @@ export function CommentNodeActions({
   onStartEdit: () => void
   onDeleted: () => void
   onLockChange: (isLocked: boolean) => void
+  onSaveChange: (change: CommentChange) => void
   permalink: string
   replyToId: string | null
   isThreadLocked: boolean
@@ -116,7 +119,10 @@ export function CommentNodeActions({
         <SaveButton
           entityType='post'
           entityId={post.id}
-          initialActive={node.bookmarks?.['save'] ?? false}
+          active={node.bookmarks?.['save'] ?? false}
+          onActiveChange={isSaved => onSaveChange({ kind: 'saved', isSaved })}
+          pending={node.isSaving ?? false}
+          onPendingChange={isSaving => onSaveChange({ kind: 'saving', isSaving })}
           data-pw='comment-save-button'
         />
       )}

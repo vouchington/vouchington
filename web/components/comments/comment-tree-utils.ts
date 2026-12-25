@@ -15,6 +15,8 @@ export interface CommentNodeData {
   moderationElectionVotes?: Record<string, ElectionVote> | undefined
   communityName?: string | undefined
   bookmarks?: Record<string, boolean> | undefined
+  /** A save or unsave request is still running. */
+  isSaving?: boolean | undefined
   /** Public-eligible direct reply count; the loaded `children` can be fewer. */
   childrenCount?: number | undefined
 }
@@ -77,6 +79,7 @@ export function buildCommentNodeData(
     communityNamesMap?: Record<string, string> | undefined
     bookmarks?: Record<string, Record<string, boolean>> | undefined
     metrics?: Record<string, PostMetrics> | undefined
+    savingIds?: Set<string> | undefined
   },
 ): CommentNodeData {
   const { children, ...post } = comment
@@ -109,6 +112,7 @@ export function buildCommentNodeData(
       ? options.communityNamesMap?.[comment.community_id]
       : undefined,
     bookmarks: options.bookmarks?.[comment.id],
+    isSaving: options.savingIds?.has(comment.id),
     childrenCount: options.metrics?.[comment.id]?.count.children,
   }
 }

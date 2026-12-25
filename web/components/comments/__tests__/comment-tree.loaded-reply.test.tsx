@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  edited,
   inReply,
   parent,
   reopenParent,
@@ -60,20 +61,58 @@ describe('CommentTree with a reply it loaded', () => {
     expect(screen.getByDisplayValue('Newer text')).toBeVisible()
   })
 
+  async function loadAgain(comment: Post) {
+    vi.mocked(fetchPostDescendants).mockResolvedValueOnce(served([comment]))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    })
+  }
+
+  it('shows the lock state of a later list that has the same version', async () => {
+    await loadReply()
+    await act(async () => {
+      fireEvent.click(inReply().getByRole('button', { name: 'Lock' }))
+    })
+
+    // Unlocked elsewhere: the lock never moved `updated_at`.
+    await loadAgain({ ...reply })
+
+    expect(inReply().getByRole('button', { name: 'Lock' })).toBeVisible()
+    expect(inReply().getByTestId('comment-reply-button')).toBeVisible()
+  })
+
+  it('stays unlocked over a later list that still has the lifted lock', async () => {
+    const locked = { ...reply, locked_at: '2025-01-01T00:00:00Z' }
+    vi.mocked(fetchPostDescendants).mockResolvedValueOnce({
+      ...firstList,
+      ...served([locked]),
+      page_info: firstList.page_info,
+    })
+    render(tree(hidden([parent])))
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('comment-collapse-button'))
+    })
+    await act(async () => {
+      fireEvent.click(inReply().getByRole('button', { name: 'Unlock' }))
+    })
+
+    await loadAgain({ ...locked })
+
+    expect(inReply().getByRole('button', { name: 'Lock' })).toBeVisible()
+  })
+
   it('keeps the second of two edits when the first response arrives last', async () => {
     await loadReply()
     const first = Promise.withResolvers<{ post: Post }>()
     vi.mocked(updatePost)
       .mockReturnValueOnce(first.promise)
-      .mockResolvedValueOnce({ post: written(reply, 'Third text', '2025-03-01T00:00:00Z') })
+      .mockResolvedValueOnce({ post: edited('Third text', '2025-03-01T00:00:00Z') })
     await saveReply('Second text')
     // Collapsing the parent drops the pending form, so a second edit can start.
     await reopenParent()
     await saveReply('Third text')
 
-    await act(async () =>
-      first.resolve({ post: written(reply, 'Second text', '2025-02-01T00:00:00Z') }),
-    )
+    await act(async () => first.resolve({ post: edited('Second text', '2025-02-01T00:00:00Z') }))
     await reopenParent()
 
     expect(inReply().getByText('<p>Third text</p>')).toBeVisible()
