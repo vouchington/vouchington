@@ -1,8 +1,9 @@
+import { withFeedTitle } from '@ts-shared/utils/source-topic-name'
 import { escapeLikePattern } from '@modules/search-utils'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { appendTopicDescendantsCte } from '@services/topics/descendants-sql'
-import type { RssFeedSearchRow, SearchRssFeedsOptions } from './types.mts'
+import type { RssFeedRow, SearchRssFeedsOptions } from './types.mts'
 import { mutedPublisherTypeFilter, publisherTypeFilter } from './search-publisher-types.mts'
 import { feedStateFilters } from './search-state-filters.mts'
 import { feedTopicFilters } from './search-topic-filters.mts'
@@ -158,6 +159,6 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
   // Browse path: outer ORDER BY for deterministic end_cursor (join doesn't preserve CTE order).
   if (!hasTextSearch) query.append(sql` ORDER BY view_rss_feeds.id DESC`)
 
-  const { rows } = await read<RssFeedSearchRow>(query)
-  return rows
+  const { rows } = await read<RssFeedRow & { cursor_score?: number }>(query)
+  return rows.map(withFeedTitle)
 }

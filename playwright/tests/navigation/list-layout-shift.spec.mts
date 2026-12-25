@@ -1,3 +1,5 @@
+import { createTestUser, insertTestCommunity } from '../../../backend/test-helpers/index.mts'
+import { requireTestValue } from '@vouchington/playwright'
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
@@ -32,6 +34,18 @@ test('signed-in layout shift on an explore page', async ({ page }) => {
   await navigateTo(page, '/explore/ai')
   await page.waitForLoadState('load')
   await expect(page.getByRole('heading', { name: 'AI tools', level: 1 })).toBeVisible()
+  await expectStableLayout(page)
+})
+
+test('signed-in layout shift on an explore page with cards', async ({ page }) => {
+  const owner = requireTestValue(await createTestUser(), 'Failed to create the community owner')
+  await insertTestCommunity({ createdById: owner.id })
+  await withCleanUser(page)
+  const session = await page.context().newCDPSession(page)
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+  await navigateTo(page, '/explore/communities')
+  await page.waitForLoadState('load')
+  await expect(page.getByTestId('landing-cards')).toBeVisible()
   await expectStableLayout(page)
 })
 

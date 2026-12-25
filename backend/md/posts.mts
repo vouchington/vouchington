@@ -16,6 +16,8 @@ import {
   getAnonymousPostSnapshotByAnyCached,
 } from '@services/posts/anonymous-snapshot'
 import type { Post } from '@services/posts/types'
+import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
+import { markdownCopy } from './markdown-copy.mts'
 import { linkUserText } from './markdown-link.mts'
 import { canIndexMarkdownPost, getPostUrl } from './post-markdown.mts'
 
@@ -23,6 +25,16 @@ const MD_CONTENT_TYPE = 'text/markdown; charset=utf-8'
 
 function sendMarkdown(ctx: Context, content: string): void {
   ctx.response.buffer(Buffer.from(content, 'utf8'), MD_CONTENT_TYPE)
+}
+
+/** These documents are in English, so the label for a post without a title is too. */
+function getPostHeading(post: Post): string {
+  return (
+    post.title?.trim() ||
+    markdownCopy(DEFAULT_UI_LOCALE, ['shared.untitledPost.*'])(
+      `shared.untitledPost.${post.post_type}`,
+    )
+  )
 }
 
 function getPostMarkdownBody(post: Post): string {
@@ -85,7 +97,7 @@ app.route('/md/posts').get(async (ctx: Context) => {
   for (const post of indexablePosts) {
     const url = getPostUrl(post)
     const m = metricsMap.get(post.id)
-    lines.push(`## ${linkUserText(post.title ?? '', url)}`)
+    lines.push(`## ${linkUserText(getPostHeading(post), url)}`)
     lines.push('')
     lines.push(`- **Type**: ${post.post_type}`)
     lines.push(`- **Created**: ${new Date(post.created_at as unknown as string).toISOString()}`)
@@ -114,8 +126,9 @@ app.route('/md/posts/:idOrSlug').get(async (ctx: Context) => {
   setPublicCacheHeaders(ctx)
 
   const url = getPostUrl(post)
+  const title = getPostHeading(post)
   const frontmatter = toFrontmatter({
-    title: post.title,
+    title,
     url,
     post_type: post.post_type,
     created_at:
@@ -125,5 +138,5 @@ app.route('/md/posts/:idOrSlug').get(async (ctx: Context) => {
     slug: post.slug,
   })
 
-  sendMarkdown(ctx, `${frontmatter}\n\n# ${post.title}\n\n${getPostMarkdownBody(post)}\n`)
+  sendMarkdown(ctx, `${frontmatter}\n\n# ${title}\n\n${getPostMarkdownBody(post)}\n`)
 })

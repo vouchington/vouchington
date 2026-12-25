@@ -10,7 +10,7 @@ import { SourcesListClient } from '@/components/sources/sources-list-client'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getRssFeeds } from '@/lib/api/server/rss-feeds'
 import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
-import { createPageMetadata } from '@/lib/seo/metadata'
+import { createTranslatedPageMetadata } from '@/lib/seo/translated-page-metadata'
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import { createCollectionPageSchema, createItemListSchema } from '@/lib/seo/structured-data'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
@@ -19,11 +19,10 @@ import { PageHeader } from '@/components/shared/page-header'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations()
-  return createPageMetadata({
-    title: 'Sources',
-    description: t('shared.pages.descriptions.sources'),
+export function generateMetadata(): Promise<Metadata> {
+  return createTranslatedPageMetadata({
+    titleKey: 'extracted.sources.page.sources_caf85b08',
+    descriptionKey: 'shared.pages.descriptions.sources',
     path: '/sources',
   })
 }
@@ -73,7 +72,7 @@ export default async function SourcesPage({ searchParams }: PageProps) {
       <div className='space-y-4'>
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
-            title: 'Sources',
+            title: t('extracted.sources.page.sources_caf85b08'),
             description: t('shared.pages.descriptions.sources'),
             path: '/sources',
           })}
@@ -88,7 +87,7 @@ export default async function SourcesPage({ searchParams }: PageProps) {
                 name: feed.title,
                 url: feed.home_page_url?.url ?? feed.rss_feed_url.url,
               })),
-              'Sources',
+              t('extracted.sources.page.sources_caf85b08'),
             )}
           />
         )}

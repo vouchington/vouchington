@@ -1,8 +1,9 @@
+import { withFeedTitle } from '@ts-shared/utils/source-topic-name'
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { isUUID } from '@modules/utils'
 import createError from 'http-errors'
-import type { ViewRssFeed } from './types.mts'
+import type { RssFeedRow, ViewRssFeed } from './types.mts'
 
 export async function filterRssFeedIdsByFeedType(
   ids: string[],
@@ -48,7 +49,7 @@ export const getRssFeedsByIdBatch = async (
 
   const uniqueIds = [...new Set(ids)]
 
-  const { rows } = await read<ViewRssFeed>(
+  const { rows } = await read<RssFeedRow>(
     `/* getRssFeedsByIdBatch */
     SELECT vrf.*
     FROM unnest($1::uuid[]) AS requested(id)
@@ -66,7 +67,7 @@ export const getRssFeedsByIdBatch = async (
 
   const rowMap = new Map<string, ViewRssFeed>()
   for (const row of rows) {
-    rowMap.set(row.id, row)
+    rowMap.set(row.id, withFeedTitle(row))
   }
 
   return ids.map(id => rowMap.get(id) ?? null)

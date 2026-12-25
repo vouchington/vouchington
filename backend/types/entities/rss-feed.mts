@@ -62,6 +62,7 @@ type RssFeedCategory = {
 export type ViewRssFeed = {
   __entity_type: 'rss_feed'
   id: string
+  /** Never empty: `withFeedTitle` fills it in when a feed is read. */
   title: string
   is_enabled: boolean
   is_discoverable: boolean
@@ -82,3 +83,6 @@ export type ViewRssFeed = {
   provenance?: PublicContentProvenance
   staff_provenance?: StaffContentProvenance
 }
+
+/** A feed as `view_rss_feeds` returns it. A publisher can give no title. */
+export type RssFeedRow = Omit<ViewRssFeed, 'title'> & { title: string | null }

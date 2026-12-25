@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getSourceTitle, parseSourceTopicName } from './source-topic-name.mts'
+import { getSourceTitle, parseSourceTopicName, withFeedTitle } from './source-topic-name.mts'
 
 describe('parseSourceTopicName', () => {
   it.each([
@@ -19,5 +19,20 @@ describe('getSourceTitle', () => {
     ['  ', '(https://a.example/feed)', ''],
   ])('reads %j with topic %j as %j', (title, topicName, expected) => {
     expect(getSourceTitle(title, topicName)).toBe(expected)
+  })
+})
+
+describe('withFeedTitle', () => {
+  it.each([
+    ['Own title', 'Topic (https://a.example/feed)', 'Own title'],
+    [null, 'Topic (https://a.example/feed)', 'Topic'],
+    ['  ', '(https://a.example/feed)', 'Untitled'],
+  ])('fills in %j with topic %j as %j', (title, name, expected) => {
+    const topic = { name }
+    expect(withFeedTitle({ id: 'feed', title, topic })).toEqual({
+      id: 'feed',
+      title: expected,
+      topic,
+    })
   })
 })

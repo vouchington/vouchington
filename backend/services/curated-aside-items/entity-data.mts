@@ -1,6 +1,9 @@
+import { getFeedTitle } from '@ts-shared/utils/source-topic-name'
 import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { CuratedAsideEntityData, CuratedAsideType } from './types.mts'
+
+type SourceEntityData = Extract<CuratedAsideEntityData, { entity_type: 'source' }>
 
 export async function getCuratedAsideEntityData(
   asideType: CuratedAsideType,
@@ -39,12 +42,12 @@ async function getSourceEntityData(
   entityId: string,
   options?: QueryOptions,
 ): Promise<CuratedAsideEntityData | null> {
-  const { rows } = await read<CuratedAsideEntityData>(
+  const { rows } = await read<Omit<SourceEntityData, 'title'> & { title: string | null }>(
     sql`/* getCuratedAsideEntityData:source */
       SELECT
         'source' AS entity_type,
         rss_feed_view.id,
-        COALESCE(rss_feed_view.title, rss_feed_view.rss_feed_url ->> 'url') AS title,
+        rss_feed_view.title,
         rss_feed_view.rss_feed_url ->> 'url' AS rss_feed_url,
         rss_feed_view.home_page_url ->> 'url' AS home_page_url,
         rss_feed_view.topic ->> 'name' AS topic_name
@@ -57,7 +60,8 @@ async function getSourceEntityData(
     `,
     options,
   )
-  return rows[0] ?? null
+  const [row] = rows
+  return row ? { ...row, title: getFeedTitle(row.title, row.topic_name) } : null
 }
 
 async function getCommunityEntityData(

@@ -6,6 +6,7 @@ import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-c
 import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
 import type { ReactNode } from 'react'
+import type { MessageKey } from '@ts-shared/ui-messages'
 import { SessionSuspense } from '@/components/shared/session-suspense'
 import { DiscoveryAsides } from '@/components/asides/discovery-asides'
 import { loadMediaItems } from './load-media-items'
@@ -33,8 +34,8 @@ export interface MediaItemListingPageConfig {
   searchParams: Promise<Record<string, string | string[] | undefined>>
   mediaType: 'article' | 'audio' | 'video'
   path: MediaItemListingPath
-  titleKey: string
-  description: string
+  titleKey: MessageKey
+  descriptionKey: MessageKey
   routeKey: MediaItemListingRouteKey
   includeTopics?: boolean
   dataPw?: MediaItemListingDataPw
@@ -120,7 +121,7 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
       aside={news ? (currentUser ? NewsListingAside : SessionListingAside) : MediaItemListingAside}
       collectionSchema={createCollectionPageSchema({
         title: t(config.titleKey),
-        description: config.description,
+        description: t(config.descriptionKey),
         path: config.path,
       })}
       breadcrumbSchema={

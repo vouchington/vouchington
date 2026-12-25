@@ -60,6 +60,7 @@
     "@services/users": "workspace:^",
     "@services/web-risk": "workspace:^",
     "@ts-shared/languages": "workspace:^",
+    "@ts-shared/utils": "workspace:^",
     "@voucha/config": "workspace:^",
     "@vouchington/http-transport": "^0.2.2",
     "@vouchington/postgres": "^0.10.0",
@@ -72,7 +73,6 @@
   "devDependencies": {
     "@data-stores/valkey-core": "workspace:^",
     "@queues/background": "workspace:^",
-    "@ts-shared/utils": "workspace:^",
     "@types/http-errors": "^2.0.5",
     "@voucha/test-helpers": "workspace:^",
     "@voucha/types": "workspace:^",

@@ -194,6 +194,12 @@ Swift (`pending: true`) and .NET (`pending: true`) should use `counts_are_minimu
 `GET /api/v1/communities/:idOrSlug/list-items/counts` to show a plus for positive signed-in
 counts. Use the public totals for tabs even when the viewer can see more or fewer rows.
 
+## Public communities only
+
+`GET /api/v1/communities?visibility=public` leaves out the private communities a member could
+otherwise see. It is web-only: the cards on `/explore/communities` use it, and the apps have no such
+page. The MCP community search has no such parameter.
+
 ## Community classifier slots
 
 Moderators can GET, PUT and DELETE `/api/v1/communities/:idOrSlug/classifier-slot`. PUT spends a

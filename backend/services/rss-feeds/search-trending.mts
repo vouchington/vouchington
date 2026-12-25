@@ -1,6 +1,7 @@
+import { withFeedTitle } from '@ts-shared/utils/source-topic-name'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import type { RssFeedSearchRow, SearchRssFeedsOptions } from './types.mts'
+import type { RssFeedRow, SearchRssFeedsOptions } from './types.mts'
 import { mutedPublisherTypeFilter } from './search-publisher-types.mts'
 
 type TrendingOptions = Pick<
@@ -53,6 +54,6 @@ export const searchTrendingRssFeeds = async ({
     ) view_rss_feeds ON TRUE
     ORDER BY rss_feed_ids.cursor_score DESC, view_rss_feeds.id DESC
   `)
-  const { rows } = await read<RssFeedSearchRow>(query)
-  return rows
+  const { rows } = await read<RssFeedRow & { cursor_score: number }>(query)
+  return rows.map(withFeedTitle)
 }

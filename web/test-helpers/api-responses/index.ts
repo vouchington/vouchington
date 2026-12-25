@@ -1,6 +1,7 @@
 export * from './communities'
 export * from './referral-links'
 export * from './rss-feed-items'
+export * from './rss-feeds'
 export * from './topics'
 export * from './topic-recommendations'
 export * from './landing-pages'
