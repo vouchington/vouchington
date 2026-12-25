@@ -4,6 +4,7 @@ import { read } from '@data-stores/psql'
 import { getEntityRelationElectionConfig } from '@services/elections-votes/entity-relation/config'
 import { mapCurrentVotes } from '@services/elections-votes/shared/vote-get'
 import { TOPIC_RELATION_PREVIEWS_ANON_CACHE } from '@services/entity-cache/anonymous-search-prefixes'
+import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { createSearchCache } from '@services/entity-cache/search-cache'
 import { buildEntityRelationSelectBody } from '@services/entity-relations/build-select-query'
 import { parseEntityRelationSearchInput } from '@services/entity-relations/parse'
@@ -36,10 +37,10 @@ type PreviewSection = ReturnType<typeof parseEntityRelationSearchInput>
 // from the millisecond timestamp that we restore to a Date after Valkey's JSON round trip.
 const getAnonymousRowsCached = createSearchCache(
   TOPIC_RELATION_PREVIEWS_ANON_CACHE,
-  async ({ sections }: { topicType: string; sections: PreviewSection[] }) => {
+  fillFromPrimary(async ({ sections }: { topicType: string; sections: PreviewSection[] }) => {
     const rows = await loadPreviewRows(ANONYMOUS_ENTITY_RELATION_VIEWER, sections)
     return rows.map(row => ({ ...row, created_at: row.created_at.getTime() }))
-  },
+  }),
 )
 
 /** Scope the latest vote to its own relation table, since IDs can coincide across tables. */

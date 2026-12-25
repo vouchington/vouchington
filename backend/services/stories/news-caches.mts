@@ -1,6 +1,7 @@
 import { isAdminUser } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
 import { areHackerNewsReferencesVisible } from '@services/urls/hacker-news-visibility-config'
+import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { createSearchCache } from '@services/entity-cache/search-cache'
 import { getRssFeedItemFeedIds } from '@services/feeds/rss-feed-items/get-ids'
 import type { RssFeedItemFeedOptions } from '@services/feeds/types'
@@ -17,7 +18,7 @@ export const getCommunityNewsIdsCached = createSearchCache(
 
 export const getStoriesCached = createSearchCache(
   'news_stories_anon',
-  ({ storyIds }: { storyIds: string[] }) => getStoriesByIdBatch(storyIds),
+  fillFromPrimary(({ storyIds }: { storyIds: string[] }) => getStoriesByIdBatch(storyIds)),
 )
 
 type PreviewResults = Parameters<typeof getStoryPreviews>[1]
@@ -40,8 +41,9 @@ export function getStoryPreviewsCached(results: PreviewResults) {
 }
 
 type Item = Parameters<typeof getRssFeedItemEmbedsByItems>[0][number]
-const embedCache = createSearchCache('news_embeds_anon', ({ items }: { items: Item[] }) =>
-  getRssFeedItemEmbedsByItems(items),
+const embedCache = createSearchCache(
+  'news_embeds_anon',
+  fillFromPrimary(({ items }: { items: Item[] }) => getRssFeedItemEmbedsByItems(items)),
 )
 const summaryCache = createSearchCache('news_hn_anon', ({ items }: { items: Item[] }) =>
   getRssFeedItemHackerNewsSummaries(items),

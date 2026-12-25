@@ -1,3 +1,4 @@
+import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { createSearchCache } from '@services/entity-cache/search-cache'
 import { searchUrls, type SearchUrlsOptions } from '@services/urls/search'
 import { searchRssFeeds } from '@services/rss-feeds/search'
@@ -23,7 +24,9 @@ async function searchCachedHostnameUrls(
 
 export const getTopUrlsByHostnameIdsCached = createSearchCache(
   'hostname_top_urls_anon',
-  ({ hostnameIds }: { hostnameIds: string[] }) => getTopUrlsByHostnameIds(hostnameIds),
+  fillFromPrimary(({ hostnameIds }: { hostnameIds: string[] }) =>
+    getTopUrlsByHostnameIds(hostnameIds),
+  ),
 )
 
 export function searchHostnameUrls(currentUser: PrivateUser | null, hostname: ViewHostname) {
