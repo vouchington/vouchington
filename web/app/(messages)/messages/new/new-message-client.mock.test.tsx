@@ -41,14 +41,24 @@ vi.mock(
         disabled?: boolean
         [k: string]: unknown
       }) => (
-        <button
-          type='button'
-          data-testid='add-recipient'
-          disabled={disabled}
-          onClick={() => onAdd({ id: 'u-2', username: 'alice', roles: [] })}
-        >
-          Add
-        </button>
+        <>
+          <button
+            type='button'
+            data-testid='add-recipient'
+            disabled={disabled}
+            onClick={() => onAdd({ id: 'u-2', username: 'alice', roles: [] })}
+          >
+            Add
+          </button>
+          <button
+            type='button'
+            data-testid='add-second-recipient'
+            disabled={disabled}
+            onClick={() => onAdd({ id: 'u-3', username: 'bob', roles: [] })}
+          >
+            Add another
+          </button>
+        </>
       ),
     }) as unknown as typeof import('@/components/messages/recipient-picker'),
 )
@@ -159,5 +169,28 @@ describe('NewMessageClient', () => {
     await waitFor(() => expect(mockNav.push).toHaveBeenCalledWith('/messages/conv-new'))
     expect(mockCreateDirectConversation).toHaveBeenCalledTimes(1)
     expect(mockSendDirectMessage).toHaveBeenCalledTimes(2)
+  })
+
+  it('creates a new conversation when the recipients change after a failed send', async () => {
+    mockCreateDirectConversation
+      .mockResolvedValueOnce({ conversation: { id: 'conv-first' } })
+      .mockResolvedValueOnce({ conversation: { id: 'conv-second' } })
+    mockSendDirectMessage.mockRejectedValueOnce(new Error('send failed')).mockResolvedValueOnce({})
+
+    const { container } = render(<NewMessageClient currentUserId='u-1' />)
+    fireEvent.click(screen.getByTestId('add-recipient'))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message body' }), {
+      target: { value: 'Hello!' },
+    })
+    const form = container.querySelector('[data-pw="new-message-form"]') as HTMLFormElement
+    fireEvent.submit(form)
+    await waitFor(() => expect(mockSendDirectMessage).toHaveBeenCalledWith('conv-first', 'Hello!'))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled())
+
+    fireEvent.click(screen.getByTestId('add-second-recipient'))
+    fireEvent.submit(form)
+    await waitFor(() => expect(mockNav.push).toHaveBeenCalledWith('/messages/conv-second'))
+    expect(mockCreateDirectConversation).toHaveBeenLastCalledWith(['u-2', 'u-3'])
+    expect(mockSendDirectMessage).toHaveBeenLastCalledWith('conv-second', 'Hello!')
   })
 })

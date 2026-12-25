@@ -37,7 +37,7 @@ export function NewMessageClient({ currentUserId }: Props) {
   const [recipients, setRecipients] = useState<UserSearchResult[]>([])
   const [body, setBody] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  // Every create makes a new group, so a retry after a failed send must reuse this one.
+  // A group create always makes a new group, so a retry after a failed send must reuse this one.
   const createdRef = useRef<{
     recipientIds: string
     conversation: DirectConversation
