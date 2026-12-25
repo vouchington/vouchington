@@ -5,6 +5,7 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { countCapturedQueriesByAnnotation, createTestUser } from '@voucha/test-helpers'
 import { getPlatformStatsCached } from '@services/entity-fetch/search-caches'
 import { createPlatformStatsLifecycle } from '@voucha/test-helpers/platform-stats-lifecycle'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 
 describe('platform-stats', () => {
   afterAll(() => cacheValkeyClient.close())
@@ -12,7 +13,7 @@ describe('platform-stats', () => {
   it('serializes the published platform snapshot as JSON', async () => {
     const lifecycle = await createPlatformStatsLifecycle()
     await lifecycle.withServer(async (address, trackWork) => {
-      const expected = await trackWork(() => getPlatformStatsCached({}))
+      const expected = await trackWork(() => settleCacheFills(() => getPlatformStatsCached({})))
       const response = await createRequest(address).get('/api/v1/platform-stats').expect(200)
       expect(response.body).toEqual(expected)
     })

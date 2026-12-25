@@ -3,6 +3,7 @@ import {
   createSameIdElectionRelations,
   setSameIdElectionScore,
 } from '@voucha/test-helpers/entities/entity-relation-election-collisions'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { createEntityRelationElectionTarget } from '@services/elections-votes/entity-relation/target'
 import { invalidate } from '@services/entity-cache/invalidate'
 import { getEntityRelationElectionByTargetCachedBatch } from './get.mts'
@@ -50,7 +51,9 @@ describe('entity relation election cache identity', () => {
   it('serves each relation table its own cached election for a shared UUID', async () => {
     const { fixture, postCategory, topicRelated } = await createFixture()
 
-    await expect(readScores(postCategory, topicRelated)).resolves.toEqual([3, 7])
+    await expect(settleCacheFills(() => readScores(postCategory, topicRelated))).resolves.toEqual([
+      3, 7,
+    ])
     await setSameIdElectionScore(fixture, 'postCategory', 30)
     await setSameIdElectionScore(fixture, 'topicRelated', 70)
 
@@ -59,7 +62,7 @@ describe('entity relation election cache identity', () => {
 
   it('invalidates only the relation table named by the target', async () => {
     const { fixture, postCategory, topicRelated } = await createFixture()
-    await readScores(postCategory, topicRelated)
+    await settleCacheFills(() => readScores(postCategory, topicRelated))
     await setSameIdElectionScore(fixture, 'postCategory', 30)
     await setSameIdElectionScore(fixture, 'topicRelated', 70)
 

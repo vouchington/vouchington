@@ -9,6 +9,7 @@ import type { CommunityMember } from '@services/communities/types'
 import { searchCommunitiesCached } from './search-caches.mts'
 import { getUserPrivateByAnyCached } from './get.mts'
 import { createRandomString, createTestUser, insertTestCommunity } from '@voucha/test-helpers'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 
 describe('anonymous community search cache', () => {
   it('reuses a search result until the legal namespace changes', async () => {
@@ -21,7 +22,7 @@ describe('anonymous community search cache', () => {
       slug: `cached-community-${suffix}-one`,
     })
     const generation = await getAnonymousCacheGeneration()
-    const first = await searchCommunitiesCached(options)
+    const first = await settleCacheFills(() => searchCommunitiesCached(options))
     expect(first.results.map(community => community.id)).toContain(firstCommunity.id)
 
     const secondCommunity = await insertTestCommunity({

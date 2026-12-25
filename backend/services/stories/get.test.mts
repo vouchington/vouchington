@@ -19,6 +19,7 @@ import {
   archivePostForTopHashtagTest,
 } from '@voucha/test-helpers'
 import { createTestRssFeed } from '@voucha/test-helpers/rss-feed-create'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { createPostStory } from './update.mts'
 
 describe('get', () => {
@@ -238,8 +239,8 @@ describe('getPostStoryIdsByStoryIds', () => {
     await createPostStory(postId, story.id, user.id)
 
     const generationBefore = await getAnonymousCacheGeneration()
-    const first = await withCapturedTestQueries(() =>
-      getVisiblePostStoryIdsByStoryIds(null, [story.id]),
+    const first = await settleCacheFills(() =>
+      withCapturedTestQueries(() => getVisiblePostStoryIdsByStoryIds(null, [story.id])),
     )
     const second = await withCapturedTestQueries(() =>
       getVisiblePostStoryIdsByStoryIds(null, [story.id]),

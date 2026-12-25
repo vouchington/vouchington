@@ -2,6 +2,7 @@ import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
 import { describe, expect, it, vi } from 'vitest'
 import { createTestUrlWithHostname, insertHackerNewsReferencesForTest } from '@voucha/test-helpers'
 import { withCapturedTestQueries } from '@voucha/test-helpers/query-capture'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { getHackerNewsLookupTargets } from './hacker-news-lookup-state.mts'
 import { getHackerNewsDetailsByEntity } from './hacker-news-references.mts'
 import { getHackerNewsTotalsByUrlIds } from './hacker-news-references-read.mts'
@@ -39,7 +40,7 @@ describe('cached Hacker News references', () => {
       comments: [],
     })
     const read = () => getHackerNewsDetailsByEntity({ post: [id] })
-    expect((await read()).post?.stories).toEqual([story])
+    expect((await settleCacheFills(read)).post?.stories).toEqual([story])
     const warm = await withCapturedTestQueries(async () => ({
       targets: await getHackerNewsLookupTargets([id]),
       detail: await read(),

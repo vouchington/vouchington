@@ -8,6 +8,7 @@ import { mergeTopicForTest, softDeleteTopic } from '@voucha/test-helpers/entitie
 import { createTestUserDirect, createTestUsername } from '@voucha/test-helpers/entities/users'
 import { insertTopicAliasForTest } from '@voucha/test-helpers/sql-topics'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { resolveCommunities } from './resolve-community.mts'
 import { canonicalEntityIds, canonicalEntityIdsByType, requireEntityIds } from './index.mts'
 import { resolvePosts } from './resolve-post.mts'
@@ -122,7 +123,7 @@ describe('entity reference resolvers', () => {
       await resolveCommunities([community.id, community.slug])
       await canonicalEntityIds('user', [username])
     }
-    const cold = await captureScopedTestQueries(resolveAll)
+    const cold = await settleCacheFills(() => captureScopedTestQueries(resolveAll))
     for (const comment of [
       TOPIC_LOOKUP,
       'getPostsByAnyBatch',

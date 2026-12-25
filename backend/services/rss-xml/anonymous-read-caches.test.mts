@@ -9,6 +9,7 @@ import { VALID_RSS_POST_TYPES } from '@ts-shared/feed-capabilities'
 import { caches } from '@services/entity-cache/caches'
 import { withCapturedTestQueries } from '@voucha/test-helpers/query-capture'
 import { createTestTopic, createTestUserDirect, insertTestPost } from '@voucha/test-helpers'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { resolveHashtagTopicSearch } from '@services/search-params/hashtag-topic-search'
 import { searchWebCached } from '@services/web-search/search'
 import { searchPrimaryEnabledRssFeedIdsByTopicIdsCached } from '@services/rss-feeds/search-by-topic-ids'
@@ -20,7 +21,7 @@ import {
   RSS_FEED_ITEMS_ANON_CACHE,
 } from '@services/entity-cache/anonymous-search-prefixes'
 
-// Wait for the first write before proving the next read avoids PostgreSQL.
+// Wait for every write of the first read, and see the named ones happen, before proving the next read avoids PostgreSQL.
 async function expectCachedRead<T>(prefix: string | string[], run: () => Promise<T>): Promise<T> {
   const pending = new Set(typeof prefix === 'string' ? [prefix] : prefix)
   const stored = Promise.withResolvers<void>()
@@ -32,7 +33,7 @@ async function expectCachedRead<T>(prefix: string | string[], run: () => Promise
   try {
     const generation = await getRssSnapshotLegalGeneration()
     const anonymousGeneration = await getAnonymousCacheGeneration()
-    const first = await run()
+    const first = await settleCacheFills(run)
     await stored.promise
     const { result, queries } = await withCapturedTestQueries(run)
     expect(result).toEqual(first)

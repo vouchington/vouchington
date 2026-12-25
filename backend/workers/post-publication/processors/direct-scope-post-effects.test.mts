@@ -9,6 +9,7 @@ import {
   overrideDynamicConfigFieldsForTest,
 } from '@voucha/test-helpers'
 import { captureAddedPublicationEffectsForScope } from '@voucha/test-helpers/publication-effect-jobs'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { executeTestPublicationChain } from '@voucha/test-helpers/publication-effect-chain'
 import {
   createTopHashtagAliasForTest,
@@ -256,7 +257,7 @@ describe('cached commenter totals', () => {
         )
       }
 
-      expect(await totals()).toEqual(
+      expect(await settleCacheFills(totals)).toEqual(
         commenters.map(() => ({ anonymous: 1, stranger: 1, owner: 1 })),
       )
       for (const user of commenters) {

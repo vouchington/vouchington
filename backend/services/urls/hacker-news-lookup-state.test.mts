@@ -10,6 +10,7 @@ import {
 import { getHackerNewsWorkLimit } from './hacker-news-work-limits.mts'
 import * as admission from './hacker-news-lookup-enqueue.mts'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import {
   getHackerNewsLookupTargets,
   getHackerNewsRefreshDelay,
@@ -58,7 +59,9 @@ describe('Hacker News lookup state', () => {
       expect(await getJob(recent.id)).toBeFalsy()
       await job?.remove()
     }
-    const cold = await observeTestPostgresQueryPools('/* getHackerNewsState */', checkDetail)
+    const cold = await settleCacheFills(() =>
+      observeTestPostgresQueryPools('/* getHackerNewsState */', checkDetail),
+    )
     expect(cold.pools).toEqual(['write'])
     const warm = await observeTestPostgresQueryPools('/* getHackerNewsState */', checkDetail)
     expect(warm.pools).toEqual([])

@@ -15,6 +15,7 @@ import {
   countCapturedQueriesByAnnotation,
   withCapturedTestQueries,
 } from '@voucha/test-helpers/query-capture'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { searchOmnisearch } from './omnisearch.mts'
 
 describe('anonymous omnisearch cache', () => {
@@ -31,7 +32,9 @@ describe('anonymous omnisearch cache', () => {
     })
     const options = { textSearchQuery: term, limit: 3 }
     const generationBefore = await anonymousCacheGeneration.getAnonymousCacheGeneration()
-    const first = await withCapturedTestQueries(() => searchOmnisearch(options))
+    const first = await settleCacheFills(() =>
+      withCapturedTestQueries(() => searchOmnisearch(options)),
+    )
     const second = await withCapturedTestQueries(() => searchOmnisearch(options))
     const generationAfter = await anonymousCacheGeneration.getAnonymousCacheGeneration()
 

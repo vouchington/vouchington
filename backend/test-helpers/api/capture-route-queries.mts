@@ -6,6 +6,7 @@ import * as anonymousCache from '../../services/entity-cache/anonymous-cache-gen
 import { listenOnLoopbackEphemeralPort } from '../ephemeral-listener.mts'
 import app, { createApiRequestGuardedListener } from '../../api/app.mts'
 import { captureScopedTestQueries, type CapturedTestQuery } from '../query-capture.mts'
+import { settleCacheFills } from '../settle-cache-fills.mts'
 import { createRequest } from './server.mts'
 import { profileRequestQueries } from './request-query-profile.mts'
 
@@ -42,7 +43,7 @@ export function isolateAnonymousCache() {
     .mockResolvedValue(randomUUID())
   return {
     async captureRoutePair(path: string): Promise<{ cold: CapturedRoute; warm: CapturedRoute }> {
-      const cold = await captureRouteQueries(path)
+      const cold = await settleCacheFills(() => captureRouteQueries(path))
       const warm = await captureRouteQueries(path)
       return { cold, warm }
     },
