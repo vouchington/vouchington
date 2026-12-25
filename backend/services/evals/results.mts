@@ -7,6 +7,7 @@ import {
   topicDisplayNames,
 } from './expired-verdicts.mts'
 import { withRunLabels } from './run-labels.mts'
+import { EVAL_CASE_SOURCE_DELETED_AT_SQL, EVAL_CASE_SOURCE_JOINS_SQL } from './case-eligibility.mts'
 import assert from 'http-assert'
 import { assertGlobalAdminEvalSet, type EvalActor } from './authorization.mts'
 import { readEvalHistory } from './history.mts'
@@ -36,14 +37,12 @@ async function observations(
  SELECT arm.prompt_version_id, arm.is_production_equivalent, a.eval_case_id,
  a.has_passed AS passed,a.error_kind,a.attempt_number,
  CASE WHEN $3::uuid IS NOT NULL THEN a.candidate_scores ELSE '{}'::jsonb END AS candidate_scores,
- CASE WHEN COALESCE(c.source_deleted_at, LEAST(p.deleted_at, i.deleted_at, story.deleted_at)) IS NULL THEN a.grader_detail ELSE NULL END AS grader_detail,
+ CASE WHEN ${EVAL_CASE_SOURCE_DELETED_AT_SQL} IS NULL THEN a.grader_detail ELSE NULL END AS grader_detail,
  CASE WHEN $3::uuid IS NOT NULL THEN c.candidate_snapshot ELSE '[]'::jsonb END AS candidate_snapshot,
  CASE WHEN $3::uuid IS NOT NULL THEN a.expected_label_count ELSE 0 END AS expected_label_count
  FROM eval_run_arms arm JOIN eval_attempts a ON a.eval_run_arm_id=arm.id
  JOIN eval_cases c ON c.eval_set_id=a.eval_set_id AND c.id=a.eval_case_id
- LEFT JOIN posts p ON p.id=c.source_post_id
- LEFT JOIN rss_feed_items i ON i.id=c.source_rss_feed_item_id
- LEFT JOIN stories story ON story.id=c.source_story_id
+ ${EVAL_CASE_SOURCE_JOINS_SQL}
  WHERE arm.eval_set_id=$1 AND arm.eval_run_id=$2 AND ($3::uuid IS NULL OR arm.prompt_version_id=$3)
  ORDER BY arm.id,a.eval_case_id,a.attempt_number LIMIT $4`,
     [

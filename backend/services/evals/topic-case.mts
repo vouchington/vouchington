@@ -4,7 +4,7 @@ import { topicOutputBudget } from './topic-budget.mts'
 
 export type TopicCapture = (
   source: { kind: 'post'; id: string } | { kind: 'rss'; id: string },
-) => Promise<{ topicId: string; name: string }[]>
+) => Promise<{ topicId: string; name: string; topicType: string }[]>
 
 export async function freezeTopics(
   input: {
@@ -24,12 +24,18 @@ export async function freezeTopics(
     400,
     'Unsupported topic source',
   )
-  let candidates = input.candidates ?? []
+  let candidates: { key: string; title: string; body: string; topicType?: string }[] =
+    input.candidates ?? []
   if (source.kind === 'post' || source.kind === 'rss') {
     assert(!candidates.length, 400, 'Source topics are captured automatically')
     assert(capture, 400, 'Topic capture required')
     const topics = await capture({ kind: source.kind, id: source.id })
-    candidates = topics.map(({ topicId, name }) => ({ key: topicId, title: name, body: '' }))
+    candidates = topics.map(({ topicId, name, topicType }) => ({
+      key: topicId,
+      title: name,
+      body: '',
+      topicType,
+    }))
   }
   assert(topicOutputBudget(candidates), 400, 'Topic selection exceeds the response budget')
   const keys = assertValidCandidateKeys(candidates, 'Invalid topic candidates')
@@ -41,10 +47,12 @@ export async function freezeTopics(
   )
   const acceptable = new Set(acceptableLabels)
   const forbidden = new Set(forbiddenLabels)
-  return candidates.map(({ key, title }) => ({
+  return candidates.map(({ key, title, topicType }) => ({
     key,
     title,
     body: '',
+    // Display only. The title stays the raw topic name, which is model input.
+    ...(source.kind === 'custom' ? {} : { topicType }),
     topicRole: acceptable.has(key)
       ? ('acceptable' as const)
       : forbidden.has(key)

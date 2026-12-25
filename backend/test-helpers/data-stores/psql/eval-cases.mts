@@ -1,3 +1,7 @@
+import {
+  isEveryCaseLeftOutByRuleAction,
+  readAdmissionCases,
+} from '../../../services/evals/admission-cases.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import {
   beginTransaction,
@@ -130,4 +134,27 @@ export async function softDeleteEvalSources(post: string, item: string) {
     [post, item],
   )
   return rows[0]!.deleted_at
+}
+
+export async function setEvalSourceDeletedDaysAgo(
+  source: { kind: 'post' | 'rss' | 'story'; id: string },
+  days: number,
+) {
+  const statement =
+    source.kind === 'post'
+      ? '/* deleteEvalPostSource */ UPDATE posts SET deleted_at = CURRENT_TIMESTAMP - make_interval(days => $2) WHERE id = $1'
+      : source.kind === 'rss'
+        ? '/* deleteEvalRssSource */ UPDATE rss_feed_items SET deleted_at = CURRENT_TIMESTAMP - make_interval(days => $2) WHERE id = $1'
+        : '/* deleteEvalStorySource */ UPDATE stories SET deleted_at = CURRENT_TIMESTAMP - make_interval(days => $2) WHERE id = $1'
+  await write(statement, [source.id, days])
+}
+
+/** What run admission reads for a set: the cases that run, and why none would. */
+export async function readEvalAdmission(evalSetId: string) {
+  const suite = { evalSetId, pilotCaseId: undefined, maxCases: 10 }
+  const rows = await readAdmissionCases(write, suite)
+  return {
+    ids: rows.map(row => row.id),
+    leftOutByRuleAction: await isEveryCaseLeftOutByRuleAction(write, suite),
+  }
 }

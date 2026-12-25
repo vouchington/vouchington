@@ -9,6 +9,7 @@ import {
   TableCell,
 } from '@/components/ui/table'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { getTopicDisplayTitle } from '@/lib/topics/display-name'
 import { Stamp } from './display'
 import type { Detail, HistoryItem } from '@/types/evals'
 
@@ -17,6 +18,11 @@ function percent(n: number) {
 }
 function interval(i: { low: number; high: number }) {
   return `${percent(i.low)} – ${percent(i.high)}`
+}
+
+function topicTitle(topic: Detail['topicNames'][string] | undefined) {
+  if (!topic?.topic_type) return topic?.name
+  return getTopicDisplayTitle({ name: topic.name, topic_type: topic.topic_type })
 }
 
 export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
@@ -71,7 +77,7 @@ export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
           </h4>
           {arm.topics?.map(row => (
             <p key={row.topic}>
-              {topicNames[row.topic] ?? row.topic} · {t('evals.precision')}{' '}
+              {topicTitle(topicNames[row.topic]) ?? row.topic} · {t('evals.precision')}{' '}
               {row.precision === null ? '—' : percent(row.precision)} · {t('evals.recall')}{' '}
               {row.recall === null ? '—' : percent(row.recall)}
             </p>

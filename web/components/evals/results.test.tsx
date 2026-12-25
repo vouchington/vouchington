@@ -42,7 +42,10 @@ describe('Evaluation results', () => {
         }}
         detail={{
           labels: {},
-          topicNames: { '0190b6a2-7c3e-7d4a-9f21-5b8e4c1d2a90': 'News' },
+          topicNames: {
+            '0190b6a2-7c3e-7d4a-9f21-5b8e4c1d2a90': { name: 'News' },
+            feed: { name: 'Title (https://feed.example.com/rss)', topic_type: 'rss_feed' },
+          },
           versions: { a: '2026-01-01' },
           failures: [],
           score: {
@@ -57,6 +60,7 @@ describe('Evaluation results', () => {
                 cases: [],
                 topics: [
                   { topic: '0190b6a2-7c3e-7d4a-9f21-5b8e4c1d2a90', precision: 0.5, recall: null },
+                  { topic: 'feed', precision: 1, recall: 1 },
                 ],
                 rubric: [
                   { source: 'judge', rule: 'accuracy', passed: 2, total: 3, critical: true },
@@ -70,6 +74,8 @@ describe('Evaluation results', () => {
     )
     expect(screen.getByText('Full run · Met')).toBeVisible()
     expect(screen.getByText(/News · Precision 50.0% · Recall —/)).toBeVisible()
+    expect(screen.getByText(/^Title · Precision 100.0%/)).toBeVisible()
+    expect(screen.queryByText(/feed\.example\.com/)).toBeNull()
     expect(screen.getByText(/Judge · accuracy · 2\/3/)).toBeVisible()
     expect(screen.getByText(/Automatic check · length · 3\/3/)).toBeVisible()
   })
