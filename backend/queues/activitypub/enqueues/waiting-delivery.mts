@@ -20,7 +20,7 @@ const addRetries = createBackgroundBulkEnqueue(
     opts: {
       jobId: retryJobId(data),
       delay: delayMs,
-      ordering: waitingLane('activitypub:retry', hashKey(new URL(data.inboxUrl).host)),
+      ordering: serverLane(data.inboxUrl),
     },
   }),
 )
@@ -54,6 +54,11 @@ export async function enqueueHeldDelivery(data: PostDeliveryData): Promise<void>
     jobIdOf: heldJobId,
     enqueueBulk: addHeld,
   })
+}
+
+/** One delivery at a time to this server, so a server that hangs holds up only its own. */
+export function serverLane(inboxUrl: string) {
+  return waitingLane('activitypub:retry', hashKey(new URL(inboxUrl).host))
 }
 
 function waitingLane(configKey: 'activitypub:retry' | 'activitypub:held', entity: string) {

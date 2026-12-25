@@ -17,8 +17,8 @@ CREATE TABLE IF NOT EXISTS remote_actors (
   id UUID PRIMARY KEY REFERENCES remote_actor_identities(id) ON DELETE RESTRICT,
   key_id TEXT NOT NULL,
   public_key_pem TEXT NOT NULL,
-  inbox_url TEXT NOT NULL,
-  shared_inbox_url TEXT,
+  inbox_url TEXT NOT NULL CHECK (char_length(inbox_url) BETWEEN 1 AND 2048),
+  shared_inbox_url TEXT CHECK (char_length(shared_inbox_url) BETWEEN 1 AND 2048),
   fetched_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -37,6 +37,8 @@ EXECUTE FUNCTION fn_update_updated_at();
 CREATE UNIQUE INDEX IF NOT EXISTS idx_remote_actors__key_id ON remote_actors (key_id) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_remote_actors__cache_retention
   ON remote_actors (fetched_at, id) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_remote_actors__delivery_inbox__id
+  ON remote_actors ((COALESCE(shared_inbox_url, inbox_url)), id) WHERE deleted_at IS NULL;
 DO $$ BEGIN
   CREATE TYPE operational_tombstone_retention_names AS ENUM (
     'remote_actors', 'feed_hostname_blocks', 'other_hostname_blocks',

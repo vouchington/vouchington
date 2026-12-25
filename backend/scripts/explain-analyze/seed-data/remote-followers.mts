@@ -4,6 +4,11 @@ import { seedUuid } from './common.mts'
 export const REMOTE_FOLLOWER_SEED_COUNT = 100_000
 export const REMOTE_FOLLOWER_TABLE_TAG = '19'
 export const REMOTE_FOLLOWER_TARGET_SPREAD_COUNT = 1000
+/** These followers have a recorded follow activity. Other scenarios change the first follower. */
+export const REMOTE_FOLLOWER_RECORDED_INDEXES = Array.from({ length: 501 }, (_, i) => 10_000 + i)
+/** These followers share an inbox, have no recorded follow, and are more than a lookup reads. */
+export const REMOTE_FOLLOWER_SHARED_INBOX = 'https://remote-follower-shared.example/inbox'
+const SHARED_INBOX_INDEXES = Array.from({ length: 100 }, (_, i) => 20_000 + i)
 
 export async function seedRemoteFollowers(count = REMOTE_FOLLOWER_SEED_COUNT): Promise<void> {
   console.log(`Seeding ${count} remote ActivityPub followers...`)
@@ -56,6 +61,32 @@ export async function seedRemoteFollowers(count = REMOTE_FOLLOWER_SEED_COUNT): P
       relationValues,
     )
   }
+
+  const recordedIds = REMOTE_FOLLOWER_RECORDED_INDEXES.filter(index => index < count).map(index =>
+    seedUuid(index, REMOTE_FOLLOWER_TABLE_TAG),
+  )
+  await transaction(
+    `/* seedExplainData */ INSERT INTO activitypub_remote_follow_activities
+         (id, activity_id, remote_actor_identity_id, target_user_id)
+       SELECT actor_id, 'https://remote-follower.example/follows/' || actor_id, actor_id, $2
+       FROM unnest($1::uuid[]) AS actor_id
+       ON CONFLICT DO NOTHING`,
+    [recordedIds, targetUserId],
+  )
+  await transaction(
+    `/* seedExplainData */ UPDATE relation__remote_actor__follow__user
+       SET inbound_follow_activity_row_id = subject_id
+       WHERE subject_id = ANY($1::uuid[]) AND object_id = $2`,
+    [recordedIds, targetUserId],
+  )
+
+  await transaction(
+    `/* seedExplainData */ UPDATE remote_actors SET shared_inbox_url = $2 WHERE id = ANY($1::uuid[])`,
+    [
+      SHARED_INBOX_INDEXES.map(index => seedUuid(index, REMOTE_FOLLOWER_TABLE_TAG)),
+      REMOTE_FOLLOWER_SHARED_INBOX,
+    ],
+  )
 
   const targetSpreadCount = Math.min(count, REMOTE_FOLLOWER_TARGET_SPREAD_COUNT)
   const targetSpreadValues: string[] = []

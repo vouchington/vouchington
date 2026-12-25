@@ -9,7 +9,7 @@ import {
   type PostActivityType,
 } from '@services/activitypub-delivery'
 import { endRemoteFollowsOfMember } from '@services/ap-inbox-activities/end-member-follows'
-import { listRemoteFollowerInboxPage } from '@services/remote-actors'
+import { listInboxesReachedEarlier, listRemoteFollowerInboxPage } from '@services/remote-actors'
 import {
   enqueueBulkDeliverFarewells,
   enqueueBulkDeliverPublishedActivity,
@@ -54,7 +54,13 @@ async function distributePostPage(
     await listPostAudience(publication.user_id, activityType, data.cursor ?? null, pageSize + 1),
     pageSize,
   )
-  const inboxUrls = [...new Set(rows.flatMap(row => row.inboxUrl ?? []))]
+  const listed = [...new Set(rows.flatMap(row => row.inboxUrl ?? []))]
+  // Followers are paged one by one, and a large server has some on every page.
+  const reached =
+    activityType === 'Create' && data.cursor && listed.length > 0
+      ? await listInboxesReachedEarlier(publication.user_id, listed, data.cursor, data.activityId)
+      : new Set<string>()
+  const inboxUrls = listed.filter(inboxUrl => !reached.has(inboxUrl))
   if (inboxUrls.length > 0) {
     await enqueueBulkDeliverPublishedActivity(
       inboxUrls.map(inboxUrl => ({
@@ -102,7 +108,7 @@ async function distributeFarewellPage(
   if (await isMemberFederated(data.userId)) {
     return { result: { enqueued: 0 } }
   }
-  // Servers drop their follows with the account, so opting in again starts without followers.
+  // Servers drop their follows with the account, so the ones here end too.
   const [endedFollows, listed] = await Promise.all([
     endRemoteFollowsOfMember(data.userId, pageSize),
     listRecipientInboxPage(data.userId, data.cursor ?? null, pageSize + 1),
