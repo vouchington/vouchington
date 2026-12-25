@@ -13,7 +13,12 @@ import {
   CrawlerTimeoutError,
 } from '@modules/on-error/errors'
 import { assertSafeUrlSync } from './ssrf.mts'
-import { NAVIGATION_TIMEOUT_MS, CSR_HYDRATION_WAIT_MS, MAX_TEXT_BYTES } from './config.mts'
+import {
+  NAVIGATION_TIMEOUT_MS,
+  CSR_HYDRATION_WAIT_MS,
+  MAX_TEXT_BYTES,
+  MAX_TRAVERSAL_WORK,
+} from './config.mts'
 import { getBlocker } from './adblocker-cache.mts'
 import { redactTokenFromError } from './token-redaction.mts'
 
@@ -53,6 +58,7 @@ export async function crawlWithBrowser(url: string): Promise<BrowserCrawlResult>
       // which Playwright cannot express; 'networkidle' times out on persistent connections.
       hydrationWaitMs: CSR_HYDRATION_WAIT_MS,
       maxTextBytes: MAX_TEXT_BYTES,
+      maxTraversalWork: MAX_TRAVERSAL_WORK,
       onCleanupError: err => onError(asError(err)),
       // Provider setup, not navigation: a failing blocker is a connect error so processors.mts retries.
       preparePage: async page => {

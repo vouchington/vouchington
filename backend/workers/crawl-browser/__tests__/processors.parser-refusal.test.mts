@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import * as browserCrawl from '@services/browser-crawl'
+import { MAX_TEXT_BYTES } from '@services/browser-crawl'
 import type { BrowserCrawlResult } from '@vouchington/browser-crawl'
 import { createCrawler } from '@services/crawlers'
 import { searchCrawlsForUrl } from '@services/crawls/search'
@@ -140,6 +141,29 @@ describe('browser crawl of HTML the parser refuses', () => {
     })
     expect(lastCrawlId).toBeNull()
     expect(warn).not.toHaveBeenCalledWith('browser_crawl_html_refused', expect.anything())
+  })
+
+  it('keeps the browser text when HTML is omitted for size', async () => {
+    const { crawlId, lastCrawlId, crawl } = await crawlPage({
+      html: undefined,
+      title: 'Oversized page',
+      text: 'Long\0article',
+      contentLength: 100,
+    })
+
+    expect(crawl).toMatchObject({ title: 'Oversized page', markdown: 'Long\uFFFDarticle' })
+    expect(lastCrawlId).toBe(crawlId)
+  })
+
+  it('cuts browser text over the byte limit that the page did not apply', async () => {
+    const { crawl } = await crawlPage({
+      html: undefined,
+      title: '',
+      text: 'a'.repeat(MAX_TEXT_BYTES + 1),
+      contentLength: 100,
+    })
+
+    expect(crawl).toMatchObject({ markdown: 'a'.repeat(MAX_TEXT_BYTES) })
   })
 
   it('leaves title null when HTML is omitted and the browser title is empty', async () => {

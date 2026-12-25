@@ -1,5 +1,6 @@
 import { getContentFromHtml, type CrawlerHtmlToMarkdownOptions } from '@jongleberry/vurst-html'
 import type { BrowserCrawlResult } from '@vouchington/browser-crawl'
+import { MAX_TEXT_BYTES } from '@services/browser-crawl'
 import type { Crawler } from '@services/crawlers'
 import { applyCrawlerRules } from '@services/crawlers/apply-rules'
 import type { CrawlerHtmlStructuredObject } from '@services/crawls/types'
@@ -15,7 +16,7 @@ export async function readBrowserPage(html: string, result: BrowserCrawlResult, 
   return {
     refused,
     fields: {
-      markdown: refused ? toStorableText(result.text ?? '') : content.content || '',
+      markdown: refused ? toStorableBodyText(result.text ?? '') : content.content || '',
       title: refused ? toStorableText(result.title) || null : (content.title ?? null),
       links: (content.links ?? {}) as CrawlerHtmlStructuredObject,
       meta_tags: (content.meta ?? {}) as CrawlerHtmlStructuredObject,
@@ -27,6 +28,19 @@ export async function readBrowserPage(html: string, result: BrowserCrawlResult, 
 // Text from the browser is page text: PostgreSQL rejects NUL, which the parser would have replaced.
 export function toStorableText(text: string): string {
   return text.replaceAll('\0', '\uFFFD')
+}
+
+/**
+ * The browser cuts its text to the byte limit inside the crawled page, where the page's own scripts
+ * run, so the limit is applied again here, after the replacement that can lengthen the text.
+ */
+export function toStorableBodyText(text: string, maxBytes = MAX_TEXT_BYTES): string {
+  const bytes = Buffer.from(toStorableText(text), 'utf8')
+  if (bytes.length <= maxBytes) return bytes.toString('utf8')
+  let end = maxBytes
+  // Step back over continuation bytes so the cut does not split a character.
+  while (end > 0 && (bytes.readUInt8(end) & 0xc0) === 0x80) end -= 1
+  return bytes.toString('utf8', 0, end)
 }
 
 /**
