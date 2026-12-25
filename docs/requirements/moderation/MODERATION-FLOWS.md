@@ -7,6 +7,18 @@ community-published post for manual approval, and a later edit resets an admin p
 normal pipeline. User reports are the manual escalation path. Community owners and moderators have
 community-scoped tools, and site admins have global control.
 
+## Editing a decided post
+
+A post's link is not part of its content. An edit that changes only the link, or that sends the
+title and text back unchanged, keeps the post's clearance decision and asks for no new check. The
+link is still checked when it is saved: it must be an allowed, unblocked https destination, and a
+community that blocks links refuses it. The automated checks never read the link.
+
+An edit that changes the content is decided again. A post that staff rejected or held goes to the
+staff review queue instead: the checks run and record their results, but only staff, or an accepted
+appeal, publish it. Returning to content staff rejected or held waits for staff too. Returning to
+content the checks already decided applies their stored results.
+
 ## Reports
 
 **Flow:** a report creates or updates one pending row; see [Reporting](./REPORTING.md).

@@ -1,4 +1,5 @@
 import type { PrivateUser } from '@services/users/types'
+import type { ViewRssFeed } from '@voucha/types/entities/rss-feed'
 
 export type OmnisearchPost = {
   id: string
@@ -16,8 +17,28 @@ export type OmnisearchNewsItem = {
   feed_title: string
 }
 
+export type OmnisearchPerson = {
+  id: string
+  username: string
+}
+
+/** A news source, channel or podcast. Its page is the page of its topic. */
+export type OmnisearchSource = {
+  id: string
+  title: string | null
+  feed_type: ViewRssFeed['feed_type']
+  rss_feed_url: { url: string }
+  home_page_url: { url: string } | null
+  topic: { id: string; name: string; slug: string; topic_type: string }
+}
+
+export type OmnisearchList = {
+  id: string
+  name: string
+}
+
 /** Groups the search dialog reads on their own, without the other groups. */
-export const OMNISEARCH_GROUPS = ['people'] as const
+export const OMNISEARCH_GROUPS = ['people', 'sources', 'lists'] as const
 
 export type OmnisearchOptions = {
   /** Search only this group; every other group comes back empty. */
@@ -36,4 +57,16 @@ export type OmnisearchOptions = {
   limit?: number
   /** Opaque post-search continuation cursor; other verticals remain on their first page. */
   postAfter?: string
+}
+
+export type OmnisearchDomain = {
+  id: string
+  hostname: string
+}
+
+export type OmnisearchCommunity = {
+  id: string
+  name: string
+  slug: string
+  bookmarked: boolean
 }

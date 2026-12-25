@@ -216,6 +216,19 @@ vitest:
           - backend-openai
           - web-api
           - web-integration
+      # The web integration tests start the Worker by path and reach it only over HTTP, so the
+      # planner sees no import.
+      - name: cloudflare-worker-integration
+        paths:
+          - cloudflare-worker/src/**/*.mts
+          - cloudflare-worker/scripts/wrangler/**/*.mts
+          - cloudflare-worker/wrangler.local.jsonc
+          - '!**/*.test.*'
+          - '!**/__tests__/**'
+          - '!**/test-helpers/**'
+          - '!cloudflare-worker/src/auth/test-*.mts'
+        targets:
+          - web-integration
       # The planner reads the root tsconfig for integration-tests/, which is not a workspace package,
       # so it misses imports through @/ (jongleberry/no-mistakes#8605). These are the folders that
       # the web-api tests import from. Remove this once the planner follows those imports.

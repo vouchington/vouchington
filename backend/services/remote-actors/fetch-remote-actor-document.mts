@@ -16,6 +16,9 @@ export const FETCH_TIMEOUT_MS = 10000
 const MAX_BODY_BYTES = 1_000_000
 const ACTIVITY_JSON_ACCEPT = 'application/activity+json, application/ld+json'
 
+/** The longest inbox `remote_actors` stores. */
+const MAX_INBOX_URL_LENGTH = 2048
+
 export interface RemoteActorDocument {
   actorUri: string
   inboxUrl: string
@@ -165,6 +168,12 @@ function parseRemoteActorDocument(body: string): RemoteActorDocument {
     assertRecord(endpoints, 'Remote actor document endpoints')
     const sharedInbox = endpoints.sharedInbox
     if (typeof sharedInbox === 'string' && sharedInbox) sharedInboxUrl = sharedInbox
+  }
+
+  if (inbox.length > MAX_INBOX_URL_LENGTH || (sharedInboxUrl?.length ?? 0) > MAX_INBOX_URL_LENGTH) {
+    throw new RemoteActorDocumentInvalidError(
+      'Remote actor document has an inbox URL that is too long',
+    )
   }
 
   return { actorUri: id, inboxUrl: inbox, sharedInboxUrl, keyId, publicKeyPem }

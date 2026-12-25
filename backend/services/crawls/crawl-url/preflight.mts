@@ -149,7 +149,7 @@ async function recordPreflightSkip(urlId: string): Promise<void> {
 }
 
 function isLocalHostname(hostname: string) {
-  const hostnameStr = hostname.replace(/\.+$/, '').replace(/^\[(.+)\]$/, '$1')
+  const hostnameStr = hostname.replace(/(?<!\.)\.+$/, '').replace(/^\[(.+)\]$/, '$1')
   return (
     hostnameStr === 'localhost' ||
     hostnameStr.endsWith('.local') ||

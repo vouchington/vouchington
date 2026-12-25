@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 const fetchGoogleOidcJwks = vi.hoisted(() =>
   vi.fn<(url: string, timeoutMs: number) => Promise<Response>>(),
@@ -10,6 +10,8 @@ vi.mock<typeof import('@modules/utils')>(import('@modules/utils'), async () => {
 
 import { cacheValkeyClient } from '@data-stores/valkey/clients'
 import { ValkeyCache } from '@data-stores/valkey/cache'
+import { reserveGoogleOidcTrustSnapshot } from '@voucha/test-helpers/google-oidc-trust-reservation'
+import type { TestPostgresAdvisoryLock } from '@voucha/test-helpers/postgres-advisory-lock'
 import {
   getCachedGoogleOidcTrustMaterial,
   googleOidcValkeyTrustStore,
@@ -37,6 +39,14 @@ const utcBoundaries = [
 ] as const
 
 describe('Google OIDC JWKS cache', () => {
+  let trustLock: TestPostgresAdvisoryLock | undefined
+  beforeAll(async () => {
+    trustLock = await reserveGoogleOidcTrustSnapshot()
+  })
+  afterAll(async () => {
+    await trustLock?.release()
+  })
+
   it('persists and reloads the Valkey trust snapshot with its expiry', async () => {
     const key = trustStoreCache.getKey({ key: 'current' })
     const value = makeCachedKeys()

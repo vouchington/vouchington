@@ -5,8 +5,9 @@ import {
   DomainResults,
   FediverseResults,
   NewsResults,
-  PeopleResults,
 } from '../command-search/result-groups-extra'
+import { ListResults } from '../command-search/result-groups-lists'
+import { PeopleResults, SourceResults } from '../command-search/result-groups-people-sources'
 import { EMPTY_RESULTS, type SearchResults, type SearchTab } from '../command-search-data'
 
 vi.mock(
@@ -72,6 +73,59 @@ function makeResults(overrides: Partial<SearchResults>): SearchResults {
 }
 
 describe('extra command search result groups', () => {
+  it('links lists to their page, on the all and lists tabs only', () => {
+    const pushRoute = vi.fn<(href: string) => void>()
+    const lists = (activeTab: SearchTab) => (
+      <ListResults
+        activeTab={activeTab}
+        onOpenChange={vi.fn<(open: boolean) => void>()}
+        pushRoute={pushRoute}
+        results={makeResults({ lists: [{ id: 'list-1', name: 'Travel cards' }] })}
+      />
+    )
+    const { rerender } = render(lists('lists'))
+    fireEvent.click(screen.getByRole('button', { name: 'Travel cards' }))
+    expect(pushRoute).toHaveBeenCalledWith('/list/list-1')
+
+    rerender(lists('all'))
+    expect(screen.getByRole('region', { name: 'Lists' })).toBeInTheDocument()
+    rerender(lists('sources'))
+    expect(screen.queryByRole('region', { name: 'Lists' })).toBeNull()
+  })
+
+  it('links sources to their topic page and names their kind, on the all and sources tabs only', () => {
+    const pushRoute = vi.fn<(href: string) => void>()
+    const sources = (activeTab: SearchTab) => (
+      <SourceResults
+        activeTab={activeTab}
+        onOpenChange={vi.fn<(open: boolean) => void>()}
+        pushRoute={pushRoute}
+        results={makeResults({
+          sources: [
+            {
+              id: 'source-1',
+              title: 'Planet Money',
+              feed_type: 'podcast',
+              rss_feed_url: { url: 'https://podcast.example.com/feed.xml' },
+              home_page_url: null,
+              topic: { id: 't1', name: 'Money', slug: 'planet-money', topic_type: 'rss_feed' },
+            },
+          ],
+        })}
+      />
+    )
+    const { rerender } = render(sources('sources'))
+    const link = screen.getByRole('button', { name: 'Planet Money (Podcast)' })
+    fireEvent.click(link)
+    expect(pushRoute).toHaveBeenCalledWith(link.dataset.href)
+    expect(link.dataset.href).toMatch(/\/planet-money\/latest$/)
+
+    rerender(sources('all'))
+    expect(screen.getByRole('region', { name: 'Sources' })).toBeInTheDocument()
+    rerender(sources('people'))
+    expect(screen.queryByRole('region', { name: 'Sources' })).toBeNull()
+  })
+
   it('links people to their profiles, on the all and people tabs only', () => {
     const pushRoute = vi.fn<(href: string) => void>()
     const people = (activeTab: SearchTab) => (

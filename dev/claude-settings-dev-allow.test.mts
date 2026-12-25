@@ -110,7 +110,7 @@ describe('Claude review-skip for the rebase lifecycle', () => {
   })
 })
 
-// Host-wide rm safety (`/`, `~`, `.`) is machine policy in vouchington-machines. The project
+// Host-wide rm safety (`/`, `~`, `.`) is machine policy in jongleberry/machines. The project
 // review-skips only deleting its own agent worktrees and Rust target/ directories, and the `..`
 // deny refuses a path that climbs out of them.
 describe('Claude review-skip for worktree and target/ cleanup', () => {

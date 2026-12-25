@@ -14,6 +14,7 @@ export const STORY_ENGAGEMENT_SCENARIO_IDS: readonly string[] = [
   'delegated-post-access-batch',
   'review-succession-candidates',
   'remote-follower-inbox-late-cursor',
+  'remote-follower-inboxes-reached-earlier',
   'rss-item-embeds-at-feed-cap',
   'rss-source-page-embeds',
   'rss-stories-by-id-batch-at-cap',

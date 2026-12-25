@@ -39,17 +39,14 @@ import { recoverMicrosoftStoreSources } from './microsoft-store.mts'
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
 describe('store billing switches off, with real PostgreSQL and GlideMQ', () => {
-  it('dispatches no Google notification recovery until the switch is on', async () => {
+  it('recovers a Google notification while the switch is off', async () => {
     const { evidenceId } = await ingestNotification({
       applicationId: `ai.voucha.google-${randomUUID()}`,
       purchaseToken: `google-token-${randomUUID()}`,
     })
     await expect(
-      sweptWhileOffThenOn(
-        `google-play-notification__${evidenceId}`,
-        recoverGooglePlayNotifications,
-      ),
-    ).resolves.toEqual({ off: false, on: true })
+      swept(`google-play-notification__${evidenceId}`, recoverGooglePlayNotifications),
+    ).resolves.toBe(true)
   })
 
   it('dispatches no Google active-source recovery until the switch is on', async () => {
@@ -73,14 +70,14 @@ describe('store billing switches off, with real PostgreSQL and GlideMQ', () => {
     ).resolves.toEqual({ off: false, on: true })
   })
 
-  it('dispatches no Apple notification recovery until the switch is on', async () => {
+  it('recovers an Apple notification while the switch is off', async () => {
     const { evidenceId, jobId } = await createTestAppleRecoveryNotification()
     const sweep = async () =>
       recoverAppleNotifications(await createTestAppleRecoveryJob(), {
         evidenceIds: [evidenceId],
         batchSize: 1,
       })
-    await expect(sweptWhileOffThenOn(jobId, sweep)).resolves.toEqual({ off: false, on: true })
+    await expect(swept(jobId, sweep)).resolves.toBe(true)
   })
 
   it('dispatches no Microsoft Store source recovery until the switch is on', async () => {
@@ -135,16 +132,18 @@ describe('store billing switches off, with real PostgreSQL and GlideMQ', () => {
   })
 })
 
-/** The row is durable and its job is missing, so only the switch decides whether a sweep sends it. */
-async function sweptWhileOffThenOn(jobId: string, sweep: () => Promise<unknown>) {
+/** The row is durable and its job is missing, so only the sweep can send it. */
+async function swept(jobId: string, sweep: () => Promise<unknown>) {
   onTestFinished(() => removeJobs(jobId))
   await removeJobs(jobId)
   await sweep()
-  const off = (await memberships.getJob(jobId)) !== null
+  return (await memberships.getJob(jobId)) !== null
+}
 
+async function sweptWhileOffThenOn(jobId: string, sweep: () => Promise<unknown>) {
+  const off = await swept(jobId, sweep)
   onTestFinished(await enableStoreBillingForTest())
-  await sweep()
-  return { off, on: (await memberships.getJob(jobId)) !== null }
+  return { off, on: await swept(jobId, sweep) }
 }
 
 async function createVerifiedGooglePlayFixture() {

@@ -4,6 +4,9 @@ import type { ReactNode } from 'react'
 import { TagItem } from './tag-item'
 import type { EntityRelation } from '@/lib/api/entity-relations'
 import { AuthProvider } from '@/lib/auth/auth-provider'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 
 vi.mock(
   import('next/link'),
@@ -98,17 +101,20 @@ describe('TagItem — post', () => {
     expect(screen.getByText('Discussion')).toBeInTheDocument()
   })
 
-  it('shows Story label for story posts', () => {
+  it('translates the post type', () => {
+    mergeMessages('es', esMessages)
     const relation = makeRelation({
-      object_data: { id: 'post-2', title: 'My Story', post_type: 'story', slug: 'my-story' },
+      object_data: { id: 'post-2', title: 'My Post', post_type: 'review', slug: 'my-post' },
     })
     render(
-      <TagItem
-        relation={relation}
-        objectType='post'
-      />,
+      <UiLocaleProvider uiLocale='es'>
+        <TagItem
+          relation={relation}
+          objectType='post'
+        />
+      </UiLocaleProvider>,
     )
-    expect(screen.getByText('Story')).toBeInTheDocument()
+    expect(screen.getByText('Reseña')).toBeInTheDocument()
   })
 })
 

@@ -1,9 +1,11 @@
 'use client'
 
+import { postTypeKeys } from '@/components/posts/post-type-keys'
+import { codeLabel } from '@/lib/i18n/code-label'
 import type { MessageKey } from '@ts-shared/ui-messages'
 import { CommandGroup } from '@/components/ui/command'
 import { topicHref } from '@/lib/links/entity-href'
-import { humanizePostType, generateExcerpt } from '@ts-shared/utils/format'
+import { generateExcerpt } from '@ts-shared/utils/format'
 import { getTopicDisplayTitle } from '@/lib/topics/display-name'
 import { getTopicTypeLabel } from '@/types/topics'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -14,9 +16,10 @@ import {
   NewsResults,
   DomainResults,
   CommunityResults,
-  PeopleResults,
   FediverseResults,
 } from './result-groups-extra'
+import { ListResults } from './result-groups-lists'
+import { PeopleResults, SourceResults } from './result-groups-people-sources'
 
 interface Shortcut {
   href: string
@@ -70,6 +73,8 @@ export function ResultGroups({
       <TopicResults {...group} />
       <CommunityResults {...group} />
       <PeopleResults {...group} />
+      <SourceResults {...group} />
+      <ListResults {...group} />
       <PostResults
         {...group}
         onLoadMorePosts={onLoadMorePosts}
@@ -147,7 +152,7 @@ function PostResults({
             post,
             t('extracted.commandSearch.resultGroups.untitledPost_2e2fc1fc'),
           )}
-          sublabel={humanizePostType(post.post_type)}
+          sublabel={codeLabel(postTypeKeys, post.post_type, t)}
           onOpenChange={onOpenChange}
           pushRoute={pushRoute}
         />

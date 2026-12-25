@@ -91,20 +91,21 @@ export const webCommunityAutomodApiFixtureCases: ApiFixtureCase[] = [
   {
     id: 'web.communities.automod-feedback.create.default',
     method: 'POST',
-    path: `/api/v1/communities/${community.slug}/automod/recent-actions/agent_moderation%3Apost-1/feedback`,
+    path: `/api/v1/communities/${community.slug}/automod/recent-actions/feedback`,
     requestBody: {
+      source_key: 'agent_moderation:post-1',
       outcome: 'true_positive',
       action: 'keep_removed',
       reason_code: 'correct',
       note: 'Matches the community rules.',
     },
     route: {
-      routeTemplate:
-        '/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback',
-      pathParams: { communitySlug: community.slug, sourceKey: 'agent_moderation:post-1' },
+      routeTemplate: '/api/v1/communities/:communitySlug/automod/recent-actions/feedback',
+      pathParams: { communitySlug: community.slug },
     },
     auth: 'fixture-user',
     status: 201,
+    pending: true,
     body: {
       feedback: {
         id: 'automod-feedback-1',
@@ -146,12 +147,15 @@ export const webCommunityAutomodApiFixtureCases: ApiFixtureCase[] = [
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
     pending: true,
     method: 'POST',
-    path: `/api/v1/communities/${community.slug}/automod/recent-actions/${encodeURIComponent(notAppliedSourceKey)}/feedback`,
-    requestBody: { outcome: 'false_positive', action: 'reinstate' },
+    path: `/api/v1/communities/${community.slug}/automod/recent-actions/feedback`,
+    requestBody: {
+      source_key: notAppliedSourceKey,
+      outcome: 'false_positive',
+      action: 'reinstate',
+    },
     route: {
-      routeTemplate:
-        '/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback',
-      pathParams: { communitySlug: community.slug, sourceKey: notAppliedSourceKey },
+      routeTemplate: '/api/v1/communities/:communitySlug/automod/recent-actions/feedback',
+      pathParams: { communitySlug: community.slug },
     },
     auth: 'fixture-user',
     status: 201,

@@ -1,10 +1,10 @@
-import * as OTPAuth from 'otpauth'
 import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PublicTotpAuthenticator } from './types.mts'
 import { getTotpSecretPurpose } from './create.mts'
+import { matchTotpTimeStep } from './codes.mts'
 
 export async function verifyTotpSetup(
   userId: string,
@@ -32,21 +32,9 @@ export async function verifyTotpSetup(
     const row = rows[0]
     assert(row.verified_at == null, 422, 'Authenticator already verified')
 
-    const totp = new OTPAuth.TOTP({
-      issuer: 'Vouchington',
-      label: row.name,
-      algorithm: 'SHA1',
-      digits: 6,
-      period: 30,
-      secret: OTPAuth.Secret.fromBase32(
-        decryptSecret(row.secret_ciphertext, getTotpSecretPurpose(userId)),
-      ),
-    })
-
-    const now = options.now ?? Date.now()
-    const delta = totp.validate({ token: code, window: 1, timestamp: now })
-    assert(delta !== null, 401, 'Invalid verification code')
-    const timeStep = Math.floor(now / (totp.period * 1000)) + delta
+    const secret = decryptSecret(row.secret_ciphertext, getTotpSecretPurpose(userId))
+    const timeStep = matchTotpTimeStep(secret, code, options.now ?? Date.now())
+    assert(timeStep !== null, 401, 'Invalid verification code')
 
     const result = await query<PublicTotpAuthenticator>(sql`/* verifyTotpSetup */
       UPDATE user_totp_authenticators

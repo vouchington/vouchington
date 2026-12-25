@@ -8,6 +8,15 @@ import {
 import { getStripeClient } from './client.mts'
 
 const STRIPE_REFUND_PAGE_LIMIT = 100
+const REFUND_CREATE_TIMEOUT_MS = 10_000
+const REFUND_CREATE_RETRIES = 2
+/** The SDK never waits longer than this between two attempts. */
+const STRIPE_MAX_RETRY_DELAY_MS = 5_000
+
+/** The longest one `createStripeRefund` call can take, retries and the waits between them included. */
+export const STRIPE_REFUND_CREATE_MAX_MS =
+  (REFUND_CREATE_RETRIES + 1) * REFUND_CREATE_TIMEOUT_MS +
+  REFUND_CREATE_RETRIES * STRIPE_MAX_RETRY_DELAY_MS
 
 export interface StripeRefundPage {
   refunds: Stripe.Refund[]
@@ -36,6 +45,8 @@ export function createStripeRefund(
     () =>
       stripe.refunds.create(buildRefundParams(options), {
         idempotencyKey: options.idempotencyKey,
+        timeout: REFUND_CREATE_TIMEOUT_MS,
+        maxNetworkRetries: REFUND_CREATE_RETRIES,
       }),
   )
 }

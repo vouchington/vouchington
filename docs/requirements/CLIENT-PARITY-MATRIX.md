@@ -351,6 +351,13 @@ Swift and .NET adoption for account, post, and refund admission errors is
 tracked in [vouchington-clients#683](https://github.com/vouchington/vouchington-clients/issues/683).
 This producer change makes no new native UI parity claim.
 
+## Stuck administrator refunds
+
+`POST /api/v1/memberships/refund-operations/:operationId/resolution` closes a failing refund. It is
+an administrator operation with no screen on any client and no MCP tool, so it makes no parity claim.
+Replaying a closed refund request answers 409 `MEMBERSHIP_REFUND_CLOSED`; web drops the stored
+attempt, and native refund forms are pending the same handling.
+
 ## Staff membership grants
 
 Released Swift decodes `MembershipGrantResponse.queued` as a required `Bool`, so the 201
@@ -743,8 +750,15 @@ do not show the post, the rule or Reinstate in moderation history
 texts and two fixtures are published as pending (`pending: true`): `native.communities.modlog.posts`
 and `native.communities.automod-feedback.create.not-applied`.
 
-`POST /api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback` returns
-`returned_to_queue`: true when a reinstated post still waits for approval. Its history entry is a
+`POST /api/v1/communities/:idOrSlug/automod/recent-actions/feedback` takes the action's
+`source_key` in its body, beside `outcome`, `action`, `reason_code` and `note`. A key in the path
+could not hold the `openai_omni` and `spam_detection` keys, which are longer than the router allows
+a path parameter to be. Swift and .NET send the key in the path, so their feedback requests answer
+404 until they send `source_key` in the body (`pending: true`). The fixtures
+`web.communities.automod-feedback.create.default` and
+`native.communities.automod-feedback.create.not-applied` carry this request and are pending.
+
+The response carries `returned_to_queue`: true when a reinstated post still waits for approval. Its history entry is a
 `hold` with `metadata.returned_to_queue`, which the web labels as returned to the approval queue.
 Swift and .NET show neither the message nor that label (`pending: true`,
 [vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)).
@@ -1373,6 +1387,15 @@ Web supports the household chooser and profile sync. Swift and .NET adoption is 
 ([vouchington-clients#1077](https://github.com/vouchington/vouchington-clients/issues/1077)). Released
 clients can continue omitting the fields and creating experiences about themselves. MCP retains its
 existing author-subject behavior.
+
+## People, sources and lists in search
+
+`GET /api/v1/search` returns `people`, `sources` and `lists` beside the existing groups, and
+`group=people|sources|lists` searches only that group. A failed search of one group fails the
+request, where the combined search returns that group empty. `people` is empty for a signed-out
+viewer. Web shows the three groups in the top bar. Swift (`pending: true`) and .NET
+(`pending: true`) adoption is tracked in
+[vouchington-clients#1104](https://github.com/vouchington/vouchington-clients/issues/1104).
 
 ## Web search pages
 

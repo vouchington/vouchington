@@ -20,6 +20,7 @@
     "@queues/vote-aggregation": "workspace:^",
     "@services/elections-votes": "workspace:^",
     "@services/entity-fetch": "workspace:^",
+    "@services/feature-flags": "workspace:^",
     "@services/report-integrity": "workspace:^",
     "@services/topics": "workspace:^",
     "@services/vote-weight": "workspace:^",

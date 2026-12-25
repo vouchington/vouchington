@@ -72,7 +72,11 @@ export { getIndividualRewardsProgramPointValuations } from '@services/individual
 export { getHouseholdSpendingCategoriesByUserId } from '@services/individuals-households'
 export { getIndividualRewardsProgramStatuses } from '@services/individuals-households'
 export { getUserPostsCollection } from '@services/entity-fetch/profile-collections'
-export { listRemoteFollowerInboxPage } from '@services/remote-actors'
+export {
+  EARLIER_ACTORS_PER_INBOX,
+  listInboxesReachedEarlier,
+  listRemoteFollowerInboxPage,
+} from '@services/remote-actors'
 export { getStoryPreviews } from '@services/stories/story-previews'
 export { getFeedStoryExpansions } from '@services/stories/story-expansions'
 export { getStoryMemberPagesBatch } from '@services/feeds/rss-feed-items/story-member-pages'

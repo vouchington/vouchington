@@ -29,6 +29,8 @@ vi.mock(import('@/lib/api/client/search'), () => ({
     domains: [],
     communities: [],
     people: [],
+    sources: [],
+    lists: [],
     fediverse: [],
   }),
 }))
@@ -166,6 +168,8 @@ describe('CommandSearch', () => {
         domains: [],
         communities: [],
         people: [],
+        sources: [],
+        lists: [],
         fediverse: [],
       })
       renderSearch()
@@ -184,7 +188,7 @@ describe('CommandSearch', () => {
       expect(mockSearchByTab).toHaveBeenCalledWith('hello', 'topics', expect.any(AbortSignal))
     })
 
-    it('clears results on searchByTab error', async () => {
+    it('says that a tab search failed, not that nothing matched', async () => {
       mockSearchByTab.mockRejectedValue(new Error('Network error'))
       renderSearch()
 
@@ -197,10 +201,11 @@ describe('CommandSearch', () => {
         await Promise.resolve()
       })
 
-      expect(mockSearchByTab).toHaveBeenCalled()
+      expect(screen.getByText('Search failed. Please try again.')).toBeInTheDocument()
+      expect(screen.queryByText('No results found.')).not.toBeInTheDocument()
     })
 
-    it('clears results on fetchCombinedSearch error', async () => {
+    it('says that the combined search failed, not that nothing matched', async () => {
       mockFetchCombinedSearch.mockRejectedValue(new Error('Server error'))
       renderSearch()
 
@@ -212,7 +217,8 @@ describe('CommandSearch', () => {
         await Promise.resolve()
       })
 
-      expect(mockFetchCombinedSearch).toHaveBeenCalled()
+      expect(screen.getByText('Search failed. Please try again.')).toBeInTheDocument()
+      expect(screen.queryByText('No results found.')).not.toBeInTheDocument()
     })
 
     it('pushes the selected page shortcut through the router', () => {

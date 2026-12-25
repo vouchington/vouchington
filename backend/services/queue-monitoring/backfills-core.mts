@@ -24,6 +24,7 @@ import { FOLLOWER_DISTRIBUTIONS_BACKFILL_JOB } from '@queues/background/enqueues
 import { ENTITY_LISTENERS_RECONCILE_ENTITIES_JOB } from '@queues/background/enqueues/entity-listeners-jobs'
 import { VOTE_AGGREGATION_BACKFILL_REPORT_INTEGRITY_JOB } from '@queues/background/enqueues/vote-aggregation-jobs'
 import { enqueueBackfillReportIntegrity } from '@queues/vote-aggregation/enqueues/report-integrity'
+import { assertReportIntegrityDetectionEnabled } from '@services/moderation-reports/integrity'
 import { enqueueReconcileEntities } from '@queues/entity-listeners/enqueues'
 import { enqueueRecoverExportRequests } from '@queues/account-lifecycle/enqueues/account-data-requests'
 import {
@@ -163,6 +164,9 @@ export const CORE_BACKFILLS: BackfillEntry[] = [
     job_name: VOTE_AGGREGATION_BACKFILL_REPORT_INTEGRITY_JOB.name,
     description: 'Re-enqueue integrity checks for entities with pending mass-report campaigns',
     source_table: 'moderation_reports',
-    trigger: createBackfillTrigger(enqueueBackfillReportIntegrity),
+    trigger: async () => {
+      await assertReportIntegrityDetectionEnabled()
+      return enqueueBackfillReportIntegrity()
+    },
   },
 ]

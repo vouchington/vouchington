@@ -13,8 +13,8 @@ export function recordCommunityAutomodFeedback(
   input: CommunityAutomodFeedbackInput,
 ): Promise<CommunityAutomodFeedbackResponseBody> {
   return clientApi.post<CommunityAutomodFeedbackResponseBody>(
-    `/api/v1/communities/${idOrSlug}/automod/recent-actions/${encodeURIComponent(sourceKey)}/feedback`,
-    input,
+    `/api/v1/communities/${idOrSlug}/automod/recent-actions/feedback`,
+    { source_key: sourceKey, ...input },
   )
 }
 

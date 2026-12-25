@@ -2,6 +2,7 @@
 
 import { AlertTriangle, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
 import { ModQueueRejectForm } from './mod-queue-reject-form'
@@ -39,6 +40,7 @@ export function ModQueuePostCardActions({
   rejectionReason: string
 }) {
   const t = useTranslations()
+  const showClaims = useFeatureFlags().moderationQueueClaims === true
   const { claimingId, discussingId, escalatingId } = postActions
   const claim = post.claim ?? null
   const isClaimedByMe = claim !== null && claim.claimed_by_id === currentUserId
@@ -82,7 +84,7 @@ export function ModQueuePostCardActions({
       >
         {t('extracted.communities.modQueuePosts.reject_ab604a36')}
       </Button>
-      {isClaimedByMe ? (
+      {!showClaims ? null : isClaimedByMe ? (
         <Button
           size='sm'
           variant='outline'

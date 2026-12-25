@@ -31,7 +31,7 @@ export function prepareTopicInput(rawName: string, index: number): PreparedTopic
   const slug =
     matchSlug.length <= 50
       ? matchSlug
-      : `${matchSlug.slice(0, 33).replace(/-+$/, '')}-${createHash('sha256').update(matchSlug).digest('hex').slice(0, 16)}`
+      : `${matchSlug.slice(0, 33).replace(/(?<!-)-+$/, '')}-${createHash('sha256').update(matchSlug).digest('hex').slice(0, 16)}`
   if (!slug) {
     return {
       index,

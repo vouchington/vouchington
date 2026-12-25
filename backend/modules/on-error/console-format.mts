@@ -17,7 +17,7 @@ export function formatConsoleError(error: Error): string {
     const stack = error.stack ?? ''
     const frames = (stack.startsWith(heading) ? stack.slice(heading.length) : '')
       .split('\n')
-      .filter(line => /^\s+at\s+(?:.+ \()?[^()\r\n]+:\d+:\d+\)?$/.test(line))
+      .filter(line => /^\s+at\s(?:.+ \()?[^()\r\n]+:\d+:\d+\)?$/.test(line))
     return `${projection.name}: ${JSON.stringify({ ...projection, frames })}`
   } catch {
     return 'Error: [Unavailable error metadata]'

@@ -4,17 +4,16 @@ import { getMembershipWorkLimit } from '@services/memberships/work-limits'
 import { enqueueBulkProcessAppleNotifications } from '@queues/memberships/enqueues'
 import type { RecoverAppleNotificationsData } from '@queues/memberships/types'
 import type { Job } from 'glide-mq'
-import { isStoreBillingEnabled } from '@services/memberships/purchase-controls'
 import {
   findRecoverableAppleNotificationJobs,
   findAppleNotificationRecoveryUpperBound,
 } from '@services/memberships/apple/notification-recovery'
 
+// Runs whatever the store switch says: a stored notification can carry a refund for an existing purchase.
 export async function recoverAppleNotifications(
   job: Job<RecoverAppleNotificationsData>,
   options: { evidenceIds?: readonly string[]; batchSize?: number } = {},
 ): Promise<{ enqueued: number }> {
-  if (!(await isStoreBillingEnabled('apple_app_store'))) return { enqueued: 0 }
   const counts = await memberships.getJobCounts()
   const depth = (counts.waiting ?? 0) + (counts.active ?? 0) + (counts.delayed ?? 0)
   const remaining = getPagedDispatchLimit('memberships_max_depth') - depth

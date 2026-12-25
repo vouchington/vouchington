@@ -41,6 +41,10 @@ vi.mock(import('@/lib/on-error'), () => ({ default: mockOnError }))
 
 import { ModQueueReports } from '../mod-queue-reports'
 
+vi.mock(import('@/lib/feature-flags/use-feature-flags'), () => ({
+  useFeatureFlags: () => ({ moderationQueueClaims: true }),
+}))
+
 const onClaimToggle = vi.fn<(reportId: string) => void>()
 const onEscalateToggle = vi.fn<(reportId: string, escalated: boolean) => void>()
 const BASE_PROPS = {

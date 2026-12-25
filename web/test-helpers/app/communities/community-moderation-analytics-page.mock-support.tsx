@@ -19,6 +19,7 @@ const {
   notFoundMock,
   redirectMock,
   headersMock,
+  featureFlagMock,
 } = vi.hoisted(() => ({
   dashboardMock: vi.fn<VitestLooseMock>(() => <div data-pw='dashboard' />),
   rangeFilterMock: vi.fn<VitestLooseMock>(() => <div data-pw='range-filter' />),
@@ -34,6 +35,7 @@ const {
     throw new Error('REDIRECT')
   }),
   headersMock: vi.fn<() => Promise<HeaderBag>>(),
+  featureFlagMock: vi.fn<() => Promise<boolean>>(),
 }))
 
 vi.mock(
@@ -43,6 +45,9 @@ vi.mock(
 vi.mock(import('next/dynamic'), () => ({ default: () => dashboardMock }))
 vi.mock(import('@/components/admin/moderation-analytics/moderation-analytics-dashboard'), () => ({
   default: dashboardMock,
+}))
+vi.mock(import('@/lib/feature-flags/server'), () => ({
+  getEffectiveServerFeatureFlag: featureFlagMock,
 }))
 vi.mock(import('@/components/moderation/moderation-transparency-panel'), () => ({
   ModerationTransparencyPanel: transparencyPanelMock,
@@ -86,6 +91,7 @@ function resetModerationAnalyticsPageMocks() {
   getCommunityModerationAnalyticsMock.mockResolvedValue(makeMetrics())
   getCommunityModerationTransparencyMock.mockResolvedValue(makeTransparency())
   headersMock.mockResolvedValue({ get: () => null })
+  featureFlagMock.mockResolvedValue(true)
 }
 
 function renderModerationAnalyticsPage(searchParams: { range?: string } = {}) {
@@ -161,6 +167,7 @@ function makeTransparency(): ModerationTransparency {
 }
 
 export {
+  featureFlagMock,
   dashboardMock,
   getCommunityMock,
   getCommunityModerationAnalyticsMock,

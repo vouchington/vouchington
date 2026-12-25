@@ -121,6 +121,7 @@ export const SETTINGS_INTENT: NavIntent = {
           label:
             'extracted.moderationAnalytics.moderationTransparencyPanel.moderationTransparency_0e1d33a9',
           dataPw: 'settings-sidebar-moderation-transparency',
+          featureFlag: 'moderationTransparency',
           exact: true,
         },
       ],

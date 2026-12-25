@@ -28,7 +28,7 @@ function extractHashtagsFromTitle(input: string): HashtagOccurrence[] {
   for (const match of maskHashtagBearingUrls(input).matchAll(
     /(^|[^A-Za-z0-9_-])(#[A-Za-z0-9._-]+)(?=$|[^\p{L}\p{N}_-])/gu,
   )) {
-    const authored = match[2]!.replace(/[._-]+$/, '')
+    const authored = match[2]!.replace(/(?<![._-])[._-]+$/, '')
     const normalized = normalizeHashtag(authored)
     if (normalized) occurrences.push({ key: normalized.key, authored, source: 'title' })
   }

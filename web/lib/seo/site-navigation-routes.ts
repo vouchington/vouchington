@@ -10,7 +10,7 @@ import { getTopicTypeFromSlug } from '@/types/topics'
 function normalizePathname(pathname: string): string {
   if (!pathname) return ''
   if (pathname === '/') return pathname
-  return pathname.replace(/\/+$/, '')
+  return pathname.replace(/(?<!\/)\/+$/, '')
 }
 
 export function shouldRenderSiteNavigationSchema(pathname: string): boolean {

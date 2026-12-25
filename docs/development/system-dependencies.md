@@ -1,7 +1,7 @@
 # System Dependencies
 
 Host-level package installation and maintenance are owned by
-[vouchington-machines](https://github.com/vouchington/vouchington-machines).
+[jongleberry/machines](https://github.com/jongleberry/machines).
 That host-only repository provisions developer machines. Vouchington does not duplicate brew, apt,
 cargo, Docker, or runtime installers.
 

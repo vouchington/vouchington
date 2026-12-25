@@ -143,6 +143,18 @@ describe('extractTitleFromMarkdown', () => {
     expect(extractTitleFromMarkdown('# First\n\n# Second')).toBe('First')
   })
 
+  it('does not take the title from the line after an empty heading', () => {
+    expect(extractTitleFromMarkdown('#\n\nBody')).toBe('')
+  })
+
+  it('reads a title that starts with a non-breaking space', () => {
+    expect(extractTitleFromMarkdown('# \u00a0Title')).toBe('Title')
+  })
+
+  it('skips a heading that holds only a non-breaking space', () => {
+    expect(extractTitleFromMarkdown('# \u00a0\n# Title')).toBe('Title')
+  })
+
   it('trims whitespace from title', () => {
     expect(extractTitleFromMarkdown('#   Spaced Title   \n')).toBe('Spaced Title')
   })

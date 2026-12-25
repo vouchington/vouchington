@@ -69,6 +69,20 @@ describe('publishing to ActivityPub servers', () => {
     expect((await getPostPublication(postId))?.distributed_at).toBeInstanceOf(Date)
   })
 
+  it('leaves images out of the excerpt', async () => {
+    const captured = stubActivityPubSocketForTest()
+    const { postId, create } = await publishedScene()
+    await editTestPostText(
+      postId,
+      'Before ![chart [1]](https://img.example/a_(b).png "Title") middle ![](https://img.example/c.png) [![Photo](https://img.example/d.png)](https://page.example) after [a link](https://kept.example).',
+    )
+
+    await deliverActivity(create)
+    const { content } = JSON.parse(captured[0]!.body).object
+    expect(content).toContain('Before middle after a link.')
+    expect(content).not.toContain('img.example')
+  })
+
   it('sends the text the post has when the job runs, and remembers the server', async () => {
     const captured = stubActivityPubSocketForTest()
     const { member, follower, postId, create } = await publishedScene()
@@ -148,6 +162,10 @@ describe('leaving', () => {
       data => data.activityType === 'Leave',
     )!
     expect(farewell.inboxUrl).toBe(follower.inbox_url)
+    const farewellJob = (await readAllQueueJobs(backgroundQueue)).find(
+      job => (job.data as { activityId?: string }).activityId === farewell.activityId,
+    )
+    expect(farewellJob?.opts.ordering?.key).toMatch(/^activitypub:retry:[0-9a-f]{32}$/)
     expect(await deliverActivity(farewell)).toEqual({ delivered: true })
     expect(JSON.parse(captured.at(-1)!.body)).toMatchObject({
       type: 'Delete',

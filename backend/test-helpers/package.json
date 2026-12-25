@@ -28,13 +28,13 @@
   },
   "scripts": {},
   "dependencies": {
-    "@aws-sdk/client-cloudfront": "^3.1192.0",
-    "@aws-sdk/client-dynamodb": "^3.1192.0",
-    "@aws-sdk/client-firehose": "^3.1192.0",
-    "@aws-sdk/client-iam": "^3.1192.0",
-    "@aws-sdk/client-s3": "^3.1192.0",
-    "@aws-sdk/client-ses": "^3.1192.0",
-    "@aws-sdk/client-sqs": "^3.1192.0",
+    "@aws-sdk/client-cloudfront": "^3.1193.0",
+    "@aws-sdk/client-dynamodb": "^3.1193.0",
+    "@aws-sdk/client-firehose": "^3.1193.0",
+    "@aws-sdk/client-iam": "^3.1193.0",
+    "@aws-sdk/client-s3": "^3.1193.0",
+    "@aws-sdk/client-ses": "^3.1193.0",
+    "@aws-sdk/client-sqs": "^3.1193.0",
     "@data-stores/analytics": "workspace:^",
     "@data-stores/graceful-shutdown": "workspace:^",
     "@data-stores/psql": "workspace:^",
@@ -59,7 +59,7 @@
     "@queues/content-analysis": "workspace:^",
     "@queues/notifications": "workspace:^",
     "@queues/psql": "workspace:^",
-    "@sentry/node": "^11.27.0",
+    "@sentry/node": "^11.28.0",
     "@services/reporting-daily-rollups": "workspace:^",
     "@ts-shared/money": "workspace:^",
     "@ts-shared/url-signing": "workspace:^",
@@ -103,7 +103,7 @@
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "@vouchington/explain-plan": "^0.2.0",
-    "stripe": "^23.3.0",
+    "stripe": "^23.4.0",
     "vitest": "^5.1.2"
   }
 }

@@ -24,7 +24,7 @@ import {
   fetchBanEvasionReports,
   sortMergedReports,
 } from '@services/moderation-reports/community-get-helpers'
-import { attachReportClaims } from './get.mts'
+import { attachEnabledReportClaims } from './enabled.mts'
 import { pendingCommunityReviewColumnsSql } from './community-pending-report-review-sql.mts'
 import type { ModerationQueueClaim } from './types.mts'
 
@@ -74,7 +74,7 @@ export async function listCommunityPendingModerationReports(options: {
   const reports = (await attachJudgements(pageRows)
     .then(rows => attachPostModerationContext(rows, 'staff'))
     .then(rows => attachBanEvasionContext(rows, { communityId: options.communityId }))
-    .then(rows => attachReportClaims(rows))) as CommunityPendingModerationReport[]
+    .then(rows => attachEnabledReportClaims(rows))) as CommunityPendingModerationReport[]
   return { reports, hasNextPage }
 }
 

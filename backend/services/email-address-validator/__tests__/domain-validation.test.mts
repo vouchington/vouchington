@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import dnsPromises from 'node:dns/promises'
 import { afterEach, beforeEach, expect, it, vi, describe, type MockInstance } from 'vitest'
+import { DnsMxTimeoutError } from '@vouchington/domain-verification'
 import { valkeyEvents } from 'valkyries'
 import {
   deleteTestEmailDomainValidationCache,
@@ -8,7 +9,6 @@ import {
 } from '@voucha/test-helpers/email-domain-validation-cache'
 import { validateEmailDomain } from '../domain-validation.mts'
 import { EmailDomainInvalidError } from '../errors.mts'
-import { DnsTimeoutError } from '../resolve-mx.mts'
 
 describe('domain-validation', () => {
   const ownedDomains: string[] = []
@@ -34,12 +34,12 @@ describe('domain-validation', () => {
     return domain
   }
 
-  it('does NOT cache DnsTimeoutError — second call retries DNS again', async () => {
+  it('does NOT cache DnsMxTimeoutError — second call retries DNS again', async () => {
     const domain = ownDomain('timeout-test')
     mockResolveMx.mockImplementation(requestedDomain => {
       if (requestedDomain !== domain)
         return Promise.reject(new Error('Unexpected DNS fixture domain'))
-      return Promise.reject(new DnsTimeoutError())
+      return Promise.reject(new DnsMxTimeoutError())
     })
     await validateWithTimeout(3)
     await validateWithTimeout(6)
@@ -49,7 +49,7 @@ describe('domain-validation', () => {
       await expect(outcome).resolves.toBeInstanceOf(EmailDomainInvalidError)
       await expect(outcome).resolves.toMatchObject({
         domain,
-        reason: 'DNS error: DNS lookup timeout',
+        reason: `DNS error: ${new DnsMxTimeoutError().message}`,
       })
       expect(vi.isFakeTimers()).toBe(false)
       expect(mockResolveMx).toHaveBeenCalledTimes(expectedCalls)

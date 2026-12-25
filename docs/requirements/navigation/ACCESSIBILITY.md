@@ -26,11 +26,11 @@ them, while retaining WCAG 2.0 and 2.1 A/AA checks.
 - User-uploaded images must have meaningful `alt` text. Use the post title as fallback.
 - When a visible caption appears below the image, mark the image decorative to avoid repetition:
   ```tsx
-  alt={image.caption ? '' : (post.title || `Untitled ${humanizePostType(post.post_type)}`)}
+  alt={image.caption ? '' : (post.title || codeLabel(postTypeKeys, post.post_type, t))}
   ```
 - When no caption is shown alongside the image, prefer the caption text; fall back to title:
   ```tsx
-  alt={image.caption || post.title || `Untitled ${humanizePostType(post.post_type)}`}
+  alt={image.caption || post.title || codeLabel(postTypeKeys, post.post_type, t)}
   ```
 - Decorative images and icons use `alt=""` to be hidden from screen readers.
 

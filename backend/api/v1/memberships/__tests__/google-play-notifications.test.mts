@@ -3,10 +3,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { memberships } from '@queues/memberships/queues'
 import { readAllQueueJobs } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  acquireTestPostgresAdvisoryLock,
-  type TestPostgresAdvisoryLock,
-} from '@voucha/test-helpers/postgres-advisory-lock'
+import { reserveGoogleOidcTrustSnapshot } from '@voucha/test-helpers/google-oidc-trust-reservation'
+import type { TestPostgresAdvisoryLock } from '@voucha/test-helpers/postgres-advisory-lock'
 import { googleOidcValkeyTrustStore } from '@services/memberships/google'
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
@@ -17,12 +15,7 @@ const serviceAccountEmail = 'play-route@example.iam.gserviceaccount.com'
 describe('Google Play RTDN ingress route', () => {
   let trustLock: TestPostgresAdvisoryLock | undefined
   beforeAll(async () => {
-    // The provider publishes one global trust snapshot; reserve it across parallel copies.
-    trustLock = await acquireTestPostgresAdvisoryLock({
-      namespace: 0x474f4944,
-      key: 1,
-      timeout: '25s',
-    })
+    trustLock = await reserveGoogleOidcTrustSnapshot()
   })
   afterEach(async () => {
     vi.unstubAllEnvs()

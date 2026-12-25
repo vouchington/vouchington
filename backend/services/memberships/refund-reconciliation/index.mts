@@ -1,5 +1,6 @@
 export * from './administrator-request.mts'
 export * from './claimed-lease.mts'
+export * from './close.mts'
 export * from './administrator.mts'
 export * from './ledger.mts'
 export * from './metadata-discovery.mts'

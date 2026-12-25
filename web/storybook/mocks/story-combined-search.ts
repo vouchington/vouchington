@@ -24,5 +24,7 @@ export function combinedSearchGet(endpoint: string): unknown {
     domains: [],
     communities: [],
     people: [],
+    sources: [],
+    lists: [],
   }
 }

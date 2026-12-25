@@ -25,13 +25,21 @@ rule:
 utils:
   raw-name: { kind: identifier, regex: '^(state|role|kind)$' }
   raw-code:
-    kind: member_expression
-    all:
-      - has:
-          field: property
-          regex: '^(status|state|role|kind|verdict|((recommended|resolution)_)?action|(crawler|link|post|result|entity|report|item|source)_type)$'
-      # Tables of translated headings use the same property names.
-      - not: { has: { field: object, regex: '^(labels|copy)$' } }
+    any:
+      - kind: member_expression
+        has:
+          {
+            field: property,
+            regex: '^(status|state|role|kind|verdict|((recommended|resolution)_)?action|(crawler|link|post|result|entity|report|item|source)_type)$',
+          }
+      - kind: subscript_expression
+        has:
+          {
+            field: index,
+            regex: '^[''"](status|state|role|kind|verdict|((recommended|resolution)_)?action|(crawler|link|post|result|entity|report|item|source)_type)[''"]$',
+          }
+    # Tables of translated headings use the same property names.
+    not: { has: { field: object, regex: '^(labels|copy)$' } }
   # A code that stays on the page through a fallback, a condition or a template string.
   wrapped-code:
     any:
@@ -46,6 +54,20 @@ utils:
         any:
           - has: { field: consequence, any: [{ matches: raw-code }, { matches: wrapped-code }] }
           - has: { field: alternative, any: [{ matches: raw-code }, { matches: wrapped-code }] }
+      - kind: call_expression
+        has:
+          field: function
+          kind: member_expression
+          all:
+            - has: { field: object, any: [{ matches: raw-code }, { matches: wrapped-code }] }
+            - has:
+                {
+                  field: property,
+                  regex: '^(replace|replaceAll|toUpperCase|toLowerCase|toString|trim|slice|charAt)$',
+                }
+      - any:
+          [{ kind: non_null_expression }, { kind: as_expression }, { kind: satisfies_expression }]
+        has: { any: [{ matches: raw-code }, { matches: wrapped-code }] }
       - kind: parenthesized_expression
         has: { any: [{ matches: raw-code }, { matches: wrapped-code }] }
       - kind: template_string
@@ -103,4 +125,19 @@ examples:
     isValid: true
   - file: web/components/row.tsx
     code: "<p>{codeLabel(STATUS_LABEL_KEYS, row.status, t) || '-'}</p>"
+    isValid: true
+  - file: web/components/row.tsx
+    code: '<p>{row.status!}</p>'
+    isValid: false
+  - file: web/components/row.tsx
+    code: '<p>{row.status as string}</p>'
+    isValid: false
+  - file: web/components/row.tsx
+    code: "<p>{row['status']}</p>"
+    isValid: false
+  - file: web/components/row.tsx
+    code: "<p>{row.status.replaceAll('_', ' ')}</p>"
+    isValid: false
+  - file: web/components/row.tsx
+    code: "<p>{t(KEYS[row['status']])}</p>"
     isValid: true

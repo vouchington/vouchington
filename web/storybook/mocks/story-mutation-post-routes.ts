@@ -79,7 +79,7 @@ function communityInvite(body: unknown) {
 function patternPost(endpoint: string, body: unknown): unknown {
   if (/^\/api\/v1\/communities\/[^/]+\/posts$/.test(endpoint)) return communityDiscussion(body)
   if (endpoint.endsWith('/automod/simulate')) return automodSimulation(body)
-  if (endpoint.includes('/automod/recent-actions/') && endpoint.endsWith('/feedback')) {
+  if (endpoint.endsWith('/automod/recent-actions/feedback')) {
     return { applied_action: true }
   }
   if (endpoint.includes('/reports/') && endpoint.endsWith('/modmail')) {

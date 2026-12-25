@@ -19,6 +19,8 @@ export type DirectPostEligibilityOptions = {
 export type PublicPostEligibilityOptions = {
   includeArchivedCommunities?: boolean
   includeRegisteredAudience?: boolean
+  /** Also matches a post hidden only because a site or community moderator has yet to approve it. */
+  includeAwaitingApproval?: boolean
   reuseCandidateAuthorCheck?: boolean
 }
 
@@ -83,9 +85,7 @@ function buildAnonymousPostEligibilityFilter(
   const statement = sql`(`
     .append(buildNonDeletedClause(candidateAlias, rootAlias, options?.reuseCandidateAuthorCheck))
     .append(sql` AND `)
-    .append(`${candidateAlias}.approved_at IS NOT NULL`)
-    .append(sql` AND `)
-    .append(`${rootAlias}.approved_at IS NOT NULL`)
+    .append(buildSiteApprovalClause(candidateAlias, rootAlias, options))
   statement
     .append(sql` AND `)
     .append(
@@ -106,11 +106,26 @@ function buildAnonymousPostEligibilityFilter(
     )
     .append(sql` AND `)
     .append(
-      buildCommunityAccessClause(rootAlias, null, options?.includeArchivedCommunities !== true),
+      buildCommunityAccessClause(
+        rootAlias,
+        null,
+        options?.includeArchivedCommunities !== true,
+        options?.includeAwaitingApproval === true ? sql`TRUE` : undefined,
+      ),
     )
     .append(sql` AND `)
     .append(buildStorySourceAccessClause(rootAlias))
   return statement.append(sql`)`)
+}
+
+function buildSiteApprovalClause(
+  candidateAlias: string,
+  rootAlias: string,
+  options: PublicPostEligibilityOptions | undefined,
+): string {
+  return options?.includeAwaitingApproval === true
+    ? `${candidateAlias}.rejected_at IS NULL AND ${rootAlias}.rejected_at IS NULL`
+    : `${candidateAlias}.approved_at IS NOT NULL AND ${rootAlias}.approved_at IS NOT NULL`
 }
 
 /** Builds discovery eligibility while retaining author, audience, and staff access. */

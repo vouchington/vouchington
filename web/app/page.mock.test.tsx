@@ -126,6 +126,17 @@ describe('Home', () => {
     ).toBeInTheDocument()
   })
 
+  it('offers sign-up in the first section and again at the end', async () => {
+    await renderHome()
+    const heading = screen.getByRole('heading', { level: 1 })
+    const [first, last, ...others] = screen.getAllByRole('link', { name: 'Get started for free' })
+
+    expect(others).toHaveLength(0)
+    expect(first).toHaveAttribute('href', '/login')
+    expect(heading.parentElement).toContainElement(first!)
+    expect(heading.parentElement).not.toContainElement(last!)
+  })
+
   it('renders subheading with trust network description', async () => {
     await renderHome()
     expect(
@@ -187,6 +198,5 @@ describe('Home', () => {
   it('renders CTA for logged-out users', async () => {
     await renderHome()
     expect(screen.getByText('Start your circle of trust.')).toBeInTheDocument()
-    expect(screen.getByText('Get started for free')).toBeInTheDocument()
   })
 })

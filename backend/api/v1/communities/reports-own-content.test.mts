@@ -7,6 +7,7 @@ import {
   insertTestModerationReport,
   insertTestPost,
 } from '@voucha/test-helpers'
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 
 async function setup(authorRole: 'owner' | 'moderator') {
   const [author, otherModerator, reporter] = await Promise.all([
@@ -43,6 +44,7 @@ async function setup(authorRole: 'owner' | 'moderator') {
 describe.each(['owner', 'moderator'] as const)(
   'reports about a %s own content: community report routes',
   authorRole => {
+    useFeatureFlags('moderationQueueClaims')
     it('returns 403 to the author on resolve, claim, thread, escalate and de-escalate', async () => {
       const { author, community, reportId } = await setup(authorRole)
       const base = `/api/v1/communities/${community.slug}/reports/${reportId}`

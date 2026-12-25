@@ -31,7 +31,7 @@ function statementUrl(baseUrl: string): URL | null {
     base.hash
   )
     return null
-  base.pathname = `${base.pathname.replace(/\/+$/, '')}/statement`
+  base.pathname = `${base.pathname.replace(/(?<!\/)\/+$/, '')}/statement`
   return base
 }
 

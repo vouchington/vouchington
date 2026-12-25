@@ -80,7 +80,7 @@ export async function resolveHashtagTopicSearch(
     return { filters: [], hasUnknown: false, topicIds: [] }
   }
   const hashtagMatches = findSearchHashtags(rawQuery)
-  const rawTags = hashtagMatches.map(match => match[2]!.replace(/[._-]+$/, ''))
+  const rawTags = hashtagMatches.map(match => match[2]!.replace(/(?<![._-])[._-]+$/, ''))
   if (rawTags.length === 0)
     return { filters: [], hasUnknown: false, textSearchQuery: rawQuery, topicIds: [] }
   const maxMentions = options.maxMentions ?? MAX_HASHTAG_TOPIC_MENTIONS

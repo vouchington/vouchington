@@ -139,7 +139,15 @@
     "reason": "The feedback transaction re-reads the automod action after taking its locks to reject a concurrent change (backend/services/moderation-training/automod-feedback.mts:48-70)",
     "permanent": true,
     "code": "backend/services/moderation-training/automod-feedback.mts:48-70",
-    "routes": ["POST /api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback"]
+    "routes": ["POST /api/v1/communities/:idOrSlug/automod/recent-actions/feedback"]
+  },
+  {
+    "annotation": "getAutomodFeedbackContext:post",
+    "maxCount": null,
+    "reason": "The feedback transaction re-reads the automod action after taking its locks to reject a concurrent change (backend/services/moderation-training/automod-feedback.mts:48-70)",
+    "permanent": true,
+    "code": "backend/services/moderation-training/automod-feedback.mts:48-70",
+    "routes": ["POST /api/v1/communities/:idOrSlug/automod/recent-actions/feedback"]
   },
   {
     "annotation": "getCommunityWithViewerById",

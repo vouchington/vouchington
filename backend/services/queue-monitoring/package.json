@@ -64,6 +64,7 @@
     "@queues/urls-domains-blacklist": "workspace:^",
     "@queues/user-rss-feed-imports": "workspace:^",
     "@queues/vote-aggregation": "workspace:^",
+    "@services/moderation-reports": "workspace:^",
     "@services/moderator-actions": "workspace:^",
     "@services/queue-domain-controls": "workspace:^",
     "@services/users": "workspace:^",

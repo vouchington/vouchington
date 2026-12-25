@@ -42,16 +42,21 @@ export async function getExistingHashtagSources(
 export async function replacePostHashtagSources(
   postId: string,
   sources: PostHashtagSource[],
-  options: QueryOptions,
+  options: QueryOptions & { isNewPost?: boolean },
 ): Promise<void> {
   const aliasIds = sources.map(source => source.aliasId)
   const sourceKinds = sources.map(source => source.source)
-  const deleteRemoved = write<{
-    id: string
-    topic_alias_id: string
-    contributor_user_id: string
-  }>(
-    `/* syncPostHashtagCategoriesInTransaction.clearSources */
+  let sourceIds: Array<string | null>
+  if (options.isNewPost) {
+    if (sources.length === 0) return
+    sourceIds = sources.map(() => null)
+  } else {
+    const deleteRemoved = write<{
+      id: string
+      topic_alias_id: string
+      contributor_user_id: string
+    }>(
+      `/* syncPostHashtagCategoriesInTransaction.clearSources */
       DELETE FROM post_topic_alias_sources previous
       WHERE previous.post_id = $1
         AND NOT EXISTS (
@@ -59,23 +64,24 @@ export async function replacePostHashtagSources(
           WHERE current.topic_alias_id = previous.topic_alias_id AND current.source = previous.source
         )
       RETURNING id, topic_alias_id, contributor_user_id`,
-    [postId, aliasIds, sourceKinds],
-    options,
-  )
-  if (sources.length === 0) {
-    await deleteRemoved
-    return
-  }
-  const { rows: removed } = await deleteRemoved
-  const removedByAge = removed.toSorted((left, right) => left.id.localeCompare(right.id))
-  const sourceIds = sources.map(source => {
-    const previous = removedByAge.findIndex(
-      row =>
-        row.topic_alias_id === source.aliasId && row.contributor_user_id === source.contributorId,
+      [postId, aliasIds, sourceKinds],
+      options,
     )
-    // Transfer the timestamp to a surviving source while the hashtag remains attached.
-    return previous < 0 ? null : removedByAge.splice(previous, 1)[0]!.id
-  })
+    if (sources.length === 0) {
+      await deleteRemoved
+      return
+    }
+    const { rows: removed } = await deleteRemoved
+    const removedByAge = removed.toSorted((left, right) => left.id.localeCompare(right.id))
+    sourceIds = sources.map(source => {
+      const previous = removedByAge.findIndex(
+        row =>
+          row.topic_alias_id === source.aliasId && row.contributor_user_id === source.contributorId,
+      )
+      // Transfer the timestamp to a surviving source while the hashtag remains attached.
+      return previous < 0 ? null : removedByAge.splice(previous, 1)[0]!.id
+    })
+  }
   await write(
     `/* syncPostHashtagCategoriesInTransaction.insertSources */
       INSERT INTO post_topic_alias_sources (post_id, topic_alias_id, contributor_user_id, source, authored_token, id)

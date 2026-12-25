@@ -338,8 +338,9 @@
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/search": {
-    "cold": 9,
-    "warm": 0,
+    "cold": 11,
+    "warm": 1,
+    "reason": "Uncached read via searchPublicLists, so the server never returns a list after it is made private or removed",
     "isolation": { "global": "Unique fixture search term across all verticals" }
   },
   "GET /api/v1/stories/:id": {

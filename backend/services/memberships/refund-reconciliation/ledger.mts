@@ -85,7 +85,7 @@ export async function scheduleRefundReconciliationRetry(
   lease: Pick<RefundReconciliationLease, 'id' | 'leaseToken'>,
   dueAt: Date,
   failureMessage: string,
-): Promise<void> {
+): Promise<boolean> {
   // lock-reason: prevents: refund retry scheduling locking work before a competing completion removes it; writer: completeRefundReconciliation
   const { rows } = await write(sql`/* scheduleRefundReconciliationRetry */
     WITH candidate AS (
@@ -102,7 +102,24 @@ export async function scheduleRefundReconciliationRetry(
     FROM scheduled WHERE operation.id = scheduled.membership_operation_id
     RETURNING operation.id
   `)
-  if (rows.length === 0) throw new RefundReconciliationInProgressError(lease.id)
+  if (rows.length > 0) return true
+  await assertRefundOperationCompleted(lease.id)
+  return false
+}
+
+/**
+ * A guarded write that changed nothing is harmless once the operation is complete, for example when
+ * an administrator closed it after this attempt's lease expired. Otherwise this lease was lost or
+ * expired.
+ */
+async function assertRefundOperationCompleted(
+  operationId: string,
+  query: QueryExecutor = write,
+): Promise<void> {
+  const { rows } = await query(sql`/* assertRefundOperationCompleted */
+    SELECT id FROM membership_operations WHERE id = ${operationId} AND completed_at IS NOT NULL
+  `)
+  if (rows.length === 0) throw new RefundReconciliationInProgressError(operationId)
 }
 
 export async function completeRefundReconciliation(
@@ -121,5 +138,5 @@ export async function completeRefundReconciliation(
       )
     RETURNING id
   `)
-  if (rows.length === 0) throw new RefundReconciliationInProgressError(lease.id)
+  if (rows.length === 0) await assertRefundOperationCompleted(lease.id, run)
 }
