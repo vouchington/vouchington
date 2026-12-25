@@ -13,6 +13,7 @@ import {
 import { readAdminWorkflowTraining } from '@voucha/test-helpers/admin-workflow-fixtures'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
 import {
+  callRejectedMcpTool,
   callStructuredMcpTool,
   expectMcpToolFunctionThrows,
   optionArgs,
@@ -104,6 +105,48 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
       expect(await readAdminWorkflowTraining(moderator.id)).toEqual([])
     },
   )
+
+  it('tells an MCP client that the post changed since it was read', async () => {
+    const moderator = await createTestPlusMcpCaller()
+    const author = await createTestUser()
+    const community = await insertTestCommunity({
+      createdById: moderator.id,
+      post_approval_required_at: new Date(),
+    })
+    await insertTestCommunityMember({
+      communityId: community.id,
+      userId: moderator.id,
+      role: 'owner',
+    })
+    const postId = await insertTestPost({
+      title: 'Edited community publication',
+      slug: `edited-publication-${crypto.randomUUID().slice(0, 8)}`,
+      markdown: 'A pending publication that changes under the moderator.',
+      createdById: author.id,
+      communityId: community.id,
+    })
+    await insertTestPendingCommunityPostReview({
+      communityId: community.id,
+      postId,
+      submittedById: author.id,
+    })
+
+    const refused = await callRejectedMcpTool(
+      moderator,
+      'update_community_moderation',
+      optionArgs('moderate_post', {
+        community: community.slug,
+        postId,
+        status: 'approved',
+        review_version: 'a'.repeat(64),
+      }),
+      scopes,
+    )
+
+    expect(JSON.parse(refused)).toMatchObject({
+      error: { status: 409, code: 'COMMUNITY_POST_CONTENT_CHANGED', retryable: false },
+    })
+  })
 
   it('does not record training feedback for a platform moderator override', async () => {
     const moderator = await createTestPlusMcpCaller({ extraRoles: ['moderator'] })

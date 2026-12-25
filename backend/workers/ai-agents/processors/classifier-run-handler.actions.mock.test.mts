@@ -73,7 +73,6 @@ async function checkWaitingPost(
   const run = await reserveWaitingCommunityModerationRun(fixture)
   answerNext(new Set([fixture.prompts[0]!.id]), () => during(fixture))
   await processRun(run)
-  expect(provider).toHaveBeenCalledOnce()
   return fixture
 }
 
@@ -97,6 +96,7 @@ describe('changes made while a waiting post is being checked (real PG, mocked pr
       escalateModerationQueueItem(creator.id, { communityId: community.id, postId }),
     )
 
+    expect(provider).toHaveBeenCalledOnce()
     await expect(reviewOf(fixture)).resolves.toMatchObject(undecided)
     await expect(getCommunityPostReviewAutomodState(fixture.postId)).resolves.toMatchObject({
       automod_action: null,
@@ -117,6 +117,7 @@ describe('changes made while a waiting post is being checked (real PG, mocked pr
   ])('does not approve in a community %s meanwhile', async (_label, close) => {
     const fixture = await checkWaitingPost('approve', close)
 
+    expect(provider).toHaveBeenCalledOnce()
     await expect(reviewOf(fixture)).resolves.toMatchObject(undecided)
   })
 

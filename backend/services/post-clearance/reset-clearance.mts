@@ -46,8 +46,10 @@ export async function resetLockedPostClearances(
 
   // Append the receipt after the version write settles concurrent changes to this post.
   // A staff decision stands until a later approval: the newest platform override or approval in the
-  // history says which. Automatic decisions are neither, so they never count as staff's. A post
-  // staff still hold goes to review, where the clearance gate cannot approve it.
+  // history says which. Automatic holds and rejections are neither, so they never count as staff's.
+  // An automatic approval does count, but it cannot replace a standing staff hold: the clearance
+  // gate skips a post under a platform override. A post staff still hold goes to review, where that
+  // gate cannot approve it.
   await query(
     `/* resetPostClearance */
     WITH input AS (

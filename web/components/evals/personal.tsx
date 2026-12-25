@@ -83,7 +83,11 @@ export function Personal({ model }: { model: Model }) {
           />
           <form
             className='grid gap-2'
-            action={data =>
+            // Not `action=`: React resets an action form even when the create fails.
+            onSubmit={event => {
+              event.preventDefault()
+              const form = event.currentTarget
+              const data = new FormData(form)
               perform(async () => {
                 const { id } = await api.create(
                   getFormText(data, 'rule') ?? '',
@@ -91,9 +95,10 @@ export function Personal({ model }: { model: Model }) {
                   data.has('matches'),
                   automodAction,
                 )
+                form.reset()
                 await reload(id)
               }, t('evals.customExampleSavedChooseAPersonalKey'))
-            }
+            }}
           >
             <Label className='grid gap-1.5'>
               {t('evals.customText')}

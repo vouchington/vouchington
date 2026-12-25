@@ -16,6 +16,7 @@ import { repairFailedImageDeliveryMutation } from '@services/media-delivery-safe
 import onError from '@modules/on-error'
 import { assertPostImagesCanBeUpdated } from './images-update-authorization.mts'
 import { completePostImageUpdate } from './complete-post-image-update.mts'
+import { findResentPostImages, readPlacedPostImages } from './saved-post-images.mts'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import {
   prepareLockedPostImageUpdate,
@@ -79,6 +80,14 @@ export async function setPostImages(
         structured_data: { bonus_requirements, outcome_text },
         ai_summary_markdown: ai_summary_markdown ?? undefined,
       })
+      const resentImages = await findResentPostImages(query, {
+        postId: post.id,
+        savedImages: previousImages,
+        requestedImages: images,
+        savedContentSha: llm_moderation_content_sha256,
+        requestedContentSha: moderationSha,
+      })
+      if (resentImages) return { savedImages: resentImages, rollback: null }
 
       await query(
         sql`/* setPostImages:deleteImages */ DELETE FROM post_images WHERE post_id = ${post.id}`,
@@ -96,6 +105,8 @@ export async function setPostImages(
       `)
       }
       let currentClearanceVersion: string | null = null
+      let rows: PostImage[] = []
+      let revisionId = ''
       await runSequentially([
         () =>
           syncPostImagePlacements(
@@ -113,32 +124,25 @@ export async function setPostImages(
         async () => {
           currentClearanceVersion = await resetPostImageClearance(query, post.id, currentUser.id)
         },
-      ])
-
-      const { rows } = await query<PostImage>(sql`/* setPostImages:savedImages */
-      SELECT post_image.image_id, post_image.order_index, post_image.caption,
-        placement.id AS placement_id, placement.revision AS placement_revision
-      FROM post_images post_image
-      JOIN image_placements image_placement
-        ON image_placement.post_id = post_image.post_id
-        AND image_placement.image_id = post_image.image_id
-      JOIN media_placements placement ON placement.id = image_placement.placement_id
-      WHERE post_image.post_id = ${post.id}
-        AND placement.retired_at IS NULL
-      ORDER BY post_image.order_index
-    `)
-      const revision = await createPostRevision(
-        post.id,
-        'update',
-        {
-          post_images: {
-            before: previousImages.map(image => image.image_id),
-            after: rows.map(image => image.image_id),
-          },
+        async () => {
+          rows = await readPlacedPostImages(query, post.id)
         },
-        currentUser.id,
-        { query },
-      )
+        async () => {
+          const revision = await createPostRevision(
+            post.id,
+            'update',
+            {
+              post_images: {
+                before: previousImages.map(image => image.image_id),
+                after: rows.map(image => image.image_id),
+              },
+            },
+            currentUser.id,
+            { query },
+          )
+          revisionId = revision.id
+        },
+      ])
       await recordPostPublicationChange(query, {
         scope: { type: 'post', postId: post.id },
         reason: 'post_content_reset',
@@ -146,7 +150,7 @@ export async function setPostImages(
       return {
         savedImages: rows,
         rollback: {
-          revisionId: revision.id,
+          revisionId,
           currentImages: rows,
           images: previousImages,
           currentLlmModerationContentSha256: moderationSha,

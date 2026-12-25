@@ -5,9 +5,12 @@ import { Personal } from './personal'
 import { useEvalWorkspace } from './use-eval-workspace'
 import type { Workspace } from '@/types/evals'
 
-const { mockOnSuccess } = vi.hoisted(() => ({ mockOnSuccess: vi.fn<VitestLooseMock>() }))
+const { mockOnError, mockOnSuccess } = vi.hoisted(() => ({
+  mockOnError: vi.fn<VitestLooseMock>(),
+  mockOnSuccess: vi.fn<VitestLooseMock>(),
+}))
 vi.mock(import('@/lib/on-error'), () => ({
-  default: vi.fn<VitestLooseMock>(),
+  default: mockOnError,
   onSuccess: mockOnSuccess,
 }))
 
@@ -50,5 +53,24 @@ describe('personal eval form after a submit', () => {
     expect(rule).toHaveValue('')
     expect(matches).not.toBeChecked()
     expect(approve).toBeChecked()
+  })
+
+  it('keeps the typed example and rule when the create fails', async () => {
+    get.mockResolvedValue(workspace)
+    post.mockRejectedValue(new Error('unavailable'))
+    render(<Form />)
+    const text = screen.getByLabelText(/Custom text/)
+    const rule = screen.getByLabelText(/^Rule$/)
+    const matches = screen.getByRole('checkbox', { name: 'Expected match' })
+    fireEvent.change(text, { target: { value: 'News' } })
+    fireEvent.change(rule, { target: { value: 'Relevant?' } })
+    fireEvent.click(matches)
+    fireEvent.click(screen.getByText('Create custom set'))
+
+    await waitFor(() => expect(mockOnError).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Approve' })).toBeEnabled())
+    expect(text).toHaveValue('News')
+    expect(rule).toHaveValue('Relevant?')
+    expect(matches).toBeChecked()
   })
 })
