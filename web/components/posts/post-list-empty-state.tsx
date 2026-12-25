@@ -97,7 +97,7 @@ export function PostListEmptyState({
         >
           <Link
             data-pw='post-list-page-sign-in'
-            href={createHref ? buildLoginHref({ next: createHref }) : '/login'}
+            href={buildLoginHref({ next: createHref ?? texts.href })}
             prefetch={false}
           >
             {t('extracted.comments.commentSignInPrompt.signIn_bfd402b2')}

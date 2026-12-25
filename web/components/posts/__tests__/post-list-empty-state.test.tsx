@@ -50,7 +50,10 @@ describe('PostListEmptyState', () => {
       />,
     )
     expect(screen.getByText('Inicia sesión para compartir una discusión.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fdiscussions%2Fcreate',
+    )
   })
 
   it('keeps the template of a filtered list on the sign-in button', () => {
