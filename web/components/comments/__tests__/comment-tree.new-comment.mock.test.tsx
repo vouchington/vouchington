@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   makeComment,
@@ -14,6 +14,7 @@ import { toClientAuthUser } from '@/lib/auth/client-auth-user'
 import type { Post } from '@/types/posts'
 import type { User } from '@/types/user'
 import { CommentTree } from '../comment-tree'
+import { useCommentTreeState } from '../use-comment-tree-state'
 
 vi.mock(import('next/navigation'), () => navMockModule)
 
@@ -141,5 +142,25 @@ describe('CommentTree when a refresh changes a lock', () => {
 
     rerender(tree(served))
     expect(screen.getByTestId('comment-reply-button')).toBeVisible()
+  })
+})
+
+describe('useCommentTreeState with a slow preview of a new comment', () => {
+  it('keeps the text of an edit saved before the preview arrives', async () => {
+    const late = Promise.withResolvers<{ html: string }>()
+    vi.mocked(previewMarkdown).mockReturnValueOnce(late.promise)
+    const { result } = renderHook(() =>
+      useCommentTreeState({
+        currentUserId: 'user-1',
+        data: makeData([]),
+        isAdmin: false,
+        rootPostId: 'root-1',
+      }),
+    )
+    act(() => result.current.handleCommentAdded('root-1', { ...posted, markdown: 'First text' }))
+    act(() => result.current.handleCommentChanged('new-1', {}, '<p>Second text</p>'))
+
+    await act(async () => late.resolve({ html: '<p>First text</p>' }))
+    expect(result.current.commentNodes[0]!.html).toBe('<p>Second text</p>')
   })
 })

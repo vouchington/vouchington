@@ -115,13 +115,19 @@ export function useCommentTreeState({
     if (comment.markdown) {
       previewMarkdown(comment.markdown)
         .then(({ html }) => {
-          setExtraMarkdownToHtml(prev => ({ ...prev, [comment.id]: html }))
+          // An edit saved while this was pending has already stored something newer.
+          setExtraMarkdownToHtml(prev =>
+            comment.id in prev ? prev : { ...prev, [comment.id]: html },
+          )
         })
         .catch(Sentry.captureException)
     }
   }
 
-  /** Only comments added or loaded here; `refresh()` updates the ones the page was served with. */
+  /**
+   * Updates only comments added or loaded here. For the ones the page was served with, a lock
+   * refreshes the first page; an edit or delete lasts only while the comment stays mounted.
+   */
   function handleCommentChanged(id: string, changes: Partial<Post>, html?: string | null) {
     if (!extraComments.some(c => c.id === id)) return
     setExtraComments(prev => prev.map(c => (c.id === id ? { ...c, ...changes } : c)))
