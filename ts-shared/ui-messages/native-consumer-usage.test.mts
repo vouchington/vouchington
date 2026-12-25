@@ -1,6 +1,5 @@
 import { SyntaxValidator } from 'fast-xml-validator'
 import { describe, expect, it, vi } from 'vitest'
-
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest.mts'
 import { validateNativeConsumerUsage, type NativeProductSource } from './native-consumer-usage.mts'
 import { xamlMessageKeys } from './native-xaml-message-keys.mts'
@@ -188,6 +187,7 @@ describe('native consumer usage manifest', () => {
           entry('moderation.modlog.title', ['swift']),
           entry('moderation.notices.title', ['swift']),
           entry('moderation.penaltyReviews.title', ['swift']),
+          entry('moderation.reinstate.openQueue', ['swift']),
           entry('notifications.kind.follow.byUser', ['swift']),
         ],
         [
@@ -196,7 +196,7 @@ describe('native consumer usage manifest', () => {
             [
               'let row = Row(title: .nativeFeatureTitle)',
               'let title: UiMessageKey = .nativeFeatureTitle',
-              'render(.notificationsKindFollowByUser, .moderationPenaltyReviewsTitle, .moderationModlogTitle, .moderationNoticesTitle)',
+              'render(.notificationsKindFollowByUser, .moderationPenaltyReviewsTitle, .moderationModlogTitle, .moderationNoticesTitle, .moderationReinstateOpenQueue)',
             ].join('\n'),
           ),
         ],
