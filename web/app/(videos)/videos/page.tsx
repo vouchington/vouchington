@@ -4,15 +4,17 @@ import { MediaItemListingPage } from '@/components/feed/media-item-listing-page'
 import { AddSourceButton } from '@/components/sources/add-source-button'
 import { Button } from '@/components/ui/button'
 import { getEffectiveServerFeatureFlag } from '@/lib/feature-flags/server'
-import { createPageMetadata } from '@/lib/seo/metadata'
+import { createTranslatedPageMetadata } from '@/lib/seo/translated-page-metadata'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = createPageMetadata({
-  title: 'Videos',
-  description: 'Latest videos from the channels you follow.',
-  path: '/videos',
-})
+export function generateMetadata(): Promise<Metadata> {
+  return createTranslatedPageMetadata({
+    titleKey: 'extracted.shared.browsePageHeader.videos_c9a96394',
+    descriptionKey: 'extracted.shared.browsePageHeader.latestVideosFromTheChannelsYou_0b44ed38',
+    path: '/videos',
+  })
+}
 
 export default async function VideosPage({
   searchParams,
@@ -24,7 +26,7 @@ export default async function VideosPage({
     mediaType: 'video',
     path: '/videos',
     titleKey: 'extracted.shared.browsePageHeader.videos_c9a96394',
-    description: 'Latest videos from the channels you follow.',
+    descriptionKey: 'extracted.shared.browsePageHeader.latestVideosFromTheChannelsYou_0b44ed38',
     routeKey: 'videos',
     headerActions: async () => {
       const fediverseEnabled = await getEffectiveServerFeatureFlag('fediverse')

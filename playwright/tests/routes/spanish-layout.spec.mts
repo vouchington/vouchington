@@ -68,8 +68,6 @@ async function seed() {
 // Shrink only. Pin the full English title so a translation forces removal of its exception.
 // Only metadata is exempt. Headings and navigation must still be Spanish.
 const englishTitles = {
-  '/news': 'News | Vouchington', // News metadata predates the localized browse header.
-  '/communities': 'Communities | Vouchington', // Directory metadata uses the English section name.
   '/topic': ' Posts | Vouchington', // Topic metadata appends the English tab name.
 } as const
 
@@ -77,7 +75,7 @@ let data: Awaited<ReturnType<typeof seed>>
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
-  expect(Object.keys(englishTitles).length).toBeLessThanOrEqual(3)
+  expect(Object.keys(englishTitles).length).toBeLessThanOrEqual(1)
   data = await seed()
 })
 
@@ -120,8 +118,9 @@ async function assertSection(page: Page, path: keyof typeof headings) {
   if (path.startsWith('/my/') || path === '/messages') await loginAsUser(page, data.userId)
   const name = es(headings[path])
   const title = {
-    ...englishTitles,
     '/': es('shared.pages.titles.home'),
+    '/news': `${name} | Vouchington`,
+    '/communities': `${name} | Vouchington`,
     '/plans': `${name} | Vouchington`,
     '/login': `${name} | Vouchington`,
     '/my/privacy': name,
@@ -193,7 +192,8 @@ test('topic', async ({ page }) => {
 // Search for the seeded card: the open directory only shows whatever other specs left on page one.
 test('community search', async ({ page }) => {
   const path = `/communities?q=${encodeURIComponent(data.community)}`
-  await assertPage(page, path, englishTitles['/communities'], async () => {
+  const title = `${es(headings['/communities'])} | Vouchington`
+  await assertPage(page, path, title, async () => {
     const card = page
       .getByTestId('community-card')
       .filter({ has: page.getByTestId(`community-card-link-${data.slug}`) })

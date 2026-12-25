@@ -2,14 +2,13 @@ export const dynamic = 'force-dynamic'
 
 import type { Metadata } from 'next'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import { createPageMetadata } from '@/lib/seo/metadata'
+import { createTranslatedPageMetadata } from '@/lib/seo/translated-page-metadata'
 import { BrowseFeedPage } from '@/components/sources/browse-feed-page'
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations()
-  return createPageMetadata({
-    title: 'Channels',
-    description: t('shared.pages.descriptions.channels'),
+export function generateMetadata(): Promise<Metadata> {
+  return createTranslatedPageMetadata({
+    titleKey: 'extracted.lib.bookmarkRouteConfigDataMedia.channels_4c8906cf',
+    descriptionKey: 'shared.pages.descriptions.channels',
     path: '/channels',
   })
 }
@@ -24,9 +23,8 @@ export default async function ChannelsPage({
     searchParams,
     feedType: 'video',
     path: '/channels',
-    title: 'Channels',
+    titleKey: 'extracted.lib.bookmarkRouteConfigDataMedia.channels_4c8906cf',
     collectionDescription: t('shared.pages.descriptions.channels'),
-    listName: 'Channels',
     routeKey: 'channels',
     sourceKind: 'video',
     listTestId: 'channels-list',

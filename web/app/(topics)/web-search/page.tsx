@@ -9,7 +9,7 @@ import { WebSearchListClient } from '@/components/web-search/web-search-list-cli
 import { getWebSearch } from '@/lib/api/server/web-search'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
-import { createPageMetadata } from '@/lib/seo/metadata'
+import { createTranslatedPageMetadata } from '@/lib/seo/translated-page-metadata'
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import { createCollectionPageSchema } from '@/lib/seo/structured-data'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
@@ -18,11 +18,10 @@ import { PageHeader } from '@/components/shared/page-header'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations()
-  return createPageMetadata({
-    title: 'Web Search',
-    description: t('shared.pages.descriptions.webSearch'),
+export function generateMetadata(): Promise<Metadata> {
+  return createTranslatedPageMetadata({
+    titleKey: 'extracted.webSearch.page.webSearch_d04fc7d7',
+    descriptionKey: 'shared.pages.descriptions.webSearch',
     path: '/web-search',
   })
 }
@@ -61,7 +60,7 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
       <div className='space-y-4'>
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
-            title: 'Web Search',
+            title: t('extracted.webSearch.page.webSearch_d04fc7d7'),
             description: t('shared.pages.descriptions.webSearch'),
             path: '/web-search',
           })}
