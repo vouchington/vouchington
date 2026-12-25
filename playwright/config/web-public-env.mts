@@ -1,3 +1,6 @@
+// The address the web server shows for this site, whatever origin the developer's .env exports.
+const SITE_ORIGIN = 'https://voucha.ai'
+
 // Fixed direct-OAuth public config for the web server, so the login page renders a known set of
 // direct providers whatever the developer's shell exports. Each provider needs both its
 // NEXT_PUBLIC_ and bare variable pinned because the server reads either.
@@ -32,6 +35,7 @@ const TEST_WEB_PUSH_PUBLIC_KEY =
 export function playwrightWebPublicEnv(): Record<string, string> {
   return {
     ...playwrightOAuthPublicEnv(),
+    SITE_ORIGIN,
     NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY:
       process.env.NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY ?? TEST_WEB_PUSH_PUBLIC_KEY,
   }

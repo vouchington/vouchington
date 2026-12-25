@@ -42,7 +42,8 @@ export function isDefiniteRefundRejection(error: unknown, firstSubmission: boole
   if (error.status === 409) {
     return (
       error.code === 'MEMBERSHIP_REFUND_LIMIT_REACHED' ||
-      error.code === 'MEMBERSHIP_REFUND_CHARGE_UNAVAILABLE'
+      error.code === 'MEMBERSHIP_REFUND_CHARGE_UNAVAILABLE' ||
+      error.code === 'MEMBERSHIP_REFUND_CLOSED'
     )
   }
   // Auth and validation can reject a replay before looking up the original operation.

@@ -19,11 +19,12 @@ import {
   ACTIVITYPUB_SYNC_POST_JOB,
 } from '@queues/background/enqueues/activitypub-jobs'
 import { background } from '@queues/background/queues'
-import { deliveryKey } from './waiting-delivery.mts'
+import { deliveryKey, serverLane } from './waiting-delivery.mts'
 
 export type { DistributeActivityData, RecoverDistributionsData, SyncPostData }
 
 type PublishedActivity = Exclude<DeliverActivityData, { activityType: 'Accept' }>
+type Farewell = Extract<PublishedActivity, { activityType: 'Leave' }>
 
 const addDistributionPage = createBackgroundEnqueue(ACTIVITYPUB_DISTRIBUTE_ACTIVITY_JOB)
 export const enqueueRecoverDistributions = createBackgroundEnqueue(
@@ -47,20 +48,27 @@ export const enqueueBulkDeliverPublishedActivity = createBackgroundBulkEnqueue(
   }),
 )
 
+/** Goodbyes repeat every hour for a month, so silent servers would fill the lane everyone shares. */
+const addFarewells = createBackgroundBulkEnqueue(
+  ACTIVITYPUB_DELIVER_ACTIVITY_JOB,
+  (data: Farewell) => ({
+    data,
+    opts: { jobId: publishedActivityJobId(data), ordering: serverLane(data.inboxUrl) },
+  }),
+)
+
 /** Followers on one server share its inbox and may fall on different pages. */
 function publishedActivityJobId(data: PublishedActivity): string {
   return `ap-send__${deliveryKey(data)}`
 }
 
 /** Sends a goodbye again when an earlier try has ended: the recorded server is still owed one. */
-export function enqueueBulkDeliverFarewells(
-  inputs: Extract<PublishedActivity, { activityType: 'Leave' }>[],
-) {
+export function enqueueBulkDeliverFarewells(inputs: Farewell[]) {
   return enqueueBulkReactivatingFinished({
     queue: background,
     inputs,
     jobIdOf: publishedActivityJobId,
-    enqueueBulk: enqueueBulkDeliverPublishedActivity,
+    enqueueBulk: addFarewells,
   })
 }
 

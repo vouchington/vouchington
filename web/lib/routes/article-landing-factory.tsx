@@ -5,9 +5,12 @@ import {
   type ArticleLandingDefinition,
 } from '@ts-shared/route-classification/article-landing-copy'
 import { articleLandingPath } from '@ts-shared/route-classification'
+import {
+  startLandingCards,
+  startLatestExperiences,
+  streamLandingSection,
+} from '@/components/explore/landing-sections'
 import { PageWithAside } from '@/components/page-with-aside'
-import { LatestExperiences } from '@/components/posts/latest-experiences'
-import { readLatestExperiences } from '@/components/posts/read-latest-experiences'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -33,11 +36,9 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
 
   async function Page() {
     const template = landing.experienceTemplate
-    const [t, user, latest] = await Promise.all([
-      getTranslations(),
-      getCurrentUser(),
-      template ? readLatestExperiences(template) : null,
-    ])
+    const latest = template && startLatestExperiences(template)
+    const cards = landing.cards && startLandingCards(landing)
+    const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
     const copy = articleLandingCopy(landing, t)
     const { primary, secondary } = copy
     const showPrimary = !user || primary.audience === 'member'
@@ -99,15 +100,6 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
             ))}
           </div>
 
-          {template && latest && (
-            <LatestExperiences
-              data={latest}
-              template={template}
-              isAuthenticated={!!user}
-              t={t}
-            />
-          )}
-
           <section className='space-y-2'>
             <h2 className='font-semibold'>{copy.relatedHeading}</h2>
             <ul className='flex flex-wrap gap-x-4 gap-y-2 text-sm'>
@@ -124,6 +116,11 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
               ))}
             </ul>
           </section>
+
+          {/* Last, so nothing already painted moves when a member's section arrives. */}
+          {latest && (await streamLandingSection(!!user, latest))}
+
+          {cards && (await streamLandingSection(!!user, cards))}
         </div>
       </PageWithAside>
     )

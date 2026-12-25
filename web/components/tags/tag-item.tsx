@@ -1,5 +1,7 @@
 'use client'
 
+import { postTypeKeys } from '@/components/posts/post-type-keys'
+import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
 import { toastError } from '@/lib/on-error'
 import { Badge } from '@/components/ui/badge'
@@ -9,7 +11,6 @@ import {
   submitEntityRelationVote,
 } from '@/lib/api/client/entity-relations'
 import { createPostPathname, topicHref } from '@/lib/links/entity-href'
-import { humanizePostType } from '@ts-shared/utils/format'
 import { getTopicTypeLabel } from '@/types/topics'
 import { getPostSlugFromType } from '@/lib/route-configs'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -77,7 +78,7 @@ export function TagItem({
     if (slug) {
       href = createPostPathname(getPostSlugFromType(postType), slug)
     }
-    typeLabel = humanizePostType(postType)
+    typeLabel = codeLabel(postTypeKeys, postType, t)
   }
 
   return (

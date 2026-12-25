@@ -1,4 +1,4 @@
-import type { CrawlerHtmlToMarkdownResult } from '@vouchington/crawler-html'
+import type { CrawlerHtmlToMarkdownResult } from '@jongleberry/vurst-html'
 import type { ResolvedEmbed } from '@vouchington/embeds'
 import type { ResolvedSafeAddress } from 'ssrf-guard'
 

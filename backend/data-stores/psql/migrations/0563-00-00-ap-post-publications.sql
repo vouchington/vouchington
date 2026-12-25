@@ -32,7 +32,7 @@ COMMENT ON COLUMN activitypub_post_publications.user_id IS 'The author whose act
 COMMENT ON COLUMN activitypub_post_publications.activity_id IS 'Id of the latest activity about the post: a Create, an Update once revised_at is set, or a Delete once withdrawn_at is set.';
 COMMENT ON COLUMN activitypub_post_publications.content_sha256 IS 'Hash of the published title, excerpt and link. A change that leaves it equal sends nothing.';
 COMMENT ON COLUMN activitypub_post_publications.revised_at IS 'When the latest edit was published. NULL = never edited since publication.';
-COMMENT ON COLUMN activitypub_post_publications.withdrawn_at IS 'When servers were first told to delete the post. Final.';
+COMMENT ON COLUMN activitypub_post_publications.withdrawn_at IS 'When the deletion was recorded, before any server is told. Final.';
 COMMENT ON COLUMN activitypub_post_publications.distributed_at IS 'When every delivery job of the latest activity was enqueued. NULL rows are resumed by the recovery schedule.';
 
 CREATE TABLE IF NOT EXISTS activitypub_recipient_inboxes (

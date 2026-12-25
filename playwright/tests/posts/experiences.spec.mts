@@ -82,6 +82,17 @@ test.describe('Experiences Page', () => {
     await expect(filter).toHaveCount(0)
   })
 
+  test('opens the full list from the cards on the home and family page', async ({ page }) => {
+    // A signed-in read skips the shared cache, which can hold an empty list from another test.
+    await loginAsUser(page, contributorId)
+    await navigateTo(page, '/explore/home-and-family')
+    const cards = page.getByTestId('landing-cards')
+    await expect(cards.getByRole('listitem')).not.toHaveCount(0)
+
+    await cards.getByRole('link', { name: 'Browse experiences' }).click()
+    await expect(page).toHaveURL('/experiences')
+  })
+
   test('should display experiences list page', async ({ page }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/experiences')

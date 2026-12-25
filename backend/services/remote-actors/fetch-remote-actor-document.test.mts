@@ -159,6 +159,19 @@ describe('fetchRemoteActorDocument', () => {
     ).rejects.toThrow(/inbox/)
   })
 
+  it.each([
+    ['inbox', (url: string) => ({ inbox: url })],
+    ['shared inbox', (url: string) => ({ endpoints: { sharedInbox: url } })],
+  ])('throws when the %s is too long to store', async (_name, overrides) => {
+    const url = `https://remote.example/${'a'.repeat(2048)}`
+    fetchWithTimeout.mockResolvedValueOnce(
+      fetchWithTimeoutResult(makeJsonResponse(validActorDocument(overrides(url)))),
+    )
+    await expect(
+      fetchRemoteActorDocument(VALID_ACTOR_URI, { fetchWithTimeout, validateUrl }),
+    ).rejects.toThrow('too long')
+  })
+
   it('throws when publicKey is missing', async () => {
     const { publicKey: _publicKey, ...withoutPublicKey } = validActorDocument()
     fetchWithTimeout.mockResolvedValueOnce(

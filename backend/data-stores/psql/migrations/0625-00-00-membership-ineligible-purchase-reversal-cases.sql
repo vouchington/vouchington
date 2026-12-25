@@ -38,7 +38,7 @@ COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.membership_lin
 COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.winning_source_kind IS 'Winning direct native or family source at the captured collision.';
 COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.winning_plan IS 'Winning plan snapshot used to preserve family tier precedence during deferred discovery.';
 COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.collision_at IS 'Winning membership effective time used for immutable overlap refund caps.';
-COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.is_duplicate_checkout IS 'Whether the losing subscription is a second Stripe Checkout by a member who already held one. Completion tells that member.';
+COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.is_duplicate_checkout IS 'Whether the losing subscription is a second Stripe Checkout by a member who already held one. Completion tells that member only if every overlapping invoice got a reversal case, at least one did, and the account is not deleted.';
 COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.created_at IS 'Work insertion time derived from its UUIDv7 identity; recovery orders by id.';
 
 -- Unresolved staff decisions are separate from retryable discovery work. Never guess a

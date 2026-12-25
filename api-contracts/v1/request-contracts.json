@@ -34633,6 +34633,17 @@
       ],
       "type": "object"
     },
+    "ResolveRefundOperationRequestBody": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": ["refunded_outside_app", "lost_dispute", "paid_by_other_means"],
+          "type": "string"
+        }
+      },
+      "required": ["reason"],
+      "type": "object"
+    },
     "RevokeMembershipGrantRequest": {
       "additionalProperties": false,
       "properties": {
@@ -47718,7 +47729,7 @@
       "query": {
         "properties": {
           "group": {
-            "enum": ["people"],
+            "enum": ["people", "sources", "lists"],
             "type": "string"
           },
           "limit": {
@@ -52386,6 +52397,20 @@
     "POST:/api/v1/memberships/google-play/notifications": {
       "body": {
         "$ref": "#/components/schemas/GooglePubSubPushEnvelope"
+      }
+    },
+    "POST:/api/v1/memberships/refund-operations/:operationId/resolution": {
+      "body": {
+        "$ref": "#/components/schemas/ResolveRefundOperationRequestBody"
+      },
+      "path": {
+        "properties": {
+          "operationId": {
+            "type": "string"
+          }
+        },
+        "required": ["operationId"],
+        "type": "object"
       }
     },
     "POST:/api/v1/memberships/refunds": {

@@ -5,15 +5,16 @@ import { mutedPublisherTypeFilter } from './search-publisher-types.mts'
 
 type TrendingOptions = Pick<
   SearchRssFeedsOptions,
-  'current_user_id' | 'limit' | 'time_range' | 'cursorScore' | 'cursorId'
+  'current_user_id' | 'feed_type' | 'limit' | 'time_range' | 'cursorScore' | 'cursorId'
 >
 
 /**
  * The trending page: reads the ranking window of mv_trending_rss_feeds (window_name, score, id)
- * in index order and hydrates only the page's feeds. The MV holds enabled, discoverable feeds.
+ * in index order, for one feed type or all of them, and hydrates only the page's feeds. The MV holds enabled, discoverable feeds.
  */
 export const searchTrendingRssFeeds = async ({
   current_user_id,
+  feed_type,
   limit = 100,
   time_range = 'week',
   cursorScore,
@@ -27,6 +28,10 @@ export const searchTrendingRssFeeds = async ({
       WHERE rss_feeds.deleted_at IS NULL
         AND trending.window_name = ${time_range}
         AND rss_feeds.is_enabled = TRUE`
+  if (feed_type) {
+    // The snapshot's type drives the index walk. The base table drops a feed that changed type since.
+    query.append(sql` AND trending.feed_type = ${feed_type} AND rss_feeds.feed_type = ${feed_type}`)
+  }
   if (current_user_id) query.append(sql` AND `).append(mutedPublisherTypeFilter(current_user_id))
   if (cursorScore !== undefined && cursorId) {
     query.append(

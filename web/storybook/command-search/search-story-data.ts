@@ -80,6 +80,22 @@ export const searchResults: SearchResults = {
     { id: 'user-alex', username: 'alex_morgan' },
     { id: 'user-sam', username: 'sapphire_sam' },
   ],
+  sources: [
+    {
+      id: 'source-podcast',
+      title: 'Planet Money',
+      feed_type: 'podcast',
+      rss_feed_url: { url: 'https://podcast.example.com/feed.xml' },
+      home_page_url: { url: 'https://podcast.example.com/' },
+      topic: {
+        id: 'topic-podcast',
+        name: 'Planet Money (https://podcast.example.com/feed.xml)',
+        slug: 'planet-money',
+        topic_type: 'rss_feed',
+      },
+    },
+  ],
+  lists: [{ id: 'list-travel', name: 'Best travel cards' }],
   fediverse: [fediverseItem],
 }
 

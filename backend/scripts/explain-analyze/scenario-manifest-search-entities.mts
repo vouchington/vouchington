@@ -174,6 +174,7 @@ export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'trending-posts',
   'trending-posts-by-topic',
   'search-rss-feeds-trending',
+  'search-rss-feeds-trending-by-type',
   'url-search',
   'url-search-hostname',
   'url-search-text',

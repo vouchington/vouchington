@@ -1,8 +1,9 @@
+import type { ClaimedRefundReconciliationLease } from './claimed-lease.mts'
 import type { RefundReconciliationLease } from './types.mts'
 
 export type RefundReconciliationPolicy<Context> = {
   complete: (
-    lease: RefundReconciliationLease,
+    lease: ClaimedRefundReconciliationLease,
     context: Context,
     refund: SucceededRefund,
   ) => Promise<'completed' | 'pending'>

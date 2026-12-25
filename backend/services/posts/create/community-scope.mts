@@ -6,9 +6,9 @@ import { isUUID } from '@modules/utils'
 import { createCodedError } from '@vouchington/sentry'
 import { POST_THREAD_LOCKED } from '@modules/on-error/error-codes'
 import { getPostByAny } from '../get.mts'
-import { getCommunityWithViewer } from '@services/communities/load-with-viewer'
+import { loadCommunityWithViewer } from '@services/communities/load-with-viewer'
 import { currentUserCanPostInCommunity } from '@services/communities/authorization'
-import { assertNotBanned } from '@services/communities/bans/get'
+import { communityBannedError } from '@services/communities/bans/get'
 import { getCommunityPostRestrictionDecision } from '@services/communities/restrictions/enforce'
 import assert from 'http-assert'
 import { resolveCommentScope } from './comment-scope.mts'
@@ -66,17 +66,20 @@ async function resolveCommunityPostScope({
     422,
     'Community posts must be public for everyone or private for signed-in users',
   )
-  const loaded = await getCommunityWithViewer(updates.community_id!, creator.id, options)
-  assert(loaded, 404, 'Community not found')
-  const { community, membership } = loaded
+  const { community, membership, hasActiveBan } = await loadCommunityWithViewer(
+    updates.community_id!,
+    creator.id,
+    options,
+    { includeActiveBan: true },
+  )
   assert(!community.archived_at, 403, 'Community is archived')
-  await assertNotBanned(updates.community_id!, creator.id, options)
+  if (hasActiveBan) throw communityBannedError()
   assert(
     currentUserCanPostInCommunity(creator, community, membership),
     403,
     'You cannot post in this community',
   )
-  await getCommunityPostRestrictionDecision({
+  const { requiresPostApproval } = await getCommunityPostRestrictionDecision({
     communityId: community.id,
     currentUser: creator,
     membership,
@@ -89,8 +92,21 @@ async function resolveCommunityPostScope({
     422,
     'Private community posts must be private for signed-in users',
   )
-  if (!updates.parent_post_id) return { communityId: community.id, parentId: null, rootId: null }
-  return resolveDiscussInCommunityScope({ communityId: community.id, options, updates })
+  const communityReviewApprovalRequired = Boolean(
+    community.post_approval_required_at || requiresPostApproval,
+  )
+  if (!updates.parent_post_id) {
+    return {
+      communityId: community.id,
+      parentId: null,
+      rootId: null,
+      communityReviewApprovalRequired,
+    }
+  }
+  return {
+    ...(await resolveDiscussInCommunityScope({ communityId: community.id, options, updates })),
+    communityReviewApprovalRequired,
+  }
 }
 
 async function resolveDiscussInCommunityScope({

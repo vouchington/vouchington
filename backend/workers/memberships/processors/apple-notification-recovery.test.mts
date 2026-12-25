@@ -7,10 +7,8 @@ import {
   createTestAppleRecoveryJob,
 } from '@voucha/test-helpers/apple-recovery-fixtures'
 import { recoverAppleNotifications } from './apple-notification-recovery.mts'
-import { useStoreBilling } from '@voucha/test-helpers/store-billing'
 
 describe('recoverAppleNotifications', () => {
-  useStoreBilling()
   it('does not dispatch an empty owned durable scan', async () => {
     const neighbor = await createTestAppleRecoveryNotification()
     const addBulk = vi.spyOn(memberships, 'addBulk')

@@ -126,6 +126,13 @@ async function getAdministratorRefundReconciliationResult(
         completed: boolean
       }
     | undefined
+  // Only a close completes an operation without its receipt or with its cancellation undone.
+  if (row?.completed && (!row.refundId || (row.cancelRequested && !row.revokedAccess)))
+    throw createHttpError(
+      409,
+      'This refund request was closed. Check the member’s refunds and subscription before retrying.',
+      { code: 'MEMBERSHIP_REFUND_CLOSED' },
+    )
   if (!row || !row.refundId) return { outcome: 'reconciling' }
   return {
     outcome: 'completed',

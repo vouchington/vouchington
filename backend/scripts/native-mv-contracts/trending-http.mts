@@ -6,6 +6,7 @@ import { encodeCursor } from '@modules/pagination'
 import { createDeviceAndSessionTokens } from '@services/jwt-session'
 import { getRssFeedsByIdBatch } from '@services/rss-feeds/get-batch'
 import { updateRssFeedById } from '@services/rss-feeds/update'
+import { listLandingCardLinks } from '../../md/landing-cards.mts'
 import app, { createApiRequestGuardedListener } from '../../api/app.mts'
 import '../../api/index.mts'
 import { withOwnedApiServer } from '../../test-helpers/api-query-options-server.mts'
@@ -84,7 +85,10 @@ export async function checkTrendingHttpContracts(): Promise<void> {
   assert.ok(trendingId && hiddenId && secondaryId)
   const requestFetch = getExternalFetch()
   await verifyOrdinaryReadProfileThreshold(trendingId, requestFetch)
-  await updateRssFeedById(hiddenId, { discoverable: false })
+  await Promise.all([
+    updateRssFeedById(hiddenId, { discoverable: false }),
+    updateRssFeedById(secondaryId, { feed_type: 'podcast', title: null }),
+  ])
   for (const feedId of [trendingId, hiddenId, secondaryId]) {
     await insertEntityRelation('relation__user__follow__rss_feed', admin.id, feedId)
   }
@@ -144,6 +148,19 @@ export async function checkTrendingHttpContracts(): Promise<void> {
         assert.equal(owned.body.results[0]?.id, trendingId)
       }
 
+      const podcasts = await getTrending({ feed_type: 'podcast', limit: 25 })
+      const podcastIds = podcasts.body.results.map(row => row.id)
+      assert.ok(podcastIds.includes(secondaryId))
+      assert.ok(!podcastIds.includes(trendingId))
+
+      const podcastLinks = await listLandingCardLinks({ kind: 'podcasts' }, key => key)
+      assert.ok(podcastLinks.length > 0 && podcastLinks.length <= 3)
+      for (const link of podcastLinks) assert.match(link, /^- \[.+\]\(https?:.+\/latest\)$/)
+      // A feed can have no title. Its link then uses the name of its topic.
+      assert.ok(podcastLinks.some(link => link.startsWith('- [Native Trending Feed Topic ')))
+      const channelLinks = await listLandingCardLinks({ kind: 'channels' }, key => key)
+      assert.ok(!channelLinks.some(link => podcastLinks.includes(link)))
+
       const ownedBoundary = boundaryAfter(trendingId)
       const large = await getTrending({ limit: 25, after: ownedBoundary }, true)
       const largeIds = large.body.results.map(row => row.id)
@@ -170,6 +187,13 @@ export async function checkTrendingHttpContracts(): Promise<void> {
         true,
       )
       assert.equal(ownedSecondary.body.results[0]?.id, secondaryId)
+
+      // The snapshot still ranks this feed as a podcast until the next refresh.
+      await updateRssFeedById(secondaryId, { feed_type: 'video' })
+      for (const feedType of ['podcast', 'video']) {
+        const changed = await getTrending({ feed_type: feedType, limit: 24 }, true)
+        assert.ok(!changed.body.results.some(row => row.id === secondaryId))
+      }
       assert.ok(![first.body.results[0]?.id, second.body.results[0]?.id].includes(hiddenId))
     }),
   )

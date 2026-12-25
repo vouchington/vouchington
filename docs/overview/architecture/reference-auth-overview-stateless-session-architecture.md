@@ -29,9 +29,10 @@ preventing logout or recovery.
 ### Browser key possession
 
 Chrome device-bound sessions add a browser-held public-key proof to renewal. The key binding lives
-on the same PostgreSQL session row as device authority. Valkey stores only this protocol's consumable challenges:
-challenge eviction asks for a new proof without losing the binding, and an unbound session has no
-challenge-authority document to lose.
+on the same PostgreSQL session row as device authority. The protocol's single-use challenges are
+rows in `authentication_challenges`, shared with the other sign-in challenges and cleaned up with
+them, so losing Valkey data cannot leave a new session without the binding it was offered. A used or
+expired challenge asks a bound session for a new proof without losing the binding.
 
 Registration and renewal are browser-owned background protocols. Their narrow ingress exception
 permits missing browser-origin and application-metadata headers; it does not bypass authenticated

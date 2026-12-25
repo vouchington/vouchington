@@ -11,6 +11,7 @@ import {
 } from '@/components/moderation/moderation-queue-badges'
 import { ReportTargetContent } from '@/components/moderation/report-target-content'
 import { useModerationTargetLabel } from '@/components/moderation/use-moderation-target-label'
+import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityModerationReport } from '@/types/api-responses'
 import { ModQueueBanEvasionInfo } from './mod-queue-ban-evasion'
@@ -57,9 +58,10 @@ export function ModQueueReportCard({
   const queueKey = `report:${report.id}`
   const active = activeKey === queueKey
   const isBanEvasion = Boolean(report.community_ban_evasion)
+  const showClaims = useFeatureFlags().moderationQueueClaims === true
   const claim = report.claim ?? null
-  const isClaimedByMe = claim !== null && claim.claimed_by_id === currentUserId
-  const isClaimedByOther = claim !== null && claim.claimed_by_id !== currentUserId
+  const isClaimedByMe = showClaims && claim !== null && claim.claimed_by_id === currentUserId
+  const isClaimedByOther = showClaims && claim !== null && claim.claimed_by_id !== currentUserId
   const isEscalated = Boolean(report.escalated_at)
 
   return (

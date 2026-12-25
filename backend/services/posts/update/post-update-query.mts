@@ -15,6 +15,7 @@ import assert from 'http-assert'
 export async function writePostUpdates(params: {
   changed: boolean
   contentChanged: boolean
+  moderatedContentChanged: boolean
   hasAiSummaryUpdate: boolean
   creator: PrivateUser
   changes: UpdatePostChanges
@@ -37,7 +38,7 @@ export async function writePostUpdates(params: {
 
   const updateQuery = sql`/* updatePost */ UPDATE posts SET updated_by_id = ${creator.id}`
   appendFieldUpdates(updateQuery, post, changes)
-  if (contentChanged) appendContentHashes(updateQuery, post, changes)
+  if (params.moderatedContentChanged) appendContentHashes(updateQuery, post, changes)
   updateQuery.append(sql` WHERE id = ${post.id}`)
   if (changes.is_anonymous !== undefined) {
     updateQuery.append(

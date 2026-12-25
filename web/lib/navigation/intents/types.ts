@@ -9,6 +9,8 @@ type NavItem = {
   requiresAuth?: boolean
   exact?: boolean
   excludePathPrefixes?: string[]
+  /** Hides the item while the named feature flag is off. */
+  featureFlag?: string
 }
 
 export type NavGroup = {

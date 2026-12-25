@@ -3,6 +3,7 @@ import { wrapHttpForRetry } from '@modules/queue-errors'
 import {
   buildActivityJson,
   deliverActivityToInbox,
+  DeliverySigningError,
   getOutboundActivityDeliveryCredentials,
   getPostPublication,
   getPublishablePost,
@@ -37,15 +38,36 @@ export async function deliverActivity(data: DeliverActivityData) {
   const activity = await resolveActivity(data)
   if (typeof activity === 'string') return { delivered: false, reason: activity }
 
-  await deliverActivityToInbox({
-    inboxUrl: data.inboxUrl,
-    activity: buildActivityJson(activity),
-    keyId: getActorKeyId(data.sourceUserId),
-    privateKeyPem: credentials.privateKeyPem,
-  }).catch(wrapHttpForRetry)
+  const activityJson = buildActivityJson(activity)
+  try {
+    await deliverActivityToInbox({
+      inboxUrl: data.inboxUrl,
+      activity: activityJson,
+      keyId: getActorKeyId(data.sourceUserId),
+      privateKeyPem: credentials.privateKeyPem,
+    })
+  } catch (err) {
+    if (data.activityType !== 'Leave' || err instanceof DeliverySigningError) {
+      return wrapHttpForRetry(err)
+    }
+    logFailedGoodbye(data.inboxUrl, err)
+    return { delivered: false, reason: 'server-failed' }
+  }
   if (data.activityType === 'Leave') await removeRecipientInbox(data.sourceUserId, data.inboxUrl)
 
   return { delivered: true }
+}
+
+/** Not an error to act on: the server stays recorded, and the hourly recovery says goodbye again. */
+function logFailedGoodbye(inboxUrl: string, err: unknown): void {
+  const { status, name } = err as { status?: number; name?: string }
+  console.info(
+    JSON.stringify({
+      event: 'activitypub_goodbye_failed',
+      host: new URL(inboxUrl).host,
+      failure: status ?? name,
+    }),
+  )
 }
 
 /**

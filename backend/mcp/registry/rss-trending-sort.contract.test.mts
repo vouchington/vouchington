@@ -64,6 +64,13 @@ describe('discover_rss_feeds.search sort trending — REST and MCP parity', () =
     }
   })
 
+  it('accepts a feed type with the same page size as REST', async () => {
+    const args = { sort: 'trending', feed_type: 'podcast', limit: 1 }
+    const response = await rest(args)
+    expect(response.status).toBe(200)
+    expect((await tool(args)).results).toHaveLength(response.body.results.length)
+  })
+
   it('refuses a malformed cursor and a cursor of another kind', async () => {
     const bad = encodeCursor({ score: 1, id: 'not-a-uuid' })
     expect((await rest({ sort: 'trending', after: 'not-a-cursor' })).status).toBe(400)

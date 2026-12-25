@@ -24,8 +24,8 @@ export async function processGooglePlayNotification(data: { evidenceId: string }
   })
 }
 
+// Ungated: a stored notification can carry a refund for an existing purchase.
 export async function recoverGooglePlayNotifications(): Promise<void> {
-  if (!(await isStoreBillingEnabled('google_play'))) return
   const batch = await findRecoverableGooglePlayNotificationJobs()
   await enqueueBulkProcessGooglePlayNotifications(batch.notifications)
   // Advance the cursor only after every notification job above has been admitted.

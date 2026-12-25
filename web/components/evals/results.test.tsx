@@ -1,5 +1,8 @@
 import { Calibration } from './curve'
 import { Results } from './results'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { render, screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 
@@ -69,6 +72,54 @@ describe('Evaluation results', () => {
     expect(screen.getByText(/News · Precision 50.0% · Recall —/)).toBeVisible()
     expect(screen.getByText(/Judge · accuracy · 2\/3/)).toBeVisible()
     expect(screen.getByText(/Automatic check · length · 3\/3/)).toBeVisible()
+  })
+  it('translates the target and the case row of a required case', () => {
+    mergeMessages('es', esMessages)
+    render(
+      <UiLocaleProvider uiLocale='es'>
+        <Results
+          run={{
+            id: 'r',
+            created_at: '2026-01-01',
+            status: 'completed',
+            verdict: 'met',
+            attempts_per_arm: 1,
+            arms: [],
+          }}
+          detail={{
+            labels: { c: 'Case' },
+            topicNames: {},
+            versions: { a: '2026-01-01' },
+            failures: [],
+            score: {
+              pilot: false,
+              verdict: 'met',
+              targets: [{ priority: 'required', met: 1, total: 1 }],
+              gap: null,
+              arms: [
+                {
+                  promptVersionId: 'a',
+                  rates: null,
+                  cases: [
+                    {
+                      id: 'c',
+                      priority: 'required',
+                      verdict: 'met',
+                      passes: 1,
+                      attempts: 1,
+                      outcomeDependent: false,
+                      measurement: null,
+                    },
+                  ],
+                },
+              ],
+            },
+          }}
+        />
+      </UiLocaleProvider>,
+    )
+    expect(screen.getByText(/^Obligatoria.*1/)).toBeVisible()
+    expect(screen.getByRole('cell', { name: 'Obligatoria' })).toBeVisible()
   })
   it('explains why a partial sample cannot be applied', () => {
     render(

@@ -96,16 +96,22 @@ export async function ensureTopicCategoryRelations(
   relation: EntityRelationMetadata,
   postId: string,
   topicIds: string[],
+  knownExisting?: ReadonlyArray<{ id: string; object_id: string }>,
 ): Promise<Array<{ id: string }>> {
   if (topicIds.length === 0) return []
-  const statement = sql`/* castPostCategoryVotesInTransaction.topicRelations */
+  let rows: ReadonlyArray<{ id: string; object_id: string }>
+  if (knownExisting !== undefined) {
+    rows = knownExisting
+  } else {
+    const statement = sql`/* castPostCategoryVotesInTransaction.topicRelations */
     SELECT id, object_id FROM `
-  statement.append(relation.table_name)
-  statement.append(sql` relation
+    statement.append(relation.table_name)
+    statement.append(sql` relation
     WHERE subject_id = ${postId}
       AND object_id = ANY(${topicIds}::uuid[])
       AND deleted_at IS NULL`)
-  const { rows } = await write<{ id: string; object_id: string }>(statement, { query })
+    rows = (await write<{ id: string; object_id: string }>(statement, { query })).rows
+  }
   const found = new Set(rows.map(row => row.object_id.toLowerCase()))
   const missing = topicIds.filter(id => !found.has(id.toLowerCase()))
   if (missing.length === 0) return rows.map(row => ({ id: row.id }))

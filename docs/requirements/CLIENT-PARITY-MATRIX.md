@@ -351,6 +351,13 @@ Swift and .NET adoption for account, post, and refund admission errors is
 tracked in [vouchington-clients#683](https://github.com/vouchington/vouchington-clients/issues/683).
 This producer change makes no new native UI parity claim.
 
+## Stuck administrator refunds
+
+`POST /api/v1/memberships/refund-operations/:operationId/resolution` closes a failing refund. It is
+an administrator operation with no screen on any client and no MCP tool, so it makes no parity claim.
+Replaying a closed refund request answers 409 `MEMBERSHIP_REFUND_CLOSED`; web drops the stored
+attempt, and native refund forms are pending the same handling.
+
 ## Staff membership grants
 
 Released Swift decodes `MembershipGrantResponse.queued` as a required `Bool`, so the 201
@@ -944,8 +951,8 @@ and MCP `discover_rss_feeds` option `search` take `sort=trending` and `time_rang
 `month`). `GET /api/v1/communities` and MCP `discover_communities` take
 `sort=trending`. `GET /api/v1/hostnames` and MCP `read_hostnames` take
 `sort=trust`, which replaces the old top list. Each returns the ordinary search shape with a
-sort-key plus id cursor. Trending carries no `trending_score` or count fields. RSS trending takes no
-other filter and answers 400 for one. Community and RSS trending read a materialized score
+sort-key plus id cursor. Trending carries no `trending_score` or count fields. RSS trending takes
+`feed_type` and answers 400 for any other filter. Community and RSS trending read a materialized score
 refreshed every five minutes, so a new post or follow can take that long to rank. Removed with no alias: `GET /api/v1/hostnames/top`,
 `GET /api/v1/rss-feeds/trending`, `GET /api/v1/trending-communities`, and the MCP options
 `read_hostnames.top`, `discover_rss_feeds.trending` and `discover_communities.trending`. Native
@@ -1382,6 +1389,15 @@ Web supports the household chooser and profile sync. Swift and .NET adoption is 
 ([vouchington-clients#1077](https://github.com/vouchington/vouchington-clients/issues/1077)). Released
 clients can continue omitting the fields and creating experiences about themselves. MCP retains its
 existing author-subject behavior.
+
+## People, sources and lists in search
+
+`GET /api/v1/search` returns `people`, `sources` and `lists` beside the existing groups, and
+`group=people|sources|lists` searches only that group. A failed search of one group fails the
+request, where the combined search returns that group empty. `people` is empty for a signed-out
+viewer. Web shows the three groups in the top bar. Swift (`pending: true`) and .NET
+(`pending: true`) adoption is tracked in
+[vouchington-clients#1104](https://github.com/vouchington/vouchington-clients/issues/1104).
 
 ## Web search pages
 

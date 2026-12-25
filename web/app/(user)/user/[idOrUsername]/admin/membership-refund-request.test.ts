@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createRefundRequest } from './membership-refund-request'
+import { ApiError } from '@vouchington/api-client'
+import { createRefundRequest, isDefiniteRefundRejection } from './membership-refund-request'
 import type { RefundableCharge } from '@/types/api-responses'
 
 const charge: RefundableCharge = {
@@ -46,5 +47,13 @@ describe('createRefundRequest', () => {
         'pt',
       ),
     ).toThrow(/^Money must be a non-negative plain decimal string$/)
+  })
+})
+
+describe('isDefiniteRefundRejection', () => {
+  it('drops the stored attempt once its operation was closed without a refund', () => {
+    const closed = new ApiError('closed', 409, { code: 'MEMBERSHIP_REFUND_CLOSED' })
+    expect(isDefiniteRefundRejection(closed, false)).toBe(true)
+    expect(isDefiniteRefundRejection(new ApiError('generic', 409), false)).toBe(false)
   })
 })

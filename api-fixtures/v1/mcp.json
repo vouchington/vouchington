@@ -3663,7 +3663,7 @@
           "tool": {
             "name": "discover_rss_feeds",
             "title": "Discover Rss Feeds",
-            "description": "search: Search RSS feeds by title, type and current state. Up to 25 feeds per page; continue with page_info.end_cursor. Text search has no cursor, as on REST. sort=trending ranks the feeds that gained follows or items in time_range (day, week or month; default week) and takes no filter besides apply_mutes, limit and after.\nrecommended: List RSS feed recommendations for the current user, with scores and reasons. Use read_rss_feed (option details) for details. Returns at most 100 per page and a cursor for the next page.",
+            "description": "search: Search RSS feeds by title, type and current state. Up to 25 feeds per page; continue with page_info.end_cursor. Text search has no cursor, as on REST. sort=trending ranks the feeds that gained follows or items in time_range (day, week or month; default week) and takes no filter besides feed_type, apply_mutes, limit and after.\nrecommended: List RSS feed recommendations for the current user, with scores and reasons. Use read_rss_feed (option details) for details. Returns at most 100 per page and a cursor for the next page.",
             "inputSchema": {
               "type": "object",
               "$defs": {

@@ -24,6 +24,17 @@ for (const [title, path, marker] of [
   })
 }
 
+// A member's cards stream in after the guide, and a page with none to show drops the section.
+test('signed-in layout shift on an explore page', async ({ page }) => {
+  await withCleanUser(page)
+  const session = await page.context().newCDPSession(page)
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+  await navigateTo(page, '/explore/ai')
+  await page.waitForLoadState('load')
+  await expect(page.getByRole('heading', { name: 'AI tools', level: 1 })).toBeVisible()
+  await expectStableLayout(page)
+})
+
 // Below 768 px the app shell re-renders once it knows it is on a phone. That must not throw away the
 // server-rendered cards that are still waiting to hydrate.
 test('signed-in list layout shift on /news at phone width', async ({ page }) => {

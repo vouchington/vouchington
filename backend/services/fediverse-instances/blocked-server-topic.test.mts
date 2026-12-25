@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
+  beginTestFediverseInstanceBlock,
   createTestUser,
   insertTestFediverseInstance,
   insertTestFediverseInstanceIntegrationChange,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
+import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
+import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
 import {
   createTopic,
   createTopicMergeOperation,
@@ -57,6 +60,40 @@ describe('a blocked fediverse server', () => {
 
     await expect(updateTopic(admin, topic, buildChanges())).rejects.toMatchObject(refusal)
     expect(await isFediverseServerBlocked(hostname)).toBe(true)
+  })
+
+  it.each([
+    ['stays when it commits during an edit', true, refusal],
+    [
+      'makes an edit give up when it does not commit',
+      false,
+      { status: 409, message: 'The fediverse server is being updated. Try again.' },
+    ],
+  ])('%s', async (_, commits, expected) => {
+    const { topic } = await createServer()
+    await using block = await beginTestFediverseInstanceBlock(topic.id)
+
+    const edit = updateTopic(admin, topic, { hostname: uniqueHostname() }).catch(
+      (err: unknown) => err,
+    )
+    if (commits) {
+      await waitForBlockedTestWriters(block, 'lockServerTopic', 1)
+      await block.commit()
+    }
+    expect(await edit).toMatchObject(expected)
+  })
+
+  it('reports a failed lock as it is, not as a server being updated', async () => {
+    const { topic } = await createServer()
+    const failure = new Error('connection lost')
+    const restore = runBeforePostgresStatementForTest('/* lockServerTopic */', async () => {
+      throw failure
+    })
+    try {
+      await expect(updateTopic(admin, topic, { hostname: uniqueHostname() })).rejects.toBe(failure)
+    } finally {
+      restore()
+    }
   })
 
   it('can be renamed, with its hostname and type sent unchanged', async () => {

@@ -1,4 +1,5 @@
 import { CustomCandidates } from './custom-candidates'
+import { Priority } from './priority'
 import { getFormText } from '@/lib/form-data'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
@@ -14,39 +15,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
-import type { Example, Suite } from '@/types/evals'
+import type { Suite } from '@/types/evals'
 function draftText(draft: FormData | undefined, name: string) {
   return draft ? (getFormText(draft, name) ?? undefined) : undefined
 }
-export function Priority({ example, draft }: { example?: Example; draft?: FormData }) {
-  const t = useTranslations()
-  return (
-    <>
-      <Label className='grid gap-1.5'>
-        {t('evals.priority')}{' '}
-        <NativeSelect
-          key={example?.priority}
-          name='priority'
-          defaultValue={example?.priority ?? draftText(draft, 'priority') ?? 'medium'}
-        >
-          {['critical', 'high', 'medium', 'low'].map(p => (
-            <option key={p}>{p}</option>
-          ))}
-        </NativeSelect>
-      </Label>
-      <Label className='flex items-center gap-2'>
-        <Input
-          className='size-4'
-          name='required'
-          type='checkbox'
-          defaultChecked={example?.required ?? draft?.has('required')}
-        />{' '}
-        {t('evals.required')}
-      </Label>
-    </>
-  )
-}
-
 export function AddCase({
   grader,
   add,

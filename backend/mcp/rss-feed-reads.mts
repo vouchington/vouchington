@@ -47,7 +47,7 @@ const MAX_LIMIT = 25
 
 export const searchRssFeedsTool: MergedToolSource<ListArgs, ListResult> = {
   schema: {
-    description: `Search RSS feeds by title, type and current state. Up to ${MAX_LIMIT} feeds per page; continue with page_info.end_cursor. Text search has no cursor, as on REST. sort=trending ranks the feeds that gained follows or items in time_range (day, week or month; default week) and takes no filter besides apply_mutes, limit and after.`,
+    description: `Search RSS feeds by title, type and current state. Up to ${MAX_LIMIT} feeds per page; continue with page_info.end_cursor. Text search has no cursor, as on REST. sort=trending ranks the feeds that gained follows or items in time_range (day, week or month; default week) and takes no filter besides feed_type, apply_mutes, limit and after.`,
     parameters: {
       type: 'object',
       properties: {

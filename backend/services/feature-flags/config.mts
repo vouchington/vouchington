@@ -6,10 +6,16 @@ export const featureFlagsConfig = new DynamicConfig({
     memberships: 'boolean',
     membershipStripeBilling: 'boolean',
     fediverse: 'boolean',
+    moderationTransparency: 'boolean',
+    moderationQueueClaims: 'boolean',
+    reportIntegrityDetection: 'boolean',
   },
   defaultFields: {
     memberships: false,
     membershipStripeBilling: false,
     fediverse: false,
+    moderationTransparency: false,
+    moderationQueueClaims: false,
+    reportIntegrityDetection: false,
   },
 })

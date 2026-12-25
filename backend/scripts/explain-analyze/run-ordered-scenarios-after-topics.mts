@@ -1,3 +1,4 @@
+import { runPublicListSearchScenario } from './run-scenarios/public-list-search.mts'
 import { runUserListCapacityScenario } from './run-scenarios/user-list-capacity.mts'
 import {
   runTopicAliasCapacityScenario,
@@ -20,6 +21,7 @@ import { runRssIngestExistingItemsCapacity } from './run-scenarios/rss-ingest-ex
 
 export const AFTER_TOPICS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runUserListCapacityScenario,
+  runPublicListSearchScenario,
   runTopicAliasCapacityScenario,
   runTopicHostnameCapacityScenario,
   runTopHashtagCapacityScenario,

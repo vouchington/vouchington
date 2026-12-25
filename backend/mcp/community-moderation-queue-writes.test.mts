@@ -16,8 +16,8 @@ import {
   optionArgs,
   type McpContractCaller,
 } from '@voucha/test-helpers/mcp-tool-contract'
-import { attachPostClaims } from '@services/moderation-claims'
-import { attachReportClaims } from '@services/moderation-claims/get'
+import { attachPostClaims, attachReportClaims } from '@services/moderation-claims/get'
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 
 const scopes = ['community-moderation:read', 'community-moderation:write'] as const
 
@@ -96,7 +96,29 @@ function call(
   return callStructuredMcpTool(caller, tool, optionArgs(option, args), scopes)
 }
 
+describe('queue claim MCP tools with claims switched off', () => {
+  it.each([
+    ['post', 'update_community_moderation', 'claim_post'],
+    ['report', 'update_community_moderation', 'claim_report'],
+    ['post', 'remove_community_moderation', 'release_post_claim'],
+    ['report', 'remove_community_moderation', 'release_report_claim'],
+  ] as const)('answers "Not found" to a %s moderator calling %s %s', async (kind, tool, option) => {
+    const { moderator, community, postId, reportId } = await fixture(kind)
+    const target = kind === 'post' ? { postId } : { reportId: reportId! }
+
+    await expect(
+      callRejectedMcpTool(
+        moderator,
+        tool,
+        optionArgs(option, { community: community.slug, ...target }),
+        scopes,
+      ),
+    ).resolves.toContain('Not found')
+  })
+})
+
 describe('community moderation queue MCP writes — real PostgreSQL and Valkey', () => {
+  useFeatureFlags('moderationQueueClaims')
   it.each(['post', 'report'] as const)(
     'claims and releases a %s while refusing a regular member',
     async kind => {

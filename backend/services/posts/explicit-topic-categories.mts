@@ -7,13 +7,14 @@ import sql from 'sql-template-strings'
 export async function syncPostExplicitTopicCategoriesInTransaction(
   postId: string,
   categories: CreatePostUpdates['categories'],
-  options: QueryOptions,
-): Promise<void> {
-  if (categories === undefined) return
+  options: QueryOptions & { isNewPost?: boolean },
+): Promise<string[]> {
+  if (categories === undefined) return []
   const topicIds = getExplicitTopicCategoryIds(categories)
   const run = async (query: TransactionQuery) => {
-    await write(
-      sql`/* syncPostExplicitTopicCategoriesInTransaction.clear */
+    if (!options.isNewPost) {
+      await write(
+        sql`/* syncPostExplicitTopicCategoriesInTransaction.clear */
       DELETE FROM post_explicit_topic_categories
       WHERE post_id = ${postId} AND topic_id IN (
         SELECT topic_id FROM post_explicit_topic_categories
@@ -21,8 +22,9 @@ export async function syncPostExplicitTopicCategoriesInTransaction(
         ORDER BY topic_id
         LIMIT ${MAX_MANUAL_TAGS}
       )`,
-      { query },
-    )
+        { query },
+      )
+    }
     if (topicIds.length === 0) return
     await write(
       sql`/* syncPostExplicitTopicCategoriesInTransaction.insert */
@@ -34,7 +36,8 @@ export async function syncPostExplicitTopicCategoriesInTransaction(
       { query },
     )
   }
-  return withTransactionOptions(options, run)
+  await withTransactionOptions(options, run)
+  return topicIds
 }
 
 function getExplicitTopicCategoryIds(

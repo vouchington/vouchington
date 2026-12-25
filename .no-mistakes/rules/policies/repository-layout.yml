@@ -70,9 +70,9 @@
       - glob: ci/swift-resolved-pin-delta.test.mts
         message: Native Swift dependency tooling belongs in vouchington/vouchington-clients
       - glob: dev/setup-local-macos
-        message: Host setup belongs in vouchington-machines
+        message: Host setup belongs in jongleberry/machines
       - glob: dev/setup-local-linux
-        message: Host setup belongs in vouchington-machines
+        message: Host setup belongs in jongleberry/machines
       - glob: web/pages/**
         message: Next.js pages router files are not allowed
       - glob: web/src/pages/**

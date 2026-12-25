@@ -2,6 +2,7 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { communitiesLanding } from '@ts-shared/route-classification/article-landing-pages/communities'
 import { creditCardChurningLanding } from '@ts-shared/route-classification/article-landing-pages/credit-card-churning'
+import { homeAndFamilyLanding } from '@ts-shared/route-classification/article-landing-pages/home-and-family'
 import { vouchingtonLanding } from '@ts-shared/route-classification/article-landing-pages/vouchington'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -52,6 +53,42 @@ describe('article landing page', () => {
     expect(mockGetPosts.mock.calls[0]?.[0]?.searchParams).toMatchObject({
       experience_template_key: 'credit_card',
     })
+  })
+
+  it('shows cards below the guide, and no empty section', async () => {
+    const { Page } = createArticleLandingPage(homeAndFamilyLanding)
+    const { container, unmount } = render(await Page())
+    expect(screen.getByRole('heading', { level: 1, name: 'Home and family' })).toBeVisible()
+    expect(container.querySelector('[data-pw="landing-cards"]')).toBeNull()
+    unmount()
+
+    const id = 'moving-day'
+    mockGetPosts.mockResolvedValue({
+      results: [{ id }],
+      posts: { [id]: { id, slug: id, title: 'Moving day', created_at: '2026-12-01T00:00:00Z' } },
+    } as unknown as Awaited<ReturnType<typeof getPosts>>)
+    render(await Page())
+    expect(document.querySelector('[data-pw="landing-cards"]')).toBeVisible()
+    expect(screen.getByRole('heading', { level: 2, name: 'Latest experiences' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Moving day' })).toHaveAttribute(
+      'href',
+      '/experience/moving-day',
+    )
+    // The section streams in for a member, so nothing may sit below it and move.
+    expect(
+      screen
+        .getByRole('heading', { name: 'Related pages' })
+        .compareDocumentPosition(screen.getByRole('link', { name: 'Moving day' })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('gives a member the guide before the cards are read', async () => {
+    mockGetCurrentUser.mockResolvedValue(member)
+    mockGetPosts.mockReturnValue(new Promise(() => {}))
+    const { container } = render(await createArticleLandingPage(homeAndFamilyLanding).Page())
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Home and family' })).toBeVisible()
+    expect(container.querySelector('[data-pw="skeleton"]')).toBeVisible()
   })
 
   it('publishes its own metadata, sections and related pages', async () => {

@@ -87,11 +87,6 @@
       "max": 40
     },
     {
-      "file": "backend/services/rss-feeds/search.mts",
-      "symbol": "searchRssFeeds",
-      "max": 36
-    },
-    {
       "file": "backend/services/sitemaps/generation-page.mts",
       "symbol": "generateSitemapPage",
       "max": 31

@@ -7,14 +7,10 @@ import { makeInitializeTempDir } from '../test-helpers/initialize.mts'
 
 import { type RunProcessResult, runProcess } from '../test-helpers/run-process.mts'
 
-const nativeAddonConsumers: (readonly [string, string, string?])[] = [
+const nativeAddonConsumers: (readonly [string, string])[] = [
   ['lingua-rs', 'backend/services/language-detection/package.json'],
   ['@jongleberry/vurst-ai', 'backend/workers/ai-agents/package.json'],
-  [
-    '@jongleberry/vurst-html',
-    'backend/services/crawler-html/package.json',
-    '@vouchington/crawler-html',
-  ],
+  ['@jongleberry/vurst-html', 'backend/services/crawler-html/package.json'],
   ['@jongleberry/vurst-markdown', 'backend/modules/markdown-extraction/package.json'],
 ]
 
@@ -31,23 +27,6 @@ async function makeNativeAddonFixture(addons: ReadonlyMap<string, string>): Prom
       await mkdir(join(packagePath, '..'), { recursive: true })
       await writeFile(packagePath, '{"private":true}\n')
     }),
-  )
-  await Promise.all(
-    nativeAddonConsumers.flatMap(([, , throughPackage]) =>
-      throughPackage
-        ? [
-            (async () => {
-              const packageRoot = join(root, 'node_modules', throughPackage)
-              await mkdir(packageRoot, { recursive: true })
-              await writeFile(
-                join(packageRoot, 'package.json'),
-                `{"name":"${throughPackage}","main":"index.cjs"}\n`,
-              )
-              await writeFile(join(packageRoot, 'index.cjs'), 'module.exports = {}\n')
-            })(),
-          ]
-        : [],
-    ),
   )
   await Promise.all(
     [...addons].map(async ([packageName, source]) => {

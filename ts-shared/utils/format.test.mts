@@ -1,19 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatUtcDateTime, humanizePostType } from './format.mts'
-
-describe('humanizePostType', () => {
-  it('returns labels for known post types', () => {
-    expect(humanizePostType('discussion')).toBe('Discussion')
-    expect(humanizePostType('review')).toBe('Review')
-    expect(humanizePostType('experience')).toBe('Experience')
-    expect(humanizePostType('comment')).toBe('Comment')
-    expect(humanizePostType('story')).toBe('Story')
-  })
-
-  it('falls back to the raw post type for unknown values', () => {
-    expect(humanizePostType('custom_type')).toBe('custom_type')
-  })
-})
+import { formatUtcDateTime } from './format.mts'
 
 describe('formatUtcDateTime', () => {
   it('formats the same instant in the requested locale and UTC', () => {

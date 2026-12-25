@@ -8,6 +8,7 @@ import {
   getCommunityModerationTransparency,
   type ModerationAnalyticsRange,
 } from '@services/moderation-analytics'
+import { isFeatureFlagEnabled } from '@services/feature-flags'
 import { defineQueryContract, queryEnum, queryString } from '@vouchington/pagination'
 import { apiQuery } from '../../api-query-contract.mts'
 import { requireAuth, validateRequestContract } from '../../response-helpers.mts'
@@ -30,6 +31,7 @@ app.route('/api/v1/communities/:idOrSlug/moderation-transparency').get(async (ct
     ctx,
     'GET:/api/v1/communities/:idOrSlug/moderation-transparency',
   )
+  ctx.assert(await isFeatureFlagEnabled('moderationTransparency'), 404, 'Not found')
   apiQuery('GET:/api/v1/communities/:idOrSlug/moderation-transparency', rangeQuery)
 
   const { idOrSlug } = ctx.params as { idOrSlug: string }

@@ -85,8 +85,8 @@
       },
       "discover_rss_feeds": {
         "measured": {
-          "list": 4837,
-          "core": 2338
+          "list": 4848,
+          "core": 2349
         },
         "max": {
           "list": 5000,

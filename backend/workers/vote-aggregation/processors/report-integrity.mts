@@ -6,6 +6,7 @@ import {
   enqueueReportIntegrityCheckBatch,
 } from '@queues/vote-aggregation/enqueues/report-integrity'
 import onError from '@modules/on-error'
+import { isFeatureFlagEnabled } from '@services/feature-flags'
 import type {
   BackfillReportIntegrityData,
   ProcessReportIntegrityCheckData,
@@ -40,6 +41,7 @@ export async function processBackfillReportIntegrity(
   data: BackfillReportIntegrityData = {},
   reportIds: readonly string[] | undefined = data.reportIds,
 ): Promise<{ enqueued: number }> {
+  if (!(await isFeatureFlagEnabled('reportIntegrityDetection'))) return { enqueued: 0 }
   const { entities, nextCursor } = await listPendingReportEntityPage(
     Date.now(),
     data.afterReportId,

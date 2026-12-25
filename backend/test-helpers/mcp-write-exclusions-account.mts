@@ -137,6 +137,7 @@ export const accountExclusions = [
       'POST /memberships/billing-portal-sessions',
       'POST /memberships/microsoft-store/service-tickets',
       'POST /memberships/refunds',
+      'POST /memberships/refund-operations/:operationId/resolution',
     ],
   ),
   ...exclusions(

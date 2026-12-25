@@ -7,12 +7,14 @@ import { isActivePath } from '@/lib/utils/path'
 import { EntityMenubarNav, type EntityMenubarItem } from '@/components/shared/entity-menubar-nav'
 import { Button } from '@/components/ui/button'
 import { tabGroups, getActiveTab } from './settings-routes'
+import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function SettingsNav() {
   const t = useTranslations()
   const pathname = usePathname()
   const activeTab = getActiveTab(pathname)
+  const featureFlags = useFeatureFlags()
 
   if (!activeTab) return null
 
@@ -30,20 +32,23 @@ export function SettingsNav() {
         {t(label)}
       </Button>
     ),
-    dropdownItems: items.map(({ href, label: itemLabel, dataPw }) => ({
-      key: href,
-      active: isActivePath(pathname, href),
-      content: (
-        <Link
-          href={href}
-          prefetch={false}
-          aria-current={isActivePath(pathname, href) ? 'page' : undefined}
-          data-pw={dataPw}
-        >
-          {t(itemLabel)}
-        </Link>
-      ),
-    })),
+    dropdownItems: items.flatMap(({ href, label: itemLabel, dataPw, featureFlag }) => {
+      if (featureFlag && featureFlags[featureFlag] !== true) return []
+      return {
+        key: href,
+        active: isActivePath(pathname, href),
+        content: (
+          <Link
+            href={href}
+            prefetch={false}
+            aria-current={isActivePath(pathname, href) ? 'page' : undefined}
+            data-pw={dataPw}
+          >
+            {t(itemLabel)}
+          </Link>
+        ),
+      }
+    }),
   }))
 
   return (

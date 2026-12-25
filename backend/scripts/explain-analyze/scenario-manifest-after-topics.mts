@@ -9,6 +9,7 @@ export const AFTER_TOPICS_SCENARIO_IDS: readonly string[] = [
   'community-curated-list-counts-at-cap',
   'moderation-report-order-cursor-at-cap',
   'search-user-lists-at-cap',
+  'search-public-lists',
   'topic-alias-records-at-cap',
   'topic-additional-hostnames-at-cap',
   'top-hashtags-at-cap',

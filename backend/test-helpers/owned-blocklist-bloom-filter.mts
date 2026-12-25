@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { bloomValkeyClient, ValkeyBloomFilter } from '@data-stores/valkey'
 import {
-  blocklistBloomAddTarget,
   repairStaleBlocklistReadyMarker,
   type BlocklistBloomAddTarget,
   type BlocklistBloomFilterReadTarget,
@@ -60,12 +59,7 @@ export async function withOwnedBlocklistBloomFilter(
     await run({
       bloomFilter,
       readyKey,
-      addTarget: blocklistBloomAddTarget({
-        filter,
-        readyKey,
-        liveKey,
-        addOrThrow: domains => bloomFilter.addOrThrow(domains),
-      }),
+      addTarget: { filter, readyKey, addOrThrow: domains => bloomFilter.addOrThrow(domains) },
       readTarget: ownedBlocklistReadTarget({ filter, readyKey, bloomFilter }),
     })
   } finally {

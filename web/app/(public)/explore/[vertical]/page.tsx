@@ -5,8 +5,7 @@ import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
 import { experienceLandingPath, findExperienceLandingSlug } from '@ts-shared/route-classification'
 import { findSearchLandingGuide } from '@ts-shared/route-classification/experience-landings'
 import { PageWithAside } from '@/components/page-with-aside'
-import { LatestExperiences } from '@/components/posts/latest-experiences'
-import { readLatestExperiences } from '@/components/posts/read-latest-experiences'
+import { startLatestExperiences, streamLandingSection } from '@/components/explore/landing-sections'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -46,11 +45,8 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
   if (!slug) notFound()
 
   const template = findExperienceTemplateForGuide(findSearchLandingGuide(slug) ?? slug)
-  const [t, user, latest] = await Promise.all([
-    getTranslations(),
-    getCurrentUser(),
-    template ? readLatestExperiences(template) : null,
-  ])
+  const latest = template && startLatestExperiences(template)
+  const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
   const path = experienceLandingPath(slug)
   const copy = experienceLandingCopy(slug, t)
   const breadcrumbs = buildBreadcrumbsForPath(path, {
@@ -126,14 +122,7 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
           </section>
         </div>
 
-        {template && latest && (
-          <LatestExperiences
-            data={latest}
-            template={template}
-            isAuthenticated={!!user}
-            t={t}
-          />
-        )}
+        {latest && (await streamLandingSection(!!user, latest))}
       </div>
     </PageWithAside>
   )
