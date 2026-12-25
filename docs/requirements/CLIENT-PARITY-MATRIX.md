@@ -35,6 +35,14 @@ read the field, show the banner above the app's screens with a link to sign-in s
 app can add a passkey or authenticator app, so a person with neither has to add one on the web
 ([vouchington-clients#1045](https://github.com/vouchington/vouchington-clients/issues/1045)).
 
+## Rejected passkey at the second sign-in step
+
+`POST /api/v1/auth/mfa/passkeys/authentication/verification` answers an unknown, foreign or failing
+passkey with the same HTTP 401 and `PASSKEY_VERIFICATION_FAILED`; an unknown or foreign one
+previously got 400. Its other 401 responses, such as an expired login attempt, have no code. Web
+matches the code and says to try again. Swift and .NET handling of this code is pending
+(`pending: true`).
+
 ## Community modmail names
 
 Web uses `community_name`, `subject_username`, `subject_deleted`,

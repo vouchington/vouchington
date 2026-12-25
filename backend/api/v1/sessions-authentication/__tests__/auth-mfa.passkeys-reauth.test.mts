@@ -11,8 +11,27 @@ import { createLoginAttempt, countMfaLoginAttempt } from '@services/mfa/login-at
 import { countTotpReAuthAttempt } from '@services/mfa/re-auth-failures'
 import type { PrivateUser } from '@services/users/types'
 import { v7 } from 'uuid'
+import { randomUUID } from 'node:crypto'
+import { createTestPasskeyAuthenticator } from '@voucha/test-helpers/entities/passkey-authentication'
 import { backendResponseContracts } from '../../../../test-helpers/api-fixtures/response-contracts.mts'
 import { validateResponseContract } from '../../../../test-helpers/api-fixtures/contract-schema.mts'
+
+const origin = 'https://localhost:8787'
+const verificationRoute = '/api/v1/auth/mfa/passkeys/authentication/verification'
+
+async function startPasskeyStep(user: PrivateUser) {
+  const attemptId = await createLoginAttempt({
+    userId: user.id,
+    firstFactor: { type: 'email', emailAddress: user.email_address! },
+    deviceId: v7(),
+    sessionId: v7(),
+  })
+  const res = await createRequest()
+    .post('/api/v1/auth/mfa/passkeys/authentication/options')
+    .send({ login_attempt_id: attemptId })
+    .expect(200)
+  return { attemptId, challenge: res.body.options.challenge as string }
+}
 
 describe('MFA API Routes', () => {
   installEmailDomainDnsMock()
@@ -110,6 +129,54 @@ describe('MFA API Routes', () => {
         .post('/api/v1/auth/mfa/passkeys/authentication/verification')
         .send({ login_attempt_id: 'nonexistent-id', response: {} })
         .expect(401)
+    })
+
+    it('answers an unknown, foreign, or failing passkey identically', async () => {
+      const owner = await createTestUser()
+      const own = await createTestPasskeyAuthenticator(owner.id, 'localhost', origin)
+      const otherUser = await createTestUser()
+      const foreign = await createTestPasskeyAuthenticator(otherUser.id, 'localhost', origin)
+      const unknownId = randomUUID()
+
+      const failures = [
+        (challenge: string) => ({
+          ...own.createAssertion(challenge),
+          id: unknownId,
+          rawId: unknownId,
+        }),
+        (challenge: string) => foreign.createAssertion(challenge),
+        (challenge: string) => own.createAssertion(challenge, { origin: 'https://other.example' }),
+      ]
+      const answers = []
+      for (const assertion of failures) {
+        const { attemptId, challenge } = await startPasskeyStep(owner)
+        const res = await createRequest()
+          .post(verificationRoute)
+          .send({ login_attempt_id: attemptId, response: assertion(challenge) })
+          .expect(401)
+        answers.push({ body: res.body, headers: Object.keys(res.headers).toSorted() })
+      }
+
+      expect(answers[0]!.body).toMatchObject({
+        message: 'Passkey verification failed',
+        code: 'PASSKEY_VERIFICATION_FAILED',
+      })
+      expect(answers[1]).toEqual(answers[0])
+      expect(answers[2]).toEqual(answers[0])
+    })
+
+    it('keeps separate errors for a malformed response and a used challenge', async () => {
+      const owner = await createTestUser()
+      await createTestPasskeyAuthenticator(owner.id, 'localhost', origin)
+      const { attemptId } = await startPasskeyStep(owner)
+      const send = () =>
+        createRequest()
+          .post(verificationRoute)
+          .send({ login_attempt_id: attemptId, response: {} })
+          .expect(400)
+
+      expect((await send()).body.message).toBe('Invalid authentication response')
+      expect((await send()).body.message).toBe('Authentication challenge expired or not found')
     })
 
     it('rejects passkey verification after the MFA failure threshold is reached', async () => {

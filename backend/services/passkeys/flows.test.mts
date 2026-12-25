@@ -115,7 +115,7 @@ describe('passkey flows', () => {
           stagingOrigin,
           authenticator.createAssertion(options.challenge),
         ),
-      ).resolves.toEqual({ verified: true, passkeyId: authenticator.passkeyId })
+      ).resolves.toEqual({ passkeyId: authenticator.passkeyId })
 
       const wrongDevice = `authentication-rp-wrong-${randomUUID()}`
       const wrongOptions = await getPasskeyAuthenticationOptions(user.id, wrongDevice, origin)
@@ -127,7 +127,7 @@ describe('passkey flows', () => {
           origin,
           authenticator.createAssertion(wrongOptions.challenge, { origin }),
         ),
-      ).resolves.toEqual({ verified: false, passkeyId: authenticator.passkeyId })
+      ).rejects.toMatchObject({ status: 401, code: 'PASSKEY_VERIFICATION_FAILED' })
     })
 
     it('rejects an assertion from a credential that is not registered', async () => {
@@ -143,7 +143,7 @@ describe('passkey flows', () => {
           id: unknown,
           rawId: unknown,
         }),
-      ).rejects.toMatchObject({ status: 400, message: 'Passkey not found' })
+      ).rejects.toMatchObject({ status: 401, code: 'PASSKEY_VERIFICATION_FAILED' })
     })
 
     it('passes an unexpected error through unchanged', async () => {

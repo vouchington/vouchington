@@ -77,8 +77,11 @@ export default function MfaStep({ loginAttemptId, onSuccess, onBack }: Props) {
           skipSentry: true,
         })
       } else {
+        const tryAgain = t('extracted.auth.mfaStep.unableToVerifyPleaseTryAgain_b7979b96')
         onError(err, {
-          fallback: t('extracted.auth.mfaStep.unableToVerifyPleaseTryAgain_b7979b96'),
+          fallback: tryAgain,
+          // The server gives no reason for a rejected passkey, so say what to do next.
+          displayMessageByCode: { PASSKEY_VERIFICATION_FAILED: tryAgain },
           tags: { form: 'auth-mfa' },
         })
       }

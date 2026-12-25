@@ -27,16 +27,6 @@ vi.mock(
     }) as unknown as typeof import('sonner'),
 )
 
-vi.mock(import('@/lib/on-error'), () => ({
-  default: (_err: unknown, options: { fallback: string }) => {
-    toastMock.error(options.fallback)
-    return options.fallback
-  },
-  onSuccess: (message: string) => {
-    toastMock.success(message)
-  },
-}))
-
 import MfaStep from '../mfa-step'
 import { getMfaPasskeyOptions, verifyMfaPasskey, verifyMfaTotp } from '@/lib/api/client'
 import { ApiError } from '@vouchington/api-client'
@@ -127,6 +117,36 @@ describe('MfaStep error handling', () => {
 
     await waitFor(() => {
       expect(toastMock.error).toHaveBeenCalledWith('Unable to verify. Please try again.')
+    })
+  })
+
+  it.each([
+    [
+      'tells the person to try again when the passkey is rejected',
+      new ApiError('Passkey verification failed', 401, { code: 'PASSKEY_VERIFICATION_FAILED' }),
+      'Unable to verify. Please try again.',
+    ],
+    [
+      'keeps the server message when the login attempt expired during the passkey prompt',
+      new ApiError('Login attempt expired or invalid', 401),
+      'Login attempt expired or invalid',
+    ],
+  ])('%s', async (_name, error, message) => {
+    mockGetOptions.mockResolvedValueOnce({ options: {} } as never)
+    mockStartAuth.mockResolvedValueOnce({} as never)
+    mockVerifyPasskey.mockRejectedValueOnce(error)
+
+    render(
+      <MfaStep
+        loginAttemptId='attempt-1'
+        onSuccess={vi.fn<VitestLooseMock>()}
+        onBack={vi.fn<VitestLooseMock>()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /use a passkey/i }))
+
+    await waitFor(() => {
+      expect(toastMock.error).toHaveBeenCalledWith(message)
     })
   })
 

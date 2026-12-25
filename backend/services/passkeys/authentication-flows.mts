@@ -1,6 +1,6 @@
 import createHttpError from 'http-errors'
 import { AuthError } from '@vouchington/auth'
-import { getPasskeyByCredentialId } from './get.mts'
+import { PASSKEY_VERIFICATION_FAILED } from '@modules/on-error/error-codes'
 import { toPasskeyAuthenticationOptions } from './options.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { createPasskeyProtocol } from './protocol.mts'
@@ -30,7 +30,7 @@ export async function verifyPasskeyAuthentication(
   deviceId: string,
   expectedOrigin: string,
   response: unknown,
-): Promise<{ verified: boolean; passkeyId: string }> {
+): Promise<{ passkeyId: string }> {
   try {
     const result = await createPasskeyProtocol({ expectedOrigin }).authentication.verify({
       userId,
@@ -38,7 +38,7 @@ export async function verifyPasskeyAuthentication(
       expectedOrigin,
       response,
     })
-    return { verified: true, passkeyId: result.passkeyId }
+    return { passkeyId: result.passkeyId }
   } catch (err) {
     if (!(err instanceof AuthError)) throw err
     if (err.code === 'challenge_expired') {
@@ -50,11 +50,9 @@ export async function verifyPasskeyAuthentication(
   const responseObj = response as { id?: string }
   if (!responseObj.id) throw createHttpError(400, 'Invalid authentication response')
 
-  const passkey = await getPasskeyByCredentialId(responseObj.id)
-  if (!passkey || passkey.userId !== userId) {
-    throw createHttpError(400, 'Passkey not found')
-  }
-  return { verified: false, passkeyId: passkey.id }
+  // One answer for an unknown, foreign, or failing passkey: a difference would reveal which
+  // passkeys belong to the account.
+  throw createHttpError(401, 'Passkey verification failed', { code: PASSKEY_VERIFICATION_FAILED })
 }
 
 type ReAuthScope = { sessionId: string; flowId: string; passkeyId: string; query: TransactionQuery }
