@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import Link from 'next/link'
 import { ExternalLinkIcon, ShieldAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -23,6 +24,7 @@ export function AdminReportTargetCell({
   targetLabelFor: (label: string) => string
 }) {
   const t = useTranslations()
+  const banEvasionTitleId = useId()
   const deletedUserLabel = t('shared.user.deletedUser')
   const sourceLabel = report.community_ban_evasion
     ? getUserLabel(
@@ -90,10 +92,14 @@ export function AdminReportTargetCell({
               </Badge>
             </PopoverTrigger>
             <PopoverContent
+              aria-labelledby={banEvasionTitleId}
               data-pw='ban-evasion-detail'
               className='w-72 space-y-2 text-sm'
             >
-              <p className='font-medium'>
+              <p
+                id={banEvasionTitleId}
+                className='font-medium'
+              >
                 {t('extracted.admin.adminReportRow.suspectedBanEvasion_c9e82beb')}
               </p>
               <p className='text-muted-foreground'>

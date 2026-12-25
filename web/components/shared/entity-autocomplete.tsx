@@ -9,6 +9,7 @@ import {
   CommandList,
 } from '@/components/ui/command'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
+import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface EntityAutocompleteSelectHelpers {
   setQuery: (query: string) => void
@@ -42,9 +43,7 @@ interface EntityAutocompleteProps<T> {
 }
 function isAbortError(error: unknown): boolean {
   return (
-    (error instanceof DOMException ||
-      (typeof error === 'object' && error !== null && 'name' in error)) &&
-    (error as { name?: unknown }).name === 'AbortError'
+    typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError'
   )
 }
 export function EntityAutocomplete<T>({
@@ -71,6 +70,7 @@ export function EntityAutocomplete<T>({
   closeOnSelect = true,
   dataPw,
 }: EntityAutocompleteProps<T>) {
+  const t = useTranslations()
   const [query, setQuery] = useState(queryLabel)
   const [syncedQueryLabel, setSyncedQueryLabel] = useState(queryLabel)
   const [results, setResults] = useState<T[]>([])
@@ -174,6 +174,7 @@ export function EntityAutocomplete<T>({
           />
         </PopoverAnchor>
         <PopoverContent
+          aria-label={t('extracted.my.findFriendsTabs.suggestions_16c1d601')}
           forceMount
           className='w-[var(--radix-popover-trigger-width)] p-0'
           onOpenAutoFocus={e => e.preventDefault()}

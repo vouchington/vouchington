@@ -127,7 +127,7 @@ export function CompactVote({
             <ChevronDown />
           </Button>
         </PopoverTrigger>
-        <PopoverContent>
+        <PopoverContent aria-label={t('extracted.votes.semanticVote.choose')}>
           <ChoiceGroup
             choices={choices}
             dataPw={dataPw}

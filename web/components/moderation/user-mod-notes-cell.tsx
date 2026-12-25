@@ -23,7 +23,10 @@ export function UserModNotesControl({
       >
         {t('extracted.moderation.userModNotesCell.notes_8a7525b1')}
       </PopoverTrigger>
-      <PopoverContent className='max-h-[min(80vh,32rem)] w-96 overflow-y-auto'>
+      <PopoverContent
+        aria-label={t('extracted.moderation.userModNotesPanel.moderatorNotes_2a4b5ed6')}
+        className='max-h-[min(80vh,32rem)] w-96 overflow-y-auto'
+      >
         <UserModNotesPanel
           targetUserId={targetUserId}
           communityId={communityId}

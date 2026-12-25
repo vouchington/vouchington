@@ -11,15 +11,24 @@ const PopoverTrigger = PopoverPrimitive.Trigger
 
 const PopoverAnchor = PopoverPrimitive.Anchor
 
+/** The popup is a dialog, so a screen reader needs a name to announce when it opens. */
+type PopoverName =
+  | { 'aria-label': string; 'aria-labelledby'?: never }
+  | { 'aria-label'?: never; 'aria-labelledby': string }
+
 function PopoverContent({
   className,
   align = 'start',
   sideOffset = 4,
   ref,
   ...props
-}: React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content> & {
-  ref?: React.Ref<React.ComponentRef<typeof PopoverPrimitive.Content>>
-}) {
+}: Omit<
+  React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>,
+  'aria-label' | 'aria-labelledby'
+> &
+  PopoverName & {
+    ref?: React.Ref<React.ComponentRef<typeof PopoverPrimitive.Content>>
+  }) {
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content

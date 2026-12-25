@@ -30,11 +30,11 @@ export function AdminReportJudgementCell({ report }: { report: AdminModerationRe
 
   return (
     <td className='px-6 py-4 text-sm'>
-      {report.judgement ? (
+      {report.judgement && judgementName !== null ? (
         <Popover>
           <PopoverTrigger
             className='cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
-            aria-label={judgementName ?? undefined}
+            aria-label={judgementName}
           >
             <Badge
               asChild
@@ -54,7 +54,10 @@ export function AdminReportJudgementCell({ report }: { report: AdminModerationRe
               </>
             ) : null}
           </PopoverTrigger>
-          <PopoverContent className='w-80 space-y-3 text-sm'>
+          <PopoverContent
+            aria-label={judgementName}
+            className='w-80 space-y-3 text-sm'
+          >
             <div>
               <p className='mb-1 font-medium'>
                 {t('extracted.admin.adminReportRow.publicResponse_e75e1903')}
