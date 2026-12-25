@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { agentModerationMarksProblemSql } from '@data-stores/psql/agent-moderation-sql'
 import sql from 'sql-template-strings'
 import { buildPageInfo, decodeScopedUuidCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
@@ -29,7 +30,7 @@ export async function searchCommunityAgentModerations(
       am.id,
       am.post_id,
       cap.id AS community_prompt_id,
-      am.is_flagged AND am.rule_question IS DISTINCT FROM 'fits' AS is_flagged,
+      `.append(agentModerationMarksProblemSql()).append(sql` AS is_flagged,
       am.created_at
     FROM community_agent_prompts cap
     CROSS JOIN LATERAL (
@@ -38,7 +39,7 @@ export async function searchCommunityAgentModerations(
       WHERE am.post_id = ${postId}
         AND am.prompt_id BETWEEN cap.id AND cap.id
         AND am.deleted_at IS NULL
-  `
+  `)
   if (afterId) statement.append(sql` AND am.id > ${afterId}::uuid`)
   statement.append(sql`
       ORDER BY am.prompt_id ASC, am.id ASC LIMIT (SELECT ${fetchLimit}::bigint)

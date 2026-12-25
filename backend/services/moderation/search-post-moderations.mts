@@ -1,4 +1,5 @@
 import { read, type QueryOptions } from '@data-stores/psql'
+import { agentModerationMarksProblemSql } from '@data-stores/psql/agent-moderation-sql'
 import sql from 'sql-template-strings'
 import type { AgentModerationStoredResults } from './results.mts'
 import { getModerationWorkLimit } from './work-limits.mts'
@@ -27,7 +28,7 @@ export async function searchPostModerationsByPostIds(
     sql`/* searchPostModerationsByPostIds */
     SELECT am.id, am.post_id, am.prompt_id, am.agent_id,
       encode(am.input_sha256, 'hex') AS input_sha256,
-      am.is_flagged AND am.rule_question IS DISTINCT FROM 'fits' AS is_flagged,
+      `.append(agentModerationMarksProblemSql()).append(sql` AS is_flagged,
       am.results, am.created_at, am.updated_at,
       agm.slug AS moderator_slug
     FROM unnest(${[...new Set(postIds)]}::uuid[]) AS requested(post_id)
@@ -41,7 +42,7 @@ export async function searchPostModerationsByPostIds(
     ) am
     LEFT JOIN moderator_agents agm ON agm.agent_id = am.agent_id
     ORDER BY am.post_id, am.id DESC
-  `,
+  `),
     { query },
   )
 

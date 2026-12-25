@@ -1,6 +1,8 @@
 import type { ModerationTrainingEvidence } from './types.mts'
 import assert from 'http-assert'
+import sql from 'sql-template-strings'
 import { read, type QueryOptions } from '@data-stores/psql'
+import { agentModerationMarksProblemSql } from '@data-stores/psql/agent-moderation-sql'
 import { recordModerationTrainingFeedback } from './feedback.mts'
 
 export async function recordAgentModerationVoteTrainingFeedback(
@@ -37,21 +39,21 @@ async function getAgentModerationTrainingContext(
   agentModerationId: string,
   options?: QueryOptions,
 ): Promise<{ post_id: string; community_id: string | null; flags_problem: boolean } | null> {
-  // An Approve rule match says the post passed, so a vote on it judges an approval.
+  // A vote on a match that marks no problem, such as an Approve rule match, judges a pass.
   const { rows } = await read<{
     post_id: string
     community_id: string | null
     flags_problem: boolean
   }>(
-    `/* getAgentModerationTrainingContext */
+    sql`/* getAgentModerationTrainingContext */
     SELECT am.post_id, COALESCE(p.community_id, cap.community_id) AS community_id,
-      am.is_flagged AND am.rule_question IS DISTINCT FROM 'fits' AS flags_problem
+      `.append(agentModerationMarksProblemSql()).append(sql` AS flags_problem
     FROM agent_moderations am
     JOIN posts p ON p.id = am.post_id
     LEFT JOIN community_agent_prompts cap ON cap.id = am.prompt_id
-    WHERE am.id = $1
-    LIMIT 1`,
-    [agentModerationId],
+    WHERE am.id = ${agentModerationId}
+    LIMIT 1`),
+    undefined,
     options,
   )
   return rows[0] ?? null

@@ -22,12 +22,16 @@ export async function getAutomodFeedbackContext(
   input_sha256: Buffer | null
   /** The rule held or approved the post; only a label applies here. */
   is_label_only?: boolean
+  /** The rule approved the post, so a label judges a pass rather than a flag. */
+  is_approval?: boolean
 } | null> {
   if (sourceType === 'agent_moderation' || sourceType === 'community_prompt') {
     const statement = sql`/* getAutomodFeedbackContext:agent */
       SELECT am.post_id, am.id AS agent_moderation_id, am.input_sha256,
         (${sourceType} = 'community_prompt' AND review.automod_action IN ('hold', 'approve'))
-          IS TRUE AS is_label_only
+          IS TRUE AS is_label_only,
+        (${sourceType} = 'community_prompt' AND review.automod_action = 'approve')
+          IS TRUE AS is_approval
       FROM agent_moderations am
       JOIN posts post ON post.id = am.post_id
       LEFT JOIN community_agent_prompts cap ON cap.id = am.prompt_id
@@ -69,6 +73,7 @@ export async function getAutomodFeedbackContext(
             agent_moderation_id: string
             input_sha256: Buffer
             is_label_only: boolean
+            is_approval: boolean
           }
         | undefined) ?? null
     )

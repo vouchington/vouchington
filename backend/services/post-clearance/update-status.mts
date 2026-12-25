@@ -1,5 +1,7 @@
+import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { beginTransaction } from '@data-stores/psql'
+import { agentModerationMarksProblemSql } from '@data-stores/psql/agent-moderation-sql'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 import { invalidate } from '@services/entity-cache/invalidate'
 import {
@@ -33,7 +35,7 @@ export async function updateClearanceStatus(
     in_review_at: Date | null
     automated_moderation_signal: boolean
   }>(
-    `/* updateClearanceStatus:previousState */
+    sql`/* updateClearanceStatus:previousState */
       SELECT rejected_at, in_review_at,
         CASE WHEN deleted_at IS NULL THEN created_by_id END AS author_id,
         EXISTS (
@@ -47,15 +49,13 @@ export async function updateClearanceStatus(
           SELECT 1
           FROM agent_moderations am
           WHERE am.post_id = posts.id
-            AND am.is_flagged IS TRUE
             -- An Approve rule match says the post passed.
-            AND am.rule_question IS DISTINCT FROM 'fits'
+            AND `.append(agentModerationMarksProblemSql()).append(sql`
             AND am.deleted_at IS NULL
         ) AS automated_moderation_signal
       FROM posts
-      WHERE id = $1
-      LIMIT 1`,
-    [postId],
+      WHERE id = ${postId}
+      LIMIT 1`),
   )
   const previousState = beforeRows[0]
   if (decision.reportId) {

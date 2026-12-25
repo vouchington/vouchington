@@ -1,10 +1,11 @@
-import { write, type OwnedTransaction } from '@data-stores/psql'
+import { registerPostCommitAction, write, type OwnedTransaction } from '@data-stores/psql'
 import type { ClassifierRunLease, ClassifierRunOutcomes } from '@services/classifier-runs'
 import type { CommunityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
 import {
   applyCommunityModerationAction,
   type AppliedCommunityAutomodAction,
 } from '@services/communities/publications/moderation-run-action'
+import { invalidate } from '@services/entity-cache/invalidate'
 import sql from 'sql-template-strings'
 import { isCommunityPromptFlagged } from './community-prompt-flagged.mts'
 import type { CommunityModerationRunConfiguration } from './moderation-run-configuration.mts'
@@ -91,7 +92,8 @@ function readPromptResults(
  * Keep the first result for each post, content digest and rule, with two exceptions. A later
  * flagged result replaces an unflagged one: an edited rule can match text it had passed, and the
  * action it then takes needs that result to show in Recent actions. An answer to the other
- * question replaces the stored one, which no longer says anything about the rule.
+ * question is recorded as a new row and the stored one is soft-deleted: it no longer says anything
+ * about the rule, and the votes and labels people gave it must not be read as judging the new one.
  */
 async function recordAgentModerations(
   query: OwnedTransaction,
@@ -108,6 +110,27 @@ async function recordAgentModerations(
       confidence_threshold: result.upper,
     },
   }))
+  const { rows: superseded } = await write<{ id: string }>(
+    sql`/* supersedeCommunityModerationResults */
+    UPDATE agent_moderations am
+    SET deleted_at = CURRENT_TIMESTAMP
+    FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb)
+      AS projected(prompt_id uuid, rule_question community_rule_questions)
+    WHERE am.post_id = ${input.postId}
+      AND am.prompt_id = projected.prompt_id
+      AND am.input_sha256 = ${input.inputSha256}
+      AND am.deleted_at IS NULL
+      AND am.rule_question IS DISTINCT FROM projected.rule_question
+    RETURNING am.id
+    `,
+    { query },
+  )
+  if (superseded.length > 0) {
+    // A cached election would still accept a vote on the replaced answer, and drop it silently.
+    registerPostCommitAction(query, () =>
+      invalidate.agent_moderation_elections(...superseded.map(row => row.id)),
+    )
+  }
   await write(
     sql`/* recordCommunityModerationResults */
     WITH moderated AS (
@@ -122,11 +145,10 @@ async function recordAgentModerations(
     JOIN agent_prompts prompt ON prompt.id = projected.prompt_id
     ORDER BY moderated.post_id ASC NULLS LAST, moderated.input_sha256 ASC NULLS LAST,
       projected.prompt_id ASC NULLS LAST
-    ON CONFLICT (post_id, input_sha256, prompt_id) DO UPDATE
-      SET results = EXCLUDED.results, is_flagged = EXCLUDED.is_flagged,
-        rule_question = EXCLUDED.rule_question
-      WHERE (agent_moderations.is_flagged IS FALSE AND EXCLUDED.is_flagged)
-        OR agent_moderations.rule_question IS DISTINCT FROM EXCLUDED.rule_question
+    ON CONFLICT (post_id, prompt_id, input_sha256) WHERE deleted_at IS NULL DO UPDATE
+      SET results = EXCLUDED.results, is_flagged = EXCLUDED.is_flagged
+      WHERE agent_moderations.is_flagged IS FALSE AND EXCLUDED.is_flagged
+        AND agent_moderations.rule_question IS NOT DISTINCT FROM EXCLUDED.rule_question
     `,
     { query },
   )
