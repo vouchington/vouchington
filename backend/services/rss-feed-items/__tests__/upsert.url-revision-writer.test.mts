@@ -76,5 +76,5 @@ describe('RSS URL revision upsert writer state', () => {
 
 async function getExistingRows(rssFeedId: string, guid: string): Promise<ExistingRssFeedItemRow[]> {
   const urlHostnameId = await getTestRssFeedUrlHostnameId(rssFeedId)
-  return getExistingRssFeedItems(rssFeedId, urlHostnameId, [guid])
+  return getExistingRssFeedItems(rssFeedId, urlHostnameId, [guid], [])
 }

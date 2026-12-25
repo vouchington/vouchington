@@ -177,6 +177,10 @@
       "reason": "called inside captured RSS source upsert"
     },
     {
+      "path": "backend/services/rss-feed-items/upsert-changed-items.mts",
+      "reason": "updates only source_sha256, a crawl bookkeeping column that is not a public publication eligibility predicate"
+    },
+    {
       "path": "backend/services/rss-feeds/create-source-helpers.mts",
       "reason": "new feed setup has no existing story-post projection"
     },

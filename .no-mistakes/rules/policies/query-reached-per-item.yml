@@ -330,7 +330,13 @@
       - {
           file: backend/services/rss-feed-items/upsert.mts,
           callee: 'upsertRssFeedItemContent',
-          line: 125,
+          line: 119,
+        }
+      # Save source hashes of items with unchanged output in sequential sql_batch_size chunks, one UPDATE per chunk, in ascending id order.
+      - {
+          file: backend/services/rss-feed-items/upsert-changed-items.mts,
+          callee: 'write',
+          line: 65,
         }
       # Process normalized categories in batches capped by category_sql_batch_size.
       # Run batches sequentially to avoid competing for locks on the same feed.
@@ -406,6 +412,6 @@
           line: 81,
         }
       # Chunk loop: Promise.all over chunkArray chunks of sql_batch_size (getRssFeedItemsWorkLimit) guids, one SELECT per chunk.
-      - { file: backend/services/rss-feed-items/upsert-existing.mts, callee: 'read', line: 16 }
+      - { file: backend/services/rss-feed-items/upsert-existing.mts, callee: 'read', line: 17 }
       # Closed set: loops the fixed literal statements array of processUserDeletionCredentialsBatch; each statement deletes at most batchSize rows and the first non-empty one ends the page.
       - { file: backend/services/users/delete-phase-credentials.mts, callee: 'query', line: 57 }

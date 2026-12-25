@@ -49,7 +49,9 @@ flowchart TD
   A[Crawled feed item] --> B{Same source hash and other fields as the saved row?}
   B -- yes --> C[Skip]
   B -- no --> D[Convert HTML to escaped Markdown]
-  D --> E[(data.markdown, data.description, source_sha256)]
+  D --> G{Same result as the saved row?}
+  G -- yes --> H[(source_sha256 only)]
+  G -- no --> E[(data.markdown, data.description, source_sha256)]
   E --> F[Render Markdown on read]
 ```
 
