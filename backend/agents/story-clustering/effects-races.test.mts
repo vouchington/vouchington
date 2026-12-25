@@ -14,6 +14,11 @@ import {
   type FakeChoicePick,
 } from '@voucha/test-helpers/agents/story-clustering/fake-choice-client'
 import {
+  commitCompetingStoryLock,
+  commitCompetingStoryMembership,
+  commitCompetingStoryRevision,
+} from '@voucha/test-helpers/story-clustering-membership'
+import {
   reviseStoryClusteringItem,
   softDeleteRssFeedItemForTest,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/story-clustering-edits'
@@ -132,6 +137,90 @@ describe('applying a story clustering decision after the world moved (real PG)',
     await reviseStoryClusteringItem(incoming.itemId)
 
     await expect(completeClassifierRun(adapter, lease)).resolves.toEqual({ kind: 'stale' })
+
+    expect(await readItemStoryId(incoming.itemId)).toBeNull()
+    expect(await readItemStoryId(neighbor.itemId)).toBeNull()
+  })
+
+  it('joins the winning story when the neighbor is claimed while the pair is founded', async () => {
+    const { incoming, neighbor, lease } = await persistedDecision(pickNeighbor)
+    const winner = await insertTestStory()
+    const restore = commitCompetingStoryMembership('pair', neighbor.itemId, winner.id)
+
+    try {
+      await expect(completeClassifierRun(adapter, lease)).resolves.toEqual({
+        kind: 'completed',
+        effects: { kind: 'joined', storyId: winner.id },
+      })
+    } finally {
+      restore()
+    }
+
+    expect((await readStoryFacts(winner.id)).member_ids.toSorted()).toEqual(
+      [incoming.itemId, neighbor.itemId].toSorted(),
+    )
+  })
+
+  it('skips when the neighbor is claimed by a deleted story while the pair is founded', async () => {
+    const { incoming, neighbor, lease } = await persistedDecision(pickNeighbor)
+    const gone = await insertTestStory()
+    await deleteTestStory(gone.id)
+    const restore = commitCompetingStoryMembership('pair', neighbor.itemId, gone.id)
+
+    try {
+      await expect(completeClassifierRun(adapter, lease)).resolves.toMatchObject({
+        effects: { kind: 'skipped', reason: 'story_unavailable' },
+      })
+    } finally {
+      restore()
+    }
+
+    expect(await readItemStoryId(incoming.itemId)).toBeNull()
+  })
+
+  it('skips when the neighbor is locked out of stories while the pair is founded', async () => {
+    const { incoming, neighbor, lease } = await persistedDecision(pickNeighbor)
+    const restore = commitCompetingStoryLock(neighbor.itemId)
+
+    try {
+      await expect(completeClassifierRun(adapter, lease)).resolves.toMatchObject({
+        effects: { kind: 'skipped', reason: 'candidate_unavailable' },
+      })
+    } finally {
+      restore()
+    }
+
+    expect(await readItemStoryId(incoming.itemId)).toBeNull()
+  })
+
+  it('skips when the item itself is claimed while the pair is founded', async () => {
+    const { incoming, neighbor, lease } = await persistedDecision(pickNeighbor)
+    const other = await insertTestStory()
+    const restore = commitCompetingStoryMembership('pair', incoming.itemId, other.id)
+
+    try {
+      await expect(completeClassifierRun(adapter, lease)).resolves.toMatchObject({
+        effects: { kind: 'skipped', reason: 'item_unavailable' },
+      })
+    } finally {
+      restore()
+    }
+
+    expect(await readItemStoryId(incoming.itemId)).toBe(other.id)
+    expect(await readItemStoryId(neighbor.itemId)).toBeNull()
+  })
+
+  it('skips when the item content moves on while the pair is founded', async () => {
+    const { incoming, neighbor, lease } = await persistedDecision(pickNeighbor)
+    const restore = commitCompetingStoryRevision(incoming.itemId)
+
+    try {
+      await expect(completeClassifierRun(adapter, lease)).resolves.toMatchObject({
+        effects: { kind: 'skipped', reason: 'item_unavailable' },
+      })
+    } finally {
+      restore()
+    }
 
     expect(await readItemStoryId(incoming.itemId)).toBeNull()
     expect(await readItemStoryId(neighbor.itemId)).toBeNull()

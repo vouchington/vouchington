@@ -2,15 +2,34 @@ import { randomUUID } from 'node:crypto'
 import { Response } from 'undici'
 import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { joinExistingStory } from '../services/stories/clustering/membership.mts'
+import {
+  createStoryFromPair,
+  joinExistingStory,
+  readClusterItem,
+} from '../services/stories/clustering/membership.mts'
 import {
   createStoryClusteringItem,
   makeStoryClusteringVectors,
 } from './data-stores/psql/classifier-runs/story-clustering-fixture.mts'
+import { reviseStoryClusteringItem } from './data-stores/psql/classifier-runs/story-clustering-edits.mts'
 import { createTestRssFeed } from './rss-feed-create.mts'
 import { decisionResponseBody, readAskedQuestions } from './structured-decision-dialect.mts'
-import { setTestItemStoryId } from './entities/stories.mts'
+import { setTestItemStoryId, setTestItemStoryLocked } from './entities/stories.mts'
 import { runBeforePostgresStatementForTest } from './injected-failures.mts'
+
+/** Commits new item content on a separate connection just before a story is founded. */
+export function commitCompetingStoryRevision(itemId: string): () => void {
+  return runBeforePostgresStatementForTest('/* assignStoryClusteringPair', async () => {
+    await reviseStoryClusteringItem(itemId)
+  })
+}
+
+/** Commits an admin's story lock on a separate connection just before a story is founded. */
+export function commitCompetingStoryLock(itemId: string): () => void {
+  return runBeforePostgresStatementForTest('/* assignStoryClusteringPair', () =>
+    setTestItemStoryLocked(itemId, true),
+  )
+}
 
 /** Commits a competing membership write on a separate connection while clustering is paused. */
 export function commitCompetingStoryMembership(
@@ -27,6 +46,18 @@ export function commitCompetingStoryMembership(
 export async function attemptStoryClusteringJoin(itemId: string, storyId: string, digest: Buffer) {
   await using query = await beginTransaction()
   const result = await joinExistingStory(query, itemId, storyId, digest)
+  await query.commit()
+  return result
+}
+
+/**
+ * Names one item as both founders, so the founding write updates one row although nothing about
+ * the item changed: a short write that no competing writer explains.
+ */
+export async function attemptStoryClusteringSelfPair(itemId: string, digest: Buffer) {
+  await using query = await beginTransaction()
+  const founder = (await readClusterItem(query, itemId))!
+  const result = await createStoryFromPair(query, founder, founder, digest)
   await query.commit()
   return result
 }
