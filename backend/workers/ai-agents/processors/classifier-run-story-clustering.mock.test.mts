@@ -9,6 +9,7 @@ import { insertTestStory, setTestItemStoryId } from '@voucha/test-helpers'
 import {
   attemptStoryClusteringJoin,
   commitCompetingStoryMembership,
+  commitCompetingStoryRevision,
   createIncomingWithStoryNeighbor,
   storyClusteringDecisionResponse,
   storyExistsWithTitle,
@@ -139,39 +140,36 @@ describe('C9 story clustering through the shared lifecycle (real PG, mocked prov
     await expect(readItemStoryId(incoming.itemId)).resolves.toBeNull()
   })
 
-  it('rolls back a partial founding assignment and converges after lease expiry', async () => {
-    const provisionalTitle = `Provisional story ${randomUUID()}`
-    const { neighbor, incoming } = await createIncomingWithStoryNeighbor(provisionalTitle)
-    const winnerStory = await insertTestStory()
-    pick(pickNeighbor(neighbor))
-    const run = await reserveStoryClusteringRun(incoming)
-    const data = toClassifierRunJobData(SLUG, run)
-    const restore = commitCompetingStoryMembership('pair', neighbor.itemId, winnerStory.id)
+  it.each(['neighbor claimed', 'item revised'] as const)(
+    'completes the job with no new story or second call when the %s mid-pair',
+    async race => {
+      const provisionalTitle = `Provisional story ${randomUUID()}`
+      const { neighbor, incoming } = await createIncomingWithStoryNeighbor(provisionalTitle)
+      const winner = race === 'neighbor claimed' ? await insertTestStory() : null
+      pick(pickNeighbor(neighbor))
+      const data = toClassifierRunJobData(SLUG, await reserveStoryClusteringRun(incoming))
+      const restore = winner
+        ? commitCompetingStoryMembership('pair', neighbor.itemId, winner.id)
+        : commitCompetingStoryRevision(incoming.itemId)
 
-    try {
-      await expect(processClassifierRun(classifierRunJobFor(data))).rejects.toThrow(
-        'Story clustering could not assign both founding members',
-      )
-    } finally {
-      restore()
-    }
+      try {
+        await expect(processClassifierRun(classifierRunJobFor(data))).resolves.toEqual({
+          kind: 'completed',
+        })
+      } finally {
+        restore()
+      }
 
-    await expect(readItemStoryId(neighbor.itemId)).resolves.toBe(winnerStory.id)
-    await expect(readItemStoryId(incoming.itemId)).resolves.toBeNull()
-    await expect(storyExistsWithTitle(provisionalTitle)).resolves.toBe(false)
-    expect(await runFacts(incoming)).toMatchObject({
-      completed_at: null,
-      provider_attempts_started: 1,
-    })
-
-    await expireClassifierRunLeaseForTest(run.runId)
-    await expect(processClassifierRun(classifierRunJobFor(data))).resolves.toEqual({
-      kind: 'completed',
-    })
-    expect(provider).toHaveBeenCalledOnce()
-    await expect(readItemStoryId(incoming.itemId)).resolves.toBe(winnerStory.id)
-    expect(await runFacts(incoming)).toMatchObject({ completed_at: expect.any(Date) })
-  })
+      expect(provider).toHaveBeenCalledOnce()
+      await expect(readItemStoryId(neighbor.itemId)).resolves.toBe(winner?.id ?? null)
+      await expect(readItemStoryId(incoming.itemId)).resolves.toBe(winner?.id ?? null)
+      await expect(storyExistsWithTitle(provisionalTitle)).resolves.toBe(false)
+      expect(await runFacts(incoming)).toMatchObject({
+        provider_attempts_started: 1,
+        completed_at: expect.any(Date),
+      })
+    },
+  )
 
   it('leaves the item standalone when the model picks none of the candidates', async () => {
     const { incoming } = await createIncomingWithStoryNeighbor()

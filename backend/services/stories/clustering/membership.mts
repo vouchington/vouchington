@@ -11,6 +11,7 @@ type ClusterItem = {
   story_locked_at: Date | null
   published_at: Date
   title: string | undefined
+  content_sha256: Buffer | null
 }
 
 export type StoryClusteringEffects =
@@ -25,7 +26,8 @@ export async function readClusterItem(
 ): Promise<ClusterItem | null> {
   const { rows } = await query<ClusterItem>(
     sql`/* readStoryClusteringItem */
-    SELECT id, story_id, story_locked_at, published_at, data->>'title' AS title
+    SELECT id, story_id, story_locked_at, published_at, data->>'title' AS title,
+      gemini_embedding_2_content_sha256 AS content_sha256
     FROM rss_feed_items
     WHERE id = ${rssFeedItemId} AND deleted_at IS NULL`,
   )
@@ -80,7 +82,40 @@ export async function joinExistingStory(
   return { kind: 'joined', storyId }
 }
 
-/** Founds a story from two clusterable items; both must land in it or neither does. */
+/**
+ * Decides what is left to do after a founding write fell short, from what the competing write
+ * committed. Throws when no such change explains it.
+ */
+async function resolveLostFoundingPair(
+  query: OwnedTransaction,
+  incomingId: string,
+  selectedId: string,
+  inputSha256: Buffer,
+): Promise<StoryClusteringEffects> {
+  const incoming = await readClusterItem(query, incomingId)
+  if (!incoming || !isClusterable(incoming) || !incoming.content_sha256?.equals(inputSha256))
+    return { kind: 'skipped', reason: 'item_unavailable' }
+  const selected = await readClusterItem(query, selectedId)
+  if (!selected || selected.story_locked_at !== null)
+    return { kind: 'skipped', reason: 'candidate_unavailable' }
+  if (selected.story_id === null)
+    throw new Error('Story clustering could not assign both founding members')
+  return joinExistingStory(query, incomingId, selected.story_id, inputSha256, selectedId)
+}
+
+async function createStoryBehindSavepoint(
+  query: OwnedTransaction,
+  metadata: Parameters<typeof createStory>[0],
+) {
+  await query(sql`/* saveStoryClusteringPair */ SAVEPOINT story_clustering_pair`)
+  return createStory(metadata, { query })
+}
+
+/**
+ * Founds a story from two clusterable items; both must land in it or neither does. Another writer
+ * can change either item after they were read, so the founding writes sit behind a savepoint and a
+ * lost race takes the new story back before deciding again.
+ */
 export async function createStoryFromPair(
   query: OwnedTransaction,
   incoming: ClusterItem,
@@ -91,7 +126,7 @@ export async function createStoryFromPair(
     incomingPublishedAt: incoming.published_at,
     selectedItem: selected,
   })
-  const story = await createStory(metadata, { query })
+  const story = await createStoryBehindSavepoint(query, metadata)
   const assigned = await query(sql`/* assignStoryClusteringPair */
     UPDATE rss_feed_items
     SET story_id = ${story.id}
@@ -100,8 +135,10 @@ export async function createStoryFromPair(
       AND (id <> ${incoming.id} OR gemini_embedding_2_content_sha256 = ${inputSha256})
       AND EXISTS (SELECT 1 FROM stories WHERE id = ${story.id} AND deleted_at IS NULL)
   `)
-  if (assigned.rowCount !== 2)
-    throw new Error('Story clustering could not assign both founding members')
+  if (assigned.rowCount !== 2) {
+    await query(sql`/* rollbackStoryClusteringPair */ ROLLBACK TO SAVEPOINT story_clustering_pair`)
+    return resolveLostFoundingPair(query, incoming.id, selected.id, inputSha256)
+  }
   await refreshClusteredStory(query, story.id)
   return { kind: 'created', storyId: story.id }
 }
