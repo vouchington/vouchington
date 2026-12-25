@@ -1,6 +1,7 @@
 import { testCacheReads } from '../../data-stores/valkey/cache.mts'
 import { caches } from '../../services/entity-cache/caches.mts'
 import { createTestUser as createUser } from '@voucha/test-helpers'
+import { settleCacheFills } from '../settle-cache-fills.mts'
 import { measureRequest, assertStatementBudget } from './request-query-profile.mts'
 import { expect, type TestContext } from 'vitest'
 import type { createRequest } from './server.mts'
@@ -56,7 +57,7 @@ async function clearFixtureMarkers() {
 }
 export async function prepareStatementActor(agent: ReturnType<typeof createRequest>) {
   await clearFixtureMarkers()
-  await agent.get('/api/v1/auth/me').expect(200)
+  await settleCacheFills(() => agent.get('/api/v1/auth/me').expect(200))
 }
 
 export async function checkBudget(
@@ -70,7 +71,7 @@ export async function checkBudget(
   let cold
   testCacheReads.setBypass(true)
   try {
-    cold = await measureRequest(send)
+    cold = await settleCacheFills(() => measureRequest(send))
   } finally {
     testCacheReads.setBypass(false)
   }

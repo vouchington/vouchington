@@ -8,6 +8,7 @@ import {
   assertSerialBudget,
   clearInvalidationMarkers,
 } from '@voucha/test-helpers/api/statement-actor'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { caches } from '../services/entity-cache/caches.mts'
 
@@ -34,7 +35,7 @@ describe.each([
     const agent = createRequest()
     if (administrator) await agent.authenticateAsMfa(user)
     else await agent.authenticateAs(user)
-    await agent.get(path).expect(200)
+    await settleCacheFills(() => agent.get(path).expect(200))
     expect(await caches.users_private.get(user.id)).toBeTruthy()
     expect(await sessionValkeyClient.get(getValidSessionKey(agent.sid))).toBeTruthy()
     async function measure(isVerifiedBadgeVisible: boolean) {
