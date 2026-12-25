@@ -229,9 +229,17 @@ describe('crawlWithBrowser', () => {
     process.env.LIGHTPANDA_CDP_URL = 'wss://uswest.cloud.lightpanda.io/ws'
     process.env.LIGHTPANDA_TOKEN = 'test-token'
     const page = makeMockPage()
+    // Like the real page script, this returns text only when the request asks for it.
+    page.evaluate = vi.fn<VitestLooseMock>().mockImplementation(async (_script, limits) => ({
+      contentLength: 100,
+      html: '<html><body>Hello</body></html>',
+      title: 'Test Title',
+      ...(limits.maxTextBytes ? { text: 'Hello' } : {}),
+    }))
     f.connectTo(makeMockBrowser(page))
     const result = await crawlWithBrowserForTest('https://example.com')
     expect(result).toMatchObject({
+      text: 'Hello',
       statusCode: 200,
       hasContent: true,
       title: 'Test Title',

@@ -23,7 +23,7 @@ const hostnames: string[] = []
 
 async function crawlPage(
   page: Pick<BrowserCrawlResult, 'html' | 'title' | 'contentLength'> &
-    Partial<Pick<BrowserCrawlResult, 'statusCode' | 'hasContent'>>,
+    Partial<Pick<BrowserCrawlResult, 'statusCode' | 'hasContent' | 'text'>>,
 ) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 16)
   const hostname = `browser-refusal-${suffix}.example.com`
@@ -70,7 +70,7 @@ async function crawlPage(
 describe('browser crawl of HTML the parser refuses', () => {
   afterAll(() => deleteTestRobotsTxtCache(...hostnames))
 
-  it('keeps the browser title and logs when the HTML nests past the parser limit', async () => {
+  it('keeps the browser title and text, and logs, when the HTML nests past the parser limit', async () => {
     // The parser refuses more than 1,000 open elements.
     const depth = 1001
     const html = `<html><head><title>Deep page</title></head><body>${'<div>'.repeat(depth)}Deep text${'</div>'.repeat(depth)}</body></html>`
@@ -78,14 +78,39 @@ describe('browser crawl of HTML the parser refuses', () => {
     const { crawlId, crawl, warn } = await crawlPage({
       html,
       title: 'Deep\0page',
+      text: 'Deep\0text',
       contentLength: 9,
     })
 
-    expect(crawl).toMatchObject({ title: 'Deep\uFFFDpage', markdown: '' })
+    expect(crawl).toMatchObject({ title: 'Deep\uFFFDpage', markdown: 'Deep\uFFFDtext' })
     expect(warn).toHaveBeenCalledWith('browser_crawl_html_refused', {
       crawlId,
       reason: 'parser_returned_nothing',
     })
+  })
+
+  it('saves the converted Markdown, not the browser text, when the HTML parses', async () => {
+    const { crawl } = await crawlPage({
+      html: '<html><head><title>Plain page</title></head><body><p>Body text</p></body></html>',
+      title: 'Plain page',
+      text: 'Menu Body text Footer',
+      contentLength: 9,
+    })
+
+    expect(crawl).toMatchObject({ title: 'Plain page', markdown: 'Body text' })
+  })
+
+  it('saves a page the crawler rules empty as empty, without logging a refusal', async () => {
+    // The default rules remove `nav`, which leaves this page with nothing parsed.
+    const { crawl, warn } = await crawlPage({
+      html: '<html><head></head><body><nav>Menu</nav></body></html>',
+      title: '',
+      text: 'Menu',
+      contentLength: 4,
+    })
+
+    expect(crawl).toMatchObject({ title: null, markdown: '' })
+    expect(warn).not.toHaveBeenCalledWith('browser_crawl_html_refused', expect.anything())
   })
 
   it('saves a page that really is empty as empty, without logging a refusal', async () => {
