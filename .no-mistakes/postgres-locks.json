@@ -225,6 +225,7 @@
 {"key":"565fc2be620a34bbaf0c4f2a39afa07c#1","file":"backend/services/copyright-notices/appeal-recommendations.mts","category":"for-share"}
 {"file":"backend/services/posts/search/get-posts-by-url-ids.mts","key":"56e85073193da377acbbe722b5708183#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"570d9ce8c3f29207db15601f86d4ab5a#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"skip-locked"}
+{"file":"backend/services/communities/publications/moderation-run-recovery.mts","key":"577455531398eeaef9d07c1c76a474d9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/stories/refresh-story-post.mts","key":"57ab09b02e983e4fa0d6f0533cf8dbcd#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/oauth-accounts/sign-in-methods.mts","key":"57ae762b3b59856defcfe1c95a2ad270#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"580b16d5b256ffb44b86da70f9e19b35#1","file":"backend/services/review-disputes/create-dispute-draft.mts","category":"for-update"}

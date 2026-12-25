@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { beginTransaction } from '@data-stores/psql'
 import { readCommunityModerationInput } from '@services/communities/publications/moderation-run'
 import type { PrivateUser } from '@services/users/types'
 import {
+  beginTransaction,
   createTestUrlWithHostname,
   createTestUser,
   insertTestCommunity,
