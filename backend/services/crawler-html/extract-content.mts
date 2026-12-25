@@ -1,47 +1,18 @@
 import { MIMEType } from 'node:util'
-import {
-  decodeHtml,
-  getContentFromHtml,
-  type CrawlerHtmlToMarkdownOptions,
-  type CrawlerHtmlToMarkdownResult,
-} from '@jongleberry/vurst-html'
+import type { CrawlerHtmlToMarkdownResult } from '@vouchington/crawler-html'
 
-export type CrawlContentKind = 'html' | 'text'
-
-const HTML_CONTENT_TYPES = ['text/html', 'application/xhtml+xml']
 const TEXT_CONTENT_TYPES = ['text/markdown', 'text/plain']
 
-export interface ParsedCrawlContentType {
-  kind: CrawlContentKind
-  charset: string
-}
-
-/** Parses an HTTP Content-Type header as HTML, text/Markdown, or unsupported. */
-export function parseCrawlContentType(
-  contentType: string | null | undefined,
-): ParsedCrawlContentType | null {
+/** Returns the charset of a text/markdown or text/plain Content-Type header, or null otherwise. */
+export function parseTextCharset(contentType: string | null | undefined): string | null {
   if (!contentType) return null
   try {
     const parsed = new MIMEType(contentType)
-    const kind = HTML_CONTENT_TYPES.includes(parsed.essence)
-      ? 'html'
-      : TEXT_CONTENT_TYPES.includes(parsed.essence)
-        ? 'text'
-        : null
-    return kind ? { kind, charset: parsed.params.get('charset') || 'utf8' } : null
+    if (!TEXT_CONTENT_TYPES.includes(parsed.essence)) return null
+    return parsed.params.get('charset') || 'utf8'
   } catch {
     return null
   }
-}
-
-/** Decodes raw HTML bytes and extracts content with vurst-html's parse-limit protections. */
-export async function extractHtmlDocument(
-  bytes: Buffer,
-  contentType: string,
-  options: CrawlerHtmlToMarkdownOptions,
-): Promise<CrawlerHtmlToMarkdownResult> {
-  const decoded = await decodeHtml(bytes, contentType)
-  return getContentFromHtml(Buffer.from(decoded, 'utf8'), options)
 }
 
 /**

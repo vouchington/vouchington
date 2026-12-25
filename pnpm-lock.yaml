@@ -5690,9 +5690,6 @@ importers:
 
   backend/services/crawler-html:
     dependencies:
-      '@jongleberry/vurst-html':
-        specifier: ^0.8.0
-        version: 0.8.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -5714,6 +5711,9 @@ importers:
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config
+      '@vouchington/crawler-html':
+        specifier: ^0.1.0
+        version: 0.1.0
       '@vouchington/embeds':
         specifier: ^0.3.0
         version: 0.3.0
