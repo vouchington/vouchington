@@ -49,6 +49,7 @@ export async function searchSourcesVertical(
   }))
 }
 
+/** Not cached on the server, even for signed-out viewers, so a list made private or removed is not read from an old result. */
 export async function searchListsVertical(options: OmnisearchOptions): Promise<OmnisearchList[]> {
   const { currentUser, textSearchQuery, hashtagTopicIds, hashtagAliasIds, limit } = options
   if (!textSearchQuery) return []
