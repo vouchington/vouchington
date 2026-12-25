@@ -47,4 +47,5 @@ export const creditCardAnnualFeeLanding = {
       label: 'shared.experienceLanding.creditCardDataPoints.title',
     },
   ],
+  experienceTemplate: 'credit_card',
 } as const satisfies ArticleLandingDefinition

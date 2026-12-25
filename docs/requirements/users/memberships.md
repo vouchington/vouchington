@@ -20,7 +20,8 @@ Each provider has a `membership-billing` switch, off by default. Turning a store
 purchases: purchase intents, the verification a client asks for and, for Microsoft, service tickets.
 Purchases already on record are still kept up to date. Notification webhooks accept either way,
 because stores stop retrying after a bounded time and a refund or renewal would be lost; a stored
-notification is applied, and one whose processing job is lost is recovered. Google's signing keys are
+notification is applied, so a refund or revocation removes access while the switch is off, and one
+whose processing job is lost is recovered. Google's signing keys are
 refreshed, since its webhook needs them. Microsoft Store source recovery and Google Play
 active-source and acknowledgement recovery run too, in a deployment that holds that store's service
 credentials; without them those sweeps do nothing. Turning a store
@@ -51,8 +52,16 @@ A member holds one Stripe subscription. Purchase starts are limited to one unfai
 member in each launch window, but a Checkout session stays payable after its window ends, so a
 member can still pay twice. The second subscription is cancelled and its payments refunded in full
 through the same reversal cases as an overlapping purchase, while Stripe reports the kept one as
-active or trialing. A Stripe subscription created outside a Vouchington Checkout is left unchanged
-for an operator to handle.
+active or trialing.
+
+Three cases leave a member billed for two subscriptions: a second one beside a kept subscription
+that is failing at Stripe (`past_due`, `paused`), a second one created outside a Vouchington
+Checkout, and a second one that replaces an `unpaid` subscription or an ended paused period, which
+no longer counts as the member's current membership. Each raises its own
+`stripe_subscription_left_billing` issue in Sentry, once, with both subscription ids and the reason.
+It carries no member data. An operator finds the member in Stripe from either id and decides which
+subscription to cancel or refund there. With `kept-subscription-replaced`, the membership is now on
+the second subscription and the earlier one is the one left over.
 
 ## Contents
 

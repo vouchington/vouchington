@@ -36,7 +36,7 @@ exclude = [
   # and stay checked. DNS names allow one terminal dot before the optional port or path boundary.
   "^https?://github\\.com\\.?/jonathanong/vouchington(?:[/?#]|$)",
   # Private host-provisioning repository; unauthenticated checks receive 404.
-  "^https?://github\\.com\\.?/vouchington/vouchington-machines(?:[/?#]|$)",
+  "^https?://github\\.com\\.?/jongleberry/machines(?:[/?#]|$)",
   # Placeholder host in generated ActivityPub key URL documentation.
   "^https?://host\\.?(?:[/?#]|$)",
   # Authenticated Sentry settings page redirects to login and can time out in CI.

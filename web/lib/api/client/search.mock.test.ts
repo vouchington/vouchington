@@ -27,6 +27,17 @@ const baseResponse = {
     { id: 'c2', name: 'JavaScript', slug: 'javascript', bookmarked: true },
   ],
   people: [{ id: 'u1', username: 'typed_ada' }],
+  lists: [{ id: 'l1', name: 'Typed lists' }],
+  sources: [
+    {
+      id: 's1',
+      title: 'Typed News',
+      feed_type: 'article',
+      rss_feed_url: { url: 'https://news.example.com/feed.xml' },
+      home_page_url: null,
+      topic: { id: 't9', name: 'Typed News', slug: 'typed-news', topic_type: 'rss_feed' },
+    },
+  ],
 }
 
 describe('fetchCombinedSearch', () => {
@@ -54,6 +65,8 @@ describe('fetchCombinedSearch', () => {
     const communityIds = result.communities.map((c: { id: string }) => c.id)
     expect(communityIds).toEqual(['c2', 'c1'])
     expect(result.people).toEqual(baseResponse.people)
+    expect(result.sources).toEqual(baseResponse.sources)
+    expect(result.lists).toEqual(baseResponse.lists)
   })
 
   it('asks for a single group', async () => {

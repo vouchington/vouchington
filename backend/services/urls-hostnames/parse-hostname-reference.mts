@@ -16,7 +16,7 @@ export function parseHostnameReference(value: string): string | null {
   if (!trimmed || /[\s/?#@:\\]/.test(trimmed)) return null
   try {
     // The URL table stores hostnames without trailing dots.
-    const hostname = new URL(`https://${trimmed}`).hostname.replace(/\.+$/, '')
+    const hostname = new URL(`https://${trimmed}`).hostname.replace(/(?<!\.)\.+$/, '')
     return hostname.split('.').every(label => HOSTNAME_LABEL.test(label)) ? hostname : null
   } catch {
     return null

@@ -8,7 +8,7 @@ import {
   beginBlueskyAccountLink,
   completeBlueskyAccountLink,
   finalizeNativeBlueskyAccountLink,
-  peekBlueskyAccountLinkAppState,
+  peekBlueskyLinkAuthorization,
   unlinkBlueskyAccount,
 } from '@services/bluesky-accounts'
 import { apiOpenApiNoContent, apiRequest } from '@vouchington/utils/api-response-contract'
@@ -100,19 +100,19 @@ app.route('/api/v1/auth/bluesky/link').post(async (ctx: Context) => {
 // report unexpected failures via onError, then 302 to the linking UI with a bluesky_error code.
 // Web mode calls requireAuth inside the try/catch because SameSite=Lax sends the session cookie on
 // this cross-site GET, but a 401 must still become a bluesky_error redirect. completeBlueskyAccountLink
-// cross-checks this user's id against appState and rejects a mismatch — see its doc comment.
+// cross-checks this user's id against the authorization and rejects a mismatch — see its doc comment.
 app.route('/api/v1/auth/bluesky/callback').get(async (ctx: Context) => {
   apiOpenApiNoContent('GET:/api/v1/auth/bluesky/callback', 302)
   const params = new URL(ctx.req.url ?? '', getSiteUrl('/')).searchParams
-  let appState: Awaited<ReturnType<typeof peekBlueskyAccountLinkAppState>> = null
+  let authorization: Awaited<ReturnType<typeof peekBlueskyLinkAuthorization>> = null
   let appStateError: unknown
   try {
-    appState = await peekBlueskyAccountLinkAppState(params)
+    authorization = await peekBlueskyLinkAuthorization(params)
   } catch (err) {
     appStateError = err
   }
-  if (appState?.callbackMode === 'native' && appState.flowId) {
-    await completeNativeCallback(ctx, params, appState.flowId, appState.authorization)
+  if (authorization?.callback_mode === 'native') {
+    await completeNativeCallback(ctx, params, authorization.id, authorization)
     return
   }
   let authenticatedUserId: string | null = null
@@ -125,15 +125,15 @@ app.route('/api/v1/auth/bluesky/callback').get(async (ctx: Context) => {
         ? appStateError
         : new Error(stringFromUnknown(appStateError))
     }
-    if (appState?.callbackMode !== 'web' || !appState.flowId) {
+    if (!authorization) {
       throw createHttpError(400, 'Unable to identify Bluesky OAuth callback flow')
     }
-    await completeBlueskyAccountLink(params, currentUser.id, appState.flowId)
+    await completeBlueskyAccountLink(params, currentUser.id, authorization.id)
     redirectToLinkUi(ctx, { bluesky: 'linked' })
   } catch (err) {
     reportBlueskyCallbackError(err, {
       mode: 'web',
-      flowId: appState?.flowId,
+      flowId: authorization?.id,
       authenticatedUserId,
     })
     redirectToLinkUi(ctx, { bluesky_error: getBlueskyCallbackErrorCode(err) })

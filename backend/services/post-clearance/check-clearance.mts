@@ -10,10 +10,7 @@ import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/post-cla
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import { TAGGING_CLASSIFIER_SLUG } from '@voucha/types/entities/tagging-classifier'
 
-/**
- * Classifiers that run on an approved post, each through the shared classifier-run lifecycle: C5
- * (post classifier) and C6 (tagging).
- */
+/** Run on an approved post through the shared classifier-run lifecycle: C5 and C6 (tagging). */
 const APPROVAL_CLASSIFIER_SLUGS = [
   POST_CLASSIFIER_SYSTEM_USERNAME,
   TAGGING_CLASSIFIER_SLUG,
@@ -21,9 +18,22 @@ const APPROVAL_CLASSIFIER_SLUGS = [
 
 /** Projects the current moderation version into the coarse post lifecycle. */
 export async function checkPostClearance(postId: string): Promise<void> {
+  await projectPostClearance(postId, null)
+}
+
+/**
+ * `null` is a live check of the current content. A content hash is a replay after an edit returned
+ * to checked content: it decides only a pending post still on the content the caller processed.
+ */
+export async function projectPostClearance(postId: string, replaySha: Buffer | null) {
   const moderationSystemUserId = await getModerationSystemUserId()
   await using transaction = await beginTransaction()
-  const updatedRows = await applyClearanceDecision(transaction, postId, moderationSystemUserId)
+  const updatedRows = await applyClearanceDecision(
+    transaction,
+    postId,
+    moderationSystemUserId,
+    replaySha,
+  )
   await transaction.commit()
 
   const row = updatedRows[0]
@@ -41,6 +51,7 @@ async function applyClearanceDecision(
   query: TransactionQuery,
   postId: string,
   moderationSystemUserId: string,
+  replaySha: Buffer | null,
 ) {
   const { rows: updatedRows } = await query<{
     clearance_status: 'approved' | 'rejected' | 'in_review'
@@ -50,7 +61,8 @@ async function applyClearanceDecision(
     `/* checkPostClearance */
       WITH current_version AS (
         SELECT version.id AS version_id, post.id AS post_id,
-          post.clearance_is_platform_override AS is_platform_override
+          post.clearance_is_platform_override AS is_platform_override,
+          post.approved_at, post.rejected_at, post.in_review_at, post.clearance_version
         FROM posts post
         JOIN post_moderation_versions version
           ON version.post_id = post.id
@@ -58,15 +70,17 @@ async function applyClearanceDecision(
          AND version.policy_revision = $3
         WHERE post.id = $1
           AND post.deleted_at IS NULL
+          AND post.llm_moderation_content_sha256 = COALESCE($4::bytea, post.llm_moderation_content_sha256)
         -- lock-reason: prevents: recording a clearance decision for content or an override that changed mid-check; writer: post edits and moderation clearance decisions.
         FOR NO KEY UPDATE OF post
       ),
       latest_dispositions AS (
         SELECT DISTINCT ON (disposition.source)
-          disposition.source, disposition.disposition, disposition.reason_code
+          disposition.source, disposition.disposition, disposition.reason_code,
+          disposition.actor_user_id
         FROM post_moderation_dispositions disposition
         JOIN current_version ON current_version.version_id = disposition.version_id
-        WHERE disposition.source IN ('openai_omni', 'spam_detection')
+        WHERE disposition.source IN ('openai_omni', 'spam_detection', 'staff')
         ORDER BY disposition.source, disposition.id DESC
       ),
       decision AS (
@@ -87,46 +101,61 @@ async function applyClearanceDecision(
               AND latest_dispositions.reason_code = 'sexual_minors')
               THEN 'deterministic_policy_block'
             WHEN bool_or(latest_dispositions.disposition = 'incomplete') THEN 'automation_unavailable'
-            WHEN bool_or(latest_dispositions.disposition = 'review') THEN 'moderation_review_required'
+            WHEN bool_or(latest_dispositions.disposition = 'review'
+              OR latest_dispositions.source = 'staff') THEN 'moderation_review_required'
             ELSE NULL
           END AS public_reason_code,
           array_agg(latest_dispositions.source::text ORDER BY latest_dispositions.source)
-            FILTER (WHERE latest_dispositions.disposition IN ('review', 'reject')) AS signal_sources
+            FILTER (WHERE latest_dispositions.disposition IN ('review', 'reject')
+              AND latest_dispositions.source <> 'staff') AS signal_sources,
+          (array_agg(latest_dispositions.actor_user_id)
+            FILTER (WHERE latest_dispositions.source = 'staff'))[1] AS staff_user_id
         FROM current_version
         JOIN latest_dispositions ON true
         WHERE current_version.is_platform_override IS NOT TRUE
+          -- A staff approval leaves automatic results to decide; a staff rejection or hold stands.
+          -- Neither acts on an approved post: a later approval, such as an appeal, replaced it.
+          AND NOT (latest_dispositions.source = 'staff' AND (latest_dispositions.disposition = 'pass' OR current_version.approved_at IS NOT NULL))
         GROUP BY current_version.post_id
-        HAVING count(*) = 2
+        HAVING count(*) FILTER (WHERE latest_dispositions.source <> 'staff') = 2
+          OR bool_or(latest_dispositions.source = 'staff')
       ),
       changed_decision AS (
-        SELECT decision.*
+        SELECT decision.post_id, change_type, public_reason_code, signal_sources, clearance_version,
+          -- A sexual_minors rejection is the automatic decision, whatever staff had said.
+          CASE WHEN decision.change_type <> 'reject' THEN decision.staff_user_id END AS staff_user_id
         FROM decision
-        JOIN posts post ON post.id = decision.post_id
-        WHERE (decision.change_type = 'approve' AND post.approved_at IS NULL
-          AND post.rejected_at IS NULL AND post.in_review_at IS NULL)
+        JOIN current_version post ON post.post_id = decision.post_id -- the locked row, not a snapshot
+        WHERE ((decision.change_type = 'approve' AND post.approved_at IS NULL
+            AND post.rejected_at IS NULL AND post.in_review_at IS NULL)
           OR (decision.change_type = 'reject' AND post.rejected_at IS NULL
             AND post.in_review_at IS NULL)
           OR (decision.change_type = 'mark_in_review' AND post.in_review_at IS NULL
-            AND post.rejected_at IS NULL)
+            AND post.rejected_at IS NULL))
+          -- A replay after an edit decides only a pending post.
+          AND ($4::bytea IS NULL OR (post.approved_at IS NULL AND post.rejected_at IS NULL AND post.in_review_at IS NULL))
       ),
       inserted_change AS (
         INSERT INTO post_clearance_changes (
-          post_id, change_type, changed_by_id, public_reason_code, metadata,
-          moderation_transparency_categories
+          post_id, change_type, changed_by_id, public_reason_code, is_platform_override,
+          platform_override_clearance_version, metadata, moderation_transparency_categories
         )
-        SELECT post_id, change_type, $2, public_reason_code,
+        SELECT post_id, change_type, COALESCE(staff_user_id, $2), public_reason_code,
+          staff_user_id IS NOT NULL,
+          CASE WHEN staff_user_id IS NOT NULL THEN clearance_version + 1 END,
           jsonb_build_object('moderation_version_policy_revision', $3),
           CASE WHEN change_type = 'reject'
             THEN COALESCE(signal_sources::moderation_transparency_categories[], '{}'::moderation_transparency_categories[]) ELSE '{}'::moderation_transparency_categories[] END
         FROM changed_decision
-        RETURNING id, post_id, change_type, created_at, changed_by_id, public_reason_code
+        RETURNING id, post_id, change_type, created_at, changed_by_id, public_reason_code,
+          is_platform_override
       )
       UPDATE posts
       SET clearance_version = posts.clearance_version + 1,
         clearance_changed_at = inserted_change.created_at,
         clearance_changed_by_id = inserted_change.changed_by_id,
         clearance_public_reason_code = inserted_change.public_reason_code,
-        clearance_is_platform_override = FALSE,
+        clearance_is_platform_override = inserted_change.is_platform_override,
         approved_at = CASE WHEN inserted_change.change_type = 'approve'
           THEN inserted_change.created_at ELSE NULL END,
         rejected_at = CASE WHEN inserted_change.change_type = 'reject'
@@ -141,7 +170,7 @@ async function applyClearanceDecision(
           WHEN inserted_change.change_type = 'reject' THEN 'rejected'
           ELSE 'in_review'
         END AS clearance_status`,
-    [postId, moderationSystemUserId, POST_MODERATION_POLICY_REVISION],
+    [postId, moderationSystemUserId, POST_MODERATION_POLICY_REVISION, replaySha],
   )
   const updated = updatedRows[0]
   if (updated?.clearance_status === 'rejected') {

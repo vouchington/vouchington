@@ -45,6 +45,7 @@ flowchart TD
 - Create-time OpenAI moderation, moderator agents, spam detection, and community moderation are
   skipped
 - Later content edits still reset clearance to `pending` and use the normal update pipeline
+  ([which edits reset](../../requirements/moderation/MODERATION-FLOWS.md#editing-a-decided-post))
 
 ### Link source provenance
 

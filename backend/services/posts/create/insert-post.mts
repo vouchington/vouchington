@@ -98,8 +98,15 @@ export async function insertPost({
     `,
     options,
   )
+  const moderationInput = buildNewPostModerationInput({
+    postType: defaults.postType,
+    communityId: scope.communityId,
+    insertedRow: rows[0]!,
+    moderationContentSha,
+    updates,
+  })
   const post = {
-    ...(rows[0] satisfies InsertProjection<(typeof rows)[number], 'post'>),
+    ...(rows[0]! satisfies InsertProjection<(typeof rows)[number], 'post'>),
     structured_data: updates.structured_data ?? null,
     experience_template_key: updates.experience_template_key ?? null,
   }
@@ -146,5 +153,42 @@ export async function insertPost({
       },
     )
   }
-  return post
+  return { post, moderationInput }
+}
+
+function buildNewPostModerationInput({
+  postType,
+  communityId,
+  insertedRow,
+  moderationContentSha,
+  updates,
+}: {
+  postType: CreatePostDefaults['postType']
+  communityId: string | null
+  insertedRow: { title: string; markdown: string }
+  moderationContentSha: Buffer
+  updates: CreatePostInput
+}) {
+  if (!communityId) return null
+  const structuredData =
+    postType === 'experience' &&
+    updates.structured_data &&
+    typeof updates.structured_data === 'object' &&
+    !Array.isArray(updates.structured_data)
+      ? (updates.structured_data as { outcome_text?: unknown; bonus_requirements?: unknown })
+      : null
+  const hasModerationText =
+    Boolean(insertedRow.title) ||
+    Boolean(insertedRow.markdown) ||
+    (typeof structuredData?.outcome_text === 'string' && structuredData.outcome_text.length > 0) ||
+    (typeof structuredData?.bonus_requirements === 'string' &&
+      structuredData.bonus_requirements.length > 0) ||
+    Boolean(updates.images?.some(img => (img.caption?.trim() ?? '').length > 0))
+  if (!hasModerationText) return null
+  const linkUrlId = postType === 'link' ? (updates.url_id ?? null) : null
+  return {
+    inputSha256: moderationContentSha,
+    communityId,
+    reviewVersion: `${moderationContentSha.toString('hex')}${linkUrlId ? `:${linkUrlId.toLowerCase()}` : ''}`,
+  }
 }

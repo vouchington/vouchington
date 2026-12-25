@@ -69,13 +69,13 @@ app.route('/api/v1/communities/:idOrSlug/automod/recent-actions').get(async (ctx
 })
 
 app
-  .route('/api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback')
+  .route('/api/v1/communities/:idOrSlug/automod/recent-actions/feedback')
   .post(async (ctx: Context) => {
     const currentUser = await requireAuth(
       ctx,
-      'POST:/api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback',
+      'POST:/api/v1/communities/:idOrSlug/automod/recent-actions/feedback',
     )
-    const { idOrSlug, sourceKey } = ctx.params as { idOrSlug: string; sourceKey: string }
+    const { idOrSlug } = ctx.params as { idOrSlug: string }
     const { community, membership } = await loadCommunityWithViewer(idOrSlug, currentUser.id)
 
     ctx.assert(!community.archived_at, 403, 'Community is archived')
@@ -86,6 +86,7 @@ app
     )
 
     const body = await parseJsonBody<{
+      source_key?: unknown
       outcome?: unknown
       action?: unknown
       reason_code?: unknown
@@ -93,9 +94,10 @@ app
     }>(ctx)
     validateRequestContract(
       ctx,
-      'POST:/api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback',
+      'POST:/api/v1/communities/:idOrSlug/automod/recent-actions/feedback',
       { path: ctx.params, body },
     )
+    ctx.assert(typeof body.source_key === 'string', 422, 'Invalid source key')
     ctx.assert(isAutomodFeedbackOutcome(body.outcome), 422, 'Invalid outcome')
     ctx.assert(isAutomodFeedbackAction(body.action), 422, 'Invalid action')
     ctx.assert(
@@ -113,7 +115,7 @@ app
 
     const feedback = await recordAutomodActionFeedback({
       communityId: community.id,
-      sourceKey,
+      sourceKey: body.source_key,
       actorUserId: currentUser.id,
       outcome: body.outcome,
       action: body.action,

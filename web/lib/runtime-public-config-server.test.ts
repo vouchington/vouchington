@@ -51,6 +51,15 @@ describe('runtime public config server helpers', () => {
     })
   })
 
+  it.each([
+    [{ SITEMAP_BASE_URL: 'https://staging.example' }, 'staging.example'],
+    [{ SITE_ORIGIN: 'https://a.example', SITEMAP_BASE_URL: 'https://b.example' }, 'a.example'],
+    [{}, 'voucha.ai'],
+    [{ SITE_ORIGIN: 'not a url' }, undefined],
+  ])('takes the site hostname from the address the backend uses: %o', (env, hostname) => {
+    expect(getServerRuntimePublicConfig(env).siteHostname).toBe(hostname)
+  })
+
   it('escapes the inline bootstrap JSON for script context', () => {
     expect(
       serializeRuntimePublicConfigBootstrapScript({

@@ -46,3 +46,50 @@ export async function listRemoteFollowerInboxPage(
   const { rows } = await select(query)
   return rows.map(row => ({ remoteActorId: row.remote_actor_id, inboxUrl: row.inbox_url }))
 }
+
+/** Most accounts of one server to look at. A server with many is likely to have a follower in these. */
+export const EARLIER_ACTORS_PER_INBOX = 20
+
+/**
+ * Of these inboxes, the ones an earlier page of the same activity already reached through another
+ * follower. May miss one, and then its server gets the activity twice, which it ignores.
+ *
+ * Counts only follows from a minute before the activity: a newer one may have landed behind the
+ * cursor, or be missing from the replica, so its page may never have sent anything.
+ */
+export async function listInboxesReachedEarlier(
+  userId: string,
+  inboxUrls: readonly string[],
+  cursorRemoteActorId: string,
+  activityId: string,
+): Promise<Set<string>> {
+  // The planner must not read all actors or followers again for every inbox, as it does when statistics
+  // are out of date. So each step has a LIMIT, and the cursor is compared outside the actor lookup:
+  // inside, it lets the planner walk the primary key.
+  const { rows } = await read<{ url: string }>(sql`/* listInboxesReachedEarlier */
+    SELECT inbox.url
+    FROM unnest(${inboxUrls}::text[]) AS inbox(url)
+    CROSS JOIN LATERAL (
+      SELECT 1
+      FROM (
+        SELECT ra.id
+        FROM remote_actors ra
+        WHERE COALESCE(ra.shared_inbox_url, ra.inbox_url) = inbox.url
+          AND ra.deleted_at IS NULL
+        LIMIT ${EARLIER_ACTORS_PER_INBOX}
+      ) actor
+      CROSS JOIN LATERAL (
+        SELECT 1
+        FROM relation__remote_actor__follow__user rel
+        WHERE rel.subject_id = actor.id
+          AND actor.id <= ${cursorRemoteActorId}
+          AND rel.object_id = ${userId}
+          AND rel.deleted_at IS NULL
+          AND rel.inbound_follow_activity_row_id
+            < fn_min_uuidv7(uuid_extract_timestamp(${activityId}::uuid) - INTERVAL '1 minute')
+        LIMIT 1
+      ) follow
+      LIMIT 1
+    ) reached`)
+  return new Set(rows.map(row => row.url))
+}

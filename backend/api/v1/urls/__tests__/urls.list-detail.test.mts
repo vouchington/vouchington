@@ -164,6 +164,7 @@ describe('index', () => {
           url: `https://detail-${random}.example.com/page`,
           hostnameId,
         })
+        const { id: crawlId } = await insertTestCrawl({ urlId, statusCode: 200, markdown: 'Admin' })
         const request = createRequest()
         await request.authenticateAs(admin)
 
@@ -174,7 +175,7 @@ describe('index', () => {
         expect(response.body.url.hostname.votes_score_net).toBeUndefined()
         expect(response.body.url.hostname.votes_count_up).toBeUndefined()
         expect(response.body.url.hostname.votes_count_down).toBeUndefined()
-        expect(response.body).toHaveProperty('latest_crawl')
+        expect(response.body.latest_crawl.id).toBe(crawlId)
         expect(response.body.can_view_latest_crawl).toBe(true)
         expect(response.body.can_view_crawl_history).toBe(true)
         expect(response.body.can_trigger_crawl).toBe(true)
@@ -189,12 +190,12 @@ describe('index', () => {
           url: `https://free-detail-${random}.example.com/page`,
           hostnameId,
         })
+        await insertTestCrawl({ urlId, statusCode: 200, markdown: 'Gated' })
         const request = createRequest()
         await request.authenticateAs(freeUser)
 
         const response = await request.get(`/api/v1/urls/${urlId}`).expect(200)
 
-        expect(response.body.url).toBeDefined()
         expect(response.body.url.id).toBe(urlId)
         expect(response.body.url.hostname.votes_score_net).toBeUndefined()
         expect(response.body.url.hostname.votes_count_up).toBeUndefined()
@@ -238,8 +239,7 @@ describe('index', () => {
         // Plus is the new $5 tier (equivalent to old Premium), so crawl history is included
         expect(response.body.can_view_crawl_history).toBe(true)
         expect(response.body.can_trigger_crawl).toBe(false)
-        expect(response.body.latest_crawl).toBeDefined()
-        expect(response.body.latest_crawl).not.toBeNull()
+        expect(response.body.latest_crawl.id).toBe(crawlId)
         expect(response.body.latest_crawl).not.toHaveProperty('request_headers')
         expect(response.body.latest_crawl).not.toHaveProperty('response_headers')
         expect(response.body.latest_crawl).not.toHaveProperty('html_sha256')
@@ -273,6 +273,9 @@ describe('index', () => {
         await request.authenticateAs(admin)
 
         await request.get('/api/v1/urls/00000000-0000-0000-0000-000000000000').expect(404)
+        const member = createRequest()
+        await member.authenticateAs(plusUser)
+        await member.get('/api/v1/urls/00000000-0000-0000-0000-000000000000').expect(404)
       })
 
       it('should hide URLs on blocked hostnames from free users', async () => {

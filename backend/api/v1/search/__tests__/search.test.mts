@@ -55,6 +55,8 @@ describe('GET /api/v1/search', () => {
       domains: [],
       communities: [],
       people: [],
+      sources: [],
+      lists: [],
     })
   })
 
@@ -164,6 +166,8 @@ describe('GET /api/v1/search', () => {
       domains: [],
       communities: [],
       people: [],
+      sources: [],
+      lists: [],
     })
   })
 
@@ -244,6 +248,8 @@ describe('GET /api/v1/search', () => {
       domains: [],
       communities: [],
       people: [],
+      sources: [],
+      lists: [],
     })
   })
 

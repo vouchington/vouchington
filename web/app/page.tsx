@@ -1,3 +1,5 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
 import { TrendingFeeds } from '@/components/home/trending-feeds'
@@ -10,6 +12,7 @@ import { getPlatformStats } from '@/lib/api/server/platform-stats'
 import { getTrendingTopics } from '@/lib/api/server/trending-topics'
 import { createPageMetadata } from '@/lib/seo/metadata'
 import { createOrganizationSchema, createWebSiteSchema } from '@/lib/seo/structured-data'
+import { Button } from '@/components/ui/button'
 import { DiscoveryAsides } from '@/components/asides/discovery-asides'
 import { PageWithAside } from '@/components/page-with-aside'
 import { SocialMechanics } from '@/components/home/social-mechanics'
@@ -30,10 +33,14 @@ import { HomePageCta } from './home-page-cta'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = createPageMetadata({
-  title: 'The Social Trust Network',
-  path: '/',
-})
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return createPageMetadata({
+    title: t('shared.pages.titles.home'),
+    description: t('shared.pages.descriptions.home'),
+    path: '/',
+  })
+}
 
 export default async function Home() {
   const currentUser = await getCurrentUser()
@@ -89,6 +96,15 @@ export default async function Home() {
           >
             {t('extracted.app.page.newsPodcastsVideosReviewsAndReferral_48f6dc67')}
           </p>
+          <Button asChild>
+            <Link
+              data-pw='landing-hero-get-started'
+              href='/login'
+              prefetch={false}
+            >
+              {t('extracted.app.page.getStartedForFree_6b2179bf')}
+            </Link>
+          </Button>
         </div>
         <PlatformStatsBar
           data={stats}

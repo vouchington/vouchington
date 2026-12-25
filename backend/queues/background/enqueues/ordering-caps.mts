@@ -38,7 +38,7 @@ export const BACKGROUND_ORDERING_CAPS = {
   'notifications:bulk': 1,
   'notifications:copyright-action-reconcile': 1,
   'notifications:post-proof-expiry': 1,
-  // First tries only. A failed or held delivery waits in a lane of its own.
+  // First tries, except goodbyes. A failed or held delivery waits in a lane of its own.
   'activitypub:outbound': 5,
   // One lane per server, and one per post under review.
   'activitypub:retry': 1,

@@ -137,7 +137,7 @@ export const preparePostWithCommunityReviews = async (
       ...scopeInput,
       parentPost: delegatedParent,
     })
-    const insertedPost = await insertPost({
+    const { post: insertedPost, moderationInput } = await insertPost({
       creator,
       provenance,
       defaults,
@@ -149,7 +149,9 @@ export const preparePostWithCommunityReviews = async (
     })
     await persistPostSourceUrlRelation(query, creator, insertedPost.id, sourceUrlId)
     const sideEffects = await applyPostTransactionSideEffects({
+      communityReviewApprovalRequired: scope.communityReviewApprovalRequired,
       creator,
+      moderationInput,
       options: queryOptions,
       post: insertedPost,
       postType: defaults.postType,
@@ -170,7 +172,9 @@ export const preparePostWithCommunityReviews = async (
       scope.communityId,
       insertedPost.root_post_id,
     )
-    await recomputePostHackerNewsFlag(insertedPost.id, queryOptions)
+    if ((defaults.postType === 'link' && updates.url_id) || sourceUrlId) {
+      await recomputePostHackerNewsFlag(insertedPost.id, queryOptions)
+    }
     return getPostByAny(insertedPost.id, queryOptions)
   }
   const createOwned = () =>

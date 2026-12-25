@@ -1,4 +1,6 @@
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { EVAL_PRIORITY_LABEL_KEYS } from '@/lib/i18n/code-labels/eval-run'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { useState } from 'react'
 import { MoreHorizontal } from 'lucide-react'
 import { Dialog, DialogTitle, DialogContent, DialogDescription } from '@/components/ui/dialog'
@@ -13,7 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { Archive } from './display'
 import { Button } from '@/components/ui/button'
 import type { Example, Suite } from '@/types/evals'
-import { Priority } from './cases'
+import { Priority } from './priority'
 export function CaseRow({
   grader,
   example,
@@ -40,7 +42,9 @@ export function CaseRow({
       </TableCell>
       <TableCell>
         <div className='flex flex-wrap gap-1'>
-          <Badge variant='secondary'>{example.priority}</Badge>
+          <Badge variant='secondary'>
+            {codeLabel(EVAL_PRIORITY_LABEL_KEYS, example.priority, t)}
+          </Badge>
           {example.required && <Badge variant='outline'>{t('evals.required')}</Badge>}
         </div>
       </TableCell>

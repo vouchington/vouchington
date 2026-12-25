@@ -2,6 +2,7 @@ import type { Topic } from './types.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import assert from 'http-assert'
+import { assertServerBlockKept } from './assert-server-block-kept.mts'
 
 type MergeRow = Pick<Topic, 'id' | 'topic_type'> &
   Record<'is_deleted' | 'is_merged' | 'has_pending_slug_alias', boolean>
@@ -27,6 +28,7 @@ export async function lockAndAssertMergeParticipants(
   // A pending unlink owns its slug until bounded deletion finishes; a merge must not relink it.
   assert(!sourceRow.has_pending_slug_alias, 409, 'Topic alias unlink is in progress')
   assertTopicMergeTypes(sourceRow, destinationRow)
+  await assertServerBlockKept(query, sourceTopicId)
 }
 
 /** Reject an active merge without locking the topic read context. */

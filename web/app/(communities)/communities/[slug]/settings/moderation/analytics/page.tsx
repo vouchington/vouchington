@@ -7,6 +7,7 @@ import { findTitleCommunity } from '../../find-title-community'
 import { getCommunity, getCommunityModerationAnalytics } from '@/lib/api/server'
 import { ModerationAnalyticsRangeFilter } from '@/components/moderation/moderation-analytics-range-filter'
 import { ModerationTransparencyPanel } from '@/components/moderation/moderation-transparency-panel'
+import { getEffectiveServerFeatureFlag } from '@/lib/feature-flags/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { isModerationStaff } from '@/lib/auth/account-type'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -96,7 +97,10 @@ export default async function CommunityModerationAnalyticsPage({
     notFound()
   }
 
+  const showTransparency = await getEffectiveServerFeatureFlag('moderationTransparency')
+
   if (!canViewRawAnalytics) {
+    if (!showTransparency) notFound()
     const transparency = await getSupplementaryTransparency(slug, range)
 
     if (transparency.kind === 'unauthenticated') redirectToLogin(basePath, range)
@@ -127,7 +131,9 @@ export default async function CommunityModerationAnalyticsPage({
 
   const [analytics, transparency] = await Promise.all([
     getRawAnalytics(slug, range),
-    getSupplementaryTransparency(slug, range),
+    showTransparency
+      ? getSupplementaryTransparency(slug, range)
+      : Promise.resolve({ kind: 'unavailable' as const }),
   ])
 
   if (analytics.kind === 'unauthenticated' || transparency.kind === 'unauthenticated')

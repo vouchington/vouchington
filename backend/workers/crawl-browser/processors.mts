@@ -24,7 +24,7 @@ import {
 import onError from '@modules/on-error'
 
 function isLocalOrPrivateHostname(hostname: string): boolean {
-  const cleaned = hostname.replace(/\.+$/, '').replace(/^\[(.+)\]$/, '$1')
+  const cleaned = hostname.replace(/(?<!\.)\.+$/, '').replace(/^\[(.+)\]$/, '$1')
   return (
     cleaned === 'localhost' ||
     cleaned.endsWith('.local') ||
@@ -90,6 +90,8 @@ async function handleBrowserCrawlResult(
 ): Promise<void> {
   const isNotFound = result.statusCode === 404 || result.statusCode === 410
 
+  // The browser's title is page text: PostgreSQL rejects NUL, which the parser would have replaced.
+  const browserTitle = result.title.replaceAll('\0', '\uFFFD') || null
   let crawlId: string | undefined
   if (result.html) {
     const htmlBuffer = Buffer.from(result.html, 'utf8')
@@ -102,8 +104,6 @@ async function handleBrowserCrawlResult(
         reason: 'parser_returned_nothing',
       })
     }
-    // The browser's title is page text: PostgreSQL rejects NUL, which the parser would have replaced.
-    const browserTitle = result.title.replaceAll('\0', '\uFFFD') || null
     await updateCrawl(reservedCrawlId, urlId, {
       response_status_code: result.statusCode,
       completed_at: new Date(),
@@ -120,6 +120,7 @@ async function handleBrowserCrawlResult(
       response_status_code: result.statusCode,
       completed_at: new Date(),
       preserveFailureStampOnRateLimit: true,
+      ...(browserTitle ? { title: browserTitle } : {}),
     })
   }
 

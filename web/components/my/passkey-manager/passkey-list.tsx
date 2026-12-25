@@ -87,11 +87,11 @@ export function PasskeyList({
               </Button>
             </form>
           ) : (
-            <div className='flex items-center justify-between'>
-              <div className='space-y-0.5'>
-                <div className='flex items-center gap-2'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <div className='min-w-0 space-y-0.5'>
+                <div className='flex min-w-0 flex-wrap items-center gap-2'>
                   <span
-                    className='text-sm font-medium'
+                    className='min-w-0 text-sm font-medium wrap-anywhere'
                     data-pw='passkey-name'
                   >
                     {passkey.name}
@@ -121,7 +121,7 @@ export function PasskeyList({
                   )}
                 </p>
               </div>
-              <div className='flex gap-2'>
+              <div className='flex flex-wrap gap-2'>
                 <Button
                   variant='outline'
                   size='sm'

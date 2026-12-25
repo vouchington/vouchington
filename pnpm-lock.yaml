@@ -96,7 +96,7 @@ importers:
         version: 0.1.0(vitest@5.1.2)
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       dependency-cruiser:
         specifier: ^18.9.1
         version: 18.9.1
@@ -159,7 +159,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.10.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.10.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -227,7 +227,7 @@ importers:
         version: link:../../services/ai-usage
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -261,10 +261,10 @@ importers:
         version: link:../../services/users
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
         specifier: ^7.76.0
-        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -313,7 +313,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@modules/eval-goldens':
         specifier: workspace:^
@@ -350,7 +350,7 @@ importers:
         version: link:../../services/classifiers
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -372,7 +372,7 @@ importers:
         version: link:../../services/classifiers
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
 
   backend/agents/community-moderation:
     dependencies:
@@ -495,7 +495,7 @@ importers:
         version: link:../../../ts-shared/utils
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -526,10 +526,10 @@ importers:
         version: link:../../services/topic-claims
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
         specifier: ^7.76.0
-        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@services/users':
         specifier: workspace:^
@@ -572,7 +572,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -606,10 +606,10 @@ importers:
         version: link:../../services/moderation-reports
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
         specifier: ^7.76.0
-        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -668,10 +668,10 @@ importers:
         version: link:../../services/stories
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
         specifier: ^7.76.0
-        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@services/classifiers':
         specifier: workspace:^
@@ -1269,7 +1269,7 @@ importers:
         version: 0.3.1(react@19.3.1)
       '@vouchington/mcp-server':
         specifier: ^0.2.2
-        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/oauth-server':
         specifier: ^0.12.0
         version: 0.12.0
@@ -1281,7 +1281,7 @@ importers:
         version: 0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.18.0)
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -1293,7 +1293,7 @@ importers:
         version: 0.16.0
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -1323,8 +1323,8 @@ importers:
         version: 0.18.0
     devDependencies:
       '@modelcontextprotocol/sdk':
-        specifier: ^1.32.2
-        version: 1.32.2(supports-color@10.2.2)(zod@4.6.7)
+        specifier: ^1.32.3
+        version: 1.32.3(supports-color@10.2.2)(zod@4.6.7)
       '@modules/structured-decisions':
         specifier: workspace:^
         version: link:../modules/structured-decisions
@@ -1375,7 +1375,7 @@ importers:
         version: link:../../ts-shared/money
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
 
   backend/data-stores/analytics:
     dependencies:
@@ -1396,7 +1396,7 @@ importers:
         version: link:../../types
       '@vouchington/aws':
         specifier: ^0.2.1
-        version: 0.2.1(@aws-sdk/client-cloudwatch@3.1192.0)(@aws-sdk/client-firehose@3.1192.0)(@aws-sdk/client-iam@3.1192.0)(@aws-sdk/client-s3@3.1192.0)(@aws-sdk/client-ses@3.1192.0)(@aws-sdk/client-sqs@3.1192.0)(@smithy/node-http-handler@4.14.2)
+        version: 0.2.1(@aws-sdk/client-cloudwatch@3.1193.0)(@aws-sdk/client-firehose@3.1193.0)(@aws-sdk/client-iam@3.1193.0)(@aws-sdk/client-s3@3.1193.0)(@aws-sdk/client-ses@3.1193.0)(@aws-sdk/client-sqs@3.1193.0)(@smithy/node-http-handler@4.14.2)
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -1448,7 +1448,7 @@ importers:
         version: 0.10.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -1467,7 +1467,7 @@ importers:
         version: 0.83.0
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.10.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.10.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
 
   backend/data-stores/valkey:
     dependencies:
@@ -1537,7 +1537,7 @@ importers:
         version: 0.16.0
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -1733,7 +1733,7 @@ importers:
         version: link:../../queues/unfurl-referral-links
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       '@workers/ai-agents':
         specifier: workspace:^
         version: link:../../workers/ai-agents
@@ -1860,7 +1860,7 @@ importers:
         version: link:../../queues/vote-aggregation
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       '@workers/background':
         specifier: workspace:^
         version: link:../../workers/background
@@ -2166,10 +2166,10 @@ importers:
         version: link:../types
       '@vouchington/mcp-server':
         specifier: ^0.2.2
-        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -2238,6 +2238,9 @@ importers:
         specifier: workspace:^
         version: link:../types
     devDependencies:
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../services/entity-cache
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../test-helpers
@@ -2296,32 +2299,32 @@ importers:
   backend/modules/aws:
     dependencies:
       '@aws-sdk/client-athena':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-cloudfront':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-cloudwatch':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-dynamodb':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-firehose':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-s3':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-ses':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-sqs':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/s3-request-presigner':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../on-error
@@ -2339,7 +2342,7 @@ importers:
         version: link:../../../ts-shared/url-signing
       '@vouchington/aws':
         specifier: ^0.2.1
-        version: 0.2.1(@aws-sdk/client-cloudwatch@3.1192.0)(@aws-sdk/client-firehose@3.1192.0)(@aws-sdk/client-iam@3.1192.0)(@aws-sdk/client-s3@3.1192.0)(@aws-sdk/client-ses@3.1192.0)(@aws-sdk/client-sqs@3.1192.0)(@smithy/node-http-handler@4.14.2)
+        version: 0.2.1(@aws-sdk/client-cloudwatch@3.1193.0)(@aws-sdk/client-firehose@3.1193.0)(@aws-sdk/client-iam@3.1193.0)(@aws-sdk/client-s3@3.1193.0)(@aws-sdk/client-ses@3.1193.0)(@aws-sdk/client-sqs@3.1193.0)(@smithy/node-http-handler@4.14.2)
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -2448,7 +2451,7 @@ importers:
         version: link:../vertex
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -2458,7 +2461,7 @@ importers:
         version: 0.2.0
       openai:
         specifier: ^7.76.0
-        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   backend/modules/on-error:
     dependencies:
@@ -2466,14 +2469,14 @@ importers:
         specifier: workspace:^
         version: link:../request-client-info
       '@sentry/node':
-        specifier: ^11.27.0
-        version: 11.27.0(rollup@4.63.4)
+        specifier: ^11.28.0
+        version: 11.28.0(rollup@4.63.4)
       '@ts-shared/utils':
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
 
   backend/modules/openai-utils:
     dependencies:
@@ -2491,7 +2494,7 @@ importers:
         version: link:../utils
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/queue-errors':
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
@@ -2500,7 +2503,7 @@ importers:
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       openai:
         specifier: ^7.76.0
-        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   backend/modules/pagination:
     dependencies:
@@ -2527,13 +2530,13 @@ importers:
         version: link:../utils
       '@vouchington/aws':
         specifier: ^0.2.1
-        version: 0.2.1(@aws-sdk/client-cloudwatch@3.1192.0)(@aws-sdk/client-firehose@3.1192.0)(@aws-sdk/client-iam@3.1192.0)(@aws-sdk/client-s3@3.1192.0)(@aws-sdk/client-ses@3.1192.0)(@aws-sdk/client-sqs@3.1192.0)(@smithy/node-http-handler@4.14.2)
+        version: 0.2.1(@aws-sdk/client-cloudwatch@3.1193.0)(@aws-sdk/client-firehose@3.1193.0)(@aws-sdk/client-iam@3.1193.0)(@aws-sdk/client-s3@3.1193.0)(@aws-sdk/client-ses@3.1193.0)(@aws-sdk/client-sqs@3.1193.0)(@smithy/node-http-handler@4.14.2)
       '@vouchington/queue-errors':
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2598,7 +2601,7 @@ importers:
         version: link:../../../ts-shared/deploy-environment
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/modules/scopes:
     dependencies:
@@ -2627,13 +2630,13 @@ importers:
         version: link:../../config
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
       stripe:
-        specifier: ^23.3.0
-        version: 23.3.0(@types/node@26.6.12)
+        specifier: ^23.4.0
+        version: 23.4.0(@types/node@26.6.12)
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -2649,7 +2652,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       undici:
         specifier: ^8.14.1
         version: 8.14.1
@@ -2696,7 +2699,7 @@ importers:
         version: 0.2.2
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -2770,7 +2773,7 @@ importers:
     dependencies:
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/account-lifecycle:
     dependencies:
@@ -2788,7 +2791,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2809,7 +2812,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2914,7 +2917,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2935,7 +2938,7 @@ importers:
         version: link:../../modules/scheduled-job-manifest
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2968,7 +2971,7 @@ importers:
         version: link:../background
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/content-analysis:
     dependencies:
@@ -3098,7 +3101,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3141,7 +3144,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/find-your-friends:
     dependencies:
@@ -3159,7 +3162,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       valkyries:
         specifier: ^0.18.0
         version: 0.18.0
@@ -3217,7 +3220,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3260,7 +3263,7 @@ importers:
         version: link:../background
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       valkyries:
         specifier: ^0.18.0
         version: 0.18.0
@@ -3356,7 +3359,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3374,7 +3377,7 @@ importers:
         version: link:../background
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3396,7 +3399,7 @@ importers:
         version: link:../background
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3484,7 +3487,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -3509,7 +3512,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3543,7 +3546,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3567,7 +3570,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/unfurl-referral-links:
     dependencies:
@@ -3603,7 +3606,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/user-rss-feed-imports:
     dependencies:
@@ -3621,7 +3624,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3645,7 +3648,7 @@ importers:
         version: link:../../types
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -4028,10 +4031,10 @@ importers:
         version: link:../types
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/mcp-server':
         specifier: ^0.2.2
-        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/postgres':
         specifier: ^0.10.0
         version: 0.10.0
@@ -4131,11 +4134,11 @@ importers:
   backend/services/account-data-requests:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/s3-request-presigner':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -4345,7 +4348,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/postgres':
         specifier: ^0.10.0
         version: 0.10.0
@@ -4538,7 +4541,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -4562,8 +4565,8 @@ importers:
   backend/services/articles:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -4637,7 +4640,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -4802,7 +4805,7 @@ importers:
         version: link:../mfa
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -4962,7 +4965,7 @@ importers:
         version: 2.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -5224,7 +5227,7 @@ importers:
         version: 0.0.5
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5322,7 +5325,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5415,7 +5418,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -5458,8 +5461,8 @@ importers:
   backend/services/copyright-notices:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -5469,6 +5472,9 @@ importers:
       '@modules/aws':
         specifier: workspace:^
         version: link:../../modules/aws
+      '@modules/feed-query-builders':
+        specifier: workspace:^
+        version: link:../../modules/feed-query-builders
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -5546,7 +5552,7 @@ importers:
         version: 0.10.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5663,6 +5669,9 @@ importers:
 
   backend/services/crawler-html:
     dependencies:
+      '@jongleberry/vurst-html':
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -5684,9 +5693,6 @@ importers:
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config
-      '@vouchington/crawler-html':
-        specifier: ^0.0.1
-        version: 0.0.1
       '@vouchington/embeds':
         specifier: ^0.2.0
         version: 0.2.0
@@ -5695,7 +5701,7 @@ importers:
         version: 0.2.2
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       ssrf-guard:
         specifier: ^2.3.0
         version: 2.3.0
@@ -5809,7 +5815,7 @@ importers:
         version: 0.2.2
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       ssrf-guard:
         specifier: ^2.3.0
         version: 2.3.0
@@ -5875,8 +5881,8 @@ importers:
   backend/services/crawls:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -5966,7 +5972,7 @@ importers:
         version: 0.2.2
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -6657,7 +6663,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -6695,6 +6701,9 @@ importers:
       '@ts-shared/deploy-environment':
         specifier: workspace:^
         version: link:../../../ts-shared/deploy-environment
+      '@vouchington/domain-verification':
+        specifier: ^0.1.0
+        version: 0.1.0
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -6841,7 +6850,7 @@ importers:
         version: link:../../../ts-shared/deploy-environment
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/image-resize':
         specifier: ^0.2.0
         version: 0.2.0(@types/node@26.6.12)
@@ -6915,7 +6924,7 @@ importers:
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/services/entity-cache:
     dependencies:
@@ -7289,7 +7298,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -7374,7 +7383,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -7435,7 +7444,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -7490,7 +7499,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -7879,7 +7888,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -7900,11 +7909,11 @@ importers:
   backend/services/images:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/s3-request-presigner':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -8028,7 +8037,7 @@ importers:
         version: 0.0.5
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -8084,6 +8093,9 @@ importers:
       '@services/analytics':
         specifier: workspace:^
         version: link:../analytics
+      '@services/authentication-challenges':
+        specifier: workspace:^
+        version: link:../authentication-challenges
       '@services/user-rate-limits':
         specifier: workspace:^
         version: link:../user-rate-limits
@@ -8101,7 +8113,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/session-jwt':
         specifier: ^0.0.3
         version: 0.0.3
@@ -8219,6 +8231,9 @@ importers:
       '@modules/pagination':
         specifier: workspace:^
         version: link:../../modules/pagination
+      '@modules/search-utils':
+        specifier: workspace:^
+        version: link:../../modules/search-utils
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -8309,8 +8324,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/psql
       '@modelcontextprotocol/sdk':
-        specifier: ^1.32.2
-        version: 1.32.2(supports-color@10.2.2)(zod@4.6.7)
+        specifier: ^1.32.3
+        version: 1.32.3(supports-color@10.2.2)(zod@4.6.7)
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -8355,7 +8370,7 @@ importers:
         version: link:../../types
       '@vouchington/mcp-server':
         specifier: ^0.2.2
-        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -8446,7 +8461,7 @@ importers:
         version: 0.10.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -8537,10 +8552,10 @@ importers:
         version: 0.2.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -8671,7 +8686,7 @@ importers:
         version: link:../../../ts-shared/utils
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -8896,6 +8911,9 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
+      '@services/feature-flags':
+        specifier: workspace:^
+        version: link:../feature-flags
       '@services/moderation-reports':
         specifier: workspace:^
         version: link:../moderation-reports
@@ -8973,6 +8991,9 @@ importers:
       '@services/embeddings':
         specifier: workspace:^
         version: link:../embeddings
+      '@services/feature-flags':
+        specifier: workspace:^
+        version: link:../feature-flags
       '@services/moderation-ai-config':
         specifier: workspace:^
         version: link:../moderation-ai-config
@@ -9094,7 +9115,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -9232,7 +9253,7 @@ importers:
         version: 0.10.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -9299,7 +9320,7 @@ importers:
         version: 0.10.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -9488,7 +9509,7 @@ importers:
         version: link:../../config
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -9577,7 +9598,7 @@ importers:
         version: 0.10.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       confusables:
         specifier: ^1.1.1
         version: 1.1.1
@@ -9846,7 +9867,7 @@ importers:
         version: link:../users
       '@vouchington/mcp-server':
         specifier: ^0.2.2
-        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
 
   backend/services/openai-background-responses:
     dependencies:
@@ -9861,10 +9882,10 @@ importers:
         version: link:../ai-usage
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
         specifier: ^7.76.0
-        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -10009,7 +10030,7 @@ importers:
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
@@ -10432,7 +10453,7 @@ importers:
         version: 0.10.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -10679,6 +10700,9 @@ importers:
       '@queues/vote-aggregation':
         specifier: workspace:^
         version: link:../../queues/vote-aggregation
+      '@services/moderation-reports':
+        specifier: workspace:^
+        version: link:../moderation-reports
       '@services/moderator-actions':
         specifier: workspace:^
         version: link:../moderator-actions
@@ -11582,6 +11606,9 @@ importers:
 
   backend/services/search:
     dependencies:
+      '@modules/on-error':
+        specifier: workspace:^
+        version: link:../../modules/on-error
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -11594,6 +11621,9 @@ importers:
       '@services/entity-fetch':
         specifier: workspace:^
         version: link:../entity-fetch
+      '@services/lists':
+        specifier: workspace:^
+        version: link:../lists
       '@services/pagination':
         specifier: workspace:^
         version: link:../pagination
@@ -11603,6 +11633,9 @@ importers:
       '@services/rss-feed-items':
         specifier: workspace:^
         version: link:../rss-feed-items
+      '@services/rss-feeds':
+        specifier: workspace:^
+        version: link:../rss-feeds
       '@services/topics':
         specifier: workspace:^
         version: link:../topics
@@ -11612,6 +11645,9 @@ importers:
       '@services/users':
         specifier: workspace:^
         version: link:../users
+      '@voucha/types':
+        specifier: workspace:^
+        version: link:../../types
 
   backend/services/search-params:
     dependencies:
@@ -11686,8 +11722,8 @@ importers:
   backend/services/sitemaps:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -11878,7 +11914,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -11924,7 +11960,7 @@ importers:
         version: 0.2.0
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -11932,8 +11968,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       stripe:
-        specifier: ^23.3.0
-        version: 23.3.0(@types/node@26.6.12)
+        specifier: ^23.4.0
+        version: 23.4.0(@types/node@26.6.12)
       valkyries:
         specifier: ^0.18.0
         version: 0.18.0
@@ -11964,10 +12000,10 @@ importers:
         version: link:../stripe
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       stripe:
-        specifier: ^23.3.0
-        version: 23.3.0(@types/node@26.6.12)
+        specifier: ^23.4.0
+        version: 23.4.0(@types/node@26.6.12)
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -11992,7 +12028,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -12117,7 +12153,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12236,7 +12272,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -12521,7 +12557,7 @@ importers:
         version: 0.0.2
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -12573,7 +12609,7 @@ importers:
         version: 0.2.2
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -12733,7 +12769,7 @@ importers:
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12846,7 +12882,7 @@ importers:
         version: 0.0.5
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -13031,7 +13067,7 @@ importers:
         version: 0.10.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -13077,7 +13113,7 @@ importers:
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/services/valkey-admin:
     dependencies:
@@ -13263,26 +13299,26 @@ importers:
   backend/test-helpers:
     dependencies:
       '@aws-sdk/client-cloudfront':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-dynamodb':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-firehose':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-iam':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-s3':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-ses':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-sqs':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@data-stores/analytics':
         specifier: workspace:^
         version: link:../data-stores/analytics
@@ -13356,8 +13392,8 @@ importers:
         specifier: workspace:^
         version: link:../queues/psql
       '@sentry/node':
-        specifier: ^11.27.0
-        version: 11.27.0(rollup@4.63.4)
+        specifier: ^11.28.0
+        version: 11.28.0(rollup@4.63.4)
       '@services/reporting-daily-rollups':
         specifier: workspace:^
         version: link:../services/reporting-daily-rollups
@@ -13381,10 +13417,10 @@ importers:
         version: link:../types
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/aws':
         specifier: ^0.2.1
-        version: 0.2.1(@aws-sdk/client-cloudwatch@3.1192.0)(@aws-sdk/client-firehose@3.1192.0)(@aws-sdk/client-iam@3.1192.0)(@aws-sdk/client-s3@3.1192.0)(@aws-sdk/client-ses@3.1192.0)(@aws-sdk/client-sqs@3.1192.0)(@smithy/node-http-handler@4.14.2)
+        version: 0.2.1(@aws-sdk/client-cloudwatch@3.1193.0)(@aws-sdk/client-firehose@3.1193.0)(@aws-sdk/client-iam@3.1193.0)(@aws-sdk/client-s3@3.1193.0)(@aws-sdk/client-ses@3.1193.0)(@aws-sdk/client-sqs@3.1193.0)(@smithy/node-http-handler@4.14.2)
       '@vouchington/http-transport':
         specifier: ^0.2.2
         version: 0.2.2
@@ -13396,7 +13432,7 @@ importers:
         version: 0.3.1(react@19.3.1)
       '@vouchington/mcp-server':
         specifier: ^0.2.2
-        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/postgres':
         specifier: ^0.10.0
         version: 0.10.0
@@ -13414,7 +13450,7 @@ importers:
         version: 0.2.0
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -13423,7 +13459,7 @@ importers:
         version: 0.0.0
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -13435,7 +13471,7 @@ importers:
         version: 0.117.0(vitest@5.1.2)
       openai:
         specifier: ^7.76.0
-        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
       otpauth:
         specifier: ^9.6.0
         version: 9.6.0
@@ -13462,7 +13498,7 @@ importers:
         version: 0.18.0
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.10.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.10.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
     devDependencies:
       '@apple/app-store-server-library':
         specifier: ^3.1.0
@@ -13483,8 +13519,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       stripe:
-        specifier: ^23.3.0
-        version: 23.3.0(@types/node@26.6.12)
+        specifier: ^23.4.0
+        version: 23.4.0(@types/node@26.6.12)
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -13553,7 +13589,7 @@ importers:
         version: 0.16.0
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       '@workers/heartbeat':
         specifier: workspace:^
         version: link:../workers/heartbeat
@@ -13841,7 +13877,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.6.0
-        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/queue-errors':
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
@@ -13853,7 +13889,7 @@ importers:
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       openai:
         specifier: ^7.76.0
-        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
       p-map:
         specifier: ^7.1.2
         version: 7.1.2
@@ -14333,7 +14369,7 @@ importers:
         version: 0.0.1(playwright-core@1.66.0)
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       ssrf-guard:
         specifier: ^2.3.0
         version: 2.3.0
@@ -14465,7 +14501,7 @@ importers:
         version: link:../../services/urls
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -14545,7 +14581,7 @@ importers:
         version: link:../../services/users
       '@vouchington/aws':
         specifier: ^0.2.1
-        version: 0.2.1(@aws-sdk/client-cloudwatch@3.1192.0)(@aws-sdk/client-firehose@3.1192.0)(@aws-sdk/client-iam@3.1192.0)(@aws-sdk/client-s3@3.1192.0)(@aws-sdk/client-ses@3.1192.0)(@aws-sdk/client-sqs@3.1192.0)(@smithy/node-http-handler@4.14.2)
+        version: 0.2.1(@aws-sdk/client-cloudwatch@3.1193.0)(@aws-sdk/client-firehose@3.1193.0)(@aws-sdk/client-iam@3.1193.0)(@aws-sdk/client-s3@3.1193.0)(@aws-sdk/client-ses@3.1193.0)(@aws-sdk/client-sqs@3.1193.0)(@smithy/node-http-handler@4.14.2)
       '@workers/emails':
         specifier: workspace:^
         version: link:../emails
@@ -15151,7 +15187,7 @@ importers:
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       web-push:
         specifier: ^4.0.0
         version: 4.0.0(supports-color@10.2.2)
@@ -15203,7 +15239,7 @@ importers:
         version: link:../../test-helpers
       openai:
         specifier: ^7.76.0
-        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   backend/workers/post-mentions:
     dependencies:
@@ -15389,14 +15425,14 @@ importers:
         version: link:../../services/ses-bounce-events
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
     devDependencies:
       '@aws-sdk/client-sqs':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -15404,8 +15440,8 @@ importers:
   backend/workers/ses-inbound:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@modules/aws':
         specifier: workspace:^
         version: link:../../modules/aws
@@ -15460,14 +15496,14 @@ importers:
         version: link:../../../ts-shared/ses-inbound-contract
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
     devDependencies:
       '@aws-sdk/client-sqs':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -15525,14 +15561,14 @@ importers:
         version: link:../../services/stripe
       '@vouchington/stripe':
         specifier: ^0.2.1
-        version: 0.2.1(stripe@23.3.0(@types/node@26.6.12))
+        version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
     devDependencies:
       '@aws-sdk/client-sqs':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -15628,6 +15664,9 @@ importers:
       '@services/entity-fetch':
         specifier: workspace:^
         version: link:../../services/entity-fetch
+      '@services/feature-flags':
+        specifier: workspace:^
+        version: link:../../services/feature-flags
       '@services/report-integrity':
         specifier: workspace:^
         version: link:../../services/report-integrity
@@ -15697,7 +15736,7 @@ importers:
         version: 11.0.5
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.10.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.10.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
     devDependencies:
       '@types/picomatch':
         specifier: ^4.0.3
@@ -15715,8 +15754,8 @@ importers:
   cloudflare-worker:
     dependencies:
       '@sentry/cloudflare':
-        specifier: ^11.27.0
-        version: 11.27.0(@cloudflare/workers-types@5.20261216.1)(rollup@4.63.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.175.0(@types/node@26.6.12)(vitest@5.1.2))
+        specifier: ^11.28.0
+        version: 11.28.0(@cloudflare/workers-types@5.20261216.1)(rollup@4.63.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2))
       '@ts-shared/cache':
         specifier: workspace:^
         version: link:../ts-shared/cache
@@ -15776,8 +15815,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       wrangler:
-        specifier: ^4.175.0
-        version: 4.175.0(@types/node@26.6.12)(vitest@5.1.2)
+        specifier: ^4.176.0
+        version: 4.176.0(@types/node@26.6.12)(vitest@5.1.2)
 
   email-templates:
     dependencies:
@@ -15828,11 +15867,11 @@ importers:
   lambdas/image-resize:
     dependencies:
       '@aws-sdk/client-dynamodb':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@aws-sdk/client-s3':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@fontsource/inter':
         specifier: ^5.3.2
         version: 5.3.2
@@ -15883,11 +15922,11 @@ importers:
   lambdas/shared:
     dependencies:
       '@aws-sdk/client-ssm':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
       '@sentry/aws-serverless':
-        specifier: ^11.27.0
-        version: 11.27.0(rollup@4.63.4)
+        specifier: ^11.28.0
+        version: 11.28.0(rollup@4.63.4)
       '@ts-shared/deploy-environment':
         specifier: workspace:^
         version: link:../../ts-shared/deploy-environment
@@ -15905,8 +15944,8 @@ importers:
   lambdas/test-helpers:
     dependencies:
       '@aws-sdk/client-dynamodb':
-        specifier: ^3.1192.0
-        version: 3.1192.0
+        specifier: ^3.1193.0
+        version: 3.1193.0
 
   playwright:
     dependencies:
@@ -15964,7 +16003,7 @@ importers:
         version: 0.117.0(vitest@5.1.2)
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.10.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.10.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -16098,7 +16137,7 @@ importers:
         version: 0.0.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -16178,8 +16217,8 @@ importers:
         specifier: ^1.5.0
         version: 1.5.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sentry/nextjs':
-        specifier: ^11.27.0
-        version: 11.27.0(@cloudflare/workers-types@5.20261216.1)(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.175.0(@types/node@26.6.12)(vitest@5.1.2))
+        specifier: ^11.28.0
+        version: 11.28.0(@cloudflare/workers-types@5.20261216.1)(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2))
       '@simplewebauthn/browser':
         specifier: ^14.2.0
         version: 14.2.0
@@ -16236,7 +16275,7 @@ importers:
         version: 0.2.0(react@19.3.1)
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -16529,120 +16568,120 @@ packages:
     resolution: {integrity: sha512-KlPpGKalbV0RiPmBRP0m+1sX1AnKSx9ilt8/5nMsvFZpnbQbSt83Cm67/0K6jk1NIH0MiOuHFlaZ22CHhNRdHg==}
     engines: {node: '>=22'}
 
-  '@aws-sdk/checksums@3.1002.11':
-    resolution: {integrity: sha512-PjlMJAIo3ylXrEufxSI2JYc3vUFGdSO8OvH24yNX3vdp6Mo3qk0ESNDukwqTjaMqDH9l1IfLhOLiE7w/2J5ffQ==}
+  '@aws-sdk/checksums@3.1003.0':
+    resolution: {integrity: sha512-W8qHobioYECJiH7Z6VvkFhkvpFKvN0Uup4MMYvSdWypZvHyd2bmeRwjpI/UWPHOUbYgU6RzoW39pr5YTkloj5Q==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-athena@3.1192.0':
-    resolution: {integrity: sha512-td/CIl67Qeghu5i0VFASj+aG5cdr9YEAC8uLTFFfvPXLO/c4vAAZndw6s7SzUhiqiTjbwEFbg1ImPlxYya6mGg==}
+  '@aws-sdk/client-athena@3.1193.0':
+    resolution: {integrity: sha512-ywoVvuflxsSe523U+TScHJHKWz/DNeBXUeZa/z9zzSOOOBj6/oq8m1EcPLLzGDQiBiBT9uRvhppqsK0H5Xc1yQ==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-cloudfront@3.1192.0':
-    resolution: {integrity: sha512-Dd393cQa69LoCn7njewOTMGdR7jkLpaLfMqTVSLnxnaS4FeSwvuQAswK0do8Xe9FoMNHnwcT0TKHDBcrBLPLdQ==}
+  '@aws-sdk/client-cloudfront@3.1193.0':
+    resolution: {integrity: sha512-dSxFNYQ6OAfliOVr4cMdOV8V3/AdBW0OsDAGGHPTyq0XcF+ITWnFaFxCWAE8sJe1Pf1PbQFmjbwUBSQyE1ukYA==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-cloudwatch@3.1192.0':
-    resolution: {integrity: sha512-sa5y1mJaeautMCFdAJmHSnCPgUS8YigXu3opgXmIeCOdSwaAXznyHnBnAsh8ZvglRVQ4ewZ7aMjxDwUnMEudTA==}
+  '@aws-sdk/client-cloudwatch@3.1193.0':
+    resolution: {integrity: sha512-8dYkBnyx01Cq/VxIYoqYxgbaWDrflY3AcXyL7q1A4DvqGW1tgYkXLE1R3XgFI52CHMQb3Qs1Ua5OrLT8Tl2oRw==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-dynamodb@3.1192.0':
-    resolution: {integrity: sha512-qcyOuWHULl/t1u0ekLQWNYQBGnx/Fe2na7/wyrI6BlXV9RWF8690CF5SQTbUtj18gPoiJrmCsOQhEAMBjywOFQ==}
+  '@aws-sdk/client-dynamodb@3.1193.0':
+    resolution: {integrity: sha512-WofcbF3oi9mJAyqsT6n+4EvT+BomuOupDYJeuZNdjYJWJPLNVDZRwJJSMxn4d32eCcA063Qv8W+DiHSJw5iBmA==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-firehose@3.1192.0':
-    resolution: {integrity: sha512-9Xbb00pladgrJPQQAI0lI9Ht7Jeoaq0oeyZnQ0/tVSWHDqWHujAq8PWJv7WBlLpHPcHgcSPaNc4LXUqTaf2SDQ==}
+  '@aws-sdk/client-firehose@3.1193.0':
+    resolution: {integrity: sha512-yxwOnCIdL2LBUDfTpXbL7gHibcCTtNW8c1tVXYW8D6uV12+93meWLJqm+WbU80+kmUpe0BTW2VW7VQ7+obGsfQ==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-iam@3.1192.0':
-    resolution: {integrity: sha512-KypYWrrIIt2mCsdI497nStwapVui6/xuQrUsPVm1NgKxnRuSsDzsNDNJHathXhXaRZCO3QkY9PWb761FhFbeOw==}
+  '@aws-sdk/client-iam@3.1193.0':
+    resolution: {integrity: sha512-BRxOgmHPzVXDpHWYfqAQ5p9fbXGvwwK5qruou3By6dFzuT1FMkjQXYAdld4Jk/cvcDYVMcAJFDAlm5x/MwBw4Q==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-s3@3.1192.0':
-    resolution: {integrity: sha512-G2JS1gbHsZf3xO/NzH3SN6Aza8IJpj+SrCJD/zFnQBJ7s1csJWEk5cCDFJMjGcbFGBrsDb7cJydxP1Wu6mlOPA==}
+  '@aws-sdk/client-s3@3.1193.0':
+    resolution: {integrity: sha512-20RFw8yXwo0+jFmVB9fXN1geoTc1opIfKeFRl5afZExAp7hYO8MHw4cW4F8UcQfWMD7kUXy2pXRf8qHzpqEcOg==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-ses@3.1192.0':
-    resolution: {integrity: sha512-muv6+Z36bV3ObYm8A95y6SiDDNuY0OBdy3lD9dkjoEKHUEG+CB5AWVT2wAMSspdLDoNEjKrGCREXxkOv1m9muQ==}
+  '@aws-sdk/client-ses@3.1193.0':
+    resolution: {integrity: sha512-llREFaIkBbtHLpz0GZiMbo72f6Dk5/4/oCHzntowWA/wvcdGg1syVsVjw1Z13ybdYLCSytI3fONHj9gd3tbeWQ==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-sqs@3.1192.0':
-    resolution: {integrity: sha512-tXF51bZJ+/R4XfpPaOzEnTt+06XqK0LmXh8PWbl4XGBmEOl3Vp67sV98linM1Jf9lRRtw4IZM7hKiU8SmRjR5A==}
+  '@aws-sdk/client-sqs@3.1193.0':
+    resolution: {integrity: sha512-t2NX6xZR9YmseGqqTOAG5E+nCQFwAVhVvS/IJwecGtz6Jjxtw2NcIjJtkcGs7tm61qiXxKqaLghiwKXyslU3lg==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-ssm@3.1192.0':
-    resolution: {integrity: sha512-uIUnun0EgcrWulwC5y6YbQlGgAtm2MITo0Vu1/Cswb4yy3YOfJpbfHEO9d/iw2c/FpJR6CnQUyWL77c+vLyWJw==}
+  '@aws-sdk/client-ssm@3.1193.0':
+    resolution: {integrity: sha512-zXdRT1/D5SmbYabVM8Du9mZ9Q3l+uNJUelA7wYplG7v0MyzhxHpyZk3bYKQpU9LcaL4iji2ChfcioVB2Za1v3g==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/core@3.982.1':
-    resolution: {integrity: sha512-VRErlFIYMZwANdDCKQFfcanyxkBvHU4D0j5A9OpZdki6+vt/7GeO0hSiOT2uWAWwBEckx2s+dFNuYXwXkCw2+A==}
+  '@aws-sdk/core@3.982.2':
+    resolution: {integrity: sha512-HfR8wRRXRAXC1/baKX3oLhTd9oky9ZRaDLSRFx8wufNH0eiOgLBbiaaJ6cInbNePQ5Udl4dlP8KqX7f4wScFQg==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/credential-provider-env@3.972.90':
-    resolution: {integrity: sha512-0BLXbJUQU/qSJYb5fOiP2LaQyc0yZF7b7Si080EOHGpyoYPS3KmDJAUOaco2wEi+YyLSlDF0FCad7yHo/3xPog==}
+  '@aws-sdk/credential-provider-env@3.972.91':
+    resolution: {integrity: sha512-GgRdYPoGrkkcNMs7PNdLuHpDsavV2MCk8EsVItNBIfjokkHVt1fQxNlXky+DvqRCJRUFwn4czcIqyLlbyKHBVA==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/credential-provider-http@3.973.1':
-    resolution: {integrity: sha512-nEfpKier+RL+pmm9DOdskTOFpxc8LAuchUltKl/hMA2Aam+CUzDRuMimG0EKXXsQWogZXNQocg+4ShreJuXINw==}
+  '@aws-sdk/credential-provider-http@3.973.2':
+    resolution: {integrity: sha512-6JhXZoHPcwtdS8e6F9Khlh+TIR/ZsqYLNUmlzXSNOTSHO5azJrn122OynhsDHHAdKT4tItU8MCmBygqDXzMTpA==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/credential-provider-ini@3.974.1':
-    resolution: {integrity: sha512-CYXVvMO3TlexmsbVgel5kjzTNa3nWSm+F0gh3blLsqiontUMsth1gu3+YP24f59dwHDF0W9aSVR28TnsANBZtA==}
+  '@aws-sdk/credential-provider-ini@3.974.2':
+    resolution: {integrity: sha512-3henlKD5rbOFFUR9S1ziuFHWMWm/S5uqm+cgfq6QBl2K0fOwdGRzjmQX/Kc1tExF/KZS+8Fw7jK/aWJfnuZmSw==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/credential-provider-login@3.973.1':
-    resolution: {integrity: sha512-xSFwheGCy2azC0WNhORaSNvqjhkB28Mi9gVFZ0tu+JYYP3pHoLRe/oVedQoJLFwotTb8La6WR3WtggmtlQURNg==}
+  '@aws-sdk/credential-provider-login@3.973.2':
+    resolution: {integrity: sha512-Ly90DZaPvokalBRksHvd14g+ZXzAOUV7q/aUEpKdtkhEWtr8v7N2wXy9RV1lGoiPirDui7H1BPp75sEN/O+VNA==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/credential-provider-node@3.973.1':
-    resolution: {integrity: sha512-Brxm87hBBkHtQLGUTMUBDKJ9ZigEjmptgpGu4cP3udCyVZsZ7Iaoyi8EGx2aIrlb8ZD3jfZaTZGta1Kl+ICpOw==}
+  '@aws-sdk/credential-provider-node@3.973.2':
+    resolution: {integrity: sha512-iChm8x0NFwCXSfYzCuA1IS33fnW4N3EZCuwItMy1pOCMwVH5OLCIxjO82btS45oQvMgnDObUsSf9s80Yox8XMQ==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/credential-provider-process@3.972.90':
-    resolution: {integrity: sha512-iXDmEuEVHOQPb7m9gIs/v4vH7XhU/VsF1ZyTXTBbvTi5MzJ/i/8T+7xBh8r9940dlsdsqGeG87DkvOHjbTOg+A==}
+  '@aws-sdk/credential-provider-process@3.972.91':
+    resolution: {integrity: sha512-vfehOZfYOy2w5u/YMaYUQQ685As9UBHSU34h3eksK7WBxdKvDQaqLpvzFt48GUK7RkJ/5454eDetJZcQ5sMR/Q==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/credential-provider-sso@3.974.1':
-    resolution: {integrity: sha512-bti677h87Yw4I2QUcHf4rD7MKLV3sPx2XkGbYNU0cxN0gbrqDoyGYJHih9vAoBnyUiEnm7pMhhh/71lRKoVJ4Q==}
+  '@aws-sdk/credential-provider-sso@3.974.2':
+    resolution: {integrity: sha512-Fb10YytbqRnzhVVdpEMoojbcuoKpg479fxLrh97Tv84PdEyLtvkJZ5nhvI7VruKxra7sMknJIXMSabY/+YGF6g==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/credential-provider-web-identity@3.973.1':
-    resolution: {integrity: sha512-Y2SEOibYCSgwteLE6vAZFF/wQR0RU3xRoeQcY7i5oA2A2NzK4h0V00t3v88nlO1R/SERvoCDLwhwfSNrKOemDQ==}
+  '@aws-sdk/credential-provider-web-identity@3.973.2':
+    resolution: {integrity: sha512-bZLZZxkuDh0hmBQPKl+1PQTCMV+FhAo7zKt3VNQ1aJuKb6NN5kZUJMVK/LQgo9KEtBbRj7b4ISky3PGqPcd6bA==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/dynamodb-codec@3.973.66':
-    resolution: {integrity: sha512-FdMLACICKqpN7xJWsIPlhyRuueAYw4YSKOsy0akM4MunB+I47zZJycxuUJMEPZlJV51Q3dx7lEOBxWscWjBw6Q==}
+  '@aws-sdk/dynamodb-codec@3.973.67':
+    resolution: {integrity: sha512-FRv8VWZC1Q4dbloCjGk9CqtV1Ghv7BJ55AjOVK4QqOt6k7wTZ2yUVEGTCoBlsC6ZkbiehJMu+1cMngEannec0A==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/endpoint-cache@3.972.11':
     resolution: {integrity: sha512-8q1ICxcDjHId3bBryuu/j+1L9y5/3uQnwzLDt5j2ElcjZSoWmFtymdJy7OjLrluSMe0Z4mq5bcH4fxBXvlEHfw==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/middleware-endpoint-discovery@3.972.42':
-    resolution: {integrity: sha512-BuHaDADKIkV7jhm3DbqG0G7DQFbPM9OaYXBOl8d3hQ8edA/R7TZpdvRA7fvlPx9LLpBF95+NAnig+wK1AKGBig==}
+  '@aws-sdk/middleware-endpoint-discovery@3.972.43':
+    resolution: {integrity: sha512-tLJFH8KSA6WZ8HAldpGh/KZWzn9klYu8s0/Swl0w6zx9z77f02uIA9keybBT0TqPe0InRO8AGInKYEaS16LAOQ==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/middleware-sdk-s3@3.972.97':
-    resolution: {integrity: sha512-HgYvkhsVB5TaDFWGNswMpARjga38y6Ucg73k5ElVu9htX39ZjB89g1l4P/kfTGFHOb2OoBvo8X5bFey2TiCCoA==}
+  '@aws-sdk/middleware-sdk-s3@3.972.98':
+    resolution: {integrity: sha512-EQoNB4sJF5Wst/fPVLP3yct/p/DjpAi2VuqiNTT++XaXT+B1qRRnmx8xHvqaE7pWNnMe/mOnsVCxBhnBevJlZA==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/middleware-sdk-sqs@3.972.53':
-    resolution: {integrity: sha512-4DZreA+88pIr/fDmjeDILmZT7X+Spz44P8UdSFwlwfdnMQkrOaUK6HP1mpirjlns51LOlLLK7AmL2Zer5BzvAA==}
+  '@aws-sdk/middleware-sdk-sqs@3.972.54':
+    resolution: {integrity: sha512-wv0gHkeZahGTa3dlWYk7Wx0f/POqEhJiBrTmsGz25BHrgZe0psQr7ycevVEr9SX18sHyPjlxtf7cRUr5uzOV4A==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/nested-clients@3.998.9':
-    resolution: {integrity: sha512-4v/qTZWU4N/mMw5Sdx9RohCfnZ2nionj1CEMF79uT9pdwnXcMt8aBVBDZevgByT6/F+XvceFFEzmz3fU+u4wtg==}
+  '@aws-sdk/nested-clients@3.998.10':
+    resolution: {integrity: sha512-WMKqcts+bR+F6tWUuQD7k/B1W5swrHzB2sB0zrq+CqweUd6yLYsAPVHXXAeDZ43/yir0pJiWmmSZAb384JZ55g==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/s3-request-presigner@3.1192.0':
-    resolution: {integrity: sha512-FbXwv9hsdZPmIehFHLCxH0HAjXHF1kqFZfswnzXxUWzt2I3Kao2/My99WEJrvJJwzl1ZdWEIGdAJ+WyJ2vsmQw==}
+  '@aws-sdk/s3-request-presigner@3.1193.0':
+    resolution: {integrity: sha512-zRWu6x3Tnu5qpF5U2b0OVzMKFaIXBbWCBC4kpxc0YMPl3vyo3WiTNMydPRBoZr+NhTqhyChepbd1yczL49tppQ==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/signature-v4-multi-region@3.996.53':
     resolution: {integrity: sha512-Qsy2NibCVCoacZk3thQzWJ9OIsec64cCRhH+6vO/ugqty71Km/w+vnqX4dcJzj6ExaTmE4C1t6qei8Xg6I0W7w==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/token-providers@3.1192.0':
-    resolution: {integrity: sha512-kl5a3i30s8AbbEhYX/zh+fjnKiHhalCXGiT1/vbJlc/skHP3vOk/miubAFiJC09ce0MldVFY6L9OoRrDnG1Q9g==}
+  '@aws-sdk/token-providers@3.1193.0':
+    resolution: {integrity: sha512-xjuJcr0OiV1GXtFFLB595VEYqtyFGwU/oSfJVXyKYYGRZd3rpnw+yj5NOl6JdfJFq0eOvPu3TdDnzC75Qn3L8w==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/types@3.975.2':
@@ -16735,44 +16774,41 @@ packages:
       workerd:
         optional: true
 
-  '@cloudflare/workerd-darwin-64@1.20261210.1':
-    resolution: {integrity: sha512-NAP6o5Vgc+hPkCKXmAgdMH2tl0ZsDEEWhh8+qYYKK89ACHnn3YIoA8aiPCddniU+QAmBmDDh0R7HIYyoXZYreQ==}
+  '@cloudflare/workerd-darwin-64@1.20261216.1':
+    resolution: {integrity: sha512-XFP9KgirC6CxlvQ/DJKrXcBhj7CnJiqXvsVD+QAN+A/4n0nq8APbczNO+THaGnWOVkNOY+f4CrM2JLdaFYqynQ==}
     engines: {node: '>=16'}
     cpu: [x64]
     os: [darwin]
 
-  '@cloudflare/workerd-darwin-arm64@1.20261210.1':
-    resolution: {integrity: sha512-ZeZI9Mqfl5bevpUY98MGpaYMM+P0dlJLQlAkgBwaYSBxIQ0bIIIodv3wJYzqDuTVDrx9vvfaH36YfhTVjKpfjg==}
+  '@cloudflare/workerd-darwin-arm64@1.20261216.1':
+    resolution: {integrity: sha512-D1o0w5IcIeF+5p1c/M6RO9BbS0F9cbei3/QRs/u4q05zOR/dpEQLoJRbqighqMP8uJjW/TV+e9zSeDvb8gv/Ig==}
     engines: {node: '>=16'}
     cpu: [arm64]
     os: [darwin]
 
-  '@cloudflare/workerd-linux-64@1.20261210.1':
-    resolution: {integrity: sha512-LP2W9+naqSaYLCY3nU+DL8cPfskJjiriCQ3s7p7MBGvCqv6jrS5zavvy7t7nhtrJ98s3LjU6pEWxzEmAHdITpw==}
+  '@cloudflare/workerd-linux-64@1.20261216.1':
+    resolution: {integrity: sha512-mcPzUwI/QA3mBcf/9SQ8i1dVFbbtsahvwzn2cgBsV1vjkA9GW6qTGwNx351B566WItJFQQ9fnOfNTIbaw2qqfw==}
     engines: {node: '>=16'}
     cpu: [x64]
     os: [linux]
 
-  '@cloudflare/workerd-linux-arm64@1.20261210.1':
-    resolution: {integrity: sha512-9tbo15YeNmmnYorwOFFM+4UwFyLlVsusn1Qinhmk4Xvz601TZRZj8lsD/zAE9apM3EHaIsbx6XjRVtS4rjhsvw==}
+  '@cloudflare/workerd-linux-arm64@1.20261216.1':
+    resolution: {integrity: sha512-WC00qx7cPPHfOqog1e0hKKCxUegZ6b8DAd053OO9K9o+kF+F+cqt/cR4SFRD4PLxY3lDWSgtfGDD5edlkC6lCA==}
     engines: {node: '>=16'}
     cpu: [arm64]
     os: [linux]
 
-  '@cloudflare/workerd-windows-64@1.20261210.1':
-    resolution: {integrity: sha512-ALECM7UFvYkW3Cpw8hyXHGFcMEyI+RwIbUVeRbcoKRQQzfMtSY+Osp/3GaActFKviUV5I6GjgyI9F5+tzF66JQ==}
+  '@cloudflare/workerd-windows-64@1.20261216.1':
+    resolution: {integrity: sha512-vMyI14LGhWcsybnwvDnljGclj0InGN9THPcDeFndl+f+RS2v7CivM9ytk+gZdEfYb0t2XW8FcdVq0oLSadpJzg==}
     engines: {node: '>=16'}
     cpu: [x64]
     os: [win32]
 
-  '@cloudflare/workers-types@5.20261210.1':
-    resolution: {integrity: sha512-Vd0mQBI15mjxeXNt8Md6pALkdVQmVoMzN96TEFQscaku8O//kbYFBQI9KDLMPFNZs2sEFutGhwWgYiS0sfgsGg==}
-
   '@cloudflare/workers-types@5.20261216.1':
     resolution: {integrity: sha512-/mL94z0tfDmCqzcRegW8hJ/O8R8qMXXcTISmmmbWWVg7+t3m9O7s4h9o+NeIES5ZQH1i7C/rx6jg4Z4W5AgATw==}
 
-  '@cloudflare/workers-utils@0.66.0':
-    resolution: {integrity: sha512-2klezv/NMCoPS1wwHNhBFigKkp/ChoYrUIYZZrcZl4nvfTYIBmlkzTWuCeKYjgpdhJ9+Rc9S93Zk1ikqN2BRwg==}
+  '@cloudflare/workers-utils@0.67.0':
+    resolution: {integrity: sha512-7ZCqJV2qiOYJ91rF+2GZXSlT9IJnTEnVsYUhgujRsnd1OYw3Eq2FBlpsSxHVTG2TWF1vS+0OReZWUStmkPkV8w==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
       vitest: ^4.1.0 || ^5.0.0
@@ -17744,8 +17780,8 @@ packages:
   '@libpg-query/parser@18.0.0':
     resolution: {integrity: sha512-SlCUpkRMBBwT6vSE8RTgsi9RAiZRiBV9xTnxHQFDTM5DHjPlOzKkVtAF5xzdXUnch7d9MBmGKQf0Gxz/FJiGAg==}
 
-  '@modelcontextprotocol/sdk@1.32.2':
-    resolution: {integrity: sha512-SWsVtH/0vULSQStoZ6xxH2K09Li8fXYTMC64ZeogCdpZ3XSi1eCPOByV1OpuJxuI3OcmHhosDWYyii07tpPsLw==}
+  '@modelcontextprotocol/sdk@1.32.3':
+    resolution: {integrity: sha512-S6tReHTa9RR8WYYnofFPnLG4nqKWAQV6Oso4565HRMaPf0UwwMnfjM1SM+7wwVWhnleXTxuf0C1C6CAqUjE90w==}
     engines: {node: '>=18'}
     peerDependencies:
       '@cfworker/json-schema': ^4.1.1
@@ -20291,20 +20327,21 @@ packages:
     peerDependencies:
       selderee: ~0.12.0
 
-  '@sentry/aws-serverless@11.27.0':
-    resolution: {integrity: sha512-WX5+UcGO27IlUccld/on51a/pmMLwZySm0ZFTyxVyzVAUQ4RnLZ/310zpBiAemay9s63CvUOYCdEmmPT3drixQ==}
+  '@sentry/aws-serverless@11.28.0':
+    resolution: {integrity: sha512-E6Ms2WVymGMIEuvbwxaiGQ9FSkxSVgKb/c2Rdccd14YZWp4j+OuSi+xjFNW95BoZC2yFm6cHC6yMDcgws6GSXA==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+    hasBin: true
+
+  '@sentry/browser-utils@11.28.0':
+    resolution: {integrity: sha512-Ssl76m9cCySva3sttNfcWuQPkmHfxmoBG00TIjpcaCpak5+tGnTGy4/DPv+oEYTpf/zY+qL7gQM4GMtnu/gjxQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/browser-utils@11.27.0':
-    resolution: {integrity: sha512-xC5IEUAEQ24Zmy8WvS+uNcYmrslPKV0Euq6ow1tc1uTfu7XGBSi8SDk9AOzQ5ZuhHxJMEwMAgwK8j37JrBIXeQ==}
+  '@sentry/browser@11.28.0':
+    resolution: {integrity: sha512-La2/5PsuLGPXgcAqzUGnp5W1eqItLIUVLGBMQQIpiJPHa6sapbFgqjD6nnuqBcsYfD4pAEuYEy9pjs6H38ZNXw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/browser@11.27.0':
-    resolution: {integrity: sha512-IcijOfXOpmZ9IMiGL53mwDFwqI1fvj1J1F9tgNpN57uo8jBryvN0tuLutiS0uNJ9ZOoeE9dHX6fLwVThggpyRw==}
-    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
-
-  '@sentry/bundler-plugins@11.27.0':
-    resolution: {integrity: sha512-ykJeB2X5tc4o22QRuCInKmRto2GwMgBRQv50sBHiNBO/JnEwFV5fzA1Wp4FPnncAru8ZoUzylNxY/amnH1dZcQ==}
+  '@sentry/bundler-plugins@11.28.0':
+    resolution: {integrity: sha512-wY5j8HxVQAx1q/h5oe7vboaC18RU9UdG7ZN2pTMb1eTKr1u5RbWOIDPvX5E2CiFqWm4+/JfDoe1bbaL23F4z9g==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
       rollup: '>=3.2.0'
@@ -20315,8 +20352,8 @@ packages:
       webpack:
         optional: true
 
-  '@sentry/cloudflare@11.27.0':
-    resolution: {integrity: sha512-KdHEh3eoA5amq82i2JU9aZgn+sHMSH2jn82J2KB5XZoGXO4HQZNWWFSZF5eGm7jif8H0gVrFYXyzcq4l7eUq8w==}
+  '@sentry/cloudflare@11.28.0':
+    resolution: {integrity: sha512-n1R4DRu7HZ8ubgrPVJKB46tEks/0BeIhgAMJSWiuiNagzK4dlLyNCwAcMNJ0QM8Jo4XupBh53sXg2ujWaQPJYg==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
       '@cloudflare/config': ^1.0.0
@@ -20337,20 +20374,20 @@ packages:
     resolution: {integrity: sha512-JMjECG8vRRZUffebxoqx9BVorVd0J0u4t9xJGY3E2VAGce47v/C6JutV+5muoEXHgDrx68OnMFaQA8qNeD/0tw==}
     engines: {node: '>=14'}
 
-  '@sentry/core@11.27.0':
-    resolution: {integrity: sha512-XOWLFj4ffYQTlLTSggrXW4dUgRv8FGvnGgQ2M9NoVw0frdpiXvuugmp3zWzVh3vq2qzE06kPlvFTr9lU2i/K2Q==}
+  '@sentry/core@11.28.0':
+    resolution: {integrity: sha512-IebFgw19/TPNorKvUY9GFjwTnKt5nSbgoc9qJLmsKIBMwMpQrCCN4JTjA/lG0hGCZarNPDrtRiqxBH/uxVsUUg==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/feedback@11.27.0':
-    resolution: {integrity: sha512-rVtaisEXzIt4q5xfHgCJuKBMghcyy90OpO3BfL0XqTFzd2pecAnbiOWhlwzNy1Zb2rNutn5WxAdh5waySaVhCg==}
+  '@sentry/feedback@11.28.0':
+    resolution: {integrity: sha512-QSsFcF6zoc23aApHa+TrjW6ttMqY319IKXzbXOhx0qvFIdXAICZ6BR+EzbNQvFLcxAj7lNmhGxpU6eX7pKxLEg==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/nextjs@11.27.0':
-    resolution: {integrity: sha512-kae94JmiLRMDKXHF8SYfweVcp00Za1zPjO4ElZJcV5Q6rMAIcI54FdV9Er1vH4RSsU9+tGpxztl+7M7PzV5pOQ==}
+  '@sentry/nextjs@11.28.0':
+    resolution: {integrity: sha512-hfwt0bxP3gi81Tpr+4CTRN4GC/geQJBZnIGTCsvmfWKCm1IBa/3p8hWycjVQirkfrhPKMxLzr3YbahOBvw3uZA==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
-      '@sentry/bun': 11.27.0
-      '@sentry/deno': 11.27.0
+      '@sentry/bun': 11.28.0
+      '@sentry/deno': 11.28.0
       next: ^14.0 || ^15.0.0-rc.0 || ^16.0.0-0
     peerDependenciesMeta:
       '@sentry/bun':
@@ -20358,18 +20395,18 @@ packages:
       '@sentry/deno':
         optional: true
 
-  '@sentry/node@11.27.0':
-    resolution: {integrity: sha512-fFXRJ1vsioUq6X6RPfuDCtbSHp6LKwGm8fLidaC3Sario+bk3vBRF1UFm2oxOpId4aOmNafpKBlzUcLCXk/ERA==}
+  '@sentry/node@11.28.0':
+    resolution: {integrity: sha512-mvlrXL09P2spTpK/n0S+8Qr85qxBsKPiWPhhbYvGnJZnNCt65hKHqvFq7fg074Joy905E6CjE4+USZ1WRApEIA==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/opentelemetry@11.27.0':
-    resolution: {integrity: sha512-8rbiAiLnRob8EtujwfCHTJeB8TuiMPDb3J3R1UmIT31xVfVhxCjHDlWA/cJTdvYPvY7eH4PSywsdlYmR3Xbx5Q==}
+  '@sentry/opentelemetry@11.28.0':
+    resolution: {integrity: sha512-TC2foPO/pTljX4uv+G6jledndvPH0rnauraHd8z704Cb0CxjPMl0Uzg0knGNZbKaq87Z+LY9zr/VCHMPhMxmxw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
       '@opentelemetry/api': ^1.9.0
 
-  '@sentry/react@11.27.0':
-    resolution: {integrity: sha512-QPL/VzRdCST/GrjPKyl5Imcaav/8veki3DYXUkwJRMmQpJIZxNWPJpC9ciVZR/eou9/6P6bDtSwLfTW7Xd1XZQ==}
+  '@sentry/react@11.28.0':
+    resolution: {integrity: sha512-r5YOYwbZZuBqkCs8/6gbB9Lm4hQXWuIiH3lDGXYfgAKlKE5w91u2SuFFBs8FjRkqet225lWsISSQyMivP8sGWw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
       react: 17.x || 18.x || 19.x
@@ -20378,24 +20415,24 @@ packages:
       react-router:
         optional: true
 
-  '@sentry/replay-canvas@11.27.0':
-    resolution: {integrity: sha512-zzyljHMRKUtKM3Fy4Nt8I3A1nnl0I0EVM3oDNfRdtPIrc38nEi8g+88//KxKiYeRaXLpq/QEQLQERkzv8qxVSQ==}
+  '@sentry/replay-canvas@11.28.0':
+    resolution: {integrity: sha512-4TCzI3kzMJLFTt4iZ/dCLShcppqX5w4O4v7SKMzAafkIA/fDpfRYto9oraiFgdr6nFaDPgiseU0C0PmplZ/Kyg==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/replay@11.27.0':
-    resolution: {integrity: sha512-g1Q08jeclI/ARLDFi4uNHoWqBimMVG1oqh1urOLSNqRafZV7/h9dXBPwLS5wedENhE+g2scWtODcAqOqf4y7Zg==}
+  '@sentry/replay@11.28.0':
+    resolution: {integrity: sha512-BSbLtjCdj5H1lqi95TjqeUKqnV5uus4zhiPOZPTpBV9ZPIEOn2uuuRbCQgV4DBoJnJNYxQkvZicYgfyW4S178g==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/server-runtime-injection@11.27.0':
-    resolution: {integrity: sha512-iPLJTsidZ6J95VSHtCWgPRZIf7Yt8czZ/SZlLH3SZBfMfAB+MkT/zCzq3NAPVYa1+1G3ROEslovoVmS45xrVwg==}
+  '@sentry/server-runtime-injection@11.28.0':
+    resolution: {integrity: sha512-H5ylLHRdNolYvzbjb4uKnaYiLTpHsZWY5xyHNcM2LOb6IZhV1/PDPUvJtHU10yHJZ1xYmsNL71/xEMHUqcBXbg==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/server-utils@11.27.0':
-    resolution: {integrity: sha512-FEEO30qQ9LmlJyVEuiLBsVAW59/KNBprnS8WZ12BuAr6LFpm1CrNPCl0PYR2cqnu4RL2esQ9tbKoCDQIPDfhIQ==}
+  '@sentry/server-utils@11.28.0':
+    resolution: {integrity: sha512-fDUQMyHobKWtER79S5uDOh5AzvQs7655tilFDTjgTv5Ta3hPhWayf2EDF1VIbsHM8C/LSfJrhvF4Fk4qLptD1A==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/vercel-edge@11.27.0':
-    resolution: {integrity: sha512-TEJuc809uOZT6116p62w1UAGnVASdQfsB8sL6FYJdYhWrO0WFsS9DIcyIKUmId3bitTbQeYtSIhWkofHiBP50g==}
+  '@sentry/vercel-edge@11.28.0':
+    resolution: {integrity: sha512-94sSs7m1xTF47NmplZJI5h3cSmRyFwzX+js2QoiSBAYQtyMZmxnI9VVxfF7yBGw/PVggDD7hdhgDjjv2qgaC1Q==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@shaderfrog/glsl-parser@7.0.1':
@@ -23422,8 +23459,8 @@ packages:
     resolution: {integrity: sha512-I9jwMn07Sy/IwOj3zVkVik2JTvgpaykDZEigL6Rx6N9LbMywwUSMtxET+7lVoDLLd3O3IXwJwvuuns8UB/HeAg==}
     engines: {node: '>=4'}
 
-  miniflare@5.20261210.1:
-    resolution: {integrity: sha512-99I5jhJJ+bUEbyVu/oZDpn3nPygYVetOg7HzWEqIKDQn2lC5wvJ7oAxSMl0IoZ1Yk4ELrCa2PXDtsAm/GGR8NQ==}
+  miniflare@5.20261216.0:
+    resolution: {integrity: sha512-IRoX6RGIohfKz+atTFlTRwazumYCZ+8Ne+JSGuEUEECHqgByRR5H8ZwVoE0CMK3sCThnDA3VekZ2hbHgFXwd7A==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
       kerberos: ^2.0.0
@@ -24404,8 +24441,8 @@ packages:
     resolution: {integrity: sha512-1tB5mhVo7U+ETBKNf92xT4hrQa3pm0MZ0PQvuDnWgAAGHDsfp4lPSpiS6psrSiet87wyGPh9ft6wmhOMQ0hDiw==}
     engines: {node: '>=14.16'}
 
-  stripe@23.3.0:
-    resolution: {integrity: sha512-bRi5Ow6G0/d+S+lOhlLnpMUqg5j0ZmW/64/GO+Y37VuJghaRctpF0ypnUcC9WKlFczzyFOgZImZsEfR6PPXG6w==}
+  stripe@23.4.0:
+    resolution: {integrity: sha512-9TCSxe0M1pQheiq1CwF0at7AOLZn3FWQma5KOk3k239jNZRMbknTsMeNPQO2xCxXEzDAoYn9LNznScfroZq91A==}
     engines: {node: '>=20'}
     peerDependencies:
       '@types/node': '>=20'
@@ -24951,13 +24988,13 @@ packages:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
 
-  workerd@1.20261210.1:
-    resolution: {integrity: sha512-UC2x7nJDaaLp+gx4Ouw8+9Mqp5O+NXs9yYnn4oBqoP28I8tpBqgYt34eNH/D1SOqx3ivcUpxTe05Hoc3pvYQrA==}
+  workerd@1.20261216.1:
+    resolution: {integrity: sha512-8BS6jUt+QqE/Qo0ilwHvwLNoUxjGrStQ8lg7hkXxnVqsLsg+f0muZZtF1WtapjWyH4w5fQW0JXu6SIKW3+w+yw==}
     engines: {node: '>=16'}
     hasBin: true
 
-  wrangler@4.175.0:
-    resolution: {integrity: sha512-tUPQf16fLCQk/JtsgVz5PksgL3+5xTbHek/pxw/PgJ4zxWA2KCUdKDiEZKlwvOIP6FYgBx9Y/EtmzJSnjIkFkQ==}
+  wrangler@4.176.0:
+    resolution: {integrity: sha512-dqkn9gfTwHyv5e+H2QgCWJu4/LmY4YSQWPJkAOXqbpinOWr5fknltH9xJt6/FidaV32DtgK7yR0J6dlMQFI0KQ==}
     engines: {node: '>=22.19.0'}
     hasBin: true
 
@@ -25278,29 +25315,18 @@ snapshots:
       '@atproto/lexicon': 0.7.24
       zod: 3.25.76
 
-  '@aws-sdk/checksums@3.1002.11':
+  '@aws-sdk/checksums@3.1003.0':
     dependencies:
-      '@aws-sdk/core': 3.982.1
+      '@aws-sdk/core': 3.982.2
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-athena@3.1192.0':
+  '@aws-sdk/client-athena@3.1193.0':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/credential-provider-node': 3.973.1
-      '@aws-sdk/types': 3.975.2
-      '@smithy/core': 3.43.2
-      '@smithy/fetch-http-handler': 5.8.1
-      '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.21.0
-      tslib: 2.8.1
-
-  '@aws-sdk/client-cloudfront@3.1192.0':
-    dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/credential-provider-node': 3.973.1
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/fetch-http-handler': 5.8.1
@@ -25308,10 +25334,21 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-cloudwatch@3.1192.0':
+  '@aws-sdk/client-cloudfront@3.1193.0':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/credential-provider-node': 3.973.1
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
+      '@aws-sdk/types': 3.975.2
+      '@smithy/core': 3.43.2
+      '@smithy/fetch-http-handler': 5.8.1
+      '@smithy/node-http-handler': 4.14.2
+      '@smithy/types': 4.21.0
+      tslib: 2.8.1
+
+  '@aws-sdk/client-cloudwatch@3.1193.0':
+    dependencies:
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/fetch-http-handler': 5.8.1
@@ -25320,12 +25357,12 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-dynamodb@3.1192.0':
+  '@aws-sdk/client-dynamodb@3.1193.0':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/credential-provider-node': 3.973.1
-      '@aws-sdk/dynamodb-codec': 3.973.66
-      '@aws-sdk/middleware-endpoint-discovery': 3.972.42
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
+      '@aws-sdk/dynamodb-codec': 3.973.67
+      '@aws-sdk/middleware-endpoint-discovery': 3.972.43
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/fetch-http-handler': 5.8.1
@@ -25333,10 +25370,10 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-firehose@3.1192.0':
+  '@aws-sdk/client-firehose@3.1193.0':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/credential-provider-node': 3.973.1
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/fetch-http-handler': 5.8.1
@@ -25344,10 +25381,10 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-iam@3.1192.0':
+  '@aws-sdk/client-iam@3.1193.0':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/credential-provider-node': 3.973.1
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/fetch-http-handler': 5.8.1
@@ -25355,12 +25392,12 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-s3@3.1192.0':
+  '@aws-sdk/client-s3@3.1193.0':
     dependencies:
-      '@aws-sdk/checksums': 3.1002.11
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/credential-provider-node': 3.973.1
-      '@aws-sdk/middleware-sdk-s3': 3.972.97
+      '@aws-sdk/checksums': 3.1003.0
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
+      '@aws-sdk/middleware-sdk-s3': 3.972.98
       '@aws-sdk/signature-v4-multi-region': 3.996.53
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
@@ -25369,10 +25406,10 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-ses@3.1192.0':
+  '@aws-sdk/client-ses@3.1193.0':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/credential-provider-node': 3.973.1
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/fetch-http-handler': 5.8.1
@@ -25380,11 +25417,11 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-sqs@3.1192.0':
+  '@aws-sdk/client-sqs@3.1193.0':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/credential-provider-node': 3.973.1
-      '@aws-sdk/middleware-sdk-sqs': 3.972.53
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
+      '@aws-sdk/middleware-sdk-sqs': 3.972.54
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/fetch-http-handler': 5.8.1
@@ -25392,10 +25429,10 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-ssm@3.1192.0':
+  '@aws-sdk/client-ssm@3.1193.0':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/credential-provider-node': 3.973.1
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/fetch-http-handler': 5.8.1
@@ -25403,7 +25440,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/core@3.982.1':
+  '@aws-sdk/core@3.982.2':
     dependencies:
       '@aws-sdk/types': 3.975.2
       '@aws-sdk/xml-builder': 3.972.45
@@ -25414,17 +25451,17 @@ snapshots:
       bowser: 2.14.1
       tslib: 2.8.1
 
-  '@aws-sdk/credential-provider-env@3.972.90':
+  '@aws-sdk/credential-provider-env@3.972.91':
     dependencies:
-      '@aws-sdk/core': 3.982.1
+      '@aws-sdk/core': 3.982.2
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/credential-provider-http@3.973.1':
+  '@aws-sdk/credential-provider-http@3.973.2':
     dependencies:
-      '@aws-sdk/core': 3.982.1
+      '@aws-sdk/core': 3.982.2
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/fetch-http-handler': 5.8.1
@@ -25432,76 +25469,76 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/credential-provider-ini@3.974.1':
+  '@aws-sdk/credential-provider-ini@3.974.2':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/credential-provider-env': 3.972.90
-      '@aws-sdk/credential-provider-http': 3.973.1
-      '@aws-sdk/credential-provider-login': 3.973.1
-      '@aws-sdk/credential-provider-process': 3.972.90
-      '@aws-sdk/credential-provider-sso': 3.974.1
-      '@aws-sdk/credential-provider-web-identity': 3.973.1
-      '@aws-sdk/nested-clients': 3.998.9
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-env': 3.972.91
+      '@aws-sdk/credential-provider-http': 3.973.2
+      '@aws-sdk/credential-provider-login': 3.973.2
+      '@aws-sdk/credential-provider-process': 3.972.91
+      '@aws-sdk/credential-provider-sso': 3.974.2
+      '@aws-sdk/credential-provider-web-identity': 3.973.2
+      '@aws-sdk/nested-clients': 3.998.10
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/credential-provider-imds': 4.6.0
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/credential-provider-login@3.973.1':
+  '@aws-sdk/credential-provider-login@3.973.2':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/nested-clients': 3.998.9
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/nested-clients': 3.998.10
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/credential-provider-node@3.973.1':
+  '@aws-sdk/credential-provider-node@3.973.2':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/credential-provider-env': 3.972.90
-      '@aws-sdk/credential-provider-http': 3.973.1
-      '@aws-sdk/credential-provider-ini': 3.974.1
-      '@aws-sdk/credential-provider-process': 3.972.90
-      '@aws-sdk/credential-provider-sso': 3.974.1
-      '@aws-sdk/credential-provider-web-identity': 3.973.1
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-env': 3.972.91
+      '@aws-sdk/credential-provider-http': 3.973.2
+      '@aws-sdk/credential-provider-ini': 3.974.2
+      '@aws-sdk/credential-provider-process': 3.972.91
+      '@aws-sdk/credential-provider-sso': 3.974.2
+      '@aws-sdk/credential-provider-web-identity': 3.973.2
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/credential-provider-imds': 4.6.0
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/credential-provider-process@3.972.90':
+  '@aws-sdk/credential-provider-process@3.972.91':
     dependencies:
-      '@aws-sdk/core': 3.982.1
+      '@aws-sdk/core': 3.982.2
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/credential-provider-sso@3.974.1':
+  '@aws-sdk/credential-provider-sso@3.974.2':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/nested-clients': 3.998.9
-      '@aws-sdk/token-providers': 3.1192.0
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/nested-clients': 3.998.10
+      '@aws-sdk/token-providers': 3.1193.0
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/credential-provider-web-identity@3.973.1':
+  '@aws-sdk/credential-provider-web-identity@3.973.2':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/nested-clients': 3.998.9
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/nested-clients': 3.998.10
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/dynamodb-codec@3.973.66':
+  '@aws-sdk/dynamodb-codec@3.973.67':
     dependencies:
-      '@aws-sdk/core': 3.982.1
+      '@aws-sdk/core': 3.982.2
       '@smithy/core': 3.43.2
       '@smithy/types': 4.21.0
       tslib: 2.8.1
@@ -25511,7 +25548,7 @@ snapshots:
       mnemonist: 0.38.3
       tslib: 2.8.1
 
-  '@aws-sdk/middleware-endpoint-discovery@3.972.42':
+  '@aws-sdk/middleware-endpoint-discovery@3.972.43':
     dependencies:
       '@aws-sdk/endpoint-cache': 3.972.11
       '@aws-sdk/types': 3.975.2
@@ -25519,25 +25556,25 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/middleware-sdk-s3@3.972.97':
+  '@aws-sdk/middleware-sdk-s3@3.972.98':
     dependencies:
-      '@aws-sdk/core': 3.982.1
+      '@aws-sdk/core': 3.982.2
       '@aws-sdk/signature-v4-multi-region': 3.996.53
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/middleware-sdk-sqs@3.972.53':
+  '@aws-sdk/middleware-sdk-sqs@3.972.54':
     dependencies:
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/nested-clients@3.998.9':
+  '@aws-sdk/nested-clients@3.998.10':
     dependencies:
-      '@aws-sdk/core': 3.982.1
+      '@aws-sdk/core': 3.982.2
       '@aws-sdk/signature-v4-multi-region': 3.996.53
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
@@ -25546,9 +25583,9 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/s3-request-presigner@3.1192.0':
+  '@aws-sdk/s3-request-presigner@3.1193.0':
     dependencies:
-      '@aws-sdk/core': 3.982.1
+      '@aws-sdk/core': 3.982.2
       '@aws-sdk/signature-v4-multi-region': 3.996.53
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
@@ -25562,10 +25599,10 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.8.1
 
-  '@aws-sdk/token-providers@3.1192.0':
+  '@aws-sdk/token-providers@3.1193.0':
     dependencies:
-      '@aws-sdk/core': 3.982.1
-      '@aws-sdk/nested-clients': 3.998.9
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/nested-clients': 3.998.10
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/types': 4.21.0
@@ -25659,32 +25696,30 @@ snapshots:
 
   '@cloudflare/kv-asset-handler@0.5.1': {}
 
-  '@cloudflare/unenv-preset@2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261210.1)':
+  '@cloudflare/unenv-preset@2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261216.1)':
     dependencies:
       unenv: 2.0.0-rc.24
     optionalDependencies:
-      workerd: 1.20261210.1
+      workerd: 1.20261216.1
 
-  '@cloudflare/workerd-darwin-64@1.20261210.1':
+  '@cloudflare/workerd-darwin-64@1.20261216.1':
     optional: true
 
-  '@cloudflare/workerd-darwin-arm64@1.20261210.1':
+  '@cloudflare/workerd-darwin-arm64@1.20261216.1':
     optional: true
 
-  '@cloudflare/workerd-linux-64@1.20261210.1':
+  '@cloudflare/workerd-linux-64@1.20261216.1':
     optional: true
 
-  '@cloudflare/workerd-linux-arm64@1.20261210.1':
+  '@cloudflare/workerd-linux-arm64@1.20261216.1':
     optional: true
 
-  '@cloudflare/workerd-windows-64@1.20261210.1':
+  '@cloudflare/workerd-windows-64@1.20261216.1':
     optional: true
-
-  '@cloudflare/workers-types@5.20261210.1': {}
 
   '@cloudflare/workers-types@5.20261216.1': {}
 
-  '@cloudflare/workers-utils@0.66.0(vitest@5.1.2)':
+  '@cloudflare/workers-utils@0.67.0(vitest@5.1.2)':
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
       chalk: 5.3.0
@@ -26456,7 +26491,7 @@ snapshots:
     dependencies:
       '@pgsql/types': 18.0.0
 
-  '@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7)':
+  '@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7)':
     dependencies:
       '@hono/node-server': 2.1.8(hono@4.13.27)
       ajv: 8.20.0
@@ -28660,36 +28695,36 @@ snapshots:
       domhandler: 5.0.3
       selderee: 0.12.0
 
-  '@sentry/aws-serverless@11.27.0(rollup@4.63.4)':
+  '@sentry/aws-serverless@11.28.0(rollup@4.63.4)':
     dependencies:
       '@sentry/conventions': 0.38.0
-      '@sentry/core': 11.27.0
-      '@sentry/node': 11.27.0(rollup@4.63.4)
-      '@sentry/server-runtime-injection': 11.27.0
-      '@sentry/server-utils': 11.27.0
+      '@sentry/core': 11.28.0
+      '@sentry/node': 11.28.0(rollup@4.63.4)
+      '@sentry/server-runtime-injection': 11.28.0
+      '@sentry/server-utils': 11.28.0
       '@types/aws-lambda': 8.10.165
     transitivePeerDependencies:
       - rollup
       - webpack
 
-  '@sentry/browser-utils@11.27.0':
+  '@sentry/browser-utils@11.28.0':
     dependencies:
       '@sentry/conventions': 0.38.0
-      '@sentry/core': 11.27.0
+      '@sentry/core': 11.28.0
       web-vitals: 6.2.3
 
-  '@sentry/browser@11.27.0':
+  '@sentry/browser@11.28.0':
     dependencies:
-      '@sentry/browser-utils': 11.27.0
+      '@sentry/browser-utils': 11.28.0
       '@sentry/conventions': 0.38.0
-      '@sentry/core': 11.27.0
-      '@sentry/feedback': 11.27.0
-      '@sentry/replay': 11.27.0
-      '@sentry/replay-canvas': 11.27.0
+      '@sentry/core': 11.28.0
+      '@sentry/feedback': 11.28.0
+      '@sentry/replay': 11.28.0
+      '@sentry/replay-canvas': 11.28.0
 
-  '@sentry/bundler-plugins@11.27.0(rollup@4.63.4)':
+  '@sentry/bundler-plugins@11.28.0(rollup@4.63.4)':
     dependencies:
-      '@sentry/core': 11.27.0
+      '@sentry/core': 11.28.0
       glob: 14.0.6
       magic-string: 1.4.5
       oxc-parser: 0.152.0
@@ -28697,48 +28732,48 @@ snapshots:
     optionalDependencies:
       rollup: 4.63.4
 
-  '@sentry/cloudflare@11.27.0(@cloudflare/workers-types@5.20261216.1)(rollup@4.63.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.175.0(@types/node@26.6.12)(vitest@5.1.2))':
+  '@sentry/cloudflare@11.28.0(@cloudflare/workers-types@5.20261216.1)(rollup@4.63.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2))':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@sentry/bundler-plugins': 11.27.0(rollup@4.63.4)
+      '@sentry/bundler-plugins': 11.28.0(rollup@4.63.4)
       '@sentry/conventions': 0.38.0
-      '@sentry/core': 11.27.0
-      '@sentry/opentelemetry': 11.27.0(@opentelemetry/api@1.10.0)
-      '@sentry/server-utils': 11.27.0
+      '@sentry/core': 11.28.0
+      '@sentry/opentelemetry': 11.28.0(@opentelemetry/api@1.10.0)
+      '@sentry/server-utils': 11.28.0
       magic-string: 0.30.21
     optionalDependencies:
       '@cloudflare/workers-types': 5.20261216.1
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
-      wrangler: 4.175.0(@types/node@26.6.12)(vitest@5.1.2)
+      wrangler: 4.176.0(@types/node@26.6.12)(vitest@5.1.2)
     transitivePeerDependencies:
       - rollup
       - webpack
 
   '@sentry/conventions@0.38.0': {}
 
-  '@sentry/core@11.27.0':
+  '@sentry/core@11.28.0':
     dependencies:
       '@sentry/conventions': 0.38.0
 
-  '@sentry/feedback@11.27.0':
+  '@sentry/feedback@11.28.0':
     dependencies:
-      '@sentry/core': 11.27.0
+      '@sentry/core': 11.28.0
 
-  '@sentry/nextjs@11.27.0(@cloudflare/workers-types@5.20261216.1)(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.175.0(@types/node@26.6.12)(vitest@5.1.2))':
+  '@sentry/nextjs@11.28.0(@cloudflare/workers-types@5.20261216.1)(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2))':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@rollup/plugin-commonjs': 28.0.1(rollup@4.63.4)
-      '@sentry/browser-utils': 11.27.0
-      '@sentry/bundler-plugins': 11.27.0(rollup@4.63.4)
-      '@sentry/cloudflare': 11.27.0(@cloudflare/workers-types@5.20261216.1)(rollup@4.63.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.175.0(@types/node@26.6.12)(vitest@5.1.2))
+      '@sentry/browser-utils': 11.28.0
+      '@sentry/bundler-plugins': 11.28.0(rollup@4.63.4)
+      '@sentry/cloudflare': 11.28.0(@cloudflare/workers-types@5.20261216.1)(rollup@4.63.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2))
       '@sentry/conventions': 0.38.0
-      '@sentry/core': 11.27.0
-      '@sentry/node': 11.27.0(rollup@4.63.4)
-      '@sentry/opentelemetry': 11.27.0(@opentelemetry/api@1.10.0)
-      '@sentry/react': 11.27.0(react@19.3.1)
-      '@sentry/server-runtime-injection': 11.27.0
-      '@sentry/server-utils': 11.27.0
-      '@sentry/vercel-edge': 11.27.0
+      '@sentry/core': 11.28.0
+      '@sentry/node': 11.28.0(rollup@4.63.4)
+      '@sentry/opentelemetry': 11.28.0(@opentelemetry/api@1.10.0)
+      '@sentry/react': 11.28.0(react@19.3.1)
+      '@sentry/server-runtime-injection': 11.28.0
+      '@sentry/server-utils': 11.28.0
+      '@sentry/vercel-edge': 11.28.0
       next: 16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       rollup: 4.63.4
     transitivePeerDependencies:
@@ -28750,59 +28785,59 @@ snapshots:
       - webpack
       - wrangler
 
-  '@sentry/node@11.27.0(rollup@4.63.4)':
+  '@sentry/node@11.28.0(rollup@4.63.4)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@sentry/bundler-plugins': 11.27.0(rollup@4.63.4)
+      '@sentry/bundler-plugins': 11.28.0(rollup@4.63.4)
       '@sentry/conventions': 0.38.0
-      '@sentry/core': 11.27.0
-      '@sentry/opentelemetry': 11.27.0(@opentelemetry/api@1.10.0)
-      '@sentry/server-runtime-injection': 11.27.0
-      '@sentry/server-utils': 11.27.0
+      '@sentry/core': 11.28.0
+      '@sentry/opentelemetry': 11.28.0(@opentelemetry/api@1.10.0)
+      '@sentry/server-runtime-injection': 11.28.0
+      '@sentry/server-utils': 11.28.0
     transitivePeerDependencies:
       - rollup
       - webpack
 
-  '@sentry/opentelemetry@11.27.0(@opentelemetry/api@1.10.0)':
+  '@sentry/opentelemetry@11.28.0(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@sentry/conventions': 0.38.0
-      '@sentry/core': 11.27.0
+      '@sentry/core': 11.28.0
 
-  '@sentry/react@11.27.0(react@19.3.1)':
+  '@sentry/react@11.28.0(react@19.3.1)':
     dependencies:
-      '@sentry/browser': 11.27.0
+      '@sentry/browser': 11.28.0
       '@sentry/conventions': 0.38.0
-      '@sentry/core': 11.27.0
+      '@sentry/core': 11.28.0
       react: 19.3.1
 
-  '@sentry/replay-canvas@11.27.0':
+  '@sentry/replay-canvas@11.28.0':
     dependencies:
-      '@sentry/browser-utils': 11.27.0
-      '@sentry/core': 11.27.0
-      '@sentry/replay': 11.27.0
+      '@sentry/browser-utils': 11.28.0
+      '@sentry/core': 11.28.0
+      '@sentry/replay': 11.28.0
 
-  '@sentry/replay@11.27.0':
+  '@sentry/replay@11.28.0':
     dependencies:
-      '@sentry/browser-utils': 11.27.0
-      '@sentry/core': 11.27.0
+      '@sentry/browser-utils': 11.28.0
+      '@sentry/core': 11.28.0
 
-  '@sentry/server-runtime-injection@11.27.0':
+  '@sentry/server-runtime-injection@11.28.0':
     dependencies:
-      '@sentry/core': 11.27.0
-      '@sentry/server-utils': 11.27.0
+      '@sentry/core': 11.28.0
+      '@sentry/server-utils': 11.28.0
 
-  '@sentry/server-utils@11.27.0':
+  '@sentry/server-utils@11.28.0':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@sentry/conventions': 0.38.0
-      '@sentry/core': 11.27.0
+      '@sentry/core': 11.28.0
 
-  '@sentry/vercel-edge@11.27.0':
+  '@sentry/vercel-edge@11.28.0':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@sentry/core': 11.27.0
-      '@sentry/server-utils': 11.27.0
+      '@sentry/core': 11.28.0
+      '@sentry/server-utils': 11.28.0
 
   '@shaderfrog/glsl-parser@7.0.1': {}
 
@@ -29628,12 +29663,12 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.0
 
-  '@vouchington/ai@0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))':
+  '@vouchington/ai@0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))':
     dependencies:
       ajv: 8.20.0
     optionalDependencies:
       '@anthropic-ai/sdk': 1.22.0(zod@4.6.7)
-      openai: 7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+      openai: 7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   '@vouchington/api-client@0.3.1(react@19.3.1)':
     optionalDependencies:
@@ -29643,14 +29678,14 @@ snapshots:
     dependencies:
       '@simplewebauthn/server': 14.2.1
 
-  '@vouchington/aws@0.2.1(@aws-sdk/client-cloudwatch@3.1192.0)(@aws-sdk/client-firehose@3.1192.0)(@aws-sdk/client-iam@3.1192.0)(@aws-sdk/client-s3@3.1192.0)(@aws-sdk/client-ses@3.1192.0)(@aws-sdk/client-sqs@3.1192.0)(@smithy/node-http-handler@4.14.2)':
+  '@vouchington/aws@0.2.1(@aws-sdk/client-cloudwatch@3.1193.0)(@aws-sdk/client-firehose@3.1193.0)(@aws-sdk/client-iam@3.1193.0)(@aws-sdk/client-s3@3.1193.0)(@aws-sdk/client-ses@3.1193.0)(@aws-sdk/client-sqs@3.1193.0)(@smithy/node-http-handler@4.14.2)':
     optionalDependencies:
-      '@aws-sdk/client-cloudwatch': 3.1192.0
-      '@aws-sdk/client-firehose': 3.1192.0
-      '@aws-sdk/client-iam': 3.1192.0
-      '@aws-sdk/client-s3': 3.1192.0
-      '@aws-sdk/client-ses': 3.1192.0
-      '@aws-sdk/client-sqs': 3.1192.0
+      '@aws-sdk/client-cloudwatch': 3.1193.0
+      '@aws-sdk/client-firehose': 3.1193.0
+      '@aws-sdk/client-iam': 3.1193.0
+      '@aws-sdk/client-s3': 3.1193.0
+      '@aws-sdk/client-ses': 3.1193.0
+      '@aws-sdk/client-sqs': 3.1193.0
       '@smithy/node-http-handler': 4.14.2
 
   '@vouchington/browser-crawl@0.0.1(playwright-core@1.66.0)':
@@ -29727,17 +29762,17 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@vouchington/mcp-server@0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))':
+  '@vouchington/mcp-server@0.2.2(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))':
     dependencies:
       '@jongleberry/vurst-prompt': 0.5.1
-      '@modelcontextprotocol/sdk': 1.32.2(supports-color@10.2.2)(zod@4.6.7)
+      '@modelcontextprotocol/sdk': 1.32.3(supports-color@10.2.2)(zod@4.6.7)
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
 
   '@vouchington/media@0.2.0':
     dependencies:
-      '@aws-sdk/client-s3': 3.1192.0
-      '@aws-sdk/s3-request-presigner': 3.1192.0
+      '@aws-sdk/client-s3': 3.1193.0
+      '@aws-sdk/s3-request-presigner': 3.1193.0
 
   '@vouchington/memberships@0.2.0': {}
 
@@ -29814,14 +29849,14 @@ snapshots:
       '@vouchington/utils': 0.16.0
       react: 19.3.1
 
-  '@vouchington/sentry@0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))':
+  '@vouchington/sentry@0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))':
     dependencies:
-      '@sentry/core': 11.27.0
+      '@sentry/core': 11.28.0
       '@vouchington/utils': 0.16.0
       http-errors: 2.0.1
     optionalDependencies:
-      '@sentry/browser': 11.27.0
-      '@sentry/node': 11.27.0(rollup@4.63.4)
+      '@sentry/browser': 11.28.0
+      '@sentry/node': 11.28.0(rollup@4.63.4)
 
   '@vouchington/server-utils@0.2.0': {}
 
@@ -29830,9 +29865,9 @@ snapshots:
       '@vouchington/uuid-v7': 0.0.0
       jose: 6.3.1
 
-  '@vouchington/stripe@0.2.1(stripe@23.3.0(@types/node@26.6.12))':
+  '@vouchington/stripe@0.2.1(stripe@23.4.0(@types/node@26.6.12))':
     dependencies:
-      stripe: 23.3.0(@types/node@26.6.12)
+      stripe: 23.4.0(@types/node@26.6.12)
 
   '@vouchington/utils@0.16.0': {}
 
@@ -29844,11 +29879,11 @@ snapshots:
     dependencies:
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)':
+  '@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)':
     dependencies:
       glide-mq: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
     optionalDependencies:
-      '@aws-sdk/client-sqs': 3.1192.0
+      '@aws-sdk/client-sqs': 3.1193.0
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   '@zone-eu/mailsplit@5.4.31':
@@ -31852,14 +31887,14 @@ snapshots:
 
   min-indent@1.0.1: {}
 
-  miniflare@5.20261210.1(@types/node@26.6.12):
+  miniflare@5.20261216.0(@types/node@26.6.12):
     dependencies:
-      '@cloudflare/workers-types': 5.20261210.1
+      '@cloudflare/workers-types': 5.20261216.1
       '@cspotcode/source-map-support': 0.8.1
       '@types/ws': 8.5.10
       sharp: 0.35.5(@types/node@26.6.12)
       undici: 8.13.1
-      workerd: 1.20261210.1
+      workerd: 1.20261216.1
       ws: 8.23.1
       youch: 4.1.0-beta.10
       zod: 4.6.6
@@ -32014,9 +32049,9 @@ snapshots:
       regex: 6.1.0
       regex-recursion: 6.0.2
 
-  openai@7.76.0(@aws-sdk/credential-provider-node@3.973.1)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7):
+  openai@7.76.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7):
     optionalDependencies:
-      '@aws-sdk/credential-provider-node': 3.973.1
+      '@aws-sdk/credential-provider-node': 3.973.2
       '@smithy/signature-v4': 5.7.6
       google-auth-library: 11.4.1(supports-color@10.2.2)
       undici: 8.14.1
@@ -33089,7 +33124,7 @@ snapshots:
 
   strip-json-comments@5.0.3: {}
 
-  stripe@23.3.0(@types/node@26.6.12):
+  stripe@23.4.0(@types/node@26.6.12):
     optionalDependencies:
       '@types/node': 26.6.12
 
@@ -33502,7 +33537,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vouchington-tooling@9.0.0(@vouchington/postgres@0.10.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2):
+  vouchington-tooling@9.0.0(@vouchington/postgres@0.10.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2):
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
@@ -33518,7 +33553,7 @@ snapshots:
       '@libpg-query/parser': 18.0.0
       '@typescript/typescript6': 6.0.2
       '@vouchington/postgres': 0.10.0
-      '@vouchington/worker-runtime': 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+      '@vouchington/worker-runtime': 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       no-mistakes: 0.117.0(vitest@5.1.2)
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
     transitivePeerDependencies:
@@ -33580,30 +33615,30 @@ snapshots:
 
   word-wrap@1.2.5: {}
 
-  workerd@1.20261210.1:
+  workerd@1.20261216.1:
     optionalDependencies:
-      '@cloudflare/workerd-darwin-64': 1.20261210.1
-      '@cloudflare/workerd-darwin-arm64': 1.20261210.1
-      '@cloudflare/workerd-linux-64': 1.20261210.1
-      '@cloudflare/workerd-linux-arm64': 1.20261210.1
-      '@cloudflare/workerd-windows-64': 1.20261210.1
+      '@cloudflare/workerd-darwin-64': 1.20261216.1
+      '@cloudflare/workerd-darwin-arm64': 1.20261216.1
+      '@cloudflare/workerd-linux-64': 1.20261216.1
+      '@cloudflare/workerd-linux-arm64': 1.20261216.1
+      '@cloudflare/workerd-windows-64': 1.20261216.1
 
-  wrangler@4.175.0(@types/node@26.6.12)(vitest@5.1.2):
+  wrangler@4.176.0(@types/node@26.6.12)(vitest@5.1.2):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.5.1
-      '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261210.1)
-      '@cloudflare/workers-types': 5.20261210.1
-      '@cloudflare/workers-utils': 0.66.0(vitest@5.1.2)
+      '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261216.1)
+      '@cloudflare/workers-types': 5.20261216.1
+      '@cloudflare/workers-utils': 0.67.0(vitest@5.1.2)
       '@cspotcode/source-map-support': 0.8.1
       '@types/yargs': 17.0.24
       cloudflare: 5.2.0
       devtools-protocol: 0.0.1182435
       esbuild: 0.28.2
-      miniflare: 5.20261210.1(@types/node@26.6.12)
+      miniflare: 5.20261216.0(@types/node@26.6.12)
       path-to-regexp: 6.3.0
       undici: 8.13.1
       unenv: 2.0.0-rc.24
-      workerd: 1.20261210.1
+      workerd: 1.20261216.1
     optionalDependencies:
       fsevents: 2.3.3
     transitivePeerDependencies:

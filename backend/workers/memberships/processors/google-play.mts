@@ -17,7 +17,6 @@ import {
 } from '@services/memberships/google'
 // Ungated: the notification webhook verifies pushes against these keys whatever the store switch says.
 export { refreshConfiguredGoogleOidcTrustMaterial } from '@services/memberships/google'
-import { isStoreBillingEnabled } from '@services/memberships/purchase-controls'
 
 export async function processGooglePlayNotification(data: { evidenceId: string }): Promise<void> {
   await reconcileGooglePlayRtdnNotification({
@@ -25,8 +24,8 @@ export async function processGooglePlayNotification(data: { evidenceId: string }
   })
 }
 
+// Ungated: a stored notification can carry a refund for an existing purchase.
 export async function recoverGooglePlayNotifications(): Promise<void> {
-  if (!(await isStoreBillingEnabled('google_play'))) return
   const batch = await findRecoverableGooglePlayNotificationJobs()
   await enqueueBulkProcessGooglePlayNotifications(batch.notifications)
   // Advance the cursor only after every notification job above has been admitted.

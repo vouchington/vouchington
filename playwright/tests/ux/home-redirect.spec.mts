@@ -37,7 +37,7 @@ test.describe('Home Page Redirect', () => {
     await expect(page.getByTestId('landing-hero-heading')).toBeVisible()
     await expect(page.getByTestId('landing-hero-description')).toBeVisible()
 
-    const getStartedCta = page.getByTestId('home-page-cta-get-started')
+    const getStartedCta = page.getByTestId('landing-hero-get-started')
     await expect(getStartedCta).toBeEnabled()
     await getStartedCta.click()
     await expect(page).toHaveURL(/\/login/)

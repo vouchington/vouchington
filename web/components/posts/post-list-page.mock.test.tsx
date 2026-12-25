@@ -175,6 +175,24 @@ describe('PostListPage', () => {
     )
   })
 
+  it('limits the list to one experience template', async () => {
+    await PostListPage({
+      config: { ...mockConfig, postTypes: ['experience' as const], pluralPath: 'experiences' },
+      searchParams: Promise.resolve({}),
+      experienceTemplate: 'employer',
+    })
+
+    const { getPosts } = await import('@/lib/api/server')
+    expect(getPosts).toHaveBeenLastCalledWith({
+      searchParams: {
+        post_types: 'experience',
+        experience_template_key: 'employer',
+        sort: 'hot',
+        limit: 25,
+      },
+    })
+  })
+
   it('preserves legacy topics query params for bookmarked post list URLs', async () => {
     await PostListPage({
       config: mockConfig,

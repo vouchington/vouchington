@@ -5,7 +5,7 @@ import type { PostType } from '@/types/posts'
 import {
   searchTopicsOnly,
   searchCommunitiesOnly,
-  searchPeopleOnly,
+  searchGroupOnly,
   searchPostsOnly,
   searchNewsOnly,
   searchDomainsOnly,
@@ -17,6 +17,8 @@ export type SearchTab =
   | 'all'
   | 'topics'
   | 'people'
+  | 'sources'
+  | 'lists'
   | 'communities'
   | 'posts'
   | 'news'
@@ -29,6 +31,8 @@ const SEARCH_TABS: { label: MessageKey; value: SearchTab }[] = [
   { label: 'extracted.components.commandSearchData.topics_e22820fc', value: 'topics' },
   { label: 'extracted.components.commandSearchData.communities_c864f329', value: 'communities' },
   { label: 'shared.commandSearch.groups.people', value: 'people' },
+  { label: 'shared.commandSearch.groups.sources', value: 'sources' },
+  { label: 'shared.commandSearch.groups.lists', value: 'lists' },
   { label: 'extracted.components.commandSearchData.posts_a80811cf', value: 'posts' },
   { label: 'extracted.components.commandSearchData.news_69752f23', value: 'news' },
   { label: 'extracted.components.commandSearchData.domains_ced67718', value: 'domains' },
@@ -60,8 +64,10 @@ export type Translator = ReturnType<typeof createTranslator>
 
 import type { SearchResults } from './command-search-results'
 export type {
+  CommandSearchList,
   CommandSearchPerson,
   CommandSearchPost,
+  CommandSearchSource,
   SearchResults,
 } from './command-search-results'
 
@@ -72,6 +78,8 @@ export const EMPTY_RESULTS: SearchResults = {
   domains: [],
   communities: [],
   people: [],
+  sources: [],
+  lists: [],
   fediverse: [],
 }
 
@@ -86,7 +94,9 @@ export async function searchByTab(
     case 'communities':
       return searchCommunitiesOnly(q, signal)
     case 'people':
-      return searchPeopleOnly(q, signal)
+    case 'sources':
+    case 'lists':
+      return searchGroupOnly(tab, q, signal)
     case 'posts':
       return searchPostsOnly(q, signal)
     case 'news':

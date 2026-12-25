@@ -299,6 +299,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_sources__id_lineage_id ON membe
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_sources__id_user_id ON membership_sources (id, user_id);
 CREATE INDEX IF NOT EXISTS idx_membership_sources__user_id ON membership_sources (user_id, id DESC);
 
+CREATE TABLE IF NOT EXISTS membership_source_left_billing_subscriptions (
+  id UUID NOT NULL DEFAULT uuidv7()
+    CONSTRAINT membership_source_left_billing_subscriptions_pkey PRIMARY KEY,
+  membership_source_id UUID NOT NULL,
+  stripe_subscription_id TEXT NOT NULL
+    CONSTRAINT ck_membership_source_left_billing_subscriptions__subscription
+    CHECK (char_length(stripe_subscription_id) BETWEEN 1 AND 255),
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  CONSTRAINT uq_membership_source_left_billing_subscriptions__subscription
+    UNIQUE (membership_source_id, stripe_subscription_id),
+  CONSTRAINT fk_membership_source_left_billing_subscriptions__source
+    FOREIGN KEY (membership_source_id) REFERENCES membership_sources (id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS membership_source_states (
   membership_source_id UUID PRIMARY KEY REFERENCES membership_sources(id) ON DELETE CASCADE,
   source_kind membership_source_kinds NOT NULL,
@@ -578,6 +592,7 @@ CREATE TABLE IF NOT EXISTS membership_operations (
   reconciliation_attempt_ordinal INTEGER NOT NULL DEFAULT 0,
   requested_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, completed_at TIMESTAMPTZ, failed_at TIMESTAMPTZ, failure_message TEXT,
   fiscal_retention_started_at TIMESTAMPTZ,
+  administrator_closed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   CHECK (char_length(idempotency_key) BETWEEN 1 AND 255 AND idempotency_key = TRIM(idempotency_key)),
   CHECK (period_ends_at IS NULL OR period_started_at IS NOT NULL),
@@ -599,6 +614,7 @@ CREATE TABLE IF NOT EXISTS membership_operations (
   CHECK (num_nonnulls(completed_at, failed_at) <= 1),
   CHECK (completed_at IS NULL OR completed_at >= requested_at),
   CHECK (fiscal_retention_started_at IS NULL OR completed_at IS NOT NULL),
+  CHECK (administrator_closed_at IS NULL OR (completed_at IS NOT NULL AND operation_kind = 'administrator_refund')),
   CHECK (failed_at IS NULL OR failed_at >= requested_at),
   CHECK ((failed_at IS NULL) = (failure_message IS NULL)),
   CHECK (failure_message IS NULL OR char_length(failure_message) BETWEEN 1 AND 2000),
@@ -633,6 +649,8 @@ CREATE INDEX IF NOT EXISTS idx_membership_operations__completed_at_id ON members
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_operations__provider_refund ON membership_operations (membership_provider_context_id, provider_refund_id) WHERE provider_refund_id IS NOT NULL;
 COMMENT ON COLUMN membership_operations.fiscal_retention_started_at IS
   'One-way finite child-drain progress fact on an expired terminal operation; the operation and this marker are deleted together.';
+COMMENT ON COLUMN membership_operations.administrator_closed_at IS
+  'When an administrator closed this refund as resolved elsewhere. Such an operation is terminal without a receipt or revoked access.';
 COMMENT ON COLUMN membership_operations.provider_refund_id IS 'Latest Stripe refund identity, retained to reconcile non-terminal refund outcomes before retrying.';
 COMMENT ON COLUMN membership_operations.membership_lineage_binding_id IS 'Binding and owner captured when the provider operation was requested.';
 CREATE INDEX IF NOT EXISTS idx_membership_operations__currency_code ON membership_operations (currency_code);
@@ -882,7 +900,8 @@ BEGIN
           WHERE work.membership_operation_id = operation.id)
         AND CASE
           WHEN operation.operation_kind = 'administrator_refund' THEN
-            operation.fiscal_retention_started_at IS NOT NULL OR EXISTS (
+            operation.fiscal_retention_started_at IS NOT NULL
+              OR operation.administrator_closed_at IS NOT NULL OR EXISTS (
               SELECT 1 FROM membership_administrator_refund_operation_requests request
               JOIN membership_refunds refund ON refund.membership_operation_id = operation.id
               WHERE request.membership_operation_id = operation.id
@@ -892,7 +911,7 @@ BEGIN
           ELSE TRUE END);
 END $$;
 COMMENT ON FUNCTION fn_membership_operation_fiscal_retention_due(UUID) IS
-  'Permits bounded deletion only after seven full years following the completed operation UTC fiscal year, without live work, once any requested administrator cancellation revoked access, and once a reversal or collision operation case has no unfinished sibling operation or open verification cycle.';
+  'Permits bounded deletion only after seven full years following the completed operation UTC fiscal year, without live work, once any requested administrator cancellation revoked access or an administrator closed the refund, and once a reversal or collision operation case has no unfinished sibling operation or open verification cycle.';
 CREATE FUNCTION fn_reject_membership_refund_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
@@ -1218,6 +1237,11 @@ COMMENT ON TABLE membership_sources IS 'Stable entitlement sources that project 
 COMMENT ON COLUMN membership_sources.user_id IS 'Retained user identity of the current recipient; provider sources detach it during final account purge.';
 COMMENT ON COLUMN membership_sources.source_kind IS 'Origin category of the entitlement source.';
 COMMENT ON COLUMN membership_sources.membership_provider_lineage_id IS 'Provider lineage for non-admin sources.';
+COMMENT ON TABLE membership_source_left_billing_subscriptions IS 'Second Stripe subscriptions left billing beside a kept source and already reported to operators, so redelivered events stay quiet. Cascades with its source. Account purge detaches direct sources and does not delete them, so nothing deletes these rows yet; issue 10043 sets the retention window.';
+COMMENT ON COLUMN membership_source_left_billing_subscriptions.id IS 'UUIDv7 identity of this record.';
+COMMENT ON COLUMN membership_source_left_billing_subscriptions.membership_source_id IS 'Direct source of the Stripe subscription the member keeps.';
+COMMENT ON COLUMN membership_source_left_billing_subscriptions.stripe_subscription_id IS 'Provider id of the second subscription that was reported.';
+COMMENT ON COLUMN membership_source_left_billing_subscriptions.created_at IS 'Time the subscription was first reported, derived from the UUIDv7 identity.';
 
 COMMENT ON TABLE membership_source_states IS 'Current mutable state projected from one membership source.';
 COMMENT ON COLUMN membership_source_states.membership_source_id IS 'Source whose current entitlement state is projected.';

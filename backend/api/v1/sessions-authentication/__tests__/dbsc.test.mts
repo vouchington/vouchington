@@ -8,6 +8,7 @@ import { createEmailAddressLoginToken } from '@services/users/authentication'
 import { signSessionJwt, verifySessionJwt } from '@ts-shared/session-jwt'
 import { COOKIE_OPTIONS } from '@modules/api-utils'
 import { readSessionDeviceAuthority } from '@services/jwt-session/device-authority'
+import { readTestDbscChallengeSecondsLeft } from '../../../../test-helpers/dbsc-challenge-rows.mts'
 import { RuntimeRequestValidatorRegistry } from '@services/runtime-request-validation'
 import requestContracts from '../../../../../api-contracts/v1/request-contracts.json' with { type: 'json' }
 
@@ -74,6 +75,7 @@ describe('browser device-bound session protocol', () => {
       /^\(ES256\);path="\/api\/v1\/auth\/device-bound-sessions";challenge="/,
     )
     const nonce = /challenge="([A-Za-z0-9_-]+)"/u.exec(registrationHeader)![1]!
+    expect(await readTestDbscChallengeSecondsLeft(response.body.sid, nonce)).toBeGreaterThan(0)
     const proof = await signProof(nonce, true)
     const cookies = cookieTokens(response.headers)
     const registered = await request
@@ -81,6 +83,7 @@ describe('browser device-bound session protocol', () => {
       .set('Cookie', cookies.join('; '))
       .set('Secure-Session-Response', proof.initial)
       .expect(200)
+    expect(await readTestDbscChallengeSecondsLeft(response.body.sid, nonce)).toBeNull()
     expect(
       dbscResponseContracts.validateAuthenticated('POST:/api/v1/auth/device-bound-sessions', {
         body: registered.body,

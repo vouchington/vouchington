@@ -4,7 +4,7 @@
  * Combined omnisearch endpoint — single request, server fans out across the
  * entity types and returns a lightweight merged response.
  *
- * This is the data path for the command-search dialog's "all" and "people" tabs.
+ * This is the data path for the command-search dialog's "all", "people", "sources" and "lists" tabs.
  */
 
 import { clientApi } from './instance'
@@ -14,8 +14,10 @@ import type { Hostname } from '@/types/hostnames'
 import type { RssFeedItem } from '@/types/rss-feed-items'
 import type { Community } from '@/types/api-responses'
 import type {
+  CommandSearchList,
   CommandSearchPerson,
   CommandSearchPost,
+  CommandSearchSource,
   SearchResults,
 } from '@/components/command-search-results'
 import type { PageInfo } from '@voucha/types/pagination'
@@ -56,6 +58,8 @@ type CombinedSearchResponse = {
   domains: CombinedSearchDomain[]
   communities: CombinedSearchCommunity[]
   people: CommandSearchPerson[]
+  sources: CommandSearchSource[]
+  lists: CommandSearchList[]
 }
 
 /**
@@ -67,7 +71,7 @@ type CombinedSearchResponse = {
 export async function fetchCombinedSearch(
   q: string,
   signal: AbortSignal,
-  options: { after?: string; group?: 'people'; limit?: number } = {},
+  options: { after?: string; group?: 'people' | 'sources' | 'lists'; limit?: number } = {},
 ): Promise<SearchResults> {
   const data = await clientApi.get<CombinedSearchResponse>('/api/v1/search', {
     searchParams: { q, ...options },
@@ -92,6 +96,8 @@ export async function fetchCombinedSearch(
     domains: data.domains as unknown as Hostname[],
     communities: communities as unknown as Community[],
     people: data.people,
+    sources: data.sources,
+    lists: data.lists,
     fediverse: [],
   }
 }

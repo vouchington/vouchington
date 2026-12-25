@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto'
-import { v7 } from 'uuid'
 import { createTestAccountChangeActor } from '../account-change.mts'
 import { read, write } from '@data-stores/psql'
 import {
@@ -12,7 +11,6 @@ export interface TestBlueskyLinkAuthorizationRow {
   id: string
   user_id: string
   status: string
-  handle: string | null
   callback_mode: 'web' | 'native'
   completion_proof_challenge: string | null
 }
@@ -32,7 +30,7 @@ export async function getTestBlueskyLinkAuthorizationRow(
 ): Promise<TestBlueskyLinkAuthorizationRow | null> {
   const { rows } = await read<TestBlueskyLinkAuthorizationRow>(
     sql`/* getTestBlueskyLinkAuthorizationRow */
-      SELECT id, user_id, status, handle, callback_mode, completion_proof_challenge
+      SELECT id, user_id, status, callback_mode, completion_proof_challenge
       FROM bluesky_link_authorizations
       WHERE id = ${authorizationId}`,
   )
@@ -53,7 +51,6 @@ export async function ensureTestBlueskyLinkAuthorization(options: {
   authorizationId: string
   userId: string
   callbackMode?: 'web' | 'native'
-  handle?: string
   initiatingSessionId?: string
 }): Promise<void> {
   const existing = await read(
@@ -72,9 +69,9 @@ export async function ensureTestBlueskyLinkAuthorization(options: {
       : null
   await write(sql`/* ensureTestBlueskyLinkAuthorization */
     INSERT INTO bluesky_link_authorizations (
-      id, user_id, initiating_session_id, handle, callback_mode, completion_proof_challenge, expires_at
+      id, user_id, initiating_session_id, callback_mode, completion_proof_challenge, expires_at
     ) VALUES (
-      ${options.authorizationId}, ${options.userId}, ${initiatingSessionId}, ${options.handle ?? `${v7()}.bsky.social`},
+      ${options.authorizationId}, ${options.userId}, ${initiatingSessionId},
       ${callbackMode}, ${completionProofChallenge}, ${new Date(Date.now() + 10 * 60 * 1000)}
     )
     ON CONFLICT (id) DO NOTHING`)

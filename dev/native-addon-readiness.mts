@@ -2,14 +2,10 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const nativeAddonConsumers: (readonly [string, string, string?])[] = [
+const nativeAddonConsumers: (readonly [string, string])[] = [
   ['lingua-rs', 'backend/services/language-detection/package.json'],
   ['@jongleberry/vurst-ai', 'backend/workers/ai-agents/package.json'],
-  [
-    '@jongleberry/vurst-html',
-    'backend/services/crawler-html/package.json',
-    '@vouchington/crawler-html',
-  ],
+  ['@jongleberry/vurst-html', 'backend/services/crawler-html/package.json'],
   ['@jongleberry/vurst-markdown', 'backend/modules/markdown-extraction/package.json'],
 ]
 
@@ -25,15 +21,11 @@ function errorCause(error: unknown): string {
 async function checkNativeAddon(
   packageName: string,
   consumerPackagePath: string,
-  throughPackage?: string,
 ): Promise<string | null> {
-  let requireFromConsumer = createRequire(resolve(process.cwd(), consumerPackagePath))
+  const requireFromConsumer = createRequire(resolve(process.cwd(), consumerPackagePath))
   let resolvedPackagePath: string
 
   try {
-    if (throughPackage) {
-      requireFromConsumer = createRequire(requireFromConsumer.resolve(throughPackage))
-    }
     resolvedPackagePath = requireFromConsumer.resolve(packageName)
   } catch (err) {
     return errorCause(err)
@@ -49,9 +41,9 @@ async function checkNativeAddon(
 
 async function main(): Promise<void> {
   const failedAddons = await nativeAddonConsumers.reduce<Promise<FailedNativeAddon[]>>(
-    async (pendingFailures, [packageName, consumerPackagePath, throughPackage]) => {
+    async (pendingFailures, [packageName, consumerPackagePath]) => {
       const failures = await pendingFailures
-      const cause = await checkNativeAddon(packageName, consumerPackagePath, throughPackage)
+      const cause = await checkNativeAddon(packageName, consumerPackagePath)
       return cause === null ? failures : [...failures, { cause, packageName }]
     },
     Promise.resolve([]),

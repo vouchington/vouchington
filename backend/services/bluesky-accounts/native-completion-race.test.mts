@@ -145,7 +145,6 @@ describe('native Bluesky callback timeout race', () => {
     expect(await getTestBlueskyLinkedAccountRow(fixture.did)).toBeNull()
     expect(await getTestBlueskyLinkAuthorizationRow(fixture.flowId)).toMatchObject({
       status: 'rejected',
-      handle: null,
     })
   })
 
@@ -160,7 +159,6 @@ describe('native Bluesky callback timeout race', () => {
     expect(await getTestBlueskyLinkedAccountRow(fixture.did)).toBeNull()
     expect(await getTestBlueskyLinkAuthorizationRow(fixture.flowId)).toMatchObject({
       status: 'rejected',
-      handle: null,
     })
   })
 
@@ -197,7 +195,6 @@ describe('native Bluesky callback timeout race', () => {
       expect(await getTestBlueskyLinkedAccountRow(fixture.did)).toBeNull()
       expect(await getTestBlueskyLinkAuthorizationRow(fixture.flowId)).toMatchObject({
         status: 'rejected',
-        handle: null,
       })
     },
   )
@@ -243,7 +240,6 @@ describe('native Bluesky callback timeout race', () => {
       expect(await getTestBlueskyLinkedAccountRow(fixture.did)).toBeNull()
       expect(await getTestBlueskyLinkAuthorizationRow(fixture.flowId)).toMatchObject({
         status: 'rejected',
-        handle: null,
       })
     },
   )

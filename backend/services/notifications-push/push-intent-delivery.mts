@@ -4,6 +4,7 @@ import {
   buildNotificationPostRecipientEligibilityFilter,
   buildPublicPostEligibilityFilter,
 } from '@modules/feed-query-builders'
+import { buildActiveCommunityMemberClause } from '@modules/feed-query-builders/active-community-member'
 import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
 import sql from 'sql-template-strings'
 import * as webpush from 'web-push'
@@ -115,14 +116,9 @@ async function getEligibleNotification(
         LIMIT ${cap + 1}
       ) AS bounded_unread) AS unread_count,
       (SELECT c.slug FROM communities c WHERE c.id = n.community_id AND c.deleted_at IS NULL
-        AND (c.visibility = 'public' OR EXISTS (SELECT 1 FROM community_members cm
-          WHERE cm.community_id = c.id AND cm.user_id = n.user_id AND cm.removed_at IS NULL
-            AND NOT EXISTS (
-              SELECT 1 FROM community_bans ban
-              WHERE ban.community_id = c.id AND ban.user_id = n.user_id
-                AND ban.lifted_at IS NULL
-                AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-            )
+        AND (c.visibility = 'public' OR EXISTS (SELECT 1 FROM community_members member
+          WHERE member.community_id = c.id AND member.user_id = n.user_id AND `
+  query.append(buildActiveCommunityMemberClause()).append(sql`
         ))) AS community_slug
     FROM notifications n
     JOIN users recipient ON recipient.id = n.user_id
@@ -132,7 +128,7 @@ async function getEligibleNotification(
       AND (n.entity_type <> 'post'
         OR n.kind = 'post_removed'
         OR (candidate_post.id IS NOT NULL AND (
-          (n.delivery_type = 'manual_send' AND `
+          (n.delivery_type = 'manual_send' AND `)
   query
     .append(
       buildPublicPostEligibilityFilter('candidate_post', 'root_post', {

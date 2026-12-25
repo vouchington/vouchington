@@ -15,9 +15,9 @@ import {
 import { syncCopyrightIncidentsAfterStatutoryRestoreInTransaction } from './statutory-restoration-incidents.mts'
 
 /**
- * Completes a delivered action: true when applied. `denied` means a restore was denied again
- * here, with its legal-removal eviction owed; false (stale or lease lost) leaves any
- * denial to the caller.
+ * Completes a delivered action: true when applied, `denied` when a restore was denied again
+ * here with its legal-removal eviction owed, `false` when the outcome is stale (leaving any
+ * denial to the caller), and `not_claimed` when the lease was lost.
  */
 export async function finalizeCopyrightActionAfterDelivery(
   intentId: string,

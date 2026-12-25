@@ -33,6 +33,6 @@ export function parseFrontmatter(content: string): ParsedArticle {
 }
 
 export function extractTitleFromMarkdown(body: string): string {
-  const match = /^#\s+(.+)$/m.exec(body)
+  const match = /^#[ \t](.*\S)/m.exec(body)
   return match ? match[1].trim() : ''
 }

@@ -208,6 +208,7 @@ describe('who receives the rule wording', () => {
       { community_id: fixture.community.id },
       ['moderation:read'],
     )
+    expect(result.results).toHaveLength(1)
     expect(JSON.stringify(result)).not.toContain('No spoilers.')
   })
 

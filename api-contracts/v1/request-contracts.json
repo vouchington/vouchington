@@ -34631,6 +34631,17 @@
       ],
       "type": "object"
     },
+    "ResolveRefundOperationRequestBody": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": ["refunded_outside_app", "lost_dispute", "paid_by_other_means"],
+          "type": "string"
+        }
+      },
+      "required": ["reason"],
+      "type": "object"
+    },
     "RevokeMembershipGrantRequest": {
       "additionalProperties": false,
       "properties": {
@@ -47716,7 +47727,7 @@
       "query": {
         "properties": {
           "group": {
-            "enum": ["people"],
+            "enum": ["people", "sources", "lists"],
             "type": "string"
           },
           "limit": {
@@ -50184,14 +50195,15 @@
         "type": "object"
       }
     },
-    "POST:/api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback": {
+    "POST:/api/v1/communities/:idOrSlug/automod/recent-actions/feedback": {
       "body": {
         "additionalProperties": false,
         "properties": {
           "action": {},
           "note": {},
           "outcome": {},
-          "reason_code": {}
+          "reason_code": {},
+          "source_key": {}
         },
         "type": "object"
       },
@@ -50199,12 +50211,9 @@
         "properties": {
           "idOrSlug": {
             "type": "string"
-          },
-          "sourceKey": {
-            "type": "string"
           }
         },
-        "required": ["idOrSlug", "sourceKey"],
+        "required": ["idOrSlug"],
         "type": "object"
       }
     },
@@ -52386,6 +52395,20 @@
     "POST:/api/v1/memberships/google-play/notifications": {
       "body": {
         "$ref": "#/components/schemas/GooglePubSubPushEnvelope"
+      }
+    },
+    "POST:/api/v1/memberships/refund-operations/:operationId/resolution": {
+      "body": {
+        "$ref": "#/components/schemas/ResolveRefundOperationRequestBody"
+      },
+      "path": {
+        "properties": {
+          "operationId": {
+            "type": "string"
+          }
+        },
+        "required": ["operationId"],
+        "type": "object"
       }
     },
     "POST:/api/v1/memberships/refunds": {

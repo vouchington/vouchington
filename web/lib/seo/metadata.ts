@@ -4,7 +4,8 @@ import {
   createPageMetadata as pageMetadata,
   createNoIndexMetadata as noIndexMetadata,
 } from '@vouchington/utils/seo-metadata'
-import { SITE_DESCRIPTION, SITE_NAME, SITE_ORIGIN, buildAbsoluteUrl } from './constants'
+import { SITE_DESCRIPTION } from '@ts-shared/utils/site-description'
+import { SITE_NAME, SITE_ORIGIN, buildAbsoluteUrl } from './constants'
 import { toOpenGraphLocale } from '@ts-shared/languages/open-graph'
 import { getMarkdownAlternatePath } from './markdown-alternates'
 import { buildGenericOgImageUrl } from './og-image-url'

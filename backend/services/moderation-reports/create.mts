@@ -79,7 +79,7 @@ export async function createModerationReport(
 
     // Fire-and-forget: enqueue a mass-report-abuse check for this entity.
     // Debounce deduplication collapses rapid reports into a single check job.
-    enqueueReportIntegrityCheck(input.entityType, input.entityId)
+    void enqueueReportIntegrityCheck(input.entityType, input.entityId)
   }
 }
 

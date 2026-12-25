@@ -13,8 +13,8 @@ import * as reconciliation from '../../../services/memberships/refund-reconcilia
 import {
   leaseDueRefundReconciliation,
   recordRefundReconciliationAttempt,
-  scheduleRefundReconciliationRetry,
 } from '../../../services/memberships/refund-reconciliation/ledger.mts'
+import { makeRefundOperationDueForTest } from '../../../test-helpers/entities/membership-refund-reconciliation-state.mts'
 import type { PrivateUser } from '@services/users/types'
 
 describe('POST /api/v1/memberships/refunds', () => {
@@ -124,11 +124,8 @@ describe('POST /api/v1/memberships/refunds', () => {
       const first = await request.post('/api/v1/memberships/refunds').send(body).expect(409)
       expect(first.body.code).toBe('MEMBERSHIP_REFUND_PENDING_LIMIT_REACHED')
       const dispatch = reconcile.mock.calls[0]![0]
-      await scheduleRefundReconciliationRetry(
-        dispatch,
-        new Date(Date.now() - 1),
-        'retry after limit',
-      )
+      // The limit already scheduled a backed-off retry, so only bring it forward.
+      await makeRefundOperationDueForTest(dispatch.id)
       const replay = await request.post('/api/v1/memberships/refunds').send(body).expect(409)
       expect(replay.body.code).toBe('MEMBERSHIP_REFUND_PENDING_LIMIT_REACHED')
       expect(reconcile.mock.calls[1]![0].id).toBe(dispatch.id)

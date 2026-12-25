@@ -137,6 +137,15 @@
   "overrides": [
     {
       // Repeats the root override (nested configs lose it).
+      "files": ["**/*.mts"],
+      "excludeFiles": ["**/*.{test,spec}.{ts,tsx,mts}", "**/{__tests__,test-helpers}/**"],
+      "rules": {
+        "regexp/no-super-linear-backtracking": "error",
+        "regexp/no-super-linear-move": "error"
+      }
+    },
+    {
+      // Repeats the root override (nested configs lose it).
       "files": [
         "**/*.test.mts",
         "**/*.spec.mts",

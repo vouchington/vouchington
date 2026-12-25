@@ -34,8 +34,8 @@ export type ModlogPostFacts = {
  * the approval queue. With several platform agent flags it is still offered, and each use before
  * the last only records a label.
  *
- * An `openai_omni` or `spam_detection` flag also withholds it. Their source keys are longer than
- * the router's path parameter limit, so the feedback endpoint answers 404 for them.
+ * An `openai_omni` or `spam_detection` flag also withholds it: history offers only agent and rule
+ * reinstatements, and Automod review takes the classifier flags.
  */
 export async function listModlogPostFacts(
   input: {

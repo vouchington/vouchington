@@ -5,6 +5,9 @@ import { headerValue } from '@services/localization'
 import { resolvePublicLocalizationBatch } from '@services/localization/resolve'
 import { bestAcceptLanguageMatch } from '@ts-shared/languages/accept-language'
 import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
+import { getPostElectionByIdCachedBatch } from '@services/entity-fetch'
+import { getPostIdsCached } from '@services/entity-fetch/search-caches'
+import { getAnonymousPostRowsByIdsCached } from '@services/posts/anonymous-snapshot'
 import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
 import {
   articleLandingPath,
@@ -21,10 +24,16 @@ import {
 import { findArticleLanding } from '@ts-shared/route-classification/article-landing-registry'
 import {
   EXPERIENCE_EXPLAINER_PATH,
-  experienceCreateHref,
   experienceLandingCopy,
 } from '@ts-shared/route-classification/experience-landing-copy'
+import {
+  experienceCreateHref,
+  experienceListHref,
+  LATEST_EXPERIENCES_LIMIT,
+} from '@ts-shared/route-classification/experience-links'
+import { latestExperiencesCopy } from '@ts-shared/route-classification/latest-experiences'
 import app from '@voucha/api/app'
+import { canIndexMarkdownPost, getPostUrl } from './post-markdown.mts'
 
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
 
@@ -41,7 +50,7 @@ app.route('/md/explore/:vertical').get((ctx: Context) => {
   const landing = findArticleLanding(term)
   const slug = findExperienceLandingSlug(term)
   ctx.assert(landing || slug, 404, 'Landing page not found')
-  sendLanding(ctx, t =>
+  return sendLanding(ctx, t =>
     landing ? renderArticleLanding(landing, t) : renderExperienceLanding(slug!, t),
   )
 })
@@ -53,7 +62,10 @@ interface LandingDocument {
   body: string
 }
 
-function sendLanding(ctx: Context, render: (t: Translate) => LandingDocument) {
+async function sendLanding(
+  ctx: Context,
+  render: (t: Translate) => LandingDocument | Promise<LandingDocument>,
+) {
   const locale =
     bestAcceptLanguageMatch(headerValue(ctx.req.headers['accept-language'])) ?? DEFAULT_UI_LOCALE
   const batch = resolvePublicLocalizationBatch({
@@ -66,7 +78,7 @@ function sendLanding(ctx: Context, render: (t: Translate) => LandingDocument) {
     if (typeof message !== 'string') throw new TypeError(`Expected plain catalog copy for ${key}`)
     return message
   }
-  const page = render(t)
+  const page = await render(t)
   const frontmatter = toFrontmatter({
     title: page.title,
     description: page.description,
@@ -103,7 +115,39 @@ function renderIndex(t: Translate): LandingDocument {
   }
 }
 
-function renderArticleLanding(landing: ArticleLandingDefinition, t: Translate) {
+/** Lists what `/md/posts` would list: a new post without a positive score stays out. */
+async function renderLatestExperiences(template: string, t: Translate): Promise<string[]> {
+  const copy = latestExperiencesCopy(t)
+  const { results } = await getPostIdsCached({
+    post_types: ['experience'],
+    experience_template_key: template,
+    sort: 'new',
+    limit: LATEST_EXPERIENCES_LIMIT,
+  })
+  const heading = `## ${copy.heading}`
+  if (results.length === 0) {
+    const share = markdownLink({ href: experienceCreateHref(template), label: copy.shareFirst })
+    return [heading, copy.empty, share]
+  }
+  const ids = results.map(({ id }) => id)
+  const [rows, elections] = await Promise.all([
+    getAnonymousPostRowsByIdsCached(ids, 'discovery'),
+    getPostElectionByIdCachedBatch(ids),
+  ])
+  const votes = new Map(elections.flatMap(vote => (vote ? [[vote.id, vote] as const] : [])))
+  const links = rows.flatMap(({ post }) =>
+    post && canIndexMarkdownPost(post, votes.get(post.id))
+      ? [`- [${post.title}](${getPostUrl(post)})`]
+      : [],
+  )
+  return [
+    heading,
+    ...(links.length > 0 ? [links.join('\n')] : []),
+    markdownLink({ href: experienceListHref(template), label: copy.viewAll }),
+  ]
+}
+
+async function renderArticleLanding(landing: ArticleLandingDefinition, t: Translate) {
   const copy = articleLandingCopy(landing, t)
   return {
     title: copy.title,
@@ -114,13 +158,16 @@ function renderArticleLanding(landing: ArticleLandingDefinition, t: Translate) {
       // A sign-up button does nothing for a reader without a browser session.
       ...(copy.primary.audience === 'member' ? [markdownLink(copy.primary)] : []),
       markdownLink(copy.secondary),
+      ...(landing.experienceTemplate
+        ? await renderLatestExperiences(landing.experienceTemplate, t)
+        : []),
       `## ${copy.relatedHeading}`,
       copy.related.map(link => `- ${markdownLink(link)}`).join('\n'),
     ].join('\n\n'),
   }
 }
 
-function renderExperienceLanding(slug: ExperienceLandingSlug, t: Translate) {
+async function renderExperienceLanding(slug: ExperienceLandingSlug, t: Translate) {
   const copy = experienceLandingCopy(slug, t)
   const template = findExperienceTemplateForGuide(copy.guideSlug)
   return {
@@ -139,6 +186,7 @@ function renderExperienceLanding(slug: ExperienceLandingSlug, t: Translate) {
       ...(template
         ? [markdownLink({ href: experienceCreateHref(template), label: copy.share })]
         : []),
+      ...(template ? await renderLatestExperiences(template, t) : []),
     ].join('\n\n'),
   }
 }

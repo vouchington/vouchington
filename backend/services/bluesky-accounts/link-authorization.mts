@@ -14,7 +14,6 @@ export type BlueskyLinkAuthorization = {
   id: string
   user_id: string
   initiating_session_id: string | null
-  handle: string
   callback_mode: 'web' | 'native'
   status: 'pending' | 'callback_claimed' | 'handoff_ready' | 'attached'
   completion_proof_challenge: string | null
@@ -24,7 +23,6 @@ export type BlueskyLinkAuthorization = {
 
 export async function createBlueskyLinkAuthorization(input: {
   userId: string
-  handle: string
   callbackMode: 'web' | 'native'
   completionProofChallenge?: string
   initiatingSessionId: string
@@ -38,9 +36,9 @@ export async function createBlueskyLinkAuthorization(input: {
       SELECT fn_lock_active_user_for_mutation(${input.userId})`)
     await query(sql`/* createBlueskyLinkAuthorization */
       INSERT INTO bluesky_link_authorizations (
-        id, user_id, initiating_session_id, handle, callback_mode, completion_proof_challenge, expires_at
+        id, user_id, initiating_session_id, callback_mode, completion_proof_challenge, expires_at
       ) VALUES (
-        ${authorizationId}, ${input.userId}, ${input.initiatingSessionId}, ${input.handle}, ${input.callbackMode},
+        ${authorizationId}, ${input.userId}, ${input.initiatingSessionId}, ${input.callbackMode},
         ${input.completionProofChallenge ?? null}, ${expiresAt}
       )`)
 
@@ -61,7 +59,7 @@ export async function getBlueskyLinkAuthorizationForCallbackFromPrimary(
 
 function readBlueskyLinkAuthorization(authorizationId: string, query: QueryExecutor) {
   return query<BlueskyLinkAuthorization>(sql`/* readBlueskyLinkAuthorization */
-    SELECT id, user_id, initiating_session_id, handle, callback_mode, status, completion_proof_challenge,
+    SELECT id, user_id, initiating_session_id, callback_mode, status, completion_proof_challenge,
            claimed_did, expires_at
     FROM bluesky_link_authorizations
     WHERE id = ${authorizationId}
@@ -100,7 +98,7 @@ export async function rejectBlueskyLinkAuthorization(
   // sees the account that claim created.
   const { rowCount: rejected } = await query(sql`/* rejectBlueskyLinkAuthorization */
     UPDATE bluesky_link_authorizations
-    SET rejected_at = clock_timestamp(), handle = NULL
+    SET rejected_at = clock_timestamp()
     WHERE id = ${authorizationId}
       AND user_id = ${userId}
       AND status IN ('pending', 'callback_claimed', 'handoff_ready')`)

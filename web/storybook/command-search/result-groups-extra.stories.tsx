@@ -4,8 +4,12 @@ import {
   DomainResults,
   FediverseResults,
   NewsResults,
-  PeopleResults,
 } from '@/components/command-search/result-groups-extra'
+import { ListResults } from '@/components/command-search/result-groups-lists'
+import {
+  PeopleResults,
+  SourceResults,
+} from '@/components/command-search/result-groups-people-sources'
 import { Command, CommandList } from '@/components/ui/command'
 import { StoryFrame } from '@/storybook/story-frame'
 import { EMPTY_RESULTS, searchResults } from './search-story-data'
@@ -28,6 +32,18 @@ function ExtraResults({ empty }: { empty?: boolean }) {
         results={results}
       />
       <PeopleResults
+        activeTab='all'
+        onOpenChange={() => {}}
+        pushRoute={() => {}}
+        results={results}
+      />
+      <ListResults
+        activeTab='all'
+        onOpenChange={() => {}}
+        pushRoute={() => {}}
+        results={results}
+      />
+      <SourceResults
         activeTab='all'
         onOpenChange={() => {}}
         pushRoute={() => {}}

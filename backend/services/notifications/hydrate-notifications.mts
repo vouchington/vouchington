@@ -3,6 +3,7 @@ import {
   buildNotificationPostRecipientEligibilityFilter,
   buildPublicPostEligibilityFilter,
 } from '@modules/feed-query-builders'
+import { buildActiveCommunityMemberClause } from '@modules/feed-query-builders/active-community-member'
 import sql from 'sql-template-strings'
 import { hydratePublicTexts } from './hydrate-public-texts.mts'
 import { readRssFeedItems } from './hydrate-rss-feed-items.mts'
@@ -45,8 +46,7 @@ async function readCommunities(
   options: QueryOptions,
 ) {
   if (ids.length === 0) return []
-  const { rows } = await read<NotificationCommunity>(
-    sql`/* hydrateNotificationCommunities */
+  const query = sql`/* hydrateNotificationCommunities */
     SELECT c.id, c.slug, c.name
     FROM communities c
     WHERE c.id = ANY(${ids}::uuid[])
@@ -59,20 +59,16 @@ async function readCommunities(
             AND ca.user_id = ${userId} AND ca.reviewed_at IS NOT NULL
         )
         OR EXISTS (
-          SELECT 1 FROM community_members cm
-          WHERE cm.community_id = c.id AND cm.user_id = ${userId} AND cm.removed_at IS NULL
-            AND NOT EXISTS (
-              SELECT 1 FROM community_bans ban
-              WHERE ban.community_id = cm.community_id AND ban.user_id = cm.user_id
-                AND ban.lifted_at IS NULL
-                AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-            )
+          SELECT 1 FROM community_members member
+          WHERE member.community_id = c.id AND member.user_id = ${userId} AND `
+  query.append(buildActiveCommunityMemberClause()).append(sql`
         )
       )
-  `,
-    undefined,
-    { ...options, readOnly: false },
-  )
+  `)
+  const { rows } = await read<NotificationCommunity>(query, undefined, {
+    ...options,
+    readOnly: false,
+  })
   return rows
 }
 

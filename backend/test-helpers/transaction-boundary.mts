@@ -8,6 +8,7 @@ import {
 import { writePool, type PoolClient } from '@data-stores/psql'
 import { onTestFinished, vi } from 'vitest'
 import * as rateLimits from '../services/user-rate-limits/context.mts'
+import * as authenticationChallenges from '../services/authentication-challenges/index.mts'
 
 // Observe the real pg clients acquired by this test worker, including transactions
 // started inside runWithTransaction. Sample at the provider call, before it resolves.
@@ -97,15 +98,16 @@ export function observeLoginCutoff(userId: string, logoutAfterRead = false) {
 /** Samples open transactions when a DBSC challenge is consumed, then runs `beforeConsume`. */
 export function observeDbscChallengeConsumption(beforeConsume?: () => Promise<void>) {
   const boundary = observeTransactionBoundary()
-  const customCommand = sessionValkeyClient.customCommand
-  const spy = vi.spyOn(sessionValkeyClient, 'customCommand').mockImplementation(async (...args) => {
-    const [command, key] = args[0]
-    if (command === 'GETDEL' && String(key).startsWith('voucha:dbsc-challenge:')) {
-      boundary.sample()
-      await beforeConsume?.()
-    }
-    return customCommand.call(sessionValkeyClient, ...args)
-  })
+  const consume = authenticationChallenges.consumeAuthenticationChallenge
+  const spy = vi
+    .spyOn(authenticationChallenges, 'consumeAuthenticationChallenge')
+    .mockImplementation(async (key, options) => {
+      if (key.startsWith('dbsc:')) {
+        boundary.sample()
+        await beforeConsume?.()
+      }
+      return consume(key, options)
+    })
   onTestFinished(() => {
     spy.mockRestore()
   })

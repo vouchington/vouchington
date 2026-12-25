@@ -13,11 +13,15 @@ const execFile = promisify(execFileCallback)
 // so what each directory enforces can only be read from Oxlint itself.
 const configs = [
   '.oxlintrc.json',
+  '.oxlintrc.react.json',
   'backend/agents/.oxlintrc.json',
   'backend/scripts/.oxlintrc.json',
   'backend/services/crawler-rss/.oxlintrc.json',
   'backend/test-helpers/entities/.oxlintrc.json',
+  'cloudflare-worker/.oxlintrc.json',
+  'email-templates/.oxlintrc.json',
   'playwright/.oxlintrc.json',
+  'web/.oxlintrc.json',
 ]
 
 type Rules = { 'no-restricted-imports'?: unknown[] }
@@ -48,6 +52,9 @@ const importSource = `import { spawn } from 'node:child_process'
 import { paginateListObjectsV2 } from '@aws-sdk/client-s3'
 export const raw = await import('valkyries/dynamic-config')
 export { paginateListObjectsV2, spawn }
+`
+const regexSource = `export const trailing = /-+$/
+export const nested = /^(a+)+$/
 `
 const envSource = `process.env.ENVIRONMENT = 'test'
 `
@@ -84,6 +91,7 @@ const read = 'restricted-member-reads'
 const fanout = 'no-eager-promise-fanout'
 const enqueueFake = 'test-no-typed-enqueue-fake'
 const voidedLocator = 'playwright-no-voided-locator'
+const slowRegexes = ['no-super-linear-backtracking', 'no-super-linear-move']
 const env = 'forbidden-member-chains: process.env.ENVIRONMENT'
 const held = 'postgres-no-external-call-while-holding-client'
 const paginate = 'restricted-api-usage: paginate'
@@ -146,6 +154,18 @@ const probes: Array<[path: string, source: string, expected: string[]]> = [
   ['backend/agents/env.test.mts', envSource, [env]],
   ['backend/scripts/env.test.mts', envSource, [env]],
   ['backend/test-helpers/entities/__tests__/env.mts', envSource, [env]],
+  ['backend/services/probe/regex.mts', regexSource, slowRegexes],
+  ['backend/services/crawler-rss/regex.mts', regexSource, slowRegexes],
+  ['backend/agents/regex.mts', regexSource, slowRegexes],
+  ['cloudflare-worker/src/regex.mts', regexSource, slowRegexes],
+  ['lambdas/shared/regex.mts', regexSource, slowRegexes],
+  ['ts-shared/utils/regex.mts', regexSource, slowRegexes],
+  ['email-templates/regex.tsx', regexSource, slowRegexes],
+  ['web/lib/regex.ts', regexSource, slowRegexes],
+  ['web/public/regex.js', regexSource, slowRegexes],
+  ['web/components/regex.tsx', regexSource, slowRegexes],
+  ['backend/services/probe/regex.test.mts', regexSource, []],
+  ['backend/scripts/regex.mts', regexSource, []],
 ]
 
 describe('effective Oxlint rules', () => {
@@ -173,7 +193,9 @@ describe('effective Oxlint rules', () => {
           .filter(diagnostic => diagnostic.filename === path)
           .flatMap(({ code, message }) => {
             const rule = code.slice(code.indexOf('(') + 1, -1)
-            if ([read, fanout, held, enqueueFake, voidedLocator].includes(rule)) return [rule]
+            if ([read, fanout, held, enqueueFake, voidedLocator, ...slowRegexes].includes(rule)) {
+              return [rule]
+            }
             if (rule === 'restricted-api-usage') {
               return apiBans.filter(([, text]) => message.includes(text)).map(([name]) => name)
             }

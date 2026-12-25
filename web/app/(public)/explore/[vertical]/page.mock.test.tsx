@@ -2,7 +2,9 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
 import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getPosts } from '@/lib/api/server/posts'
+import type { PostsResponseBody } from '@/types/api-responses'
 import ExperiencesPage from '../../../(posts)/experiences/page'
 import ExperienceLandingPage, { generateMetadata } from './page'
 
@@ -16,6 +18,11 @@ vi.mock(import('@ts-shared/experiences'), async importOriginal => {
   }
 })
 
+vi.mock(import('@/lib/api/server/posts'), async importOriginal => ({
+  ...(await importOriginal()),
+  getPosts: vi.fn<typeof getPosts>(),
+}))
+
 vi.mock(import('@/lib/i18n/use-translations'), async importOriginal => ({
   ...(await importOriginal()),
   useTranslations: () => defaultTranslator,
@@ -25,13 +32,113 @@ vi.mock(import('@/components/posts/post-list-page'), async importOriginal => {
   const actual = await importOriginal()
   return {
     ...actual,
-    PostListPage: (({ beforePosts }: Parameters<typeof actual.PostListPage>[0]) => (
-      <section>{beforePosts}</section>
+    PostListPage: (({
+      beforePosts,
+      experienceTemplate,
+    }: Parameters<typeof actual.PostListPage>[0]) => (
+      <section aria-label={experienceTemplate ?? 'every template'}>{beforePosts}</section>
     )) as unknown as typeof actual.PostListPage,
   }
 })
 
+const page = (posts: { id: string; title: string }[], hidden: string[] = []) =>
+  ({
+    results: posts.map(({ id }) => ({ id })),
+    posts: Object.fromEntries(
+      posts.map(post => [
+        post.id,
+        { ...post, slug: post.id, post_type: 'experience', created_at: '2026-01-02T00:00:00Z' },
+      ]),
+    ),
+    bookmarks: Object.fromEntries(hidden.map(id => [id, { hide: true }])),
+  }) as unknown as PostsResponseBody
+
 describe('experience landing page', () => {
+  beforeEach(() => {
+    vi.mocked(getPosts).mockReset()
+    vi.mocked(getPosts).mockResolvedValue(page([]))
+  })
+
+  it('shows the newest matching experiences below the guide, without the ones the viewer hid', async () => {
+    vi.mocked(getPosts).mockResolvedValue(
+      page(
+        [
+          { id: 'approved-in-a-day', title: 'Approved in a day' },
+          { id: 'hidden-report', title: 'Hidden report' },
+        ],
+        ['hidden-report'],
+      ),
+    )
+    render(
+      await ExperienceLandingPage({
+        params: Promise.resolve({ vertical: 'credit-card-data-points' }),
+      }),
+    )
+
+    expect(vi.mocked(getPosts).mock.calls).toEqual([
+      [
+        {
+          searchParams: {
+            post_types: 'experience',
+            experience_template_key: 'credit_card',
+            sort: 'new',
+            limit: 3,
+          },
+        },
+      ],
+    ])
+    expect(screen.getByRole('link', { name: 'Approved in a day' })).toHaveAttribute(
+      'href',
+      '/experience/approved-in-a-day',
+    )
+    expect(screen.queryByText('Hidden report')).toBeNull()
+    expect(screen.getByRole('link', { name: 'See all matching experiences' })).toHaveAttribute(
+      'href',
+      '/experiences?template=credit_card',
+    )
+    expect(screen.queryByRole('link', { name: 'Share the first one' })).toBeNull()
+  })
+
+  it('invites the visitor to share the first experience when none match', async () => {
+    render(await ExperienceLandingPage({ params: Promise.resolve({ vertical: 'employers' }) }))
+
+    expect(screen.getByRole('link', { name: 'Share the first one' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fexperiences%2Fcreate%3Ftemplate%3Demployer',
+    )
+    expect(screen.queryByRole('link', { name: 'See all matching experiences' })).toBeNull()
+  })
+
+  it('keeps the guide when the experiences cannot be loaded', async () => {
+    vi.mocked(getPosts).mockRejectedValue(new Error('unavailable'))
+    render(await ExperienceLandingPage({ params: Promise.resolve({ vertical: 'employers' }) }))
+
+    expect(screen.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Latest experiences' })).toBeNull()
+  })
+
+  it('names the filter on the experience list and offers the full list', async () => {
+    render(
+      await ExperiencesPage({ searchParams: Promise.resolve({ template: 'citizenship_visa' }) }),
+    )
+
+    expect(screen.getByRole('region', { name: 'citizenship_visa' })).toBeVisible()
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Citizenship and visa experiences' }),
+    ).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Show all experiences' })).toHaveAttribute(
+      'href',
+      '/experiences',
+    )
+  })
+
+  it('ignores a template that does not exist', async () => {
+    render(await ExperiencesPage({ searchParams: Promise.resolve({ template: 'constructor' }) }))
+
+    expect(screen.getByRole('region', { name: 'every template' })).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Show all experiences' })).toBeNull()
+  })
+
   it('publishes the guide metadata and sends signed-out visitors to login before sharing', async () => {
     const props = { params: Promise.resolve({ vertical: 'credit-cards' }) }
     const metadata = await generateMetadata(props)

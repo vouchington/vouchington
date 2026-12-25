@@ -8,12 +8,10 @@ import {
   getTerminalLifecycleGuards,
 } from '../../../test-helpers/data-stores/psql/lifecycle-integrity-catalog.mts'
 import {
-  insertActiveBlueskyAuthorizationWithoutHandle,
   insertContradictoryGeminiBatchLifecycle,
   insertContradictoryDataRequestLifecycle,
   insertContradictoryImageLifecycle,
   insertContradictoryRssImportRowLifecycle,
-  insertTerminalBlueskyAuthorizationHandle,
   rewriteTerminalGeminiBatch,
   rewriteTerminalDataRequest,
   rewriteTerminalImage,
@@ -77,16 +75,6 @@ describe('PostgreSQL lifecycle integrity', () => {
       code: '23514',
     })
     await expect(insertContradictoryRssImportRowLifecycle(user.id)).rejects.toMatchObject({
-      code: '23514',
-    })
-  })
-
-  it('requires Bluesky authorization handles exactly while lifecycle state is active', async () => {
-    const user = await createLocalTestUser()
-    await expect(insertTerminalBlueskyAuthorizationHandle(user.id)).rejects.toMatchObject({
-      code: '23514',
-    })
-    await expect(insertActiveBlueskyAuthorizationWithoutHandle(user.id)).rejects.toMatchObject({
       code: '23514',
     })
   })

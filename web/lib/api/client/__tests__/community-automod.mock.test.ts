@@ -36,7 +36,7 @@ describe('community automod client', () => {
     expect(clientApi.delete).toHaveBeenCalledWith(path)
   })
 
-  it('records community automod feedback with an encoded source key', async () => {
+  it('records community automod feedback with the source key in the body', async () => {
     mockPost.mockResolvedValueOnce({ applied_action: true })
 
     await expect(
@@ -49,8 +49,9 @@ describe('community automod client', () => {
     ).resolves.toEqual({ applied_action: true })
 
     expect(mockPost).toHaveBeenCalledWith(
-      '/api/v1/communities/test-community/automod/recent-actions/openai_omni%3Apost%2Fid/feedback',
+      '/api/v1/communities/test-community/automod/recent-actions/feedback',
       {
+        source_key: 'openai_omni:post/id',
         outcome: 'false_positive',
         action: 'reinstate',
         reason_code: 'allowed_content',

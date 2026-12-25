@@ -68,9 +68,7 @@ async function seed() {
 // Shrink only. Pin the full English title so a translation forces removal of its exception.
 // Only metadata is exempt. Headings and navigation must still be Spanish.
 const englishTitles = {
-  '/': 'The Social Trust Network', // Landing metadata hardcodes the English tagline.
   '/news': 'News | Vouchington', // News metadata predates the localized browse header.
-  '/plans': 'Plans | Vouchington', // Pricing metadata uses a literal plan directory title.
   '/communities': 'Communities | Vouchington', // Directory metadata uses the English section name.
   '/topic': ' Posts | Vouchington', // Topic metadata appends the English tab name.
 } as const
@@ -79,7 +77,7 @@ let data: Awaited<ReturnType<typeof seed>>
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
-  expect(Object.keys(englishTitles).length).toBeLessThanOrEqual(5)
+  expect(Object.keys(englishTitles).length).toBeLessThanOrEqual(3)
   data = await seed()
 })
 
@@ -123,6 +121,8 @@ async function assertSection(page: Page, path: keyof typeof headings) {
   const name = es(headings[path])
   const title = {
     ...englishTitles,
+    '/': es('shared.pages.titles.home'),
+    '/plans': `${name} | Vouchington`,
     '/login': `${name} | Vouchington`,
     '/my/privacy': name,
     '/messages': name,

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { write } from '@data-stores/psql'
+import { encryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import { getOrCreateActorKeyPair } from '../services/ap-actor-keys/index.mts'
 import { createFederatedUser, createRemoteActorFixture } from './ap-inbox-activity-fixtures.mts'
@@ -32,6 +33,30 @@ export async function followFromRemoteServer(memberId: string) {
   await write(sql`/* followFromRemoteServer */
     INSERT INTO relation__remote_actor__follow__user (subject_id, object_id)
     VALUES (${actor.id}, ${memberId})
+  `)
+  return actor
+}
+
+/** A follower on a server with a shared inbox, who followed `minutesAgo`. */
+export async function followFromSharedInbox(
+  memberId: string,
+  sharedInboxUrl: string,
+  minutesAgo: number,
+) {
+  const actor = await createRemoteActorFixture()
+  await write(sql`/* followFromSharedInbox:actor */
+    UPDATE remote_actors SET shared_inbox_url = ${sharedInboxUrl} WHERE id = ${actor.id}
+  `)
+  await write(sql`/* followFromSharedInbox:follow */
+    WITH cycle AS (
+      INSERT INTO activitypub_remote_follow_activities
+        (id, activity_id, remote_actor_identity_id, target_user_id)
+      VALUES (uuidv7(make_interval(mins => ${-minutesAgo})), ${`${actor.actor_uri}/follow`}, ${actor.id}, ${memberId})
+      RETURNING id
+    )
+    INSERT INTO relation__remote_actor__follow__user
+      (subject_id, object_id, inbound_follow_activity_row_id)
+    SELECT ${actor.id}, ${memberId}, cycle.id FROM cycle
   `)
   return actor
 }
@@ -72,4 +97,13 @@ export async function insertStalledTestPublication(postId: string, userId: strin
     RETURNING activity_id
   `)
   return rows[0]!.activity_id
+}
+
+/** Replaces the member's stored signing key with text that decrypts but cannot sign. */
+export async function breakActorKey(userId: string): Promise<void> {
+  const ciphertext = encryptSecret('not a key', `ap:actor-key:${userId}`)
+  await write(sql`/* breakActorKey */
+    UPDATE activitypub_actor_keys
+    SET private_key_ciphertext = ${ciphertext}
+    WHERE user_id = ${userId}`)
 }

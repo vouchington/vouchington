@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import * as browserCrawl from '@services/browser-crawl'
 import type { BrowserCrawlResult } from '@vouchington/browser-crawl'
 import { createCrawler } from '@services/crawlers'
+import { searchCrawlsForUrl } from '@services/crawls/search'
 import { addUrl } from '@services/urls'
 import { createUserReferralLink } from '@services/user-referral-program-links/create'
 import {
@@ -20,7 +21,10 @@ import { processBrowserCrawl } from '../processors.mts'
 
 const hostnames: string[] = []
 
-async function crawlPage(page: Pick<BrowserCrawlResult, 'html' | 'title' | 'contentLength'>) {
+async function crawlPage(
+  page: Pick<BrowserCrawlResult, 'html' | 'title' | 'contentLength'> &
+    Partial<Pick<BrowserCrawlResult, 'statusCode' | 'hasContent'>>,
+) {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 16)
   const hostname = `browser-refusal-${suffix}.example.com`
   hostnames.push(hostname)
@@ -57,9 +61,10 @@ async function crawlPage(page: Pick<BrowserCrawlResult, 'html' | 'title' | 'cont
 
   await processBrowserCrawl(url, link.id, crawler)
 
-  const crawlId = await getReferralLinkLastCrawlId(link.id)
-  if (!crawlId) throw new Error('No crawl was recorded on the referral link')
-  return { crawlId, crawl: await getCrawlData(url.id, crawlId), warn }
+  const lastCrawlId = await getReferralLinkLastCrawlId(link.id)
+  const crawlId = lastCrawlId ?? (await searchCrawlsForUrl(url.id)).results[0]?.id
+  if (!crawlId) throw new Error('No crawl was recorded')
+  return { crawlId, lastCrawlId, crawl: await getCrawlData(url.id, crawlId), warn }
 }
 
 describe('browser crawl of HTML the parser refuses', () => {
@@ -91,6 +96,42 @@ describe('browser crawl of HTML the parser refuses', () => {
     })
 
     expect(crawl).toMatchObject({ title: null, markdown: '' })
+    expect(warn).not.toHaveBeenCalledWith('browser_crawl_html_refused', expect.anything())
+  })
+
+  it('keeps the browser title when HTML is omitted for size', async () => {
+    const { lastCrawlId, crawl, warn } = await crawlPage({
+      html: undefined,
+      title: 'Oversized\0page',
+      contentLength: 100,
+      statusCode: 200,
+      hasContent: true,
+    })
+
+    expect(crawl).toMatchObject({
+      response_status_code: 200,
+      title: 'Oversized\uFFFDpage',
+      markdown: '',
+    })
+    expect(lastCrawlId).toBeNull()
+    expect(warn).not.toHaveBeenCalledWith('browser_crawl_html_refused', expect.anything())
+  })
+
+  it('leaves title null when HTML is omitted and the browser title is empty', async () => {
+    const { lastCrawlId, crawl, warn } = await crawlPage({
+      html: undefined,
+      title: '',
+      contentLength: 0,
+      statusCode: 204,
+      hasContent: false,
+    })
+
+    expect(crawl).toMatchObject({
+      response_status_code: 204,
+      title: null,
+      markdown: '',
+    })
+    expect(lastCrawlId).toBeNull()
     expect(warn).not.toHaveBeenCalledWith('browser_crawl_html_refused', expect.anything())
   })
 })

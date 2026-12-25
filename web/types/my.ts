@@ -156,6 +156,7 @@ export interface PrivateIdentity {
   profile_image_id: string | null
   profile_image_placement?: import('./user').ImagePlacementTuple | null
   use_display_name_from: UseDisplayNameFrom
+  is_fediverse_federation_enabled: boolean
   facebook_account?: OAuthAccountInfo | null
   apple_account?: OAuthAccountInfo | null
   google_account?: OAuthAccountInfo | null

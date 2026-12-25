@@ -23,6 +23,11 @@ on the many small servers people run, and follows are cheap to accept: each sour
 server has a rate limit, and unverified deliveries can fill only half the backlog. A block covers the
 server's subdomains and both directions: its deliveries are refused, and nothing more is sent to it.
 
+A site-wide hostname block, by staff or from a URL blocklist, blocks the domain as a server too, so nobody
+has to block it twice. A server's own block is kept on its topic: while it is blocked, that topic cannot be
+merged away, moved to another hostname or given another type. An admin allows the server first, which
+leaves a record.
+
 An actor's inbox must be on the host of the actor itself. Otherwise a follow could point our
 deliveries at a third party, and a block could be avoided by naming an inbox elsewhere.
 
@@ -61,8 +66,10 @@ goes to current followers. An edit or a deletion goes to every recorded server, 
 its copy after its last follower leaves.
 
 Turning the setting off, or deleting the account, ends the remote follows and sends each recorded server
-a `Delete` of the actor, which removes the account and its posts there. Turning it on again starts
-without followers, and posts from before the return get no more edits. A server that never got the
+a `Delete` of the actor, which removes the account and its posts there. Turning it on again normally starts
+without followers. Someone who changes their mind within moments keeps the follows that had not ended here
+yet, because no further goodbye goes out once they are back. Posts from before the return get no more
+edits. A server that never got the
 goodbye still holds those posts, so a return checks each of them and withdraws the ones removed
 meanwhile. A server that does not answer is retried for 30 days and then given up.
 

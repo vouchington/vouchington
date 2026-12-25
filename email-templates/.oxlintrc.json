@@ -29,6 +29,15 @@
         "no-mistakes/no-top-level-await": "error"
       }
     },
+    {
+      // Repeats the root override (nested configs lose it).
+      "files": ["**/*.{ts,tsx,mts}"],
+      "excludeFiles": ["**/*.{test,spec}.{ts,tsx,mts}", "**/{__tests__,test-helpers,storybook}/**"],
+      "rules": {
+        "regexp/no-super-linear-backtracking": "error",
+        "regexp/no-super-linear-move": "error"
+      }
+    },
     // The existing TypeScript override below also covers tests.
     {
       "files": ["**/*.{js,mjs,cjs,cts,jsx}"],

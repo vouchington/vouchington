@@ -8,21 +8,17 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_75_AUTHOR_COMMUNITY_REVIEW = [
   {
     key: 'moderation.notices.communityAutomodHeld.description',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'moderation.notices.communityAutomodHeld.title',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'moderation.notices.communityPendingApproval.description',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'moderation.notices.communityPendingApproval.title',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

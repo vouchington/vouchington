@@ -28,9 +28,9 @@ describe('connectBlueskyAccountInLockedTransaction', () => {
       initiatingSessionId: null,
     })
 
-    await expect(connectTestBlueskyAccountAfterAdmission(user.id, account)).rejects.toThrow(
-      /no longer active/,
-    )
+    await expect(connectTestBlueskyAccountAfterAdmission(user.id, account)).rejects.toMatchObject({
+      status: 409,
+    })
     expect(await getBlueskyLinkedAccountForUser(user.id)).toBeNull()
   })
 })

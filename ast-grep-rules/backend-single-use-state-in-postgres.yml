@@ -5,15 +5,10 @@ message: Keep single-use state in PostgreSQL with `@services/authentication-chal
 note: >-
   Valkey is ephemeral: a flush or a failover loses the entry, and the person has to start again.
   Reading and deleting an entry in Valkey also cannot be part of the transaction that it protects.
-  See docs/development/valkey/README.md, "What belongs here". Device-bound session challenges stay
-  in Valkey until their write volume is measured. This rule cannot see a separate `get` and `del`,
-  which looks the same as ordinary cache use, so a reviewer has to catch that.
+  See docs/development/valkey/README.md, "What belongs here". This rule cannot see a separate `get`
+  and `del`, which looks the same as ordinary cache use, so a reviewer has to catch that.
 files:
   - 'backend/**/*.mts'
-ignores:
-  - 'backend/services/jwt-session/dbsc-state.mts'
-  # The wrapper that exports the helper to the rest of the backend.
-  - 'backend/data-stores/valkey/idempotency-key.mts'
 rule:
   any:
     - kind: import_specifier
@@ -74,10 +69,6 @@ examples:
     code: |
       import { consumeAuthenticationChallenge } from '@services/authentication-challenges'
     isValid: true
-  - file: backend/services/jwt-session/dbsc-state.mts
-    code: |
-      import { getAndDelete } from '@data-stores/valkey/idempotency-key'
-    isValid: true
   - file: backend/services/example/challenge.mts
     code: |
       import * as keys from '@data-stores/valkey/idempotency-key'
@@ -121,10 +112,6 @@ examples:
   - file: backend/services/example/challenge.mts
     code: |
       import { reserveIdempotencyKey } from '@data-stores/valkey/idempotency-key'
-    isValid: true
-  - file: backend/data-stores/valkey/idempotency-key.mts
-    code: |
-      export { getAndDelete } from 'valkyries/idempotency-key'
     isValid: true
   - file: backend/services/example/challenge.test.mts
     code: |

@@ -25,6 +25,14 @@ function getFeatureFlagCookieOptions(): FeatureFlagCookieOptions {
   }
 }
 
+/** A server-side gate. Browser cookie overrides change only what the web app shows. */
+export async function isFeatureFlagEnabled(
+  name: keyof typeof featureFlagsConfig.defaultFields,
+): Promise<boolean> {
+  await featureFlagsConfig.waitForInitialization()
+  return featureFlagsConfig.getFields()[name] === true
+}
+
 export function getFeatureFlags(): FeatureFlags {
   return {
     ...extractBooleanFeatureFlags(featureFlagsConfig.defaultFields),

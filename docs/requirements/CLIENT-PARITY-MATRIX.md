@@ -351,6 +351,13 @@ Swift and .NET adoption for account, post, and refund admission errors is
 tracked in [vouchington-clients#683](https://github.com/vouchington/vouchington-clients/issues/683).
 This producer change makes no new native UI parity claim.
 
+## Stuck administrator refunds
+
+`POST /api/v1/memberships/refund-operations/:operationId/resolution` closes a failing refund. It is
+an administrator operation with no screen on any client and no MCP tool, so it makes no parity claim.
+Replaying a closed refund request answers 409 `MEMBERSHIP_REFUND_CLOSED`; web drops the stored
+attempt, and native refund forms are pending the same handling.
+
 ## Staff membership grants
 
 Released Swift decodes `MembershipGrantResponse.queued` as a required `Bool`, so the 201
@@ -439,11 +446,10 @@ posts from the communities the viewer has joined, without shares. The `community
 as it is for `follow_users`. Pages may be short or empty while `has_next_page` is true. `any` lists the same community posts among
 everything else the viewer follows, in the requested order. Web shows the feed at
 `/feed/posts/communities` and labels the `follow_users` feeds "People" instead of "Friends". Referral
-links keep "Mutual Friends". Swift and .NET have not adopted the Communities feed. Neither app shows a
-"Friends" feed label, so there is nothing to rename. What they lack is a switcher between the post
-feeds ([vouchington-clients#1030](https://github.com/vouchington/vouchington-clients/issues/1030)).
-The text for the switcher, the Communities feed and its empty state is pending (`pending: true`),
-except where an app already claims the same copy under another key.
+links keep "Mutual Friends". Swift and .NET have both adopted the Communities feed
+([vouchington-clients#1084](https://github.com/vouchington/vouchington-clients/pull/1084)): a switcher
+offers Following, People, Topics and Communities, and `/feed/posts/communities` opens the feed. They
+follow `has_next_page` through at most five empty pages in a row, then offer "Load more".
 
 ## Feed nudge signals
 
@@ -744,8 +750,15 @@ do not show the post, the rule or Reinstate in moderation history
 texts and two fixtures are published as pending (`pending: true`): `native.communities.modlog.posts`
 and `native.communities.automod-feedback.create.not-applied`.
 
-`POST /api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback` returns
-`returned_to_queue`: true when a reinstated post still waits for approval. Its history entry is a
+`POST /api/v1/communities/:idOrSlug/automod/recent-actions/feedback` takes the action's
+`source_key` in its body, beside `outcome`, `action`, `reason_code` and `note`. A key in the path
+could not hold the `openai_omni` and `spam_detection` keys, which are longer than the router allows
+a path parameter to be. Swift and .NET send the key in the path, so their feedback requests answer
+404 until they send `source_key` in the body (`pending: true`). The fixtures
+`web.communities.automod-feedback.create.default` and
+`native.communities.automod-feedback.create.not-applied` carry this request and are pending.
+
+The response carries `returned_to_queue`: true when a reinstated post still waits for approval. Its history entry is a
 `hold` with `metadata.returned_to_queue`, which the web labels as returned to the approval queue.
 Swift and .NET show neither the message nor that label (`pending: true`,
 [vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)).
@@ -1330,7 +1343,11 @@ insights cohort and is available at `GET /api/v1/topics/:idOrSlug/experience-sum
 reports count together and pending outcomes are excluded. Post detail provides referral topic
 links for all REST clients.
 
-Swift and .NET adoption of the timeline, summary, and referral links is pending.
+Swift and .NET open a topic's Experiences on the same summary, timeline and dated list
+([vouchington-clients#1101](https://github.com/vouchington/vouchington-clients/pull/1101)). Their
+list has no search box and no hot sort. Under an empty list they show only the title: the web's
+"Try adjusting your search or filters" line is claimed as pending. Referral topic links on post
+detail are pending in both apps.
 MCP keeps the existing topic insights option.
 
 ## Experience post summary
@@ -1369,6 +1386,15 @@ Web supports the household chooser and profile sync. Swift and .NET adoption is 
 ([vouchington-clients#1077](https://github.com/vouchington/vouchington-clients/issues/1077)). Released
 clients can continue omitting the fields and creating experiences about themselves. MCP retains its
 existing author-subject behavior.
+
+## People, sources and lists in search
+
+`GET /api/v1/search` returns `people`, `sources` and `lists` beside the existing groups, and
+`group=people|sources|lists` searches only that group. A failed search of one group fails the
+request, where the combined search returns that group empty. `people` is empty for a signed-out
+viewer. Web shows the three groups in the top bar. Swift (`pending: true`) and .NET
+(`pending: true`) adoption is tracked in
+[vouchington-clients#1104](https://github.com/vouchington/vouchington-clients/issues/1104).
 
 ## Web search pages
 
@@ -1570,5 +1596,6 @@ optional `community_review_state`, which is `pending_approval` or `automod_held`
 The author can also add and remove its hashtags, and the read omits `can_follow_experience_series`.
 The MCP read does not report `community_review_state`. Web shows the state, keeps tagging open, and hides voting on the
 post and on its tags, saving, subscribing, public sharing and comments. The API refuses the votes,
-saves and comments. Swift and .NET adoption is pending (`pending: true` for both,
-[vouchington-clients#1068](https://github.com/vouchington/vouchington-clients/issues/1068)).
+saves and comments. Swift and .NET say why the post is hidden, show it alone with
+Edit and Delete, and hide the actions the API refuses
+([vouchington-clients#1085](https://github.com/vouchington/vouchington-clients/pull/1085)).

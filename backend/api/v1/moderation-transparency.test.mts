@@ -8,8 +8,10 @@ import {
   updateTestMembershipExpiresAt,
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 
 describe('GET /api/v1/moderation-transparency', () => {
+  useFeatureFlags('moderationTransparency')
   let admin: PrivateUser
   let activePlus: PrivateUser
   let pastDuePro: PrivateUser

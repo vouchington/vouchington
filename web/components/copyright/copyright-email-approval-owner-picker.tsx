@@ -1,5 +1,7 @@
 'use client'
 
+import { postTypeKeys } from '@/components/posts/post-type-keys'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { EntityAutocomplete } from '@/components/shared/entity-autocomplete'
 import { PostContentText } from '@/components/posts/post-content-text'
 import { TopicAutocomplete } from '@/components/posts/topic-autocomplete'
@@ -8,7 +10,6 @@ import { fetchPosts } from '@/lib/api/client/posts'
 import { fetchCommunities } from '@/lib/api/client/communities'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { communityHref } from '@/lib/links/entity-href'
-import { humanizePostType } from '@ts-shared/utils/format'
 import type { CommunityRelationItem } from '@/types/api-responses/communities'
 import type { Post } from '@/types/posts'
 import type { CopyrightEmailApprovalTarget } from './copyright-email-approval-model'
@@ -50,7 +51,7 @@ export function CopyrightEmailApprovalOwnerPicker({
               }}
             />
             <span className='text-xs text-muted-foreground'>
-              {humanizePostType(post.post_type)}
+              {codeLabel(postTypeKeys, post.post_type, t)}
             </span>
           </>
         )}

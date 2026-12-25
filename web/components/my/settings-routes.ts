@@ -5,6 +5,8 @@ interface TabItem {
   href: string
   label: MessageKey
   dataPw: string
+  /** Hides the item while the named feature flag is off. */
+  featureFlag?: string
 }
 interface TabGroup {
   value: string
@@ -140,6 +142,7 @@ export const tabGroups: TabGroup[] = [
         label:
           'extracted.moderationAnalytics.moderationTransparencyPanel.moderationTransparency_0e1d33a9',
         dataPw: 'settings-nav-dropdown-moderation-transparency',
+        featureFlag: 'moderationTransparency',
       },
     ],
   },

@@ -1,11 +1,9 @@
 import { createHash } from 'node:crypto'
 import { write } from '@data-stores/psql'
 import { buildOtherwisePublicPostEligibilityFilter } from '@modules/feed-query-builders'
-import { buildDiscoveryStateClause } from '@modules/feed-query-builders/post-publication-discovery-state'
-import { buildNonDeletedClause } from '@modules/feed-query-builders/post-publication-live-author-clause'
 import { getSiteUrl } from '@modules/utils/site-origin'
 import { generateExcerpt } from '@vouchington/utils/format'
-import sql, { type SQLStatement } from 'sql-template-strings'
+import sql from 'sql-template-strings'
 import type { PublishedNote } from './types.mts'
 
 const EXCERPT_LENGTH = 300
@@ -51,24 +49,14 @@ export type PublishablePost =
   | { state: 'held' }
   | { state: 'gone' }
 
-/** Everything `is_visible` asks for, except the approvals a moderator may still give. */
-function buildPublicOnceApprovedClause(): SQLStatement {
-  return sql`(candidate.privacy = 'public' AND candidate.broadcast = 'everyone'
-        AND candidate.rejected_at IS NULL AND `
-    .append(buildNonDeletedClause('candidate', 'candidate'))
-    .append(sql` AND `)
-    .append(buildDiscoveryStateClause('candidate', 'candidate', false)).append(sql`
-        AND (candidate.community_id IS NULL OR EXISTS (
-          SELECT 1
-          FROM communities community
-          JOIN community_post_reviews review
-            ON review.community_id = community.id AND review.post_id = candidate.id
-          WHERE community.id = candidate.community_id
-            AND community.deleted_at IS NULL
-            AND community.visibility = 'public'
-            AND review.rejected_at IS NULL
-            AND review.unpublished_at IS NULL
-        )))`)
+/** Images say nothing as plain text. A link around one goes with it. */
+const MARKDOWN_IMAGE =
+  /!\[(?:[^[\]]|\[[^[\]]{0,200}\]){0,1000}\](?:\((?:[^()]|\([^()]{0,200}\)){0,2048}\)|\[[^[\]]{0,200}\])/g
+const EMPTY_LINK = /\[ {0,3}\](?:\((?:[^()]|\([^()]{0,200}\)){0,2048}\)|\[[^[\]]{0,200}\])/g
+
+function buildExcerpt(markdown: string): string {
+  const text = markdown.replaceAll(MARKDOWN_IMAGE, ' ').replaceAll(EMPTY_LINK, ' ')
+  return generateExcerpt(text.replaceAll(/[ \t]{2,}/g, ' '), EXCERPT_LENGTH)
 }
 
 /** Reads the post on the primary: a stale answer could publish a post that was just hidden. */
@@ -80,8 +68,15 @@ export async function getPublishablePost(postId: string): Promise<PublishablePos
         ORDER BY post_slugs.id DESC LIMIT 1) AS slug,
       (SELECT candidate.id >= fn_min_uuidv7(author.fediverse_federation_changed_at) IS TRUE
         FROM users author WHERE author.id = candidate.created_by_id) AS is_since_opt_in, `
-  statement.append(buildPublicOnceApprovedClause()).append(sql` AS is_public_once_approved, `)
   // Archiving closes a post to new activity but keeps its page, so it is not a deletion.
+  statement
+    .append(
+      buildOtherwisePublicPostEligibilityFilter('candidate', 'candidate', {
+        includeArchivedCommunities: true,
+        includeAwaitingApproval: true,
+      }),
+    )
+    .append(sql` AS is_public_once_approved, `)
   statement.append(
     buildOtherwisePublicPostEligibilityFilter('candidate', 'candidate', {
       includeArchivedCommunities: true,
@@ -101,7 +96,7 @@ export async function getPublishablePost(postId: string): Promise<PublishablePos
     postId: post.id,
     url: getSiteUrl(`/${POST_PATHS[post.post_type]}/${post.slug ?? post.id}`),
     title: post.title,
-    excerpt: generateExcerpt(post.markdown, EXCERPT_LENGTH),
+    excerpt: buildExcerpt(post.markdown),
     publishedAt: post.created_at,
   }
   return {

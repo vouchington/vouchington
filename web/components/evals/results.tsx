@@ -1,5 +1,5 @@
 import { codeLabel } from '@/lib/i18n/code-label'
-import { EVAL_VERDICT_LABEL_KEYS } from '@/lib/i18n/code-labels/eval-run'
+import { EVAL_PRIORITY_LABEL_KEYS, EVAL_VERDICT_LABEL_KEYS } from '@/lib/i18n/code-labels/eval-run'
 import {
   Table,
   TableHeader,
@@ -42,7 +42,7 @@ export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
             target.total
               ? [
                   t('evals.target', {
-                    priority: target.priority,
+                    priority: codeLabel(EVAL_PRIORITY_LABEL_KEYS, target.priority, t),
                     met: target.met,
                     total: target.total,
                   }),
@@ -113,7 +113,7 @@ export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
                   <TableCell>
                     {index + 1} · {labels[c.id]}
                   </TableCell>
-                  <TableCell>{c.priority}</TableCell>
+                  <TableCell>{codeLabel(EVAL_PRIORITY_LABEL_KEYS, c.priority, t)}</TableCell>
                   <TableCell>
                     {c.verdict
                       ? codeLabel(EVAL_VERDICT_LABEL_KEYS, c.verdict, t)

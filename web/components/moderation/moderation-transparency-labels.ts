@@ -1,3 +1,4 @@
+import { REPORT_REASON_LABEL_KEYS } from '@/lib/i18n/code-labels/report-reason'
 import type { createTranslator, MessageKey } from '@ts-shared/ui-messages'
 import type { ModeratorActionType } from '@ts-shared/utils/moderation-catalogs'
 import type { ModerationTransparencyMetric } from '@/types/moderation-analytics'
@@ -87,6 +88,7 @@ const MODERATOR_ACTION_LABEL_KEYS: Record<ModeratorActionType, MessageKey> = {
 
 const CATEGORY_LABEL_KEYS: Record<string, MessageKey> = {
   ...MODERATOR_ACTION_LABEL_KEYS,
+  ...REPORT_REASON_LABEL_KEYS,
   accept: 'extracted.appeals.appealRow.accept_89713b9c',
   agent_moderation:
     'extracted.moderationAnalytics.moderationTransparencyPanel.agentModeration_3c1e8b62',
@@ -94,20 +96,13 @@ const CATEGORY_LABEL_KEYS: Record<string, MessageKey> = {
   community_prompt:
     'extracted.moderationAnalytics.moderationTransparencyPanel.communityAi_05e3ed5f',
   deny: 'extracted.appeals.appealRow.deny_05a2d733',
-  harassment: 'extracted.shared.reportReasonFieldset.harassment_98a7655d',
-  illegal_content: 'extracted.shared.reportReasonFieldset.illegalContent_641a0f48',
-  misinformation: 'extracted.shared.reportReasonFieldset.misinformation_34d52e35',
   openai_omni:
     'extracted.moderationAnalytics.moderationTransparencyPanel.openAiModeration_4d2f9c73',
-  other: 'extracted.shared.reportReasonFieldset.other_f97e9da0',
   post_clearance_reject:
     'extracted.moderationAnalytics.moderationTransparencyPanel.postClearanceRejection_5e3a1d84',
   reduce: 'extracted.appeals.appealRow.reduce_42412678',
-  spam: 'extracted.shared.reportReasonFieldset.spam_94a9eac4',
   spam_detection:
     'extracted.moderationAnalytics.moderationTransparencyPanel.spamDetection_6f4b2e95',
-  vote_manipulation: 'extracted.shared.reportReasonFieldset.voteManipulation_6612069f',
-  proof: 'extracted.shared.reportReasonFieldset.askForProof',
 }
 
 const FALLBACK_LABEL_KEY: MessageKey = 'extracted.shared.reportReasonFieldset.other_f97e9da0'

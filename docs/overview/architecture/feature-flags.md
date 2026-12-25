@@ -23,7 +23,10 @@ rendering can follow later, by up to `SHARED_READ_TTL_MS`, as described under
   show on a page load. Cookie overrides are applied per render on top of the shared value. A failed
   read is not kept.
 - **Endpoint policy**: feature flags gate frontend visibility. Backend APIs stay mounted so clients
-  can maintain stable contracts.
+  can maintain stable contracts. The launch switches `moderationTransparency`,
+  `moderationQueueClaims` and `reportIntegrityDetection` also gate the server, read through
+  `isFeatureFlagEnabled`, which ignores the `ff` cookie: the transparency and
+  claim routes answer 404, and new reports enqueue no integrity check.
 
 ## Local overrides
 

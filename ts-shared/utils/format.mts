@@ -35,27 +35,3 @@ export function formatUtcDateTime(value: string, locale: string): string {
   }
   return formatter.format(new Date(value))
 }
-
-/**
- * User-facing labels for known post type slugs.
- */
-const POST_TYPE_LABELS: Record<string, string> = {
-  experience: 'Experience',
-  discussion: 'Discussion',
-  review: 'Review',
-  comment: 'Comment',
-  story: 'Story',
-  article: 'Article',
-  blog_post: 'Blog Post',
-  link: 'Link',
-}
-
-/**
- * Convert a post type slug into a user-facing label.
- * Falls back to the raw value when no mapping exists.
- * @param postType Post type slug
- * @returns Human-readable post type label
- */
-export function humanizePostType(postType: string): string {
-  return POST_TYPE_LABELS[postType] ?? postType
-}

@@ -12,7 +12,6 @@ import {
   createTestPendingRecoveryEvidence,
 } from '@voucha/test-helpers/apple-recovery-fixtures'
 import { recoverAppleNotifications } from './apple-notification-recovery.mts'
-import { useStoreBilling } from '@voucha/test-helpers/store-billing'
 
 // The harness isolates the worker, but capacity is measured on the memberships queue.
 // Give that queue a private prefix so another file cannot refill the released slot.
@@ -27,7 +26,6 @@ vi.hoisted(() => {
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
 describe('Apple notification recovery with real GlideMQ', () => {
-  useStoreBilling()
   it('keeps the cursor while full and resumes after capacity becomes available', async () => {
     const owned = await createTestAppleRecoveryNotification()
     const heldFirst = await createTestAppleRecoveryJob()

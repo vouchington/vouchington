@@ -41,20 +41,35 @@ export async function upsertPostCategoryRelationRows({
   postId: string
   topicIds: string[]
   topicRelation: EntityRelationMetadata
-}): Promise<void> {
+}): Promise<{
+  aliasRelations: Array<{ id: string }>
+  topicRelations: Array<{ id: string; object_id: string }>
+}> {
   const writeOptions = { ...options, ...relationWriteOptions }
-  if (aliasIds.length === 0 && topicIds.length === 0) return
+  if (aliasIds.length === 0 && topicIds.length === 0) {
+    return { aliasRelations: [], topicRelations: [] }
+  }
   if (aliasIds.length === 0 || topicIds.length === 0) {
     const relation = aliasIds.length === 0 ? topicRelation : aliasRelation
     const ids = aliasIds.length === 0 ? topicIds : aliasIds
-    await upsertEntityRelation(
+    const relations = await upsertEntityRelation(
       creator,
       relation,
       { id: postId },
       ids.map(id => ({ id })),
       writeOptions,
     )
-    return
+    return aliasIds.length === 0
+      ? {
+          aliasRelations: [],
+          topicRelations: relations.flatMap(row =>
+            row.id ? [{ id: row.id, object_id: row.object_id }] : [],
+          ),
+        }
+      : {
+          aliasRelations: relations.flatMap(row => (row.id ? [{ id: row.id }] : [])),
+          topicRelations: [],
+        }
   }
 
   const statement = sql`/* buildInsertQuery */
@@ -82,7 +97,8 @@ export async function upsertPostCategoryRelationRows({
     FROM topic_upserted
   `)
 
-  await runRelationPublicationMutation(
+  let topicRelations: Array<{ id: string; object_id: string }> = []
+  const aliasRelations = await runRelationPublicationMutation(
     writeOptions,
     aliasRelation.table_name,
     'activate',
@@ -90,15 +106,20 @@ export async function upsertPostCategoryRelationRows({
     [],
     async (transactionQuery: TransactionQuery) => {
       const { rows } = await transactionQuery<InsertedCategoryRelation>(statement)
-      const topics = rows.filter(row => row.relation_kind === 'topic' && row.newly_active)
+      const topics = rows.filter(row => row.relation_kind === 'topic')
+      topicRelations = topics.map(row => ({ id: row.id, object_id: row.object_id }))
       await recordPostTopicRelationPublicationChanges(
         transactionQuery,
         topicRelation.table_name,
-        topics,
+        topics.filter(row => row.newly_active),
       )
       return rows.filter(row => row.relation_kind === 'alias')
     },
   )
+  return {
+    aliasRelations: aliasRelations.map(row => ({ id: row.id })),
+    topicRelations,
+  }
 }
 
 function appendRelationUpsert(

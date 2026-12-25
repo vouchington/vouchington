@@ -25,8 +25,8 @@ export async function runBlueskyAuthoritySnapshotScenario(): Promise<void> {
   )
   await query(
     `/* seedBlueskyAuthorityAuthorization */ INSERT INTO bluesky_link_authorizations
-      (id, user_id, initiating_session_id, handle, callback_mode, expires_at)
-      VALUES ($1::uuid, $2::uuid, $3::uuid, 'explain.example', 'web', CURRENT_TIMESTAMP + INTERVAL '1 day')`,
+      (id, user_id, initiating_session_id, callback_mode, expires_at)
+      VALUES ($1::uuid, $2::uuid, $3::uuid, 'web', CURRENT_TIMESTAMP + INTERVAL '1 day')`,
     [authorizationId, seedUser.id, sid],
   )
   registerScenarioContract('bluesky-initiating-authority-snapshot', {

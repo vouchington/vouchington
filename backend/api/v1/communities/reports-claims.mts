@@ -4,13 +4,18 @@ import { requireAuth, validateRequestContract, validateUUIDParam } from '../../r
 import { loadCommunityForModerator, getCommunityOrThrow } from '@services/communities'
 import { isModerationStaff } from '@services/users'
 import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
-import { claimModerationQueueItem, releaseModerationQueueItem } from '@services/moderation-claims'
+import {
+  assertModerationQueueClaimsEnabled,
+  claimModerationQueueItem,
+  releaseModerationQueueItem,
+} from '@services/moderation-claims'
 
 app.route('/api/v1/communities/:idOrSlug/reports/:reportId/claim').put(async (ctx: Context) => {
   const currentUser = await requireAuth(
     ctx,
     'PUT:/api/v1/communities/:idOrSlug/reports/:reportId/claim',
   )
+  await assertModerationQueueClaimsEnabled()
   const { idOrSlug } = ctx.params as { idOrSlug: string }
   const reportId = validateUUIDParam(ctx, 'reportId')
   const isStaff = isModerationStaff(currentUser)
@@ -35,6 +40,7 @@ app.route('/api/v1/communities/:idOrSlug/reports/:reportId/claim').delete(async 
     ctx,
     'DELETE:/api/v1/communities/:idOrSlug/reports/:reportId/claim',
   )
+  await assertModerationQueueClaimsEnabled()
   const { idOrSlug } = ctx.params as { idOrSlug: string }
   const reportId = validateUUIDParam(ctx, 'reportId')
   const isStaff = isModerationStaff(currentUser)

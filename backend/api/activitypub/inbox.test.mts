@@ -56,7 +56,7 @@ describe('POST /ap/inbox', () => {
     expect(await recordActivityPubInboxSenderDelivery(hostname)).toBe(true)
   })
 
-  it('returns the configured Retry-After before fetching an approved sender actor', async () => {
+  it('returns the configured Retry-After before fetching an unknown sender actor', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(routeRateLimitConfig, {
         activitypub_inbox_max_requests: 1,
