@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useTurnstileAction, type TurnstileAppearance } from './use-turnstile-action'
+import type { TurnstileAppearance } from '@vouchington/script-loader/turnstile'
+import { useTurnstileAction } from './use-turnstile-action'
 import {
   TURNSTILE_ALWAYS_APPROVE_TOKEN,
   useTurnstileAlwaysApprove,
