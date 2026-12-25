@@ -80,7 +80,7 @@ describe('community post rejection reason visibility', () => {
     fixture = await createModeratedCommunity()
   })
 
-  it('shows a moderator rejection reason to the author, community moderators, and staff only', async () => {
+  it('shows a moderator rejection reason to the author and active community moderators only', async () => {
     const reason = 'Please add a source link before posting.'
     const post = await rejectWaitingPost(fixture, fixture.author, reason)
     const author = await signedIn(fixture.author)
@@ -112,8 +112,9 @@ describe('community post rejection reason visibility', () => {
     for (const staff of [fixture.siteModerator, fixture.admin]) {
       const response = await (await signedIn(staff)).get(`/api/v1/posts/${post.postId}`).expect(200)
       expect(response.body.community_review_state).toBeUndefined()
-      expect(response.body.community_rejection_reason).toBe(reason)
+      expect(response.body.community_rejection_reason).toBeUndefined()
       expect(response.headers['cache-control']).toBe('private, no-store')
+      expect(JSON.stringify(response.body)).not.toContain(reason)
     }
 
     // After caches are warmed by author, moderator, and staff reads, nobody else gets the post or reason.

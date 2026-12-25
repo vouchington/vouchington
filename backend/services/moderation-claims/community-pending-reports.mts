@@ -25,6 +25,7 @@ import {
   sortMergedReports,
 } from '@services/moderation-reports/community-get-helpers'
 import { attachReportClaims } from './get.mts'
+import { pendingCommunityReviewColumnsSql } from './community-pending-report-review-sql.mts'
 import type { ModerationQueueClaim } from './types.mts'
 
 export type CommunityPendingModerationReport = PendingModerationReport & {
@@ -126,16 +127,11 @@ async function fetchPostCommentReports(
   // Severity and report-count sorts still rank every eligible report in the community.
   query.append(
     sql` AS target_is_restricted,
-      COALESCE(target_post.is_anonymous, false) AS target_is_anonymous,
-      CASE WHEN r.post_id IS NOT NULL AND (target_post.post_type IS NULL OR target_post.post_type != 'comment') THEN EXISTS (
-        SELECT 1
-        FROM community_post_reviews cpr_pending
-        WHERE cpr_pending.community_id = target_post.community_id
-          AND cpr_pending.post_id = target_post.id
-          AND cpr_pending.approved_at IS NULL
-          AND cpr_pending.rejected_at IS NULL
-          AND cpr_pending.unpublished_at IS NULL
-      ) ELSE false END AS target_pending_community_review
+      COALESCE(target_post.is_anonymous, false) AS target_is_anonymous,`,
+  )
+  query.append(pendingCommunityReviewColumnsSql())
+  query.append(
+    sql`
     FROM (
       SELECT
         report.id, report.created_at, report.reviewed_at, report.reporter_user_id,

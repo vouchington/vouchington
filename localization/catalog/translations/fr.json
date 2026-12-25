@@ -4510,6 +4510,7 @@
 {"id":"copy.integrity.evidence.windowMinutes","value":"Période (minutes)"},
 {"id":"copy.integrity.evidence.youngAccountVotes","value":"Votes de nouveaux comptes"},
 {"id":"copy.moderation.bulkActionToolbar.reasonNotSavedForPublished","value":"Ce motif ne sera pas enregistré pour les publications en ligne et les commentaires sélectionnés."},
+{"id":"copy.moderation.bulkActionToolbar.waitingPostAuthorsSeeReason","value":"Les auteurs des publications en attente verront ce motif."},
 {"id":"copy.moderation.communityBans.active","value":"Actif"},
 {"id":"copy.moderation.communityBans.expired","value":"Expiré"},
 {"id":"copy.moderation.communityBans.liftBan","value":"Lever le bannissement"},

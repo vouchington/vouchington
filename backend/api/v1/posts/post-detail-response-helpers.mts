@@ -65,9 +65,7 @@ export async function getPostDetailCommunityReview(
   const own = isOwnReviewablePost(currentUser, post)
   const communityMemberRole = own ? null : ((await membership)?.role ?? null)
   const canModerate =
-    !own &&
-    (isModerationStaff(currentUser) ||
-      currentUserCanUnpublishFromCommunity(currentUser, post, { communityMemberRole }))
+    !own && currentUserCanUnpublishFromCommunity(currentUser, post, { communityMemberRole })
   if (!own && !canModerate) return none
   const review = await getCommunityPostReview(post.community_id, post.id)
   const state = own

@@ -48,6 +48,7 @@ export function ModQueuePostCardActions({
     return (
       <ModQueueRejectForm
         bulkDisabled={bulkDisabled}
+        isAutomodHeld={Boolean(post.automod_hold)}
         isStaff={isStaff}
         loading={loading === post.id}
         onCancel={onCancelReject}

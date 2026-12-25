@@ -4516,6 +4516,7 @@
 {"id":"copy.integrity.evidence.windowMinutes","value":"Window (minutes)"},
 {"id":"copy.integrity.evidence.youngAccountVotes","value":"Votes from new accounts"},
 {"id":"copy.moderation.bulkActionToolbar.reasonNotSavedForPublished","value":"This reason will not be saved for the selected published posts and comments."},
+{"id":"copy.moderation.bulkActionToolbar.waitingPostAuthorsSeeReason","value":"Authors of the waiting posts will see this reason."},
 {"id":"copy.moderation.communityBans.active","value":"Active"},
 {"id":"copy.moderation.communityBans.expired","value":"Expired"},
 {"id":"copy.moderation.communityBans.liftBan","value":"Lift ban"},

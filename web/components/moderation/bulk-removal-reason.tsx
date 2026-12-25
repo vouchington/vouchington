@@ -5,7 +5,10 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
+export type BulkReasonAuthorVisibility = 'none' | 'all' | 'waiting-only'
+
 export function BulkRemovalReason({
+  authorVisibility = 'none',
   commentsDropPrivateNote,
   publishedContentDropsReason,
   privateNoteMaxLength,
@@ -13,6 +16,7 @@ export function BulkRemovalReason({
   value,
   onChange,
 }: {
+  authorVisibility?: BulkReasonAuthorVisibility
   commentsDropPrivateNote: boolean
   publishedContentDropsReason: boolean
   privateNoteMaxLength?: number
@@ -26,8 +30,14 @@ export function BulkRemovalReason({
   const visibilityNoteId = useId()
   const noticeId = useId()
   const maxLength = privateNoteMaxLength ?? reasonMaxLength
-  const showAuthorSeesReason =
-    !privateNoteMaxLength && Boolean(reasonMaxLength) && !publishedContentDropsReason
+  const authorVisibilityNote =
+    !privateNoteMaxLength && Boolean(reasonMaxLength)
+      ? authorVisibility === 'all'
+        ? t('moderation.rejectPost.authorSeesReason')
+        : authorVisibility === 'waiting-only'
+          ? t('moderation.bulkActionToolbar.waitingPostAuthorsSeeReason')
+          : null
+      : null
   const notice = commentsDropPrivateNote
     ? t('extracted.moderation.staffPrivateNote.selectedCommentsWillNotKeepThis_d24918cf')
     : publishedContentDropsReason
@@ -35,7 +45,7 @@ export function BulkRemovalReason({
       : null
   const describedBy = [
     maxLength ? limitId : null,
-    showAuthorSeesReason ? visibilityNoteId : null,
+    authorVisibilityNote ? visibilityNoteId : null,
     notice ? noticeId : null,
   ]
     .filter(Boolean)
@@ -74,12 +84,12 @@ export function BulkRemovalReason({
           {t('shared.characterLimit', { max: maxLength })}
         </p>
       ) : null}
-      {showAuthorSeesReason ? (
+      {authorVisibilityNote ? (
         <p
           id={visibilityNoteId}
           className='text-sm text-muted-foreground'
         >
-          {t('moderation.rejectPost.authorSeesReason')}
+          {authorVisibilityNote}
         </p>
       ) : null}
       {notice ? (

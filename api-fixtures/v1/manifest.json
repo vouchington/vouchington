@@ -15574,7 +15574,7 @@
     },
     "GET:/api/v1/communities/:idOrSlug/reports/pending": {
       "bodyKind": "content",
-      "hash": "24666cf1826be56ac0be6906b2c721b0f713aab0464dbb4cab2da849ea5bfb1f",
+      "hash": "7b8f0fc42c50ded3c14ef2b8af30de1f7254ecc02e6bcd5aa8903ec9f96bd004",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -16155,6 +16155,12 @@
                             ]
                           }
                         },
+                        "target_automod_held": {
+                          "required": false,
+                          "schema": {
+                            "type": "boolean"
+                          }
+                        },
                         "target_available": {
                           "required": true,
                           "schema": {
@@ -16502,6 +16508,12 @@
                                 "value": "reviewed"
                               }
                             ]
+                          }
+                        },
+                        "target_automod_held": {
+                          "required": false,
+                          "schema": {
+                            "type": "boolean"
                           }
                         },
                         "target_available": {

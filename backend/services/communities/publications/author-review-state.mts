@@ -62,9 +62,9 @@ export function getCommunityRejectionReason(review: PostReview | null): string |
 }
 
 /**
- * The community rejection reason when the viewer is allowed to read it on post detail: the post's
- * author, an active community owner/moderator, or platform moderation staff on someone else's post,
- * and never when platform clearance rejected the post.
+ * The community rejection reason when the viewer sees a read-only community review state on
+ * post detail (the post's author for `community_rejected`, or an active community
+ * owner/moderator for `community_removed`), and never when platform clearance rejected the post.
  */
 export function getAuthorizedCommunityRejectionReason(
   viewer: PrivateUser | null | undefined,
@@ -73,10 +73,7 @@ export function getAuthorizedCommunityRejectionReason(
   review: PostReview | null,
 ): string | null {
   if (!viewer || post.clearance_status === 'rejected') return null
-  const canRead =
-    isReadOnlyCommunityReviewState(state) ||
-    (isModerationStaff(viewer) && post.created_by_id !== viewer.id)
-  return canRead ? getCommunityRejectionReason(review) : null
+  return isReadOnlyCommunityReviewState(state) ? getCommunityRejectionReason(review) : null
 }
 
 /**

@@ -1586,8 +1586,8 @@ read it read-only through `GET /api/v1/posts/:idOrSlug` and the matching MCP `re
 Post writes (`PATCH`, `DELETE`, voting, commenting, bookmarking, locking), image reads, lists and
 notifications stay closed (and web hides the tags page and related-tag asides). The REST read
 carries `community_review_state: "community_rejected"` for the author and an optional plain-text
-`community_rejection_reason` for the post's author, active community owners and moderators, and
-platform moderation staff when a community moderator recorded a non-blank reason. Platform overrides
+`community_rejection_reason` for the post's author and active community owners and moderators
+when a community moderator recorded a non-blank reason. Platform overrides
 never expose their reason code or private note as `community_rejection_reason`. The field is omitted
 when there is no reason and is never sent to anyone else, in notifications or in public caches. The
 MCP read does not report `community_review_state` or `community_rejection_reason`. Web renders the

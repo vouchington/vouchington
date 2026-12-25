@@ -37,6 +37,7 @@ export interface CommunityModerationReport {
   target_content: ModerationReportTargetContent | null
   target_path: string | null
   target_pending_community_review?: boolean
+  target_automod_held?: boolean
   target_user_id?: string | null
   reason: ReportReason
   /** Present only for site-staff community report viewers; omitted in redacted responses. */

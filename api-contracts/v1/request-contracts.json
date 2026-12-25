@@ -28231,6 +28231,9 @@
         "target_pending_community_review": {
           "type": "boolean"
         },
+        "target_automod_held": {
+          "type": "boolean"
+        },
         "target_user_id": {
           "anyOf": [
             {
@@ -28373,6 +28376,9 @@
           ]
         },
         "target_pending_community_review": {
+          "type": "boolean"
+        },
+        "target_automod_held": {
           "type": "boolean"
         }
       },
@@ -41618,6 +41624,9 @@
           ]
         },
         "target_pending_community_review": {
+          "type": "boolean"
+        },
+        "target_automod_held": {
           "type": "boolean"
         },
         "target_user_id": {

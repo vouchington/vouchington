@@ -11,6 +11,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function ModQueueRejectForm({
   bulkDisabled,
+  isAutomodHeld = false,
   isStaff,
   loading,
   onCancel,
@@ -20,6 +21,7 @@ export function ModQueueRejectForm({
   reason,
 }: {
   bulkDisabled: boolean
+  isAutomodHeld?: boolean
   isStaff: boolean
   loading: boolean
   onCancel: () => void
@@ -32,7 +34,8 @@ export function ModQueueRejectForm({
   const maxLength = isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : MODERATOR_REASON_MAX_LENGTH
   const limitId = `rejection-limit-${postId}`
   const visibilityNoteId = `rejection-visibility-${postId}`
-  const describedBy = isStaff ? limitId : `${limitId} ${visibilityNoteId}`
+  const showAuthorSeesReason = !isStaff && !isAutomodHeld
+  const describedBy = showAuthorSeesReason ? `${limitId} ${visibilityNoteId}` : limitId
 
   return (
     <div className='mt-4 space-y-3'>
@@ -65,14 +68,14 @@ export function ModQueueRejectForm({
       >
         {t('shared.characterLimit', { max: maxLength })}
       </p>
-      {isStaff ? null : (
+      {showAuthorSeesReason ? (
         <p
           id={visibilityNoteId}
           className='text-sm text-muted-foreground'
         >
           {t('moderation.rejectPost.authorSeesReason')}
         </p>
-      )}
+      ) : null}
       <div className='flex gap-2'>
         <Button
           size='sm'

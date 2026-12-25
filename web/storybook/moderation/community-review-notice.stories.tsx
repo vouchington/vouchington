@@ -57,7 +57,7 @@ export const CommunityRejectedWithoutReason: Story = {
   play: async ({ canvasElement }) => {
     const alert = within(canvasElement).getByRole('alert')
     await expect(alert).toBeVisible()
-    await expect(within(canvasElement).queryByTestId('community-rejection-reason')).toBeNull()
+    await expect(canvasElement.querySelector('[data-pw="community-rejection-reason"]')).toBeNull()
   },
 }
 
