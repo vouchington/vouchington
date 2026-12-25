@@ -71,7 +71,8 @@ export async function publishBloomReadyAfterRebuild(input: {
  * After a failed add: unlink the ready marker and the token of any running rebuild, then ask for a
  * rebuild if either existed. One `UNLINK`, which Valkey still accepts when it is out of memory and
  * refuses the writes that made the add fail. A step that fails is retried in this process, so until
- * it succeeds the filter can stay ready without the key. Never throws.
+ * it succeeds the filter can stay ready without the key. A retried `UNLINK` asks for a rebuild even
+ * if neither key existed. Never throws.
  */
 export async function invalidateBloomReadyAfterFailedAdd(input: {
   readyKey: string

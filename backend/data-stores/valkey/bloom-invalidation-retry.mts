@@ -1,4 +1,5 @@
 import { addGracefulShutdownDrainCallback } from '@data-stores/graceful-shutdown'
+import { runReportedByBloomRetry } from './bloom-invalidation-enqueue-context.mts'
 
 const BASE_DELAY_MS = 1_000
 const MAX_DELAY_MS = 30_000
@@ -6,7 +7,10 @@ const MAX_DELAY_MS = 30_000
 export type BloomInvalidation = {
   /** A later failure for the same ready key joins the pending retry. */
   readyKey: string
-  /** Makes the filter unready. Resolves to whether a covering rebuild is needed. */
+  /**
+   * Makes the filter unready. Resolves to whether a covering rebuild is needed. Only the first
+   * attempt reads the answer: a retried invalidation always queues one.
+   */
   makeUnready: () => Promise<boolean>
   enqueueCoveringRebuild: () => Promise<unknown>
   onError: (err: Error) => void
@@ -16,21 +20,23 @@ type PendingInvalidation = BloomInvalidation & { invalidated: boolean }
 
 // Lost on a process restart. Entries, not failed adds, bound the memory.
 const pending = new Map<string, PendingInvalidation>()
+// Pending ready keys whose failed enqueue has been reported.
+const reportedRebuildFailures = new Set<string>()
 let timer: NodeJS.Timeout | undefined
 let running: Promise<void> | undefined
 let failedPasses = 0
 
 /**
  * Make a filter unready after a failed add, then ask for a covering rebuild. A step that fails is
- * retried until it succeeds, and only the first failure of a pending ready key is reported. Never
- * throws.
+ * retried until it succeeds. A pending ready key reports its first failure, and its first failed
+ * enqueue if an invalidation failed before that. Never throws.
  */
 export async function invalidateThenRebuildBloom(task: BloomInvalidation): Promise<void> {
   let invalidated = false
   try {
     const rebuildNeeded = await task.makeUnready()
     invalidated = true
-    if (rebuildNeeded) await task.enqueueCoveringRebuild()
+    if (rebuildNeeded) await runReportedByBloomRetry(task.enqueueCoveringRebuild)
   } catch (err) {
     const existing = pending.get(task.readyKey)
     // A new object, so a retry that is in flight cannot settle this failure.
@@ -38,7 +44,8 @@ export async function invalidateThenRebuildBloom(task: BloomInvalidation): Promi
       ...task,
       invalidated: invalidated && (existing?.invalidated ?? true),
     })
-    if (!existing) task.onError(err instanceof Error ? err : new Error(String(err)))
+    if (invalidated) reportRebuildFailure(task, err)
+    else if (!existing) task.onError(toError(err))
     schedule()
   }
 }
@@ -67,8 +74,9 @@ function runPass(): Promise<void> {
 }
 
 /**
- * One command at a time, so a recovering Valkey is not flooded, and every marker is removed before
- * any rebuild is queued. A failure ends its step and moves that entry behind the others.
+ * One command at a time, so a recovering Valkey is not flooded. Invalidations run first, but a failed
+ * one does not hold back the rebuilds of entries already invalidated. A failure ends its step and
+ * moves that entry behind the others.
  */
 async function retryPending(): Promise<void> {
   let progressed = false
@@ -88,15 +96,29 @@ async function retryPending(): Promise<void> {
     if (!entry.invalidated) continue
     try {
       // oxlint-disable-next-line no-await-in-loop -- one command at a time on purpose.
-      await entry.enqueueCoveringRebuild()
-    } catch {
+      await runReportedByBloomRetry(entry.enqueueCoveringRebuild)
+    } catch (err) {
+      reportRebuildFailure(entry, err)
       moveToBack(entry)
       break
     }
-    if (pending.get(entry.readyKey) === entry) pending.delete(entry.readyKey)
+    if (pending.get(entry.readyKey) === entry) {
+      pending.delete(entry.readyKey)
+      reportedRebuildFailures.delete(entry.readyKey)
+    }
     progressed = true
   }
   failedPasses = progressed || pending.size === 0 ? 0 : failedPasses + 1
+}
+
+function reportRebuildFailure(task: BloomInvalidation, err: unknown): void {
+  if (reportedRebuildFailures.has(task.readyKey)) return
+  reportedRebuildFailures.add(task.readyKey)
+  task.onError(toError(err))
+}
+
+function toError(err: unknown): Error {
+  return err instanceof Error ? err : new Error(String(err))
 }
 
 function moveToBack(entry: PendingInvalidation): void {
