@@ -7,7 +7,7 @@ import {
 } from '@services/entity-fetch/search-caches'
 import { getPaginationLimits } from '@services/pagination'
 import { getAnonymousPostRowsByIdsCached } from '@services/posts/anonymous-snapshot'
-import { parsePostsSearchParams } from '@services/search-params'
+import { preparePostsSearchParams, resolvePostsSearchParams } from '@services/search-params'
 import {
   ARTICLE_LANDING_CARD_LIMIT,
   landingPostsQuery,
@@ -15,26 +15,37 @@ import {
 } from '@ts-shared/route-classification/article-landing-cards'
 import { getSourceTitle } from '@ts-shared/utils/source-topic-name'
 import { getTopicTypeSlug } from '@voucha/types/entities/topic'
+import type { Translate } from './markdown-copy.mts'
 import { linkUserText } from './markdown-link.mts'
 import { canIndexMarkdownPost, getPostUrl } from './post-markdown.mts'
 
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
 
-type Translate = (key: string) => string
+/**
+ * How many of the newest posts to read for a few cards. Posts without a positive score are dropped
+ * after the read, so reading only as many as the page shows could leave it with none.
+ */
+export const POST_CARD_CANDIDATES = 25
 
-/** Links what `/md/posts` would list: a new post without a positive score stays out. */
-export async function listPostLinks(postIds: string[], untitled: string): Promise<string[]> {
+/** Links the first posts that `/md/posts` would list: one without a positive score stays out. */
+export async function listPostLinks(
+  postIds: string[],
+  untitled: string,
+  limit: number,
+): Promise<string[]> {
   if (postIds.length === 0) return []
   const [rows, elections] = await Promise.all([
     getAnonymousPostRowsByIdsCached(postIds, 'discovery'),
     getPostElectionByIdCachedBatch(postIds),
   ])
   const votes = new Map(elections.flatMap(vote => (vote ? [[vote.id, vote] as const] : [])))
-  return rows.flatMap(({ post }) =>
-    post && canIndexMarkdownPost(post, votes.get(post.id))
-      ? [`- ${linkUserText(post.title?.trim() || untitled, getPostUrl(post))}`]
-      : [],
-  )
+  return rows
+    .flatMap(({ post }) =>
+      post && canIndexMarkdownPost(post, votes.get(post.id))
+        ? [`- ${linkUserText(post.title?.trim() || untitled, getPostUrl(post))}`]
+        : [],
+    )
+    .slice(0, limit)
 }
 
 /** The signed-out version of the cards on the matching web page. */
@@ -45,9 +56,13 @@ export async function listLandingCardLinks(
   switch (source.kind) {
     case 'reviews':
     case 'experiences': {
-      const { shouldReturnEmpty, searchOptions } = await parsePostsSearchParams(
-        { ...landingPostsQuery(source), sort: 'new', limit: String(ARTICLE_LANDING_CARD_LIMIT) },
-        getPaginationLimits(ARTICLE_LANDING_CARD_LIMIT),
+      const { shouldReturnEmpty, searchOptions } = await resolvePostsSearchParams(
+        preparePostsSearchParams(
+          { ...landingPostsQuery(source), sort: 'new', limit: String(POST_CARD_CANDIDATES) },
+          getPaginationLimits(POST_CARD_CANDIDATES),
+        ),
+        // Every reader gets the signed-out list, so the tag lookup can use the shared cache.
+        { anonymous: true },
       )
       if (shouldReturnEmpty) return []
       const { results } = await getPostIdsCached(searchOptions)
@@ -58,6 +73,7 @@ export async function listLandingCardLinks(
             ? 'shared.untitledPost.review'
             : 'shared.untitledPost.experience',
         ),
+        ARTICLE_LANDING_CARD_LIMIT,
       )
     }
     case 'podcasts':

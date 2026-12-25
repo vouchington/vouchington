@@ -6,6 +6,7 @@ describe('linkUserText', () => {
     ['Plain title', '[Plain title](https://voucha.ai/x)'],
     ['a](https://evil.example) b', String.raw`[a\](https://evil.example) b](https://voucha.ai/x)`],
     ['[tag] one\ntwo', String.raw`[\[tag\] one two](https://voucha.ai/x)`],
+    ['<https://evil.example>', String.raw`[\<https://evil.example>](https://voucha.ai/x)`],
     ['use `a[0]`', String.raw`[use \`a\[0\]\`](https://voucha.ai/x)`],
     [String.raw`ends with \ `, String.raw`[ends with \\ ](https://voucha.ai/x)`],
   ])('keeps %j inside its own link', (label, expected) => {

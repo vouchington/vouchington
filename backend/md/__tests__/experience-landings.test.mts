@@ -2,10 +2,13 @@ import { ARTICLE_LANDING_SLUGS, LANDING_PATHS } from '@ts-shared/route-classific
 import * as anonymousCacheGeneration from '@services/entity-cache/anonymous-cache-generation'
 import {
   createTestUser,
+  insertTestCommunity,
   insertTestExperience,
   setMarkdownPostVotesForTest,
 } from '@voucha/test-helpers'
+import { isolateAnonymousCache } from '@voucha/test-helpers/api/capture-route-queries'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { countCapturedQueriesByAnnotation } from '@voucha/test-helpers/query-capture'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderLatestExperiences } from '../experience-landings.mts'
 import '../index.mts'
@@ -135,14 +138,23 @@ describe('latest experiences in Markdown', () => {
         vertical: 'airline_loyalty',
       })
     const listed = await seed('listed')
-    await seed('unvoted')
+    const untitled = await insertTestExperience({
+      title: '',
+      markdown: 'An experience with a body and no title.',
+      slug: `untitled-${id}`,
+      createdById: user.id,
+      vertical: 'airline_loyalty',
+    })
+    for (const name of ['unvoted-1', 'unvoted-2', 'unvoted-3']) await seed(name)
     await setMarkdownPostVotesForTest({ postId: listed, countUp: 1 })
+    await setMarkdownPostVotesForTest({ postId: untitled, countUp: 1 })
 
     const { text } = await createRequest().get('/md/explore/airline-loyalty').expect(200)
 
     expect(text).toContain('## Latest experiences')
     expect(text).toContain(`- [listed ${id}](https://voucha.ai/experience/listed-${id})`)
-    expect(text).not.toContain(`unvoted ${id}`)
+    expect(text).toContain(`- [Untitled Experience](https://voucha.ai/experience/untitled-${id})`)
+    expect(text).not.toContain('[unvoted')
     expect(text).toContain('](https://voucha.ai/experiences?template=airline_loyalty)')
   })
 
@@ -156,6 +168,26 @@ describe('latest experiences in Markdown', () => {
       'shared.experienceLanding.shared.latestEmpty',
       expect.stringContaining(`](https://voucha.ai/experiences/create?template=${template})`),
     ])
+  })
+
+  it('links public communities below the communities guide', async () => {
+    const user = await createTestUser()
+    await insertTestCommunity({ createdById: user.id })
+
+    const { text } = await createRequest().get('/md/explore/communities').expect(200)
+
+    // The ranking covers every community in the shared database, so any of them may be listed.
+    expect(text).toMatch(
+      /## Popular communities\n\n(?:- \[.+\]\(https:\/\/voucha\.ai\/communities\/[^/)]+\)\n){1,3}\n\[.+\]\(https:\/\/voucha\.ai\/communities\?sort=members\)/,
+    )
+  })
+
+  it('looks up the tag of a topic page once for signed-out readers', async () => {
+    using anonymous = isolateAnonymousCache()
+    const { cold, warm } = await anonymous.captureRoutePair('/md/explore/ai')
+
+    expect(countCapturedQueriesByAnnotation(cold.queries, 'resolveHashtagTopicSearch')).toBe(1)
+    expect(countCapturedQueriesByAnnotation(warm.queries, 'resolveHashtagTopicSearch')).toBe(0)
   })
 
   it('adds matching experiences only to topic pages that name a template', async () => {

@@ -12,6 +12,8 @@ export async function insertTestExperience(
   data: {
     title: string
     slug: string
+    /** Required when the title is empty. */
+    markdown?: string
     createdById: string
     createdAt?: Date
     subjectIndividualId?: string | null
@@ -50,7 +52,7 @@ export async function insertTestExperience(
       ${id},
       'experience',
       ${data.title},
-      '',
+      ${data.markdown ?? ''},
       ${data.createdById},
       ${sha256},
       ${sha256},
