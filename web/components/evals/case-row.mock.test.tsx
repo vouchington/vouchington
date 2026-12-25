@@ -96,6 +96,24 @@ describe('eval cases a run leaves out', () => {
       ),
     )
   })
+  it('explains a refused pilot without speaking for the other cases', async () => {
+    await openSet(suite, null)
+    post.mockRejectedValueOnce(
+      Object.assign(new Error(), { code: 'EVAL_CASE_RULE_ACTION_CHANGED' }),
+    )
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Case actions' }), { key: 'Enter' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Run pilot' }))
+    const message = expect.stringMatching(/after this case was saved/)
+    await waitFor(() =>
+      expect(mockOnError).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({
+          fallback: message,
+          displayMessageByCode: { EVAL_CASE_RULE_ACTION_CHANGED: message },
+        }),
+      ),
+    )
+  })
   it('tells someone who picks Approve in the personal form what the rule should say', () => {
     const workspace = { ...flags, keys: [{ id: 'k', provider: 'openai', last_four: '5678' }] }
     const model = { workspace: { ...workspace, slot: false }, communityId: 'c' }

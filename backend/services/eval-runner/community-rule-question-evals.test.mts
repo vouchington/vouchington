@@ -186,5 +186,51 @@ describe('community rule evals ask the question of the rule action', () => {
       reasons: [null, 'rule_action_changed', 'rule_action_changed'],
       set: { case_count: 1, skipped_case_count: 2, has_cases: true },
     })
+    // A refused pilot speaks for its own case; this set still has one that runs.
+    await expect(
+      requestEvalRun(
+        moderator,
+        { evalSetId, promptVersionIds: [fixture.communityPromptVersionId], pilotCaseId: caseId },
+        enqueue,
+      ),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'EVAL_CASE_RULE_ACTION_CHANGED',
+      message: "No eligible eval suite: the rule's action changed for this case",
+    })
+
+    // The suite preview shows the oldest case a run includes, never one it leaves out.
+    const previewSetId = await createEvalSet(moderator, {
+      classifierId: fixture.communityPromptClassifierId,
+      communityId: fixture.communityId,
+      graderKind: 'classifier',
+    })
+    onTestFinished(async () => {
+      await removeEvalSet(previewSetId)
+    })
+    await setTestCommunityAutomodAction(fixture.communityId, rule.action)
+    for (const [body, candidateId] of [
+      ['Named rule', fixture.communityPromptId],
+      ['No rule', undefined],
+    ] as const)
+      await addEvalCase(
+        moderator,
+        {
+          evalSetId: previewSetId,
+          source: { kind: 'custom', title: '', body },
+          candidates: [{ key: 'a', title: '', body: 'Posts about dogs', candidateId }],
+          expectedLabels: ['a'],
+          priority: 'medium',
+          required: true,
+        },
+        enqueue,
+      )
+    const preview = async () =>
+      (await personalOptions(moderator, fixture.communityId)).sets.find(
+        set => set.id === previewSetId,
+      )?.preview
+    expect(await preview()).toBe('Posts about dogs · Named rule')
+    await setTestCommunityAutomodAction(fixture.communityId, rule.other)
+    expect(await preview()).toBe('Posts about dogs · No rule')
   })
 })

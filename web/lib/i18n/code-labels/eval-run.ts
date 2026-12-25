@@ -26,4 +26,5 @@ export const EVAL_ERROR_MESSAGE_KEYS = new Map<unknown, MessageKey>([
   ['EVAL_QUOTA_EXHAUSTED', 'evals.quota'],
   ['EVAL_SLOT_REQUIRED', 'evals.slot'],
   ['EVAL_CASES_RULE_ACTION_CHANGED', 'evals.casesRuleActionChanged'],
+  ['EVAL_CASE_RULE_ACTION_CHANGED', 'evals.notRunningRuleActionChanged'],
 ])

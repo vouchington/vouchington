@@ -24,54 +24,57 @@ export function CustomEvalSuite({
   const t = useTranslations()
   const [automodAction, setAutomodAction] = useState<CommunityAutomodActionSetting>('record_only')
   return (
-    <form
-      className='space-y-2'
-      onSubmit={event => {
-        event.preventDefault()
-        const data = new FormData(event.currentTarget)
-        const rule = data.get('rule')
-        const sample = data.get('sample')
-        if (typeof rule !== 'string' || typeof sample !== 'string') return
-        const form = event.currentTarget
-        create(rule, sample, data.has('matches'), automodAction, form)
-      }}
-    >
+    <div className='space-y-2'>
+      {/* Outside the form: a form reset would return the radio group to its first value. */}
       <CommunityRuleAction
         value={automodAction}
         onChange={setAutomodAction}
         disabled={busy}
       />
-      <Label>
-        {t('extracted.communities.personalEvals.rule')}
-        <Textarea
-          name='rule'
-          required
-          maxLength={10000}
-          disabled={busy}
-        />
-      </Label>
-      <Label>
-        {t('extracted.communities.personalEvals.sample')}
-        <Textarea
-          name='sample'
-          required
-          maxLength={10000}
-          disabled={busy}
-        />
-      </Label>
-      <Label className='flex items-center gap-2'>
-        <Checkbox
-          name='matches'
-          disabled={busy}
-        />
-        {t('extracted.communities.personalEvals.matches')}
-      </Label>
-      <Button
-        type='submit'
-        disabled={busy}
+      <form
+        className='space-y-2'
+        onSubmit={event => {
+          event.preventDefault()
+          const data = new FormData(event.currentTarget)
+          const rule = data.get('rule')
+          const sample = data.get('sample')
+          if (typeof rule !== 'string' || typeof sample !== 'string') return
+          const form = event.currentTarget
+          create(rule, sample, data.has('matches'), automodAction, form)
+        }}
       >
-        {t('extracted.communities.personalEvals.create')}
-      </Button>
-    </form>
+        <Label>
+          {t('extracted.communities.personalEvals.rule')}
+          <Textarea
+            name='rule'
+            required
+            maxLength={10000}
+            disabled={busy}
+          />
+        </Label>
+        <Label>
+          {t('extracted.communities.personalEvals.sample')}
+          <Textarea
+            name='sample'
+            required
+            maxLength={10000}
+            disabled={busy}
+          />
+        </Label>
+        <Label className='flex items-center gap-2'>
+          <Checkbox
+            name='matches'
+            disabled={busy}
+          />
+          {t('extracted.communities.personalEvals.matches')}
+        </Label>
+        <Button
+          type='submit'
+          disabled={busy}
+        >
+          {t('extracted.communities.personalEvals.create')}
+        </Button>
+      </form>
+    </div>
   )
 }
