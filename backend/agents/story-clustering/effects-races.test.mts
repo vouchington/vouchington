@@ -14,6 +14,7 @@ import {
   type FakeChoicePick,
 } from '@voucha/test-helpers/agents/story-clustering/fake-choice-client'
 import {
+  commitCompetingStoryLock,
   commitCompetingStoryMembership,
   commitCompetingStoryRevision,
 } from '@voucha/test-helpers/story-clustering-membership'
@@ -169,6 +170,21 @@ describe('applying a story clustering decision after the world moved (real PG)',
     try {
       await expect(completeClassifierRun(adapter, lease)).resolves.toMatchObject({
         effects: { kind: 'skipped', reason: 'story_unavailable' },
+      })
+    } finally {
+      restore()
+    }
+
+    expect(await readItemStoryId(incoming.itemId)).toBeNull()
+  })
+
+  it('skips when the neighbor is locked out of stories while the pair is founded', async () => {
+    const { incoming, neighbor, lease } = await persistedDecision(pickNeighbor)
+    const restore = commitCompetingStoryLock(neighbor.itemId)
+
+    try {
+      await expect(completeClassifierRun(adapter, lease)).resolves.toMatchObject({
+        effects: { kind: 'skipped', reason: 'candidate_unavailable' },
       })
     } finally {
       restore()

@@ -14,7 +14,7 @@ import {
 import { reviseStoryClusteringItem } from './data-stores/psql/classifier-runs/story-clustering-edits.mts'
 import { createTestRssFeed } from './rss-feed-create.mts'
 import { decisionResponseBody, readAskedQuestions } from './structured-decision-dialect.mts'
-import { setTestItemStoryId } from './entities/stories.mts'
+import { setTestItemStoryId, setTestItemStoryLocked } from './entities/stories.mts'
 import { runBeforePostgresStatementForTest } from './injected-failures.mts'
 
 /** Commits new item content on a separate connection just before a story is founded. */
@@ -22,6 +22,13 @@ export function commitCompetingStoryRevision(itemId: string): () => void {
   return runBeforePostgresStatementForTest('/* assignStoryClusteringPair', async () => {
     await reviseStoryClusteringItem(itemId)
   })
+}
+
+/** Commits an admin's story lock on a separate connection just before a story is founded. */
+export function commitCompetingStoryLock(itemId: string): () => void {
+  return runBeforePostgresStatementForTest('/* assignStoryClusteringPair', () =>
+    setTestItemStoryLocked(itemId, true),
+  )
 }
 
 /** Commits a competing membership write on a separate connection while clustering is paused. */
