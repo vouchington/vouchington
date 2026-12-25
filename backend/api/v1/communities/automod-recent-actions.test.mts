@@ -119,10 +119,9 @@ describe('Community automod recent action routes', () => {
       .expect(200)
 
     const feedback = await request
-      .post(
-        `/api/v1/communities/${community.slug}/automod/recent-actions/${encodeURIComponent(action.source_key)}/feedback`,
-      )
+      .post(`/api/v1/communities/${community.slug}/automod/recent-actions/feedback`)
       .send({
+        source_key: action.source_key,
         outcome: 'true_positive',
         action: 'keep_removed',
         reason_code: 'correct',
@@ -154,12 +153,12 @@ describe('Community automod recent action routes', () => {
     const request = createRequest()
     await request.authenticateAs(owner)
     await request
-      .post(
-        `/api/v1/communities/${community.slug}/automod/recent-actions/${encodeURIComponent(
-          `openai_omni:${community.id}`,
-        )}/feedback`,
-      )
-      .send({ outcome: 'false_positive', action: 'reinstate' })
+      .post(`/api/v1/communities/${community.slug}/automod/recent-actions/feedback`)
+      .send({
+        source_key: `openai_omni:${community.id}`,
+        outcome: 'false_positive',
+        action: 'reinstate',
+      })
       .expect(403)
   })
 })

@@ -18,7 +18,7 @@ export function isCommunityOwnerAiOperation(method: string, path: string): boole
     tail.startsWith('/personal-evals/') ||
     tail.startsWith('/ai-agents/') ||
     (method === 'POST' && tail === '/automod/simulate') ||
-    (method === 'POST' && /^\/automod\/recent-actions\/[^/]+\/feedback$/.test(tail))
+    (method === 'POST' && tail === '/automod/recent-actions/feedback')
   )
 }
 

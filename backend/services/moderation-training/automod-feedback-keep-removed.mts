@@ -3,8 +3,11 @@ import sql from 'sql-template-strings'
 import { CONFLICT } from '@modules/on-error/error-codes'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { recordPostPublicationChange } from '@services/post-publication'
-import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import { getAutomodFeedbackContext } from './automod-feedback-context.mts'
+import {
+  actionableDispositionSql,
+  currentModerationVersionSql,
+} from './automod-signal-conditions.mts'
 import { parseAutomodActionSourceKey } from './recent-actions.mts'
 import type { RecordAutomodActionFeedbackInput } from './automod-feedback-input.mts'
 
@@ -25,7 +28,8 @@ export async function applyAutomodKeepRemoved(
     attempted: boolean
     rejected: boolean
     staff_held: boolean
-  }>(sql`/* recordAutomodActionFeedback:rejectInReviewPost */
+  }>(
+    sql`/* recordAutomodActionFeedback:rejectInReviewPost */
         WITH target_post AS (
           SELECT id, clearance_version, llm_moderation_content_sha256
           FROM posts
@@ -42,7 +46,7 @@ export async function applyAutomodKeepRemoved(
             moderation_transparency_categories
           )
           SELECT
-            p.id,
+            post.id,
             'reject',
             ${input.actorUserId},
             ${JSON.stringify({ source_key: input.sourceKey, moderation_training: true })}::jsonb,
@@ -55,12 +59,14 @@ export async function applyAutomodKeepRemoved(
                 WHERE version_id = version.id
                   AND source IN ('openai_omni', 'spam_detection')
                 ORDER BY source, id DESC
-              ) latest ON latest.disposition IN ('review', 'reject')
-              WHERE version.post_id = p.id
-                AND version.content_sha256 = p.llm_moderation_content_sha256
-                AND version.policy_revision = ${POST_MODERATION_POLICY_REVISION}
+              ) latest ON latest.disposition `
+      .append(actionableDispositionSql())
+      .append(sql`
+              WHERE version.post_id = post.id
+                AND `)
+      .append(currentModerationVersionSql()).append(sql`
             ), '{}'::moderation_transparency_categories[])
-          FROM target_post p
+          FROM target_post post
           RETURNING id, post_id, created_at, changed_by_id
         ),
         rejected_post AS (
@@ -91,7 +97,8 @@ export async function applyAutomodKeepRemoved(
         FROM (SELECT 1) AS request
         LEFT JOIN inserted_change ON TRUE
         LEFT JOIN rejected_post ON TRUE
-      `)
+      `),
+  )
   const result = rejectResult.rows[0]!
   if (result.attempted) {
     if (!result.rejected) throw createCodedError(409, 'Automod action state changed', CONFLICT)

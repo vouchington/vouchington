@@ -32,8 +32,12 @@ export const browsingContractEndpointRegistry = {
   },
   'native.communities.automod-feedback.create.not-applied': {
     method: 'POST',
-    path: '/api/v1/communities/test-community/automod/recent-actions/agent_moderation%3A70000000-0000-7000-8000-000000009845/feedback',
-    requestBody: { outcome: 'false_positive', action: 'reinstate' },
+    path: '/api/v1/communities/test-community/automod/recent-actions/feedback',
+    requestBody: {
+      source_key: 'agent_moderation:70000000-0000-7000-8000-000000009845',
+      outcome: 'false_positive',
+      action: 'reinstate',
+    },
   },
   'native.posts.author-community-review.automod-held': {
     method: 'GET',
