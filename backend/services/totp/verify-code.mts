@@ -1,8 +1,8 @@
-import * as OTPAuth from 'otpauth'
 import { write, type TransactionQuery, type QueryExecutor } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import { getTotpSecretPurpose } from './create.mts'
+import { matchTotpTimeStep } from './codes.mts'
 
 export async function verifyTotpCode(
   userId: string,
@@ -19,18 +19,9 @@ export async function verifyTotpCode(
 
   const candidates: { id: string; timeStep: number }[] = []
   for (const row of rows) {
-    const totp = new OTPAuth.TOTP({
-      issuer: 'Vouchington',
-      algorithm: 'SHA1',
-      digits: 6,
-      period: 30,
-      secret: OTPAuth.Secret.fromBase32(
-        decryptSecret(row.secret_ciphertext, getTotpSecretPurpose(userId)),
-      ),
-    })
-    const delta = totp.validate({ token: code, window: 1, timestamp: now })
-    if (delta === null) continue
-    const timeStep = Math.floor(now / (totp.period * 1000)) + delta
+    const secret = decryptSecret(row.secret_ciphertext, getTotpSecretPurpose(userId))
+    const timeStep = matchTotpTimeStep(secret, code, now)
+    if (timeStep === null) continue
     candidates.push({ id: row.id, timeStep })
   }
   if (candidates.length === 0) return null
