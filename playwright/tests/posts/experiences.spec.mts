@@ -163,6 +163,9 @@ test.describe('Create Experience Page', () => {
       'DateNovember 2026',
     )
     const topicLabels = page.getByTestId('topic-label')
-    await expect(topicLabels).toHaveText([untemplatedName, creditCardName])
+    // The page ranks topics by votes, and these two are tied, so their order is not the author's.
+    await expect(topicLabels).toHaveCount(2)
+    await expect(topicLabels.filter({ hasText: untemplatedName })).toBeVisible()
+    await expect(topicLabels.filter({ hasText: creditCardName })).toBeVisible()
   })
 })
