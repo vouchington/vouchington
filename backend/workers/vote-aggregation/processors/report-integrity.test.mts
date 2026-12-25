@@ -22,8 +22,10 @@ import {
 import { background } from '@queues/background/queues'
 import type { ProcessReportIntegrityCheckData } from '@queues/vote-aggregation/enqueues/types-report-integrity'
 import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 
 describe('processReportIntegrityCheck', () => {
+  useFeatureFlags('reportIntegrityDetection')
   const randomUsername = () => `test-ri-proc-${randomBytes(4).toString('hex')}`
 
   let targetUser: PrivateUser
@@ -83,6 +85,7 @@ describe('processReportIntegrityCheck', () => {
 })
 
 describe('processBackfillReportIntegrity', () => {
+  useFeatureFlags('reportIntegrityDetection')
   it('enqueues a processReportIntegrityCheck job for an entity with pending reports', async () => {
     const author = await createTestUser()
     const postId = await insertTestPost({
@@ -148,6 +151,7 @@ describe('processBackfillReportIntegrity', () => {
 })
 
 describe('processBackfillReportIntegrity pages', () => {
+  useFeatureFlags('reportIntegrityDetection')
   it('ends a backfill scoped to no reports', async () => {
     expect(await processBackfillReportIntegrity({}, [])).toEqual({ enqueued: 0 })
   })
@@ -191,6 +195,7 @@ describe('processBackfillReportIntegrity pages', () => {
 })
 
 describe('reviewed report pages', () => {
+  useFeatureFlags('reportIntegrityDetection')
   it('continues an empty output page and reaches a later pending subject without admitting excluded reports', async () => {
     const reporter = await createTestUser()
     const targets = await Promise.all([createTestUser(), createTestUser(), createTestUser()])
@@ -253,6 +258,7 @@ describe('reviewed report pages', () => {
 })
 
 describe('report integrity worker failures', () => {
+  useFeatureFlags('reportIntegrityDetection')
   it('reports and rethrows the same database error so the queue can retry', async () => {
     const data: ProcessReportIntegrityCheckData = {
       entityType: 'user',

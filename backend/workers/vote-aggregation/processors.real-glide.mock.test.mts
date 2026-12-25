@@ -37,6 +37,7 @@ import { background } from '@queues/background/queues'
 // A relative import: @workers/background depends on this package, so a package dependency would cycle.
 import { BACKGROUND_HANDLERS } from '../background/processors/handlers.mts'
 import { createBackgroundWorker } from '../background/workers/create-worker.mts'
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 
 // This project passes through the external transport and runs the production shared worker.
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), importOriginal => importOriginal())
@@ -86,6 +87,7 @@ async function removeJobs(name: string, data: Record<string, unknown>): Promise<
 }
 
 describe('vote-aggregation domain through the production background worker', () => {
+  useFeatureFlags('reportIntegrityDetection')
   it('routes election, rating, and all metric jobs to durable or cached effects', async () => {
     const user = await createTestUser({ administrator: true })
     const topic = await createTestTopic({
@@ -202,7 +204,9 @@ describe('vote-aggregation domain through the production background worker', () 
     })
     // The shared test database holds other pending reports, so start the page at the second target.
     await runJobs([
-      job(VOTE_AGGREGATION_BACKFILL_REPORT_INTEGRITY_JOB, { afterId: uuidBefore(secondTarget.id) }),
+      job(VOTE_AGGREGATION_BACKFILL_REPORT_INTEGRITY_JOB, {
+        afterReportId: uuidBefore(secondTarget.id),
+      }),
     ])
     const children = await removeJobs(VOTE_AGGREGATION_REPORT_INTEGRITY_JOB.name, {
       entityId: secondTarget.id,

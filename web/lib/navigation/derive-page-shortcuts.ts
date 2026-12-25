@@ -32,7 +32,7 @@ function deriveShortcuts(): DerivedPageShortcut[] {
   const seen = new Map<string, DerivedPageShortcut>()
 
   for (const intent of NAV_INTENTS) {
-    const featureFlag = intent.featureFlag ?? PALETTE_ONLY_INTENT_FEATURE_FLAGS[intent.id]
+    const intentFlag = intent.featureFlag ?? PALETTE_ONLY_INTENT_FEATURE_FLAGS[intent.id]
 
     for (const group of intent.groups) {
       const roleGated = !!(intent.roles?.length || group.roles?.length)
@@ -48,6 +48,7 @@ function deriveShortcuts(): DerivedPageShortcut[] {
 
         if (seen.has(item.href)) continue
 
+        const featureFlag = item.featureFlag ?? intentFlag
         const shortcut: DerivedPageShortcut = {
           label: item.label,
           href: item.href,

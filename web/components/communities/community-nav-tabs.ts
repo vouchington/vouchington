@@ -20,6 +20,7 @@ interface BuildCommunityNavTabsParams {
   membership?: CommunityMember | null
   currentUserRole?: CommunityMemberRole | null
   hasPendingApplication?: boolean
+  showModerationTransparency?: boolean
 }
 
 export function buildCommunityNavTabs({
@@ -29,6 +30,7 @@ export function buildCommunityNavTabs({
   membership,
   currentUserRole,
   hasPendingApplication,
+  showModerationTransparency,
 }: BuildCommunityNavTabsParams): CommunityNavTab[] {
   const isMember = membership != null && membership.removed_at == null
   const isMod = currentUserRole === 'owner' || currentUserRole === 'moderator'
@@ -111,7 +113,7 @@ export function buildCommunityNavTabs({
       },
     )
 
-    if (isMember && !isMod) {
+    if (showModerationTransparency && isMember && !isMod) {
       tabs.push({
         name: 'moderation-transparency',
         label:

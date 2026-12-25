@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@data-stores/psql": "workspace:^",
+    "@services/feature-flags": "workspace:^",
     "@services/moderation-reports": "workspace:^",
     "@services/moderator-actions": "workspace:^",
     "@services/users": "workspace:^",

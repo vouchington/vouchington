@@ -2,15 +2,21 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ModerationTransparencyPage, { generateMetadata } from './page'
 
-const { panelMock, rangeFilterMock, getModerationTransparencyOrNullMock, getTranslationsMock } =
-  vi.hoisted(() => ({
-    panelMock: vi.fn<VitestLooseMock>(() => <div data-testid='moderation-transparency-panel' />),
-    rangeFilterMock: vi.fn<VitestLooseMock>(() => (
-      <div data-testid='moderation-transparency-range' />
-    )),
-    getModerationTransparencyOrNullMock: vi.fn<VitestLooseMock>(),
-    getTranslationsMock: vi.fn<VitestLooseMock>(),
-  }))
+const {
+  panelMock,
+  rangeFilterMock,
+  getModerationTransparencyOrNullMock,
+  getTranslationsMock,
+  featureFlagMock,
+} = vi.hoisted(() => ({
+  panelMock: vi.fn<VitestLooseMock>(() => <div data-testid='moderation-transparency-panel' />),
+  rangeFilterMock: vi.fn<VitestLooseMock>(() => (
+    <div data-testid='moderation-transparency-range' />
+  )),
+  getModerationTransparencyOrNullMock: vi.fn<VitestLooseMock>(),
+  getTranslationsMock: vi.fn<VitestLooseMock>(),
+  featureFlagMock: vi.fn<() => Promise<boolean>>(),
+}))
 
 vi.mock(import('next/navigation'), async importOriginal => ({
   ...(await importOriginal()),
@@ -33,6 +39,10 @@ vi.mock(import('@/lib/i18n/get-translations'), () => ({
   getTranslations: getTranslationsMock,
 }))
 
+vi.mock(import('@/lib/feature-flags/server'), () => ({
+  getEffectiveServerFeatureFlag: featureFlagMock,
+}))
+
 vi.mock(import('@/lib/seo/metadata'), () => ({
   createNoIndexMetadata: (title?: string) => ({ title }),
 }))
@@ -40,12 +50,23 @@ vi.mock(import('@/lib/seo/metadata'), () => ({
 describe('ModerationTransparencyPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    featureFlagMock.mockResolvedValue(true)
     getTranslationsMock.mockResolvedValue((key: string) =>
       key ===
       'extracted.moderationAnalytics.moderationTransparencyPanel.moderationTransparency_0e1d33a9'
         ? 'Transparence de la modération'
         : key,
     )
+  })
+
+  it('is not found, and reads nothing, while moderation transparency is off', async () => {
+    featureFlagMock.mockResolvedValue(false)
+
+    await expect(ModerationTransparencyPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+      'NEXT_HTTP_ERROR_FALLBACK;404',
+    )
+    await expect(generateMetadata()).resolves.toEqual({})
+    expect(getModerationTransparencyOrNullMock).not.toHaveBeenCalled()
   })
 
   it('renders paid global aggregate data through the transparency panel', async () => {

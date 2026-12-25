@@ -1,6 +1,7 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
+import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { randomSuffix } from '@vouchington/playwright'
 import {
   createTestUser,
@@ -11,6 +12,7 @@ import {
   insertTestPendingCommunityPostReview,
   insertTestModerationQueueClaim,
 } from '../../../backend/test-helpers/index.mts'
+import { featureFlagsConfig } from '../../../backend/services/feature-flags/config.mts'
 
 let ownerUserId = ''
 let secondModId = ''
@@ -27,6 +29,8 @@ let postIdOtherClaimed = ''
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
+  await featureFlagsConfig.waitForInitialization()
+  await featureFlagsConfig.setFields({ moderationQueueClaims: true })
   const s = randomSuffix()
   const owner = await createTestUser({ username: `mqcl-owner-${s}` })
   if (!owner) throw new Error('no owner')
@@ -144,6 +148,12 @@ test.beforeAll(async () => {
     postId: postIdOtherClaimed,
     claimedById: secondModId,
   })
+})
+
+// The web process caches the global flags, so each viewer also overrides the display flag. The
+// switch stays on afterwards: tests run in parallel and share it.
+test.beforeEach(async ({ page }) => {
+  await setFeatureFlags(page, { moderationQueueClaims: true })
 })
 
 test.describe('Mod queue — tabs, empty states, claims, escalation', () => {

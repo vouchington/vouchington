@@ -8905,6 +8905,9 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
+      '@services/feature-flags':
+        specifier: workspace:^
+        version: link:../feature-flags
       '@services/moderation-reports':
         specifier: workspace:^
         version: link:../moderation-reports
@@ -8982,6 +8985,9 @@ importers:
       '@services/embeddings':
         specifier: workspace:^
         version: link:../embeddings
+      '@services/feature-flags':
+        specifier: workspace:^
+        version: link:../feature-flags
       '@services/moderation-ai-config':
         specifier: workspace:^
         version: link:../moderation-ai-config
@@ -10688,6 +10694,9 @@ importers:
       '@queues/vote-aggregation':
         specifier: workspace:^
         version: link:../../queues/vote-aggregation
+      '@services/moderation-reports':
+        specifier: workspace:^
+        version: link:../moderation-reports
       '@services/moderator-actions':
         specifier: workspace:^
         version: link:../moderator-actions
@@ -15637,6 +15646,9 @@ importers:
       '@services/entity-fetch':
         specifier: workspace:^
         version: link:../../services/entity-fetch
+      '@services/feature-flags':
+        specifier: workspace:^
+        version: link:../../services/feature-flags
       '@services/report-integrity':
         specifier: workspace:^
         version: link:../../services/report-integrity

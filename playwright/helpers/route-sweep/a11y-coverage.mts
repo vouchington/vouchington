@@ -75,6 +75,7 @@ const SIGNED_OUT_ONLY: ReadonlySet<string> = new Set(['/', '/login'])
 const UNCHECKED_REASONS: Readonly<Record<string, string>> = {
   '/communities/[slug]/settings/moderation/evals':
     'Needs a paid moderator and an active eval classifier',
+  '/moderation-transparency': 'The moderationTransparency flag is off by default',
   '/copyright/notices/[id]/complaint': 'Needs an EU notice, and EU filing is off by default',
 }
 

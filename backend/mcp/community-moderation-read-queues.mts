@@ -4,7 +4,7 @@ import { getPaginationLimitsForContract } from '@services/pagination'
 import { indexById } from '@modules/utils'
 import { loadCommunityForPublicationModerator, searchPendingPosts } from '@services/communities'
 import {
-  attachPostClaims,
+  attachEnabledPostClaims,
   listCommunityPendingModerationReports,
 } from '@services/moderation-claims'
 import { labelAndMaskPosts } from '@services/content-provenance'
@@ -40,7 +40,7 @@ export const communityModerationReadQueues: Record<string, CommunityModerationHa
       after: args.after as string | undefined,
     })
     const ids = result.results.map(post => post.id)
-    const claims = await attachPostClaims(result.results)
+    const claims = await attachEnabledPostClaims(result.results)
     const claimByPostId = new Map(claims.map(row => [row.id, row.claim]))
     const automodHoldByPostId = new Map(
       await Promise.all(

@@ -54,7 +54,7 @@ Reports do not automatically hide content. They create moderation queue items fo
 
 Ban-evasion detection compares new community activity against banned users using content hashes, embedding similarity, and referral-link overlap. When the detector flags a likely match, it creates a system-generated report for community moderators to confirm or dismiss.
 
-Report integrity checks look for mass-report campaigns and bad-faith reporting. Confirmed abuse can lower a user's trust tier; revoked penalties can be re-applied after later offenses.
+Confirmed report abuse can lower a user's trust tier; revoked penalties can be re-applied after later offenses.
 
 ## The Modlog
 

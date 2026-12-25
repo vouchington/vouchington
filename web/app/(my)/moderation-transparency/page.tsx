@@ -1,6 +1,8 @@
 export const dynamic = 'force-dynamic'
 
+import { notFound } from 'next/navigation'
 import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { getEffectiveServerFeatureFlag } from '@/lib/feature-flags/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { ModerationAnalyticsRangeFilter } from '@/components/moderation/moderation-analytics-range-filter'
 import { ModerationTransparencyPanel } from '@/components/moderation/moderation-transparency-panel'
@@ -23,6 +25,7 @@ interface PageProps {
 }
 
 export async function generateMetadata() {
+  if (!(await getEffectiveServerFeatureFlag('moderationTransparency'))) return {}
   const t = await getTranslations()
   return createNoIndexMetadata(
     t('extracted.moderationAnalytics.moderationTransparencyPanel.moderationTransparency_0e1d33a9'),
@@ -32,6 +35,7 @@ export async function generateMetadata() {
 export default async function ModerationTransparencyPage({ searchParams }: PageProps) {
   const { range: rawRange } = await searchParams
   const range = parseRange(rawRange)
+  if (!(await getEffectiveServerFeatureFlag('moderationTransparency'))) notFound()
   const request = getModerationTransparencyOrNull({ range })
   const viewer = getCurrentUser()
   observeSectionRequest(request, 'moderation-transparency', viewer)

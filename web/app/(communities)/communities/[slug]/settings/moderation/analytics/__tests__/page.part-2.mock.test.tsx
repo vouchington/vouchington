@@ -4,10 +4,12 @@ import { render, screen } from '@testing-library/react'
 import { ApiError } from '@vouchington/api-client'
 import {
   dashboardMock,
+  featureFlagMock,
   getCommunityMock,
   getCommunityModerationAnalyticsMock,
   getCommunityModerationTransparencyMock,
   getCurrentUserMock,
+  makeCommunityData,
   makeUser,
   notFoundMock,
   redirectMock,
@@ -24,6 +26,19 @@ vi.mock(import('@/components/admin/moderation-analytics/moderation-analytics-das
 describe('CommunityModerationAnalyticsPage site moderator fallback', () => {
   beforeEach(() => {
     resetModerationAnalyticsPageMocks()
+  })
+
+  it('reads and shows no transparency while moderation transparency is off', async () => {
+    featureFlagMock.mockResolvedValue(false)
+
+    render(await renderModerationAnalyticsPage({}))
+
+    expect(dashboardMock).toHaveBeenCalled()
+    expect(getCommunityModerationTransparencyMock).not.toHaveBeenCalled()
+    expect(transparencyPanelMock).not.toHaveBeenCalled()
+
+    getCommunityMock.mockResolvedValue(makeCommunityData('member'))
+    await expect(renderModerationAnalyticsPage({})).rejects.toThrow('NOT_FOUND')
   })
 
   it('allows site moderators and defaults invalid ranges', async () => {
