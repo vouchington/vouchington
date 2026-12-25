@@ -25,6 +25,8 @@ export type PendingModerationReport = ModerationReport & {
   post_moderation_context: PostModerationContext | null
   /** True for post reports whose target still has no approved community publication row. */
   target_pending_community_review?: boolean
+  /** True for post reports whose pending community review is an automod hold. */
+  target_automod_held?: boolean
   /** True when the target post was submitted anonymously. */
   target_is_anonymous?: boolean
   is_system_generated: boolean

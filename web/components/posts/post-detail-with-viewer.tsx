@@ -22,6 +22,7 @@ export interface PostDetailProps {
   linkEmbed?: PostResponseBody['link_embed']
   hideProofControls?: boolean
   communityReviewState?: PostResponseBody['community_review_state']
+  communityRejectionReason?: PostResponseBody['community_rejection_reason']
 }
 
 interface PostDetailViewer {
@@ -53,6 +54,7 @@ export function PostDetailWithViewer({
   linkEmbed,
   hideProofControls,
   communityReviewState,
+  communityRejectionReason,
   currentUser,
   t,
 }: PostDetailWithViewerProps) {
@@ -78,6 +80,7 @@ export function PostDetailWithViewer({
       linkEmbed={linkEmbed}
       hideProofControls={hideProofControls}
       communityReviewState={communityReviewState}
+      communityRejectionReason={communityRejectionReason}
     />
   )
 }

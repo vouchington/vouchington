@@ -41,9 +41,32 @@ function buildModeratorRemovedPostClause(
 }
 
 /**
+ * A waiting post its community rejected, read by its author when it was not rejected by the
+ * platform, removed, overridden by platform staff, or blocked as sexual content involving minors.
+ */
+function buildOwnRejectedPostClause(
+  candidateAlias: string,
+  rootAlias: string,
+  currentUserId: string,
+): SQLStatement {
+  return sql`(`
+    .append(`${candidateAlias}.id = ${rootAlias}.id`)
+    .append(` AND ${rootAlias}.rejected_at IS NULL`)
+    .append(` AND ${rootAlias}.created_by_id = `)
+    .append(sql`${currentUserId}
+      AND publication_review.rejected_at IS NOT NULL
+      AND publication_review.unpublished_at IS NULL
+      AND publication_review.platform_override_at IS NULL
+      AND NOT `)
+    .append(blockedAsSexualMinorsSql(rootAlias))
+    .append(sql`)`)
+}
+
+/**
  * The direct-reader predicate, plus a post a community rejected or removed for that community's
  * moderators (`buildModeratorRemovedPostClause`), and with `includeOwnUnapproved` the viewer's own
- * unpublished post too. Only for reading that one post, never for lists, writes or interactions.
+ * unpublished or community-rejected post too. Only for reading that one post, never for lists,
+ * writes or interactions.
  */
 export function buildModeratorReadPostEligibilityFilter(
   candidateAlias: string,
@@ -54,6 +77,14 @@ export function buildModeratorReadPostEligibilityFilter(
   },
 ): SQLStatement {
   const { currentUserId } = options
+  const moderatorRemoved = buildModeratorRemovedPostClause(candidateAlias, rootAlias, currentUserId)
+  const removedReview = options.includeOwnUnapproved
+    ? sql`(`
+        .append(moderatorRemoved)
+        .append(sql` OR `)
+        .append(buildOwnRejectedPostClause(candidateAlias, rootAlias, currentUserId))
+        .append(sql`)`)
+    : moderatorRemoved
   return buildPostAccessEligibilityFilter(
     candidateAlias,
     rootAlias,
@@ -61,6 +92,6 @@ export function buildModeratorReadPostEligibilityFilter(
     options.includeOwnUnapproved
       ? buildOwnPostApprovalClause(candidateAlias, rootAlias, currentUserId)
       : undefined,
-    buildModeratorRemovedPostClause(candidateAlias, rootAlias, currentUserId),
+    removedReview,
   )
 }

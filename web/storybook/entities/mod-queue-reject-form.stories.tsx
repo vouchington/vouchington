@@ -28,6 +28,17 @@ export const States: Story = {
       />
       <ModQueueRejectForm
         bulkDisabled={false}
+        isAutomodHeld
+        isStaff={false}
+        loading={false}
+        postId='held'
+        reason='Held by automod.'
+        onCancel={fn()}
+        onReasonChange={fn()}
+        onSubmit={fn()}
+      />
+      <ModQueueRejectForm
+        bulkDisabled={false}
         isStaff
         loading={false}
         postId='staff'

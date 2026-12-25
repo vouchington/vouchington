@@ -31,6 +31,7 @@ import { buildPlacementImagePath } from '@/lib/utils/image-url'
 import { getSchemaOrgType } from '@/lib/seo/schema-org-types'
 import { communityHref, topicHref, userHref } from '@/lib/links/entity-href'
 import { getPostCollectionPath, getPostPath, getPostSchemaKind } from '@/lib/post-helpers'
+import type { PostResponseBody } from '@/types/api-responses'
 import type { PostType } from '@/types/posts'
 
 type DetailPageProps = { params: Promise<{ id: string }> }
@@ -54,11 +55,12 @@ export function createPostDetailPage(postType: PostType, slug: string) {
     const postCommunity = post.community_id
       ? (postResponse.communities?.[post.community_id] ?? post.community)
       : null
-    // The page omits discussion while a post is unpublished; a held post may already have comments.
-    // A moderator reading a removed post can change nothing, so it gets no dispute entry either.
+    // The page omits discussion while a post is unpublished or rejected; a held post may already have comments.
+    // A read-only rejected or removed post gets no dispute entry either.
     const communityReviewState = postResponse.community_review_state
+    const communityRejectionReason = postResponse.community_rejection_reason
     const comments = communityReviewState ? null : startPostComments(id)
-    const isReadOnly = communityReviewState === 'community_removed'
+    const isReadOnly = isReadOnlyCommunityReview(communityReviewState)
     const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
     const descendants = currentUser ? null : await comments
     const pinState =
@@ -158,6 +160,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             pinState={pinState}
             linkEmbed={postResponse.link_embed}
             communityReviewState={communityReviewState}
+            communityRejectionReason={communityRejectionReason}
           />
           <ReviewReferralPrograms
             t={t}
@@ -188,4 +191,8 @@ export function createPostDetailPage(postType: PostType, slug: string) {
     )
   }
   return { generateMetadata, default: PostDetailRoutePage }
+}
+
+function isReadOnlyCommunityReview(state: PostResponseBody['community_review_state']): boolean {
+  return state === 'community_removed' || state === 'community_rejected'
 }

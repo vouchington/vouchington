@@ -20,8 +20,9 @@ export function approvePost(
 export const STAFF_APPROVED_REASON_CODE = 'staff_approved'
 export const STAFF_PRIVATE_NOTE_MAX_LENGTH = 4000
 export const MODERATOR_REASON_MAX_LENGTH = 1000
-// The server reads a moderator's text as `reason`, which the author sees, and a staff member's as
-// `private_note`, which the author does not. It ignores `reason` from staff.
+// The server reads a moderator's text as `reason` (shown to the author on a rejected waiting
+// post) and a staff member's as `private_note` (never shown to the author). It ignores `reason`
+// from staff.
 export function rejectPost(
   idOrSlug: string,
   postId: string,

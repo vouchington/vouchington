@@ -28231,6 +28231,9 @@
         "target_pending_community_review": {
           "type": "boolean"
         },
+        "target_automod_held": {
+          "type": "boolean"
+        },
         "target_user_id": {
           "anyOf": [
             {
@@ -28373,6 +28376,9 @@
           ]
         },
         "target_pending_community_review": {
+          "type": "boolean"
+        },
+        "target_automod_held": {
           "type": "boolean"
         }
       },
@@ -41631,6 +41637,9 @@
         "target_pending_community_review": {
           "type": "boolean"
         },
+        "target_automod_held": {
+          "type": "boolean"
+        },
         "target_user_id": {
           "anyOf": [
             {
@@ -54682,9 +54691,12 @@
     },
     "GET:/api/v1/posts/:idOrSlug": {
       "properties": {
+        "community_rejection_reason": {
+          "type": "string"
+        },
         "community_review_state": {
           "type": "string",
-          "enum": ["pending_approval", "automod_held", "community_removed"]
+          "enum": ["pending_approval", "automod_held", "community_rejected", "community_removed"]
         },
         "post": {
           "type": "object",

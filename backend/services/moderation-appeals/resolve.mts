@@ -66,7 +66,7 @@ export async function resolveModerationAppealAccept(
         const { rows: reinstatedReviews } = await query<{ community_id: string }>(
           sql`/* resolveModerationAppealAccept:clearCommunityUnpublish */
   UPDATE community_post_reviews
-  SET unpublished_at = NULL, unpublished_by_id = NULL,
+  SET unpublished_at = NULL, unpublished_by_id = NULL, rejection_reason = NULL,
     reviewed_content_sha256 = (SELECT llm_moderation_content_sha256 FROM posts WHERE id = ${row.post_id})
   WHERE post_id = ${row.post_id} AND unpublished_at IS NOT NULL
   RETURNING community_id`,

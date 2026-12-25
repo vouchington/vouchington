@@ -18,8 +18,9 @@ interface PostDetailAsideProps {
   authorAside: AuthorAside | null
   hackerNewsReferences?: HackerNewsReferenceDetail
   /**
-   * Set while the post is unpublished. Its author may tag it but not vote on its tags; a moderator
-   * reading a removed post is refused everything about its tags and followers.
+   * Set while the post is unpublished or community-rejected. The author of an unpublished post may
+   * tag it but not vote on its tags; the author of a rejected post, and a moderator reading a
+   * removed post, are refused everything about its tags and followers.
    */
   communityReviewState?: PostResponseBody['community_review_state']
 }
@@ -32,7 +33,8 @@ export function PostDetailAside({
   communityReviewState,
 }: PostDetailAsideProps) {
   const showVoting = !communityReviewState
-  const showRelatedReads = communityReviewState !== 'community_removed'
+  const showRelatedReads =
+    communityReviewState !== 'community_removed' && communityReviewState !== 'community_rejected'
   return (
     <>
       {post.created_by && !post.is_anonymous && (

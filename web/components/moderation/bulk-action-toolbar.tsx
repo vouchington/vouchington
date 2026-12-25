@@ -2,7 +2,10 @@
 
 import { Ban, Check, ShieldAlert, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { BulkRemovalReason } from '@/components/moderation/bulk-removal-reason'
+import {
+  BulkRemovalReason,
+  type BulkReasonAuthorVisibility,
+} from '@/components/moderation/bulk-removal-reason'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export type ModerationBulkAction = 'dismiss' | 'remove'
@@ -17,6 +20,8 @@ interface BulkActionToolbarProps {
   privateNoteMaxLength?: number
   /** Limit for removal text the author sees. */
   reasonMaxLength?: number
+  /** Whether authors of all, only waiting, or none of the selected items will see the reason. */
+  authorVisibility?: BulkReasonAuthorVisibility
   /** Set when the selection holds comments, whose removal drops the private note. */
   commentsDropPrivateNote?: boolean
   /** Set when the selection holds published posts or comments, whose removal saves no reason. */
@@ -31,6 +36,7 @@ interface BulkActionToolbarProps {
 
 export function BulkActionToolbar({
   action,
+  authorVisibility = 'none',
   canRemove = true,
   commentsDropPrivateNote = false,
   disabled = false,
@@ -128,6 +134,7 @@ export function BulkActionToolbar({
           </p>
           {action === 'remove' && showRemoveReason ? (
             <BulkRemovalReason
+              authorVisibility={authorVisibility}
               commentsDropPrivateNote={commentsDropPrivateNote}
               publishedContentDropsReason={publishedContentDropsReason}
               privateNoteMaxLength={privateNoteMaxLength}

@@ -16,6 +16,8 @@ const POST_PATH = '/api/v1/communities/credit-cards/posts/post-2'
 const REPORT_PATH = '/api/v1/communities/credit-cards/reports/report-post'
 const UNPUBLISH = { status: 'unpublished', reason_code: 'staff_unpublished' }
 const COMMENT_NOTICE = 'Selected comments will not keep this note.'
+const AUTHOR_SEES_REASON = 'The author will see this reason on the rejected post.'
+const WAITING_AUTHORS_SEE_REASON = 'Authors of the waiting posts will see this reason.'
 const NOT_SAVED_NOTICE =
   'This reason will not be saved for the selected published posts and comments.'
 
@@ -88,14 +90,52 @@ describe('ModQueue bulk removal staff notes', () => {
       openBulkRemoval()
       const reason = within(getBulkToolbar()).getByRole('textbox')
       expect(screen.queryByText(NOT_SAVED_NOTICE)).not.toBeInTheDocument()
-      expect(reason).toHaveAccessibleDescription('Use 1000 characters or fewer.')
+      expect(reason).toHaveAccessibleDescription(
+        `Use 1000 characters or fewer. ${AUTHOR_SEES_REASON}`,
+      )
 
       select(label)
       expect(reason).toHaveAccessibleDescription(
-        `Use 1000 characters or fewer. ${NOT_SAVED_NOTICE}`,
+        `Use 1000 characters or fewer. ${WAITING_AUTHORS_SEE_REASON} ${NOT_SAVED_NOTICE}`,
       )
     },
   )
+
+  it('omits the author-visibility hint for an automod-held post report alone or with published content', () => {
+    renderReports(false)
+
+    select('held post')
+    openBulkRemoval()
+    const reason = within(getBulkToolbar()).getByRole('textbox')
+    expect(screen.queryByText(AUTHOR_SEES_REASON)).not.toBeInTheDocument()
+    expect(screen.queryByText(WAITING_AUTHORS_SEE_REASON)).not.toBeInTheDocument()
+    expect(screen.queryByText(NOT_SAVED_NOTICE)).not.toBeInTheDocument()
+    expect(reason).toHaveAccessibleDescription('Use 1000 characters or fewer.')
+
+    select('published post')
+    expect(screen.queryByText(AUTHOR_SEES_REASON)).not.toBeInTheDocument()
+    expect(screen.queryByText(WAITING_AUTHORS_SEE_REASON)).not.toBeInTheDocument()
+    expect(reason).toHaveAccessibleDescription(`Use 1000 characters or fewer. ${NOT_SAVED_NOTICE}`)
+  })
+
+  it('scopes the author-visibility hint when a waiting post report is combined with held and published reports', () => {
+    renderReports(false)
+
+    select('pending post')
+    select('held post')
+    openBulkRemoval()
+    const reason = within(getBulkToolbar()).getByRole('textbox')
+    expect(screen.queryByText(AUTHOR_SEES_REASON)).not.toBeInTheDocument()
+    expect(screen.queryByText(NOT_SAVED_NOTICE)).not.toBeInTheDocument()
+    expect(reason).toHaveAccessibleDescription(
+      `Use 1000 characters or fewer. ${WAITING_AUTHORS_SEE_REASON}`,
+    )
+
+    select('published post')
+    expect(reason).toHaveAccessibleDescription(
+      `Use 1000 characters or fewer. ${WAITING_AUTHORS_SEE_REASON} ${NOT_SAVED_NOTICE}`,
+    )
+  })
 
   it('tells staff nothing about an unsaved reason', () => {
     renderReports(true)
@@ -154,6 +194,11 @@ function renderReports(isStaff: boolean) {
           {
             ...makeReport('report-pending', 'post', 'post-3', 'Pending post'),
             target_pending_community_review: true,
+          },
+          {
+            ...makeReport('report-held', 'post', 'post-4', 'Held post'),
+            target_pending_community_review: true,
+            target_automod_held: true,
           },
         ],
       }}

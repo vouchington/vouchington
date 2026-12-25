@@ -773,9 +773,10 @@ Swift and .NET show neither the message nor that label (`pending: true`,
 An active owner or moderator of a community can read a post that was rejected or removed from it
 through `GET /api/v1/posts/:idOrSlug` and the MCP `read_posts` details, and moderation history
 reports it as openable. The REST read carries `community_review_state: "community_removed"` for
-that reader; the MCP read does not report `community_review_state`. Every write stays refused. Web
-says why the page is read-only and hides voting, saving, subscribing, sharing, reporting, tagging
-and comments. Swift and .NET do not handle the value yet
+that reader, plus optional plain-text `community_rejection_reason` when a community moderator
+recorded a non-blank reason (never for platform overrides); the MCP read does not report either
+field. Every write stays refused. Web says why the page is read-only and hides voting, saving,
+subscribing, sharing, reporting, tagging and comments. Swift and .NET do not handle the value yet
 ([vouchington-clients#1103](https://github.com/vouchington/vouchington-clients/issues/1103)). The
 notice texts and the fixture `native.posts.moderator-removed-community-post` are published as
 pending (`pending: true`).
@@ -1604,3 +1605,21 @@ post and on its tags, saving, subscribing, public sharing and comments. The API 
 saves and comments. Swift and .NET say why the post is hidden, show it alone with
 Edit and Delete, and hide the actions the API refuses
 ([vouchington-clients#1085](https://github.com/vouchington/vouchington-clients/pull/1085)).
+
+## Author access to rejected community posts
+
+The author of a waiting community post that a community moderator rejected (not removed, not
+overridden by platform staff, not rejected by the platform, and not blocked for `sexual_minors`) can
+read it read-only through `GET /api/v1/posts/:idOrSlug` and the matching MCP `read_posts` details.
+Post writes (`PATCH`, `DELETE`, voting, commenting, bookmarking, locking), image reads, lists and
+notifications stay closed (and web hides the tags page and related-tag asides). The REST read
+carries `community_review_state: "community_rejected"` for the author and an optional plain-text
+`community_rejection_reason` for the post's author and active community owners and moderators
+when a community moderator recorded a non-blank reason. Platform overrides
+never expose their reason code or private note as `community_rejection_reason`. The field is omitted
+when there is no reason and is never sent to anyone else, in notifications or in public caches. The
+MCP read does not report `community_review_state` or `community_rejection_reason`. Web renders the
+reason as plain text on the post (and nothing extra when absent) and tells community moderators next
+to the reason field that the author will see it. Swift and .NET adoption is pending (`pending: true`
+for both). The notice texts, moderator hint text, and fixture
+`native.posts.author-community-review.community-rejected` are published as pending.

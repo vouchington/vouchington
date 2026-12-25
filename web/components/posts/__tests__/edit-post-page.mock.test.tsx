@@ -281,4 +281,18 @@ describe('EditPostPage — experience topic hydration', () => {
     expect(container.querySelector('[data-pw="official-account-edit-post-gate"]')).not.toBeNull()
     expect(screen.queryByTestId('post-form')).toBeNull()
   })
+
+  it.each(['community_rejected', 'community_removed'] as const)(
+    'returns notFound for a non-admin viewer of a %s post',
+    async state => {
+      mockGetPost.mockResolvedValue({
+        ...makeExperiencePost(),
+        community_review_state: state,
+      })
+
+      await expect(
+        EditPostPage({ id: 'post-1', postType: 'experience', title: 'Edit' }),
+      ).rejects.toThrow('notFound')
+    },
+  )
 })

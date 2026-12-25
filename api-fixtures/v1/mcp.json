@@ -20126,6 +20126,9 @@
                           "target_pending_community_review": {
                             "type": "boolean"
                           },
+                          "target_automod_held": {
+                            "type": "boolean"
+                          },
                           "target_user_id": {
                             "$ref": "#/$defs/S2"
                           },
@@ -21989,7 +21992,8 @@
                           "type": "string"
                         },
                         "reason": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "Shown to the author of a rejected waiting post."
                         },
                         "reason_code": {
                           "type": "string"
@@ -26860,6 +26864,9 @@
                                           "target_pending_community_review": {
                                             "type": "boolean"
                                           },
+                                          "target_automod_held": {
+                                            "type": "boolean"
+                                          },
                                           "target_user_id": {
                                             "anyOf": [
                                               {
@@ -27645,6 +27652,9 @@
                                     "target_pending_community_review": {
                                       "type": "boolean"
                                     },
+                                    "target_automod_held": {
+                                      "type": "boolean"
+                                    },
                                     "target_user_id": {
                                       "anyOf": [
                                         {
@@ -28078,6 +28088,9 @@
                                 ]
                               },
                               "target_pending_community_review": {
+                                "type": "boolean"
+                              },
+                              "target_automod_held": {
                                 "type": "boolean"
                               }
                             },
@@ -28563,6 +28576,9 @@
                                 ]
                               },
                               "target_pending_community_review": {
+                                "type": "boolean"
+                              },
+                              "target_automod_held": {
                                 "type": "boolean"
                               },
                               "target_user_id": {

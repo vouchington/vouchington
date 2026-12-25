@@ -217,13 +217,11 @@ describe.each([
     await author.get(`/api/v1/posts/${postId}`).expect(404)
   })
 
-  it.each(['moderator rejection', 'removal', 'platform rejection'] as const)(
+  it.each(['removal', 'platform rejection'] as const)(
     'keeps the author out after a %s',
     async decision => {
       const { postId } = await insert()
       const review = { communityId: fixture.community.id, postId }
-      if (decision === 'moderator rejection')
-        await updateTestCommunityPostReviewState({ ...review, rejectedAt: new Date() })
       if (decision === 'removal')
         await updateTestCommunityPostReviewState({ ...review, unpublishedAt: new Date() })
       if (decision === 'platform rejection') await setTestPostRejectedAt(postId, new Date())
@@ -234,6 +232,21 @@ describe.each([
       await author.delete(`/api/v1/posts/${postId}`).expect(404)
     },
   )
+
+  it('lets the author read a moderator-rejected post read-only', async () => {
+    const { postId } = await insert()
+    await updateTestCommunityPostReviewState({
+      communityId: fixture.community.id,
+      postId,
+      rejectedAt: new Date(),
+    })
+    const author = await signedIn(fixture.author)
+
+    const response = await author.get(`/api/v1/posts/${postId}`).expect(200)
+    expect(response.body.community_review_state).toBe('community_rejected')
+    await author.patch(`/api/v1/posts/${postId}`).send({ title: 'Changed' }).expect(404)
+    await author.delete(`/api/v1/posts/${postId}`).expect(404)
+  })
 })
 
 describe('an author removed from a private community', () => {

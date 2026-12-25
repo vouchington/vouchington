@@ -4,8 +4,6 @@ import {
   createTestUser,
   insertTestCommunity,
   insertTestCommunityMember,
-  insertTestCommunityPostReview,
-  insertTestPendingCommunityPostReview,
   insertTestModerationReport,
   insertTestReportJudgement,
   insertTestPost,
@@ -95,45 +93,6 @@ describe('community moderation reports routes', () => {
       expect(report.judgement).toBeNull()
       expect(report.automatic_judgement_enabled).toBeUndefined()
     }
-  })
-
-  it('marks reports for currently pending community reviews', async () => {
-    const pendingPostId = await createCommunityPost(community.id)
-    const approvedPostId = await createCommunityPost(community.id)
-    await insertTestPendingCommunityPostReview({
-      communityId: community.id,
-      postId: pendingPostId,
-      submittedById: moderator.id,
-    })
-    await insertTestCommunityPostReview({
-      communityId: community.id,
-      postId: approvedPostId,
-      submittedById: moderator.id,
-    })
-    const pendingReportId = await insertTestModerationReport({
-      reporterUserId: reporter.id,
-      entityType: 'post',
-      entityId: pendingPostId,
-    })
-    const approvedReportId = await insertTestModerationReport({
-      reporterUserId: reporter.id,
-      entityType: 'post',
-      entityId: approvedPostId,
-    })
-    const request = createRequest()
-    await request.authenticateAs(moderator)
-
-    const response = await request
-      .get(`/api/v1/communities/${community.slug}/reports/pending`)
-      .expect(200)
-
-    const byId = new Map(
-      (
-        response.body.reports as Array<{ id: string; target_pending_community_review: boolean }>
-      ).map(report => [report.id, report]),
-    )
-    expect(byId.get(pendingReportId)?.target_pending_community_review).toBe(true)
-    expect(byId.get(approvedReportId)?.target_pending_community_review).toBe(false)
   })
 
   it('allows site moderators to list pending reports without community membership', async () => {

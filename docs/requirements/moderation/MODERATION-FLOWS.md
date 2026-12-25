@@ -44,8 +44,14 @@ publish a waiting post, while a held post stays in the queue until a moderator d
 
 Nobody else gains access, the post stays out of every list, search, profile, feed and sitemap, and
 voting (on the post and on its tags), saving, subscribing, commenting and following its experience
-series stay unavailable until it is published. Only site moderation staff can lock it. The author
-gets no access to a post a moderator or platform staff rejected or removed.
+series stay unavailable until it is published. Only site moderation staff can lock it.
+
+If a community moderator rejects a waiting post, its author can read that post read-only to see the
+rejection state and the moderator's plain-text reason (when one was recorded, including reasons
+already stored), with no notification. Post writes (`PATCH`, `DELETE`, voting, commenting,
+bookmarking, locking), image reads, lists and public caches stay closed (and web hides the tags page
+and related-tag asides). Removals, platform overrides, platform rejections, and `sexual_minors`
+decisions stay closed to the author.
 
 ## Posts a community removed
 

@@ -47,6 +47,10 @@ export const browsingContractEndpointRegistry = {
     method: 'GET',
     path: '/api/v1/posts/waiting-community-post',
   },
+  'native.posts.author-community-review.community-rejected': {
+    method: 'GET',
+    path: '/api/v1/posts/rejected-community-post',
+  },
   'native.posts.moderator-removed-community-post': {
     method: 'GET',
     path: '/api/v1/posts/removed-community-post',
