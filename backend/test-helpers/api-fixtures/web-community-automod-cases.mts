@@ -105,7 +105,6 @@ export const webCommunityAutomodApiFixtureCases: ApiFixtureCase[] = [
     },
     auth: 'fixture-user',
     status: 201,
-    pending: true,
     body: {
       feedback: {
         id: 'automod-feedback-1',
@@ -145,7 +144,6 @@ export const webCommunityAutomodApiFixtureCases: ApiFixtureCase[] = [
     // Another platform flag still holds the comment in `native.communities.modlog.posts`, so this reinstatement only records a label.
     id: 'native.communities.automod-feedback.create.not-applied',
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
-    pending: true,
     method: 'POST',
     path: `/api/v1/communities/${community.slug}/automod/recent-actions/feedback`,
     requestBody: {

@@ -37,9 +37,6 @@ the clients repository yet.
 
 - Send RSS feed, RSS item, and landing page views and clicks as a batch to `POST /api/v1/events`.
   Both apps still call the removed beacon routes.
-- Send the Automod feedback `source_key` in the body
-  ([clients #1111](https://github.com/vouchington/vouchington-clients/issues/1111)). Both apps send
-  it in the path, which answers 404.
 
 ### Accounts and settings
 
@@ -60,8 +57,8 @@ the clients repository yet.
 - Show the retry time from `POSTING_COOLDOWN` and `CONTRIBUTION_QUOTA_EXCEEDED`, and the plans link
   when `can_upgrade` is true.
 - Save an edited review's ratings in one request with `PUT /api/v1/posts/:idOrSlug/ratings`.
-- Choose and show the experiences linked to a review
-  ([clients #962](https://github.com/vouchington/vouchington-clients/issues/962)).
+- Change the experiences linked to an existing review
+  ([clients #1124](https://github.com/vouchington/vouchington-clients/issues/1124)).
 - Write an experience about a household member, and save it to that member's profile
   ([clients #1077](https://github.com/vouchington/vouchington-clients/issues/1077)).
 - Show "Pending review" above a comment that waits for review
@@ -87,8 +84,6 @@ the clients repository yet.
   ([clients #1103](https://github.com/vouchington/vouchington-clients/issues/1103)).
 - Show an author why their community post was rejected
   ([clients #1121](https://github.com/vouchington/vouchington-clients/issues/1121)).
-- Say that a reinstated post went back to the approval queue
-  ([clients #1120](https://github.com/vouchington/vouchington-clients/issues/1120)).
 - Send `community_id` with a private community application, and handle
   `COMMUNITY_APPLICATION_RECIPIENT_CHANGED`.
 - Explain the application question and option limits, and the community list feed limit.

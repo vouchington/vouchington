@@ -8,16 +8,13 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_79_REINSTATE_RETURNED_TO_QUEUE = [
   {
     key: 'moderation.modlog.returnedToQueue',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'moderation.reinstate.approveToPublish',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'moderation.reinstate.openQueue',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
 ] as const satisfies readonly NativeConsumerManifestEntry[]
