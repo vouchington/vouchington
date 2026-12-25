@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { retryPendingBloomInvalidationsNow } from '@data-stores/valkey/bloom-invalidation-retry'
 import { bloomValkeyClient } from '@data-stores/valkey'
 import { bloomFilters } from '@queues/bloom-filters/queues'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
@@ -186,27 +187,25 @@ describe('API-key Bloom application policy', () => {
     expect(unexpectedBloomClientCommands).toEqual([])
   })
 
-  it('asks for a covering rebuild when the marker cannot be unlinked', async () => {
+  it('retries an unlink that failed and asks for a covering rebuild after it', async () => {
     const addError = new Error('owned add failure')
     const unlinkError = new Error('owned marker invalidation failure')
     sdk.addOrThrow.mockRejectedValueOnce(addError)
     vi.mocked(bloomValkeyClient.unlink).mockRejectedValueOnce(unlinkError)
-    // The failed add does not wait for this enqueue, so the test does.
-    const queued = Promise.withResolvers<void>()
-    const add = vi.spyOn(bloomFilters, 'add').mockImplementationOnce(async () => {
-      queued.resolve()
-      return {} as never
-    })
+    const add = vi.spyOn(bloomFilters, 'add').mockResolvedValueOnce({} as never)
     onTestFinished(() => add.mockRestore())
 
     await expect(addKeyHashToBloomFilter(Buffer.from('new-api-key'))).resolves.toBeUndefined()
+    expect(add).not.toHaveBeenCalled()
 
+    await retryPendingBloomInvalidationsNow()
+
+    expect(bloomValkeyClient.unlink).toHaveBeenLastCalledWith(INVALIDATED_KEYS)
+    expect(add).toHaveBeenCalledOnce()
     expect(sentryCaptureExceptionMock.mock.calls.map(([error]) => error)).toEqual([
       addError,
       unlinkError,
     ])
-    await queued.promise
-    expect(add).toHaveBeenCalledOnce()
     expect(unexpectedBloomClientCommands).toEqual([])
   })
 })

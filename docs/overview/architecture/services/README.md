@@ -84,8 +84,11 @@ pages.
   compare a generation that also tells a replica how current it must be. The other filters store a
   token before reading their source, and a failed add unlinks it with the ready marker: `UNLINK`
   still works when Valkey is out of memory, which is when adds fail. They read their source from the
-  primary. An add that cannot reach Valkey at all leaves no record there, so it asks the queue for
-  a rebuild.
+  primary. An add that cannot reach Valkey at all leaves no record there, so the process that
+  saw the failure keeps retrying to make the filter unready and then asks for the rebuild. It holds
+  one retry per ready key. Two gaps are accepted rather than paying for a durable record: after
+  Valkey recovers the filter stays ready without the key until the next retry, and a process that
+  restarts loses its retries, apart from one last attempt on graceful shutdown.
 
 ## Related
 

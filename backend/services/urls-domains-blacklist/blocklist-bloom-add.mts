@@ -1,4 +1,5 @@
 import { bloomValkeyClient } from '@data-stores/valkey'
+import { invalidateThenRebuildBloom } from '@data-stores/valkey/bloom-invalidation-retry'
 import { enqueueRebuildBloomFilter } from '@queues/bloom-filters/enqueues'
 import type { RebuildBloomFilterData } from '@queues/bloom-filters/types'
 import onError from '@modules/on-error'
@@ -68,20 +69,20 @@ export async function repairStaleBlocklistReadyMarker(input: {
 
 /**
  * Bump and unlink even with no ready marker: a running rebuild may have read before this domain was
- * committed. A failed bump or unlink still asks for a rebuild.
+ * committed. A failed bump or unlink is retried, and the rebuild is asked for once both succeed.
  */
 async function recoverBlocklistBloomFilterAfterAddFailure(
   target: BlocklistBloomAddTarget,
 ): Promise<void> {
-  try {
-    try {
+  await invalidateThenRebuildBloom({
+    readyKey: target.readyKey,
+    makeUnready: async () => {
       await invalidateBlocklistReadyMarker(target.filter, target.readyKey)
-    } finally {
-      await enqueueRebuildBloomFilter({ filter: target.filter })
-    }
-  } catch (err) {
-    reportError(err)
-  }
+      return true
+    },
+    enqueueCoveringRebuild: async () => enqueueRebuildBloomFilter({ filter: target.filter }),
+    onError: reportError,
+  })
 }
 
 function reportError(err: unknown): void {

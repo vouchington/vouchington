@@ -53,7 +53,8 @@ async function enqueueCoveringRebuild(): Promise<void> {
 /**
  * Add a key hash to the bloom filter.
  * On failure, the readiness marker and the token of any running rebuild are unlinked and a
- * covering rebuild is enqueued — callers fall back to DB until completeness is restored.
+ * covering rebuild is enqueued — callers fall back to DB until completeness is restored. A step
+ * that fails because Valkey is unreachable is retried in this process.
  * Nothing is enqueued if the filter was never ready and no rebuild is running.
  */
 export async function addKeyHashToBloomFilter(keyHash: Buffer): Promise<void> {

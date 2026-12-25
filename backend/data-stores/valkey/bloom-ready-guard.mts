@@ -2,6 +2,7 @@ import '@data-stores/valkey-core/app-integration'
 
 import { randomUUID } from 'node:crypto'
 import { TimeUnit } from '@valkey/valkey-glide'
+import { invalidateThenRebuildBloom } from './bloom-invalidation-retry.mts'
 import { bloomValkeyClient } from './clients.mts'
 import { loadScript, registerScript } from './scripts.mts'
 
@@ -69,8 +70,8 @@ export async function publishBloomReadyAfterRebuild(input: {
 /**
  * After a failed add: unlink the ready marker and the token of any running rebuild, then ask for a
  * rebuild if either existed. One `UNLINK`, which Valkey still accepts when it is out of memory and
- * refuses the writes that made the add fail. If it fails, the rebuild is asked for without waiting.
- * Never throws.
+ * refuses the writes that made the add fail. A step that fails is retried in this process, so until
+ * it succeeds the filter can stay ready without the key. Never throws.
  */
 export async function invalidateBloomReadyAfterFailedAdd(input: {
   readyKey: string
@@ -78,20 +79,10 @@ export async function invalidateBloomReadyAfterFailedAdd(input: {
   enqueueCoveringRebuild: () => Promise<unknown>
   onError: (err: Error) => void
 }): Promise<void> {
-  const report = (err: unknown) =>
-    input.onError(err instanceof Error ? err : new Error(String(err)))
-  const enqueue = async () => {
-    try {
-      await input.enqueueCoveringRebuild()
-    } catch (err) {
-      report(err)
-    }
-  }
-  try {
-    const removed = await bloomValkeyClient.unlink([input.readyKey, input.tokenKey])
-    if (removed > 0) await enqueue()
-  } catch (err) {
-    report(err)
-    void enqueue()
-  }
+  await invalidateThenRebuildBloom({
+    readyKey: input.readyKey,
+    makeUnready: async () => (await bloomValkeyClient.unlink([input.readyKey, input.tokenKey])) > 0,
+    enqueueCoveringRebuild: input.enqueueCoveringRebuild,
+    onError: input.onError,
+  })
 }

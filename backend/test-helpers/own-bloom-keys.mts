@@ -8,13 +8,14 @@ const PREFIX = 'bloom-filter:'
 /**
  * Give one test its own copy of every `bloom-filter:*` key: the entity, API key and embedding
  * filters are shared by every test process, so a real rebuild of them here would race the others.
- * Also holds a rebuild just before its swap, and makes a filter add fail.
+ * Also holds a rebuild just before its swap, makes a filter add fail, and fails every unlink.
  */
 export function useOwnBloomKeys() {
   const namespace = `${PREFIX}test-${randomUUID()}:`
   const owned = new Set<string>()
   const holds: { reached: () => void; released: Promise<void> }[] = []
   let failAdd = false
+  let unlinkDown = false
 
   function own<Key>(key: Key): Key {
     if (typeof key !== 'string' || !key.startsWith(PREFIX)) return key
@@ -45,6 +46,7 @@ export function useOwnBloomKeys() {
       return Reflect.apply(rename, client, [own(key), own(newKey)])
     }),
     vi.spyOn(client, 'unlink').mockImplementation(async keys => {
+      if (unlinkDown) throw suppressedError('Valkey unreachable')
       return Reflect.apply(unlink, client, [keys.map(own)])
     }),
     vi.spyOn(client, 'set').mockImplementation(async (key, value, options) => {
@@ -58,6 +60,7 @@ export function useOwnBloomKeys() {
     }),
   ]
   onTestFinished(async () => {
+    unlinkDown = false
     for (const spy of spies) spy.mockRestore()
     if (owned.size > 0) await client.unlink([...owned])
   })
@@ -65,6 +68,9 @@ export function useOwnBloomKeys() {
   return {
     failNextAdd(): void {
       failAdd = true
+    },
+    setUnlinkDown(down: boolean): void {
+      unlinkDown = down
     },
     /** Holds the next rebuild that has not been claimed by an earlier call, before its swap. */
     holdNextSwap() {

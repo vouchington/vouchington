@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto'
 import type { Job, Worker } from 'glide-mq'
-import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createBatchWorker } from '@data-stores/valkey-glide-mq'
+import { retryPendingBloomInvalidationsNow } from '@data-stores/valkey/bloom-invalidation-retry'
 import {
   BLOOM_FILTER_LOCK_DURATION_MS,
   bloomFilterRebuildJobId,
@@ -57,6 +58,9 @@ describe('a Bloom filter add that fails during a rebuild', () => {
     )
     await worker.waitUntilReady()
   })
+
+  // A retry left pending would queue its rebuild into a later test.
+  afterEach(retryPendingBloomInvalidationsNow)
 
   afterAll(async () => {
     await worker.close(true)
@@ -146,7 +150,67 @@ describe('a Bloom filter add that fails during a rebuild', () => {
     held.keys.failNextAdd()
     await held.row.add()
     expect(add).toHaveBeenCalledOnce()
+    const covering = `${bloomFilterRebuildJobId('api-keys')}__next`
+    expect(await bloomQueue.getJob(covering)).toBeNull()
+    await retryPendingBloomInvalidationsNow()
+    expect(await bloomQueue.getJob(covering)).not.toBeNull()
 
     expect(await finishBoth(held)).toBe(true)
   })
+
+  /** Fail the add while nothing can be unlinked either, then let Valkey recover and retry. */
+  async function addDuringOutage(keys: ReturnType<typeof useOwnBloomKeys>, add: () => unknown) {
+    keys.setUnlinkDown(true)
+    keys.failNextAdd()
+    await add()
+  }
+
+  it.each(failedAddFilters)(
+    'unreadies a $name filter that a rebuild published during the outage',
+    async filter => {
+      const keys = useOwnBloomKeys()
+      const row = await filter.seed()
+      const first = keys.holdNextSwap()
+      const covering = keys.holdNextSwap()
+      await row.enqueue()
+      await reached(first.reached, 'the rebuild to reach its swap')
+      await addDuringOutage(keys, row.add)
+      const firstDone = nextCompleted()
+      first.release()
+      await firstDone
+      // The accepted window: the rebuild still held its token, so it published without the key.
+      expect(await row.lookup()).toBe(false)
+
+      keys.setUnlinkDown(false)
+      await retryPendingBloomInvalidationsNow()
+      expect(await row.lookup()).toBeNull()
+      await reached(covering.reached, 'a covering rebuild to reach its swap')
+      const coveringDone = nextCompleted()
+      covering.release()
+      await coveringDone
+      expect(await row.lookup()).toBe(true)
+    },
+  )
+
+  it.each(failedAddFilters)(
+    'unreadies a $name filter that was already ready during the outage',
+    async filter => {
+      const keys = useOwnBloomKeys()
+      const row = await filter.seed()
+      await row.rebuild()
+      await addDuringOutage(keys, row.add)
+      // The accepted window: the marker cannot be removed yet.
+      expect(await row.lookup()).toBe(false)
+
+      keys.setUnlinkDown(false)
+      const covering = keys.holdNextSwap()
+      await retryPendingBloomInvalidationsNow()
+      expect(await row.lookup()).toBeNull()
+      await reached(covering.reached, 'a covering rebuild to reach its swap')
+      const coveringDone = nextCompleted()
+      covering.release()
+      await coveringDone
+      expect(await row.lookup()).toBe(true)
+    },
+  )
 })
