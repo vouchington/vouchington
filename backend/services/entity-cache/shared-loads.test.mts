@@ -30,11 +30,14 @@ describe.each([
     const load = vi.fn<() => Promise<{ version: number }>>(() => value.promise)
     const get = cache.cacheGetByAny(load)
     try {
-      const lookups = vi.spyOn(cache, 'getValueWithTtl' as never)
+      const lookups = vi.spyOn(
+        cache as unknown as { getValueWithTtl: (key: string) => Promise<unknown> },
+        'getValueWithTtl',
+      )
       const reads = Promise.all([get('key'), get('key'), get('key')])
       // Hold the load until every reader has missed, so that none arrives after it settles.
       expect(lookups).toHaveBeenCalledTimes(3)
-      await Promise.all(lookups.mock.results.map(lookup => lookup.value as Promise<unknown>))
+      await Promise.all(lookups.mock.results.map(lookup => lookup.value))
       value.resolve({ version: 1 })
 
       expect(await reads).toEqual([{ version: 1 }, { version: 1 }, { version: 1 }])
