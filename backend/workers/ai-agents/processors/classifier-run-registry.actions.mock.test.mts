@@ -1,5 +1,4 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { write } from '@data-stores/psql'
 import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/transport'
 import { spendCapConfig } from '@services/ai-usage'
 import type { CommunityAutomodAction } from '@voucha/types'
@@ -7,7 +6,6 @@ import {
   createSystemUser,
   createTestUser,
   getCommunityPostReviewStatus,
-  getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 import { classifierRunJobFor } from '@voucha/test-helpers/classifier-run-worker'
 import {
@@ -20,11 +18,7 @@ import {
 import { answerCommunityQuestions } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-provider'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { readTestModerationTrainingFeedbacks } from '@voucha/test-helpers/entities/moderation-training-feedbacks'
-import {
-  requestClassifierRuns,
-  reserveClassifierRun,
-} from '../../../services/classifier-runs/index.mts'
-import { createCommunityModerationRunAdapter } from '../../../services/community-agent-prompts/index.mts'
+import { reserveRearmedCommunityModerationRun } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-waiting'
 import { searchCommunityAgentModerations } from '../../../services/community-agent-prompts/moderations.mts'
 import { upsertAgentModerationVotesWithTrainingEvidence } from '../../../services/elections-votes/agent-moderation/votes-with-training.mts'
 import { getAgentModerationElectionVote } from '../../../services/elections-votes/agent-moderation/votes-get.mts'
@@ -49,19 +43,7 @@ const provider = vi.mocked(fetchStructuredDecisionProvider)
 async function classifyMatch(fixture: CommunityModerationFixture) {
   const flagged = new Set([fixture.prompts[0]!.id])
   provider.mockImplementation(async (_url, init) => answerCommunityQuestions(init, { flagged }))
-  // Re-arms the request for the same text, armed with the review version an Approve rule needs.
-  await requestClassifierRuns(write, {
-    subject: fixture.subject,
-    inputSha256: fixture.inputSha256,
-    classifierSlugs: [SLUG],
-    inputReviewVersion: await getTestPostReviewVersion(fixture.postId),
-  })
-  const reserved = await reserveClassifierRun(
-    createCommunityModerationRunAdapter(),
-    fixture.subject,
-  )
-  if (reserved.kind !== 'reserved') throw new Error(`Expected a reservation, got ${reserved.kind}`)
-  const { run } = reserved
+  const run = await reserveRearmedCommunityModerationRun(fixture)
   await processClassifierRun(classifierRunJobFor(toClassifierRunJobData(SLUG, run)))
 }
 
@@ -159,7 +141,9 @@ describe('a rule moved to another question and asked about the same text', () =>
     await expect(recordAutomodActionFeedback(reinstatement)).resolves.toMatchObject({
       applied_action: true,
     })
-    await expect(recordAutomodActionFeedback(reinstatement)).rejects.toThrow()
+    await expect(recordAutomodActionFeedback(reinstatement)).rejects.toThrow(
+      'Automod action already reviewed',
+    )
 
     expect(await labelsFor(approval.agent_moderation_id!, postId)).toEqual(approvalLabels)
     expect(await labelsFor(removal.agent_moderation_id!, postId)).toEqual([

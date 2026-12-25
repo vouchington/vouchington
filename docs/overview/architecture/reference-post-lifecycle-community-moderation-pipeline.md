@@ -99,6 +99,14 @@ A match therefore does not always mark a problem: an Approve rule match says the
 Moderation results, the staff moderation view, automod analytics, staff clearance and accuracy
 vote training labels, and the wrong-flag estimate treat it that way. Automod review still lists
 it, so moderators can label the approval.
+A label on an approval judges the post (`true_negative` or `false_negative_candidate`). Analytics
+review counts leave it out, while the Automod review page counts a wrong approval among the actions
+marked wrong.
+
+A stored answer is never turned into an answer to the other question. The new answer is recorded as
+a new `agent_moderations` row and the old one is soft-deleted, so votes, training labels and
+moderator actions stay on the answer they judged, and the new answer can be voted on and labelled
+once. A configuration that already ran replays its stored run and records no new answer.
 
 The write applies only while the post is still waiting, in the exact version that was checked (a
 link post's link included), and the winning rule still approves with the wording it matched. It never

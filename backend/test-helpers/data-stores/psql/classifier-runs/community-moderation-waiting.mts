@@ -1,13 +1,20 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { reserveClassifierRun } from '../../../../services/classifier-runs/index.mts'
+import {
+  requestClassifierRuns,
+  reserveClassifierRun,
+} from '../../../../services/classifier-runs/index.mts'
 import { requestCommunityModerationRun } from '../../../../services/communities/publications/moderation-run.mts'
 import { createCommunityModerationRunAdapter } from '../../../../services/community-agent-prompts/index.mts'
 import {
   recordAutomodActionFeedback,
   searchRecentAutomodActions,
 } from '../../../../services/moderation-training/index.mts'
-import type { CommunityModerationFixture } from './community-moderation-fixture.mts'
+import { getTestPostReviewVersion } from '../../../index.mts'
+import {
+  COMMUNITY_MODERATION_CLASSIFIER_SLUG,
+  type CommunityModerationFixture,
+} from './community-moderation-fixture.mts'
 
 /** The request a submission, approval or edit writes, in its own committed transaction. */
 export async function requestTestCommunityModerationRun(
@@ -27,6 +34,27 @@ export async function reserveWaitingCommunityModerationRun(
   if (!(await requestTestCommunityModerationRun(fixture.postId))) {
     throw new Error('the waiting post was not requested')
   }
+  const reserved = await reserveClassifierRun(
+    createCommunityModerationRunAdapter(),
+    fixture.subject,
+  )
+  if (reserved.kind !== 'reserved') throw new Error(`Expected a reservation, got ${reserved.kind}`)
+  return reserved.run
+}
+
+/**
+ * Asks again about the post's unchanged text: re-arms its request with the review version an
+ * Approve rule needs, then reserves it.
+ */
+export async function reserveRearmedCommunityModerationRun(
+  fixture: Pick<CommunityModerationFixture, 'postId' | 'subject' | 'inputSha256'>,
+) {
+  await requestClassifierRuns(write, {
+    subject: fixture.subject,
+    inputSha256: fixture.inputSha256,
+    classifierSlugs: [COMMUNITY_MODERATION_CLASSIFIER_SLUG],
+    inputReviewVersion: await getTestPostReviewVersion(fixture.postId),
+  })
   const reserved = await reserveClassifierRun(
     createCommunityModerationRunAdapter(),
     fixture.subject,
@@ -66,4 +94,16 @@ export async function setTestCommunityPostReviewPlatformOverride(
       platform_override_action = 'approve'
     WHERE post_id = ${postId}
   `)
+}
+
+/** The questions of the answers a later question replaced, which the post keeps. */
+export async function readReplacedCommunityModerationQuestions(
+  postId: string,
+): Promise<Array<{ rule_question: string; is_flagged: boolean }>> {
+  const { rows } = await read<{ rule_question: string; is_flagged: boolean }>(sql`
+    /* readReplacedCommunityModerationQuestions */
+    SELECT rule_question, is_flagged FROM agent_moderations
+    WHERE post_id = ${postId} AND deleted_at IS NOT NULL ORDER BY id LIMIT 100
+  `)
+  return rows
 }
