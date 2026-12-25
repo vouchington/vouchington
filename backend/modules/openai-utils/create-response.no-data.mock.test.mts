@@ -1,6 +1,11 @@
+import { APIUserAbortError } from 'openai'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createOpenAIResponse } from './create-response.mts'
-import { OpenAIResponseNotCompletedError } from '@vouchington/ai/openai'
+import {
+  describeOpenAIUpstreamFailure,
+  OpenAIResponseNotCompletedError,
+  OpenAIResponseStreamIterationError,
+} from '@vouchington/ai/openai'
 import { runWithBackgroundResponseHooks } from './background-response-context.mts'
 import { runWithOpenAIResponseAttemptHooks } from './response-attempt-context.mts'
 import {
@@ -181,6 +186,51 @@ describe('OpenAI response integration boundary', () => {
       expect(openAIMocks.cancel).toHaveBeenCalledWith('resp-abc', BACKGROUND_TEARDOWN_OPTIONS)
     })
 
+    it('rethrows the SDK abort unchanged and cancels the response', async () => {
+      const abort = new APIUserAbortError()
+      openAIMocks.create.mockResolvedValueOnce(makeStartedStream(abort))
+      openAIMocks.cancel.mockResolvedValueOnce(makeSdkResponse({ status: 'cancelled' }))
+
+      await expect(createOpenAIResponse({ model: 'gpt-4.1-mini', input: 'hello' })).rejects.toBe(
+        abort,
+      )
+
+      expect(openAIMocks.cancel).toHaveBeenCalledWith('resp-abc', BACKGROUND_TEARDOWN_OPTIONS)
+    })
+
+    it('reports the abort reason when the SDK ends an aborted stream without an error', async () => {
+      const controller = new AbortController()
+      const reason = new Error('caller stopped')
+      openAIMocks.create.mockImplementationOnce(async () => {
+        controller.abort(reason)
+        return makeStartedStream()
+      })
+      openAIMocks.cancel.mockResolvedValueOnce(makeSdkResponse({ status: 'cancelled' }))
+
+      await expect(
+        createOpenAIResponse(
+          { model: 'gpt-4.1-mini', input: 'hello' },
+          { signal: controller.signal },
+        ),
+      ).rejects.toBe(reason)
+
+      expect(openAIMocks.cancel).toHaveBeenCalledWith('resp-abc', BACKGROUND_TEARDOWN_OPTIONS)
+    })
+
+    it('treats a stream that ends early as an upstream failure and cancels the response', async () => {
+      openAIMocks.create.mockResolvedValueOnce(makeStartedStream())
+      openAIMocks.cancel.mockResolvedValueOnce(makeSdkResponse({ status: 'cancelled' }))
+
+      const error: unknown = await createOpenAIResponse({
+        model: 'gpt-4.1-mini',
+        input: 'hello',
+      }).catch((err: unknown) => err)
+
+      expect(error).toBeInstanceOf(OpenAIResponseStreamIterationError)
+      expect(describeOpenAIUpstreamFailure(error)).not.toBeNull()
+      expect(openAIMocks.cancel).toHaveBeenCalledWith('resp-abc', BACKGROUND_TEARDOWN_OPTIONS)
+    })
+
     it('does not cancel when the stream fails before any response id is known', async () => {
       const cause = new Error('connection refused')
       // Not a generator -- a hand-rolled iterator whose next() rejects immediately. Simulating
@@ -213,3 +263,13 @@ describe('OpenAI response integration boundary', () => {
     })
   })
 })
+
+/** A background response that was created, and then either breaks with `error` or just ends. */
+async function* makeStartedStream(error?: Error) {
+  yield makeStreamEvent({
+    type: 'response.created',
+    sequence_number: 1,
+    response: makeSdkResponse({ status: 'in_progress', id: 'resp-abc' }),
+  })
+  if (error) throw error
+}
