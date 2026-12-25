@@ -24,7 +24,7 @@
   },
   "scripts": {},
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.22.0",
+    "@anthropic-ai/sdk": "^1.23.0",
     "@modules/api-egress-proxy": "workspace:^",
     "@modules/openai-utils": "workspace:^",
     "@modules/structured-decisions": "workspace:^",
