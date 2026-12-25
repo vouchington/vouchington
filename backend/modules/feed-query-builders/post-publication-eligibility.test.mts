@@ -160,7 +160,7 @@ describe('buildOtherwisePublicPostEligibilityFilter awaiting approval', () => {
           'candidate_post.rejected_at IS NULL AND access_post.rejected_at IS NULL',
           'candidate_post.approved_at IS NOT NULL AND access_post.approved_at IS NOT NULL',
         )
-        .replace('AND TRUE', 'AND publication_review.approved_at IS NOT NULL'),
+        .replace('AND ((TRUE', 'AND ((publication_review.approved_at IS NOT NULL'),
     ).toBe(conditions(false))
   })
 })
