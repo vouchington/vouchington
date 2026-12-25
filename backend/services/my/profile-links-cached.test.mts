@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { fillValkeyCache } from '@voucha/test-helpers/valkey-cache-fill'
 import { caches } from '@services/entity-cache/caches'
@@ -66,9 +67,13 @@ describe('getProfileLinksCached', () => {
   it('shows an updated link on the next read', async () => {
     const { user, first } = await userWithTwoLinks()
 
-    await updateProfileLink(user.id, first, { name: 'renamed' })
+    const { pools } = await observeTestPostgresQueryPools(
+      '/* updateProfileLink:existingUrl */',
+      () => updateProfileLink(user.id, first, { name: 'renamed' }),
+    )
 
     expect(await names(user.id)).toEqual(['renamed', 'second'])
+    expect(pools).toEqual(['write'])
   })
 
   it('drops a deleted link on the next read', async () => {

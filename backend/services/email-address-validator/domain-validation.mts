@@ -1,6 +1,7 @@
 import dnsPromises from 'node:dns/promises'
 import { DnsMxTimeoutError, resolveMxRecords } from '@vouchington/domain-verification'
 import { caches } from '@services/entity-cache/caches'
+import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { EmailDomainInvalidError } from './errors.mts'
@@ -68,8 +69,9 @@ async function performDomainValidation(normalizedDomain: string): Promise<Domain
   return { success: true }
 }
 
-const performDomainValidationCached =
-  caches.email_domain_validation.cacheGetByAny(performDomainValidation)
+const performDomainValidationCached = caches.email_domain_validation.cacheGetByAny(
+  fillFromPrimary(performDomainValidation),
+)
 
 export async function validateEmailDomain(domain: string): Promise<void> {
   const normalizedDomain = domain.toLowerCase().trim()

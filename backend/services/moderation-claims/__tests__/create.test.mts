@@ -8,6 +8,7 @@ import {
   insertTestPendingCommunityPostReview,
   backdateModQueueClaim,
 } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import type { PrivateUser } from '@services/users/types'
 import { claimModerationQueueItem } from '../create.mts'
 import { releaseModerationQueueItem } from '../release.mts'
@@ -201,8 +202,13 @@ describe('claimModerationQueueItem - post', () => {
     await insertTestPendingCommunityPostReview({ communityId: community.id, postId })
 
     await claimModerationQueueItem(mod2.id, { communityId: community.id, postId })
-    const result = await claimModerationQueueItem(mod1.id, { communityId: community.id, postId })
+    // A lagging replica could miss the holder and answer 409 instead.
+    const { result, pools } = await observeTestPostgresQueryPools(
+      '/* claimModerationQueueItem:fetch_holder */',
+      () => claimModerationQueueItem(mod1.id, { communityId: community.id, postId }),
+    )
 
+    expect(pools).toEqual(['write'])
     expect(result.claimed_by_other).toBe(true)
     expect(result.claim.claimed_by_id).toBe(mod2.id)
   })

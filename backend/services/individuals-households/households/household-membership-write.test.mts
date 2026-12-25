@@ -1,4 +1,5 @@
 import { createTestUserDirect, insertTestHouseholdMembership } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import {
@@ -101,6 +102,21 @@ describe('household membership writes', () => {
     })
     await deleteHousehold(owner, household.id)
     await expect(getHousehold(owner, household.id)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('refuses to remove the owner, deciding on the primary', async () => {
+    const owner = await createTestUserDirect()
+    const household = await createHousehold(owner)
+    const membership = await addHouseholdMembership(owner, household.id, owner.individual_id!)
+
+    const { result, pools } = await observeTestPostgresQueryPools(
+      '/* removeHouseholdMembership:owner */',
+      () =>
+        removeHouseholdMembership(owner, household.id, membership.id).catch((err: unknown) => err),
+    )
+
+    expect(result).toMatchObject({ status: 409, message: 'Household owner cannot be removed' })
+    expect(pools).toEqual(['write'])
   })
 
   it('requires a logged-in user before deleting a household or membership', async () => {
