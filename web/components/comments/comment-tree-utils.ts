@@ -1,5 +1,6 @@
 import type { Post, PostElection, PostMetrics, ElectionVote } from '@/types/posts'
 import type { AgentModeration, AgentModerationElection } from '@/types/agents'
+import type { CommentTreeViewModel } from './comment-tree-view-model'
 
 type CommentTreeNode = Post & { children: CommentTreeNode[] }
 
@@ -16,6 +17,25 @@ export interface CommentNodeData {
   bookmarks?: Record<string, boolean> | undefined
   /** Public-eligible direct reply count; the loaded `children` can be fewer. */
   childrenCount?: number | undefined
+}
+
+/**
+ * A later page of the root thread can return a reply that was already fetched on expand, and
+ * buildTree attaches one node per entry, so each id is kept once across both sources.
+ */
+export function combineCommentResults(
+  served: CommentTreeViewModel['results'],
+  extraComments: Post[],
+): CommentTreeViewModel['results'] {
+  const seenIds = new Set(served.map(r => r.id))
+  return [
+    ...served,
+    ...extraComments.flatMap(c =>
+      seenIds.has(c.id)
+        ? []
+        : [{ id: c.id, __entity_type: 'post' as const, ranking: 0, search_vector_ts: null }],
+    ),
+  ]
 }
 
 export function buildTree(

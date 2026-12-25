@@ -2,9 +2,10 @@
 
 import { useMemo, useRef, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { buildTree, buildCommentNodeData } from './comment-tree-utils'
+import { buildCommentNodeData, combineCommentResults } from './comment-tree-utils'
 import { fetchPostDescendants } from '@/lib/api/client/posts'
 import { useCommentCollapse } from './use-comment-collapse'
+import { sortCommentTree } from './sort-comment-tree'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import type { CommentTreeViewModel } from './comment-tree-view-model'
 import { EMPTY_SIDECARS, mergeCommentSidecars, type Sidecars } from './comment-tree-sidecars'
@@ -39,24 +40,7 @@ export function useCommentTreeState({
   const electionsMap = merged.post_elections
   const electionVotesMap = merged.election_votes
 
-  // A later page of the root thread can return a reply that was already fetched on expand, and
-  // buildTree attaches one node per entry, so each id is kept once across both sources.
-  const seenIds = new Set(data.results.map(r => r.id))
-  const allResults = [
-    ...data.results,
-    ...extraComments.flatMap(c =>
-      seenIds.has(c.id)
-        ? []
-        : [
-            {
-              id: c.id,
-              __entity_type: 'post' as const,
-              ranking: 0,
-              search_vector_ts: null,
-            },
-          ],
-    ),
-  ]
+  const allResults = combineCommentResults(data.results, extraComments)
 
   const mergedPostsMap = useMemo(
     () => ({
@@ -108,7 +92,7 @@ export function useCommentTreeState({
   })
 
   const markdownToHtml = { ...data.markdown_to_html, ...extraMarkdownToHtml }
-  const sortedTree = useSortedCommentTree(allResults, mergedPostsMap, electionsMap, sort)
+  const sortedTree = sortCommentTree(allResults, mergedPostsMap, electionsMap, sort)
   const commentNodes = sortedTree.map(comment =>
     buildCommentNodeData(comment, {
       electionVotesMap,
@@ -163,23 +147,4 @@ export function useCommentTreeState({
     setSort,
     sort,
   }
-}
-
-function useSortedCommentTree(
-  allResults: CommentTreeViewModel['results'],
-  mergedPostsMap: Record<string, Post>,
-  electionsMap: NonNullable<CommentTreeViewModel['post_elections']>,
-  sort: 'new' | 'best',
-) {
-  const tree = buildTree(allResults, mergedPostsMap)
-  return tree.toSorted((a, b) => {
-    if (sort === 'new') {
-      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    }
-    const aElection = a.id ? electionsMap[a.id] : undefined
-    const bElection = b.id ? electionsMap[b.id] : undefined
-    const aScore = aElection ? aElection.votes_count_up - aElection.votes_count_down : 0
-    const bScore = bElection ? bElection.votes_count_up - bElection.votes_count_down : 0
-    return bScore - aScore
-  })
 }
