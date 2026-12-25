@@ -69,14 +69,13 @@ function SourceForm({
   saving: boolean
 }) {
   const t = useTranslations()
-  const title = rssFeed.title ?? ''
-  // The title field follows the server's title until the admin types something else.
-  const [draft, setDraft] = useState<string | null>(null)
-  if (draft !== null && draft === title) setDraft(null)
+  const title = useServerDraft(rssFeed.title ?? '', saving)
+  const url = useServerDraft(rssFeed.rss_feed_url?.url ?? '', saving)
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    // The server may store the title differently (it trims), so a saved draft is dropped here.
-    // Anything typed while the save was in flight stays.
-    if (await onSubmit(e)) setDraft(current => (current === draft ? null : current))
+    // The server may store a value differently (it trims the title), so saved drafts are dropped.
+    if (!(await onSubmit(e))) return
+    title.dropSubmitted()
+    url.dropSubmitted()
   }
   return (
     <form
@@ -90,8 +89,8 @@ function SourceForm({
           id='title'
           name='title'
           data-pw='source-title-input'
-          value={draft ?? title}
-          onChange={e => setDraft(e.target.value)}
+          value={title.value}
+          onChange={e => title.setDraft(e.target.value)}
           placeholder={t(
             'extracted.manageSource.sourceSection.autoDetectedFromFeedIfLeft_ec122285',
           )}
@@ -110,7 +109,8 @@ function SourceForm({
           id='rss_feed_url'
           name='rss_feed_url'
           data-pw='source-url-input'
-          defaultValue={rssFeed.rss_feed_url?.url ?? ''}
+          value={url.value}
+          onChange={e => url.setDraft(e.target.value)}
           required
           placeholder={t('extracted.manageSource.sourceSection.httpsExampleComFeedXml_7a775db7')}
           className='mt-1'
@@ -128,4 +128,17 @@ function SourceForm({
       </Button>
     </form>
   )
+}
+
+// A field follows the server's value until the admin types something else.
+function useServerDraft(serverValue: string, saving: boolean) {
+  const [draft, setDraft] = useState<string | null>(null)
+  // A running save may change the server's value, so a return to the old one is still an edit.
+  if (!saving && draft === serverValue) setDraft(null)
+  return {
+    value: draft ?? serverValue,
+    setDraft,
+    // Anything typed while the save was in flight stays.
+    dropSubmitted: () => setDraft(current => (current === draft ? null : current)),
+  }
 }

@@ -57,14 +57,14 @@ describe('SourceClient — feed actions', () => {
     expect(screen.getByRole('button', { name: 'Update Source' })).toBeInTheDocument()
 
     const urlInput = screen.getByLabelText('Source URL') as HTMLInputElement
-    fireEvent.change(urlInput, { target: { value: 'https://example.com/feed.xml' } })
+    fireEvent.change(urlInput, { target: { value: 'https://example.com/new.xml' } })
     await act(async () => {
       fireEvent.submit(urlInput.closest('form')!)
     })
 
     expect(mockUpdateRssFeed).toHaveBeenCalledWith(
       'feed-1',
-      expect.objectContaining({ rss_feed_url: 'https://example.com/feed.xml' }),
+      expect.objectContaining({ rss_feed_url: 'https://example.com/new.xml' }),
     )
   })
 
