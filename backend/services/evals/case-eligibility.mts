@@ -30,8 +30,8 @@ export const EVAL_CASE_RUNS_SQL = `(${EVAL_CASE_SKIP_REASON_SQL}) IS NULL`
 /**
  * A select column over `eval_sets s`: how many of a set's cases a run includes and leaves out, and
  * whether every included one may run on a personal key. The inner select works out each case's
- * state once. Its LIMIT, the hard maximum of the case cap, bounds the read and keeps the planner
- * from repeating the probe in each aggregate. It is a literal so the statement stays analyzable.
+ * state once. Its LIMIT bounds the read and keeps the planner from repeating the probe in each
+ * aggregate. The statement binds `$8` to the hard maximum of the case cap.
  */
 export const EVAL_SET_CASE_COUNTS_SQL = `(SELECT jsonb_build_object(
  'case_count', count(*) FILTER (WHERE skip_reason IS NULL),
@@ -41,7 +41,7 @@ export const EVAL_SET_CASE_COUNTS_SQL = `(SELECT jsonb_build_object(
  LEFT JOIN posts p ON p.id=c.source_post_id
  LEFT JOIN rss_feed_items item ON item.id=c.source_rss_feed_item_id
  LEFT JOIN stories story ON story.id=c.source_story_id
- WHERE c.eval_set_id=s.id AND c.archived_at IS NULL LIMIT 1000) cases) AS saved_cases`
+ WHERE c.eval_set_id=s.id AND c.archived_at IS NULL LIMIT $8) cases) AS saved_cases`
 
 export type EvalSetCaseCounts = {
   case_count: number

@@ -7,7 +7,7 @@ import {
   authorizeEvalSet,
   type EvalActor,
 } from './authorization.mts'
-import { getEvalConfig } from './config.mts'
+import { evalLimits, getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import { readSlotTarget } from './community-slot-inventory.mts'
 import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
@@ -82,6 +82,7 @@ export async function listEvalSets(
       versionLimit + 1,
       versions?.setId ?? null,
       versions?.id ?? null,
+      evalLimits.max_cases.maxValue,
     ],
   )
   const limited = community !== null && !administrator

@@ -1555,8 +1555,10 @@ A run can leave a saved case out. GET `/api/v1/evals/:setId/cases` reports why i
 pilot for it. GET `/api/v1/evals` counts only running cases in `case_count` and `has_cases`, reports
 the others in `skipped_case_count`, and judges `personal_allowed` by the running cases. The
 personal-eval options list only suites with a case that can run. When a rule's action change is why
-no case can run, starting a run returns HTTP 400 with `EVAL_CASES_RULE_ACTION_CHANGED`. Swift and
-.NET adoption is pending (`pending: true`).
+no case can run, starting a run returns HTTP 400 with `EVAL_CASES_RULE_ACTION_CHANGED`. A pilot
+refused for that reason returns HTTP 400 with `EVAL_CASE_RULE_ACTION_CHANGED`, which speaks only for
+the piloted case: its rule's action changed after it was saved, and other cases may still run. Swift
+and .NET adoption is pending (`pending: true`).
 
 ### Embedding calibration
 
