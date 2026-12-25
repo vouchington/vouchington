@@ -1,9 +1,7 @@
-// oxlint-disable max-lines -- it renders itself for replies, so a split would only pass the same props through another file
 'use client'
 
 import { ListContinuation } from '@/components/shared/list-continuation'
-import { useRef, useState } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { useState } from 'react'
 import Link from 'next/link'
 import { CommentNodeHeader } from './comment-node-header'
 import { CommentNodeContent } from './comment-node-content'
@@ -11,8 +9,6 @@ import { CommentNodeActions } from './comment-node-actions'
 import { CommentNodeReplyForm } from './comment-node-reply'
 import { CommentNodeEditForm } from './comment-node-edit-form'
 import type { CommentNodeProps } from './comment-node-types'
-import type { Post } from '@/types/posts'
-import { previewMarkdown } from '@/lib/api/client/markdown'
 import { useAuth } from '@/lib/auth/context'
 import { Button } from '@/components/ui/button'
 import { useRowFocus } from '@/hooks/use-row-focus'
@@ -43,76 +39,38 @@ export function CommentNode({
   const t = useTranslations()
   const { currentUser, isAuthenticated } = useAuth()
   const currentUserId = currentUser?.id ?? null
-  const [localPost, setLocalPost] = useState<Post>(node.post)
-  const [localHtml, setLocalHtml] = useState<string | null>(node.html)
-  const [nodeLockedAt, setNodeLockedAt] = useState(node.post.locked_at)
-  // A new lock state takes the page's copy without a remount, which would drop drafts in replies.
-  if (nodeLockedAt !== node.post.locked_at) {
-    setNodeLockedAt(node.post.locked_at)
-    setLocalPost(node.post)
-    setLocalHtml(node.html)
-  }
-  const latestEdit = useRef(0)
+  const { children, post } = node
   const [isEditing, setIsEditing] = useState(false)
-  const isReplying = replyToId === localPost.id
+  const isReplying = replyToId === post.id
   const rowFocus = useRowFocus({
-    editingId: isEditing ? localPost.id : null,
+    editingId: isEditing ? post.id : null,
     confirmingId: null,
     // The open reply of any comment, so that moving it to another comment does not count as closing it.
     acting: replyToId ? { rowId: replyToId, selector: '[data-focus-opener]:not(:disabled)' } : null,
   })
 
-  const { children } = node
-  const isCollapsed = collapsedIds.has(localPost.id)
-  const isDeleted = !!localPost.deleted_at || localPost.placeholder_state === 'deleted'
-  const isUnmoderated = localPost.placeholder_state === 'unmoderated'
+  const isCollapsed = collapsedIds.has(post.id)
+  const isDeleted = !!post.deleted_at || post.placeholder_state === 'deleted'
+  const isUnmoderated = post.placeholder_state === 'unmoderated'
   const isPlaceholder = isDeleted || isUnmoderated
-  const isReplyLocked = isThreadLocked || localPost.locked_at != null
-  const permalink = `/${rootPostType}/${rootPostSlug || rootPostId}/comment/${localPost.id}`
+  const isReplyLocked = isThreadLocked || post.locked_at != null
+  const permalink = `/${rootPostType}/${rootPostSlug || rootPostId}/comment/${post.id}`
   const reportEntityId =
     isAuthenticated &&
     !isPlaceholder &&
     currentUserId &&
-    localPost.created_by &&
-    currentUserId !== localPost.created_by.id
-      ? localPost.id
+    post.created_by &&
+    currentUserId !== post.created_by.id
+      ? post.id
       : undefined
 
   const username =
-    localPost.created_by?.display_account?.name ||
-    localPost.created_by?.username ||
-    (localPost.is_anonymous
+    post.created_by?.display_account?.name ||
+    post.created_by?.username ||
+    (post.is_anonymous
       ? t('extracted.comments.commentPermalink.anonymous_e7a8aa2d')
       : t('shared.user.deletedUser'))
-  const isAnonymous = localPost.is_anonymous && !localPost.created_by
-
-  // The tree may hold this comment too, and gives its copy back when the comment mounts again.
-  function applyChange(changes: Partial<Post>, html?: string | null) {
-    setLocalPost(prev => ({ ...prev, ...changes }))
-    if (html !== undefined) setLocalHtml(html)
-    onCommentChanged(node.post.id, changes, html)
-  }
-
-  function handleEditSave(updatedPost: Post) {
-    // The edit response has no permission flags, so keep the ones the page loaded with.
-    applyChange(updatedPost, null)
-    setIsEditing(false)
-    const edit = ++latestEdit.current
-    previewMarkdown(updatedPost.markdown ?? '')
-      .then(r => {
-        // An older edit's preview can arrive after a newer one's.
-        if (edit === latestEdit.current) applyChange({}, r.html)
-      })
-      .catch(Sentry.captureException)
-  }
-
-  function handleDeleted() {
-    applyChange({ deleted_at: new Date().toISOString(), created_by: null })
-  }
-
-  function handleLockChange(isLocked: boolean) {
-    applyChange({ locked_at: isLocked ? new Date().toISOString() : null })
-  }
+  const isAnonymous = post.is_anonymous && !post.created_by
 
   return (
     <div
@@ -128,7 +86,7 @@ export function CommentNode({
           isCollapsed={isCollapsed}
           isDeleted={isDeleted}
           isUnmoderated={isUnmoderated}
-          node={{ ...node, post: localPost }}
+          node={node}
           onToggleCollapse={onToggleCollapse}
           permalink={permalink}
           reportEntityId={reportEntityId}
@@ -138,19 +96,22 @@ export function CommentNode({
         {!isCollapsed && (
           <>
             <div ref={rowFocus}>
-              <div data-focus-row={localPost.id}>
+              <div data-focus-row={post.id}>
                 {isEditing ? (
                   <CommentNodeEditForm
-                    post={localPost}
-                    onSave={handleEditSave}
+                    post={post}
+                    onSave={updated => {
+                      onCommentChanged(post.id, { kind: 'edited', post: updated })
+                      setIsEditing(false)
+                    }}
                     onCancel={() => setIsEditing(false)}
                   />
                 ) : (
                   <CommentNodeContent
-                    html={localHtml}
+                    html={node.html}
                     isDeleted={isDeleted}
                     isUnmoderated={isUnmoderated}
-                    post={localPost}
+                    post={post}
                   />
                 )}
 
@@ -158,12 +119,12 @@ export function CommentNode({
                   <CommentNodeActions
                     hideDownCount={hideDownCount}
                     isAdmin={isAdmin}
-                    node={{ ...node, post: localPost }}
+                    node={node}
                     onQuote={onQuote}
                     onToggleReply={onToggleReply}
                     onStartEdit={() => setIsEditing(true)}
-                    onDeleted={handleDeleted}
-                    onLockChange={handleLockChange}
+                    onDeleted={() => onCommentChanged(post.id, { kind: 'deleted' })}
+                    onLockChange={isLocked => onCommentChanged(post.id, { kind: 'lock', isLocked })}
                     permalink={permalink}
                     replyToId={replyToId}
                     isThreadLocked={isThreadLocked}
@@ -176,7 +137,7 @@ export function CommentNode({
               <CommentNodeReplyForm
                 onCommentAdded={onCommentAdded}
                 onToggleReply={onToggleReply}
-                postId={localPost.id}
+                postId={post.id}
                 quoteMarkdown={quoteMarkdown}
                 rootPostId={rootPostId}
               />
@@ -220,12 +181,12 @@ export function CommentNode({
               </div>
             )}
 
-            <ListContinuation isShown={moreRepliesIds?.has(localPost.id) ?? false}>
+            <ListContinuation isShown={moreRepliesIds?.has(post.id) ?? false}>
               <Button
                 type='button'
                 variant='ghost'
                 size='sm'
-                onClick={() => onLoadMoreReplies?.(localPost.id)}
+                onClick={() => onLoadMoreReplies?.(post.id)}
               >
                 {t('extracted.comments.commentNode.loadMore_ac8991ef')}
               </Button>

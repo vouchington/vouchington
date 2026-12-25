@@ -1,11 +1,18 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { buildCommentNodeData, combineCommentResults } from './comment-tree-utils'
 import { fetchPostDescendants } from '@/lib/api/client/posts'
 import { useCommentCollapse } from './use-comment-collapse'
 import { sortCommentTree } from './sort-comment-tree'
+import {
+  applyCommentChange,
+  holdCommentChange,
+  type CommentChange,
+  type HeldCommentChange,
+} from './comment-changes'
+import { addLoadedComments, newestCommentCopy, type LoadedComment } from './comment-copies'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import type { CommentTreeViewModel } from './comment-tree-view-model'
 import { EMPTY_SIDECARS, mergeCommentSidecars, type Sidecars } from './comment-tree-sidecars'
@@ -27,8 +34,8 @@ export function useCommentTreeState({
   rootPostId,
 }: UseCommentTreeStateOptions) {
   const postsMap = data.posts ?? EMPTY_POSTS_MAP
-  const [extraComments, setExtraComments] = useState<Post[]>([])
-  const [extraMarkdownToHtml, setExtraMarkdownToHtml] = useState<Record<string, string | null>>({})
+  const [loadedComments, setLoadedComments] = useState<LoadedComment[]>([])
+  const [held, setHeld] = useState<Record<string, HeldCommentChange>>({})
   const [extra, setExtra] = useState<Sidecars>(EMPTY_SIDECARS)
   const [moreAfter, setMoreAfter] = useState<Record<string, string>>({})
   const [replyToId, setReplyToId] = useState<string | null>(null)
@@ -40,26 +47,32 @@ export function useCommentTreeState({
   const electionsMap = merged.post_elections
   const electionVotesMap = merged.election_votes
 
+  const extraComments = loadedComments.map(copy => copy.post)
   const allResults = combineCommentResults(data.results, extraComments)
 
-  const mergedPostsMap = useMemo(
-    () => ({
-      ...postsMap,
-      ...Object.fromEntries(extraComments.map(c => [c.id, c])),
-    }),
-    [extraComments, postsMap],
-  )
+  const loadedById = new Map(loadedComments.map(copy => [copy.post.id, copy]))
+  const mergedPostsMap: Record<string, Post> = {}
+  const markdownToHtml: Record<string, string | null> = {}
+  const serverPosts = new Map<string, Post>()
+  for (const id of new Set([...Object.keys(postsMap), ...loadedById.keys()])) {
+    const server = newestCommentCopy(postsMap[id], data.markdown_to_html?.[id], loadedById.get(id))!
+    const shown = applyCommentChange(server.post, server.html, held[id] ?? {})
+    serverPosts.set(id, server.post)
+    mergedPostsMap[id] = shown.post
+    markdownToHtml[id] = shown.html
+  }
 
   const { bookmarks, posts_metrics: metrics } = merged
 
   async function loadReplies(id: string, after?: string) {
     try {
       const page = await fetchPostDescendants(id, after ? { after } : undefined)
-      setExtraComments(prev => {
-        const known = new Set(prev.map(c => c.id))
-        return [...prev, ...page.results.flatMap(r => (known.has(r.id) ? [] : [page.posts[r.id]!]))]
-      })
-      setExtraMarkdownToHtml(prev => ({ ...prev, ...page.markdown_to_html }))
+      const incoming = page.results.map(r => ({
+        post: page.posts[r.id]!,
+        html: page.markdown_to_html?.[r.id],
+        over: postsMap[r.id],
+      }))
+      setLoadedComments(prev => addLoadedComments(prev, incoming))
       setExtra(prev => mergeCommentSidecars(prev, page))
       setMoreAfter(prev => {
         const { [id]: _drop, ...rest } = prev
@@ -91,7 +104,6 @@ export function useCommentTreeState({
     },
   })
 
-  const markdownToHtml = { ...data.markdown_to_html, ...extraMarkdownToHtml }
   const sortedTree = sortCommentTree(allResults, mergedPostsMap, electionsMap, sort)
   const commentNodes = sortedTree.map(comment =>
     buildCommentNodeData(comment, {
@@ -107,31 +119,34 @@ export function useCommentTreeState({
 
   function handleCommentAdded(_parentId: string, comment: Post, renderedHtml?: string) {
     // An expand fetch that was in flight when the viewer replied may already hold this comment.
-    setExtraComments(prev => (prev.some(c => c.id === comment.id) ? prev : [...prev, comment]))
-    if (renderedHtml !== undefined) {
-      setExtraMarkdownToHtml(prev => ({ ...prev, [comment.id]: renderedHtml }))
-      return
-    }
-    if (comment.markdown) {
+    const added = { post: comment, html: renderedHtml, over: postsMap[comment.id] }
+    setLoadedComments(prev => (prev.some(c => c.post.id === comment.id) ? prev : [...prev, added]))
+    if (renderedHtml === undefined && comment.markdown) {
       previewMarkdown(comment.markdown)
         .then(({ html }) => {
-          // An edit saved while this was pending has already stored something newer.
-          setExtraMarkdownToHtml(prev =>
-            comment.id in prev ? prev : { ...prev, [comment.id]: html },
+          // A reply list that arrived first already brought the server's own render.
+          setLoadedComments(prev =>
+            prev.map(c => (c.post.id === comment.id && c.html === undefined ? { ...c, html } : c)),
           )
         })
         .catch(Sentry.captureException)
     }
   }
 
-  /**
-   * Updates only comments added or loaded here. For the ones the page was served with, a lock
-   * refreshes the first page; an edit or delete lasts only while the comment stays mounted.
-   */
-  function handleCommentChanged(id: string, changes: Partial<Post>, html?: string | null) {
-    if (!extraComments.some(c => c.id === id)) return
-    setExtraComments(prev => prev.map(c => (c.id === id ? { ...c, ...changes } : c)))
-    if (html !== undefined) setExtraMarkdownToHtml(prev => ({ ...prev, [id]: html }))
+  function handleCommentChanged(id: string, change: CommentChange) {
+    const server = serverPosts.get(id)!
+    setHeld(prev => ({ ...prev, [id]: holdCommentChange(prev[id] ?? {}, change, server) }))
+    if (change.kind !== 'edited') return
+    previewMarkdown(change.post.markdown ?? '')
+      .then(({ html }) => {
+        setHeld(prev => {
+          const edit = prev[id]?.edit
+          // A later save replaced this one while its preview was on the way.
+          if (edit?.post !== change.post) return prev
+          return { ...prev, [id]: { ...prev[id], edit: { ...edit, html } } }
+        })
+      })
+      .catch(Sentry.captureException)
   }
 
   return {

@@ -1,5 +1,6 @@
 import type { Post } from '@/types/posts'
 import type { CommentNodeData } from './comment-tree-utils'
+import type { CommentChange } from './comment-changes'
 
 export interface CommentNodeProps {
   node: CommentNodeData
@@ -13,8 +14,7 @@ export interface CommentNodeProps {
   onToggleCollapse: (id: string) => void
   onToggleReply: (id: string | null) => void
   onCommentAdded: (parentId: string, comment: Post, html?: string) => void
-  /** `html` is left out when the rendered text did not change. */
-  onCommentChanged: (id: string, changes: Partial<Post>, html?: string | null) => void
+  onCommentChanged: (id: string, change: CommentChange) => void
   onQuote: (comment: Post) => void
   isAdmin: boolean
   isThreadLocked: boolean

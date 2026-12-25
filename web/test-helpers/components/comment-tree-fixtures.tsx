@@ -108,6 +108,7 @@ vi.mock(import('@/lib/api/client/markdown'), () => ({
 
 vi.mock(import('@/lib/api/client/post-mutations'), () => ({
   createPost: vi.fn<VitestLooseMock>(),
+  deletePost: vi.fn<VitestLooseMock>(),
   updatePost: vi.fn<VitestLooseMock>(),
 }))
 
