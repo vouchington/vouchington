@@ -101,8 +101,8 @@ export async function insertPost({
   >(statement, options)
   const { review_version: reviewVersion, ...insertedRow } = rows[0]!
   // What `readCommunityModerationInput` answers for this post, without reading it back. Its text
-  // and review rules need no check here: `posts_check` requires a title or markdown, and a new
-  // review is undecided.
+  // and review rules need no check here: `posts_check` requires a title, markdown or AI summary,
+  // this insert sets no AI summary, and a new review is undecided.
   const moderationInput = scope.communityId
     ? { inputSha256: moderationContentSha, communityId: scope.communityId, reviewVersion }
     : null
