@@ -103,7 +103,7 @@ describe('authorization', () => {
       assertStoryIsDiscoverable(story.id),
     )
     expect(storyRead.pools).toEqual(['write'])
-    const itemRead = await observeTestPostgresQueryPools('/* getRssFeedItemById */', () =>
+    const itemRead = await observeTestPostgresQueryPools('/* getRssFeedItemSourceState */', () =>
       assertStoryIsDiscoverable(story.id),
     )
     expect(itemRead.pools).toEqual(['write'])

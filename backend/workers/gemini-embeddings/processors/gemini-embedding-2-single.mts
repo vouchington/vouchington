@@ -7,7 +7,7 @@ import {
   enqueueCreateRssFeedItemEmbeddingsBatch,
 } from '@queues/gemini-embeddings-batch/enqueues'
 import { getTopicByAny } from '@services/topics/get'
-import { getRssFeedItemById } from '@services/rss-feed-items'
+import { getRssFeedItemSourceState } from '@services/rss-feed-items'
 import { getPostByAny } from '@services/posts/get'
 import type { Job } from 'glide-mq'
 import { dispatchStoryClusteringForEmbeddedItems } from '@services/stories/clustering/dispatch'
@@ -40,7 +40,7 @@ export async function processGeminiEmbedding2SingleJob(
       if (job.data.rss_feed_item_id == null) {
         throw new Error('rss_feed_item job requires rss_feed_item_id in job.data')
       }
-      const rssFeedItem = await getRssFeedItemById(job.data.rss_feed_item_id)
+      const rssFeedItem = await getRssFeedItemSourceState(job.data.rss_feed_item_id)
       if (!rssFeedItem) return null
       await copyExistingRssFeedItemEmbeddings({ ids: [rssFeedItem.id] })
       await Promise.all([

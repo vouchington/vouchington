@@ -1,7 +1,7 @@
 import type { Job } from 'glide-mq'
 import type { AutotaggerRssFeedItemJobData } from '@queues/ai-agents/types'
 import { applyCollaborativeTopicRelations } from '@services/rss-feed-items/collaborative-topic-relations'
-import { getRssFeedItemById } from '@services/rss-feed-items/get'
+import { getRssFeedItemSourceState } from '@services/rss-feed-items/get-source-state'
 import { getAutotaggerPaidLimitsFields } from '@services/autotagger'
 
 /**
@@ -19,7 +19,7 @@ export async function processAutotaggerRssFeedItem(
     getAutotaggerPaidLimitsFields()
   if (!enabled) return null
 
-  const item = await getRssFeedItemById(job.data.rss_feed_item_id)
+  const item = await getRssFeedItemSourceState(job.data.rss_feed_item_id)
   if (!item) return null
 
   await applyCollaborativeTopicRelations(item.id, {

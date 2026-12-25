@@ -1,7 +1,7 @@
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
-import { getRssFeedItemById } from '@services/rss-feed-items/get'
+import { getRssFeedItemSourceState } from '@services/rss-feed-items/get-source-state'
 import { createCodedError } from '@vouchington/sentry'
 import { FEED_NOT_DISCOVERABLE } from '@modules/on-error/error-codes'
 import type { PrivateUser } from '@services/users/types'
@@ -12,8 +12,8 @@ export function currentUserCanCreateStoryPost(currentUser: PrivateUser | null): 
 }
 
 async function assertRssFeedItemIsDiscoverable(rssFeedItemId: string): Promise<void> {
-  const item = await getRssFeedItemById(rssFeedItemId, { readOnly: false })
-  if (item?.rss_feed.is_discoverable) return
+  const item = await getRssFeedItemSourceState(rssFeedItemId, { readOnly: false })
+  if (item?.is_discoverable) return
   throw createCodedError(
     403,
     'RSS feed is not discoverable; use the regular discussion creation flow',
