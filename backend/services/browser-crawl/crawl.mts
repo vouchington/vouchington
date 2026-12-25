@@ -16,6 +16,7 @@ import { assertSafeUrlSync } from './ssrf.mts'
 import {
   NAVIGATION_TIMEOUT_MS,
   CSR_HYDRATION_WAIT_MS,
+  DEFAULT_CDP_URL,
   MAX_TEXT_BYTES,
   MAX_TRAVERSAL_WORK,
 } from './config.mts'
@@ -27,8 +28,7 @@ const WEBSOCKET_ALLOWED_SCHEMES = ['ws:', 'wss:'] as const
 /* no-mistakes: integration=http */
 /** Crawl a URL using the Lightpanda cloud CDP endpoint. */
 export async function crawlWithBrowser(url: string): Promise<BrowserCrawlResult> {
-  const cdpUrl = process.env.LIGHTPANDA_CDP_URL
-  if (!cdpUrl) throw new Error('LIGHTPANDA_CDP_URL is not set')
+  const cdpUrl = process.env.LIGHTPANDA_CDP_URL || DEFAULT_CDP_URL
   let cdpEndpoint: URL
   try {
     cdpEndpoint = new URL(cdpUrl)

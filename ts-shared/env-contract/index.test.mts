@@ -31,7 +31,6 @@ describe('environment contract', () => {
         'APPLE_APP_STORE_SERVER_API_ISSUER_ID',
         'APPLE_APP_STORE_SERVER_API_KEY_ID',
         'DATABASE_HOST',
-        'LIGHTPANDA_CDP_URL',
         'SES_BOUNCE_SQS_QUEUE_URL',
         'SES_INBOUND_SQS_QUEUE_URL',
         'STRIPE_EVENTS_SQS_QUEUE_URL',
@@ -122,7 +121,6 @@ describe('environment contract', () => {
     expect(knownPublicEnvNames()).toEqual(
       expect.arrayContaining([
         'NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY',
-        'NEXT_PUBLIC_FEATURE_FLAG_COOKIE_MAX_LENGTH',
         'SENTRY_DSN',
         'SENTRY_TUNNEL_PREVIOUS_WEB_DSN',
         'SENTRY_WEB_DSN',

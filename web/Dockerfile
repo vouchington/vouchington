@@ -105,6 +105,8 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+# Bun reads this for its thread pool size. Small and fixed for a fractional-CPU Fargate task.
+ENV UV_THREADPOOL_SIZE=4
 
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 
