@@ -1,4 +1,4 @@
-import { archiveCommunities } from '../communities/archive.mts'
+import { archiveCommunities, unarchiveCommunity } from '../communities/archive.mts'
 import { getCommunityMember } from '../communities/members/get.mts'
 import { removeMember } from '../communities/members/remove.mts'
 import {
@@ -134,10 +134,16 @@ describe('community classifier slot races', () => {
       expect(await isCommunityClassifierEnabled(lost.id)).toBe(false)
       expect(await getCommunityClassifierSlot(moderator.id, kept.id)).toMatchObject({ used: 0 })
       expect(await claimCommunityClassifierSlot(moderator.id, kept.id)).toBe('ok')
-      // The row left behind does not block the community either.
-      expect(await claimCommunityClassifierSlot(owner.id, lost.id)).toBe(
-        trigger === 'remove' ? 'ok' : 'forbidden',
-      )
+      // Regaining access must not bring the old row back ahead of the newer claim.
+      if (trigger === 'remove') {
+        await insertTestCommunityMember({
+          communityId: lost.id,
+          userId: moderator.id,
+          role: 'moderator',
+        })
+      } else await unarchiveCommunity(lost.id)
+      expect(await isCommunityClassifierEnabled(kept.id)).toBe(true)
+      expect(await claimCommunityClassifierSlot(owner.id, lost.id)).toBe('ok')
     },
   )
 

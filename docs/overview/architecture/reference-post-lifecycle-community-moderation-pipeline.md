@@ -138,7 +138,8 @@ another eligible moderator can take over. Global classifiers remain independent.
 
 Archiving a community or losing moderator access deletes the slot. A claim that overlaps either can
 still leave its row behind. That row enables nothing, does not count toward the moderator's limit, and
-another moderator can replace it. It works again, without a new claim, if the same person regains
+another moderator can replace it. A later claim by the same moderator deletes it when keeping it
+would exceed their limit. Until then it works again, without a new claim, if that person regains
 access or the community is unarchived.
 
 To roll back, turn the same flag off and allow cached configuration to refresh. Existing allocations

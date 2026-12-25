@@ -47,14 +47,14 @@ export async function readSlotInventory({
     LIMIT ${MAX_CLASSIFIER_SLOTS}
   `)
   // A claim that overlaps losing access can leave a row behind. The moderator cannot release it, so
-  // it must not spend their capacity. It still occupies its position.
+  // it must not spend their capacity. A claim that needs its room deletes it.
   const allocations = rows.filter(row => row.eligible)
   return {
     limit,
     allocations,
     // A released position leaves a hole. Count eligible assignments, not the highest position.
     active: allocations.slice(0, limit),
-    positions: rows.map(row => row.slot_number),
+    leftovers: rows.filter(row => !row.eligible),
   }
 }
 

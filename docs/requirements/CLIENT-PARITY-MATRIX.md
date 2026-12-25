@@ -210,9 +210,9 @@ with `CLASSIFIER_SLOT_PAUSED`. Web explains that you already own the slot and ca
 or upgrade. Swift and .NET handling of this code and copy is pending (`pending: true`).
 DELETE releases the viewer’s slot. Archiving a community or losing moderator access releases
 the sponsor’s slot automatically. Restoring access requires a new claim, except when a
-claim overlapped the archive or access loss: its row can remain, and the slot is active again once
-access returns or the community is unarchived. Clients must read `classifier_slot` rather than assume
-the slot is gone. Only active slots appear in `move_sources`. The
+claim overlapped the archive or access loss: its row can remain until a later claim needs its room,
+and the slot is active again once access returns or the community is unarchived. Clients must read
+`classifier_slot` rather than assume the slot is gone. Only active slots appear in `move_sources`. The
 `classifier_slot` response is null while moderator evals are off. Otherwise it reports `active`,
 `owned`, `limit`, `used`, `can_claim`, `can_move`, `can_release`, `blocked_reason` and
 `move_sources` (community slug and name). Web shows the controls in moderation settings.

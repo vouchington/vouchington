@@ -30,7 +30,8 @@ export async function getCommunityClassifierSlot(userId: string, communityId: st
 /**
  * Runs at READ COMMITTED, so unrelated changes cannot abort it. The unique keys on the community and
  * on the moderator's position decide concurrent claims, and the insert checks the moderator again.
- * Access lost while the insert runs can leave a row behind; dispatch and capacity both ignore it.
+ * Access lost while the insert runs can leave a row behind. Dispatch and capacity both ignore it, and
+ * a later claim deletes it when keeping it would exceed the moderator's limit.
  */
 export async function claimCommunityClassifierSlot(
   userId: string,
@@ -62,13 +63,14 @@ export async function claimCommunityClassifierSlot(
       .append(eligibleModerator)
       .append(sql` ON CONFLICT DO NOTHING`),
   )
-  // Disposal rolls back both deletes when either unique key lost a race.
+  // Disposal rolls back every delete when either unique key lost a race.
   if (!inserted.rowCount) return 'occupied'
   await query.commit()
   return 'ok'
 }
 
-function firstFreePosition(positions: number[]) {
+function firstFreePosition(held: { slot_number: number }[]) {
+  const positions = held.map(slot => slot.slot_number)
   let position = 1
   while (positions.includes(position)) position++
   return position
@@ -86,7 +88,7 @@ async function preparePosition({
   communityId: string
   fromCommunitySlug: string | undefined
 }) {
-  const { limit, active, allocations, positions } = await readSlotInventory({ query, userId })
+  const { limit, active, allocations, leftovers } = await readSlotInventory({ query, userId })
   if (!limit) return 'forbidden'
   const target = await readSlotTarget({ query, communityId })
   const source = active.find(slot => slot.slug === fromCommunitySlug)
@@ -100,7 +102,19 @@ async function preparePosition({
   if (!source && allocations.length >= limit)
     return target.owner?.user_id === userId ? 'paused' : 'limit'
 
-  const position = source?.slot_number ?? firstFreePosition(positions)
+  // Beyond the limit, a leftover that regains access would displace the slot claimed here.
+  const added = source ? 0 : 1
+  const dropLeftovers =
+    leftovers.length > 0 && allocations.length + leftovers.length + added > limit
+  const held = dropLeftovers ? allocations : [...allocations, ...leftovers]
+  const position = source?.slot_number ?? firstFreePosition(held)
+  if (dropLeftovers) {
+    await query(sql`
+      /* claimCommunityClassifierSlot: delete leftovers */
+      DELETE FROM community_classifier_slots
+      WHERE user_id = ${userId} AND community_id = ANY(${leftovers.map(slot => slot.community_id)}::uuid[])
+    `)
+  }
   if (source) {
     const deleted = await query(sql`
       /* claimCommunityClassifierSlot: move */

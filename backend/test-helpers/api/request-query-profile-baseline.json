@@ -532,7 +532,7 @@
     "maxCount": 2,
     "reason": "The claim reads slot assignments to choose a position. The successful response reads it once more after commit.",
     "permanent": true,
-    "code": "backend/services/classifiers/community-slots.mts:13-53",
+    "code": "backend/services/classifiers/community-slots.mts:13-54",
     "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
   },
   {
@@ -540,7 +540,7 @@
     "maxCount": 2,
     "reason": "The claim reads the current plan to enforce its limit. The successful response reads it once more after commit.",
     "permanent": true,
-    "code": "backend/services/classifiers/community-slots.mts:13-53",
+    "code": "backend/services/classifiers/community-slots.mts:13-54",
     "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
   },
   {
@@ -548,7 +548,7 @@
     "maxCount": 2,
     "reason": "The claim reads the current sponsor. The response reads it again only when the moderator lost access while the claim ran, so the new slot is not theirs to show.",
     "permanent": true,
-    "code": "backend/services/classifiers/community-slots.mts:13-91",
+    "code": "backend/services/classifiers/community-slots.mts:13-93",
     "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
   },
   {
