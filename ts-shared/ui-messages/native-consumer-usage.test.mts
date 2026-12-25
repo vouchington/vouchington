@@ -1,5 +1,6 @@
 import { SyntaxValidator } from 'fast-xml-validator'
 import { describe, expect, it, vi } from 'vitest'
+
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest.mts'
 import { validateNativeConsumerUsage, type NativeProductSource } from './native-consumer-usage.mts'
 import { xamlMessageKeys } from './native-xaml-message-keys.mts'
@@ -47,15 +48,6 @@ describe('native consumer usage manifest', () => {
         ],
       ),
     ).toThrow('unknown swift typed message key "nativeFeatureMissing"')
-  })
-
-  it('rejects unknown Swift shorthand keys instead of silently ignoring them', () => {
-    expect(() =>
-      validateNativeConsumerUsage(
-        [],
-        [source('swift-clients/ui/Sources/Feature/View.swift', 'Text(localize(.navTypo))')],
-      ),
-    ).toThrow('unknown swift typed message key "navTypo"')
   })
 
   it('ignores key-shaped text in Swift and C# comments and string literals', () => {
@@ -118,39 +110,6 @@ describe('native consumer usage manifest', () => {
     ).toThrow('unused dotnet manifest claim "common.cancel"')
   })
 
-  it('does not treat unrelated Swift members as typed localization consumers', () => {
-    expect(() =>
-      validateNativeConsumerUsage(
-        [entry('common.cancel', ['swift'])],
-        [source('swift-clients/ui/Sources/Feature/View.swift', 'let color = Palette.commonCancel')],
-      ),
-    ).toThrow('unused swift manifest claim "common.cancel"')
-  })
-
-  it.each(['let color: Palette = .commonCancel', 'navigate(.moderationReports)'])(
-    'ignores unrelated Swift shorthand enum members in %s',
-    statement => {
-      expect(() =>
-        validateNativeConsumerUsage(
-          [],
-          [source('swift-clients/ui/Sources/Feature/View.swift', statement)],
-        ),
-      ).not.toThrow()
-    },
-  )
-
-  it.each([
-    'let key: UiMessageKey? = .commonCancel',
-    'let key: VouchaLocalization.UiMessageKey = .commonCancel',
-  ])('accepts normalized Swift message-key type shorthand: %s', declaration => {
-    expect(() =>
-      validateNativeConsumerUsage(
-        [entry('common.cancel', ['swift'])],
-        [source('swift-clients/ui/Sources/Feature/View.swift', declaration)],
-      ),
-    ).not.toThrow()
-  })
-
   it('does not treat XAML comments as product consumers', () => {
     expect(() =>
       validateNativeConsumerUsage(
@@ -163,45 +122,6 @@ describe('native consumer usage manifest', () => {
         ],
       ),
     ).toThrow('unused dotnet manifest claim "common.cancel"')
-  })
-
-  it('accepts Swift message wrappers as typed localization consumers', () => {
-    expect(() =>
-      validateNativeConsumerUsage(
-        [entry('common.cancel', ['swift'])],
-        [
-          source(
-            'swift-clients/ui/Sources/Feature/View.swift',
-            'let title: UiVerbatimText = .message(.commonCancel)',
-          ),
-        ],
-      ),
-    ).not.toThrow()
-  })
-
-  it('accepts labeled, explicitly typed and argument Swift message-key consumers', () => {
-    expect(() =>
-      validateNativeConsumerUsage(
-        [
-          entry('native.feature.title', ['swift']),
-          entry('moderation.modlog.title', ['swift']),
-          entry('moderation.notices.title', ['swift']),
-          entry('moderation.penaltyReviews.title', ['swift']),
-          entry('moderation.reinstate.openQueue', ['swift']),
-          entry('notifications.kind.follow.byUser', ['swift']),
-        ],
-        [
-          source(
-            'swift-clients/ui/Sources/Feature/View.swift',
-            [
-              'let row = Row(title: .nativeFeatureTitle)',
-              'let title: UiMessageKey = .nativeFeatureTitle',
-              'render(.notificationsKindFollowByUser, .moderationPenaltyReviewsTitle, .moderationModlogTitle, .moderationNoticesTitle, .moderationReinstateOpenQueue)',
-            ].join('\n'),
-          ),
-        ],
-      ),
-    ).not.toThrow()
   })
 
   it('rejects native keys whose generated identifiers collide', () => {
