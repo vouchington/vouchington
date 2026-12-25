@@ -53,18 +53,23 @@ export async function resetLockedPostClearances(
     WITH input AS (
       SELECT id FROM unnest($1::uuid[]) AS input(id)
     ),
-    staff_held AS (
-      SELECT latest.post_id, latest.changed_by_id
-      FROM (
+    latest_decision AS (
+      SELECT input.id AS post_id, (
         -- cross-partition: a staff decision stands however old it is
-        SELECT DISTINCT ON (change.post_id)
-          change.post_id, change.change_type, change.changed_by_id
+        SELECT change.id
         FROM post_clearance_changes change
-        WHERE change.post_id = ANY($1::uuid[])
+        WHERE change.post_id = input.id
           AND (change.is_platform_override OR change.change_type = 'approve')
-        ORDER BY change.post_id, change.id DESC
-      ) latest
-      WHERE latest.change_type <> 'approve'
+        ORDER BY change.id DESC
+        LIMIT 1
+      ) AS change_id
+      FROM input
+    ),
+    staff_held AS (
+      SELECT change.post_id, change.changed_by_id
+      FROM latest_decision
+      JOIN post_clearance_changes change ON change.id = latest_decision.change_id
+      WHERE change.change_type <> 'approve'
     ),
     inserted_change AS (
       INSERT INTO post_clearance_changes (post_id, change_type, changed_by_id, public_reason_code)
