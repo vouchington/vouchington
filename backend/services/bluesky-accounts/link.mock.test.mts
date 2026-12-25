@@ -205,12 +205,12 @@ describe('completeBlueskyAccountLink', () => {
   })
 
   // Codex review round 2, fix #7: the authorization URL from beginBlueskyAccountLink is portable —
-  // an attacker can start their own flow and send the URL to a victim. If the callback trusted
-  // appState.userId alone, the victim's Bluesky DID would land on the attacker's account. The
-  // caller (the callback route) must pass the id of whoever is actually completing the request, and
-  // this must reject when it disagrees with the appState-carried id — before ever touching
-  // connectBlueskyAccountToUser.
-  it("throws 403 when the completing session's user does not match the appState-carried user", async () => {
+  // an attacker can start their own flow and send the URL to a victim. If the callback trusted the
+  // authorization's user_id alone, the victim's Bluesky DID would land on the attacker's account.
+  // The caller (the callback route) must pass the id of whoever is actually completing the request,
+  // and this must reject when it disagrees with the user_id of the authorization named by the app
+  // state, before ever touching connectBlueskyAccountToUser.
+  it("throws 403 when the completing session's user does not match the authorization's user", async () => {
     const originator = await createTestUserDirect()
     const attacker = await createTestUserDirect()
     const did = fakeDid()
