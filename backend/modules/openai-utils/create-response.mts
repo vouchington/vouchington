@@ -5,24 +5,23 @@ import type {
 } from 'openai/resources/responses/responses'
 import {
   type CompletedOpenAIResponse,
+  createOpenAICompatibleResponseWithRetries,
   isOpenAIResponseNotCompletedError,
-  validateCompletedResponse,
+  streamOpenAIResponseEvents,
 } from '@vouchington/ai/openai'
 import onError from '@modules/on-error'
 import { getBackgroundResponseHooks } from './background-response-context.mts'
 import { cancelOpenAIResponse } from './background-response-teardown.mts'
+import openai from './client.mts'
 import { withOpenAIFlexFallback } from './flex-fallback.mts'
-import { createOpenAIResponseWithRetries } from './response-retry.mts'
-import { iterateOpenAIResponseStream } from './response-stream-iteration.mts'
+import { getOpenAIResponseAttemptHooks } from './response-attempt-context.mts'
 
 export * from './background-response-context.mts'
 export * from './background-response-teardown.mts'
 export * from './response-attempt-context.mts'
 
-type RawCreateParams = Parameters<typeof import('./client.mts').default.responses.create>[0]
-type RawCreateOptions = Parameters<typeof import('./client.mts').default.responses.create>[1]
-export type { ResponseStreamEvent }
-export type ResponseStreamLike = AsyncIterable<ResponseStreamEvent>
+type RawCreateParams = Parameters<typeof openai.responses.create>[0]
+type RawCreateOptions = Parameters<typeof openai.responses.create>[1]
 
 export type OpenAIResponseInput = string | ResponseInput
 // `background` is deliberately not part of the caller-visible params (#8836): createOpenAIResponse
@@ -43,41 +42,14 @@ export async function createOpenAIResponse(
       stream: true,
       background: true,
     }
-    const response = await createOpenAIResponseWithRetries(streamParams, options, priorAttempts)
-    return drainBackgroundOpenAIResponse(response.stream)
+    const { stream } = await createOpenAICompatibleResponseWithRetries(
+      async (request, requestOptions) => openai.responses.create(request, requestOptions),
+      streamParams,
+      options,
+      { priorAttempts, beforeAttempt: getOpenAIResponseAttemptHooks()?.beforeAttempt },
+    )
+    return drainBackgroundOpenAIResponse(stream, options?.signal)
   })
-}
-
-export async function* streamOpenAIResponseEvents(
-  stream: ResponseStreamLike,
-  onResponseId?: (responseId: string) => void | Promise<void>,
-): AsyncGenerator<{ delta: string }, CompletedOpenAIResponse> {
-  let emittedTextDelta = false
-  let reportedResponseId = false
-  for await (const event of iterateOpenAIResponseStream(stream, () => emittedTextDelta)) {
-    if (!reportedResponseId && event.type === 'response.created') {
-      reportedResponseId = true
-      await onResponseId?.(event.response.id)
-    }
-    if (event.type === 'response.output_text.delta') {
-      emittedTextDelta = true
-      yield { delta: event.delta }
-      continue
-    }
-    if (
-      event.type === 'response.completed' ||
-      event.type === 'response.failed' ||
-      event.type === 'response.incomplete'
-    ) {
-      const response = validateCompletedResponse(event.response)
-      // response.output_text is always populated by validateCompletedResponse (recomputed from
-      // `output`, not trusted from the SDK -- see the comment on computeOutputText). If no delta
-      // was ever streamed, this is the only place the caller gets the text from.
-      if (!emittedTextDelta && response.output_text) yield { delta: response.output_text }
-      return response
-    }
-  }
-  throw new Error('OpenAI response stream ended without a terminal response')
 }
 
 /**
@@ -89,13 +61,17 @@ export async function* streamOpenAIResponseEvents(
  * before rethrowing so an aborted or crashed drain does not keep billing unattended.
  */
 async function drainBackgroundOpenAIResponse(
-  stream: ResponseStreamLike,
+  stream: AsyncIterable<ResponseStreamEvent>,
+  signal: AbortSignal | null | undefined,
 ): Promise<CompletedOpenAIResponse> {
   const hooks = getBackgroundResponseHooks()
   let responseId: string | undefined
-  const events = streamOpenAIResponseEvents(stream, async id => {
-    responseId = id
-    await hooks?.onResponseCreated(id)
+  const events = streamOpenAIResponseEvents(stream, {
+    signal,
+    onResponseId: async id => {
+      responseId = id
+      await hooks?.onResponseCreated(id)
+    },
   })
   try {
     return await drainAsyncGenerator(events)

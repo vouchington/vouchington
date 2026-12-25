@@ -2489,9 +2489,6 @@ importers:
 
   backend/modules/openai-utils:
     dependencies:
-      '@jongleberry/api-server':
-        specifier: ^3.1.2
-        version: 3.1.2
       '@modules/api-egress-proxy':
         specifier: workspace:^
         version: link:../api-egress-proxy
