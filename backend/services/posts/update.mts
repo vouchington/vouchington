@@ -187,13 +187,7 @@ export const updatePost = async (
     }
     const result = await updatePostRows()
     await query.commit()
-    return {
-      changes,
-      contentChanged,
-      previousPost,
-      shouldEnqueuePostUpdated,
-      updatedPost: result!,
-    }
+    return { changes, contentChanged, previousPost, shouldEnqueuePostUpdated, updatedPost: result! }
   }
   const updated = await updatePostInTransaction().catch(mapPostUpdateError)
   return finalizePostUpdateAndDeliver(updated)

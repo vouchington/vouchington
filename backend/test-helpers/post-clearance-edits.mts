@@ -3,7 +3,16 @@ import { createPost } from '../services/posts/index.mts'
 import { getPostByAny } from '../services/posts/get.mts'
 import { updatePost } from '../services/posts/update.mts'
 import { setPostClearanceStatus } from '../services/post-clearance/set-status.mts'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, read } from '@data-stores/psql'
+import sql from 'sql-template-strings'
+import {
+  approveModerationAppeal,
+  createModerationAppeal,
+  parseCreateModerationAppealInput,
+  sendApprovedModerationAppealResolution,
+  updateModerationAppealDraft,
+} from '../services/moderation-appeals/index.mts'
+import { resolveModerationAppealAccept } from '../services/moderation-appeals/resolve.mts'
 import { waitForBlockedTestWriters } from './postgres-lock-wait.mts'
 import { background } from '@queues/background/queues'
 import { randomUUID } from 'node:crypto'
@@ -74,4 +83,33 @@ export async function runWhileRejectionCommits(postId: string, check: () => Prom
   await waitForBlockedTestWriters(holder, '/* checkPostClearance', 1)
   await holder.commit()
   await checking
+}
+
+/** The author appeals a platform removal. */
+export async function openPostRemovalAppeal(author: ClearanceEditAuthor, postId: string) {
+  const input = parseCreateModerationAppealInput({
+    target_type: 'removal',
+    target_id: postId,
+    appeal_reason: 'This removal was a mistake.',
+  })
+  const { appeal } = await createModerationAppeal(author, WEB_PROVENANCE, input)
+  return appeal.id
+}
+
+/** Staff answer the appeal and accept it, through the appeal services. */
+export async function acceptPostRemovalAppeal(staff: ClearanceEditAuthor, appealId: string) {
+  await updateModerationAppealDraft(staff.id, appealId, { publicResponse: 'You were right.' })
+  await approveModerationAppeal(staff.id, appealId)
+  await sendApprovedModerationAppealResolution(staff.id, appealId)
+  await resolveModerationAppealAccept(staff, appealId, 'staff_or_user')
+}
+
+/** When a community rule last acted on the post's review. */
+export async function readTestAutomodFlaggedAt(postId: string): Promise<Date | null> {
+  const { rows } = await read<{ automod_flagged_at: Date | null }>(
+    sql`/* readTestAutomodFlaggedAt */
+    SELECT automod_flagged_at FROM community_post_reviews WHERE post_id = ${postId} LIMIT 1
+  `,
+  )
+  return rows[0]?.automod_flagged_at ?? null
 }

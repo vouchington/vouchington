@@ -114,13 +114,16 @@ async function applyClearanceDecision(
         JOIN latest_dispositions ON true
         WHERE current_version.is_platform_override IS NOT TRUE
           -- A staff approval leaves automatic results to decide; a staff rejection or hold stands.
-          AND NOT (latest_dispositions.source = 'staff' AND latest_dispositions.disposition = 'pass')
+          -- Neither acts on an approved post: a later approval, such as an appeal, replaced it.
+          AND NOT (latest_dispositions.source = 'staff' AND (latest_dispositions.disposition = 'pass' OR current_version.approved_at IS NOT NULL))
         GROUP BY current_version.post_id
         HAVING count(*) FILTER (WHERE latest_dispositions.source <> 'staff') = 2
           OR bool_or(latest_dispositions.source = 'staff')
       ),
       changed_decision AS (
-        SELECT decision.*, post.clearance_version
+        SELECT decision.post_id, change_type, public_reason_code, signal_sources, clearance_version,
+          -- A sexual_minors rejection is the automatic decision, whatever staff had said.
+          CASE WHEN decision.change_type <> 'reject' THEN decision.staff_user_id END AS staff_user_id
         FROM decision
         JOIN current_version post ON post.post_id = decision.post_id -- the locked row, not a snapshot
         WHERE ((decision.change_type = 'approve' AND post.approved_at IS NULL
@@ -129,9 +132,8 @@ async function applyClearanceDecision(
             AND post.in_review_at IS NULL)
           OR (decision.change_type = 'mark_in_review' AND post.in_review_at IS NULL
             AND post.rejected_at IS NULL))
-          -- A replay after an edit, and a stored staff decision, never replace an approval.
-          AND (post.approved_at IS NULL OR (decision.staff_user_id IS NULL AND $4::bytea IS NULL))
-          AND ($4::bytea IS NULL OR (post.rejected_at IS NULL AND post.in_review_at IS NULL))
+          -- A replay after an edit decides only a pending post.
+          AND ($4::bytea IS NULL OR (post.approved_at IS NULL AND post.rejected_at IS NULL AND post.in_review_at IS NULL))
       ),
       inserted_change AS (
         INSERT INTO post_clearance_changes (

@@ -12,7 +12,9 @@ import {
   createTestUser,
 } from '@voucha/test-helpers'
 import {
+  acceptPostRemovalAppeal,
   createClearanceEditHelpers,
+  openPostRemovalAppeal,
   type ClearanceEditAuthor,
 } from '@voucha/test-helpers/post-clearance-edits'
 import { processPostUpdated } from '../../../entity-listeners/processors/posts.mts'
@@ -158,6 +160,24 @@ describe('editing a post staff decided', () => {
     expect(unchanged.clearance_status).toBe('approved')
 
     const relinked = await editPost(author, post, { title: flagged.title })
+    expect(relinked.clearance_status).toBe('approved')
+  })
+
+  it('publishes the edited post on an accepted appeal and keeps it through a link edit', async () => {
+    const post = await approvedPost(author, {
+      post_type: 'link',
+      url_id: await createTestUrlWithHostname(),
+    })
+    await decide(post.id, 'rejected')
+    // Opened before the edit: a post in review offers no new platform appeal.
+    const appealId = await openPostRemovalAppeal(author, post.id)
+    const edited = await editPost(author, post, newText())
+    expect(edited.clearance_status).toBe('in_review')
+
+    await acceptPostRemovalAppeal(staff, appealId)
+    expect((await readPost(post.id)).clearance_status).toBe('approved')
+
+    const relinked = await editPost(author, post, { url_id: await createTestUrlWithHostname() })
     expect(relinked.clearance_status).toBe('approved')
   })
 })

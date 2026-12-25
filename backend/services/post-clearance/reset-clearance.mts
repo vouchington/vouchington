@@ -55,7 +55,7 @@ export async function resetLockedPostClearances(
     ),
     latest_decision AS (
       SELECT input.id AS post_id, (
-        -- cross-partition: a staff decision stands however old it is
+        -- cross-partition: reads all retained history; retention removes it after 72 months
         SELECT change.id
         FROM post_clearance_changes change
         WHERE change.post_id = input.id
