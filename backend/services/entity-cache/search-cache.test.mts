@@ -1,5 +1,6 @@
 import { it, expect, describe } from 'vitest'
 import { randomBytes } from 'node:crypto'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { createSearchCache, stableSerialize } from './search-cache.mts'
 import {
   advanceAnonymousCacheGeneration,
@@ -95,7 +96,7 @@ describe('createSearchCache', () => {
     })
 
     const generation = await getAnonymousCacheGeneration()
-    const r1 = await cached({ a: 1, b: 2 })
+    const r1 = await settleCacheFills(() => cached({ a: 1, b: 2 }))
     const r2 = await cached({ b: 2, a: 1 })
     expect(r1).toBe(3)
     expect(r2).toBe(3)

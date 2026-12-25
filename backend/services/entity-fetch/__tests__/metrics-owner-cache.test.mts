@@ -27,6 +27,7 @@ import {
   deleteUserForTest,
 } from '@voucha/test-helpers/services/users/delete-test-support'
 import { mergeTopicIdsForTest } from '@voucha/test-helpers/merge-topics'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { upsertRecentlyViewed } from '@services/recently-viewed/store'
 import type { PrivateUser } from '@services/users/types'
 import { getOwnerProfileMetricsCached } from '../metrics-owner-cache.mts'
@@ -51,7 +52,7 @@ const isCached = async (userId: string) => (await caches.user_metrics_owner.get(
 describe('owner profile metrics cache', () => {
   it('serves the cached view until a writer evicts it', async () => {
     const owner = await createTestUser()
-    expect((await ownerMetrics(owner)).count.discussions).toBe(0)
+    expect((await settleCacheFills(() => ownerMetrics(owner))).count.discussions).toBe(0)
     expect(await isCached(owner.id)).toBe(true)
 
     // A raw insert bypasses every writer, so the cached count stays until eviction.
@@ -104,7 +105,7 @@ describe('owner profile metrics cache', () => {
     it.each(['save', 'hide'] as const)('keeps shared counts on a post %s', async predicate => {
       const owner = await createTestUser()
       const post = await insertRawTestPost()
-      await ownerMetrics(owner)
+      await settleCacheFills(() => ownerMetrics(owner))
       expect(await isCached(owner.id)).toBe(true)
       await upsertEntityRelation(owner, userRelation('post', predicate), owner, [post])
       expect(await isCached(owner.id)).toBe(false)
@@ -116,7 +117,7 @@ describe('owner profile metrics cache', () => {
       async predicate => {
         const owner = await createTestUser()
         const target = await createTestUser()
-        await Promise.all([ownerMetrics(owner), ownerMetrics(target)])
+        await settleCacheFills(() => Promise.all([ownerMetrics(owner), ownerMetrics(target)]))
         for (const user of [owner, target]) expect(await isCached(user.id)).toBe(true)
         await upsertEntityRelation(owner, userRelation('user', predicate), owner, [target])
         for (const user of [owner, target]) {
@@ -128,7 +129,7 @@ describe('owner profile metrics cache', () => {
 
     it('counts a follow for both users on the next read', async () => {
       const [owner, followee] = await Promise.all([createTestUser(), createTestUser()])
-      await Promise.all([ownerMetrics(owner), ownerMetrics(followee)])
+      await settleCacheFills(() => Promise.all([ownerMetrics(owner), ownerMetrics(followee)]))
 
       for (const user of [owner, followee])
         expect(await caches.user_metrics.get(user.id)).not.toBeNull()
@@ -143,8 +144,11 @@ describe('owner profile metrics cache', () => {
     it('drops an unfollow for both users on the next read', async () => {
       const [owner, followee] = await Promise.all([createTestUser(), createTestUser()])
       await followUser(owner, followee)
-      expect((await ownerMetrics(owner)).count.users_following).toBe(1)
-      expect((await ownerMetrics(followee)).count.users_followers).toBe(1)
+      const [following, followed] = await settleCacheFills(() =>
+        Promise.all([ownerMetrics(owner), ownerMetrics(followee)]),
+      )
+      expect(following.count.users_following).toBe(1)
+      expect(followed.count.users_followers).toBe(1)
 
       for (const user of [owner, followee])
         expect(await caches.user_metrics.get(user.id)).not.toBeNull()
@@ -193,7 +197,7 @@ describe('owner profile metrics cache', () => {
 
   it('reads recently viewed counts live, without eviction', async () => {
     const owner = await createTestUser()
-    await ownerMetrics(owner)
+    await settleCacheFills(() => ownerMetrics(owner))
 
     await upsertRecentlyViewed('topic', (await createTestTopic()).id, null, owner.id)
 

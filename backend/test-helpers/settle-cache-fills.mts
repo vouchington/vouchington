@@ -1,34 +1,44 @@
 import { ValkeyCache } from 'valkyries/cache'
-import { vi } from 'vitest'
 
 type Fill = (this: unknown, ...args: unknown[]) => Promise<void>
-type CacheFills = {
-  setBatchIfNotInvalidated: Fill
-  setBySerializedKeyIfNotInvalidated: Fill
+const methods = ['setBatchIfNotInvalidated', 'setBySerializedKeyIfNotInvalidated'] as const
+
+/** The writes started during each call still in progress. Overlapping calls share the wrappers. */
+const waiting = new Set<Promise<void>[]>()
+let unwrap: (() => void) | undefined
+
+function wrapFills() {
+  const target = ValkeyCache.prototype as unknown as Record<(typeof methods)[number], Fill>
+  const originals = methods.map(method => [method, target[method]] as const)
+  for (const [method, fill] of originals) {
+    target[method] = function (...args) {
+      const write = fill.apply(this, args)
+      for (const writes of waiting) writes.push(write)
+      return write
+    }
+  }
+  return () => {
+    for (const [method, fill] of originals) target[method] = fill
+  }
 }
 
 /**
- * Runs a read, then waits for every cache write it started. A read that misses returns before its
- * write lands, so without this an immediate second read can miss too.
+ * Runs a read, then waits for every cache write started meanwhile. A read that misses returns
+ * before its write lands, so without this an immediate second read can miss too.
  */
 export async function settleCacheFills<T>(read: () => PromiseLike<T>): Promise<T> {
-  const target = ValkeyCache.prototype as unknown as CacheFills
-  const pending: Promise<void>[] = []
-  const spies = (['setBatchIfNotInvalidated', 'setBySerializedKeyIfNotInvalidated'] as const).map(
-    method => {
-      const fill = target[method]
-      return vi.spyOn(target, method).mockImplementation(function (this: unknown, ...args) {
-        const write = fill.apply(this, args)
-        pending.push(write)
-        return write
-      })
-    },
-  )
+  const writes: Promise<void>[] = []
+  waiting.add(writes)
+  unwrap ??= wrapFills()
   try {
     const result = await read()
-    await Promise.all(pending)
+    await Promise.all(writes)
     return result
   } finally {
-    for (const spy of spies) spy.mockRestore()
+    waiting.delete(writes)
+    if (waiting.size === 0) {
+      unwrap?.()
+      unwrap = undefined
+    }
   }
 }

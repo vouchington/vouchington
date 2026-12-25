@@ -18,6 +18,7 @@ import {
   setTestEntityRelationIdAndScore,
   updateTestEntityRelationCreatedAt,
 } from '@voucha/test-helpers/entities/entity-relations'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
 import { invalidate } from '@services/entity-cache/invalidate'
 import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/metadata'
@@ -111,7 +112,9 @@ describe('topic relation previews', () => {
     const generation = await getAnonymousCacheGeneration()
     const restore = overrideDynamicConfigFieldsForTest(paginationConfig, { anonymous_max_limit: 1 })
     try {
-      const preview = await request.get(`/api/v1/topics/${slug}/relation-previews`).expect(200)
+      const preview = await settleCacheFills(() =>
+        request.get(`/api/v1/topics/${slug}/relation-previews`).expect(200),
+      )
       expect(preview.headers['cache-control']).toBe('public')
       expect(Object.keys(preview.body).toSorted()).toEqual([
         'category',
@@ -203,7 +206,7 @@ describe('topic relation previews', () => {
     }
     const request = createRequest()
     const path = `/api/v1/topics/${topic.id}/relation-previews`
-    const first = await request.get(path).expect(200)
+    const first = await settleCacheFills(() => request.get(path).expect(200))
     expect(first.body.category.entity_relation_elections[id].votes_score_net).toBe(3)
     expect(first.body.related.entity_relation_elections[id].votes_score_net).toBe(7)
 

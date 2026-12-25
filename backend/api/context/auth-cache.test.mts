@@ -19,14 +19,17 @@ import { getUserPrivateByAnyCached } from '@services/entity-fetch'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
 import { getValidSessionKey } from '@data-stores/valkey/session-validity'
 import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 
 const path = '/api/v1/my/identity'
 
 async function warmIdentity() {
   const user = await createTestUser()
   const request = createRequest()
-  await request.authenticateAs(user)
-  await request.get(path).expect(200)
+  await settleCacheFills(async () => {
+    await request.authenticateAs(user)
+    await request.get(path).expect(200)
+  })
   expect(await sessionValkeyClient.get(getValidSessionKey(request.sid))).toBeTruthy()
   return { request, user }
 }
@@ -92,7 +95,7 @@ describe('signed-in request cache', () => {
   it('stops trusting a missed suspension eviction after 30 seconds', async () => {
     const admin = await createTestUser({ administrator: true })
     const { user } = await warmIdentity()
-    const stale = await getUserPrivateByAnyCached(user.id)
+    const stale = await settleCacheFills(() => getUserPrivateByAnyCached(user.id))
     expect(stale?.suspended_at).toBeNull()
     using eviction = vi.spyOn(invalidate, 'users').mockResolvedValueOnce(undefined)
     await suspendUser(admin, user.id, 'refuse')
@@ -126,7 +129,8 @@ describe('signed-in request cache', () => {
         expiresAt: boundary === 'membership' ? early : late,
         sourceExpiresAt: boundary === 'source' ? early : late,
       })
-      expect((await getUserPrivateByAnyCached(user.id))?.membership_plan).toBe('plus')
+      const warm = await settleCacheFills(() => getUserPrivateByAnyCached(user.id))
+      expect(warm?.membership_plan).toBe('plus')
       // Change the primary without invalidation so a fresh lookup is observable.
       await rejectTestMembershipProviderEvidence(family.id)
       expect((await getUserPrivateByAnyCached(user.id))?.membership_plan).toBe('plus')

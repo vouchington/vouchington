@@ -36,6 +36,7 @@ import {
   getUserUrlsCollection,
 } from './profile-collections.mts'
 import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 
 /** Writes block cache refills for a minute. Lift that so a read can warm the entry under test. */
 async function allowRefill(cache: { prefix: string }, ...keys: string[]) {
@@ -74,7 +75,7 @@ describe('cached profile collections', () => {
     await allowRefill(caches.users_public, staying.id, suspended.id, leaving.id)
 
     const read = () => getUserUsersCollection(owner.id, 'followers')
-    const first = await read()
+    const first = await settleCacheFills(read)
     const live = await getPublicUsersByAnyBatch(first.results.map(user => user.id))
     expect(first.results.map(user => user.id).toSorted()).toEqual(
       [staying.id, suspended.id, leaving.id].toSorted(),
@@ -110,8 +111,8 @@ describe('cached profile collections', () => {
     await allowRefill(caches.topics, source.id)
     const viewed = () => getUserTopicsCollectionPage(user.id, 'viewed')
     const children = () => getTopicChildrenPage(parent.id)
-    expect((await viewed()).results.map(topic => topic.id)).toEqual([source.id])
-    expect((await children()).results.map(topic => topic.id)).toEqual([source.id])
+    expect((await settleCacheFills(viewed)).results.map(topic => topic.id)).toEqual([source.id])
+    expect((await settleCacheFills(children)).results.map(topic => topic.id)).toEqual([source.id])
     expect(await countAnnotated('getTopicsByAnyBatch', children)).toBe(0)
 
     await mergeTopicIdsForTest(user, source.id, destination.id)
@@ -126,7 +127,7 @@ describe('cached profile collections', () => {
     await insertEntityRelation('relation__user__save__post', user.id, post.id)
     await allowRefill(caches.posts, post.id)
     const read = () => getUserPostsCollection(user, user.id, 'saved')
-    expect((await read()).results.map(result => result.id)).toEqual([post.id])
+    expect((await settleCacheFills(read)).results.map(result => result.id)).toEqual([post.id])
     expect(await countAnnotated('getPostsByAnyBatch', read)).toBe(0)
 
     await deletePost(user, post)
@@ -145,8 +146,10 @@ describe('cached profile collections', () => {
     const urls = () => getUserUrlsCollection(user.id, 'saved')
     const hostnames = () => getUserHostnamesCollection(user.id, 'blocked')
 
-    expect(asJson((await urls()).results)).toEqual(asJson(await getUrlsByIdBatch([url.id])))
-    expect(asJson((await hostnames()).results)).toEqual(
+    expect(asJson((await settleCacheFills(urls)).results)).toEqual(
+      asJson(await getUrlsByIdBatch([url.id])),
+    )
+    expect(asJson((await settleCacheFills(hostnames)).results)).toEqual(
       asJson(await getUrlHostnamesByAnyBatch([hostnameId])),
     )
     expect(await countAnnotated('getUrlsByIdBatch', urls)).toBe(0)
@@ -173,9 +176,9 @@ describe('cached profile collections', () => {
     const viewed = () => getUserRssFeedsCollection(user.id, 'viewed')
     const viewedByType = () => getUserRssFeedsCollection(user.id, 'viewed', { feedType: 'article' })
     const saved = () => getUserRssFeedItemsCollection(user.id, 'saved')
-    expect((await viewed()).results.map(result => result.id)).toEqual([feed.id])
+    expect((await settleCacheFills(viewed)).results.map(result => result.id)).toEqual([feed.id])
     expect((await viewedByType()).results.map(result => result.id)).toEqual([feed.id])
-    expect((await saved()).results.map(result => result.id)).toEqual([itemId])
+    expect((await settleCacheFills(saved)).results.map(result => result.id)).toEqual([itemId])
     expect(await countAnnotated('getRssFeedsByIdBatch', viewedByType)).toBe(0)
     expect(await countAnnotated('getRssFeedItemsByIdBatch', saved)).toBe(0)
 

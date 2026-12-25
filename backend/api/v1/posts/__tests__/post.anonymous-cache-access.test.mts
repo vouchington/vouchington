@@ -10,6 +10,7 @@ import {
   enableQueryCapture,
   stopTestQueryCapture,
 } from '@voucha/test-helpers/query-capture'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 
 describe('anonymous post detail cache access', () => {
   it('serves a warm public post without a live access query and keeps private posts restricted', async () => {
@@ -141,13 +142,12 @@ describe('anonymous post detail cache access', () => {
     const anonymous = createRequest()
     const ancestorsPath = `/api/v1/posts/${commentId}/ancestors`
     const descendantsPath = `/api/v1/posts/${rootId}/descendants`
-    expect((await anonymous.get(ancestorsPath).expect(200)).body.posts[commentId].markdown).toBe(
-      'Public comment body',
-    )
-    expect((await anonymous.get(descendantsPath).expect(200)).body.posts[commentId].markdown).toBe(
-      'Public comment body',
-    )
+    // Another test file can advance the generation at any time, so read it before the first request.
     const generation = await getAnonymousCacheGeneration()
+    for (const path of [ancestorsPath, descendantsPath]) {
+      const cold = await settleCacheFills(() => anonymous.get(path).expect(200))
+      expect(cold.body.posts[commentId].markdown).toBe('Public comment body')
+    }
     enableQueryCapture()
     let queries: ReturnType<typeof stopTestQueryCapture>
     try {

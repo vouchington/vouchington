@@ -4,6 +4,7 @@ import { createTestUser, insertTestTotpAuthenticator } from '@voucha/test-helper
 import { addUserRole } from '../../users/roles-permissions.mts'
 import { caches } from '@services/entity-cache/caches'
 import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 
 describe('markdown admin user lookup', () => {
   it('ignores fixture-style user ids before querying admin roles', async () => {
@@ -18,9 +19,9 @@ describe('markdown admin user lookup', () => {
   it('evicts a cached non-admin when the author becomes an administrator', async () => {
     const author = await createTestUser()
     await insertTestTotpAuthenticator(author.id, 'markdown-grant')
-    await expect(getAdminUserIdsFromPosts([{ created_by_id: author.id }])).resolves.toEqual(
-      new Set(),
-    )
+    await expect(
+      settleCacheFills(() => getAdminUserIdsFromPosts([{ created_by_id: author.id }])),
+    ).resolves.toEqual(new Set())
     expect(await caches.markdown_admin.get(author.id)).toBe(false)
 
     await addUserRole(author.id, 'administrator')
@@ -34,9 +35,9 @@ describe('markdown admin user lookup', () => {
     const admin = await createTestUser({ administrator: true })
     if (!admin) throw new Error('Failed to create admin user')
 
-    await expect(getAdminUserIdsFromEntities([{ created_by: { id: admin.id } }])).resolves.toEqual(
-      new Set([admin.id]),
-    )
+    await expect(
+      settleCacheFills(() => getAdminUserIdsFromEntities([{ created_by: { id: admin.id } }])),
+    ).resolves.toEqual(new Set([admin.id]))
 
     expect(await caches.markdown_admin.get(admin.id)).toBe(true)
     await deleteUserForTest(admin, admin)

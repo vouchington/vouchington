@@ -25,6 +25,7 @@ import { getTopicByAny, getTopicByAnyWithRedirect } from '@services/topics/get'
 import type { PrivateUser, PublicUser } from '@services/users/types'
 import type { Topic } from '@services/topics/types'
 import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 
 describe('get', () => {
   it('getUserPrivateByAnyCached returns cached user by username', async () => {
@@ -116,9 +117,11 @@ describe('get', () => {
 
   it('serves a cached user hit without running a query', async () => {
     const user = await createTestUser()
-    await getUserPrivateByAnyCached(user.id)
-    await getUserPublicByAnyCached(user.id)
-    await getUserPublicByAnyCachedBatch([user.id])
+    await settleCacheFills(async () => {
+      await getUserPrivateByAnyCached(user.id)
+      await getUserPublicByAnyCached(user.id)
+      await getUserPublicByAnyCachedBatch([user.id])
+    })
 
     enableQueryCapture()
     let queries: ReturnType<typeof stopTestQueryCapture>

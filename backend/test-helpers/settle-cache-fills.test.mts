@@ -38,4 +38,16 @@ describe('settleCacheFills', () => {
     expect(await settleCacheFills(() => readBatch([key]))).toEqual(['stored'])
     expect(await cache.get(key)).toBe('stored')
   })
+
+  it('still waits for a write after an overlapping call has finished', async () => {
+    const [quick, slow] = [randomUUID(), randomUUID()]
+    const cache = createLateFillCache(slow)
+    const read = cache.cacheGetByAny(load)
+    const first = settleCacheFills(() => read(quick))
+    await settleCacheFills(async () => {
+      await first
+      return read(slow)
+    })
+    expect(await cache.getBatch([quick, slow])).toEqual(['stored', 'stored'])
+  })
 })

@@ -8,6 +8,7 @@ import { updateCommunity } from './update.mts'
 import { deleteCommunity } from './delete.mts'
 import { updateUserFields } from '@services/users/update-fields'
 import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 
 const FETCH_MARKER = '/* getCommunitiesByAny'
 
@@ -30,8 +31,10 @@ describe('community entity cache', () => {
 
   it('serves a warm lookup by id or slug without a query and returns Date timestamps', async () => {
     const community = await insertTestCommunity({ createdById: owner.id })
-    await getCommunityByAnyCached(community.id)
-    await getCommunityByAnyCached(community.slug)
+    await settleCacheFills(async () => {
+      await getCommunityByAnyCached(community.id)
+      await getCommunityByAnyCached(community.slug)
+    })
 
     const { result, fetches } = await countFetches(() =>
       Promise.all([getCommunityByAnyCached(community.id), getCommunityByAnyCached(community.slug)]),
@@ -65,7 +68,7 @@ describe('community entity cache', () => {
 
   it('serves a signed-out viewer from the cache without a community query', async () => {
     const community = await insertTestCommunity({ createdById: owner.id, visibility: 'public' })
-    await loadCommunityForViewer(null, community.slug)
+    await settleCacheFills(() => loadCommunityForViewer(null, community.slug))
 
     const { result, fetches } = await countFetches(() =>
       loadCommunityForViewer(null, community.slug),

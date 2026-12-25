@@ -13,6 +13,7 @@ import type { PrivateUser } from '@services/users/types'
 import type { Community } from '@services/communities/types'
 import { encodeCursor } from '@modules/pagination'
 import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 
 type ModmailReadResource = 'thread' | 'messages'
 
@@ -110,7 +111,7 @@ describe('modmail API', () => {
               )
             }),
         )
-      const cold = await loadInbox()
+      const cold = await settleCacheFills(loadInbox)
       const warm = await loadInbox()
       expect(cold.annotations.filter(name => name === 'getPublicUsersByAnyBatch')).toHaveLength(1)
       expect(warm.annotations).not.toContain('getPublicUsersByAnyBatch')

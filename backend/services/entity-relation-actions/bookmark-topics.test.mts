@@ -6,6 +6,7 @@ import {
   countCapturedQueriesByAnnotation,
 } from '@voucha/test-helpers'
 import { mergeTopicIdsForTest } from '@voucha/test-helpers/merge-topics'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { getTopicByAnyWithRedirectCached } from '@services/entity-fetch'
 import { prepareBookmarkActions } from './bookmark.mts'
 
@@ -24,7 +25,7 @@ describe('topic bookmark authorization', () => {
     }))
     const prepare = () => prepareBookmarkActions(user, { kind: 'first_party' }, inputs)
     const expected = topics.map(({ id }) => ({ status: 'fulfilled', value: { targetId: id } }))
-    const cold = await withCapturedTestQueries(prepare)
+    const cold = await settleCacheFills(() => withCapturedTestQueries(prepare))
     expect(cold.result).toMatchObject(expected)
     expect(cold.queries).toHaveLength(1)
     expect(countCapturedQueriesByAnnotation(cold.queries, 'getTopicsByAnyWithRedirectBatch')).toBe(
