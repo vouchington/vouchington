@@ -23,6 +23,7 @@ const EMPTY: SearchResults = {
   domains: [],
   communities: [],
   people: [],
+  sources: [],
   fediverse: [],
 }
 
@@ -65,8 +66,12 @@ export async function searchCommunitiesOnly(
   }
 }
 
-export function searchPeopleOnly(q: string, signal: AbortSignal): Promise<SearchResults> {
-  return fetchCombinedSearch(q, signal, { group: 'people', limit: 5 })
+export function searchGroupOnly(
+  group: 'people' | 'sources',
+  q: string,
+  signal: AbortSignal,
+): Promise<SearchResults> {
+  return fetchCombinedSearch(q, signal, { group, limit: 5 })
 }
 
 export async function searchFediverseOnly(q: string, signal: AbortSignal): Promise<SearchResults> {

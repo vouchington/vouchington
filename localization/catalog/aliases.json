@@ -10727,6 +10727,8 @@
 {"alias":"shared.commandDialog.scope","consumer":"web","copyId":"copy.shared.commandDialog.scope"},
 {"alias":"shared.commandSearch.groups.people","consumer":"web","copyId":"copy.commandSearch.groups.people"},
 {"alias":"shared.commandSearch.groups.person","consumer":"web","copyId":"copy.commandSearch.groups.person"},
+{"alias":"shared.commandSearch.groups.source","consumer":"web","copyId":"copy.commandSearch.groups.source"},
+{"alias":"shared.commandSearch.groups.sources","consumer":"web","copyId":"copy.commandSearch.groups.sources"},
 {"alias":"shared.communityAgents.administratorsOnly","consumer":"web","copyId":"copy.shared.communityAgents.administratorsOnly"},
 {"alias":"shared.communityAgents.moderatorsOnly","consumer":"web","copyId":"copy.shared.communityAgents.moderatorsOnly"},
 {"alias":"shared.communityArchive.archive","consumer":"web","copyId":"copy.shared.communityArchive.archive"},

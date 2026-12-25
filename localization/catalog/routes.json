@@ -92659,6 +92659,8 @@
 {"alias":"shared.commandDialog.scope","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.commandSearch.groups.people","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.commandSearch.groups.person","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.commandSearch.groups.source","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.commandSearch.groups.sources","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.dialogLoadError.description","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.dialogLoadError.reload","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.dialogLoadError.title","consumer":"web","pattern":"web.chrome"},

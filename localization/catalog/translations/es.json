@@ -189,6 +189,8 @@
 {"id":"copy.botChallenge.securityVerification","value":"Verificación de seguridad"},
 {"id":"copy.commandSearch.groups.people","value":"Personas"},
 {"id":"copy.commandSearch.groups.person","value":"Persona"},
+{"id":"copy.commandSearch.groups.source","value":"Fuente"},
+{"id":"copy.commandSearch.groups.sources","value":"Fuentes"},
 {"id":"copy.common.cancel","value":"Cancelar"},
 {"id":"copy.common.currency","value":"Moneda"},
 {"id":"copy.common.loading","value":"Cargando…"},

@@ -16,9 +16,9 @@ import {
   NewsResults,
   DomainResults,
   CommunityResults,
-  PeopleResults,
   FediverseResults,
 } from './result-groups-extra'
+import { PeopleResults, SourceResults } from './result-groups-people-sources'
 
 interface Shortcut {
   href: string
@@ -72,6 +72,7 @@ export function ResultGroups({
       <TopicResults {...group} />
       <CommunityResults {...group} />
       <PeopleResults {...group} />
+      <SourceResults {...group} />
       <PostResults
         {...group}
         onLoadMorePosts={onLoadMorePosts}

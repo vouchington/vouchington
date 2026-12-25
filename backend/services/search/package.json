@@ -30,8 +30,10 @@
     "@services/pagination": "workspace:^",
     "@services/posts": "workspace:^",
     "@services/rss-feed-items": "workspace:^",
+    "@services/rss-feeds": "workspace:^",
     "@services/topics": "workspace:^",
     "@services/urls-hostnames": "workspace:^",
-    "@services/users": "workspace:^"
+    "@services/users": "workspace:^",
+    "@voucha/types": "workspace:^"
   }
 }

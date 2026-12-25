@@ -194,7 +194,7 @@ describe('searchByTab', () => {
     vi.unstubAllGlobals()
   })
 
-  it.each(['topics', 'posts', 'news', 'domains', 'people'] as const)(
+  it.each(['topics', 'posts', 'news', 'domains', 'people', 'sources'] as const)(
     'fills only its own group on the %s tab',
     async tab => {
       const results = await searchByTab('test', tab, signal)
