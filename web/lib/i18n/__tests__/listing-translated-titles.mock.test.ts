@@ -74,22 +74,36 @@ const PAGES = {
   '/news': news,
 }
 
-async function titles(locale: UiLocale, ogLocale: string) {
+async function pageMetadata(locale: UiLocale) {
   mockGetResolvedUiLocale.mockResolvedValue(locale)
-  const entries = await Promise.all(
-    Object.entries(PAGES).map(async ([path, generate]) => {
-      const metadata = await generate()
-      expect(metadata.openGraph).toMatchObject({ title: metadata.title, locale: ogLocale })
-      expect(metadata.alternates?.canonical).toMatch(new RegExp(`${path}$`))
-      return [path, metadata.title]
-    }),
+  return Promise.all(
+    Object.entries(PAGES).map(async ([path, generate]) => [path, await generate()] as const),
   )
-  return Object.fromEntries(entries)
+}
+
+async function titles(locale: UiLocale) {
+  const pages = await pageMetadata(locale)
+  return Object.fromEntries(pages.map(([path, metadata]) => [path, metadata.title]))
 }
 
 describe('titles of the public list pages', () => {
+  it.each([
+    ['en', 'en_US'],
+    ['es', 'es_ES'],
+    ['fr', 'fr_FR'],
+    ['pt', 'pt_BR'],
+  ] as const)(
+    'reach Open Graph with the locale and canonical URL in %s',
+    async (locale, ogLocale) => {
+      for (const [path, metadata] of await pageMetadata(locale)) {
+        expect(metadata.openGraph).toMatchObject({ title: metadata.title, locale: ogLocale })
+        expect(metadata.alternates?.canonical).toMatch(new RegExp(`${path}$`))
+      }
+    },
+  )
+
   it('are in English', async () => {
-    expect(await titles('en', 'en_US')).toMatchInlineSnapshot(`
+    expect(await titles('en')).toMatchInlineSnapshot(`
       {
         "/channels": "Channels",
         "/communities": "Communities",
@@ -109,7 +123,7 @@ describe('titles of the public list pages', () => {
   })
 
   it('are in Spanish', async () => {
-    expect(await titles('es', 'es_ES')).toMatchInlineSnapshot(`
+    expect(await titles('es')).toMatchInlineSnapshot(`
       {
         "/channels": "Canales",
         "/communities": "Comunidades",
@@ -129,7 +143,7 @@ describe('titles of the public list pages', () => {
   })
 
   it('are in French', async () => {
-    expect(await titles('fr', 'fr_FR')).toMatchInlineSnapshot(`
+    expect(await titles('fr')).toMatchInlineSnapshot(`
       {
         "/channels": "Chaînes",
         "/communities": "Communautés",
@@ -149,7 +163,7 @@ describe('titles of the public list pages', () => {
   })
 
   it('are in Portuguese', async () => {
-    expect(await titles('pt', 'pt_BR')).toMatchInlineSnapshot(`
+    expect(await titles('pt')).toMatchInlineSnapshot(`
       {
         "/channels": "Canais",
         "/communities": "Comunidades",

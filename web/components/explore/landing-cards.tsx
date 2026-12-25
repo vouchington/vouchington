@@ -59,8 +59,9 @@ export function LandingCardsSkeleton() {
 }
 
 /**
- * A few items below a landing page's guide. A member's own read fills them, so they can include posts
- * that the public cannot see: never cache or share them. With nothing to show, the page goes without.
+ * A few items below a landing page's guide. A member's own read fills a member's cards, so they can
+ * include posts that the public cannot see: never cache or share those. With nothing to show, the page
+ * goes without.
  */
 export function LandingCards({
   heading,
