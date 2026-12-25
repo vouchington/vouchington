@@ -1,15 +1,26 @@
 import type { Context } from '@jongleberry/api-server'
+import { RSS_FEED_PARAMS } from '@ts-shared/cache/rss-feed-params'
 
-/** Reads one feed parameter. A repeated key arrives as an array, and no feed parameter accepts one. */
-export function readFeedParam(ctx: Context, name: string): string | undefined {
-  const value: unknown = ctx.query[name]
-  if (value === undefined || typeof value === 'string') return value
-  return ctx.throw(400, `Send ${name} only once`)
+type FeedPath = keyof typeof RSS_FEED_PARAMS
+type FeedParams<Path extends FeedPath> = Record<
+  (typeof RSS_FEED_PARAMS)[Path][number],
+  string | undefined
+>
+
+/** Reads the parameters a feed lists. A repeated key arrives as an array, and no feed accepts one. */
+export function readFeedParams<Path extends FeedPath>(ctx: Context, path: Path): FeedParams<Path> {
+  return Object.fromEntries(
+    RSS_FEED_PARAMS[path].map(name => {
+      const value: unknown = ctx.query[name]
+      if (value === undefined || typeof value === 'string') return [name, value]
+      return ctx.throw(400, `Send ${name} only once`)
+    }),
+  ) as FeedParams<Path>
 }
 
-/** Reads a comma-separated list of topic slugs, sorted so equal lists share a cache entry. */
-export function readFeedSlugs(ctx: Context, name: string): string[] | undefined {
-  return readFeedParam(ctx, name)
+/** Splits a comma-separated list of topic slugs, sorted so equal lists share a cache entry. */
+export function splitFeedSlugs(value: string | undefined): string[] | undefined {
+  return value
     ?.split(',')
     .flatMap(slug => (slug.trim() ? [slug.trim()] : []))
     .toSorted()
