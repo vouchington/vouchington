@@ -7,8 +7,10 @@ import { deleteNotification, markNotificationRead } from './mutations.mts'
 import { reconcileNotificationsForPost } from './reconcile-post.mts'
 import { reconcileNotificationsForRssFeedItem } from './reconcile-rss-feed-item.mts'
 import { cleanupRetainedIdentityRoots } from '../data-retention/cleanup-retained-identities.mts'
+import { POST_PAGE_SEGMENTS } from '@ts-shared/utils/post-paths'
 import {
   beginTransaction,
+  createRandomString,
   createTestManualPostNotification,
   createTestManualRssFeedItemNotification,
   createTestPost,
@@ -19,12 +21,53 @@ import {
   getNotificationById,
   hardDeleteTestPost,
   hasTestRetainedIdentityRoot,
+  insertTestPost,
+  insertTestPostStory,
+  insertTestStory,
   markTestNotificationPushed,
   restoreRssFeedItemsForTest,
   setEntityRelationCreatedAt,
   setPostModerationFlaggedForTest,
+  setTestItemStoryId,
   softDeleteRssFeedItemsForTest,
 } from '@voucha/test-helpers'
+
+type PublicPagePostType = keyof typeof POST_PAGE_SEGMENTS
+
+async function createPostForType(
+  author: Awaited<ReturnType<typeof createTestUser>>,
+  postType: PublicPagePostType,
+): Promise<{ id: string; slug: string }> {
+  const slug = `visibility-${postType}-${createRandomString(10)}`
+  if (postType === 'story') {
+    const topic = await createTestTopic()
+    const feedId = await createTestRssFeedWithTiming(topic.id)
+    const item = await createTestRssFeedItemWithUrl(feedId)
+    const story = await insertTestStory({
+      title: `Visibility story ${slug}`,
+      officialRssFeedItemId: item.id,
+    })
+    await setTestItemStoryId(item.id, story.id)
+    const id = await insertTestPost({
+      createdById: author.id,
+      postType: 'story',
+      title: `Visibility story ${slug}`,
+      slug,
+      markdown: '',
+      privacy: 'public',
+    })
+    await insertTestPostStory(id, story.id, author.id)
+    return { id, slug }
+  }
+  const post = await createTestPost({
+    user: author,
+    post_type: postType,
+    slug,
+    privacy: 'public',
+    ...(postType === 'link' ? { url: `https://example.com/${slug}` } : {}),
+  })
+  return { id: post.id, slug: post.slug ?? slug }
+}
 
 describe('content notification visibility reconciliation', () => {
   it('prunes and restores manual post sends while preserving delivery state', async () => {
@@ -128,31 +171,60 @@ describe('content notification visibility reconciliation', () => {
     expect(await hasTestRetainedIdentityRoot('post', post.id)).toBe(true)
   })
 
-  it('keeps a read subscription notification when the post is flagged', async () => {
-    const author = await createTestUser()
-    const subscriber = await createTestUser()
-    await bookmarkEntity(subscriber, 'user', { id: author.id }, 'subscribe')
-    await setEntityRelationCreatedAt(
-      'relation__user__subscribe__user',
-      subscriber.id,
-      author.id,
-      new Date(Date.now() - 1_000),
-    )
-    const post = await createTestPost({ user: author, privacy: 'public' })
-    await reconcileNotificationsForPost(post.id)
-    const notificationId = (await listNotifications(subscriber.id)).results[0]!.id
-    await markNotificationRead(subscriber.id, notificationId)
+  it.each(Object.entries(POST_PAGE_SEGMENTS) as Array<[PublicPagePostType, string]>)(
+    'removes unread and keeps read subscription notifications when hiding a %s post',
+    async (postType, segment) => {
+      const author = await createTestUser()
+      const unreadSubscriber = await createTestUser()
+      const readSubscriber = await createTestUser()
+      const subscribedAt = new Date(Date.now() - 10_000)
+      for (const subscriber of [unreadSubscriber, readSubscriber]) {
+        await bookmarkEntity(subscriber, 'user', { id: author.id }, 'subscribe')
+        await setEntityRelationCreatedAt(
+          'relation__user__subscribe__user',
+          subscriber.id,
+          author.id,
+          subscribedAt,
+        )
+      }
 
-    await setPostModerationFlaggedForTest({ postId: post.id, flagged: true })
-    await reconcileNotificationsForPost(post.id)
+      const post = await createPostForType(author, postType)
+      await expect(reconcileNotificationsForPost(post.id)).resolves.toMatchObject({
+        created: 2,
+        pruned: 0,
+      })
 
-    expect((await listNotifications(subscriber.id)).results).toHaveLength(1)
-    await expect(getNotificationById(notificationId)).resolves.toMatchObject({
-      deleted_at: null,
-      delete_reason: null,
-      read_at: expect.any(Date),
-    })
-  })
+      const unreadList = await listNotifications(unreadSubscriber.id)
+      const readList = await listNotifications(readSubscriber.id)
+      expect(unreadList.results).toHaveLength(1)
+      expect(readList.results).toHaveLength(1)
+      const unreadNotification = unreadList.notifications[unreadList.results[0]!.id]!
+      const readNotification = readList.notifications[readList.results[0]!.id]!
+      expect(unreadNotification.target_path).toBe(`/${segment}/${post.slug}`)
+      expect(readNotification.target_path).toBe(`/${segment}/${post.slug}`)
+
+      await markNotificationRead(readSubscriber.id, readNotification.id)
+      await setPostModerationFlaggedForTest({ postId: post.id, flagged: true })
+      await expect(reconcileNotificationsForPost(post.id)).resolves.toMatchObject({
+        created: 0,
+        pruned: 1,
+      })
+
+      expect((await listNotifications(unreadSubscriber.id)).results).toHaveLength(0)
+      await expect(getNotificationById(unreadNotification.id)).resolves.toMatchObject({
+        deleted_at: expect.any(Date),
+        delete_reason: 'system_pruned',
+        read_at: null,
+      })
+
+      expect((await listNotifications(readSubscriber.id)).results).toHaveLength(1)
+      await expect(getNotificationById(readNotification.id)).resolves.toMatchObject({
+        deleted_at: null,
+        delete_reason: null,
+        read_at: expect.any(Date),
+      })
+    },
+  )
 
   it('keeps post removal notifications visible during content reconciliation', async () => {
     const author = await createTestUser()
