@@ -21,12 +21,22 @@ function readOptional(path: string): string | undefined {
   }
 }
 
+// A plan that cannot be read, such as one past Node's string limit, is a planning problem for its
+// framework alone. Only the read is guarded: any other failure still ends the job.
+function readPlan(path: string): { plan?: string | undefined; readError?: string } {
+  try {
+    return { plan: readOptional(path) }
+  } catch (err) {
+    return { readError: `plan could not be read: ${(err as Error).message}` }
+  }
+}
+
 function publish(
   framework: string,
   full: boolean,
   selections: (text: string) => Array<[string, readonly string[]]>,
 ) {
-  const plan = readOptional(join(plans, `${framework}.json`))
+  const { plan, readError } = readPlan(join(plans, `${framework}.json`))
   const rawMetrics = readOptional(join(plans, `${framework}.metrics`))
   const metrics =
     rawMetrics === undefined
@@ -39,6 +49,7 @@ function publish(
   let executionReason: string | null = null
   try {
     if (full) throw new Error(`${framework}:full label`)
+    if (readError !== undefined) throw new Error(readError)
     if (plan === undefined) {
       throw new Error(metrics ? `planner exited with code ${metrics.exitCode}` : 'plan unavailable')
     }
