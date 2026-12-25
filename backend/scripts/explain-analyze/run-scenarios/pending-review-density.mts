@@ -10,14 +10,14 @@ import {
 } from '../seed-data/common.mts'
 
 const APPROVED_COUNT = 2_000
-const PENDING_COUNT = 60
+const PENDING_COUNT = 600
 const PAGE_SIZE = 25
 
 function pendingDensityPostId(index: number): string {
   return seedUuidAtTimestamp(postSeedTimestampMs(0) + (index + 1) * 1000, 800_000 + index)
 }
 
-/** Many approved reviews and a few pending ones, so the keyset cannot walk the approved rows. */
+/** Many approved reviews and a pending backlog: a page must walk neither in full. */
 export async function runPendingReviewDensityScenario(): Promise<void> {
   const communityId = seedUuid(80_000, '22')
   const authorId = seedUuid(0, '01')

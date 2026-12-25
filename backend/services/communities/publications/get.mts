@@ -76,14 +76,21 @@ export async function searchPendingPosts(
       `)
     .append(AUTOMOD_HOLD_COLUMN).append(sql`
     FROM community_post_reviews cpr
-    INNER JOIN posts live_post ON live_post.id = cpr.post_id
+    -- One keyed row per review. A plain join makes the planner expect almost no matches, and then
+    -- it reads and sorts the whole backlog instead of walking one page of it.
+    INNER JOIN LATERAL (
+      SELECT post.id, post.llm_moderation_content_sha256, post.url_id
+      FROM posts post
+      WHERE post.id = cpr.post_id
+        AND post.community_id = ${communityId}
+        AND post.deleted_at IS NULL
+      LIMIT 1
+    ) live_post ON true
     INNER JOIN view_posts hydrated ON hydrated.id = live_post.id
     WHERE cpr.community_id = ${communityId}
       AND cpr.approved_at IS NULL
       AND cpr.rejected_at IS NULL
       AND cpr.unpublished_at IS NULL
-      AND live_post.community_id = ${communityId}
-      AND live_post.deleted_at IS NULL
   `)
   if (after) {
     query.append(
