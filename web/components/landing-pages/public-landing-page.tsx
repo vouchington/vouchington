@@ -59,7 +59,7 @@ export function PublicLandingPageView({ data, canonicalPath, t }: Props) {
 
         <div className='py-4 text-center'>
           <Link
-            href='/login'
+            href='/explore/referral-links'
             prefetch={false}
             data-pw='landing-page-voucha-cta'
             className='text-xs text-muted-foreground transition-colors hover:text-foreground'

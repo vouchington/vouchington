@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createTestAuthCookies } from '../helpers/auth.mts'
 import { WebIntegrationClient } from '../helpers/client.mts'
-import { PLAYWRIGHT_CHROME_UA, SEEDED_IDS, TEST_USER_ID } from '../helpers/constants.mts'
+import {
+  GOOGLEBOT_UA,
+  PLAYWRIGHT_CHROME_UA,
+  SEEDED_IDS,
+  TEST_USER_ID,
+} from '../helpers/constants.mts'
 
 const workerOrigin = process.env.WEB_INTEGRATION_WORKER_ORIGIN
 const traceOrigin = process.env.WEB_INTEGRATION_TRACE_ORIGIN
@@ -65,5 +70,23 @@ describe('worker authentication cache transition', () => {
     const authenticatedOriginRequest = tracedRequests.find(request => request.path === requestPath)
     expect(authenticatedOriginRequest?.cookieHeader).toContain('dt=')
     expect(authenticatedOriginRequest?.cookieHeader).toContain('st=')
+  })
+
+  it('bypasses the bot cache and keeps session cookies for a signed-in request with a bot user agent', async () => {
+    const client = new WebIntegrationClient(workerOrigin, traceOrigin, artifactsDir)
+    const authCookies = await createTestAuthCookies(TEST_USER_ID, GOOGLEBOT_UA)
+    client.setCookie('dt', authCookies.dt)
+    client.setCookie('st', authCookies.st)
+
+    const requestPath = `/api/v1/posts?bot-session=${randomUUID()}`
+    const response = await client.request(requestPath, { userAgent: GOOGLEBOT_UA })
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-voucha-cache')).toBe('BYPASS')
+
+    const tracedRequests = await client.getTraceRequests(response.headers.get('x-request-id'))
+    const originRequest = tracedRequests.find(request => request.path === requestPath)
+    expect(originRequest?.cookieHeader).toContain('dt=')
+    expect(originRequest?.cookieHeader).toContain('st=')
   })
 })

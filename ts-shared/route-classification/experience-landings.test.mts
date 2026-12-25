@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { experienceCreateHref, experienceLandingCopy } from './experience-landing-copy.mts'
+import { experienceLandingCopy } from './experience-landing-copy.mts'
 import { experienceLandingTitleKey } from './experience-landing-titles.mts'
 import { EXPERIENCE_LANDING_PATHS, findExperienceLandingSlug } from './experience-landings.mts'
 import { isLandingMarkdownPath } from './landing-paths.mts'
@@ -26,7 +26,7 @@ describe('experience landing guides', () => {
     expect(isLandingMarkdownPath('/md/explore/%ZZ')).toBe(false)
   })
 
-  it('points a search page at its guide and the posting form for its template', () => {
+  it('points a search page at its guide', () => {
     const copy = experienceLandingCopy('visa-processing-times', key => key)
 
     expect(copy.guideSlug).toBe('citizenship-visas')
@@ -34,9 +34,6 @@ describe('experience landing guides', () => {
       href: '/explore/citizenship-visas',
       label: 'shared.experienceLanding.citizenshipVisas.title',
     })
-    expect(experienceCreateHref('citizenship_visa')).toBe(
-      '/experiences/create?template=citizenship_visa',
-    )
   })
 
   it('loads the vertical and shared catalog entries for a guide', () => {

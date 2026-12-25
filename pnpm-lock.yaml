@@ -11736,6 +11736,10 @@ importers:
       valkyries:
         specifier: ^0.18.0
         version: 0.18.0
+    devDependencies:
+      '@services/my':
+        specifier: workspace:^
+        version: link:../my
 
   backend/services/spam-detection:
     dependencies:
