@@ -30,6 +30,7 @@
     "@services/urls-domains-blacklist": "workspace:^",
     "@services/urls-hostnames": "workspace:^",
     "@ts-shared/deploy-environment": "workspace:^",
+    "@vouchington/domain-verification": "^0.1.0",
     "sql-template-strings": "^2.2.2",
     "validator": "^13.15.35"
   },
