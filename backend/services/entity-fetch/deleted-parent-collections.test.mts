@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addRssFeedItemSource,
   createTestRssFeedItemWithUrl,
+  createTestRssFeedWithTiming,
   createTestTopic,
   createTestUser,
   followRssFeed,
@@ -11,6 +13,7 @@ import {
   updateRssFeedFollowCreatedAt,
 } from '@voucha/test-helpers'
 import { softDeleteLocalRssFeeds } from '../../test-helpers/data-stores/psql/rss-feeds.mts'
+import { disableTestRssFeed } from '../../test-helpers/entities/rss-feeds-state.mts'
 import { softDeleteTopic } from '../../test-helpers/entities/topics/deletion.mts'
 import { getUserRssFeedsCollection } from './get-rss-feeds-collection.mts'
 import { getUserRssFeedItemsCollection } from './profile-collections-rss-feed-items.mts'
@@ -149,5 +152,33 @@ describe('profile collections past deleted parents', () => {
     const page = await getUserRssFeedItemsCollection(user.id, 'saved', { limit: 2 })
 
     expect(page.results.map(item => item.id)).toEqual([items[1]!, items[2]!])
+  })
+
+  it('judges a saved item by its top-ranked feed, not by any feed', async () => {
+    const user = await createTestUser()
+    // Each item is in one feed whose topic gets deleted and one whose topic stays.
+    async function savedItem(disabled: 'deleted' | 'live') {
+      const [deletedTopic, liveTopic] = await Promise.all([
+        createTestTopic({ user }),
+        createTestTopic({ user }),
+      ])
+      const [deletedFeed, liveFeed] = await Promise.all([
+        createTestRssFeedWithTiming(deletedTopic.id),
+        createTestRssFeedWithTiming(liveTopic.id),
+      ])
+      const item = await createTestRssFeedItemWithUrl(deletedFeed)
+      await addRssFeedItemSource(liveFeed, item.id)
+      await disableTestRssFeed(disabled === 'deleted' ? deletedFeed : liveFeed)
+      await insertUserSavedRssFeedItem(user.id, item.id)
+      await softDeleteTopic(deletedTopic.id, user.id)
+      return item.id
+    }
+    const visible = await savedItem('deleted')
+    await savedItem('live')
+
+    const page = await getUserRssFeedItemsCollection(user.id, 'saved', { limit: 1 })
+
+    // The hidden item was saved last, so it would take the only slot if the filter kept it.
+    expect(page.results.map(item => item.id)).toEqual([visible])
   })
 })

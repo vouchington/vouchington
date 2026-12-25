@@ -6,7 +6,7 @@ import {
 import type { StructuredDecisionClient } from '@modules/structured-decisions'
 import type { ClassifierRunLease } from '@services/classifier-runs'
 import { createRssFeedItemEmbeddingContent } from '@services/rss-feed-items/content'
-import { getRssFeedItemById } from '@services/rss-feed-items/get'
+import { getRssFeedItemClassifierContent } from '@services/rss-feed-items/get-classifier-content'
 import type { StoryClusteringRunAdapter, StoryClusteringRunConfiguration } from '@services/stories'
 import { buildStoryClusteringRunInput } from './run-input.mts'
 
@@ -33,7 +33,8 @@ export async function executeStoryClusteringRun(
   if (rssFeedItemId === null) {
     throw new Error('story clustering run requires an RSS feed item subject')
   }
-  const item = await getRssFeedItemById(rssFeedItemId, { readOnly: false })
+  const items = await getRssFeedItemClassifierContent([rssFeedItemId], { readOnly: false })
+  const item = items.get(rssFeedItemId)
   if (!item) return 'stale'
   if (!createRssFeedItemEmbeddingContent(item.data).content_sha256.equals(lease.inputSha256)) {
     return 'stale'
