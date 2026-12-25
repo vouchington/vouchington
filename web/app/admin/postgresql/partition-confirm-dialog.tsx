@@ -27,7 +27,6 @@ import type { PartitionInfo, PartitionStatusResponseBody } from '@/types/api-res
 const DROP_REASON_LABELS: Record<NonNullable<PartitionInfo['drop_refusal']>, string> = {
   'no-declared-retention': 'no minimum retention window is declared',
   'inside-retention': 'the partition is still inside its retention window',
-  'legal-hold': 'rows are covered by an open legal hold',
   'in-flight': 'rows still have unfinished work',
   'check-pending': 'the backend will check this partition during cleanup',
 }

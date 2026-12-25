@@ -498,6 +498,26 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["POST:/api/v1/users/:idOrSlug/data-request"].schema.definitions.DataRequestStatus.variants.[].value'
         minSize: 2
+      - name: 'NotificationKind'
+        file: 'backend/types/entities/notification.mts'
+        kind: ts-literal-union
+        target: 'NotificationKind'
+        minSize: 2
+      - name: 'GET:/api/v1/my/notifications Notification.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/notifications"].schema.definitions.Notification.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'CopyrightEmailReviewPath'
+        file: 'backend/services/copyright-notices/email-thread-review-path.mts'
+        kind: ts-literal-union
+        target: 'CopyrightEmailReviewPath'
+        minSize: 2
+      - name: 'GET:/api/v1/copyright-email-intakes/review-queue copyright_email_intakes.[].review_path'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/copyright-email-intakes/review-queue"].schema.root.properties.copyright_email_intakes.schema.items.properties.review_path.schema.variants.[].value'
+        minSize: 2
     comparisons:
       - left: 'notification_entity_types'
         right: 'GET:/api/v1/my/notifications Notification.entity_type'
@@ -621,3 +641,7 @@
         right: 'GET:/api/v1/users/:idOrSlug/data-request DataRequestStatus'
       - left: 'DataRequestStatus'
         right: 'POST:/api/v1/users/:idOrSlug/data-request DataRequestStatus'
+      - left: 'NotificationKind'
+        right: 'GET:/api/v1/my/notifications Notification.kind'
+      - left: 'CopyrightEmailReviewPath'
+        right: 'GET:/api/v1/copyright-email-intakes/review-queue copyright_email_intakes.[].review_path'
