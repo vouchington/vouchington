@@ -84,6 +84,8 @@ export function DiscussInCommunityAction({
     const isPrivateCommunity = selectedCommunity.visibility === 'private'
     setQuotaError(null)
     setIsSubmitting(true)
+    // After a success the form stays locked until the new page opens: a second submit would post again.
+    let created = false
     try {
       const recaptchaToken = await recaptcha.execute('create_post')
       const response = await createCommunityPost(communitySlug, {
@@ -101,6 +103,7 @@ export function DiscussInCommunityAction({
         cf_turnstile_response: turnstile.token ?? undefined,
         recaptcha_token: recaptchaToken ?? undefined,
       })
+      created = true
       setOpen(false)
       const discussion = response.post
       const requiresCommunityReview =
@@ -126,7 +129,7 @@ export function DiscussInCommunityAction({
         tags: { form: 'discuss-in-community' },
       })
     } finally {
-      setIsSubmitting(false)
+      if (!created) setIsSubmitting(false)
     }
   }
 

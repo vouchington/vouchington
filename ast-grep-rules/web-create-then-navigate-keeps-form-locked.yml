@@ -2,7 +2,7 @@ id: web-create-then-navigate-keeps-form-locked
 language: Tsx
 severity: error
 message: >-
-  This creates something, opens its page with `router.push`, and unlocks the form in `finally`.
+  This creates something, opens its page with the router, and unlocks the form in `finally`.
   The new page can take seconds to load, and a second click in that time creates it twice. Unlock
   only when the create failed: in `catch`, or in `finally` behind an `if`.
 files:
@@ -17,13 +17,19 @@ rule:
         field: body
         all:
           - has:
-              kind: call_expression
+              kind: await_expression
               stopBy: end
               has:
-                field: function
-                regex: '^create[A-Z]'
+                kind: call_expression
+                has:
+                  field: function
+                  regex: '^create[A-Z]'
           - has:
-              pattern: router.push($$$)
+              any:
+                - pattern: router.push($$$)
+                - pattern: router.replace($$$)
+                - pattern: push($$$)
+                - pattern: replace($$$)
               stopBy: end
     - has:
         kind: finally_clause
@@ -47,6 +53,18 @@ examples:
     isValid: false
     file: 'web/components/a.tsx'
   - code: |
+      async function submit() { try { const { post } = await createLinkPost(input); push(href(post)) } finally { setSaving(false) } }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      async function submit() { try { const { post } = await createLinkPost(input); router.replace(href(post)) } finally { setSaving(false) } }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      async function submit() { try { const { item } = await createItem(input); items.push(item) } finally { setSaving(false) } }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
       async function submit() { try { const { post } = await createLinkPost(input); router.push(href(post)) } catch (err) { onError(err); setSaving(false) } }
     isValid: true
     file: 'web/components/a.tsx'
@@ -56,6 +74,10 @@ examples:
     file: 'web/components/a.tsx'
   - code: |
       async function submit() { try { await createList(input); router.refresh() } finally { setSaving(false) } }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      async function redeem() { try { const r = await redeemInvite(code); push(createCommunityPathname(r.id)) } finally { setLoading(false) } }
     isValid: true
     file: 'web/components/a.tsx'
   - code: |

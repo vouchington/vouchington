@@ -81,6 +81,8 @@ describe('DiscussInCommunityAction', () => {
       expect(mockToastError).toHaveBeenCalledWith('Could not start discussion.')
     })
     expect(mockRouterPush).not.toHaveBeenCalled()
+    const retry = screen.getByRole('button', { name: 'Start discussion' })
+    await waitFor(() => expect(retry.hasAttribute('disabled')).toBe(false))
   })
 
   it('shows inline retry time and /plans link on 429 CONTRIBUTION_QUOTA_EXCEEDED', async () => {
