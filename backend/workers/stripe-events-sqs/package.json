@@ -22,7 +22,7 @@
     "@queues/memberships": "workspace:^",
     "@services/stripe": "workspace:^",
     "@vouchington/stripe": "^0.2.1",
-    "@vouchington/worker-runtime": "^0.3.2"
+    "@vouchington/worker-runtime": "^0.4.0"
   },
   "devDependencies": {
     "@aws-sdk/client-sqs": "^3.1193.0",

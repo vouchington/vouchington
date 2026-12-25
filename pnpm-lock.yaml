@@ -77,11 +77,11 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/postgres-testing':
         specifier: ^0.1.0
-        version: 0.1.0(@vouchington/postgres@0.10.1)(vitest@5.1.2)
+        version: 0.1.0(@vouchington/postgres@0.11.0)(vitest@5.1.2)
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -95,14 +95,14 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0(vitest@5.1.2)
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       dependency-cruiser:
         specifier: ^18.9.1
         version: 18.9.1
       eslint-plugin-no-mistakes:
-        specifier: ^0.117.0
-        version: 0.117.0(@typescript-eslint/parser@8.76.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
+        specifier: ^0.118.0
+        version: 0.118.0(@typescript-eslint/parser@8.76.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-playwright:
         specifier: ^2.12.3
         version: 2.12.3(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
@@ -128,8 +128,8 @@ importers:
         specifier: ^6
         version: 6.56.2
       no-mistakes:
-        specifier: ^0.117.0
-        version: 0.117.0(vitest@5.1.2)
+        specifier: ^0.118.0
+        version: 0.118.0(vitest@5.1.2)
       oxfmt:
         specifier: ^0.83.0
         version: 0.83.0
@@ -159,7 +159,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.10.1)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1292,8 +1292,8 @@ importers:
         specifier: ^0.16.0
         version: 0.16.0
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -1444,8 +1444,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
@@ -1460,14 +1460,14 @@ importers:
         version: 2.2.2
     devDependencies:
       no-mistakes:
-        specifier: ^0.117.0
-        version: 0.117.0(vitest@5.1.2)
+        specifier: ^0.118.0
+        version: 0.118.0(vitest@5.1.2)
       oxfmt:
         specifier: ^0.83.0
         version: 0.83.0
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.10.1)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
 
   backend/data-stores/valkey:
     dependencies:
@@ -1536,8 +1536,8 @@ importers:
         specifier: ^0.16.0
         version: 0.16.0
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -1732,8 +1732,8 @@ importers:
         specifier: workspace:^
         version: link:../../queues/unfurl-referral-links
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       '@workers/ai-agents':
         specifier: workspace:^
         version: link:../../workers/ai-agents
@@ -1859,8 +1859,8 @@ importers:
         specifier: workspace:^
         version: link:../../queues/vote-aggregation
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       '@workers/background':
         specifier: workspace:^
         version: link:../../workers/background
@@ -2606,8 +2606,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/deploy-environment
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/modules/scopes:
     dependencies:
@@ -2778,8 +2778,8 @@ importers:
   backend/modules/worker-queue-inventory:
     dependencies:
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/account-lifecycle:
     dependencies:
@@ -2796,8 +2796,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2817,8 +2817,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2922,8 +2922,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2943,8 +2943,8 @@ importers:
         specifier: workspace:^
         version: link:../../modules/scheduled-job-manifest
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2976,8 +2976,8 @@ importers:
         specifier: workspace:^
         version: link:../background
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/content-analysis:
     dependencies:
@@ -3106,8 +3106,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3149,8 +3149,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/find-your-friends:
     dependencies:
@@ -3167,8 +3167,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       valkyries:
         specifier: ^0.19.0
         version: 0.19.0
@@ -3225,8 +3225,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3268,8 +3268,8 @@ importers:
         specifier: workspace:^
         version: link:../background
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       valkyries:
         specifier: ^0.19.0
         version: 0.19.0
@@ -3364,8 +3364,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3382,8 +3382,8 @@ importers:
         specifier: workspace:^
         version: link:../background
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3404,8 +3404,8 @@ importers:
         specifier: workspace:^
         version: link:../background
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3492,8 +3492,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -3517,8 +3517,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3551,8 +3551,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3575,8 +3575,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/unfurl-referral-links:
     dependencies:
@@ -3611,8 +3611,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/user-rss-feed-imports:
     dependencies:
@@ -3629,8 +3629,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3653,8 +3653,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -4042,8 +4042,8 @@ importers:
         specifier: ^0.3.0
         version: 0.3.0(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/rss-parser':
         specifier: ^0.1.0
         version: 0.1.0
@@ -4365,8 +4365,8 @@ importers:
         specifier: ^0.6.0
         version: 0.6.0(@anthropic-ai/sdk@1.22.0(zod@4.6.7))(openai@7.77.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -5068,8 +5068,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -5563,8 +5563,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
@@ -6169,8 +6169,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -6941,8 +6941,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/services/entity-cache:
     dependencies:
@@ -7595,8 +7595,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -7993,8 +7993,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -8478,8 +8478,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
@@ -9273,8 +9273,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
@@ -9343,8 +9343,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
@@ -9392,8 +9392,8 @@ importers:
         specifier: workspace:^
         version: link:../notifications
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       p-map:
         specifier: ^7.1.2
         version: 7.1.2
@@ -9477,8 +9477,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9621,8 +9621,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
@@ -10056,8 +10056,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
@@ -10476,8 +10476,8 @@ importers:
         specifier: ^0.0.5
         version: 0.0.5
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
@@ -11518,8 +11518,8 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -11776,8 +11776,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       p-map:
         specifier: ^7.1.2
         version: 7.1.2
@@ -13087,8 +13087,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
@@ -13136,8 +13136,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/services/valkey-admin:
     dependencies:
@@ -13458,11 +13458,11 @@ importers:
         specifier: ^0.3.0
         version: 0.3.0(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/postgres-testing':
         specifier: ^0.1.0
-        version: 0.1.0(@vouchington/postgres@0.10.1)(vitest@5.1.2)
+        version: 0.1.0(@vouchington/postgres@0.11.0)(vitest@5.1.2)
       '@vouchington/queue-errors':
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
@@ -13482,8 +13482,8 @@ importers:
         specifier: ^0.0.0
         version: 0.0.0
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -13491,8 +13491,8 @@ importers:
         specifier: ^6.3.1
         version: 6.3.1
       no-mistakes:
-        specifier: ^0.117.0
-        version: 0.117.0(vitest@5.1.2)
+        specifier: ^0.118.0
+        version: 0.118.0(vitest@5.1.2)
       openai:
         specifier: ^7.77.0
         version: 7.77.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
@@ -13522,7 +13522,7 @@ importers:
         version: 0.19.0
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.10.1)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
     devDependencies:
       '@apple/app-store-server-library':
         specifier: ^3.1.0
@@ -13612,8 +13612,8 @@ importers:
         specifier: ^0.16.0
         version: 0.16.0
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       '@workers/heartbeat':
         specifier: workspace:^
         version: link:../workers/heartbeat
@@ -15207,8 +15207,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       web-push:
         specifier: ^4.0.0
         version: 4.0.0(supports-color@10.2.2)
@@ -15445,8 +15445,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/ses-bounce-events
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -15516,8 +15516,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/ses-inbound-contract
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -15584,8 +15584,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.4.0
+        version: 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
     devDependencies:
       '@aws-sdk/client-sqs':
         specifier: ^3.1193.0
@@ -15726,8 +15726,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/vitest':
         specifier: ^0.1.0
         version: 0.1.0(vitest@5.1.2)
@@ -15735,8 +15735,8 @@ importers:
         specifier: ^3.3.1
         version: 3.3.1
       no-mistakes:
-        specifier: ^0.117.0
-        version: 0.117.0(vitest@5.1.2)
+        specifier: ^0.118.0
+        version: 0.118.0(vitest@5.1.2)
       picomatch:
         specifier: ^4.0.4
         version: 4.0.7
@@ -15757,7 +15757,7 @@ importers:
         version: 11.0.5
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.10.1)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
     devDependencies:
       '@types/picomatch':
         specifier: ^4.0.3
@@ -15987,8 +15987,8 @@ importers:
         specifier: ^0.1.1
         version: 0.1.1(@playwright/test@1.66.1)
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -16011,8 +16011,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/postgres':
-        specifier: ^0.10.1
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       '@vouchington/vitest':
         specifier: ^0.1.0
         version: 0.1.0(vitest@5.1.2)
@@ -16020,11 +16020,11 @@ importers:
         specifier: ^8.20.0
         version: 8.20.0
       no-mistakes:
-        specifier: ^0.117.0
-        version: 0.117.0(vitest@5.1.2)
+        specifier: ^0.118.0
+        version: 0.118.0(vitest@5.1.2)
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.10.1)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -21515,8 +21515,8 @@ packages:
       '@vouchington/postgres': '>=0.8.0 <1'
       vitest: ^5.1.0
 
-  '@vouchington/postgres@0.10.1':
-    resolution: {integrity: sha512-8iQQ0Ixq1JRCkvh3ACTFh9Z3S0RL5agubhvYTR1rgEZP3bPNIK4K4p3TYeqsbyjcqUfL5TXOPsCxYyEPUcoI1g==}
+  '@vouchington/postgres@0.11.0':
+    resolution: {integrity: sha512-t9x6NrZpO0U8M7HTnf0RQJbDmb5ytrsmR/ioUZJIZCc7szRwPCBYGrkcLxPyirFxMhrs7Sbm++97SLu5t981TQ==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/queue-errors@0.2.1':
@@ -21595,8 +21595,8 @@ packages:
     peerDependencies:
       vitest: ^5.0.0
 
-  '@vouchington/worker-runtime@0.3.2':
-    resolution: {integrity: sha512-wJ7gFDNW6b7RD/JcDewmsz3Bq+EIKX8ATMBewEUl6R+nbv28FqbRQ4zKO70aralG/Y/LJcwjw75RZdXkLu8e7g==}
+  '@vouchington/worker-runtime@0.4.0':
+    resolution: {integrity: sha512-TX9W4KTe6Ft88+z5rhocjpwOnOJykzn6pEP7s1c1wwnaAM4bHVQyGkSPN1xK5W5YEiEiD9EzevkX8nH8CqCdjA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@aws-sdk/client-sqs': '>=3.1154.0 <4'
@@ -22349,8 +22349,8 @@ packages:
     resolution: {integrity: sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw==}
     engines: {node: '>=12'}
 
-  eslint-plugin-no-mistakes@0.117.0:
-    resolution: {integrity: sha512-RUNsT6vqcJGqLUrsQC30GKccmVdQDgfpkmevFAQYzlU+hqSh/NLm2nI9mKfGg8AQ+a0KAYYFs3SIbhqgbP3BDQ==}
+  eslint-plugin-no-mistakes@0.118.0:
+    resolution: {integrity: sha512-BIxAg+YyeRxhkPWnGP1GA6RMpq1qfdpQra0fBWx/kGdZjzg7oOSuVQfmXpnbAH5I7MXyp7pZiFcBncmZoIsumA==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@typescript-eslint/parser': '>=8'
@@ -23551,30 +23551,30 @@ packages:
       sass:
         optional: true
 
-  no-mistakes-darwin-arm64@0.117.0:
-    resolution: {integrity: sha512-GkzN5G37t5KzHEAacvNCWmXM391bQlIcNUekcchPvGSqf1AtYnYPRT2xl9N5wW2+WZ81Tpgpd2HWtu/IV7i/sA==}
+  no-mistakes-darwin-arm64@0.118.0:
+    resolution: {integrity: sha512-vqnxDwpUTdamIjQ1oJ4TBersxMvLBxG4AUeplMRBi2k/SMVmBnF7dOOUyEEew5cvqUAsksMHlZQJgvUKoB8fng==}
     cpu: [arm64]
     os: [darwin]
 
-  no-mistakes-linux-arm64-gnu@0.117.0:
-    resolution: {integrity: sha512-xpENFOygsFPksNispbkBX5ldiZ6junb5G6mz7g3GDGByGa2Xr9thAENLXkzs1nZ49T8jTvZYue6GlKCRkpdjZg==}
+  no-mistakes-linux-arm64-gnu@0.118.0:
+    resolution: {integrity: sha512-yw5riXg03n4vbZmDg7bEftgzxTdViSIdwkw+5nfwVwZKAfg5yae1PdBDf0h+wK+W9o2qcnMPusRsX/oCcdHqzQ==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-linux-x64-gnu@0.117.0:
-    resolution: {integrity: sha512-4cZ9FmT9/n1yQCTjKKjHLJ2GfD/vh0bNgZwqbJgcpsm9/gctTd9jex7zuRXRWp4DErYCxGyW8l/wB/R36vuATg==}
+  no-mistakes-linux-x64-gnu@0.118.0:
+    resolution: {integrity: sha512-lDDo7a93JIhbiXOtmQjXSjj4ej/VDnF5EhymcsTaakpfXmiGXNhL5l2V8RgGH/gPxdRgv/kryajCNlraadO97w==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-win32-x64-msvc@0.117.0:
-    resolution: {integrity: sha512-X/2nRP6IeppcPqDNPzUyfSnKjAws5NpfzsmBiXdLVHtdInLrBiJxRCb6S87MKI+9cAX+KtMBpWteMSp4oDKSJA==}
+  no-mistakes-win32-x64-msvc@0.118.0:
+    resolution: {integrity: sha512-VroooCgLiDb6zLjTAeeYdO9khXGzsXpjZAyHpxRmCDapZwl7rdcTjdhEGQ7CBdyjR7loymRMGpilm/zPewbNHg==}
     cpu: [x64]
     os: [win32]
 
-  no-mistakes@0.117.0:
-    resolution: {integrity: sha512-nOXSfMSTvKn050F59O+As5DyO2S1P3cXiXPMqCB2pUPFjTg2T4PGeyS+52RK8IehJtNv9rdTp3sxDFi04nTH9g==}
+  no-mistakes@0.118.0:
+    resolution: {integrity: sha512-EVQVaNGTaeWbRc1Rmfdf04XD1h8fPV3I3wjH9JNuaqCdi7gfVh5qj+UevAC7fqatyXcM5ytJy2osexJmPOQ13w==}
     hasBin: true
     peerDependencies:
       vitest: ^5.0.3
@@ -29810,12 +29810,12 @@ snapshots:
     dependencies:
       '@playwright/test': 1.66.1
 
-  '@vouchington/postgres-testing@0.1.0(@vouchington/postgres@0.10.1)(vitest@5.1.2)':
+  '@vouchington/postgres-testing@0.1.0(@vouchington/postgres@0.11.0)(vitest@5.1.2)':
     dependencies:
-      '@vouchington/postgres': 0.10.1
+      '@vouchington/postgres': 0.11.0
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@vouchington/postgres@0.10.1':
+  '@vouchington/postgres@0.11.0':
     dependencies:
       '@libpg-query/parser': 18.0.0
       pg: 8.23.1
@@ -29886,8 +29886,9 @@ snapshots:
     dependencies:
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)':
+  '@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)':
     dependencies:
+      '@vouchington/utils': 0.16.0
       glide-mq: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
     optionalDependencies:
       '@aws-sdk/client-sqs': 3.1193.0
@@ -30606,7 +30607,7 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-plugin-no-mistakes@0.117.0(@typescript-eslint/parser@8.76.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)):
+  eslint-plugin-no-mistakes@0.118.0(@typescript-eslint/parser@8.76.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)):
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
       eslint: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -31986,24 +31987,24 @@ snapshots:
       - '@types/node'
       - babel-plugin-macros
 
-  no-mistakes-darwin-arm64@0.117.0:
+  no-mistakes-darwin-arm64@0.118.0:
     optional: true
 
-  no-mistakes-linux-arm64-gnu@0.117.0:
+  no-mistakes-linux-arm64-gnu@0.118.0:
     optional: true
 
-  no-mistakes-linux-x64-gnu@0.117.0:
+  no-mistakes-linux-x64-gnu@0.118.0:
     optional: true
 
-  no-mistakes-win32-x64-msvc@0.117.0:
+  no-mistakes-win32-x64-msvc@0.118.0:
     optional: true
 
-  no-mistakes@0.117.0(vitest@5.1.2):
+  no-mistakes@0.118.0(vitest@5.1.2):
     optionalDependencies:
-      no-mistakes-darwin-arm64: 0.117.0
-      no-mistakes-linux-arm64-gnu: 0.117.0
-      no-mistakes-linux-x64-gnu: 0.117.0
-      no-mistakes-win32-x64-msvc: 0.117.0
+      no-mistakes-darwin-arm64: 0.118.0
+      no-mistakes-linux-arm64-gnu: 0.118.0
+      no-mistakes-linux-x64-gnu: 0.118.0
+      no-mistakes-win32-x64-msvc: 0.118.0
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   node-app-attest@2.2.0:
@@ -33544,7 +33545,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vouchington-tooling@9.0.0(@vouchington/postgres@0.10.1)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.117.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2):
+  vouchington-tooling@9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0-rc.5)(typescript@7.0.2)(vitest@5.1.2):
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
@@ -33559,9 +33560,9 @@ snapshots:
     optionalDependencies:
       '@libpg-query/parser': 18.0.0
       '@typescript/typescript6': 6.0.2
-      '@vouchington/postgres': 0.10.1
-      '@vouchington/worker-runtime': 0.3.2(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
-      no-mistakes: 0.117.0(vitest@5.1.2)
+      '@vouchington/postgres': 0.11.0
+      '@vouchington/worker-runtime': 0.4.0(@aws-sdk/client-sqs@3.1193.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+      no-mistakes: 0.118.0(vitest@5.1.2)
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
     transitivePeerDependencies:
       - '@typescript/native'
