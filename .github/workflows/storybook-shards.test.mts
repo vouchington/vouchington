@@ -11,10 +11,10 @@ const scripts = resolve('.github/workflows/storybook')
 describe('Storybook browser shard planning', () => {
   it.each([
     [0, [1]],
-    [280, [1]],
-    [281, [1, 2]],
-    [560, [1, 2]],
-    ['', [1, 2]],
+    [200, [1]],
+    [201, [1, 2]],
+    [400, [1, 2]],
+    [401, [1, 2, 3]],
     ['[]', [1]],
   ] as const)('plans selection %j', (input, shards) => {
     // Encode zero files separately from the literal [] that skips the browser job.
@@ -28,6 +28,24 @@ describe('Storybook browser shard planning', () => {
       encoding: 'utf8',
     })
     expect(JSON.parse(output.trim().replace(/^shards=/, ''))).toEqual(shards)
+  })
+
+  it('counts the story files in the checkout when every story runs', () => {
+    const cwd = mkdtempSync(join(tmpdir(), 'storybook-plan-'))
+    onTestFinished(() => rmSync(cwd, { recursive: true, force: true }))
+    const plan = () =>
+      spawnSync('python3', [join(scripts, 'plan.py'), ''], { cwd, encoding: 'utf8' })
+    expect(plan().status).toBe(1)
+
+    const nested = join(cwd, 'web/storybook/nested')
+    mkdirSync(nested, { recursive: true })
+    for (let index = 0; index < 200; index++)
+      writeFileSync(join(nested, `story-${index}.stories.tsx`), '')
+    writeFileSync(join(nested, 'helper.tsx'), '')
+    expect(plan().stdout.trim()).toBe('shards=[1]')
+
+    writeFileSync(join(cwd, 'web/storybook/one-more.stories.ts'), '')
+    expect(plan().stdout.trim()).toBe('shards=[1, 2]')
   })
 })
 
