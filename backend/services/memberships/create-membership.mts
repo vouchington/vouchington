@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import createHttpError from 'http-errors'
 import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import { registerEntitlementEffectsAfterCommit } from './entitlement-effects-after-commit.mts'
@@ -22,13 +23,11 @@ export async function createMembership(
   } catch (err) {
     if (
       !options.stripeSubscriptionId &&
-      typeof err === 'object' &&
-      err !== null &&
-      'code' in err &&
-      err.code === '23505' &&
-      'constraint' in err &&
-      (err.constraint === 'idx_membership_grant_activation_periods__open_user' ||
-        err.constraint === 'idx_memberships__effective_user')
+      isUniqueViolation(
+        err,
+        'idx_membership_grant_activation_periods__open_user',
+        'idx_memberships__effective_user',
+      )
     )
       throw createHttpError(409, 'Concurrent membership grant issuance', {
         code: 'MEMBERSHIP_GRANT_CONFLICT',

@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import {
   enqueueFarewellBestEffort,
   enqueueReturnBestEffort,
@@ -182,8 +183,7 @@ async function commitUsernameAwareUpdate(
   try {
     return await commitUserUpdateOperation(userId, 'fields', statement, validatedUsername)
   } catch (err) {
-    const pgError = err as { code?: string; constraint?: string }
-    if (pgError.code === '23505' && pgError.constraint === 'idx_users__username') {
+    if (isUniqueViolation(err, 'idx_users__username')) {
       assert(false, 422, 'Username is already taken')
     }
     throw err

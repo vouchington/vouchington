@@ -1,3 +1,8 @@
+import {
+  isDeadlockDetected,
+  isLockNotAvailable,
+  isSerializationFailure,
+} from '@vouchington/postgres'
 import { beginBoundedTransaction } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
 import {
@@ -99,9 +104,9 @@ export async function runSplitStep(
     await query.commit()
     return progress
   } catch (err) {
-    const code = err instanceof Error && 'code' in err ? err.code : null
-    if (code === '55P03' || code === '40001' || code === '40P01') return { next: step, defer: true }
-    if (code === '57014' && step.stage === 'validate')
+    if (isLockNotAvailable(err) || isSerializationFailure(err) || isDeadlockDetected(err))
+      return { next: step, defer: true }
+    if (err instanceof Error && 'code' in err && err.code === '57014' && step.stage === 'validate')
       return runSplitStep({ ...step, stage: 'timeout' }, options, begin)
     throw err
   }

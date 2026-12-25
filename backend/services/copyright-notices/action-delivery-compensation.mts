@@ -1,3 +1,4 @@
+import { isSerializationFailure } from '@vouchington/postgres'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import { beginTransaction } from '@data-stores/psql'
 import { insertCopyrightCachePurgeInTransaction } from './action-delivery-cache-purge.mts'
@@ -53,8 +54,8 @@ export async function compensateCopyrightActionFailure(
   if (result === 'not_claimed') throw error
   if (result === 'retrying') throw error
   if (result === 'failed') {
-    const conflict = error as { status?: number; cause?: { code?: string } } | null
-    if (conflict?.status === 409 && conflict.cause?.code === '40001') throw error
+    const conflict = error as { status?: number; cause?: unknown } | null
+    if (conflict?.status === 409 && isSerializationFailure(conflict.cause)) throw error
     return 'blocked'
   }
   throw error

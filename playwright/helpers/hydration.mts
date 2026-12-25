@@ -8,8 +8,7 @@ import {
 // commits. Every document load resets it, so waiting for it after a navigation or reload proves the
 // new document hydrated. Pages outside the app shell (Storybook) never set it; their specs import
 // navigateTo from @vouchington/playwright directly.
-// Upstream: @vouchington/playwright's navigateTo should wait for this signal itself; until then specs
-// import navigateTo, waitForBelowFoldHydration and reloadPage from here.
+// Specs import navigateTo, waitForBelowFoldHydration and reloadPage from here.
 export async function waitForHydrated(page: Page): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('data-hydrated', 'true')
 }

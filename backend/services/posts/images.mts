@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import { beginTransaction } from '@data-stores/psql'
 import type { PrivateUser } from '@services/users/types'
 import type { Post } from './types.mts'
@@ -175,7 +176,7 @@ export async function setPostImages(
           imageIds: images.map(image => image.image_id),
         }).catch(onError)
       }
-      if (typeof err === 'object' && err !== null && 'code' in err && err.code === '23503') {
+      if (isForeignKeyViolation(err)) {
         /* v8 ignore next -- defensive race fallback; validation covers normal incomplete/missing images */
         throw createHttpError(400, 'Image not found or not complete')
       }

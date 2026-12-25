@@ -74,9 +74,5 @@ export async function activateClassifierPromptVersion(
 }
 
 function isActivePromptConflict(error: unknown): boolean {
-  return (
-    isUniqueViolation(error) &&
-    'constraint' in error &&
-    error.constraint === 'idx_classifier_prompt_versions__classifier_active'
-  )
+  return isUniqueViolation(error, 'idx_classifier_prompt_versions__classifier_active')
 }

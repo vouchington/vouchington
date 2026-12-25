@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import { createSearchCache } from '@services/entity-cache/search-cache'
 import createHttpError from 'http-errors'
 import { read, beginTransaction } from '@data-stores/psql'
@@ -135,12 +136,7 @@ export async function setPinnedPosts(
       // Empty lists have no old pins to wait on. Another replacement can claim
       // either the same post or the same position before this INSERT.
       if (
-        err instanceof Error &&
-        'code' in err &&
-        err.code === '23505' &&
-        'constraint' in err &&
-        (err.constraint === 'community_pinned_posts_pkey' ||
-          err.constraint === 'idx_community_pinned_posts__order')
+        isUniqueViolation(err, 'community_pinned_posts_pkey', 'idx_community_pinned_posts__order')
       ) {
         throw createHttpError(409, 'Pinned posts changed. Reload and try again.')
       }

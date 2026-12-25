@@ -1,6 +1,6 @@
 import type { EntityReconciliationCandidate, EntityReconciliationWindow } from './types.mts'
 import { readEntityReconciliationPage } from './candidates-query.mts'
-import { readKeysetPages } from '@data-stores/psql'
+import { readKeysetPages } from '@vouchington/postgres'
 
 import { getEntityReconciliationLimits, getEntityReconciliationLookback } from './work-limits.mts'
 import type { CursorRunResult } from '@data-stores/psql/types'

@@ -1,3 +1,4 @@
+import { isLockNotAvailable } from '@vouchington/postgres'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import createError from 'http-errors'
 
@@ -12,7 +13,7 @@ export async function runPostProofTransaction(
     await operation({ query })
     await query.commit()
   } catch (err) {
-    if (err instanceof Error && 'code' in err && err.code === '55P03') {
+    if (isLockNotAvailable(err)) {
       throw createError(409, 'The post is being updated. Try again.', { cause: err })
     }
     throw err

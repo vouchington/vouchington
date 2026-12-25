@@ -104,6 +104,7 @@
     "@voucha/api-contracts": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/mcp-server": "^0.3.0",
+    "@vouchington/postgres": "^0.11.0",
     "@vouchington/sentry": "^0.10.0",
     "http-assert": "^1.5.0",
     "http-errors": "^2.0.1",

@@ -1,5 +1,6 @@
+import { executeHandlerWithKeysetPages } from '@vouchington/postgres'
 import { getCrawlEmbedsWorkLimit } from './work-limits.mts'
-import { executeHandlerWithKeysetPages, read } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import { getMaxUuidv7ForDate } from '@modules/utils/ids'
 import onError from '@modules/on-error'
 import { enqueueBulkCrawlEmbeds } from '@queues/crawl-embeds/enqueues'

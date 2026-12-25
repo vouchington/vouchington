@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -59,7 +60,7 @@ export async function createUserModNote(
     })
     return note
   } catch (err) {
-    if ((err as { code?: string }).code === '23503') {
+    if (isForeignKeyViolation(err)) {
       assert(false, 422, 'Community not found')
     }
     throw err

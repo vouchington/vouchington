@@ -1,3 +1,8 @@
+import {
+  isForeignKeyViolation,
+  isLockNotAvailable,
+  isSerializationFailure,
+} from '@vouchington/postgres'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { grantedFinancialMembershipSql } from '@services/individuals-households/financial-access'
@@ -18,14 +23,14 @@ export async function upsertUserFinancialProfile(
   try {
     return await upsertProfile(userId, input, experiencePostId)
   } catch (err) {
-    const pgError = err as { code?: string }
-    if (pgError.code === '40001' || pgError.code === '55P03')
+    if (isSerializationFailure(err) || isLockNotAvailable(err))
       assert(
         false,
         409,
         'The experience subject or financial profile changed. Reload and try again.',
       )
-    if (pgError.code === '23503') assert(false, 422, 'currency must be supported')
+    if (isForeignKeyViolation(err)) assert(false, 422, 'currency must be supported')
+    const pgError = err as { code?: string }
     if (pgError.code === '23514' || pgError.code === '22003')
       assert(false, 422, 'financial profile money is outside the supported range')
     throw err

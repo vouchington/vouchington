@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import { revokeOtherAuthenticatedSessions } from '@services/jwt-session/user-session-revocation'
 import {
   captureAccountSecurityAddress,
@@ -12,15 +13,11 @@ import {
   getActiveNativeLinkUserState,
 } from './native-user-state.mts'
 
-type PostgresError = { code?: string; constraint?: string }
-
 // idx_bluesky_linked_accounts__user_id enforces one Bluesky link per Vouchington user; a concurrent
 // second link attempt for a different DID surfaces here as a unique-violation, not as the
 // row-not-updated branch below (that branch only covers the DID side of the relationship).
 function isUserAlreadyLinkedViolation(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
-  const pgError = error as PostgresError
-  return pgError.code === '23505' && pgError.constraint === 'idx_bluesky_linked_accounts__user_id'
+  return isUniqueViolation(error, 'idx_bluesky_linked_accounts__user_id')
 }
 
 /** Caller holds the exact authorization row that this operation updates. */

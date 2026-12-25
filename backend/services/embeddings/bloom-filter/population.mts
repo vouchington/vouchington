@@ -1,6 +1,6 @@
 import { getEmbeddingBloomPopulationBatchSize } from '../batch/config.mts'
 import { read, write } from '@data-stores/psql'
-import { readKeysetPages } from '@data-stores/psql/keyset-pages'
+import { readKeysetPages } from '@vouchington/postgres'
 import {
   bloomRebuildTokenKey,
   publishBloomReadyAfterRebuild,

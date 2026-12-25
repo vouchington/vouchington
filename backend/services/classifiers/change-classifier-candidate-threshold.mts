@@ -55,9 +55,5 @@ async function changeClassifierCandidateThreshold(
 }
 
 function isCompetingFirstRevision(error: unknown): boolean {
-  return (
-    isUniqueViolation(error) &&
-    'constraint' in error &&
-    error.constraint === 'idx_classifier_candidate_thresholds__active_candidate_prompt'
-  )
+  return isUniqueViolation(error, 'idx_classifier_candidate_thresholds__active_candidate_prompt')
 }

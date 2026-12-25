@@ -1,3 +1,4 @@
+import { isDeadlockDetected, isForeignKeyViolation } from '@vouchington/postgres'
 import { canonicalWorkConfig, getCanonicalRewriteAttempts } from './canonical-work-limits.mts'
 
 /** Retry only a transaction owned by the caller; borrowed transactions cannot be restarted here. */
@@ -15,10 +16,5 @@ export async function retryCanonicalWrite<T>(writeTransaction: () => Promise<T>)
 }
 
 export function isCanonicalWriteConflict(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false
-  const pgError = error as { code?: string; constraint?: string }
-  return (
-    pgError.code === '40P01' ||
-    (pgError.code === '23503' && pgError.constraint === 'fk_urls__canonical_root')
-  )
+  return isDeadlockDetected(error) || isForeignKeyViolation(error, 'fk_urls__canonical_root')
 }

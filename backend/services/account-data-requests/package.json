@@ -31,6 +31,7 @@
     "@services/media-delivery-safety": "workspace:^",
     "@services/user-deletions": "workspace:^",
     "@voucha/types": "workspace:^",
+    "@vouchington/postgres": "^0.11.0",
     "csv-stringify": "^6.9.0",
     "sql-template-strings": "^2.2.2",
     "valkyries": "^0.19.0",

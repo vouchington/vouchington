@@ -1,7 +1,7 @@
 import { MAX_IMAGE_EMBEDDING_BYTES } from '@services/embeddings/batch/input-size-limits'
 import { createPendingScan, type PendingScanOptions } from './scan-options.mts'
 import { read } from '@data-stores/psql'
-import { readKeysetPages, type KeysetPagesResult } from '@data-stores/psql/keyset-pages'
+import { readKeysetPages, type KeysetPagesResult } from '@vouchington/postgres'
 import { transformImage } from '@vouchington/image-resize'
 import { freezeImageUpload, MAX_IMAGE_UPLOAD_BYTES } from '@services/images/freeze-upload'
 import { getImageFromS3 } from '@services/images/s3'

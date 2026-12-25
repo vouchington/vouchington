@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import { beginTransaction, write } from '@data-stores/psql'
 import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
@@ -100,14 +101,7 @@ export async function calibration(
       await conflictOnSerializationFailure(() => sample(actor.id, field, start), conflict)
     } catch (err) {
       // Concurrent MERGE inserts can reach the unique key before serialization fails.
-      if (
-        err instanceof Error &&
-        'constraint' in err &&
-        err.constraint === 'uq_eval_cases__calibration_pair' &&
-        'code' in err &&
-        err.code === '23505'
-      )
-        assert(false, 409, conflict)
+      if (isUniqueViolation(err, 'uq_eval_cases__calibration_pair')) assert(false, 409, conflict)
       throw err
     }
   }

@@ -89,11 +89,7 @@ export async function beginValidatedOAuthAuthorizationRequest(
       new Date(Date.now() + AUTHORIZATION_REQUEST_TTL_MS),
     ],
   ).catch((err: unknown) => {
-    if (
-      isUniqueViolation(err) &&
-      'constraint' in err &&
-      err.constraint === 'idx_oauth_authorization_requests__pending_browser_client'
-    ) {
+    if (isUniqueViolation(err, 'idx_oauth_authorization_requests__pending_browser_client')) {
       throw new OAuthProtocolError(
         'invalid_request',
         'authorization request changed concurrently',

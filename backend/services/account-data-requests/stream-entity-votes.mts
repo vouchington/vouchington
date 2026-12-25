@@ -1,5 +1,5 @@
 import { read } from '@data-stores/psql'
-import { readKeysetPages } from '@data-stores/psql/keyset-pages'
+import { readKeysetPages } from '@vouchington/postgres'
 import sql from 'sql-template-strings'
 import { getDataRequestLimits } from './work-limits.mts'
 

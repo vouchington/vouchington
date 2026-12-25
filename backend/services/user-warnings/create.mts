@@ -1,3 +1,4 @@
+import { isForeignKeyViolation, isUniqueViolation } from '@vouchington/postgres'
 import assert from 'http-assert'
 import onError from '@modules/on-error'
 import { write, read, beginTransaction } from '@data-stores/psql'
@@ -17,11 +18,10 @@ export async function createUserWarning(
   try {
     warning = await createWarningInTransaction(currentUserId, input)
   } catch (err) {
-    const code = (err as { code?: string }).code
-    if (code === '23503') {
+    if (isForeignKeyViolation(err)) {
       assert(false, 422, 'Community not found')
     }
-    if (code === '23505') {
+    if (isUniqueViolation(err)) {
       if (options.returnExistingForReport && input.reportId) {
         // The earlier warning may have just committed, so a lagging replica could miss it.
         const { rows: existingRows } = await write<CreatedUserWarning>(

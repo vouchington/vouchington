@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import type { ReadStateEntityType } from './types.mts'
@@ -9,7 +10,7 @@ export async function markRead(
 ): Promise<void> {
   const query = markReadSql(type)
   await write(query, [currentUserId, entityId]).catch((err: unknown) => {
-    if ((err as { code?: string }).code === '23503') {
+    if (isForeignKeyViolation(err)) {
       assert(false, 404, 'Target entity not found')
     }
     throw err

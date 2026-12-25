@@ -1,3 +1,4 @@
+import { isDeadlockDetected, isSerializationFailure } from '@vouchington/postgres'
 import onError from '@modules/on-error'
 import type { PrivateUser } from '@services/users/types'
 import { enqueueSendCopyrightNoticeEmail } from '@queues/emails/enqueues'
@@ -50,8 +51,8 @@ export async function rejectCopyrightEmailIntakeDecision(
   input: Parameters<typeof rejectCopyrightEmailIntake>[0],
 ) {
   const rejected = await rejectCopyrightEmailIntake(input).catch((err: unknown) => {
-    const code = (err as { code?: string } | null)?.code
-    if (code === '40001' || code === '40P01') throw copyrightEmailThreadChangedError(err)
+    if (isSerializationFailure(err) || isDeadlockDetected(err))
+      throw copyrightEmailThreadChangedError(err)
     throw err
   })
   if (rejected.responseId) void enqueueSendCopyrightNoticeEmail(rejected.responseId)

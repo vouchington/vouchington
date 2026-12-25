@@ -1,4 +1,4 @@
-import { isSerializationFailure } from '@modules/utils/serialization-conflict'
+import { isSerializationFailure } from '@vouchington/postgres'
 import { cleanupUserOwnedCommunities } from './cleanup-user-communities.mts'
 import type { UserPurgeCursor, UserPurgePageResult, UserPurgeResult } from './user-purge-types.mts'
 import type { RetentionWorkBudget } from './work-budget.mts'

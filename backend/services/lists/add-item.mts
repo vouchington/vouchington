@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import { write } from '@data-stores/psql'
 import { isUUID } from '@modules/utils'
 import assert from 'http-assert'
@@ -55,13 +56,13 @@ export async function addListItems(
   // re-reads the snapshot without it, so surviving siblings still insert. A repeat means the list is gone.
   const inserted = await insertBatch()
     .catch((err: unknown) => {
-      if ((err as { code?: string }).code !== '23503') throw err
+      if (!isForeignKeyViolation(err)) throw err
       return insertBatch()
     })
     .catch((err: unknown) => {
-      const code = (err as { code?: string }).code
-      if (code === '23503') assert(false, 404, 'Referenced list or entity does not exist')
-      if (code === '22P02') assert(false, 422, 'Invalid entity ID format')
+      if (isForeignKeyViolation(err)) assert(false, 404, 'Referenced list or entity does not exist')
+      if ((err as { code?: string }).code === '22P02')
+        assert(false, 422, 'Invalid entity ID format')
       throw err
     })
   for (const row of inserted.rows) items.set(row.entity_id as string, rowToListItem(row, itemType))

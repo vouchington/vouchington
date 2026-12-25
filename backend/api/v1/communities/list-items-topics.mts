@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import { topicListData } from '../../topic-list-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
@@ -85,8 +86,7 @@ app
       'topic',
       body.topic_id,
     ).catch((err: unknown) => {
-      if ((err as { code?: string }).code === '23505')
-        throw createHttpError(409, 'Item already in list')
+      if (isUniqueViolation(err)) throw createHttpError(409, 'Item already in list')
       throw err
     })
 

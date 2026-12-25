@@ -1,3 +1,4 @@
+import { isLockNotAvailable } from '@vouchington/postgres'
 import onError from '@modules/on-error'
 import { createMonthlyPartitions as createPlatformMonthlyPartitions } from '@vouchington/postgres/partitions'
 import { ALL_MONTHLY_PARTITION_TABLES } from '../config-driven/utils/partition-config.mts'
@@ -105,7 +106,7 @@ export async function retireMonthlyPartitionCandidate(
     await transaction.commit()
     return { ...base, outcome: 'dropped' }
   } catch (err) {
-    if (err instanceof Error && 'code' in err && err.code === '55P03') {
+    if (isLockNotAvailable(err)) {
       return { ...base, outcome: 'refused', reason: 'lock-contention' }
     }
     onError(new Error(`Failed to retire partition ${candidate.partition}`, { cause: err }))

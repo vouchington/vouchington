@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import createHttpError from 'http-errors'
 import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -57,13 +58,11 @@ export async function reconcileStripeMembershipCatalog({
     await reconcileStripeMembershipCatalogBody(context, resolvePrice)
   } catch (err) {
     if (
-      typeof err === 'object' &&
-      err !== null &&
-      'code' in err &&
-      err.code === '23505' &&
-      'constraint' in err &&
-      (err.constraint === 'idx_membership_provider_products__active_sku' ||
-        err.constraint === 'idx_membership_provider_products__provider_identity')
+      isUniqueViolation(
+        err,
+        'idx_membership_provider_products__active_sku',
+        'idx_membership_provider_products__provider_identity',
+      )
     )
       throw createHttpError(409, 'Concurrent membership catalog publication', {
         code: 'MEMBERSHIP_CATALOG_CONFLICT',

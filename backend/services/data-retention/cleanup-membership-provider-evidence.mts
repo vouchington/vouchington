@@ -1,5 +1,5 @@
+import { isSerializationFailure } from '@vouchington/postgres'
 import { beginTransaction } from '@data-stores/psql'
-import { isSerializationFailure } from '@modules/utils/serialization-conflict'
 import sql from 'sql-template-strings'
 import { historyCutoffFor } from './cleanup-history-cutoffs.mts'
 import { getRetentionCutoffDate } from './cleanup-options.mts'

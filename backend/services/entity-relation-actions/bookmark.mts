@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import { withRelationLimitAdmission } from '@services/entity-relations/relation-limits'
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
@@ -103,7 +104,7 @@ async function writePreparedBookmarkGroups(
       for (const relation of relations)
         results.set(`${first.relation.table_name}:${relation.object_id}`, relation)
     } catch (err: unknown) {
-      if ((err as { code?: string }).code === '23503') assert(false, 404, 'Entity not found')
+      if (isForeignKeyViolation(err)) assert(false, 404, 'Entity not found')
       throw err
     }
   }

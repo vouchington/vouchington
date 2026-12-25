@@ -1,5 +1,6 @@
+import { readKeysetPages } from '@vouchington/postgres'
 import { getLanguageDetectionWorkLimit } from './work-limits.mts'
-import { read, readKeysetPages } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import { getMaxUuidv7ForDate } from '@modules/utils/ids'
 import sql, { type SQLStatement } from 'sql-template-strings'
 

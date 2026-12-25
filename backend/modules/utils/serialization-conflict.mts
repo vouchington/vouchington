@@ -1,3 +1,4 @@
+import { isSerializationFailure } from '@vouchington/postgres'
 import createHttpError from 'http-errors'
 import { POST_WRITE_SERIALIZATION_CONFLICT } from '@modules/on-error/error-codes'
 
@@ -12,10 +13,6 @@ export async function conflictOnSerializationFailure<T>(
     if (!isSerializationFailure(err)) throw err
     throw createHttpError(409, message, { cause: err })
   }
-}
-
-export function isSerializationFailure(error: unknown): boolean {
-  return (error as { code?: string } | null)?.code === '40001'
 }
 
 export function throwPostWriteSerializationConflict(error: unknown): never {

@@ -133,10 +133,11 @@ export async function recordCopyrightTrustedFlaggerChange(
     return change
   } catch (err) {
     if (
-      isUniqueViolation(err) &&
-      'constraint' in err &&
-      (err.constraint === 'idx_copyright_trusted_flagger_changes__first' ||
-        err.constraint === 'idx_copyright_trusted_flagger_changes__successor')
+      isUniqueViolation(
+        err,
+        'idx_copyright_trusted_flagger_changes__first',
+        'idx_copyright_trusted_flagger_changes__successor',
+      )
     ) {
       throw createError(409, 'Trusted flagger status changed concurrently', { cause: err })
     }

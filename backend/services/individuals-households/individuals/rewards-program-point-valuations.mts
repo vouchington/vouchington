@@ -1,3 +1,4 @@
+import { isForeignKeyViolation, isUniqueViolation } from '@vouchington/postgres'
 import { getOrCreateIndividual } from './individuals.mts'
 import {
   toPointValuation,
@@ -24,9 +25,6 @@ const duplicatePointValuationConstraintNames = new Set([
   'uq_ind_rp_point_valuations__individual_rewards_program',
   'uq_individual_rewards_program_point_valuations__individual_rewa',
 ])
-
-const isDuplicatePointValuationConstraint = (constraint: string | undefined) =>
-  constraint !== undefined && duplicatePointValuationConstraintNames.has(constraint)
 
 type CreateIndividualRewardsProgramPointValuationData = {
   value_per_point: ScaledMoney
@@ -109,15 +107,13 @@ export const createIndividualRewardsProgramPointValuation = async (
       await query.commit()
     }
   } catch (err) {
-    const pgError = err as { code?: string; constraint?: string }
     if (
-      pgError.code === '23503' &&
-      pgError.constraint === 'fk_individ_rewards_program_point_valuati__rewards_program_topic'
+      isForeignKeyViolation(err, 'fk_individ_rewards_program_point_valuati__rewards_program_topic')
     ) {
       assert(false, 404, 'Topic not found')
     }
-    if (pgError.code === '23503') assert(false, 422, 'Invalid rewards_program_id')
-    if (pgError.code === '23505' && isDuplicatePointValuationConstraint(pgError.constraint)) {
+    if (isForeignKeyViolation(err)) assert(false, 422, 'Invalid rewards_program_id')
+    if (isUniqueViolation(err, ...duplicatePointValuationConstraintNames)) {
       assert(false, 409, 'You already have a valuation for this rewards program')
     }
     throw err

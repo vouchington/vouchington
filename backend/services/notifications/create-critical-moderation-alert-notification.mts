@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import { write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import {
@@ -100,13 +101,8 @@ async function insertCriticalAlertNotifications(
       // no-mistakes-disable-next-line query-reached-per-item: bounded retries serialize only real user-FK deletion races.
       return await writeCriticalAlertCandidatePage(reportId, recipientIds) // eslint-disable-line no-await-in-loop -- each retry needs the previous FK race to finish first.
     } catch (err) {
-      const pgError =
-        typeof err === 'object' && err !== null
-          ? (err as { code?: string; constraint?: string })
-          : null
       if (
-        pgError?.code !== '23503' ||
-        pgError?.constraint !== 'notifications_user_id_fkey' ||
+        !isForeignKeyViolation(err, 'notifications_user_id_fkey') ||
         attempt === recipientIds.length
       )
         throw err

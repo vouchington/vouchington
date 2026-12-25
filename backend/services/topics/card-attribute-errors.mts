@@ -1,3 +1,4 @@
+import { isForeignKeyViolation } from '@vouchington/postgres'
 import createHttpError from 'http-errors'
 
 const referenceConstraintErrors: Readonly<Record<string, { status: 404 | 422; message: string }>> =
@@ -11,10 +12,9 @@ export async function mapCardAttributeReferenceError<T>(operation: () => Promise
   try {
     return await operation()
   } catch (err) {
-    const pgError = err as { code?: string; constraint?: string }
     const mappedError =
-      pgError.code === '23503' && pgError.constraint
-        ? referenceConstraintErrors[pgError.constraint]
+      isForeignKeyViolation(err) && err.constraint
+        ? referenceConstraintErrors[err.constraint]
         : undefined
     if (!mappedError) throw err
     throw createHttpError(mappedError.status, mappedError.message)

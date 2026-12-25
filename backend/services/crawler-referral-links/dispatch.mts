@@ -1,9 +1,10 @@
+import { executeHandlerWithKeysetPages } from '@vouchington/postgres'
 import {
   getCrawlerReferralLinksWorkLimit,
   resolveReferralCrawlPageLimits,
   type ReferralCrawlPageLimits,
 } from './work-limits.mts'
-import { executeHandlerWithKeysetPages, read } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { enqueueByHostname } from './dispatch-hostnames.mts'
 import { enqueueCrawlReferralLinksDispatcher } from '@queues/crawl-referral-links/enqueues'

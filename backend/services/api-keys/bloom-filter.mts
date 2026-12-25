@@ -1,7 +1,7 @@
 import { getApiKeyBloomBatchSize } from './work-limits.mts'
 import { ValkeyBloomFilter, bloomValkeyClient } from '@data-stores/valkey'
 import { write } from '@data-stores/psql'
-import { readKeysetPages } from '@data-stores/psql/keyset-pages'
+import { readKeysetPages } from '@vouchington/postgres'
 import sql from 'sql-template-strings'
 import onError from '@modules/on-error'
 import {

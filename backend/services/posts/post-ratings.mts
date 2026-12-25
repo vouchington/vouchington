@@ -1,3 +1,4 @@
+import { isForeignKeyViolation, isUniqueViolation } from '@vouchington/postgres'
 import { assertCommunityContributionAllowed } from '@services/communities/restrictions/enforce'
 import { enqueueOnPostUpdated } from '@queues/entity-listeners/enqueues'
 import { enqueueBulkEvaluateRssFeedDiscoverability } from '@queues/rss-feed-maintenance/enqueues/discoverability'
@@ -95,9 +96,8 @@ async function addPostRatingInTransaction(
       { query },
     )
   } catch (err) {
-    const pgError = err as { code?: string }
-    if (pgError.code === '23505') throw createHttpError(409, 'Rating for this topic already exists')
-    if (pgError.code === '23503') throw createHttpError(422, 'Topic not found')
+    if (isUniqueViolation(err)) throw createHttpError(409, 'Rating for this topic already exists')
+    if (isForeignKeyViolation(err)) throw createHttpError(422, 'Topic not found')
     throw err
   }
   if (checkCooldown && post.created_by_id) {

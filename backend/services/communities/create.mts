@@ -1,3 +1,4 @@
+import { isUniqueViolation } from '@vouchington/postgres'
 import { beginTransaction, withTransactionOptions, type QueryOptions } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import { v7 as uuidv7 } from 'uuid'
@@ -38,7 +39,7 @@ export async function createCommunity(
     await query.commit()
     return community
   } catch (err) {
-    if ((err as { code?: string }).code === '23505') {
+    if (isUniqueViolation(err)) {
       throw createHttpError(409, `Slug "${slug}" is already taken`)
     }
     throw err

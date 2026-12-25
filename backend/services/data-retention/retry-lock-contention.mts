@@ -1,7 +1,6 @@
+import { isDeadlockDetected, isLockNotAvailable } from '@vouchington/postgres'
 export function isPostgresLockContentionError(err: unknown): boolean {
-  if (typeof err !== 'object' || err === null || !('code' in err)) return false
-  const { code } = err as { code?: unknown }
-  return code === '55P03' || code === '40P01'
+  return isLockNotAvailable(err) || isDeadlockDetected(err)
 }
 
 /**

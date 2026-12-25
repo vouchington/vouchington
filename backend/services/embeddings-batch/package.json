@@ -44,6 +44,7 @@
     "@ts-shared/deploy-environment": "workspace:^",
     "@vouchington/ai": "^0.7.0",
     "@vouchington/image-resize": "^0.2.0",
+    "@vouchington/postgres": "^0.11.0",
     "pg-copy-streams": "^7.0.0"
   },
   "devDependencies": {
