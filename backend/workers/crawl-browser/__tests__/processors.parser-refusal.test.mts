@@ -100,6 +100,19 @@ describe('browser crawl of HTML the parser refuses', () => {
     expect(crawl).toMatchObject({ title: 'Plain page', markdown: 'Body text' })
   })
 
+  it('saves a page the crawler rules empty as empty, without logging a refusal', async () => {
+    // The default rules remove `nav`, which leaves this page with nothing parsed.
+    const { crawl, warn } = await crawlPage({
+      html: '<html><head></head><body><nav>Menu</nav></body></html>',
+      title: '',
+      text: 'Menu',
+      contentLength: 4,
+    })
+
+    expect(crawl).toMatchObject({ title: null, markdown: '' })
+    expect(warn).not.toHaveBeenCalledWith('browser_crawl_html_refused', expect.anything())
+  })
+
   it('saves a page that really is empty as empty, without logging a refusal', async () => {
     const { crawl, warn } = await crawlPage({
       html: '<html><head></head><body></body></html>',

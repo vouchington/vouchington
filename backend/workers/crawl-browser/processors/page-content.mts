@@ -1,13 +1,17 @@
-import { getContentFromHtml } from '@jongleberry/vurst-html'
+import { getContentFromHtml, type CrawlerHtmlToMarkdownOptions } from '@jongleberry/vurst-html'
 import type { BrowserCrawlResult } from '@vouchington/browser-crawl'
 import type { Crawler } from '@services/crawlers'
 import { applyCrawlerRules } from '@services/crawlers/apply-rules'
 import type { CrawlerHtmlStructuredObject } from '@services/crawls/types'
 
+type ParsedContent = Awaited<ReturnType<typeof getContentFromHtml>>
+
 /** The crawl columns for a page the browser returned HTML for, and whether the parser refused it. */
 export async function readBrowserPage(html: string, result: BrowserCrawlResult, crawler: Crawler) {
-  const content = await getContentFromHtml(Buffer.from(html, 'utf8'), applyCrawlerRules(crawler))
-  const refused = isParserRefusal(content, result)
+  const buffer = Buffer.from(html, 'utf8')
+  const options = applyCrawlerRules(crawler)
+  const content = await getContentFromHtml(buffer, options)
+  const refused = await isParserRefusal(buffer, options, content, result)
   return {
     refused,
     fields: {
@@ -27,17 +31,25 @@ export function toStorableText(text: string): string {
 
 /**
  * The parser returns an empty result, not an error, for HTML over its nesting or work limits. This
- * infers that from a browser title or text with nothing parsed, so a page with no title, meta or
- * links whose body the crawler's selectors remove also counts.
+ * infers that when the browser saw a title or text, and nothing parses even without the crawler's
+ * removal rules, which can empty a page on their own.
  */
-function isParserRefusal(
-  content: Awaited<ReturnType<typeof getContentFromHtml>>,
+async function isParserRefusal(
+  html: Buffer,
+  { maxDepth, maxWorkPerByte }: CrawlerHtmlToMarkdownOptions,
+  content: ParsedContent,
   result: BrowserCrawlResult,
-): boolean {
-  const parsedNothing =
+): Promise<boolean> {
+  const browserSawSomething = result.title !== '' || result.contentLength > 0
+  if (!browserSawSomething || !parsedNothing(content)) return false
+  return parsedNothing(await getContentFromHtml(html, { maxDepth, maxWorkPerByte }))
+}
+
+function parsedNothing(content: ParsedContent): boolean {
+  return (
     !content.content &&
     !content.title &&
     Object.keys(content.meta ?? {}).length === 0 &&
     Object.keys(content.links ?? {}).length === 0
-  return parsedNothing && (result.title !== '' || result.contentLength > 0)
+  )
 }
