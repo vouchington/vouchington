@@ -97,7 +97,6 @@
     {
       "files": [
         "**/repo-file-policy/check-migrated-schema.mts",
-        "**/repo-file-policy/client-parity-matrix-guard.mts",
         "**/repo-file-policy/extra-generated-columns-freshness.mts",
         "**/repo-file-policy/finite-enum-ripple-guard.mts",
         "**/repo-file-policy/gh-api-shell-quoting-guard.mts",
@@ -131,7 +130,6 @@
         "**/i18n-extract/file-list.test.mts",
         "**/i18n-extract/route-usage.test.mts",
         "**/repo-file-policy-worker-client.test.mts",
-        "**/repo-file-policy/client-parity-matrix-metadata-guard.test.mts",
         "**/repo-file-policy/extra-generated-columns-freshness.test.mts",
         "**/repo-file-policy/lifecycle-scenario-contract.test.mts",
         "**/repo-file-policy/living-docs-pin-guard.test.mts",

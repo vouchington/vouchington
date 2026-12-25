@@ -6,4 +6,4 @@ Load `documentation` and follow [instruction placement](../../AGENTS.md). Focus:
 
 - One owner per fact and leaf inventory; link new pages from their domain README.
 - Verify commands and Mermaid nodes, edges, and directions against source; run `pnpm run lint:links` (link existence does not prove bidirectional coverage).
-- In [client parity](../../requirements/CLIENT-PARITY-MATRIX.md), closed issue citations describe completed work; rows with remaining Swift/.NET/web gaps must still name them.
+- In [client parity](../../requirements/CLIENT-PARITY-MATRIX.md), delete a gap whose issue is closed only after checking that the clients source adopted it; the page holds open gaps and lasting client rules, not finished work.

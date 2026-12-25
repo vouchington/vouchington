@@ -1,6 +1,6 @@
 # API Fixtures
 
-`api-fixtures/v1` is the shared fixture corpus that backend, web, Swift, and .NET tests all read. The checked-in `backendResponseContracts` in its `manifest.json` are explicit data; nothing is inferred from TypeScript handlers (compiler discovery and OpenAPI publication were removed pending contract redesign). The checks therefore do not prove every handler still matches its declared schema; focused handler and tool integration tests must exercise that boundary when a contract changes. See the [Client Parity Matrix](../../../requirements/CLIENT-PARITY-MATRIX.md) for the round-trip invariant enforced on top of this corpus.
+`api-fixtures/v1` is the shared fixture corpus that backend, web, Swift, and .NET tests all read. The checked-in `backendResponseContracts` in its `manifest.json` are explicit data; nothing is inferred from TypeScript handlers (compiler discovery and OpenAPI publication were removed pending contract redesign). The checks therefore do not prove every handler still matches its declared schema; focused handler and tool integration tests must exercise that boundary when a contract changes.
 
 After editing a response schema, run `pnpm run api-fixtures:generate` to refresh the manifest. Each contract hash is the SHA-256 hex digest of its compact JSON schema with object keys sorted recursively. `pnpm run api-fixtures:check` rejects stale hashes.
 

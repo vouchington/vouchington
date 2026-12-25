@@ -17,7 +17,6 @@ import { checkUuidv7CreatedAtDdl } from './uuidv7-created-at-ddl-guard.mts'
 import { checkModerationHistoryGuard } from './moderation-history-guard.mts'
 import { checkRouteAdminSurfaceGuard } from './route-admin-surface-guard.mts'
 import { checkFiniteEnumRippleGuard } from './finite-enum-ripple-guard.mts'
-import { checkClientParityMatrixGuard } from './client-parity-matrix-guard.mts'
 import { checkGhApiShellQuoting } from './gh-api-shell-quoting-guard.mts'
 import { checkMiseGithubTokenGuard } from './mise-github-token-guard.mts'
 import { checkLivingDocsPinGuard } from './living-docs-pin-guard.mts'
@@ -68,7 +67,6 @@ export async function checkRepoFilePolicy(
   diagnostics.push(await checkModerationHistoryGuard(ctx.repoRoot, trackedFiles))
   diagnostics.push(checkRouteAdminSurfaceGuard(ctx.repoRoot, trackedFileSet, options.remaining))
   diagnostics.push(checkFiniteEnumRippleGuard(ctx, trackedFiles))
-  diagnostics.push(checkClientParityMatrixGuard(ctx.repoRoot, trackedFiles))
   diagnostics.push(checkLifecycleScenarioContract(ctx.repoRoot, trackedFiles))
   diagnostics.push(checkLocalLlmEndpointPolicyContract(ctx.repoRoot, trackedFiles))
   diagnostics.push(checkPostPublicationReaderInventory(ctx))
