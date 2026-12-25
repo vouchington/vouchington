@@ -11,7 +11,7 @@ case " ${NODE_OPTIONS:-} " in
   *) export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--disable-warning=DEP0205" ;;
 esac
 if [ "${OTEL_ENABLED:-}" = 1 ]; then
-  export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--import \"$REPO_ROOT/dev/otel-register.mts\""
+  export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--import \"$REPO_ROOT/dev/otel-register/register.mts\""
 fi
 case "$1" in
   nextjs)

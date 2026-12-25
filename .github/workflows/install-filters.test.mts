@@ -46,4 +46,16 @@ describe('CI workspace installs', () => {
       '@voucha/ci...',
     )
   })
+
+  it('keeps the filtered Oxlint shard to the directories its backend install covers', () => {
+    const source = readFileSync('.github/workflows/static-code-analysis.yml', 'utf8')
+    const { jobs } = parse(source) as { jobs: Record<string, WorkflowJob> }
+    const lint = jobs['static-oxlint']?.steps?.find(step => step.name === 'Oxlint')
+    const listed = String(lint?.env?.LISTED_DIRS).split(' ')
+
+    expect(installFilters('static-code-analysis', 'static-oxlint')).toEqual([
+      "${{ matrix.shard == 'listed' && '{./backend/**}...' || '' }}",
+    ])
+    expect(listed.filter(dir => !dir.startsWith('backend/'))).toEqual([])
+  })
 })

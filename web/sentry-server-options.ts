@@ -23,7 +23,7 @@ export function createSentryServerInitOptions(
     debug: false,
 
     // @sentry/nextjs registers its own global TracerProvider by default. With OTEL_ENABLED=1 the
-    // server runs under the dev/otel-register.mts preload, which owns the provider and OTLP export.
+    // server runs under the dev/otel-register/register.mts preload, which owns the provider and OTLP export.
     ...(envVars.OTEL_ENABLED === '1' && { enableOpenTelemetrySetup: false }),
   })
 }

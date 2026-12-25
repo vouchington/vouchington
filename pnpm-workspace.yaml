@@ -24,6 +24,7 @@ packages:
   - email-templates
   - cloudflare-worker
   - ci
+  - dev/otel-register
   - lambdas/*
   - playwright
   - static-code-analysis

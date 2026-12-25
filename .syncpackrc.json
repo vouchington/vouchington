@@ -10,6 +10,7 @@
     "backend/service-registrations/package.json",
     "backend/entrypoints/*/package.json",
     "ci/package.json",
+    "dev/otel-register/package.json",
     "email-templates/package.json",
     "backend/{agents,data-stores,modules,services,queues,workers}/*/package.json",
     "web/package.json",
