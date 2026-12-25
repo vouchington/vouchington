@@ -51,7 +51,7 @@ export async function queryAthena<T = Record<string, unknown>>(
       sql,
       params,
       database: ANALYTICS_ATHENA_DATABASE,
-      onStopError: onError,
+      onStopError: err => onError(err as Error),
     })
     return { status: 'ok', rows }
   } catch (err) {
