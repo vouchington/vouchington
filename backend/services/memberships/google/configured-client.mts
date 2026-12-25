@@ -48,9 +48,9 @@ export function isGooglePlayApiConfigured(): boolean {
   try {
     getGooglePlayServiceAccountConfig()
     return true
-  } catch (err) {
-    if (err instanceof MembershipProviderUnavailableError) return false
-    throw err
+  } catch {
+    // Reading the configuration fails only when a value is missing or malformed.
+    return false
   }
 }
 
