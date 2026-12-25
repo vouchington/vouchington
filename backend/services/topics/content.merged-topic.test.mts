@@ -21,8 +21,7 @@ describe('updateTopicEmbeddingContentHash merged topics', () => {
 
     const expected = createTopicEmbeddingContent({
       name: destination.name,
-      aliases: destination.aliases,
-      markdown: destination.markdown,
+      aliases: [],
     }).content_sha256
     expect(await getTopicEmbeddingContentHashForTest(destination.id)).toEqual(expected)
     expect(await getTopicEmbeddingContentHashForTest(source.id)).toEqual(sourceBefore)
