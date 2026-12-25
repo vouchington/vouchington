@@ -13,6 +13,7 @@ vi.mock(import('@/lib/api/server/rss-feeds'), () => ({
 
 vi.mock(import('next/headers'), () => ({
   headers: vi.fn<VitestLooseMock>().mockResolvedValue({ get: () => null }),
+  cookies: vi.fn<VitestLooseMock>().mockResolvedValue({ get: () => undefined }),
 }))
 
 vi.mock(
