@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Button } from '@/components/ui/button'
 import type { Community } from '@/types/api-responses'
 import { CommunityDangerZone } from './community-danger-zone'
@@ -41,6 +42,7 @@ export function CommunitySettingsForm({
           </div>
         )}
 
+        <UnsavedChangesGuard dirty={form.dirty && !form.isBusy} />
         <CommunitySettingsFields {...form} />
 
         <Button

@@ -168,6 +168,7 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
         <CommunityAgentPromptItemActions
           prompt={prompt}
           isEditing={isEditing}
+          hasUnsavedEdit={editText !== prompt.prompt || action !== prompt.automod_action}
           disabled={disabled}
           confirmDelete={confirmDelete}
           t={t}

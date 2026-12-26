@@ -57,6 +57,7 @@ function ActionsPreview({
         {...actions}
         prompt={prompt}
         isEditing={isEditing}
+        hasUnsavedEdit={false}
         confirmDelete={confirmDelete}
         disabled={false}
         t={t}

@@ -52,6 +52,8 @@ export function useUnsavedChanges(dirty: boolean) {
     }
 
     function interceptNavigation(event: Event) {
+      // Another guarded form on the page may have asked already.
+      if (event.defaultPrevented) return
       if (!(event instanceof CustomEvent) || typeof event.detail !== 'string') return
       event.preventDefault()
       setDestination(event.detail)

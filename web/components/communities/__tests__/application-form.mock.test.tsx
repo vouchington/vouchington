@@ -1,4 +1,5 @@
 import { ApiError } from '@vouchington/api-client'
+import { askedBeforeLeaving, renderWithSiteLink } from '@/test-helpers/unsaved-changes'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CommunityApplicationQuestion } from '@/types/api-responses'
@@ -243,5 +244,18 @@ describe('ApplicationForm', () => {
     const onSubmit = vi.fn<VitestLooseMock>()
     textarea.form!.addEventListener('submit', onSubmit)
     expectTextareaCmdEnterSubmits({ textarea, onSubmit })
+  })
+
+  it('asks before leaving only once something is typed', () => {
+    renderWithSiteLink(
+      <ApplicationForm
+        communityId='original'
+        communitySlug='test-community'
+        questions={[]}
+      />,
+    )
+    expect(askedBeforeLeaving()).toBe(false)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Hello' } })
+    expect(askedBeforeLeaving()).toBe(true)
   })
 })

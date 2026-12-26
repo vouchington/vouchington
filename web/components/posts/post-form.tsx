@@ -1,5 +1,7 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PROOF_ACCEPT, validateProofFile } from '@/lib/api/client/post-proof-file'
@@ -25,11 +27,13 @@ export function PostForm(props: PostFormProps) {
   const savedReviewExperiences =
     props.initialReviewExperiences?.[form.isAnonymous ? 'anonymous' : 'named']
   const t = useTranslations()
+  const [touched, setTouched] = useState(false)
   const proofFileProblem = validateProofFile(form.proofFile)
   return (
     <>
       <form
         onSubmit={form.handleSubmit}
+        onInput={() => setTouched(true)}
         className='space-y-4'
         data-pw='post-form'
       >
@@ -167,6 +171,8 @@ export function PostForm(props: PostFormProps) {
           }
         />
       </form>
+      {/* Submitting stays true after a success, so opening the new post never asks. */}
+      <UnsavedChangesGuard dirty={touched && !form.submit.isSubmitting} />
       <UsernameRetryDialog
         open={form.submit.usernameDialogOpen}
         onUsernameSet={form.submit.handleUsernameSet}

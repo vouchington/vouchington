@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -55,12 +56,17 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
     }
   }
 
+  const guard = (
+    <UnsavedChangesGuard dirty={(message !== '' || Object.keys(answers).length > 0) && !loading} />
+  )
+
   if (questions.length === 0) {
     return (
       <form
         onSubmit={handleSubmit}
         className='space-y-4'
       >
+        {guard}
         <div className='space-y-2'>
           <Label htmlFor='application-message'>
             {t('extracted.communities.applicationForm.messageOptional_0a411b50')}
@@ -96,6 +102,7 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
       onSubmit={handleSubmit}
       className='space-y-6'
     >
+      {guard}
       {error && (
         <div className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'>{error}</div>
       )}

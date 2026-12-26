@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import onError from '@/lib/on-error'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -115,6 +116,7 @@ export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => vo
           data-pw='submit-link-title-input'
         />
       </div>
+      <UnsavedChangesGuard dirty={(url !== '' || title !== '') && !isSubmitting} />
       <TurnstileField turnstile={turnstile} />
       {quotaError ? (
         <ContributionQuotaAlert quotaError={quotaError} />

@@ -1,3 +1,4 @@
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Button } from '@/components/ui/button'
 import { FlaskConical } from 'lucide-react'
 import type { CommunityAgentPrompt } from '@/lib/api/client/community-agent-prompts'
@@ -6,6 +7,7 @@ import type { useTranslations } from '@/lib/i18n/use-translations'
 interface Props {
   prompt: CommunityAgentPrompt
   isEditing: boolean
+  hasUnsavedEdit: boolean
   disabled: boolean
   confirmDelete: boolean
   t: ReturnType<typeof useTranslations>
@@ -21,6 +23,7 @@ interface Props {
 export function CommunityAgentPromptItemActions({
   prompt,
   isEditing,
+  hasUnsavedEdit,
   disabled,
   confirmDelete,
   t,
@@ -36,6 +39,7 @@ export function CommunityAgentPromptItemActions({
     <div className='flex flex-wrap gap-1 shrink-0'>
       {isEditing ? (
         <>
+          <UnsavedChangesGuard dirty={hasUnsavedEdit && !disabled} />
           <Button
             data-pw='community-agent-prompt-item-actions-save'
             size='touchSm'

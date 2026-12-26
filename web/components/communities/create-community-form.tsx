@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import onError from '@/lib/on-error'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -128,6 +129,7 @@ export function CreateCommunityForm() {
         {t('extracted.communities.createCommunityForm.newCommunitiesCanHostMemberPosts_43645b9d')}
       </p>
 
+      <UnsavedChangesGuard dirty={(name !== '' || slug !== '' || markdown !== '') && !loading} />
       <TurnstileField turnstile={turnstile} />
 
       <Button

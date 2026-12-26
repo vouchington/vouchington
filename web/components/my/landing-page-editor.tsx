@@ -1,16 +1,6 @@
 'use client'
 
-import { useUnsavedChanges } from '@/hooks/use-unsaved-changes'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import Link from 'next/link'
 import { ArrowLeft, ExternalLinkIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -31,7 +21,6 @@ interface Props {
 export function LandingPageEditor({ initialPage, candidatesData, username }: Props) {
   const t = useTranslations()
   const ctrl = useLandingPageEditorController(initialPage, candidatesData)
-  const guard = useUnsavedChanges(ctrl.dirty)
   const publicUrl = ctrl.page.is_default
     ? landingPageHref(username)
     : landingPageNamedHref(username, ctrl.page.slug)
@@ -44,27 +33,7 @@ export function LandingPageEditor({ initialPage, candidatesData, username }: Pro
       {ctrl.dirty && (
         <output className='text-sm font-medium'>{t('shared.landingPageEditor.unsaved')}</output>
       )}
-      <AlertDialog
-        open={guard.open}
-        onOpenChange={open => {
-          if (!open) guard.cancel()
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('shared.landingPageEditor.leaveTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('shared.landingPageEditor.leaveDescription')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('shared.landingPageEditor.stay')}</AlertDialogCancel>
-            <AlertDialogAction onClick={guard.handleLeave}>
-              {t('shared.landingPageEditor.leave')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <UnsavedChangesGuard dirty={ctrl.dirty} />
       <div className='flex items-start justify-between gap-4 pr-12'>
         <Button
           asChild

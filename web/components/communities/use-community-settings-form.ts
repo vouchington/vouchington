@@ -42,6 +42,15 @@ export function useCommunitySettingsForm(
   )
   const isBusy = loading || isNavigating
   const isArchived = !!community.archived_at
+  const dirty =
+    name !== community.name ||
+    slug !== community.slug ||
+    markdown !== (community.markdown ?? '') ||
+    visibility !== community.visibility ||
+    memberRosterVisibility !== community.member_roster_visibility ||
+    listType !== (community.list_type ?? 'none') ||
+    requiresPostApproval !== !!community.post_approval_required_at ||
+    allowMemberInvites !== !!community.member_invites_allowed_at
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -118,6 +127,7 @@ export function useCommunitySettingsForm(
   return {
     allowMemberInvites,
     confirmArchive,
+    dirty,
     error,
     handleArchive,
     handleSubmit,

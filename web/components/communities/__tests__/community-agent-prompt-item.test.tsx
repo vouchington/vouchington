@@ -5,7 +5,8 @@ import {
   prompt,
   resetCommunityAgentPromptItemMocks,
 } from '@/test-helpers/components/communities/community-agent-prompt-item.mock-support'
-import { fireEvent, render, waitFor } from '@testing-library/react'
+import { askedBeforeLeaving, renderWithSiteLink } from '@/test-helpers/unsaved-changes'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CommunityAgentPromptItem } from '../community-agent-prompt-item'
 
@@ -257,5 +258,21 @@ describe('CommunityAgentPromptItem', () => {
     })
     expect(mocks.onSuccess).toHaveBeenCalledWith('Slot deallocated')
     expect(mockNav.refresh).toHaveBeenCalled()
+  })
+
+  it('asks before leaving only while an edit is unsaved', () => {
+    renderWithSiteLink(
+      <CommunityAgentPromptItem
+        prompt={prompt({})}
+        communitySlug={COMMUNITY_SLUG}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(askedBeforeLeaving()).toBe(false)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'New text' } })
+    expect(askedBeforeLeaving()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(askedBeforeLeaving()).toBe(false)
   })
 })

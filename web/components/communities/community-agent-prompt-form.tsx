@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Button } from '@/components/ui/button'
 import { CommunityRuleAction } from './community-rule-action'
 import { Textarea } from '@/components/ui/textarea'
@@ -73,6 +74,7 @@ export function CommunityAgentPromptForm({ communitySlug, onPromptCreated }: Pro
       data-pw='community-agent-prompt-form'
       className='space-y-2'
     >
+      <UnsavedChangesGuard dirty={prompt !== '' && !disabled} />
       <Textarea
         value={prompt}
         onChange={e => setPrompt(e.target.value)}
