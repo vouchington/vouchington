@@ -3,6 +3,7 @@ import { requireTestValue } from '@vouchington/playwright'
 import { navigateTo, waitForBelowFoldHydration } from '../hydration.mts'
 import type { RouteSweepPersona } from './catalog.mts'
 import { findDuplicateApiRequests } from './duplicate-api-requests.mts'
+import { observeNavigation } from './navigation-diagnostics.mts'
 import { ServerApiRequests } from './server-api-requests.mts'
 
 // Key by path or exact path and query. Each reason must name the issue removing the repeat.
@@ -28,9 +29,16 @@ export async function navigateAndCheckServerRequests(
     }
   }
   page.on('response', onResponse)
+  const diagnostics = observeNavigation(page)
   try {
     await navigateTo(page, path)
+  } catch (err) {
+    const snapshot = await diagnostics.snapshot()
+    throw new Error(`[${persona}] ${pattern}: navigation failed ${JSON.stringify(snapshot)}`, {
+      cause: err,
+    })
   } finally {
+    diagnostics.stop()
     page.off('response', onResponse)
   }
   const document = requireTestValue(documents.at(-1), 'Missing route sweep document')
