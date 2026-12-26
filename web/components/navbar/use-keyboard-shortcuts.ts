@@ -1,5 +1,6 @@
 'use client'
 
+import { requestNavigation } from '@/hooks/use-unsaved-changes'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { isSingleKeyPress } from '@/lib/single-key-shortcuts'
 
@@ -50,7 +51,7 @@ export function useNavbarKeyboardShortcuts({
       if ((e.metaKey || e.ctrlKey) && e.key === '.') {
         if (!isAuthenticatedRef.current) return
         e.preventDefault()
-        pushRef.current('/my/preferences')
+        requestNavigation('/my/preferences', pushRef.current)
       }
     }
     // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- needs Ctrl or Cmd

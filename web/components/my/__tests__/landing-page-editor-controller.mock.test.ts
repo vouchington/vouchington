@@ -53,6 +53,23 @@ function setup() {
 describe('useLandingPageEditorController', () => {
   beforeEach(() => vi.clearAllMocks())
 
+  it('clears the warning when edits are undone', () => {
+    const { result } = setup()
+    expect(result.current.dirty).toBe(false)
+    act(() => result.current.setTitle('Changed'))
+    expect(result.current.dirty).toBe(true)
+    act(() => result.current.setTitle(page.title))
+    expect(result.current.dirty).toBe(false)
+    act(() => result.current.setSubtitle('New'))
+    expect(result.current.dirty).toBe(true)
+    act(() => result.current.setSubtitle(''))
+    expect(result.current.dirty).toBe(false)
+    act(() => result.current.moveItem(0, 1))
+    expect(result.current.dirty).toBe(true)
+    act(() => result.current.moveItem(1, -1))
+    expect(result.current.dirty).toBe(false)
+  })
+
   it('keeps hydrated reviews in the draft without offering ineligible ones to add again', () => {
     const review = {
       id: 'private-review',
