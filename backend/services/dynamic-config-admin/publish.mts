@@ -2,11 +2,7 @@ import {
   pickDeclaredFields,
   readSavedDynamicConfigFields,
 } from '@data-stores/valkey-core/saved-dynamic-config'
-import {
-  normalizeFields,
-  type DynamicConfigFields,
-  type DynamicConfigRegistryEntry,
-} from '@vouchington/dynamic-config'
+import type { DynamicConfigFields, DynamicConfigRegistryEntry } from '@vouchington/dynamic-config'
 
 const MAX_PUBLISH_ATTEMPTS = 3
 
@@ -28,30 +24,31 @@ export async function publishSavedFields(
   if (attemptsLeft === 0) {
     throw new Error(`Saved values of ${entry.namespace} kept changing while they were copied`)
   }
+  const names = new Set(Object.keys(values))
+  if (!names.size) return
   await entry.config.setFields(values)
-  const names = Object.keys(values)
-  const latest = await readFields(entry, names)
-  if (names.some(name => latest[name] !== values[name])) {
+  const saved = await readSavedDynamicConfigFields(entry.config.key)
+  const latest = pickSavedFields(entry, saved, names)
+  if (Object.entries(latest).some(([name, value]) => value !== values[name])) {
     await publishSavedFields(entry, latest, attemptsLeft - 1)
   }
 }
 
-/** Sends saved values that this process does not have, for example after Valkey failed during a save. */
-export async function repairPublishedFields(entry: DynamicConfigRegistryEntry): Promise<void> {
-  const saved = pickDeclaredFields(
-    entry.config,
-    await readSavedDynamicConfigFields(entry.config.key),
-  )
-  const live = entry.config.getFields()
-  const stale = Object.entries(saved).filter(([name, value]) => value !== live[name])
-  if (stale.length) await publishSavedFields(entry, Object.fromEntries(stale))
+/** The named fields that have a saved value. A default is never copied to Valkey. */
+export function pickSavedFields(
+  entry: DynamicConfigRegistryEntry,
+  saved: Record<string, unknown>,
+  names: ReadonlySet<string>,
+): DynamicConfigFields {
+  const declared = pickDeclaredFields(entry.config, saved)
+  return Object.fromEntries(Object.entries(declared).filter(([name]) => names.has(name)))
 }
 
-async function readFields(
-  entry: DynamicConfigRegistryEntry,
-  names: readonly string[],
-): Promise<DynamicConfigFields> {
+/**
+ * Sends the saved values again, for example after Valkey failed during a save. A value that equals
+ * the one in effect is sent too: Valkey may hold nothing for it, and a later default would replace it.
+ */
+export async function repairPublishedFields(entry: DynamicConfigRegistryEntry): Promise<void> {
   const saved = await readSavedDynamicConfigFields(entry.config.key)
-  const fields = normalizeFields(entry, pickDeclaredFields(entry.config, saved))
-  return Object.fromEntries(names.map(name => [name, fields[name]!]))
+  await publishSavedFields(entry, pickDeclaredFields(entry.config, saved))
 }
