@@ -29,10 +29,12 @@ export async function searchPostsVertical(options: OmnisearchOptions): Promise<P
     }
   }
   const params = {
+    pasted_url_id: options.pastedUrlId,
     text_search_query: textSearchQuery,
     hashtag_topic_ids: hashtagTopicIds?.length ? hashtagTopicIds : undefined,
     hashtag_alias_ids: hashtagAliasIds?.length ? hashtagAliasIds : undefined,
     limit,
+    exclude_for_user_id: options.pastedUrlId ? currentUser?.id : undefined,
     after: postAfter,
   }
   const { results, page_info } = currentUser
@@ -80,6 +82,7 @@ export async function searchNewsVertical(
   } = options
   if (hasUnknownHashtag) return []
   const params = {
+    pasted_url_id: options.pastedUrlId,
     text_search_query: textSearchQuery,
     hashtag_topic_ids: hashtagTopicIds?.length ? hashtagTopicIds : undefined,
     hashtag_alias_ids: hashtagAliasIds?.length ? hashtagAliasIds : undefined,

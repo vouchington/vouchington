@@ -1,3 +1,4 @@
+import { resolvePastedUrl } from '@services/urls/pasted-search'
 import {
   getStoriesCached,
   getStoryPreviewsCached,
@@ -52,10 +53,14 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
   const parsedSearchParams = await resolveRssFeedItemsSearchParams(preparedSearchParams, {
     anonymous: !currentUser,
   })
-  const { shouldReturnEmpty, searchOptions } = parsedSearchParams
+  const { shouldReturnEmpty, searchOptions: parsed } = parsedSearchParams
+  const pasted = parsed.semantic_search_query
+    ? undefined
+    : await resolvePastedUrl(query.q, parsed.text_search_query)
+  const searchOptions = { ...parsed, ...pasted }
   if (!currentUser) searchOptions.limit = clampAnonLimit(searchOptions.limit)
 
-  if (shouldReturnEmpty) {
+  if (pasted === null || shouldReturnEmpty) {
     const output: Record<string, unknown> = {
       results: [],
       stories: {},

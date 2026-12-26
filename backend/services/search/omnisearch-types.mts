@@ -45,6 +45,7 @@ export type OmnisearchOptions = {
   group?: (typeof OMNISEARCH_GROUPS)[number]
   /** Authenticated user; controls which cached vs. live paths are used. */
   currentUser?: PrivateUser | null
+  pastedUrlId?: string
   /** Plain-text portion of the query after hashtag mentions are stripped. */
   textSearchQuery?: string
   /** Topic IDs resolved from `#topic-name` mentions for verticals that support topic filtering. */

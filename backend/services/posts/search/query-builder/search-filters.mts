@@ -1,3 +1,4 @@
+import { pastedPostFilter } from '@services/urls/pasted-search'
 import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { PostSearchOptions } from '../types.mts'
@@ -10,6 +11,7 @@ export function buildSearchAndSimilarityFilters(
   },
 ): SQLStatement[] {
   return [
+    ...(options.pasted_url_id ? [pastedPostFilter(options.pasted_url_id)] : []),
     ...(options.hasTextSearch ? [sql`posts.search_vector @@ text_search_tsquery.tsquery`] : []),
     ...(options.hasSemanticSearch ? buildEmbeddingDistance('semantic_search_embedding') : []),
     ...(options.similar_post_id ? buildSimilarPostFilters(options.similar_post_id) : []),

@@ -1,0 +1,119 @@
+import { describe, expect, it, vi } from 'vitest'
+import { backgroundCpu } from '@queues/background-cpu/queues'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import {
+  createRandomString,
+  createTestPost,
+  createTestRssFeedItemWithUrl,
+  createTestTopic,
+  createTestUser,
+  insertTestBlock,
+  insertTestCommunity,
+  insertTestMute,
+  readAllQueueJobs,
+  insertTestRssFeed,
+} from '@voucha/test-helpers'
+import { createTestRedirectUrl } from '@voucha/test-helpers/entities/urls'
+import { softDeleteTestRssFeedItem } from '@voucha/test-helpers/entities/url-ranking'
+import { deleteTestPost } from '@voucha/test-helpers/entities/posts'
+import { insertHackerNewsRelatedUrlsForTest } from '@voucha/test-helpers/hacker-news-related-urls'
+import { getUrlByAny, getUrlById } from '@services/urls/get'
+
+async function article() {
+  const user = await createTestUser()
+  const topic = await createTestTopic({ user })
+  const feed = await insertTestRssFeed({ topicId: topic.id, title: 'Search feed' })
+  const item = await createTestRssFeedItemWithUrl(feed)
+  const url = await getUrlById(item.urlId)
+  return { user, item, href: url!.url }
+}
+
+describe('Pasted URL search', () => {
+  it('finds news, links and related discussions through both addresses and pages posts', async () => {
+    const { user, item, href } = await article()
+    const { urlString } = await createTestRedirectUrl({ canonicalUrlId: item.urlId })
+    const redirect = await getUrlByAny(urlString)
+    const link = await createTestPost({ user, post_type: 'link', url_id: redirect!.id })
+    const discussion = await createTestPost({ user })
+    await insertHackerNewsRelatedUrlsForTest(discussion.id, user.id, [{ urlId: item.urlId, up: 1 }])
+    const request = createRequest()
+    using fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const result = await request.get('/api/v1/search').query({ q: href }).expect(200)
+    expect(result.body.news).toEqual([expect.objectContaining({ id: item.id, url: href })])
+    expect(result.body.posts.map((post: { id: string }) => post.id)).toEqual([
+      discussion.id,
+      link.id,
+    ])
+    const q = `  ${urlString.replace('https:', 'http:')}?utm_source=test#section  `
+    const first = await request.get('/api/v1/search').query({ q, limit: 1 }).expect(200)
+    expect(first.body.news).toEqual(result.body.news)
+    expect(first.body.posts).toEqual([result.body.posts[0]])
+    expect(first.body.posts_page_info.has_next_page).toBe(true)
+    const next = await request
+      .get('/api/v1/search')
+      .query({ q, limit: 1, after: first.body.posts_page_info.end_cursor })
+      .expect(200)
+    expect(next.body.posts).toEqual([result.body.posts[1]])
+    const news = await request.get('/api/v1/rss-feed-items').query({ q }).expect(200)
+    expect(news.body.results).toEqual([expect.objectContaining({ id: item.id })])
+    const posts = await request.get('/api/v1/posts').query({ q }).expect(200)
+    expect(posts.body.results).toEqual([
+      expect.objectContaining({ id: discussion.id }),
+      expect.objectContaining({ id: link.id }),
+    ])
+    const jobs = await readAllQueueJobs(backgroundCpu)
+    for (const id of [item.urlId, redirect!.id]) {
+      expect(jobs).not.toContainEqual(
+        expect.objectContaining({ data: expect.objectContaining({ url_id: id }) }),
+      )
+    }
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('leaves unknown addresses unregistered and returns the empty response on every tab', async () => {
+    const q = `https://example.com/${createRandomString(18)}`
+    const request = createRequest()
+    using fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const empty = await request.get('/api/v1/search').query({ q: '' }).expect(200)
+    const result = await request.get('/api/v1/search').query({ q }).expect(200)
+    expect(result.body).toEqual(empty.body)
+    for (const path of ['/api/v1/posts', '/api/v1/rss-feed-items']) {
+      const response = await request.get(path).query({ q }).expect(200)
+      expect(response.body.results).toEqual([])
+    }
+    expect(await getUrlByAny(q)).toBeNull()
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('keeps mixed text out of URL lookup', async () => {
+    const { href } = await article()
+    const response = await createRequest()
+      .get('/api/v1/search')
+      .query({ q: `${href} ${createRandomString(16)}` })
+      .expect(200)
+    expect(response.body.news).toEqual([])
+  })
+
+  it('hides deleted news and posts, private communities and blocked or muted authors', async () => {
+    const { user, item, href } = await article()
+    const viewer = await createTestUser()
+    const muted = await createTestUser()
+    const blocked = await createTestUser()
+    const community = await insertTestCommunity({ createdById: user.id, visibility: 'private' })
+    const options = { post_type: 'link' as const, url_id: item.urlId }
+    const visible = await createTestPost({ ...options, user })
+    const deleted = await createTestPost({ ...options, user })
+    await deleteTestPost(deleted.id)
+    await softDeleteTestRssFeedItem(item.id)
+    await createTestPost({ ...options, user, community_id: community.id })
+    await createTestPost({ ...options, user: muted })
+    await createTestPost({ ...options, user: blocked })
+    await insertTestMute(viewer.id, muted.id)
+    await insertTestBlock(viewer.id, blocked.id)
+    const request = createRequest()
+    await request.authenticateAs(viewer)
+    const result = await request.get('/api/v1/search').query({ q: href, limit: 10 }).expect(200)
+    expect(result.body.news).toEqual([])
+    expect(result.body.posts).toEqual([expect.objectContaining({ id: visible.id })])
+  })
+})

@@ -12,6 +12,7 @@ export type PostSearchResult = PaginatedResult<'post'> & {
 
 type PostSearchFilterOptions = {
   // Filter options
+  pasted_url_id?: string
   url_id?: string // Filter by related URL (with canonical chain)
   user_id?: string // Filter by post creator
   community_id?: string // Filter to approved posts in a community

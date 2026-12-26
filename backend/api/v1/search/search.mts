@@ -1,3 +1,4 @@
+import { resolvePastedUrl } from '@services/urls/pasted-search'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import { clampAnonLimit, clampLimit } from '@services/pagination'
 import app from '../../app.mts'
@@ -36,7 +37,8 @@ app.route('/api/v1/search').get(async ctx => {
 
   validateTopicSearchTerms(ctx.query, [], true)
   const hashtagResult = await resolveHashtagTopicSearch(rawQ, { anonymous: !currentUser })
-  const textSearchQuery = hashtagResult.textSearchQuery
+  const pasted = await resolvePastedUrl(rawQ, hashtagResult.textSearchQuery)
+  const textSearchQuery = pasted ? undefined : hashtagResult.textSearchQuery
   const hashtagTopicIds = hashtagResult.topicIds
   const hashtagAliasIds = hashtagResult.filters.flatMap(filter =>
     filter.kind === 'exact_alias' ? [filter.aliasId] : [],
@@ -53,10 +55,15 @@ app.route('/api/v1/search').get(async ctx => {
   }
 
   if (
+    pasted === null ||
+    (pasted && ctx.query.group) ||
     hasUnknownHashtag ||
     // PostgreSQL text cannot hold a null character, so nothing matches one.
     rawQ?.includes('\0') ||
-    (!textSearchQuery?.trim() && hashtagTopicIds.length === 0 && hashtagAliasIds.length === 0)
+    (!pasted &&
+      !textSearchQuery?.trim() &&
+      hashtagTopicIds.length === 0 &&
+      hashtagAliasIds.length === 0)
   ) {
     ctx.json({
       topics: [],
@@ -74,6 +81,7 @@ app.route('/api/v1/search').get(async ctx => {
 
   const result = await searchOmnisearch({
     currentUser,
+    pastedUrlId: pasted?.pasted_url_id,
     textSearchQuery,
     hashtagTopicIds,
     hashtagAliasIds,

@@ -1,3 +1,4 @@
+import { pastedNewsFilter } from '@services/urls/pasted-search'
 import { rssMediaFilter } from './media-filter.mts'
 import { areHackerNewsReferencesVisible } from '@services/urls/hacker-news-visibility-config'
 import sql, { type SQLStatement } from 'sql-template-strings'
@@ -109,6 +110,7 @@ export function buildRssFeedItemFilters(
   } = options
   const filters: SQLStatement[] = []
 
+  if (options.pasted_url_id) filters.push(pastedNewsFilter(options.pasted_url_id))
   if (text_search_query?.trim()) {
     filters.push(
       sql`rss_feed_items.search_vector @@ websearch_to_tsquery('voucha_english', ${text_search_query.trim()})`,
@@ -116,9 +118,7 @@ export function buildRssFeedItemFilters(
   }
 
   if (rss_feed_ids.length > 0) filters.push(buildRssFeedScopeFilter(rss_feed_ids, mode))
-  if (topic_ids.length > 0) {
-    filters.push(buildFeedOwnerTopicFilter(topic_ids))
-  }
+  if (topic_ids.length > 0) filters.push(buildFeedOwnerTopicFilter(topic_ids))
   if (category_topic_ids.length > 0) {
     filters.push(buildCategoryTopicFilter(category_topic_ids))
   }
