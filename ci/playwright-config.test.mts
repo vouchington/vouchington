@@ -219,7 +219,7 @@ describe('Playwright shared config', () => {
     [
       'ordinary',
       () => import('../playwright.config.mts'),
-      ['setup', 'chromium', 'route-sweep', 'route-a11y'],
+      ['setup', 'chromium', 'reauth-dialog', 'route-sweep', 'route-a11y'],
     ],
     ['credentialed', () => import('../playwright.credentialed.config.mts'), ['chromium']],
   ] as const)(
