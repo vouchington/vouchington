@@ -69,8 +69,9 @@ export const toolingProjectPolicies = {
   'docker-deploy': {
     environmentPolicy: 'isolated',
     runInToolingTest: true,
-    runInToolingWorkflow: true,
-    runInDedicatedToolingWorkflow: false,
+    // CI runs docker-deploy in its own bun test step (tests-tooling.yml, test-helpers/bun-test/run.mts).
+    runInToolingWorkflow: false,
+    runInDedicatedToolingWorkflow: true,
   },
 } as const satisfies Record<string, ToolingProjectPolicy>
 
