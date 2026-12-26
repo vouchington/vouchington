@@ -11,6 +11,7 @@ export type {
   CommunityApplication,
   CommunityInvite,
   CreatedCommunityInvite,
+  RedeemedCommunityInvite,
   CommunityPostReview,
   CommunityPinnedPost,
   CommunityMetrics,
