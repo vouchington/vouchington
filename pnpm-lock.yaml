@@ -8581,8 +8581,8 @@ importers:
   backend/services/memberships:
     dependencies:
       '@apple/app-store-server-library':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^4.0.0
+        version: 4.0.0
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -13636,8 +13636,8 @@ importers:
         version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@7.0.2)(vitest@5.1.2)
     devDependencies:
       '@apple/app-store-server-library':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^4.0.0
+        version: 4.0.0
       '@jongleberry/api-server':
         specifier: ^3.1.2
         version: 3.1.2
@@ -16548,8 +16548,8 @@ packages:
       zod:
         optional: true
 
-  '@apple/app-store-server-library@3.1.0':
-    resolution: {integrity: sha512-d26SICRz8BwCV2qPR0BSXBMxmw0NEvJLwsdREcBmCrus8NmyHw2XgOOP0fiFjcctPn/JXtmSDuGVnaHe+dqO+A==}
+  '@apple/app-store-server-library@4.0.0':
+    resolution: {integrity: sha512-iWHhPXKccybnf61VOLX0GtawU0yZWONCKRrA7ckfQOtImmoaSMB2seGHpKRrJgCa6RCjwFkkmdhFIgcX+Ivq4w==}
 
   '@ast-grep/cli-darwin-arm64@0.51.4':
     resolution: {integrity: sha512-/klHzn3HzYzMj0bNNbSeeWpb9smLIrUnFY2BP6nZ3hxqIqYE49MxYmoGy4u7uB0DLQuT0Yx0pcf0spbVTGQMfg==}
@@ -25197,18 +25197,14 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
-  '@apple/app-store-server-library@3.1.0':
+  '@apple/app-store-server-library@4.0.0':
     dependencies:
       '@types/jsonwebtoken': 9.0.10
       '@types/jsrsasign': 10.5.15
-      '@types/node': 25.9.5
-      '@types/node-fetch': 2.6.13
+      '@types/node': 26.6.12
       base64url: 3.0.1
       jsonwebtoken: 9.0.3
       jsrsasign: 11.1.5
-      node-fetch: 2.7.0
-    transitivePeerDependencies:
-      - encoding
 
   '@ast-grep/cli-darwin-arm64@0.51.4':
     optional: true
@@ -29357,7 +29353,7 @@ snapshots:
   '@types/jsonwebtoken@9.0.10':
     dependencies:
       '@types/ms': 2.1.0
-      '@types/node': 25.9.5
+      '@types/node': 26.6.12
 
   '@types/jsrsasign@10.5.15': {}
 
