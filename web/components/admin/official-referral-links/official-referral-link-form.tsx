@@ -44,11 +44,13 @@ export function OfficialReferralLinkForm({
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
-  const byId = new Map(createdLinks.map(link => [link.id, link]))
+  const byId = new Map<string, OfficialReferralLink>()
   for (const page of pagination.pages) {
     for (const link of page.official_referral_links) byId.set(link.id, link)
   }
-  const links = [...byId.values()].filter(link => !deletedIds.has(link.id))
+  const pendingLinks = createdLinks.filter(link => !byId.has(link.id) && !deletedIds.has(link.id))
+  if (pendingLinks.length !== createdLinks.length) setCreatedLinks(pendingLinks)
+  const links = [...pendingLinks, ...byId.values()].filter(link => !deletedIds.has(link.id))
 
   function handleSubmit(e: { preventDefault(): void }) {
     e.preventDefault()
