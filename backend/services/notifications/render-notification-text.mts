@@ -52,6 +52,13 @@ function warningTitle(
     : t(`${PREFIX}user_warning.title`)
 }
 
+function fixedTitle(kind: FixedCopyKind, target: Source['target_intent']) {
+  // Deleted comments open the inbox. Appealable removals open My Removed Posts.
+  return kind === 'post_removed' && target === 'notifications_inbox'
+    ? 'post_removed.comment'
+    : `${kind}.title`
+}
+
 /** Renders a notification's localized title and body from its kind, params and hydrated facts. */
 export function renderNotificationText(
   t: NotificationTranslate,
@@ -71,13 +78,11 @@ export function renderNotificationText(
   const tk = (suffix: string, parameters?: Record<string, string | number>) =>
     t(`${PREFIX}${suffix}`, parameters)
 
-  if (kind === 'post_removed' && notification.target_intent === 'notifications_inbox')
+  if (hasFixedCopy(kind))
     return {
-      title: tk('post_removed.comment'),
+      title: tk(fixedTitle(kind, notification.target_intent)),
       body: simpleBody(t, notification, hydration, owned),
     }
-  if (hasFixedCopy(kind))
-    return { title: tk(`${kind}.title`), body: simpleBody(t, notification, hydration, owned) }
 
   switch (kind) {
     case 'community_invitation':
