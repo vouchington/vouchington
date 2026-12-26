@@ -181,17 +181,15 @@ export async function promoteDelayedJobs(
     candidates.map(async job => {
       if ((await job.getState()) !== 'delayed') return 0
       // The delay timer can fire between the state read and this call; the job is then already out.
-      // oxlint-disable-next-line promise/prefer-catch -- only promote rejection is recoverable
-      return job.promote().then(
-        () => {
-          endThrottleWindow(queue.name, job)
-          return 1
-        },
-        (err: unknown) => {
-          if (!/not_delayed|not_found/.test(String(err))) throw err
-          return 0
-        },
-      )
+      const promotion = job.promote()
+      try {
+        await promotion
+      } catch (err) {
+        if (!/not_delayed|not_found/.test(String(err))) throw err
+        return 0
+      }
+      endThrottleWindow(queue.name, job)
+      return 1
     }),
   )
   return outcomes.reduce<number>((total, released) => total + released, 0)

@@ -50,6 +50,28 @@ describe('writeResponseToTemporaryFile', () => {
     expect(body.locked).toBe(false)
   })
 
+  it('preserves the size error when cancellation and release both throw', async () => {
+    const releaseLock = vi.fn<() => void>(() => {
+      throw new Error('release failed')
+    })
+    const cancel = vi.fn<() => Promise<void>>(() => {
+      throw new Error('cancel failed')
+    })
+    const body = {
+      getReader: () => ({
+        read: async () => ({ done: false, value: new Uint8Array(8) }),
+        releaseLock,
+        cancel,
+      }),
+    } as unknown as ReadableStream<Uint8Array>
+
+    await expect(
+      writeResponseToTemporaryFile({ body } as Response, 'https://example.test/', 4),
+    ).rejects.toBeInstanceOf(HttpResponseSizeError)
+    expect(cancel).toHaveBeenCalledOnce()
+    expect(releaseLock).toHaveBeenCalledOnce()
+  })
+
   it('destroys the readable when reader cleanup fails after EOF', async () => {
     const releaseLock = vi.fn<() => void>(() => {
       throw new Error('release failed')

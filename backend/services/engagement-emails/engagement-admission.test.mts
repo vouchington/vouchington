@@ -31,15 +31,12 @@ describe('owned engagement admission lifecycle', () => {
     off = onEnqueueAdmission(event => {
       if (event.queue === emailDigests && event.inputs.some(input => owns(input, user.id))) {
         admissions.push(event.completion)
-        // oxlint-disable-next-line promise/prefer-catch -- set completed before owner result resumes
-        void event.completion.then(
-          () => {
+        // The original promise below reports failures. Observe settlement before the owner resumes.
+        void event.completion
+          .finally(() => {
             completed = true
-          },
-          () => {
-            completed = true
-          },
-        )
+          })
+          .catch(() => undefined)
       }
       return undefined
     })

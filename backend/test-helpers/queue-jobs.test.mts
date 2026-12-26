@@ -16,6 +16,39 @@ describe('promoteDelayedJobs', () => {
     await Promise.all(queues.splice(0).map(queue => queue.obliterate({ force: true })))
   })
 
+  function promoteOne(promote: () => Promise<void>) {
+    return promoteDelayedJobs({
+      name: 'race',
+      searchJobs: async () => [{ id: '1', opts: {}, getState: async () => 'delayed', promote }],
+    })
+  }
+
+  it.each(['not_delayed', 'not_found'])('ignores a promotion race (%s)', async message => {
+    await expect(
+      promoteOne(async () => {
+        throw new Error(message)
+      }),
+    ).resolves.toBe(0)
+  })
+
+  it('propagates unexpected promotion failures', async () => {
+    const failure = new Error('queue unavailable')
+    await expect(
+      promoteOne(async () => {
+        throw failure
+      }),
+    ).rejects.toBe(failure)
+  })
+
+  it('only treats rejected promotions as races', async () => {
+    const failure = new Error('not_found')
+    await expect(
+      promoteOne(() => {
+        throw failure
+      }),
+    ).rejects.toBe(failure)
+  })
+
   it('releases a job parked by the delay option', async () => {
     const queue = newQueue()
     const job = await queue.add('later', { n: 1 }, { delay: 60_000 })
