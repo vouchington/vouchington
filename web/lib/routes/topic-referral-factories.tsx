@@ -100,10 +100,21 @@ export function createTopicReferralLinksPage(slug: string) {
           >
             {referralLinksLabel}
           </h2>
-          {isAdministrator ? (
+          {officialLinksData ? (
             <OfficialReferralLinkForm
               referralProgramId={referralProgramId}
-              links={officialLinksData?.official_referral_links ?? []}
+              key={referralProgramId}
+              initialData={{
+                page_info: officialLinksData.page_info,
+                official_referral_links: officialLinksData.official_referral_links.map(
+                  ({ id: linkId, url, label, activated_at }) => ({
+                    id: linkId,
+                    url,
+                    label,
+                    activated_at,
+                  }),
+                ),
+              }}
               validationInfo={validationInfo}
             />
           ) : isOfficial ? (

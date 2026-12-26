@@ -38,7 +38,10 @@ export const WithLinks: Story = {
     <StoryFrame width='max-w-3xl'>
       <OfficialReferralLinkForm
         referralProgramId='topic-amex-referrals'
-        links={amexLinks}
+        initialData={{
+          official_referral_links: amexLinks,
+          page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+        }}
         validationInfo={{
           user_help_text: 'Use the personal referral URL from the Amex account page.',
           example_urls: ['https://www.americanexpress.com/refer/your-code'],
@@ -53,7 +56,10 @@ export const Empty: Story = {
     <StoryFrame width='max-w-3xl'>
       <OfficialReferralLinkForm
         referralProgramId='topic-amex-referrals'
-        links={[]}
+        initialData={{
+          official_referral_links: [],
+          page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+        }}
         validationInfo={null}
       />
     </StoryFrame>

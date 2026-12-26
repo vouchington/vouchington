@@ -123,14 +123,20 @@ describe('referral-links server api helpers', () => {
       const links = [
         { id: 'link-1', url: 'https://example.com', label: 'Official', activated_at: '2026-01-01' },
       ]
-      mockGet.mockResolvedValueOnce({ official_referral_links: links })
+      mockGet.mockResolvedValueOnce({
+        official_referral_links: links,
+        page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+      })
 
       const result = await getOfficialReferralLinks('program-1')
 
       expect(mockGet).toHaveBeenCalledWith(
         '/api/v1/referral-programs/program-1/official-referral-links',
       )
-      expect(result).toEqual({ official_referral_links: links })
+      expect(result).toEqual({
+        official_referral_links: links,
+        page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+      })
     })
   })
 

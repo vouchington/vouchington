@@ -31,7 +31,10 @@ vi.mock(import('@/lib/api/server'), () => ({
   getMyReferralLinks: vi.fn<VitestLooseMock>(() => Promise.resolve(null)),
   getReferralProgramValidationInfo: vi.fn<VitestLooseMock>(() => Promise.resolve(null)),
   getOfficialReferralLinks: vi.fn<VitestLooseMock>(() =>
-    Promise.resolve({ official_referral_links: [] }),
+    Promise.resolve({
+      official_referral_links: [],
+      page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+    }),
   ),
 }))
 

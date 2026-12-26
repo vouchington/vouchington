@@ -1,4 +1,6 @@
 import { read } from '@data-stores/psql'
+import { buildPageInfo, decodeScopedUuidCursor } from '@modules/pagination'
+import { clampLimit } from '@services/pagination'
 import sql from 'sql-template-strings'
 import type { OfficialReferralLink } from './types.mts'
 import { officialReferralLinkColumns } from './columns.mts'
@@ -26,14 +28,18 @@ export async function getOfficialReferralLink(
 
 export async function getOfficialReferralLinks(
   referralProgramId: string,
-): Promise<OfficialReferralLink[]> {
-  // no-mistakes-disable-next-line postgres-bounded-statements -- Only staff create official links, but nothing caps them per program yet (#10166).
-  const { rows } = await read<OfficialReferralLink>(
-    sql`/* getOfficialReferralLinks */
+  page: { limit: number; after?: string },
+) {
+  const limit = clampLimit(page.limit, 50)
+  const scope = `official-links:${referralProgramId}`
+  const after = page.after
+    ? decodeScopedUuidCursor(page.after, scope, 'Invalid official link cursor').id
+    : undefined
+  const statement = sql`/* getOfficialReferralLinks */
     SELECT `
-      .append(officialReferralLinkColumns('l'))
-      .append(
-        sql`, u.url
+    .append(officialReferralLinkColumns('l'))
+    .append(
+      sql`, u.url
     FROM user_referral_program_links l
     JOIN urls u ON u.id = l.url_id
     JOIN users usr ON usr.id = l.user_id
@@ -42,9 +48,17 @@ export async function getOfficialReferralLinks(
       AND l.activated_at IS NOT NULL
       AND l.deactivated_at IS NULL
       AND usr.username = 'voucha'
-    ORDER BY l.id DESC
   `,
-      ),
-  )
-  return rows
+    )
+  if (after) statement.append(sql` AND l.id < ${after}::uuid`)
+  statement.append(sql` ORDER BY l.id DESC LIMIT ${limit + 1}`)
+  const { rows } = await read<OfficialReferralLink>(statement)
+  const links = rows.slice(0, limit)
+  return {
+    official_referral_links: links,
+    page_info: buildPageInfo(links, {
+      hasNextPage: rows.length > limit,
+      getCursor: link => ({ id: link.id, scope }),
+    }),
+  }
 }
