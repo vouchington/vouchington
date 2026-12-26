@@ -3,13 +3,10 @@
 //
 //   bun --no-env-file test-helpers/bun-test/run.mts <project> [--junit <file>] [--coverage-dir <dir>] [file ...]
 //
-// The project's file list comes from `vitest list`, so includes and excludes stay defined once, in
-// the Vitest config. Files given on the command line (the CI planner's selection) narrow it to the
+// The project's include and exclude globs come from vitest.config.mts, so they stay defined once. Files given on the command line (the CI planner's selection) narrow it to the
 // ones in this project. Only projects listed in `suites` run here; each moves over in its own PR.
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, relative, resolve } from 'node:path'
+import { relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 type Suite = {
@@ -20,6 +17,7 @@ type Suite = {
 
 const suites: Record<string, Suite> = {
   'backend-modules': { isolate: false, timeoutMs: 5_000 },
+  'ts-shared': { isolate: false, timeoutMs: 5_000 },
 }
 
 const root = resolve(import.meta.dirname, '../..')
@@ -34,21 +32,35 @@ if (!project || !suite) {
   process.exit(2)
 }
 
-const listDir = mkdtempSync(join(tmpdir(), 'bun-test-list-'))
-let projectFiles: string[]
-try {
-  const listFile = join(listDir, 'files.json')
-  const list = spawnSync(
-    'pnpm',
-    ['exec', 'vitest', 'list', '--project', project, '--filesOnly', `--json=${listFile}`],
-    { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] },
-  )
-  if (list.status !== 0) process.exit(list.status ?? 1)
-  const entries = JSON.parse(readFileSync(listFile, 'utf8')) as { file: string }[]
-  projectFiles = entries.map(({ file }) => relative(root, file))
-} finally {
-  rmSync(listDir, { recursive: true, force: true })
+// Match the project's include and exclude globs from vitest.config.mts directly: spawning
+// `vitest list` costs ~2 s per run, more than a small suite's tests. Importing the config also
+// compiles the localization catalog once and exports its path, so parallel workers reuse it.
+type BunGlob = {
+  match(path: string): boolean
+  scan(options: { cwd: string; dot: boolean }): AsyncIterable<string>
 }
+const { Glob } = (globalThis as unknown as { Bun: { Glob: new (pattern: string) => BunGlob } }).Bun
+type ProjectTest = { name?: string; include?: string[]; exclude?: string[]; dir?: string }
+const { default: config } = (await import('../../vitest.config.mts')) as {
+  default: { test?: { projects?: (string | { test?: ProjectTest })[] } }
+}
+const projectTest = config.test?.projects
+  ?.map(entry => (typeof entry === 'string' ? undefined : entry.test))
+  .find(test => test?.name === project)
+if (!projectTest?.include || projectTest.dir) {
+  console.error(
+    `${project}: no include list, or a dir run.mts does not handle, in vitest.config.mts`,
+  )
+  process.exit(2)
+}
+const excludes = (projectTest.exclude ?? []).map(pattern => new Glob(pattern))
+const found = new Set<string>()
+for (const pattern of projectTest.include) {
+  for await (const file of new Glob(pattern).scan({ cwd: root, dot: true })) {
+    if (!excludes.some(exclude => exclude.match(file))) found.add(file)
+  }
+}
+const projectFiles = [...found].toSorted()
 
 const wanted = new Set(selected.map(file => relative(root, resolve(file))))
 const files = wanted.size ? projectFiles.filter(file => wanted.has(file)) : projectFiles
@@ -57,8 +69,12 @@ if (files.length === 0) {
   process.exit(0)
 }
 
-// Compile the localization catalog once here; otherwise every parallel worker compiles its own.
-await import('../../backend/test-helpers/localization-test-environment.mts')
+// The same env contract as the Vitest steps (ci/vitest-reporter-policy.mts and
+// ci/vitest-project-command-policy.mts read these names); flags override them.
+const junit = values.junit ?? process.env.VITEST_JUNIT_OUTPUT_FILE
+const coverageDir =
+  values['coverage-dir'] ??
+  (process.env.VITEST_COVERAGE_ENABLED === 'true' ? 'coverage' : undefined)
 
 const args = [
   // Bun loads .env on its own; Vitest doesn't, and its ENVIRONMENT=development changes behaviour.
@@ -71,9 +87,9 @@ const args = [
     ? [`--parallel=${process.env.VITEST_MAX_WORKERS}`]
     : ['--parallel']),
   ...(suite.isolate ? [] : ['--no-isolate']),
-  ...(values.junit ? ['--reporter=junit', `--reporter-outfile=${values.junit}`] : []),
-  ...(values['coverage-dir']
-    ? ['--coverage', '--coverage-reporter=lcov', `--coverage-dir=${values['coverage-dir']}`]
+  ...(junit ? ['--reporter=junit', `--reporter-outfile=${junit}`] : []),
+  ...(coverageDir
+    ? ['--coverage', '--coverage-reporter=lcov', `--coverage-dir=${coverageDir}`]
     : []),
   ...files.map(file => `./${file}`),
 ]
