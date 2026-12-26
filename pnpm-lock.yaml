@@ -15596,8 +15596,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       mailparser:
-        specifier: ^3.15.5
-        version: 3.15.5
+        specifier: ^3.15.6
+        version: 3.15.6
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -21660,8 +21660,8 @@ packages:
       vitest:
         optional: true
 
-  '@zone-eu/mailsplit@5.4.31':
-    resolution: {integrity: sha512-P031SeyobwXE/aZf1f/hN9RZm/t8ZSibCUYA7Us6Fory4b1p5HxNEA08YcfTynkPnvJ3nFjMFguwSp30TXc4Tw==}
+  '@zone-eu/mailsplit@5.4.32':
+    resolution: {integrity: sha512-rgc7rw0RKULHxjPA5Y6wObazknb9vWAPmx2+wkF5WiDcQ8NIQHLcLyJ0lNYL4NeSiAc8LRngrJougu4T5BneFg==}
     engines: {node: '>=20.0.0'}
 
   abort-controller@3.0.0:
@@ -23252,8 +23252,8 @@ packages:
     resolution: {integrity: sha512-SEdaDyTR8PLvW4ysWfrN8Te5BW4EAN49aX+NqtPDu/C9WSZJEWo9AkNjxLrh8Xnp4MsTZ7+WJug0vQT7RxEYww==}
     engines: {node: '>=18'}
 
-  linkify-it@6.1.1:
-    resolution: {integrity: sha512-4B7ffcyxUpKrsCI6Ddj7Mi2t/qFEJ19jlm6NGczifhnKjEaxYdQuasT3XVUrzuL9vwP4GBP+Vjuz5iPew/ftsg==}
+  linkify-it@6.1.2:
+    resolution: {integrity: sha512-cSnsAHdN6l53Dnq8OWZhivjOtShE/c39QDt891RYmA8KLN9Wt8szHE63V8Z7b2tTADnFnp5/i/Y07DHRzEUnTQ==}
 
   locate-path@6.0.0:
     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
@@ -23325,8 +23325,8 @@ packages:
   magicast@0.5.5:
     resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
 
-  mailparser@3.15.5:
-    resolution: {integrity: sha512-tOLMRilW4zoUc/qB2POK2j8uYSwvhLZ9DUMvcxCAFYSb9iQkXrxvYZns0LST4TPjoIb++sl7qfcypn6srNm3DQ==}
+  mailparser@3.15.6:
+    resolution: {integrity: sha512-9cHZQF+MSB/5oFAxvXcsYbrUgW7MXUFaTk+RNecTXK3UawvOHdVojBbHvrfJn8Dj47VknOXC4OxiciS70qs5OQ==}
     engines: {node: '>=20.0.0'}
 
   markdown-table@3.0.4:
@@ -23650,6 +23650,10 @@ packages:
 
   nodemailer@10.6.7:
     resolution: {integrity: sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ==}
+    engines: {node: '>=20.0.0'}
+
+  nodemailer@10.6.8:
+    resolution: {integrity: sha512-Z4WeCSM29G73P3h4ootS2M78AmFIqj5Th4mPT4oiJCZQr+UARQjS41qrqVGvdnt6roD341TXliqT0tuqD1Gg1A==}
     engines: {node: '>=20.0.0'}
 
   nypm@0.6.6:
@@ -29893,7 +29897,7 @@ snapshots:
       '@aws-sdk/client-sqs': 3.1194.0
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@zone-eu/mailsplit@5.4.31':
+  '@zone-eu/mailsplit@5.4.32':
     dependencies:
       libbase64: 1.4.1
       libmime: 5.6.5
@@ -31473,7 +31477,7 @@ snapshots:
 
   lingua-rs@0.2.4: {}
 
-  linkify-it@6.1.1:
+  linkify-it@6.1.2:
     dependencies:
       uc.micro: 3.0.0
 
@@ -31534,15 +31538,15 @@ snapshots:
       '@babel/types': 7.29.8
       source-map-js: 1.3.0
 
-  mailparser@3.15.5:
+  mailparser@3.15.6:
     dependencies:
-      '@zone-eu/mailsplit': 5.4.31
+      '@zone-eu/mailsplit': 5.4.32
       he: 1.2.0
       html-to-text: 10.0.1
       htmlparser2: 10.1.0
       libmime: 5.6.5
-      linkify-it: 6.1.1
-      nodemailer: 10.6.7
+      linkify-it: 6.1.2
+      nodemailer: 10.6.8
       punycode.js: 2.3.1
       tlds: 1.261.0
 
@@ -32014,6 +32018,8 @@ snapshots:
       formdata-polyfill: 4.0.10
 
   nodemailer@10.6.7: {}
+
+  nodemailer@10.6.8: {}
 
   nypm@0.6.6:
     dependencies:
