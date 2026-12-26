@@ -119,7 +119,7 @@ const apiBans = [
   [childProcess, 'child processes'],
 ] as const
 
-const heldClientProbes = [
+const backendProbes = [
   'backend/services/probe',
   'backend/agents',
   'backend/scripts',
@@ -128,13 +128,15 @@ const heldClientProbes = [
 ].flatMap((dir): Array<[string, string, string[]]> => [
   [`${dir}/held-client.mts`, heldSource, [held, held, held]],
   [`${dir}/committed-client.mts`, committedSource, []],
+  [`${dir}/page.mts`, paginationSource, Array<string>(4).fill(pagination)],
+  [`${dir}/continuation.mts`, continuationSource, []],
 ])
 
 const probes: Array<[path: string, source: string, expected: string[]]> = [
-  ...heldClientProbes,
+  ...backendProbes,
   ['backend/api/probe/page.mts', paginationSource, Array<string>(4).fill(pagination)],
   ['backend/api/probe/continuation.mts', continuationSource, [pagination]],
-  ['backend/services/probe/page.mts', continuationSource, []],
+  ['backend/api/probe/page.test.mts', paginationSource, []],
   ['backend/services/probe/page.test.mts', paginationSource, []],
   ['backend/types/probe.mts', chatSource, [chat]],
   ['backend/services/probe/probe.mts', chatSource, [chat, exit]],
