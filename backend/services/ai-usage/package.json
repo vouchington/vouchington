@@ -35,7 +35,7 @@
     "@vouchington/utils": "^0.16.0",
     "p-map": "^7.1.2",
     "sql-template-strings": "^2.2.2",
-    "valkyries": "^0.21.0"
+    "valkyries": "^1.0.0"
   },
   "devDependencies": {
     "@data-stores/valkey-core": "workspace:^",
