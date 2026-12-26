@@ -33,12 +33,6 @@ export function reporterWorkflowFixtures(): Record<string, string> {
           },
         },
       ]
-      if (file === 'tests-tooling.yml')
-        steps.push({
-          name: 'route',
-          run: 'pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project i18n-route-bounds',
-          env: { VITEST_CI_REPORTERS: 'run' },
-        } as (typeof steps)[number])
       return [`.github/workflows/${file}`, stringify({ jobs: { [job]: { steps } } })]
     }),
   )
