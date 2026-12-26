@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import type { ConsoleMessage, Page, Request, Response } from '@playwright/test'
 
 const SNAPSHOT_TIMEOUT_MS = 1000
@@ -39,17 +40,16 @@ export function observeNavigation(page: Page) {
     async snapshot() {
       const url = page.url().split(/[?#]/)[0]
       const resources = [...pending].map(resource)
-      const state = await page
-        .locator('html')
-        .evaluate(
-          html => ({
+      // Bound the entire read from Node, even when the browser's main thread is stuck.
+      const state = await Promise.race([
+        page
+          .evaluate(() => ({
             readyState: document.readyState,
-            hydrated: html.getAttribute('data-hydrated'),
-          }),
-          undefined,
-          { timeout: SNAPSHOT_TIMEOUT_MS },
-        )
-        .catch(() => 'document unavailable')
+            hydrated: document.documentElement.getAttribute('data-hydrated'),
+          }))
+          .catch(() => 'document unavailable'),
+        delay(SNAPSHOT_TIMEOUT_MS, 'document unavailable', { ref: false }),
+      ])
       return { url, state, pending: resources, failures, messages }
     },
     stop() {
