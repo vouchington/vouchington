@@ -106,7 +106,7 @@ export type CommunityInvite = {
 
 export type CreatedCommunityInvite = CommunityInvite & { code: string }
 
-/** Anyone holding a code may redeem it, so the reply never says which address was invited. */
+/** Any account may redeem an emailed code, so the reply leaves out the invited address. */
 export type RedeemedCommunityInvite = Omit<CommunityInvite, 'invited_email'>
 
 export type CommunityPostReview = {
