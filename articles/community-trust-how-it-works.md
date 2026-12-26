@@ -89,7 +89,7 @@ Every trust system faces attack. The question is how resilient it is and how exp
 
 Astroturfing — fake accounts to artificially promote or demote products — is a persistent problem on review platforms. Vouchington makes it structurally difficult for several reasons:
 
-**Contribution gating.** New free accounts have a 7-day waiting period before posting and writing reviews. Someone who verifies their identity can skip that wait. New accounts can vote once verified, but early votes carry minimal weight until the account ages in. Paid accounts get immediate posting and review access, but payment is itself a trust signal (and creates a paper trail).
+**Contribution gating.** New free accounts have a 7-day waiting period before posting and writing reviews. Someone who verifies their identity can skip that wait. New accounts can vote once they verify their email address, but early votes carry minimal weight until the account ages in. Paid accounts get immediate posting and review access, but payment is itself a trust signal (and creates a paper trail).
 
 **Behavioral signals.** Submission velocity, experience consistency, session patterns, and referral link click patterns feed into automated detection. Coordinated campaigns create detectable patterns that authentic users don't.
 
