@@ -65,8 +65,10 @@ the clients repository yet.
   feed and profile cards.
 - Show "Pending review" above a comment that waits for review
   ([clients #1125](https://github.com/vouchington/vouchington-clients/issues/1125)).
-- Search a topic's experiences, and sort them by hot.
-- Show referral topic links on an experience's post detail.
+- Search a topic's experiences, and sort them by hot
+  ([clients #1134](https://github.com/vouchington/vouchington-clients/issues/1134)).
+- Show referral topic links on an experience's post detail
+  ([clients #1134](https://github.com/vouchington/vouchington-clients/issues/1134)).
 - Use proof flags, author uploads, verification badges, and the staff proof controls.
 - Read `story_expansions` in the personalized feed.
 - Page web search with `after`.

@@ -102319,7 +102319,6 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/posts/__tests__/posts.native-experience-wire.test.mts"],
       "path": "/api/v1/posts",
-      "pending": true,
       "query": {
         "experience_topic": "fixture-rewards-card",
         "limit": "25",
@@ -102348,7 +102347,6 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/topics/__tests__/topic.experience-summary.test.mts"],
       "path": "/api/v1/topics/fixture-rewards-card/experience-summary",
-      "pending": true,
       "responseSchema": {
         "hash": "ed7782e8c49f860a8d6cf1ac0b51f2636254a6235bd68aacbcc84515057f6491",
         "key": "native.topics.experiences.summary"
