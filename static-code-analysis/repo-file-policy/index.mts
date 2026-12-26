@@ -61,8 +61,12 @@ export async function checkRepoFilePolicy(
     ),
   )
 
-  diagnostics.push(checkMigrationTables(ctx.repoRoot, trackedFiles))
-  diagnostics.push(await checkMonetaryContracts(ctx.repoRoot, trackedFiles, ctx.readTrackedFile))
+  diagnostics.push(
+    ...(await Promise.all([
+      checkMigrationTables(ctx.repoRoot, trackedFiles),
+      checkMonetaryContracts(ctx.repoRoot, trackedFiles, ctx.readTrackedFile),
+    ])),
+  )
   diagnostics.push(await checkUuidv7CreatedAtDdl(ctx.repoRoot, trackedFiles))
   diagnostics.push(await checkModerationHistoryGuard(ctx.repoRoot, trackedFiles))
   diagnostics.push(checkRouteAdminSurfaceGuard(ctx.repoRoot, trackedFileSet, options.remaining))

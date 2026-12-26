@@ -1,40 +1,41 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { parsePostgresSql } from 'no-mistakes'
 
-import { extractCreateTableMetadata, lineOfUtf8ByteOffset } from 'vouchington-tooling/sql-ast'
-
-function* migrationTables(repoRoot: string, trackedFiles: readonly string[]) {
-  for (const file of trackedFiles) {
-    if (!file.startsWith('backend/data-stores/psql/migrations/') || !file.endsWith('.sql')) continue
-    const content = readFileSync(join(repoRoot, file), 'utf8')
-    for (const table of extractCreateTableMetadata(content)) {
-      yield { file, content, ...table }
-    }
-  }
+async function migrationTables(repoRoot: string, trackedFiles: readonly string[]) {
+  const sources = trackedFiles.flatMap(fileName => {
+    if (!fileName.startsWith('backend/data-stores/psql/migrations/') || !fileName.endsWith('.sql'))
+      return []
+    return [{ fileName, sql: readFileSync(join(repoRoot, fileName), 'utf8') }]
+  })
+  const facts = await parsePostgresSql(sources)
+  return facts.flatMap(({ fileName, diagnostics, statements }) => {
+    if (diagnostics.length > 0) throw new Error(`${fileName}: ${diagnostics[0].message}`)
+    return statements.flatMap(statement =>
+      statement.kind === 'createTable' ? [{ file: fileName, statement }] : [],
+    )
+  })
 }
 
-export function migrationTableNames(
+export async function migrationTableNames(
   repoRoot: string,
   trackedFiles: readonly string[],
-): Set<string> {
-  return new Set(migrationTables(repoRoot, trackedFiles).map(table => table.tableName))
+): Promise<Set<string>> {
+  const tables = await migrationTables(repoRoot, trackedFiles)
+  return new Set(tables.map(({ statement }) => statement.table.parts.at(-1)!.identity))
 }
 
 /** Reject stored polymorphic targets in migration source. */
-export function checkMigrationTables(repoRoot: string, trackedFiles: readonly string[]): string[] {
+export async function checkMigrationTables(
+  repoRoot: string,
+  trackedFiles: readonly string[],
+): Promise<string[]> {
   const errors: string[] = []
-  for (const { file, content, columns } of migrationTables(repoRoot, trackedFiles)) {
-    const entityType = columns.find(column => column.name === 'entity_type')
-    const entityId = columns.find(column => column.name === 'entity_id')
-    if (!entityType || !entityId) continue
-    if (
-      [entityType, entityId].some(column =>
-        column.constraints.some(constraint => constraint.contype === 'CONSTR_GENERATED'),
-      )
-    )
-      continue
-
-    const line = lineOfUtf8ByteOffset(content, entityType.location ?? 0)
+  for (const { file, statement } of await migrationTables(repoRoot, trackedFiles)) {
+    const entityType = statement.columns.find(column => column.name.identity === 'entity_type')
+    const entityId = statement.columns.find(column => column.name.identity === 'entity_id')
+    if (!entityType || !entityId || entityType.generated || entityId.generated) continue
+    const line = entityType.span?.start.line ?? statement.span.start.line
     errors.push(
       `::error file=${file},line=${line}::polymorphic entity_type/entity_id targets are forbidden; use concrete nullable foreign keys with an exact-one-target check`,
     )
