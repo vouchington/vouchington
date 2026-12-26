@@ -7,7 +7,7 @@
   safety. Native clients are prelaunch too: API changes need not stay compatible with them, and
   they catch up after the API changes. Add fields, codes and copy with pending native claims
   ([parity matrix](docs/requirements/CLIENT-PARITY-MATRIX.md)).
-- CI jobs finish within 10 minutes; fix a slow or timed-out job by cutting or sharding its work, never by raising a timeout or an allow-list cap. The one exception is work that cannot be split, such as a Docker image build: its cap may be set above 10 minutes, sized to its measured time. Tests can always be sharded.
+- CI jobs finish within 10 minutes. When a job times out, look at its step times first. If it is healthy and only its own limit is too tight, raise that limit, up to 10 minutes. If it would run longer than 10 minutes, cut or shard its work; never raise a timeout or an allow-list cap past 10. The one exception is work that cannot be split, such as a Docker image build: its cap may be set above 10 minutes, sized to its measured time. Tests can always be sharded.
 - Non-main databases and Valkey are disposable; main's shared database is guarded.
 - Tests and Playwright seeds create at most 100 rows of any one kind (items, story members,
   followers); that covers pagination. To test a cap or boundary, lower the cap in the test with a
