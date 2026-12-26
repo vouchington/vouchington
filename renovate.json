@@ -105,10 +105,10 @@
     },
     {
       "customType": "regex",
-      "description": "Workflow env vars annotated with `# renovate: datasource=… depName=…`",
+      "description": "Workflow keys annotated with `# renovate: datasource=… depName=…`",
       "managerFilePatterns": [".github/workflows/*.yml", ".github/actions/*/action.yml"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>[^\\s]+?)(?: extractVersion=(?<extractVersion>[^\\s]+))?(?: versioning=(?<versioning>[a-z-]+))?\\s*\\n\\s*[A-Za-z_][A-Za-z0-9_]*:\\s*['\"]?(?<currentValue>[^'\"\\s]+)['\"]?"
+        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>[^\\s]+?)(?: extractVersion=(?<extractVersion>[^\\s]+))?(?: versioning=(?<versioning>[a-z-]+))?\\s*\\n\\s*[A-Za-z_][A-Za-z0-9_-]*:\\s*['\"]?(?<currentValue>[^'\"\\s]+)['\"]?"
       ]
     },
     {

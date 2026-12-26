@@ -48,8 +48,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   reactCompiler: true,
   // Never run TypeScript type checking inside `next build`. Types are checked by
-  // the `Typecheck web` step in `.github/workflows/checks-static.yml`
-  // (`next typegen && tsc --noEmit --incremental`). That check remains independent
+  // the `Typecheck web` step in `.github/workflows/static-code-analysis.yml`
+  // (`pnpm exec next typegen && bun check -p tsconfig.json`). That check remains independent
   // from image builds; type errors never affect `next build`'s emit anyway, so the
   // in-build pass is pure redundant work (~46s/build). The build-web-images
   // composite action and direct local builds do not inline that check, so run
