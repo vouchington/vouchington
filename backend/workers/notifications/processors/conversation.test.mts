@@ -16,6 +16,7 @@ import {
   withCapturedTestQueries,
   countCapturedQueriesByAnnotation,
 } from '@voucha/test-helpers/query-capture'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { background } from '@queues/background/queues'
 import { NOTIFICATIONS_DELIVER_PUSH_INTENT_JOB } from '@queues/background/enqueues/notifications-jobs'
@@ -211,4 +212,20 @@ describe('conversation notification relation filtering', () => {
       payload[0]?.notificationId,
     ])
   })
+
+  it.each(['conversation', 'participants'])(
+    'reads the %s of a new message on the primary, so lag cannot drop its notification',
+    async part => {
+      const [sender, recipient] = await Promise.all([createTestUser(), createTestUser()])
+      const conversation = await createTestDirectConversation({
+        user1Id: sender.id,
+        user2Id: recipient.id,
+      })
+      const { pools } = await observeTestPostgresQueryPools(
+        `/* getConversationNotificationContext:${part} */`,
+        () => dispatch(conversation.id, sender.id),
+      )
+      expect(pools).toEqual(['write'])
+    },
+  )
 })

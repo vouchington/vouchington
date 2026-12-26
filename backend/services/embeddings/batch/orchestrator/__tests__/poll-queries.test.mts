@@ -7,6 +7,7 @@ import {
   insertTestEmbeddingsBatch,
 } from '@voucha/test-helpers/entities/gemini-embeddings-batches'
 import { withEmbeddingQuotaSnapshot } from '@voucha/test-helpers/embedding-quota-snapshot'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import {
   getActiveBatchStats,
   getBatchInfo,
@@ -210,5 +211,12 @@ describe('getBatchRecordsCreatedInLastHour', () => {
         baseline + 12,
       )
     })
+  })
+
+  it('reads a batch from the primary, so lag cannot undo the state a poll just wrote', async () => {
+    const { pools } = await observeTestPostgresQueryPools('/* getBatchInfo */', () =>
+      getBatchInfo(mintUuidv7()),
+    )
+    expect(pools).toEqual(['write'])
   })
 })

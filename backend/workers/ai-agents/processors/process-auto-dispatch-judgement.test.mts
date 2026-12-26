@@ -14,6 +14,7 @@ import {
   insertTestReportJudgement,
   safeUsername,
 } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { closeScopedDynamicConfigContext } from '@voucha/test-helpers/dynamic-config'
 import { moderationAiDispatchConfig } from '@services/moderation-ai-config'
 import type { ModerationJudgementAction } from '@ts-shared/utils/moderation-policy-data'
@@ -245,5 +246,25 @@ describe('processAutoDispatchJudgement', () => {
       }),
     )
     expect(await getTestModerationReportEscalatedAt(reportId)).not.toBeNull()
+  })
+
+  it.each([
+    'getJudgementById',
+    'getLatestJudgementForEntity',
+    'getReportJudgementContextsForEntitiesBatch',
+  ])('reads %s on the primary, so lag cannot act on a superseded judgement', async marker => {
+    overrideDynamicConfigFieldsForTest(moderationAiDispatchConfig, { auto_dispatch_enabled: true })
+    const { postId, judgementId } = await makeTestFixture('primary', 'escalate')
+    const { pools } = await observeTestPostgresQueryPools(`/* ${marker} */`, () =>
+      processAutoDispatchJudgement(
+        makeJob({
+          judgement_id: judgementId,
+          entity_type: 'post',
+          entity_id: postId,
+          community_id: null,
+        }),
+      ),
+    )
+    expect(pools).toEqual(['write'])
   })
 })
