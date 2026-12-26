@@ -1,10 +1,8 @@
-import { hasAuthCookies, verifyBackendSessionTokens } from './auth/jwt.mts'
+import { verifyBackendSessionTokens } from './auth/jwt.mts'
 import { ensureSession } from './auth/session-mint.mts'
 import type { BotTier } from './bot-tier.mts'
-import { getCachePolicy } from './cache-policy.mts'
-import { declaresNativeClient } from './client-info.mts'
-import { canUseCache, hasReferralAttributionSignal, isRscRequest } from './cache-route-policy.mts'
 import { dispatchToCachedOrigin } from './cache-dispatch.mts'
+import { decideCacheDispatch } from './cache-dispatch-decision.mts'
 import { getCacheDispatchUrl } from './cache-dispatch-url.mts'
 import { parseCookies, withHeaders } from '@vouchington/edge'
 import { handleCachePurgeRequest } from './cache-purge-route.mts'
@@ -15,7 +13,6 @@ import {
   getServerActionRateLimitRejection,
 } from './identity-rate-limit-rejection.mts'
 import { getBasicAuthRateLimitRejection, getBasicAuthResponse } from './basic-auth.mts'
-import { isCachePlaceholderNonceValid } from './env-validation.mts'
 import { isExternalServerToServerIngress } from './external-server-ingress.mts'
 import {
   getGeoBlockedResponse,
@@ -26,10 +23,8 @@ import {
 import { getMaintenanceResponse } from './maintenance.mts'
 import { runOriginBypass } from './origin-bypass.mts'
 import { isProductionMode } from './production-mode.mts'
-import { getWorkerRequestConfig } from './request-config.mts'
 import { getCanonicalSitemapUrl, getRouteTarget, rejectRemovedSideloadRoute } from './routing.mts'
 import { handleSentryTunnel } from './sentry-tunnel.mts'
-import { isNextImageOptimizerPath, isStaticWebAssetPath } from './static-web-assets.mts'
 import { EDGE_CACHE_CANARY_PATH, resolveStagingCanaryControl } from './staging-canary.mts'
 import type { EdgeExecutionContext, Env } from './types.mts'
 
@@ -52,15 +47,11 @@ export async function fetchInner(
   request = canaryControl.request
   const canaryFault = canaryControl.fault
 
-  const maintenanceResponse = getMaintenanceResponse(request, env)
-  if (maintenanceResponse) return maintenanceResponse
+  const preAuthResponse = getPreAuthResponse(request, url, env)
+  if (preAuthResponse) return preAuthResponse
   const ip = request.headers.get('cf-connecting-ip')
   const method = request.method
   const pathname = url.pathname
-  const removedSideload = rejectRemovedSideloadRoute(pathname)
-  if (removedSideload) return removedSideload
-  const geoBlockedResponse = getGeoBlockedResponse(request, env)
-  if (geoBlockedResponse) return geoBlockedResponse
   const isExternalIngress = isExternalServerToServerIngress(method, pathname)
   const basicAuthRateLimit = await getBasicAuthRateLimitRejection(request, env, url, ip)
   if (basicAuthRateLimit.response) return basicAuthRateLimit.response
@@ -97,9 +88,6 @@ export async function fetchInner(
       unservableSitemap
     )
   }
-  const authorization = request.headers.get('authorization')
-  const hasNonBasicBackendAuthorization =
-    target === 'backend' && authorization !== null && !/^basic\s/i.test(authorization)
   const countryCode = request.headers.get('cf-ipcountry')
   const cookieHeader = request.headers.get('cookie')
   const cookies = parseCookies(cookieHeader)
@@ -107,34 +95,18 @@ export async function fetchInner(
   const sessionToken = cookies.get('st') ?? null
   const tokenPayloads = await verifyBackendSessionTokens(deviceToken, sessionToken, env)
   const { devicePayload, sessionPayload, sessionCachePayload } = tokenPayloads
-  const cachePolicy = getCachePolicy({
-    pathname,
-    botTier,
-    isAuthenticated: Boolean(sessionCachePayload),
-    hasReferralAttributionSignal: hasReferralAttributionSignal(url),
-    hasFeatureFlagOverrideCookie: cookies.has('ff'),
-    hasUnverifiedSessionCookies: !sessionCachePayload && hasAuthCookies(sessionToken, deviceToken),
-    ...getWorkerRequestConfig(env),
-  })
-
-  const isEffectivelyFullyCachedRoute =
-    cachePolicy.fullyCachedRoute && (target !== 'web' || isStaticWebAssetPath(url.pathname))
-
-  // Web dispatch fails closed without a sufficiently long CSP nonce (same check as env warnings).
-  const canUseCachedOriginForWeb =
-    target !== 'web' || isCachePlaceholderNonceValid(env.CACHE_PLACEHOLDER_NONCE)
-  // Header-less RPC cannot relay RSC navigation state; keep RSC out until staging verifies nonce
-  // behavior for reconstructed requests.
-  const isRsc = isRscRequest(request, url)
-  const canDispatchToCache =
-    canUseCachedOriginForWeb &&
-    !isNextImageOptimizerPath(pathname) &&
-    !hasNonBasicBackendAuthorization &&
-    !(target === 'backend' && declaresNativeClient(request.headers)) &&
-    !isRsc &&
-    cachePolicy.audience !== null &&
-    canUseCache(request, cachePolicy.mode) &&
-    (!cachePolicy.fullyCachedRoute || isEffectivelyFullyCachedRoute)
+  const { cachePolicy, canDispatchToCache, isEffectivelyFullyCachedRoute, isRsc } =
+    decideCacheDispatch({
+      botTier,
+      deviceToken,
+      env,
+      hasFeatureFlagOverrideCookie: cookies.has('ff'),
+      isAuthenticated: Boolean(sessionCachePayload),
+      request,
+      sessionToken,
+      target,
+      url,
+    })
 
   const isServerAction = target === 'web' && method === 'POST' && request.headers.has('next-action')
   const rateLimitRejection =
@@ -191,4 +163,13 @@ export async function fetchInner(
     url,
     webCsp,
   })
+}
+
+/** Responses that need no credentials and must not consume a rate limit, in order of precedence. */
+function getPreAuthResponse(request: Request, url: URL, env: Env): Response | null {
+  return (
+    getMaintenanceResponse(request, env) ??
+    rejectRemovedSideloadRoute(url.pathname) ??
+    getGeoBlockedResponse(request)
+  )
 }

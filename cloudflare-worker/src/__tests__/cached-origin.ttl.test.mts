@@ -11,10 +11,10 @@ describe('CachedOrigin cache TTL', () => {
   })
 
   it.each([
-    { audience: 'anon', ttl: '120' },
-    { audience: 'bot', ttl: '900' },
+    { audience: 'anon', ttl: '30' },
+    { audience: 'bot', ttl: '86400' },
   ] as const)(
-    'sets the configured $audience cache TTL for a public origin response and strips shared-cache-volatile headers',
+    'sets the $audience cache TTL for a public origin response and strips shared-cache-volatile headers',
     async ({ audience, ttl }) => {
       globalThis.fetch = vi.fn<VitestLooseMock>(() =>
         Promise.resolve(
@@ -31,8 +31,6 @@ describe('CachedOrigin cache TTL', () => {
         { audience, isRsc: false },
         {
           BACKEND_ORIGIN: 'https://backend.example.com',
-          ANON_CACHE_TTL_SECONDS: '120',
-          BOT_CACHE_TTL_SECONDS: '900',
         },
       )
       const response = await origin.fetch(new Request('https://voucha.ai/api/v1/posts'))

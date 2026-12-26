@@ -17,79 +17,7 @@ describe('worker fetch handler — static web cache', () => {
     vi.restoreAllMocks()
   })
 
-  it('does not cache configured extensionless web HTML routes', async () => {
-    const fetchSpy = vi.fn<VitestLooseMock>(() =>
-      Promise.resolve(new Response('<!doctype html><script nonce="origin-nonce"></script>')),
-    )
-    globalThis.fetch = fetchSpy as unknown as typeof fetch
-
-    const env: Env = {
-      BACKEND_ORIGIN: 'https://backend.example.com',
-      WEB_ORIGIN: 'https://web.example.com',
-      CACHED_STATIC_PATHS: '/about',
-    }
-
-    const request = new Request('https://voucha.ai/about')
-
-    const firstResponse = await worker.fetch(request, env, createContext(env))
-    const secondResponse = await worker.fetch(request, env, createContext(env))
-
-    expect(firstResponse.headers.get('x-voucha-cache')).toBe('BYPASS')
-    expect(secondResponse.headers.get('x-voucha-cache')).toBe('BYPASS')
-    expect(fetchSpy).toHaveBeenCalledTimes(2)
-  })
-
-  it('preserves session cookies for configured extensionless web HTML routes', async () => {
-    const fetchSpy = vi.fn<VitestLooseMock>((_request: Request) =>
-      Promise.resolve(new Response('from web')),
-    )
-    globalThis.fetch = fetchSpy as unknown as typeof fetch
-
-    const env: Env = {
-      BACKEND_ORIGIN: 'https://backend.example.com',
-      WEB_ORIGIN: 'https://web.example.com',
-      CACHED_STATIC_PATHS: '/about',
-    }
-
-    await worker.fetch(
-      new Request('https://voucha.ai/about', {
-        headers: { cookie: 'dt=device; st=session; other=value' },
-      }),
-      env,
-      createContext(env),
-    )
-
-    const originRequest = fetchSpy.mock.calls[0]![0]
-    const cookieHeader = originRequest.headers.get('cookie')
-    expect(cookieHeader).toContain('dt=')
-    expect(cookieHeader).toContain('st=')
-    expect(cookieHeader).toContain('other=value')
-  })
-
-  it('treats configured extensionless web HTML routes as rate-limited origin routes', async () => {
-    const fetchSpy = vi.fn<VitestLooseMock>(() => Promise.resolve(new Response('from web')))
-    globalThis.fetch = fetchSpy as unknown as typeof fetch
-
-    const env: Env = {
-      BACKEND_ORIGIN: 'https://backend.example.com',
-      WEB_ORIGIN: 'https://web.example.com',
-      CACHED_STATIC_PATHS: '/about',
-      RATE_LIMITER_GET_HEAD: {
-        limit: async () => ({ success: true }),
-      },
-    }
-
-    const response = await worker.fetch(
-      new Request('https://voucha.ai/about'),
-      env,
-      createContext(env),
-    )
-
-    expect(response.status).toBe(400)
-    expect(fetchSpy).not.toHaveBeenCalled()
-  })
-
-  it('treats configured static web assets as fully cached for missing-IP rate limits', async () => {
+  it('treats static web assets as fully cached for missing-IP rate limits', async () => {
     const fetchSpy = vi.fn<VitestLooseMock>(() => Promise.resolve(new Response('icon')))
     globalThis.fetch = fetchSpy as unknown as typeof fetch
     const limiter = { limit: vi.fn<VitestLooseMock>(() => ({ success: true })) }
@@ -97,7 +25,6 @@ describe('worker fetch handler — static web cache', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      CACHED_STATIC_PATHS: '/favicon.ico',
       RATE_LIMITER_GET_HEAD: limiter,
       CACHE_PLACEHOLDER_NONCE: 'test-placeholder-nonce-that-is-at-least-32-characters-long',
     }

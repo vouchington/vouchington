@@ -265,8 +265,6 @@ describe('CachedOrigin.fetch', () => {
 
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
     }
 
     const anonResponse = await buildOrigin({ audience: 'anon', isRsc: false }, env).fetch(

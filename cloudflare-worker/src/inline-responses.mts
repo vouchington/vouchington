@@ -1,6 +1,6 @@
 import { nativeVideoPath } from '@ts-shared/utils/native-video'
 import { buildApiCatalogLinkset } from './api-catalog.mts'
-import { edgeErrorResponse, isGeoBlocked, parseBlockedCountries } from '@vouchington/edge'
+import { edgeErrorResponse, isGeoBlocked } from '@vouchington/edge'
 import { edgeNotFoundResponse } from './edge-not-found.mts'
 import { generateRobotsTxt } from './robots-txt.mts'
 import { getRuntimeSentryConfigResponse } from './runtime-sentry-config.mts'
@@ -20,9 +20,23 @@ import {
 } from './websocket.mts'
 import type { Env } from './types.mts'
 
-export function getGeoBlockedResponse(request: Request, env: Env): Response | null {
-  const blockedCountries = parseBlockedCountries(env.GEO_BLOCKED_COUNTRIES)
-  if (isGeoBlocked(request.headers, blockedCountries)) {
+/** ISO 3166-1 alpha-2 codes. Applies to every request that came through Cloudflare. */
+const GEO_BLOCKED_COUNTRIES: ReadonlySet<string> = new Set([
+  'CN',
+  'HK',
+  'IR',
+  'RU',
+  'KP',
+  'BY',
+  'SY',
+  'VE',
+  'CU',
+  'MM',
+  'SD',
+])
+
+export function getGeoBlockedResponse(request: Request): Response | null {
+  if (isGeoBlocked(request.headers, GEO_BLOCKED_COUNTRIES)) {
     return edgeErrorResponse(403, 'Access denied', 'FORBIDDEN')
   }
   return null

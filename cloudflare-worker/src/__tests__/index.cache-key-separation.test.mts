@@ -36,8 +36,6 @@ describe('worker fetch handler — cache key separation', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
     }
 
     const context = createContext(env)
@@ -75,8 +73,6 @@ describe('worker fetch handler — cache key separation', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
     }
 
     const context = createContext(env)
@@ -105,8 +101,6 @@ describe('worker fetch handler — cache key separation', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
     }
 
     const context = createContext(env)
@@ -142,8 +136,6 @@ describe('worker fetch handler — cache key separation', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
     }
 
     // Exercise the anonymous response for the exact URL used after sign-in.
@@ -175,8 +167,6 @@ describe('worker fetch handler — cache key separation', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
     }
 
     // Anon request — check max-age=30
@@ -210,7 +200,6 @@ describe('worker fetch handler — cache key separation', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
     }
 
     const context = createContext(env)
@@ -232,7 +221,6 @@ describe('worker fetch handler — cache key separation', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
     }
 
     const context = createContext(env)
@@ -255,9 +243,6 @@ describe('worker fetch handler — cache key separation', () => {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
       SITEMAPS_ORIGIN: 'https://sitemaps.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
-      SITEMAP_CACHE_TTL_SECONDS: '86400',
     }
 
     const context = createContext(env)
