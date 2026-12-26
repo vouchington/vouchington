@@ -24,7 +24,9 @@ describe('Bun fetch', () => {
 
       const redirect = new URL('/redirect', origin)
       expect((await fetch(redirect, { ...direct, redirect: 'manual' })).status).toBe(302)
-      await expect(fetch(redirect.href, direct)).rejects.toThrow('UnexpectedRedirect')
+      await expect(fetch(redirect.href, direct)).rejects.toMatchObject({
+        code: 'UnexpectedRedirect',
+      })
 
       // Use the same local server as an HTTP proxy. Even an unguarded Bun sends the
       // forbidden request here without resolving its name or contacting another host.
