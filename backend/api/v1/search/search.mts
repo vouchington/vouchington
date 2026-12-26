@@ -1,4 +1,4 @@
-import { resolvePastedUrl } from '@services/urls/pasted-search'
+import { resolvePastedUrl } from '@services/search-params/pasted-url'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import { clampAnonLimit, clampLimit } from '@services/pagination'
 import app from '../../app.mts'

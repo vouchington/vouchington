@@ -1,4 +1,4 @@
-import { resolvePastedUrl } from '@services/urls/pasted-search'
+import { resolvePastedUrl } from '@services/search-params/pasted-url'
 import { getRecommendationReviewerUsers } from '@services/topic-recommendations/reviewer-users'
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'

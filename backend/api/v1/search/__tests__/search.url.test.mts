@@ -1,10 +1,10 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { backgroundCpu } from '@queues/background-cpu/queues'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createRandomString,
   createTestPost,
-  createTestRssFeedItemWithUrl,
   createTestTopic,
   createTestUser,
   insertTestBlock,
@@ -12,20 +12,37 @@ import {
   insertTestMute,
   readAllQueueJobs,
   insertTestRssFeed,
+  insertTestRssFeedItem,
+  insertTestUrlHostname,
 } from '@voucha/test-helpers'
-import { createTestRedirectUrl, insertTestUrlDirect } from '@voucha/test-helpers/entities/urls'
+import {
+  createTestRedirectUrl,
+  insertTestUrl,
+  insertTestUrlDirect,
+} from '@voucha/test-helpers/entities/urls'
 import { softDeleteTestRssFeedItem } from '@voucha/test-helpers/entities/url-ranking'
+import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { deleteTestPost } from '@voucha/test-helpers/entities/posts'
 import { insertHackerNewsRelatedUrlsForTest } from '@voucha/test-helpers/hacker-news-related-urls'
-import { getUrlByAny, getUrlById } from '@services/urls/get'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
+import { resolvePastedUrl } from '@services/search-params/pasted-url'
+import { getUrlByAny } from '@services/urls/get'
 
 async function article() {
   const user = await createTestUser()
   const topic = await createTestTopic({ user })
   const feed = await insertTestRssFeed({ topicId: topic.id, title: 'Search feed' })
-  const item = await createTestRssFeedItemWithUrl(feed)
-  const url = await getUrlById(item.urlId)
-  return { user, item, href: url!.url }
+  // A website of its own, so another test's cached hostname cannot hide it.
+  const slug = createRandomString(12).toLowerCase()
+  const url = await insertTestUrlDirect(null, `https://news-${slug}.example.com/${slug}`)
+  const id = await insertTestRssFeedItem({
+    rssFeedId: feed,
+    urlId: url!.id,
+    guid: slug,
+    itemData: { title: `Article ${slug}` },
+    contentSha256: createHash('sha256').update(slug).digest(),
+  })
+  return { user, item: { id, urlId: url!.id }, href: url!.url }
 }
 
 describe('Pasted URL search', () => {
@@ -106,6 +123,37 @@ describe('Pasted URL search', () => {
     }
     expect(await getUrlByAny(q)).toBeNull()
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('returns no news or posts for an address on a blocked website', async () => {
+    const hostname = `blocked-${createRandomString(12).toLowerCase()}.example.com`
+    const hostnameId = await insertTestUrlHostname({ hostname, is_blocked: true })
+    const q = `https://${hostname}/article`
+    const url_id = await insertTestUrl({ url: q, hostnameId })
+    const user = await createTestUser()
+    const link = await createTestPost({ user, post_type: 'link', url_id })
+    const request = createRequest()
+    const result = await request.get('/api/v1/search').query({ q }).expect(200)
+    expect(result.body.posts).not.toContainEqual(expect.objectContaining({ id: link.id }))
+    const posts = await request.get('/api/v1/posts').query({ q }).expect(200)
+    expect(posts.body.results).toEqual([])
+  })
+
+  it('reads a repeated address from the cache', async () => {
+    const { item, href } = await article()
+    const lookup = async () => {
+      let id: string | undefined
+      const queries = await captureScopedTestQueries(() =>
+        settleCacheFills(async () => {
+          id = (await resolvePastedUrl(href, { text_search_query: href }))?.pasted_url_id
+        }),
+      )
+      return { id, reads: queries.length }
+    }
+    const first = await lookup()
+    expect(first.id).toBe(item.urlId)
+    expect(first.reads).toBeGreaterThan(0)
+    expect(await lookup()).toEqual({ id: item.urlId, reads: 0 })
   })
 
   it('keeps mixed text out of URL lookup', async () => {
