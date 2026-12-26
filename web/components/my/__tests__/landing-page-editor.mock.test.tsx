@@ -220,6 +220,28 @@ describe('LandingPageEditor', () => {
     expect(screen.queryByText('Unsaved changes')).toBeNull()
   })
 
+  it('forgets the leave destination when a pending save finishes', async () => {
+    const save = Promise.withResolvers<Awaited<ReturnType<typeof replaceMyLandingPageItems>>>()
+    mockReplace.mockReturnValueOnce(save.promise)
+    const { container } = render(
+      <LandingPageEditor
+        initialPage={makePage()}
+        candidatesData={candidatesData}
+        username='tester'
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(pw(container, 'landing-page-save-content'))
+    expect(mockReplace).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByRole('link', { name: 'All pages' }))
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    save.resolve({ landing_page: makePage({ items: [] }), item_limit: 100 })
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Edited' } })
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
   it('guards reload and same-tab links only while the page has edits', () => {
     const { container } = render(
       <LandingPageEditor

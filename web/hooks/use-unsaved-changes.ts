@@ -51,6 +51,8 @@ export function useUnsavedChanges(dirty: boolean) {
     }
   }, [dirty])
 
+  if (!dirty && destination !== null) setDestination(null)
+
   return {
     open: dirty && destination !== null,
     cancel: () => setDestination(null),
