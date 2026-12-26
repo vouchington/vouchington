@@ -5,8 +5,8 @@
 ## Post Creation Pipeline
 
 `createPost()` writes the post, its related rows and its revision in one transaction and returns. After
-commit, `enqueueOnPostCreated()` fans out to independent jobs in `processPostCreated`, each of which
-retries without affecting the others.
+commit, `enqueueOnPostCreated()` queues one `processPostCreated` job, which runs some creation steps
+itself and queues others as separate jobs. Those separate jobs retry without affecting each other.
 
 ### Admin-created posts
 
