@@ -2,6 +2,10 @@ import { backgroundQueueConfig, backgroundQueueMaxValues } from '@queues/backgro
 import { aiAgentsQueueConfig, aiAgentsQueueMaxValues } from '@queues/ai-agents/config'
 import { BACKGROUND_ORDERING_CAPS } from '@queues/background/enqueues/ordering-caps'
 import { BACKGROUNDCPU_ORDERING_CAPS } from '@queues/background-cpu/enqueues/ordering-caps'
+import {
+  replicaReadJobsConfig,
+  replicaReadJobsMaxValues,
+} from '@data-stores/valkey-glide-mq/replica-read-jobs'
 import { orderingConfigFields } from '@data-stores/valkey-glide-mq/shared-queue-ordering'
 import {
   backgroundCpuQueueConfig,
@@ -106,6 +110,16 @@ export const backgroundWorkEntries4 = [
         'Milliseconds a worker trusts a domain pause state before it reads PostgreSQL.',
       domain_stats_scan_cap:
         'Jobs scanned per domain and state for one operator domain-stats request.',
+    },
+  }),
+  defineBoundedWorkNamespace({
+    namespace: 'replica-read-jobs-work-config',
+    config: replicaReadJobsConfig,
+    label: 'Replica read jobs',
+    maxValues: replicaReadJobsMaxValues,
+    descriptions: {
+      delay_ms:
+        'Milliseconds a job waits before it reads, on the replica, the row whose write enqueued it, and the shortest wait between its retries while that row is missing. Raise it when replica lag exceeds it. Payments, sign-in and moderation read the primary and do not wait.',
     },
   }),
   defineBoundedWorkNamespace({

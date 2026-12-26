@@ -1,4 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import { expect, it, describe } from 'vitest'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { processPostMentions } from './processors.mts'
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
 import {
@@ -85,6 +88,15 @@ describe('processors', () => {
     expect(postRowsAfter).toHaveLength(1)
     expect(postRowsAfter[0].subject_id).toBe(mentionedPostId)
     expect(postRowsAfter[0].deleted_at).not.toBeNull()
+  })
+
+  it('processPostMentions reads the replica and fails when the post is missing', async () => {
+    const { pools } = await observeTestPostgresQueryPools('/* getPostByAny */', () =>
+      expect(processPostMentions({ postId: randomUUID() })).rejects.toBeInstanceOf(
+        ReplicaRowMissingError,
+      ),
+    )
+    expect(pools).toEqual(['read'])
   })
 
   it('processPostMentions ignores invalid mention-like text and resolves comment permalink urls', async () => {

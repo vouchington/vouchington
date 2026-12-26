@@ -16,6 +16,7 @@ import {
   withCapturedTestQueries,
   countCapturedQueriesByAnnotation,
 } from '@voucha/test-helpers/query-capture'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { background } from '@queues/background/queues'
@@ -154,10 +155,12 @@ describe('conversation notification relation filtering', () => {
     expect(await queuedPushes([sender.id, recipient.id])).toEqual([])
   })
 
-  it('does nothing when the conversation does not exist', async () => {
+  it('fails without a push when the conversation has not reached the replica', async () => {
     const senderId = crypto.randomUUID()
 
-    await dispatch('00000000-0000-7000-8000-000000000001', senderId)
+    await expect(dispatch('00000000-0000-7000-8000-000000000001', senderId)).rejects.toBeInstanceOf(
+      ReplicaRowMissingError,
+    )
 
     expect(await queuedPushes([senderId])).toEqual([])
   })
@@ -214,7 +217,7 @@ describe('conversation notification relation filtering', () => {
   })
 
   it.each(['conversation', 'participants'])(
-    'reads the %s of a new message on the primary, so lag cannot drop its notification',
+    'reads the %s of a new message on the replica',
     async part => {
       const [sender, recipient] = await Promise.all([createTestUser(), createTestUser()])
       const conversation = await createTestDirectConversation({
@@ -225,7 +228,7 @@ describe('conversation notification relation filtering', () => {
         `/* getConversationNotificationContext:${part} */`,
         () => dispatch(conversation.id, sender.id),
       )
-      expect(pools).toEqual(['write'])
+      expect(pools).toEqual(['read'])
     },
   )
 })

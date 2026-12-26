@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import { hackerNewsQueue } from '@queues/hacker-news/queues'
 import { hackerNewsQueueConfig } from '@queues/hacker-news/config'
 import { insertTestUrlDirect } from '@voucha/test-helpers/entities/urls'
@@ -8,7 +9,7 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { processUrlCreated } from './urls.mts'
 
 describe('URL-created listener', () => {
-  it('admits a newly committed URL through the primary before its ordinary URL read', async () => {
+  it('admits a Hacker News lookup for the new URL from the replica', async () => {
     await hackerNewsQueueConfig.waitForInitialization()
     onTestFinished(
       overrideDynamicConfigFieldsForTest(hackerNewsQueueConfig, { lookups_enabled: true }),
@@ -28,14 +29,16 @@ describe('URL-created listener', () => {
       () => processUrlCreated({ id: url.id }),
     )
 
-    expect(observation.pools).toEqual(['write'])
+    expect(observation.pools).toEqual(['read'])
     expect((await hackerNewsQueue.getJob(jobId))?.data).toEqual({ urlId: url.id })
   })
 
-  it('reads the new URL from the primary, so lag cannot drop the job', async () => {
+  it('reads the replica and fails when the new URL has not arrived', async () => {
     const { pools } = await observeTestPostgresQueryPools('/* getUrlById */', () =>
-      processUrlCreated({ id: randomUUID() }),
+      expect(processUrlCreated({ id: randomUUID() })).rejects.toBeInstanceOf(
+        ReplicaRowMissingError,
+      ),
     )
-    expect(pools).toEqual(['write'])
+    expect(pools).toEqual(['read'])
   })
 })

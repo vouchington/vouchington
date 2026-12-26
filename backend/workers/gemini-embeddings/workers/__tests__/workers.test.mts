@@ -81,12 +81,6 @@ describe('gemini embeddings single worker', () => {
     })
   })
 
-  it('returns null for post jobs whose row no longer exists', async () => {
-    await expect(
-      processGeminiEmbedding2SingleJob(makeJob('gemini-embeddings.post', { id: randomUUID() })),
-    ).resolves.toBeNull()
-  })
-
   it('processes topic jobs using an existing current embedding', async () => {
     const topic = await createTestTopic({ name: `Gemini topic worker ${randomUUID()}` })
     const { content_sha256 } = createTopicEmbeddingContent(topic)
@@ -101,12 +95,6 @@ describe('gemini embeddings single worker', () => {
     await expect(
       processGeminiEmbedding2SingleJob(makeJob('gemini-embeddings.topic', { id: topic.id })),
     ).resolves.toEqual({ success: true })
-  })
-
-  it('returns null for topic jobs whose row no longer exists', async () => {
-    await expect(
-      processGeminiEmbedding2SingleJob(makeJob('gemini-embeddings.topic', { id: randomUUID() })),
-    ).resolves.toBeNull()
   })
 
   it('dispatches the story-clustering classifier run after processing an RSS feed item with a current embedding', async () => {
@@ -146,14 +134,6 @@ describe('gemini embeddings single worker', () => {
           (job.data as { rssFeedItemId?: string }).rssFeedItemId === rssFeedItemId,
       ),
     ).toBe(true)
-  })
-
-  it('returns null for RSS feed item jobs whose row no longer exists', async () => {
-    await expect(
-      processGeminiEmbedding2SingleJob(
-        makeJob('gemini-embeddings.rss_feed_item', { rss_feed_item_id: randomUUID() }),
-      ),
-    ).resolves.toBeNull()
   })
 
   it('rejects malformed and unknown jobs through the retry handler', async () => {

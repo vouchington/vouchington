@@ -51,7 +51,8 @@ describe('language-detection enqueues', () => {
     expect(job.data).toEqual({ id })
     expect(job.opts).toMatchObject({
       attempts: 3,
-      backoff: { type: 'exponential', delay: 1000, jitter: 0.5 },
+      backoff: { type: 'exponential', delay: 5000, jitter: 0.5 },
+      delay: 5000,
       priority: PRIORITY_DEFAULT,
       removeOnComplete: 100,
       removeOnFail: 100,

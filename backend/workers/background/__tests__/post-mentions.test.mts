@@ -1,6 +1,7 @@
 import type { Job } from 'glide-mq'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, onTestFinished } from 'vitest'
 import { closeAndUnregisterGlideMQInstance } from '@data-stores/valkey-glide-mq'
+import { replicaReadJobsConfig } from '@data-stores/valkey-glide-mq/replica-read-jobs'
 import { POST_MENTIONS_PROCESS_JOB } from '@queues/background/enqueues/post-mentions-jobs'
 import { enqueuePostMentions } from '@queues/post-mentions/enqueues'
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
@@ -9,6 +10,7 @@ import {
   getMentionRowsForRelationTable,
   insertTestPost,
 } from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { BACKGROUND_HANDLERS } from '../processors/handlers.mts'
 import { createBackgroundWorker } from '../workers/create-worker.mts'
 
@@ -20,6 +22,7 @@ describe('post-mentions background handler', () => {
   })
 
   it('processes an enqueued post under the namespaced job and records its mentions', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(replicaReadJobsConfig, { delay_ms: 1 }))
     const random = Math.random().toString(36).slice(2, 10)
     const author = await createTestUser()
     const mentioned = await createTestUser({ username: `mention-${random}` })

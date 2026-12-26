@@ -17,6 +17,7 @@
   },
   "scripts": {},
   "dependencies": {
+    "@modules/queue-errors": "workspace:^",
     "@queues/ai-agents": "workspace:^",
     "@queues/gemini-embeddings-batch": "workspace:^",
     "@services/embeddings-batch": "workspace:^",

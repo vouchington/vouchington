@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import type { Job } from 'glide-mq'
 import { describe, expect, it } from 'vitest'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { processGeminiEmbedding2SingleJob } from './gemini-embedding-2-single.mts'
 
-// The write of the row enqueued the job, so a lagging replica would drop it as missing.
-describe('single embedding jobs read their row from the primary', () => {
+describe('single embedding jobs read the replica and fail when the row is missing', () => {
   it.each([
     ['gemini-embeddings.post', 'getPostByAny'],
     ['gemini-embeddings.topic', 'getTopicByAny'],
@@ -17,8 +17,8 @@ describe('single embedding jobs read their row from the primary', () => {
       rss_feed_item_id: string
     }>
     const { pools } = await observeTestPostgresQueryPools(`/* ${marker} */`, () =>
-      processGeminiEmbedding2SingleJob(job),
+      expect(processGeminiEmbedding2SingleJob(job)).rejects.toBeInstanceOf(ReplicaRowMissingError),
     )
-    expect(pools).toEqual(['write'])
+    expect(pools).toEqual(['read'])
   })
 })

@@ -19,6 +19,7 @@
   "dependencies": {
     "@data-stores/valkey-glide-mq": "workspace:^",
     "@modules/on-error": "workspace:^",
+    "@modules/queue-errors": "workspace:^",
     "@modules/utils": "workspace:^",
     "@queues/background": "workspace:^",
     "@queues/oauth-authorization-exchange": "workspace:^",
@@ -63,6 +64,9 @@
   "devDependencies": {
     "@data-stores/valkey-core": "workspace:^",
     "@queues/admin-imports": "workspace:^",
+    "@queues/ai-agents": "workspace:^",
+    "@queues/content-analysis": "workspace:^",
+    "@queues/entity-listeners": "workspace:^",
     "@queues/find-your-friends": "workspace:^",
     "@queues/notifications": "workspace:^",
     "@queues/rss-feeds": "workspace:^",

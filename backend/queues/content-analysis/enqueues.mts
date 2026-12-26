@@ -1,4 +1,5 @@
 import { createBulkEnqueueFunction } from '@data-stores/valkey-glide-mq'
+import { replicaReadJobOptions } from '@data-stores/valkey-glide-mq/replica-read-jobs'
 import type { Job, JobOptions } from 'glide-mq'
 import { PRIORITY_DEFAULT } from './config.mts'
 import { BACKGROUND_CPU_QUEUE_NAME } from '@queues/background-cpu/config'
@@ -16,6 +17,7 @@ function makeJobOpts(
   priority: number,
 ): Partial<JobOptions> {
   return {
+    ...replicaReadJobOptions(),
     priority,
     deduplication: {
       id: `content-analysis:language:${entityType}:${id}`,

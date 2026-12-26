@@ -1,12 +1,12 @@
-import { write } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import sql from 'sql-template-strings'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
 import { writeLanguageDetectionResults } from '../write-results.mts'
 import { computeDetectionKey, runDetection } from '../detect.mts'
 
 export async function detectPostLanguage(postId: string): Promise<void> {
-  // The job follows the row's write: a lagging replica would miss it or detect its old text.
-  const { rows } = await write<{
+  const { rows } = await read<{
     id: string
     title: string | null
     markdown: string | null
@@ -20,7 +20,7 @@ export async function detectPostLanguage(postId: string): Promise<void> {
     LIMIT 1
   `)
   const post = rows[0]
-  if (!post) return
+  if (!post) throw new ReplicaRowMissingError('post', postId)
 
   const text = [post.title, post.markdown].filter(Boolean).join('\n\n')
   const declaredLanguage = normalizeContentLanguageTag(post.declared_language)

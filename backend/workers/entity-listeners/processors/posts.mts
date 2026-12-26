@@ -14,6 +14,7 @@ import { enqueueDetectBanEvasion } from '@queues/moderation-signals/enqueues'
 import { isFirstCommunityPost } from '@services/communities/ban-evasion'
 import { requestCommunityModerationRunForPost } from '@services/communities/publications/moderation-run'
 import onError from '@modules/on-error'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import { enqueueLanguageDetection } from '@queues/content-analysis/enqueues'
 import {
   admitAutomatedPostModeration,
@@ -86,8 +87,11 @@ export const processPostUpdated = async ({
 }) => {
   const post = contentChanged
     ? await getPostModerationInput(id, { readOnly: false })
-    : await getPostByAny(id, { readOnly: false })
-  if (!post) return
+    : await getPostByAny(id)
+  if (!post) {
+    if (contentChanged) return
+    throw new ReplicaRowMissingError('post', id)
+  }
   await repairEntityBloomKeys('posts', id)
 
   const content_sha256 = contentChanged ? createPostModerationContent(post).content_sha256 : null
@@ -116,7 +120,7 @@ export const processPostUpdated = async ({
 }
 
 export const processPostDeleted = async ({ id }: { id: string }) => {
-  // A lagging replica could miss a comment deleted soon after it was written.
-  const post = await getDeletedPostByAny(id, { readOnly: false })
+  const post = await getDeletedPostByAny(id)
+  if (!post) throw new ReplicaRowMissingError('deleted post', id)
   await handlePostCommentAction(post)
 }

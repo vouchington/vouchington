@@ -37,7 +37,8 @@ async function lookupBatch(
   ids: string[],
   options: QueryOptions,
 ): Promise<HackerNewsLookupTarget[]> {
-  if (!options.client && !options.query && options.readOnly !== false) {
+  // A caller that names a pool reads that pool; only the default goes through the cache.
+  if (!options.client && !options.query && options.readOnly === undefined) {
     const states = await getHackerNewsState(ids)
     return [...states.values()].map(({ id, url, created_at, looked_up_at }) => ({
       id,

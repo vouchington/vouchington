@@ -112,6 +112,7 @@ export const REGISTRY_ORDER = [
   'oauth-x-work-config',
   'ses-inbound-work-config',
   'background-queue-config',
+  'replica-read-jobs-work-config',
   'ai-agents-queue-config',
   'psql-queue-config',
   'queue-monitoring-work-config',

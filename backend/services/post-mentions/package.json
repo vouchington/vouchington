@@ -23,6 +23,7 @@
   },
   "scripts": {},
   "dependencies": {
+    "@modules/queue-errors": "workspace:^",
     "@services/entity-links": "workspace:^",
     "@services/entity-relations": "workspace:^",
     "@services/posts": "workspace:^",

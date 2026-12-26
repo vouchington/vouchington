@@ -33,6 +33,7 @@
     "@modules/model-providers": "workspace:^",
     "@modules/on-error": "workspace:^",
     "@modules/openai-utils": "workspace:^",
+    "@modules/queue-errors": "workspace:^",
     "@modules/structured-decisions": "workspace:^",
     "@modules/utils": "workspace:^",
     "@queues/ai-agents": "workspace:^",

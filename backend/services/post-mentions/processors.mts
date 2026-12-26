@@ -1,3 +1,4 @@
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import { getPostByAny } from '@services/posts/get'
 import { parseEntityMentions, resolveEntityMentions } from '@services/entity-links'
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
@@ -30,12 +31,9 @@ const POST_MENTIONED_RELATION = entityRelationMetadatum.find(
 export async function processPostMentions(data: ProcessPostMentionsData): Promise<void> {
   const { postId } = data
 
-  // The job follows the write. A lagging replica would miss the post or parse its old text.
-  const post = await getPostByAny(postId, { readOnly: false })
-  if (!post) {
-    // Post not found, skip processing (may have been deleted)
-    return
-  }
+  // Get the post
+  const post = await getPostByAny(postId)
+  if (!post) throw new ReplicaRowMissingError('post', postId)
 
   // Get system user for creating relations
   const systemUser = await getSystemUser()

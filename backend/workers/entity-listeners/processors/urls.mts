@@ -1,6 +1,7 @@
 import { enqueueMissingHackerNewsLookups } from '@services/urls/hacker-news-lookup-enqueue'
 import { getUrlById } from '@services/urls/get'
 import { getOrCreateCrawlerForHostname } from '@services/crawlers'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import { getFirstPathSegment } from '@ts-shared/utils/urls'
 import { enqueueBulkBoilerplateRemoval } from '@queues/crawl-dispatch/enqueues/boilerplate'
 
@@ -8,11 +9,10 @@ export const processUrlCreated = async (
   { id }: { id: string },
   options: Parameters<typeof getUrlById>[1] = {},
 ) => {
-  // Both reads look up the URL whose insert enqueued this job, so neither may lag.
-  await enqueueMissingHackerNewsLookups([id], { readOnly: false })
+  const url = await getUrlById(id, options)
+  if (!url) throw new ReplicaRowMissingError('url', id)
 
-  const url = await getUrlById(id, { readOnly: false, ...options })
-  if (!url) return
+  await enqueueMissingHackerNewsLookups([id], { readOnly: true })
 
   if (url.hostname.is_blocked || !url.hostname.is_crawlable) return
 

@@ -24,10 +24,12 @@ Schema and migration rules live in [`backend/data-stores/psql/AGENTS.md`](../../
 Default to `read()`. A SELECT on the primary needs a comment naming what a lagging replica would break. These need the primary:
 
 - Read-after-write, locking reads, and the lookup of the winner after a unique violation or an empty `ON CONFLICT DO NOTHING`.
-- A queue job's lookup of the row whose write enqueued it: a lagging replica returns nothing or the old text, and the job ends without an error. Sweeps may lag, because the next run retries.
+- Payments, sign-in and moderation, including the queue jobs that serve them.
 - The fill and refresh of a cache that writes evict: a lagging replica puts the old row back until the TTL ends. Wrap the loader in `fillFromPrimary` (`@services/entity-cache/fill-from-primary`) and add a case to `cache-fill-primary.test.mts`.
 - The lookup of which cache keys to evict after a write (`entity-cache/keys.mts`).
 - Leases, cursors and other work state, and checks where a stale answer grants access. Read only that check from the primary, not the list or search around it. [Accepted visibility limits](../../../docs/overview/architecture/feeds.md#accepted-visibility-limits) names the checks that may lag.
+
+Any other queue job that loads the row whose write enqueued it stays on the replica, above all the frequent ones such as entity listeners. It waits instead: see "Jobs that read the replica" in `voucha-queue-authoring`.
 
 Mechanics:
 

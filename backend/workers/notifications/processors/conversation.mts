@@ -1,4 +1,5 @@
 import { UnrecoverableError } from '@vouchington/queue-errors'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import { createDirectMessageNotifications } from '@services/notifications/create-direct-message-notification'
 import { createModmailNotifications } from '@services/notifications/create-modmail-notification'
 import { getConversationNotificationContext } from '@services/notifications/get-conversation-notification-context'
@@ -20,11 +21,8 @@ export async function processConversationMessageNotification(data: {
   messageId: string
   senderId: string
 }) {
-  // The first message can create the conversation, which a lagging replica would not have yet.
-  const context = await getConversationNotificationContext(data.conversationId, data.senderId, {
-    readOnly: false,
-  })
-  if (!context) return
+  const context = await getConversationNotificationContext(data.conversationId, data.senderId)
+  if (!context) throw new ReplicaRowMissingError('conversation', data.conversationId)
   // Internal moderator talk has no notification entity type. The recipient read above stays bounded.
   if (context.channel_type === 'mod_internal') {
     await dispatchPushes([])
