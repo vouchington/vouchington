@@ -76,8 +76,7 @@ jobs:
     needs: [prepare-postgres]
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
-    # The bun leg compiles the api and worker-io Bun executables (#4236 will ship them in the
-    # images), so a backend change that breaks `bun build --compile` fails before that switch.
+    # The Bun leg compiles and boots all three standalone backend executables.
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -179,6 +178,11 @@ jobs:
         timeout-minutes: 3
         working-directory: backend
         run: ./scripts/tests/smoke-test-server.sh && ./scripts/tests/smoke-test-worker.sh
+      - name: Smoke test compiled worker-cpu
+        if: matrix.runtime == 'bun'
+        timeout-minutes: 1
+        working-directory: backend
+        run: ./scripts/tests/smoke-test-worker.sh worker-cpu
       - if: failure()
         uses: ./.github/actions/valkey-info
         timeout-minutes: 1

@@ -3,7 +3,12 @@ set -euo pipefail
 
 # Smoke test for worker - starts the worker, verifies it loads, then shuts it down gracefully
 
-WORKER_OUTPUT_LOG="worker-output.log"
+WORKER=${1:-worker-io}
+case "$WORKER" in
+  worker-io) WORKER_OUTPUT_LOG=worker-output.log ;;
+  worker-cpu) WORKER_OUTPUT_LOG=worker-cpu-output.log ;;
+  *) echo "Unknown worker: $WORKER" >&2; exit 1 ;;
+esac
 
 # How long a slow-but-healthy start may take. This is not a liveness check: a worker
 # that crashes or fails initialization is caught within milliseconds by the checks
@@ -14,14 +19,17 @@ STARTUP_TIMEOUT_SECONDS=30
 POLL_INTERVAL_SECONDS=0.5
 STARTUP_POLL_ATTEMPTS=$((STARTUP_TIMEOUT_SECONDS * 2))
 
-# Start worker in background. WORKER_IO_EXECUTABLE runs a Bun-compiled worker-io executable
-# instead of the TypeScript entrypoint; the caller then exports the S3 test bucket names.
-if [ -n "${WORKER_IO_EXECUTABLE:-}" ]; then
+# The compiled probes inherit the test bucket names from the Bun compile step.
+if [ "$WORKER" = worker-cpu ]; then
+  NODE_ENV='test' "${WORKER_CPU_EXECUTABLE:?}" serve.mts > "$WORKER_OUTPUT_LOG" 2>&1 &
+elif [ -n "${WORKER_IO_EXECUTABLE:-}" ]; then
   NODE_ENV='test' "$WORKER_IO_EXECUTABLE" serve.mts > "$WORKER_OUTPUT_LOG" 2>&1 &
 else
   NODE_ENV='test' node --import ./test-helpers/s3-test-environment.mts entrypoints/worker-io/serve.mts > "$WORKER_OUTPUT_LOG" 2>&1 &
 fi
 WORKER_PID=$!
+# A failed probe must not leave a worker consuming jobs or holding the port.
+trap 'kill -KILL "$WORKER_PID" 2>/dev/null || true' EXIT
 
 # Small delay to ensure log file is created and initial output is written
 sleep 0.1
@@ -36,7 +44,7 @@ for i in $(seq 1 "$STARTUP_POLL_ATTEMPTS"); do
   fi
   
   # Check for success message first — non-fatal warnings may follow
-  if grep -q "Workers: workers loaded." "$WORKER_OUTPUT_LOG"; then
+  if grep -qF "Workers: workers loaded." "$WORKER_OUTPUT_LOG"; then
     echo "✓ Worker loaded successfully"
     break
   fi
@@ -45,7 +53,6 @@ for i in $(seq 1 "$STARTUP_POLL_ATTEMPTS"); do
   if grep -v ' WARN ' "$WORKER_OUTPUT_LOG" 2>/dev/null | grep -qE "(Error:|is required|Cannot find module|ENOENT|EACCES)"; then
     echo "✗ Error: Worker failed during initialization. Output:"
     cat "$WORKER_OUTPUT_LOG"
-    kill $WORKER_PID 2>/dev/null || true
     exit 1
   fi
   
@@ -57,7 +64,6 @@ for i in $(seq 1 "$STARTUP_POLL_ATTEMPTS"); do
     # finding, not a missing diagnostic.
     echo "Process $WORKER_PID still running; $(wc -c < "$WORKER_OUTPUT_LOG" | tr -d ' ') bytes of output:"
     cat "$WORKER_OUTPUT_LOG"
-    kill $WORKER_PID 2>/dev/null || true
     exit 1
   fi
   sleep "$POLL_INTERVAL_SECONDS"
@@ -73,28 +79,30 @@ if ! kill -0 $WORKER_PID 2>/dev/null; then
   exit 1
 fi
 
-# Enqueue a migration job and verify it completes (migrations already ran, so it's a no-op).
-# Resolve @queues/psql from the worker-io entrypoint's dependency closure — the backend hub
-# no longer declares every workspace package.
-(cd entrypoints/worker-io && node -e "import('@queues/psql/enqueues').then(m => m.enqueueRunMigrations())") &
-ENQUEUE_PID=$!
+# Exercise the migration queue in the worker-io probe only.
+if [ "$WORKER" = worker-io ]; then
+  # Enqueue a migration job and verify it completes (migrations already ran, so it's a no-op).
+  # Resolve @queues/psql from the worker-io entrypoint's dependency closure — the backend hub
+  # no longer declares every workspace package.
+  (cd entrypoints/worker-io && node -e "import('@queues/psql/enqueues').then(m => m.enqueueRunMigrations())") &
+  ENQUEUE_PID=$!
 
-JOB_TIMEOUT=15
-for i in $(seq 1 $JOB_TIMEOUT); do
-  if grep -q "job completed: runMigrations" "$WORKER_OUTPUT_LOG"; then
-    echo "✓ Migration job completed successfully"
-    break
-  fi
-  if [ "$i" -eq "$JOB_TIMEOUT" ]; then
-    echo "✗ Error: Migration job did not complete within $JOB_TIMEOUT seconds. Output:"
-    cat "$WORKER_OUTPUT_LOG"
-    kill $WORKER_PID 2>/dev/null || true
-    kill $ENQUEUE_PID 2>/dev/null || true
-    exit 1
-  fi
-  sleep 1
-done
-kill $ENQUEUE_PID 2>/dev/null || true
+  JOB_TIMEOUT=15
+  for i in $(seq 1 $JOB_TIMEOUT); do
+    if grep -q "job completed: runMigrations" "$WORKER_OUTPUT_LOG"; then
+      echo "✓ Migration job completed successfully"
+      break
+    fi
+    if [ "$i" -eq "$JOB_TIMEOUT" ]; then
+      echo "✗ Error: Migration job did not complete within $JOB_TIMEOUT seconds. Output:"
+      cat "$WORKER_OUTPUT_LOG"
+      kill $ENQUEUE_PID 2>/dev/null || true
+      exit 1
+    fi
+    sleep 1
+  done
+  kill $ENQUEUE_PID 2>/dev/null || true
+fi
 
 # Send SIGTERM, the signal ECS stops tasks with. A non-interactive shell starts background jobs
 # with SIGINT ignored, and Bun keeps that disposition (#4252).
@@ -104,7 +112,17 @@ kill -TERM $WORKER_PID
 SHUTDOWN_TIMEOUT=15
 for i in $(seq 1 $SHUTDOWN_TIMEOUT); do
   if ! kill -0 $WORKER_PID 2>/dev/null; then
-    echo "✓ Worker started and shut down gracefully"
+    trap - EXIT
+    # Test mode skips the deployed signal handlers. Accept SIGTERM or a clean
+    # exit, but never pass a crash just because the PID disappeared.
+    status=0
+    wait "$WORKER_PID" || status=$?
+    if [ "$status" -ne 0 ] && [ "$status" -ne 143 ]; then
+      echo "✗ $WORKER exited with status $status"
+      cat "$WORKER_OUTPUT_LOG"
+      exit 1
+    fi
+    echo "✓ $WORKER started and stopped on SIGTERM"
     exit 0
   fi
   sleep 1
@@ -118,5 +136,4 @@ echo "=== Leak Detection: open file descriptors for PID $WORKER_PID ==="
 echo "(Unix sockets staying open after close() indicate fd/handle leaks)"
 lsof -p "$WORKER_PID" 2>/dev/null || echo "(lsof unavailable)"
 
-kill -9 $WORKER_PID 2>/dev/null || true
 exit 1
