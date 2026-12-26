@@ -10,7 +10,7 @@ permissions:
 jobs:
   initialize-smoke-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     # These idle services only pre-pull the images ./dev/initialize and prepare-postgres.sh start.
     # The runner retries a failed service image pull, while their own `docker run` fails on one
     # reset GHCR blob fetch (#5513). Keep the refs identical so `docker run` finds them locally;
