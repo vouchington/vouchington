@@ -39,6 +39,13 @@ jobs:
         with:
           install-filters: '@voucha/cloudflare-worker...'
           deadline-seconds: '150'
+      - name: Install Bun
+        # Projects listed in test-helpers/bun-test/run.mts run under bun test.
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          bun-version: 1.5.0
+          no-cache: true
       - name: Clear stale Cloudflare Worker JUnit report
         timeout-minutes: 1
         run: rm -f test-report.junit.xml
@@ -47,7 +54,7 @@ jobs:
           VITEST_JUNIT_OUTPUT_FILE: test-report.junit.xml
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: |
-          pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project cloudflare-worker
+          bun --no-env-file test-helpers/bun-test/run.mts cloudflare-worker
         timeout-minutes: 2
       - name: Upload Cloudflare Worker JUnit report
         if: ${{ !cancelled() }}
@@ -60,13 +67,6 @@ jobs:
           path: test-report.junit.xml
           retention-days: 7
           if-no-files-found: ignore
-      - name: Install Bun
-        # Projects listed in test-helpers/bun-test/run.mts run under bun test.
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        timeout-minutes: 1
-        with:
-          bun-version: 1.5.0
-          no-cache: true
       - name: Run cloudflare-worker-mocks tests under bun test
         if: ${{ !cancelled() }}
         shell: bash
