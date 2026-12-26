@@ -357,6 +357,7 @@ cloudflare-worker:
 lambdas:
   - 'backend/test-helpers/aws-emulator-pin.mts'
   - '.github/ci-path-filters.yml'
+  - 'test-helpers/bun-test/**'
   - 'vitest.config.mts'
   - 'test-helpers/vitest-config/**'
   - 'package.json'
