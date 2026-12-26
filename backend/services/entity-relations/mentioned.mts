@@ -20,7 +20,7 @@ export async function getExistingMentionedRelations(postId: string) {
 
   const { query, values } = buildMentionedRelationsQuery(relations, postId)
   const statement = `/* getExistingMentionedRelations */${query}`
-  // The caller deletes what this returns, so a lagging replica would keep a mention just removed.
+  // The caller deletes those the post dropped, so a lagging replica would keep a mention just removed.
   const { rows } = await write<{ subject_type: string; subject_id: string }>(statement, values)
 
   const users = rows.flatMap(r => (r.subject_type === 'user' ? [r.subject_id] : []))
