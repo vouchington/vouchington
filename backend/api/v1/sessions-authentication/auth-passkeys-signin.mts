@@ -10,6 +10,7 @@ import {
 } from '@services/passkeys'
 import { getPrivateUserByAny } from '@services/users/get'
 import { getDeviceContext } from './device-context.mts'
+import { getSharedRouteAuthOrigin } from './native-request.mts'
 import { parseJsonBody, validateRequestContract } from '../../response-helpers.mts'
 
 // ─── Discoverable passkey sign-in (no auth required) ─────────────────────────
@@ -64,11 +65,11 @@ app.route('/api/v1/auth/passkeys/authentication/verify').post(async (ctx: Contex
     response: body.response,
     deviceClass,
     deviceContext: getDeviceContext(ctx),
+    authOrigin: getSharedRouteAuthOrigin(ctx),
     fetchUser: (userId, query) => getPrivateUserByAny(userId, { query }),
   })
   await completeSignIn(ctx, login, sessionData)
 
-  /* v8 ignore start — success path requires a real WebAuthn ceremony (covered by Playwright) */
   setAuthenticationCookies(ctx, {
     dt: login.deviceToken.token,
     st: login.sessionToken.token,
@@ -83,5 +84,4 @@ app.route('/api/v1/auth/passkeys/authentication/verify').post(async (ctx: Contex
     }),
     session: login.sessionToken.payload,
   })
-  /* v8 ignore stop */
 })

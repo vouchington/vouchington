@@ -37,6 +37,7 @@ export async function verifyDiscoverablePasskeyAuthentication(opts: {
   response: unknown
   deviceClass?: DeviceClass
   deviceContext?: DeviceContext
+  authOrigin: 'web' | 'native'
   fetchUser: (userId: string, query: TransactionQuery) => Promise<PrivateUser | null>
 }): Promise<DiscoverablePasskeyLogin> {
   if (!opts.deviceId) throw createHttpError(400, 'Device ID is required')
@@ -133,6 +134,7 @@ async function mintDiscoverableSession(
     uiLocale: claims.uiLocale,
     deviceClass: opts.deviceClass,
     deviceContext: opts.deviceContext,
+    authOrigin: opts.authOrigin,
     query,
   })
 }

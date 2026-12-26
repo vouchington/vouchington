@@ -249,6 +249,14 @@
     "routes": ["GET /authorize"]
   },
   {
+    "annotation": "getPasskeyByCredentialId",
+    "maxCount": 2,
+    "reason": "Passkey sign-in reads the credential to verify its assertion, then rereads it under the user lock before minting a session. The locked reread must refuse a passkey that was removed during verification.",
+    "permanent": true,
+    "code": "backend/services/passkeys/discoverable-flows.mts:readAdmittedPasskey",
+    "routes": ["POST /api/v1/auth/passkeys/authentication/verify"]
+  },
+  {
     "annotation": "getPostByAny",
     "maxCount": null,
     "reason": "Post update re-reads the row after SELECT FOR UPDATE, and delete re-reads after lockDelegatedPostThread's FOR NO KEY UPDATE, so each sees the previous lock holder's commit",
@@ -709,10 +717,13 @@
   {
     "annotation": "upsertUserAgentString",
     "maxCount": 3,
-    "reason": "Email login persists a cold request user agent once: read, conflict-tolerant insert, and reread to observe a concurrent winner.",
+    "reason": "Email and passkey sign-in persist a cold request user agent once: read, conflict-tolerant insert, and reread to observe a concurrent winner.",
     "permanent": true,
     "code": "backend/data-stores/psql/upsert-user-agent-string.mts:upsertUserAgentString",
-    "routes": ["POST /api/v1/auth/email-address/login"]
+    "routes": [
+      "POST /api/v1/auth/email-address/login",
+      "POST /api/v1/auth/passkeys/authentication/verify"
+    ]
   },
   {
     "annotation": "upsertUrlHostnames",

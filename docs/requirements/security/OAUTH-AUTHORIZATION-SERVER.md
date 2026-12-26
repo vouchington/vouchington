@@ -98,11 +98,15 @@ the exact redirect URI used in the authorization request.
 
 Native email login uses a dedicated OTP entry point, and native OAuth broker completion carries its
 own verified completion proof. Both persist server-controlled native-session provenance through MFA.
-The shared web login path cannot create that provenance. Native OTP and token mint reject browser
+The web email login path cannot create that provenance. Native OTP and token mint reject browser
 `Origin` and `Sec-Fetch-*` headers, so a browser page cannot silently turn its cookie session into
 an MCP bearer credential. The mint also requires the native session's device and session binding,
-a non-simple JSON request, and a custom header. Client-asserted platform headers are telemetry,
-not security evidence.
+a non-simple JSON request, and a custom header.
+
+Passkey sign-in has one route for web and native clients. A request with `Origin` or any
+`Sec-Fetch-*` header always gets a web session there, whatever client it names. Without those
+headers, the client header chooses between a native and a web session. Client-asserted platform
+headers are not security evidence: the missing browser headers are what keep a page out.
 
 If the session device has an App Attest key, every mint requires a valid assertion bound to that
 device. There is no fallback to the unattested path. A native session without such a key may mint

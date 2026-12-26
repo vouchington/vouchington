@@ -34,6 +34,7 @@ describe('discoverable passkey flows', () => {
         deviceId,
         sessionId: v7(),
         expectedOrigin: ORIGIN,
+        authOrigin: 'web',
         response: authenticator.createAssertion(options.challenge, { userVerified: true }),
         deviceContext: { user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0 Safari/537.36' },
         fetchUser: (uid, query) => getTestPrivateUserById(uid, { query }),
@@ -133,6 +134,7 @@ describe('discoverable passkey flows', () => {
           deviceId,
           sessionId: v7(),
           expectedOrigin: ORIGIN,
+          authOrigin: 'web',
           response: authenticator.createAssertion(options.challenge, { userVerified: true }),
           fetchUser: async () => other,
         }),
@@ -154,6 +156,7 @@ describe('discoverable passkey flows', () => {
         deviceId,
         sessionId: v7(),
         expectedOrigin: ORIGIN,
+        authOrigin: 'web',
         response: authenticator.createAssertion(options.challenge, { userVerified: true }),
         deviceContext: { user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0 Safari/537.36' },
         fetchUser: (userId, query) => getTestPrivateUserById(userId, { query }),
@@ -187,6 +190,7 @@ describe('discoverable passkey flows', () => {
             deviceId,
             sessionId: v7(),
             expectedOrigin: ORIGIN,
+            authOrigin: 'web',
             response: authenticator.createAssertion(options.challenge, { userVerified: true }),
             deviceContext: {
               user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0 Safari/537.36',
@@ -219,6 +223,7 @@ function verifyDiscoverable(deviceId: string, response: unknown, sessionId = `si
     deviceId,
     sessionId,
     expectedOrigin: ORIGIN,
+    authOrigin: 'web',
     response,
   })
 }
