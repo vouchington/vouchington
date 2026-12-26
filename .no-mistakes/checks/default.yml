@@ -1,26 +1,26 @@
 commands:
   - name: typecheck-backend
-    command: [pnpm, exec, tsc, --noEmit, --incremental, --project, backend/tsconfig.json]
+    command: [bun, check, -i, -p, backend/tsconfig.json]
     fileArgs: none
     always: true
   - name: typecheck-backend-email
-    command: [pnpm, exec, tsc, --noEmit, --incremental, --project, email-templates/tsconfig.json]
+    command: [bun, check, -i, -p, email-templates/tsconfig.json]
     fileArgs: none
     always: true
   - name: typecheck-web
-    command: [bash, -c, 'cd web && pnpm exec next typegen && pnpm exec tsc --noEmit --incremental']
+    command: [bash, -c, 'cd web && pnpm exec next typegen && bun check -i -p tsconfig.json']
     fileArgs: none
     always: true
   - name: typecheck-lambdas
-    command: [pnpm, exec, tsc, --noEmit, --incremental, --project, lambdas/tsconfig.json]
+    command: [bun, check, -i, -p, lambdas/tsconfig.json]
     fileArgs: none
     always: true
   - name: typecheck-cloudflare-worker
-    command: [pnpm, exec, tsc, --noEmit, --incremental, --project, cloudflare-worker/tsconfig.json]
+    command: [bun, check, -i, -p, cloudflare-worker/tsconfig.json]
     fileArgs: none
     always: true
   - name: typecheck-scripts
-    command: [pnpm, exec, tsc, --noEmit, --incremental, --project, tsconfig.json]
+    command: [bun, check, -i, -p, tsconfig.json]
     fileArgs: none
     always: true
   # Generated-artifact freshness (#4024): each entry runs the check CI runs for that artifact so a
@@ -59,19 +59,19 @@ commands:
       - 'localization/catalog/**'
       - 'static-code-analysis/i18n-extract/**'
   - name: typecheck-ts-shared
-    command: [pnpm, exec, tsc, --noEmit, --incremental, --project, ts-shared/tsconfig.json]
+    command: [bun, check, -i, -p, ts-shared/tsconfig.json]
     fileArgs: none
     always: true
   - name: typecheck-playwright
-    command: [pnpm, exec, tsc, --noEmit, --incremental, --project, playwright/tsconfig.json]
+    command: [bun, check, -i, -p, playwright/tsconfig.json]
     fileArgs: none
     always: true
   - name: typecheck-test-helpers
-    command: [pnpm, exec, tsc, --noEmit, --incremental, --project, test-helpers/tsconfig.json]
+    command: [bun, check, -i, -p, test-helpers/tsconfig.json]
     fileArgs: none
     always: true
   - name: typecheck-integration-tests
-    command: [pnpm, exec, tsc, --noEmit, --incremental, --project, integration-tests/tsconfig.json]
+    command: [bun, check, -i, -p, integration-tests/tsconfig.json]
     fileArgs: none
     always: true
   # CI-only static gates (#3015): `check` runs the repository rules, but impacted-checks would

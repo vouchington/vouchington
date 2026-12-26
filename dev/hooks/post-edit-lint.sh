@@ -13,7 +13,7 @@ cd "$repo_root"
 
 rel="${f#"$repo_root"/}"
 
-tsc_project() {
+typecheck_project() {
   case "$rel" in
     backend/* | email-templates/* | web/* | cloudflare-worker/* | lambdas/* | ts-shared/*)
       echo "${rel%%/*}/tsconfig.json"
@@ -29,7 +29,7 @@ case "$f" in
     pnpm exec oxfmt "$f" 2>/dev/null || true
     case "$f" in
       *.ts | *.tsx | *.mts)
-        pnpm exec tsc --noEmit --incremental --project "$(tsc_project)" 2>/dev/null || true
+        bun check -i -p "$(typecheck_project)" 2>/dev/null || true
         ;;
     esac
     ;;
