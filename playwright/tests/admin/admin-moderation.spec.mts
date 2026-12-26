@@ -51,7 +51,12 @@ test.beforeAll(async () => {
     postId: commentId,
     promptId,
     agentId: agent.id,
-    results: { flagged: false },
+    results: {
+      flagged: false,
+      confidence_score: 0.25,
+      confidence_threshold: 0.8,
+      detector: 'spam',
+    },
     flagged: false,
   })
 })
@@ -127,6 +132,10 @@ test.describe('Admin Moderation', () => {
 
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByTestId('moderation-results-title')).toBeVisible()
+
+    await expect(dialog.getByTestId('moderation-confidence')).toHaveText(
+      'Confidence 25.0% vs threshold 80.0% via spam',
+    )
 
     const goodButton = voteBinaryChoice(dialog, 'score-vote', 'accurate').first()
     await chooseVote(dialog, 'score-vote', 'accurate')
