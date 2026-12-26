@@ -1,0 +1,39 @@
+// Run with the same Bun and AOT options as the backend smoke binaries.
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { buildExecutable } from './compile-backend-binaries.mts'
+import { assertInstalledUndici } from './compile-undici.mts'
+
+async function compileFixture(dir: string, name: string, specifier: string) {
+  const entry = join(dir, `${name}.mjs`)
+  writeFileSync(entry, `import { Agent } from '${specifier}'; console.log(new Agent())`)
+  const { metafile } = await buildExecutable(entry, join(dir, name), [])
+  assert(metafile, `missing Bun metafile for ${specifier}`)
+  return metafile.inputs
+}
+
+const dir = mkdtempSync(join(tmpdir(), 'undici-'))
+try {
+  // Resolve the API workspace’s installed dependencies without writing to the checkout.
+  symlinkSync(
+    join(import.meta.dirname, '../../entrypoints/api/node_modules'),
+    join(dir, 'node_modules'),
+    'dir',
+  )
+  const builtin = await compileFixture(dir, 'builtin', 'undici')
+  assert.throws(
+    () => assertInstalledUndici('builtin', builtin),
+    /builtin would use Bun's built-in undici/,
+  )
+
+  const installed = await compileFixture(dir, 'installed', 'undici/index.js')
+  assert(
+    Object.keys(installed).some(path => path.endsWith('/undici/index.js')),
+    'missing installed undici input',
+  )
+  assertInstalledUndici('installed', installed)
+} finally {
+  rmSync(dir, { recursive: true, force: true })
+}
