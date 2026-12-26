@@ -18,7 +18,6 @@ import { isUUID } from '@modules/utils'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { apiResponse } from '@vouchington/utils/api-response-contract'
-import { createCodedError } from '@vouchington/sentry'
 import { apiQuery } from '../../api-query-contract.mts'
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
 
@@ -61,7 +60,7 @@ app.route('/api/v1/my/import/rss-feeds').post(async (ctx: Context) => {
   const urls = parseImportUrls(ctx, body)
   if (urls.length === 0) {
     if ('urls' in body) ctx.throw(400, 'At least one URL is required')
-    throw createCodedError(400, 'No feeds were found in this file', IMPORT_FILE_HAS_NO_FEEDS)
+    ctx.throw(400, 'No feeds were found in this file', IMPORT_FILE_HAS_NO_FEEDS)
   }
   const limit = getRssFeedImportUrlLimit()
   ctx.assert(urls.length <= limit, 422, `No more than ${limit} URLs may be imported`)
