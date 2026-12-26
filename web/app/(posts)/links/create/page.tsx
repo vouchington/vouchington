@@ -4,7 +4,7 @@ import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getMyContributionStatus } from '@/lib/api/server'
 import { SubmitLinkForm } from '@/components/posts/submit-link-form'
 import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
-import { isContributionGated } from '@/components/posts/contribution-status'
+import { getContributionTimeMs, isContributionGated } from '@/components/posts/contribution-status'
 import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { PageWithAside } from '@/components/page-with-aside'
@@ -22,7 +22,10 @@ export default async function CreateLinkPage() {
 
   const contributionData = await getMyContributionStatus({}).catch(() => null)
   const isGated = isContributionGated(contributionData)
-  const contributionWaitSeconds = getContributionWaitSeconds(contributionData, Date.now())
+  const contributionWaitSeconds = getContributionWaitSeconds(
+    contributionData,
+    getContributionTimeMs(),
+  )
 
   return (
     <PageWithAside

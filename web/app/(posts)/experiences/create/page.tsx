@@ -11,7 +11,7 @@ import {
 } from '@/lib/api/server'
 import { PostForm } from '@/components/posts/post-form'
 import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
-import { isContributionGated } from '@/components/posts/contribution-status'
+import { getContributionTimeMs, isContributionGated } from '@/components/posts/contribution-status'
 import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { PageWithAside } from '@/components/page-with-aside'
@@ -69,7 +69,10 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
 
   const isOfficial = isPlatformAccount(user)
   const isGated = isContributionGated(contributionData)
-  const contributionWaitSeconds = getContributionWaitSeconds(contributionData, Date.now())
+  const contributionWaitSeconds = getContributionWaitSeconds(
+    contributionData,
+    getContributionTimeMs(),
+  )
 
   const initialExperienceTopic = topicData ? toExperienceTopic(topicData.topic) : undefined
 
