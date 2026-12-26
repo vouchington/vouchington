@@ -33,9 +33,6 @@ export function useTotpPagination(initialData: ListResponse<TotpAuthenticator>) 
   return {
     authenticators: [...authenticatorsById.values()],
     pagination,
-    // Net change vs. the server-reported mfaStatus.totp_count snapshot, from
-    // authenticators added or removed locally this session (see use-totp-manager.ts).
-    netAuthenticatorCountDelta: createdAuthenticators.length - removedIds.size,
     addAuthenticator: (authenticator: TotpAuthenticator) =>
       setCreatedAuthenticators(prev => [authenticator, ...prev]),
     renameAuthenticatorLocally: (id: string, name: string) =>

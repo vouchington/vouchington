@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { ApiError } from '@vouchington/api-client'
 import onError, { onSuccess } from '@/lib/on-error'
 import {
@@ -20,6 +21,7 @@ type Step = 'list' | 'setup'
 
 export function useTotpManager(initialData: ListResponse<TotpAuthenticator>, mfaStatus: MfaStatus) {
   const t = useTranslations()
+  const router = useRouter()
   const {
     authenticators,
     pagination,
@@ -79,6 +81,8 @@ export function useTotpManager(initialData: ListResponse<TotpAuthenticator>, mfa
         code,
       })
       addAuthenticator(result.authenticator)
+      // The page reads the two-factor status that the banner shows.
+      router.refresh()
       setStep('list')
       setSetupData(null)
       setSetupCode('')
@@ -131,6 +135,7 @@ export function useTotpManager(initialData: ListResponse<TotpAuthenticator>, mfa
     try {
       await deleteTotpAuthenticator(authenticatorId, reAuthToken)
       removeAuthenticatorLocally(authenticatorId)
+      router.refresh()
       setConfirmingDeleteId(null)
       onSuccess(t('extracted.my.totpManager.authenticatorRemoved_151cad93'))
     } catch (err) {
