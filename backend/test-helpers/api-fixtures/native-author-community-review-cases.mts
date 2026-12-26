@@ -155,15 +155,12 @@ export const nativeAuthorCommunityReviewApiFixtureCases: ApiFixtureCase[] = [
       'post.author-unpublished-community-post.test.mts',
     ),
   ),
-  {
-    ...postReadCase(
-      'native.posts.author-community-review.community-rejected',
-      rejectedSlug,
-      authorRejectedBody,
-      'post.author-rejected-community-post.test.mts',
-    ),
-    pending: true,
-  },
+  postReadCase(
+    'native.posts.author-community-review.community-rejected',
+    rejectedSlug,
+    authorRejectedBody,
+    'post.author-rejected-community-post.test.mts',
+  ),
   postReadCase(
     'native.posts.moderator-removed-community-post',
     removedSlug,

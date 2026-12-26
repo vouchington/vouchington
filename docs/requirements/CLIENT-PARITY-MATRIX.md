@@ -83,8 +83,6 @@ the clients repository yet.
 
 ### Communities
 
-- Show an author why their community post was rejected
-  ([clients #1121](https://github.com/vouchington/vouchington-clients/issues/1121)).
 - Send `review_version`, or a report's `target_review_version`, when a community moderator rejects a
   waiting post, and handle `COMMUNITY_POST_CONTENT_CHANGED`
   ([clients #1127](https://github.com/vouchington/vouchington-clients/issues/1127)).

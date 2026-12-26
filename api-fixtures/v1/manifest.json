@@ -111133,7 +111133,6 @@
         "backend/api/v1/posts/__tests__/post.author-rejected-community-post.test.mts"
       ],
       "path": "/api/v1/posts/rejected-community-post",
-      "pending": true,
       "responseSchema": {
         "hash": "18833bede072a7e9af214331fb25f644f7300aa6a3133f6fe0102a2c151e2083",
         "key": "native.posts.author-community-review.community-rejected"
