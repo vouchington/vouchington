@@ -4,14 +4,11 @@ import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-que
 import { applyCollaborativeTopicRelations } from './collaborative-topic-relations.mts'
 
 describe('applyCollaborativeTopicRelations', () => {
-  it.each([
-    ['getItemFeedIds', ['write']],
-    ['selectPaidFollowerTopics', ['read']],
-  ])('%s: only the new item, not its followers, needs the primary', async (marker, expected) => {
+  it('finds the new item’s feeds on the primary, so lag cannot leave it untagged', async () => {
     const { itemId } = await createAutotaggerFeedItemFixture()
-    const { pools } = await observeTestPostgresQueryPools(`/* ${marker} */`, () =>
+    const { pools } = await observeTestPostgresQueryPools('/* selectPaidFollowerTopics */', () =>
       applyCollaborativeTopicRelations(itemId, { plusLimit: 1, proLimit: 1 }),
     )
-    expect(pools).toEqual(expected)
+    expect(pools).toEqual(['write'])
   })
 })

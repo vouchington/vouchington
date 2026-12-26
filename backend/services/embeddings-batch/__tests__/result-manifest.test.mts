@@ -1,7 +1,7 @@
 import { mintUuidv7 } from '@modules/utils/ids'
 import { describe, expect, it } from 'vitest'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
-import { getBatchManifestSource } from './result-manifest.mts'
+import { getBatchManifestSource } from '../result-manifest.mts'
 
 describe('getBatchManifestSource', () => {
   it('reads the batch from the primary, so lag cannot hide state a poll just wrote', async () => {
