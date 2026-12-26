@@ -8,21 +8,17 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_78_AUTHOR_REJECTED_POST = [
   {
     key: 'moderation.notices.communityRejected.description',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'moderation.notices.communityRejected.reasonLabel',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'moderation.notices.communityRejected.title',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'moderation.rejectPost.authorSeesReason',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
 ] as const satisfies readonly NativeConsumerManifestEntry[]
