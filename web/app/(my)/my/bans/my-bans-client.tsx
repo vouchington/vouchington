@@ -56,7 +56,7 @@ export function MyBansClient({ initialData }: MyBansClientProps) {
                     {t('extracted.bans.myBansClient.community_a497fe96')}{' '}
                     <Link
                       href={communityHref({ slug: ban.community_slug })}
-                      className='underline'
+                      className='wrap-anywhere underline'
                       prefetch={false}
                     >
                       {ban.community_name}
