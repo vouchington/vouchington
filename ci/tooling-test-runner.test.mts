@@ -10,7 +10,7 @@ import {
 } from '../test-helpers/vitest-config/tooling-project-registry.mts'
 import { TOOLING_HANG_GRACE_MS } from './tooling-test-hang-watchdog.mts'
 import {
-  buildToolingVitestArgs,
+  buildToolingTestArgs,
   reportToolingUnfinished,
   runToolingTests,
   runToolingTestsWatched,
@@ -21,7 +21,7 @@ import {
 
 describe('tooling test runner', () => {
   it('builds one Vitest invocation from the central project registry', () => {
-    expect(buildToolingVitestArgs(['--', '--bail=3', '--coverage'])).toEqual([
+    expect(buildToolingTestArgs(['--', '--bail=3', '--coverage'])).toEqual([
       'vitest',
       'run',
       ...toolingTestProjectNames.flatMap(project => ['--project', project]),
@@ -30,20 +30,22 @@ describe('tooling test runner', () => {
     ])
   })
 
-  it('keeps separately owned portability tests out of the tooling workflow', () => {
-    expect(buildToolingVitestArgs(['--workflow-projects', '--coverage'])).toEqual([
-      'vitest',
-      'run',
-      ...toolingWorkflowProjectNames.flatMap(project => ['--project', project]),
+  it('runs only the registered AST suite under Bun in the watched CI step', () => {
+    expect(toolingWorkflowProjectNames).toEqual(['static-analysis-ast-grep'])
+    expect(buildToolingTestArgs(['--workflow-projects', '--bail=3', '--coverage=true'])).toEqual([
+      'bun',
+      '--no-env-file',
+      'test-helpers/bun-test/run.mts',
+      ...toolingWorkflowProjectNames,
+      '--bail=3',
       '--coverage',
     ])
-    expect(toolingWorkflowProjectNames).toContain('static-analysis-ast-grep')
   })
 
   it.each([['--project', 'dev-tools'], ['--project=dev-tools']])(
     'rejects caller-owned project selection: %s',
     (...args) => {
-      expect(() => buildToolingVitestArgs(args)).toThrow(
+      expect(() => buildToolingTestArgs(args)).toThrow(
         'test:tooling owns project selection through the central registry',
       )
     },
@@ -62,7 +64,7 @@ describe('tooling test runner', () => {
     expect(runToolingTests(['--bail=3'], execute, { KEEP_ME: 'yes' })).toEqual(result)
     expect(invocation).toEqual({
       command: process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
-      args: ['exec', './ci/with-node-test-options', ...buildToolingVitestArgs(['--bail=3'])],
+      args: ['exec', './ci/with-node-test-options', ...buildToolingTestArgs(['--bail=3'])],
       env: { KEEP_ME: 'yes', VITEST_COVERAGE_SCOPE: 'tooling' },
     })
   })

@@ -1,7 +1,7 @@
 // bun test preload for the backend suites that run under Bun (see ./run.mts). It gives every test
 // process what vitest.config.mts gives the matching Vitest project: the env setup the config
 // imports, the root fake-timer guard, and the module aliases from vitest-config/aliases.mts.
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { isLiveProviderProject } from '../vitest-live-provider-projects.ts'
 import { backendAliases, workerRuntimeTestingInline } from '../vitest-config/aliases.mts'
 
@@ -12,9 +12,10 @@ type PluginBuilder = {
     callback: (args: { path: string; importer: string }) => { path: string } | undefined,
   ): void
 }
-const { plugin, resolveSync } = (
+const { main, plugin, resolveSync } = (
   globalThis as unknown as {
     Bun: {
+      main: string
       plugin(options: { name: string; setup(build: PluginBuilder): void }): void
       resolveSync(specifier: string, from: string): string
     }
@@ -22,6 +23,22 @@ const { plugin, resolveSync } = (
 ).Bun
 
 const root = resolve(import.meta.dirname, '../..')
+
+// The tooling watchdog reads the same start/finish records with either runner.
+// Its isolated suite runs this preload once per file, before the test module loads.
+const progressFile = process.env.VITEST_FILE_PROGRESS_FILE
+if (progressFile) {
+  const { createFileProgressWriter, formatFileProgress } =
+    await import('@vouchington/vitest/diagnostics')
+  const { afterAll } = await import('vitest')
+  const write = createFileProgressWriter(progressFile)
+  const record = (event: 'start' | 'finish') =>
+    write(
+      formatFileProgress(event, relative(root, main), undefined, Date.now(), '[backend-unit-file]'),
+    )
+  record('start')
+  afterAll(() => record('finish'))
+}
 
 // The running project's own resolve.alias, from run.mts. Registered before the backend aliases,
 // as Vite applies a project's aliases ahead of the root config's.

@@ -86,6 +86,18 @@ describe('tooling hang watchdog', () => {
     expect(next.sawRunSummary).toBe(true)
   })
 
+  it('arms the teardown deadline after the Bun summary on stderr', () => {
+    const next = recordToolingHangOutput(
+      state(),
+      'Ran 16 tests across 5 files. [2.31s]\n',
+      1000,
+      'stderr',
+    )
+    expect(
+      shouldKillToolingHang(next, 1000 + TOOLING_TEARDOWN_TIMEOUT_MS + TOOLING_HANG_GRACE_MS),
+    ).toBe(true)
+  })
+
   it('kills after a Vitest run summary then teardownTimeout plus grace of silence', () => {
     const next = recordToolingHangOutput(
       state({ lastOutputAt: 80_000 }),
