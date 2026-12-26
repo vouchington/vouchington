@@ -2,8 +2,7 @@
 // Compiles the backend entrypoints into standalone Bun executables for the backend images.
 // Runs under Bun (`bun backend/scripts/build/compile-backend-binaries.mts <out>`);
 // development and tests keep running the TypeScript sources under Node.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { copySharedLibraries, stageRuntimeFiles } from './compile-runtime-files.mts'
@@ -13,8 +12,6 @@ import {
   sourceRewritePlugin,
   type BunPlugin,
 } from './compile-source-rewrites.mts'
-
-const BACKEND = join(REPO_ROOT, 'backend')
 
 // CPU-only native code (sharp, vurst-ai) stays out of the lightweight api and worker-io closures.
 const CPU_ONLY_MODULES =
@@ -81,21 +78,6 @@ function assertClosureExcludes(outfile: string, excludes: RegExp | null): void {
   }
 }
 
-// Bun's bundler runs a wrapped module's ESM dependencies before its CommonJS side-effect
-// imports, so @simplewebauthn/server's `import 'reflect-metadata'` would run after the tsyringe
-// check in @peculiar/x509. The polyfill is loaded before the application graph instead.
-function writeEntryWrapper(dir: string, name: string, entry: string): string {
-  const passkeys = createRequire(join(BACKEND, 'services/passkeys/package.json'))
-  const simpleWebAuthn = createRequire(passkeys.resolve('@simplewebauthn/server'))
-  const wrapper = join(dir, `${name}.mts`)
-  writeFileSync(
-    wrapper,
-    `import ${JSON.stringify(simpleWebAuthn.resolve('reflect-metadata'))}\n` +
-      `await import(${JSON.stringify(join(REPO_ROOT, entry))})\n`,
-  )
-  return wrapper
-}
-
 async function compileBackendBinaries(outDir: string): Promise<void> {
   const workDir = mkdtempSync(join(tmpdir(), 'voucha-compile-'))
   try {
@@ -110,7 +92,7 @@ async function compileBackendBinaries(outDir: string): Promise<void> {
     for (const binary of BACKEND_BINARIES) {
       const outfile = join(outDir, binary.name)
       await build({
-        entrypoints: [writeEntryWrapper(workDir, binary.name, binary.entry)],
+        entrypoints: [join(REPO_ROOT, binary.entry)],
         sourcemap: 'linked',
         // Like Node, take configuration only from the process environment.
         compile: {
