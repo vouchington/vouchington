@@ -24,7 +24,7 @@
   "scripts": {},
   "dependencies": {
     "@agents/_shared": "workspace:^",
-    "@jongleberry/vurst-prompt": "^0.8.0",
+    "@jongleberry/vurst-prompt": "^0.9.0",
     "@modules/model-providers": "workspace:^",
     "@services/stories": "workspace:^",
     "@vouchington/ai": "^0.7.0",
