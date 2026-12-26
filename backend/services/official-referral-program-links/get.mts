@@ -34,12 +34,13 @@ export async function getOfficialReferralLinks(
   const scope = `official-links:${referralProgramId}`
   const after = page.after
     ? decodeScopedUuidCursor(page.after, scope, 'Invalid official link cursor').id
-    : undefined
-  const statement = sql`/* getOfficialReferralLinks */
+    : null
+  const { rows } = await read<OfficialReferralLink>(
+    sql`/* getOfficialReferralLinks */
     SELECT `
-    .append(officialReferralLinkColumns('l'))
-    .append(
-      sql`, u.url
+      .append(officialReferralLinkColumns('l'))
+      .append(
+        sql`, u.url
     FROM user_referral_program_links l
     JOIN urls u ON u.id = l.url_id
     JOIN users usr ON usr.id = l.user_id
@@ -48,11 +49,12 @@ export async function getOfficialReferralLinks(
       AND l.activated_at IS NOT NULL
       AND l.deactivated_at IS NULL
       AND usr.username = 'voucha'
+      AND (${after}::uuid IS NULL OR l.id < ${after}::uuid)
+    ORDER BY l.id DESC
+    LIMIT ${limit + 1}
   `,
-    )
-  if (after) statement.append(sql` AND l.id < ${after}::uuid`)
-  statement.append(sql` ORDER BY l.id DESC LIMIT ${limit + 1}`)
-  const { rows } = await read<OfficialReferralLink>(statement)
+      ),
+  )
   const links = rows.slice(0, limit)
   return {
     official_referral_links: links,
