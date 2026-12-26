@@ -32,35 +32,23 @@ function runScript(script: string, root: string, bin: string, env: Record<string
   })
 }
 
-function actionScript(actionPath: string, stepName: string): string {
-  const action = parseYaml(readFileSync(resolve(actionPath), 'utf8')) as {
-    runs?: { steps?: Array<{ name?: string; run?: string }> }
-  }
-  const step = action.runs?.steps?.find(candidate => candidate.name === stepName)
-  const match = step?.run && /^bash "\$GITHUB_WORKSPACE\/(.+)"$/.exec(step.run)
-  if (!match) throw new TypeError(`${actionPath} step ${stepName} must run a workspace script`)
-  return match[1]
-}
-
 const scripts = {
-  mode: actionScript(
-    '.github/actions/build-web-targets/action.yml',
-    'Validate shared build cache mode',
-  ),
-  restored: actionScript(
-    '.github/actions/build-web-targets/action.yml',
-    'Validate restored web build runtime paths',
-  ),
-  build: actionScript('.github/actions/build-web-targets/action.yml', 'Build web targets'),
+  mode: 'ci/build-infra/validate-shared-build-cache-mode.sh',
+  restored: 'ci/build-infra/validate-restored-web-targets.sh',
+  build: 'ci/build-infra/build-web-targets.sh',
 }
 
 describe('composite build infrastructure shell scripts', () => {
   it('wires the composite steps to the shell scripts covered here', () => {
-    expect([scripts.mode, scripts.restored, scripts.build]).toEqual([
-      'ci/build-infra/validate-shared-build-cache-mode.sh',
-      'ci/build-infra/validate-restored-web-targets.sh',
-      'ci/build-infra/build-web-targets.sh',
-    ])
+    const action = parseYaml(
+      readFileSync('.github/actions/build-web-targets/action.yml', 'utf8'),
+    ) as {
+      runs: { steps: Array<{ name?: string; run?: string }> }
+    }
+    const run = (name: string) => action.runs.steps.find(step => step.name === name)?.run
+    expect(run('Validate shared build cache mode')).toBe(`bash ${scripts.mode}`)
+    expect(run('Validate restored web build runtime paths')).toBe(`bash ${scripts.restored}`)
+    expect(run('Build web targets')).toBe(`bash ${scripts.build}`)
   })
 
   it.each(['producer', 'consumer'] as const)('accepts the %s cache mode', mode => {

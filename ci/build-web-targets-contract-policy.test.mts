@@ -36,9 +36,9 @@ const action = `runs:
         timeout -k 5s 100s bash download-artifact
         timeout -k 5s 10s tar --zstd -xf runtime.tar.zst
     - name: Validate restored web build runtime paths
-      run: bash "$GITHUB_WORKSPACE/ci/build-infra/validate-restored-web-targets.sh"
+      run: bash ci/build-infra/validate-restored-web-targets.sh
     - name: Build web targets
-      run: bash "$GITHUB_WORKSPACE/ci/build-infra/build-web-targets.sh"
+      run: bash ci/build-infra/build-web-targets.sh
 `
 const restoredTargetsScript =
   'python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 30 node ci/web-build-cache-manifest.mts verify\n'
@@ -131,14 +131,11 @@ describe('build-web-targets contracts', () => {
     const invalidAction = new Map(sources)
     invalidAction.set(
       '.github/actions/build-web-targets/action.yml',
-      action.replace(
-        'bash "$GITHUB_WORKSPACE/ci/build-infra/build-web-targets.sh"',
-        'echo unbounded',
-      ),
+      action.replace('bash ci/build-infra/build-web-targets.sh', 'echo unbounded'),
     )
 
     expect(() => buildWebTargetsContractViolations(invalidAction)).toThrow(
-      'build-web-targets step Build web targets must run a workspace script',
+      'build-web-targets step Build web targets must run ci/build-infra/build-web-targets.sh',
     )
   })
 

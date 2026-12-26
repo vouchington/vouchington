@@ -23,7 +23,23 @@ const caller = parse(readFileSync('.github/workflows/publish-backend-images.yml'
   jobs: { build: { steps: Step[] } }
 }
 
-describe.each(['smoke', 'scan'])('backend image %s phase deadlines', phase => {
+// The wrapper rule rejects bare commands. Pin the whole invocation as well so a second
+// wrapped command cannot spend the same step's DEADLINE_SECONDS again.
+const expectedRuns = {
+  smoke: [
+    'timeout -k 5s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/api-smoke.sh"',
+    'timeout -k 5s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/worker-cpu-smoke.sh"',
+    'timeout -k 5s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/worker-io-smoke.sh"',
+  ],
+  scan: [
+    'timeout -k 2s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/install-trivy.sh"',
+    'timeout -k 2s "$DEADLINE_SECONDS" ./ci/prepare-trivy-db.sh',
+    'timeout -k 2s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/trivy-scan.sh"',
+    'timeout -k 2s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/trivy-sbom.sh"',
+  ],
+}
+
+describe.each(['smoke', 'scan'] as const)('backend image %s phase deadlines', phase => {
   // Every run step is bounded unless it is limited to another phase or named here: one reads a
   // checked-in flag, the other only tests that a binary exists.
   const exempt = ['Set backend image set', 'Trivy install guard']
@@ -35,12 +51,8 @@ describe.each(['smoke', 'scan'])('backend image %s phase deadlines', phase => {
   )
 
   it('bounds every script by its declared deadline', () => {
-    expect(bounded.length).toBeGreaterThan(0)
-    const unbounded = bounded.filter(
-      step =>
-        !/^timeout -k \d+s "\$DEADLINE_SECONDS" /.test(step.run ?? '') ||
-        !(Number(step.env?.DEADLINE_SECONDS) > 0),
-    )
+    expect(bounded.map(step => step.run)).toEqual(expectedRuns[phase])
+    const unbounded = bounded.filter(step => !(Number(step.env?.DEADLINE_SECONDS) > 0))
     expect(unbounded.map(step => step.name)).toEqual([])
   })
 

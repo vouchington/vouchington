@@ -83,13 +83,14 @@ function timedSeconds(action: string, name: string, count: number): number {
 function actionScript(
   action: string,
   stepName: string,
+  path: string,
   sources: ReadonlyMap<string, string>,
 ): string {
-  const run = stepRun(action, stepName)
-  const match = /^bash "\$GITHUB_WORKSPACE\/(.+)"$/.exec(run)
-  if (!match) throw new TypeError(`build-web-targets step ${stepName} must run a workspace script`)
-  const script = sources.get(match[1])
-  if (script === undefined) throw new Error(`Missing ${match[1]}`)
+  if (stepRun(action, stepName) !== `bash ${path}`) {
+    throw new TypeError(`build-web-targets step ${stepName} must run ${path}`)
+  }
+  const script = sources.get(path)
+  if (script === undefined) throw new Error(`Missing ${path}`)
   return script
 }
 export function readDeadlines(action: string, sources: ReadonlyMap<string, string>): Deadlines {
@@ -99,11 +100,16 @@ export function readDeadlines(action: string, sources: ReadonlyMap<string, strin
     archive: timedSeconds(action, 'Archive web runtime with symlinks and executable modes', 1),
     restore: timedSeconds(action, 'Restore shared web build runtime paths', 2),
     verify: boundedSeconds(
-      actionScript(action, RESTORED_TARGETS_STEP, sources),
+      actionScript(
+        action,
+        RESTORED_TARGETS_STEP,
+        'ci/build-infra/validate-restored-web-targets.sh',
+        sources,
+      ),
       'node ci/web-build-cache-manifest\\.mts verify',
     ),
     build: boundedSeconds(
-      actionScript(action, BUILD_TARGETS_STEP, sources),
+      actionScript(action, BUILD_TARGETS_STEP, 'ci/build-infra/build-web-targets.sh', sources),
       'node ci/setup-web-integration\\.mts',
     ),
     killGrace: KILL_GRACE_SECONDS,
