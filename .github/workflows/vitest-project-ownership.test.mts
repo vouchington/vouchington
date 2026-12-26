@@ -34,7 +34,9 @@ const bunRunner = 'test-helpers/bun-test/run.mts'
 const bunCommands = new Map<string, string>()
 for (const project of Object.keys(projectToJob())) {
   const command = `bun --no-env-file ${bunRunner} ${project}`
-  const reports = `--junit ${project}-bun-test-report.junit.xml \${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}`
+  // Project names can contain slashes. Reports are flat files in the JUnit artifact.
+  const reportName = project.replaceAll('/', '-')
+  const reports = `--junit ${reportName}-bun-test-report.junit.xml \${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}`
   for (const invocation of [command, `run_vitest_with_selection ${command}`]) {
     bunCommands.set(invocation, project)
     bunCommands.set(`${invocation} ${reports}`, project)
