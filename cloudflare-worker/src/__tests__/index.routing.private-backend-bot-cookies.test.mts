@@ -29,9 +29,6 @@ describe('worker fetch handler — private backend bot bypass cookies', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
-      SITEMAP_CACHE_TTL_SECONDS: '86400',
     }
     const context = createContext(env)
     const dispatchSpy = vi.spyOn(context.exports.CachedOrigin, 'fetch')

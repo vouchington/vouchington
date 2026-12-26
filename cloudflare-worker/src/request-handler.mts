@@ -26,7 +26,7 @@ import {
 import { getMaintenanceResponse } from './maintenance.mts'
 import { runOriginBypass } from './origin-bypass.mts'
 import { isProductionMode } from './production-mode.mts'
-import { getWorkerRequestConfig } from './request-config.mts'
+import { WORKER_REQUEST_CONFIG } from './request-config.mts'
 import { getCanonicalSitemapUrl, getRouteTarget, rejectRemovedSideloadRoute } from './routing.mts'
 import { handleSentryTunnel } from './sentry-tunnel.mts'
 import { isNextImageOptimizerPath, isStaticWebAssetPath } from './static-web-assets.mts'
@@ -59,7 +59,7 @@ export async function fetchInner(
   const pathname = url.pathname
   const removedSideload = rejectRemovedSideloadRoute(pathname)
   if (removedSideload) return removedSideload
-  const geoBlockedResponse = getGeoBlockedResponse(request, env)
+  const geoBlockedResponse = getGeoBlockedResponse(request)
   if (geoBlockedResponse) return geoBlockedResponse
   const isExternalIngress = isExternalServerToServerIngress(method, pathname)
   const basicAuthRateLimit = await getBasicAuthRateLimitRejection(request, env, url, ip)
@@ -114,7 +114,7 @@ export async function fetchInner(
     hasReferralAttributionSignal: hasReferralAttributionSignal(url),
     hasFeatureFlagOverrideCookie: cookies.has('ff'),
     hasUnverifiedSessionCookies: !sessionCachePayload && hasAuthCookies(sessionToken, deviceToken),
-    ...getWorkerRequestConfig(env),
+    ...WORKER_REQUEST_CONFIG,
   })
 
   const isEffectivelyFullyCachedRoute =

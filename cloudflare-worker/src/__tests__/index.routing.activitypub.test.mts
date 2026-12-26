@@ -27,9 +27,6 @@ describe('worker fetch handler — ActivityPub federation routing (Phase C5)', (
     BACKEND_ORIGIN: 'https://backend.example.com',
     WEB_ORIGIN: 'https://web.example.com',
     SITE_ORIGIN: 'https://voucha.ai',
-    ANON_CACHE_TTL_SECONDS: '30',
-    BOT_CACHE_TTL_SECONDS: '86400',
-    SITEMAP_CACHE_TTL_SECONDS: '86400',
   }
 
   it.each([

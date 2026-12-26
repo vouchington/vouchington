@@ -26,10 +26,6 @@ describe('worker fetch handler — routing and caching', () => {
 
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
-      SITEMAP_CACHE_TTL_SECONDS: '86400',
-      CACHED_STATIC_PATHS: '/favicon.ico,/robots.txt',
     }
 
     const request = new Request('https://voucha.ai/api/v1/posts', {
@@ -64,9 +60,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
-      SITEMAP_CACHE_TTL_SECONDS: '86400',
     }
 
     const firstResponse = await worker.fetch(
@@ -100,9 +93,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
-      SITEMAP_CACHE_TTL_SECONDS: '86400',
     }
 
     const request = new Request('https://voucha.ai/rss/posts?apikey=secret')
@@ -141,9 +131,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
-      SITEMAP_CACHE_TTL_SECONDS: '86400',
     }
     const context = createContext(env)
     const dispatchSpy = vi.spyOn(context.exports.CachedOrigin, 'fetch')
@@ -165,7 +152,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
     }
 
     const response = await worker.fetch(
@@ -191,9 +177,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
-      SITEMAP_CACHE_TTL_SECONDS: '86400',
     }
 
     const firstResponse = await worker.fetch(
@@ -227,9 +210,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
-      SITEMAP_CACHE_TTL_SECONDS: '86400',
     }
 
     const firstResponse = await worker.fetch(

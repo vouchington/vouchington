@@ -20,7 +20,7 @@ describe('CachedOrigin edge cache canary', () => {
   it('generates dedicated anonymous cache bytes with the configured TTL policy and tag', async () => {
     const fetchSpy = vi.fn<VitestLooseMock>(() => Promise.resolve(new Response('unexpected')))
     globalThis.fetch = fetchSpy as unknown as typeof fetch
-    const origin = buildOrigin({ ANON_CACHE_TTL_SECONDS: '30', PRODUCTION: 'false' })
+    const origin = buildOrigin({ PRODUCTION: 'false' })
 
     const first = await origin.fetch(new Request(`https://voucha.ai${EDGE_CACHE_CANARY_PATH}`))
     const second = await origin.fetch(new Request(`https://voucha.ai${EDGE_CACHE_CANARY_PATH}`))

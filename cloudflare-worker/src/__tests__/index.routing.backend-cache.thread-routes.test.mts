@@ -36,7 +36,6 @@ describe('worker fetch handler — embedded thread route caching', () => {
 
       const env: Env = {
         BACKEND_ORIGIN: 'https://backend.example.com',
-        ANON_CACHE_TTL_SECONDS: '30',
       }
       const anonymousContext = createContext(env)
       const anonymousDispatch = vi.spyOn(anonymousContext.exports.CachedOrigin, 'fetch')

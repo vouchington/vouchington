@@ -13,15 +13,15 @@ const diagnostic = {
 describe('logCacheDiagnostic', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('logs only bounded routing and cache fields when explicitly enabled', () => {
+  it('logs only bounded routing and cache fields in staging', () => {
     const info = vi.spyOn(console, 'info').mockReturnValue(undefined)
-    logCacheDiagnostic({ CACHE_DIAGNOSTICS: 'true' }, diagnostic)
+    logCacheDiagnostic({ ENVIRONMENT: 'staging' }, diagnostic)
     expect(info).toHaveBeenCalledWith('cloudflare_worker_cache', diagnostic)
   })
 
-  it('is silent by default', () => {
+  it.each([undefined, 'production'])('is silent when ENVIRONMENT is %s', environment => {
     const info = vi.spyOn(console, 'info').mockReturnValue(undefined)
-    logCacheDiagnostic({}, diagnostic)
+    logCacheDiagnostic({ ENVIRONMENT: environment }, diagnostic)
     expect(info).not.toHaveBeenCalled()
   })
 })

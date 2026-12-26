@@ -91,7 +91,6 @@ export const ENV_REVIEW_REASONS = new Map<string, string>([
     'REGISTERED_WEB_CSP_ORIGINS',
     'Security policy origin allowlist; keep environment-scoped with deployment configuration.',
   ],
-  ['RSS_CACHE_TTL_SECONDS', 'Runtime cache tuning; keep environment-scoped for operator override.'],
   [
     'S3_BUCKET_CRAWLS',
     'Deployment bucket name; keep environment-scoped with infrastructure wiring.',
@@ -119,10 +118,6 @@ export const ENV_REVIEW_REASONS = new Map<string, string>([
   [
     'COPYRIGHT_INTAKE_ENABLED',
     'Legal-operations activation gate; false unless all copyright launch prerequisites are ready.',
-  ],
-  [
-    'STATIC_CACHE_TTL_SECONDS',
-    'Runtime cache tuning; keep environment-scoped for operator override.',
   ],
   ['STORYBOOK_BASE_PATH', "Private infrastructure owns Storybook's deployment build path."],
   [

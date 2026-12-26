@@ -27,8 +27,6 @@ describe('worker fetch handler — login cache bypass', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
-      BOT_CACHE_TTL_SECONDS: '86400',
     }
 
     const request = new Request('https://voucha.ai/login', {

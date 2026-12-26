@@ -28,7 +28,6 @@ describe('worker fetch handler — JWT verify-once dedup', () => {
   const env: Env = {
     BACKEND_ORIGIN: 'https://backend.example.com',
     WEB_ORIGIN: 'https://web.example.com',
-    ANON_CACHE_TTL_SECONDS: '30',
     CACHE_PLACEHOLDER_NONCE: 'test-placeholder-nonce-that-is-at-least-32-characters-long',
   }
 

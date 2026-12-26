@@ -31,7 +31,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
     }
 
     const did = mintUUIDv7()
@@ -63,7 +62,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
     }
 
     const token = await createSignedSessionJwt({
@@ -93,7 +91,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
     }
 
     const request = new Request('https://voucha.ai/about')
@@ -106,14 +103,13 @@ describe('worker fetch handler — routing and caching', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2)
   })
 
-  it('caches configured static web assets without reusing HTML page responses', async () => {
+  it('caches static web assets without reusing HTML page responses', async () => {
     const fetchSpy = vi.fn<VitestLooseMock>(() => Promise.resolve(new Response('icon')))
     globalThis.fetch = fetchSpy as unknown as typeof fetch
 
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      CACHED_STATIC_PATHS: '/favicon.ico',
       CACHE_PLACEHOLDER_NONCE: 'test-placeholder-nonce-that-is-at-least-32-characters-long',
     }
 
@@ -148,7 +144,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
     }
 
     const deviceToken = await createSignedDeviceJwt({ did: mintUUIDv7() })
@@ -192,9 +187,6 @@ describe('worker fetch handler — routing and caching', () => {
       const env: Env = {
         BACKEND_ORIGIN: 'https://backend.example.com',
         WEB_ORIGIN: 'https://web.example.com',
-        ANON_CACHE_TTL_SECONDS: '30',
-        BOT_CACHE_TTL_SECONDS: '86400',
-        SITEMAP_CACHE_TTL_SECONDS: '86400',
       }
 
       const request = new Request(url)
