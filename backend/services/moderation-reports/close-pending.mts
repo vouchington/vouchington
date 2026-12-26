@@ -1,6 +1,6 @@
 import { registerPostCommitAction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { createModerationReportReviewedNotifications } from '@services/notifications'
+import { createModerationReportReviewedNotifications } from '@services/notifications/create-moderation-report-reviewed-notification'
 import { recordModeratorActions } from '@services/moderator-actions'
 import { maybeResolveCases } from '@services/moderation-cases'
 import { lockModerationCases } from './resolve-transactions.mts'
