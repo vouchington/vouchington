@@ -4,16 +4,21 @@ import { ApiError } from '@vouchington/api-client'
 import { toast } from 'sonner'
 import { InviteRedemption } from '../invite-redemption'
 
-const { mockRedeemInviteCode } = vi.hoisted(() => ({
+const { mockRedeemInviteCode, decide, push } = vi.hoisted(() => ({
+  decide: vi.fn<VitestLooseMock>(),
+  push: vi.fn<VitestLooseMock>(),
   mockRedeemInviteCode: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(import('@/lib/api/client'), () => ({ redeemInviteCode: mockRedeemInviteCode }))
+vi.mock(import('@/lib/api/client'), () => ({
+  redeemInviteCode: mockRedeemInviteCode,
+  decideCommunityInvite: decide,
+}))
 vi.mock(
   import('next/navigation'),
   () =>
     ({
-      useRouter: () => ({ push: vi.fn<VitestLooseMock>() }),
+      useRouter: () => ({ push }),
     }) as unknown as typeof import('next/navigation'),
 )
 vi.mock(
@@ -22,6 +27,26 @@ vi.mock(
 )
 
 describe('InviteRedemption', () => {
+  it.each([
+    ['Accept Invite', 'accept', 'club', '/communities/club'],
+    ['Decline', 'decline', null, '/my/notifications'],
+  ] as const)(
+    'handles %s from a named notification',
+    async (label, decision, communityId, destination) => {
+      decide.mockResolvedValueOnce({ community_id: communityId })
+      render(
+        <InviteRedemption
+          code='id-invitation'
+          communityName='Makers'
+        />,
+      )
+      expect(screen.getByText('You’re invited to join Makers.')).toBeVisible()
+      fireEvent.click(screen.getByRole('button', { name: label }))
+      await waitFor(() => expect(push).toHaveBeenCalledWith(destination))
+      expect(decide).toHaveBeenCalledWith('invitation', decision)
+    },
+  )
+
   it('shows the server message when the invite cannot be redeemed', async () => {
     mockRedeemInviteCode.mockRejectedValueOnce(
       new ApiError('You are already a member of this community', 409),

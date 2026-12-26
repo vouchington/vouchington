@@ -120,6 +120,29 @@ describe('InviteManager — keyboard submit convention', () => {
     })
   })
 
+  it('copies a full link after a username invitation', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined)
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    try {
+      render(
+        <InviteManager
+          data={baseData}
+          communitySlug='c-slug'
+        />,
+      )
+      fireEvent.change(screen.getByLabelText(/or username/i), { target: { value: 'someuser' } })
+      fireEvent.click(screen.getByRole('button', { name: /send invite/i }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Copy link' }))
+      expect(writeText).toHaveBeenCalledWith(
+        `${window.location.origin}/communities/invite/one-time-code`,
+      )
+    } finally {
+      if (original) Object.defineProperty(navigator, 'clipboard', original)
+      else Reflect.deleteProperty(navigator, 'clipboard')
+    }
+  })
+
   it('shows the returned code once and keeps it out of the list callback', async () => {
     const onInviteCreated = vi.fn<(invite: CommunityInvite) => void>()
     mockSendInvite.mockResolvedValueOnce({

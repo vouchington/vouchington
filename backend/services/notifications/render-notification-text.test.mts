@@ -48,6 +48,14 @@ function render(
 }
 
 describe('renderNotificationText', () => {
+  it('names the inviter and community when both are available', () => {
+    const params = { username: 'ada', community: 'Makers' }
+    expect(render({ kind: 'community_invitation', params }).title).toBe(
+      'ada invited you to join Makers',
+    )
+    expect(render({ kind: 'community_invitation' }).title).toBe("You've been invited!")
+  })
+
   it('names the membership a member keeps after a second one is cancelled', () => {
     const { title, body } = render({
       kind: 'membership_duplicate_cancelled',

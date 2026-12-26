@@ -16,6 +16,11 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_50_HOUSEHOLD_INVITATION_NOTIFICATIO
     pending: true,
   },
   {
+    key: 'notifications.kind.community_invitation.fallback',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
     key: 'notifications.kind.community_invitation.title',
     consumers: ['dotnet', 'swift'],
     pending: true,

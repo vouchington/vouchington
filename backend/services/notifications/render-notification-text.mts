@@ -80,7 +80,7 @@ export function renderNotificationText(
     case 'community_invitation':
       if (!notification.params.username)
         return {
-          title: t('extracted.communities.inviteRedemption.youVeBeenInvited_ac8e57b9'),
+          title: t('notifications.kind.community_invitation.fallback'),
           body: '',
         }
       return {

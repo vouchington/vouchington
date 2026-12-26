@@ -9,7 +9,7 @@ vi.mock(
 )
 
 import { clientApi } from '../instance'
-import { redeemInviteCode, sendInvite } from '../communities'
+import { decideCommunityInvite, redeemInviteCode, sendInvite } from '../communities'
 import { expectApiWrapperCall } from '@/test-helpers/api-wrapper'
 import { makeCommunityInvite } from '@/test-helpers/api-responses/communities'
 import type { CreatedCommunityInvite } from '@/types/api-responses'
@@ -29,6 +29,18 @@ describe('community invitation client', () => {
       response: { community_invite: createdInvite },
       call: () => sendInvite('community-slug', { username: 'recipient' }),
       expectedArgs: ['/api/v1/communities/community-slug/invites', { username: 'recipient' }],
+    })
+  })
+
+  it('posts the invitation ID and decision without a code', async () => {
+    await expectApiWrapperCall({
+      mock: vi.mocked(clientApi.post),
+      response: { community_id: null },
+      call: () => decideCommunityInvite(invite.id, 'decline'),
+      expectedArgs: [
+        '/api/v1/communities/invite-decisions',
+        { invitation_id: invite.id, decision: 'decline' },
+      ],
     })
   })
 

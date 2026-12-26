@@ -83,7 +83,7 @@ const RENDERERS: Record<NotificationKind, NotificationTextRenderer> = {
   community_activity_digest: communityActivityDigest,
   community_invitation: ({ t, notification }) => ({
     title: !notification.params.username
-      ? t('extracted.communities.inviteRedemption.youVeBeenInvited_ac8e57b9')
+      ? t('notifications.kind.community_invitation.fallback')
       : t('notifications.kind.community_invitation.title', {
           community: String(notification.params.community),
           username: String(notification.params.username),

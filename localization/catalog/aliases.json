@@ -10272,6 +10272,7 @@
 {"alias":"notifications.kind.community_application_rejected.title","consumer":"web","copyId":"copy.notifications.kind.community_application_rejected.title"},
 {"alias":"notifications.kind.community_ban.body","consumer":"web","copyId":"copy.notifications.kind.community_ban.body"},
 {"alias":"notifications.kind.community_ban.title","consumer":"web","copyId":"copy.notifications.kind.community_ban.title"},
+{"alias":"notifications.kind.community_invitation.fallback","consumer":"web","copyId":"copy.extracted.communities.inviteRedemption.youVeBeenInvited_ac8e57b9"},
 {"alias":"notifications.kind.community_invitation.title","consumer":"web","copyId":"copy.notifications.kind.community_invitation.title"},
 {"alias":"notifications.kind.community_ownership_received.body","consumer":"web","copyId":"copy.notifications.kind.community_ownership_received.body"},
 {"alias":"notifications.kind.community_ownership_received.title","consumer":"web","copyId":"copy.notifications.kind.community_ownership_received.title"},
