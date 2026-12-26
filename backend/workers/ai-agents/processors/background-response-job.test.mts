@@ -1,5 +1,5 @@
 import type { Job } from 'glide-mq'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { APIError } from 'openai'
 import { Responses } from 'openai/resources/responses/responses'
 import { makeSdkResponse } from '@voucha/test-helpers/modules/openai-utils/responses'
@@ -44,6 +44,10 @@ describe('job-owned background responses', () => {
     retrieve.mockReset()
     cancel.mockReset()
     cancel.mockResolvedValue(makeSdkResponse({ status: 'cancelled' }))
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it('saves each response id once and clears it when settled', async () => {
