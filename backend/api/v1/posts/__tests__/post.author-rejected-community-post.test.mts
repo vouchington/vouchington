@@ -80,84 +80,127 @@ describe('community post rejection reason visibility', () => {
     fixture = await createModeratedCommunity()
   })
 
-  it('shows a moderator rejection reason to the author and active community moderators only', async () => {
+  // Each test rejects its own post; the signed-in viewers are shared because none of them changes.
+  describe('on a freshly rejected post', () => {
     const reason = 'Please add a source link before posting.'
-    const post = await rejectWaitingPost(fixture, fixture.author, reason)
-    const author = await signedIn(fixture.author)
+    type Agent = Awaited<ReturnType<typeof signedIn>>
+    let author: Agent
+    let moderators: Agent[]
+    let staff: Agent[]
+    let denied: Agent[]
 
-    for (const reference of [post.postId, post.slug]) {
-      const response = await author.get(`/api/v1/posts/${reference}`).expect(200)
-      expect(response.body.post.id).toBe(post.postId)
-      expect(response.body.community_review_state).toBe('community_rejected')
-      expect(response.body.community_rejection_reason).toBe(reason)
-      expect(response.body.post.can_edit_content).toBeUndefined()
-      expect(response.body.post.can_delete).toBeUndefined()
-      expect(response.body.post.can_lock).toBeUndefined()
-      expect(response.body.post.can_unpublish_from_community).toBeUndefined()
-      expect(response.headers['cache-control']).toBe('private, no-store')
-      expect(JSON.stringify(response.body)).not.toContain(HELD_RULE_TEXT)
-    }
-
-    for (const viewer of [fixture.owner, fixture.moderator]) {
-      const response = await (
-        await signedIn(viewer)
+    beforeAll(async () => {
+      const [otherCommunity, nonMember, demoted, removed, banned] = await Promise.all([
+        createModeratedCommunity(),
+        createTestUser(),
+        createTestUser(),
+        createTestUser(),
+        createTestUser(),
+      ])
+      await Promise.all(
+        [demoted, removed, banned].map(user =>
+          insertTestCommunityMember({
+            communityId: fixture.community.id,
+            userId: user.id,
+            role: 'moderator',
+          }),
+        ),
       )
-        .get(`/api/v1/posts/${post.postId}`)
-        .expect(200)
-      expect(response.body.community_review_state).toBe('community_removed')
-      expect(response.body.community_rejection_reason).toBe(reason)
-      expect(response.headers['cache-control']).toBe('private, no-store')
-    }
-
-    for (const staff of [fixture.siteModerator, fixture.admin]) {
-      const response = await (await signedIn(staff)).get(`/api/v1/posts/${post.postId}`).expect(200)
-      expect(response.body.community_review_state).toBeUndefined()
-      expect(response.body.community_rejection_reason).toBeUndefined()
-      expect(response.headers['cache-control']).toBe('private, no-store')
-      expect(JSON.stringify(response.body)).not.toContain(reason)
-    }
-
-    // After caches are warmed by author, moderator, and staff reads, nobody else gets the post or reason.
-    const otherCommunity = await createModeratedCommunity()
-    const [nonMember, demoted, removed, banned] = await Promise.all([
-      createTestUser(),
-      createTestUser(),
-      createTestUser(),
-      createTestUser(),
-    ])
-    await Promise.all(
-      [demoted, removed, banned].map(user =>
-        insertTestCommunityMember({
+      await Promise.all([
+        updateTestCommunityMemberRole(fixture.community.id, demoted.id, 'member'),
+        removeTestCommunityMember(fixture.community.id, removed.id),
+        insertTestCommunityBan({
           communityId: fixture.community.id,
-          userId: user.id,
-          role: 'moderator',
+          userId: banned.id,
+          bannedById: fixture.owner.id,
         }),
-      ),
-    )
-    await updateTestCommunityMemberRole(fixture.community.id, demoted.id, 'member')
-    await removeTestCommunityMember(fixture.community.id, removed.id)
-    await insertTestCommunityBan({
-      communityId: fixture.community.id,
-      userId: banned.id,
-      bannedById: fixture.owner.id,
+      ])
+      ;[author, moderators, staff, denied] = await Promise.all([
+        signedIn(fixture.author),
+        Promise.all([fixture.owner, fixture.moderator].map(signedIn)),
+        Promise.all([fixture.siteModerator, fixture.admin].map(signedIn)),
+        Promise.all(
+          [
+            null,
+            fixture.member,
+            nonMember,
+            demoted,
+            removed,
+            banned,
+            otherCommunity.owner,
+            otherCommunity.moderator,
+          ].map(signedIn),
+        ),
+      ])
     })
 
-    for (const viewer of [
-      null,
-      fixture.member,
-      nonMember,
-      demoted,
-      removed,
-      banned,
-      otherCommunity.owner,
-      otherCommunity.moderator,
-    ]) {
-      const request = await signedIn(viewer)
-      for (const reference of [post.postId, post.slug]) {
-        const response = await request.get(`/api/v1/posts/${reference}`).expect(404)
-        expect(JSON.stringify(response.body)).not.toContain(reason)
-      }
-    }
+    const rejectPost = () => rejectWaitingPost(fixture, fixture.author, reason)
+
+    it('shows the author the reason, without management controls, by id and slug', async () => {
+      const post = await rejectPost()
+
+      await Promise.all(
+        [post.postId, post.slug].map(async reference => {
+          const response = await author.get(`/api/v1/posts/${reference}`).expect(200)
+          expect(response.body.post.id).toBe(post.postId)
+          expect(response.body.community_review_state).toBe('community_rejected')
+          expect(response.body.community_rejection_reason).toBe(reason)
+          expect(response.body.post.can_edit_content).toBeUndefined()
+          expect(response.body.post.can_delete).toBeUndefined()
+          expect(response.body.post.can_lock).toBeUndefined()
+          expect(response.body.post.can_unpublish_from_community).toBeUndefined()
+          expect(response.headers['cache-control']).toBe('private, no-store')
+          expect(JSON.stringify(response.body)).not.toContain(HELD_RULE_TEXT)
+        }),
+      )
+    })
+
+    it('shows active community moderators the reason on a removed post', async () => {
+      const post = await rejectPost()
+
+      await Promise.all(
+        moderators.map(async moderator => {
+          const response = await moderator.get(`/api/v1/posts/${post.postId}`).expect(200)
+          expect(response.body.community_review_state).toBe('community_removed')
+          expect(response.body.community_rejection_reason).toBe(reason)
+          expect(response.headers['cache-control']).toBe('private, no-store')
+        }),
+      )
+    })
+
+    it('keeps the reason from site staff', async () => {
+      const post = await rejectPost()
+
+      await Promise.all(
+        staff.map(async staffMember => {
+          const response = await staffMember.get(`/api/v1/posts/${post.postId}`).expect(200)
+          expect(response.body.community_review_state).toBeUndefined()
+          expect(response.body.community_rejection_reason).toBeUndefined()
+          expect(response.headers['cache-control']).toBe('private, no-store')
+          expect(JSON.stringify(response.body)).not.toContain(reason)
+        }),
+      )
+    })
+
+    it('answers 404 to everyone else after permitted viewers have warmed the caches', async () => {
+      const post = await rejectPost()
+      const references = [post.postId, post.slug]
+      await Promise.all([
+        ...references.map(reference => author.get(`/api/v1/posts/${reference}`).expect(200)),
+        ...[...moderators, ...staff].map(viewer =>
+          viewer.get(`/api/v1/posts/${post.postId}`).expect(200),
+        ),
+      ])
+
+      await Promise.all(
+        denied.flatMap(viewer =>
+          references.map(async reference => {
+            const response = await viewer.get(`/api/v1/posts/${reference}`).expect(404)
+            expect(JSON.stringify(response.body)).not.toContain(reason)
+          }),
+        ),
+      )
+    })
   })
 
   it('exposes already-stored rejection reasons too', async () => {
