@@ -32,10 +32,9 @@ for _ in $(seq 1 20); do
   LOGS=$(docker logs "$WORKER_CONTAINER" 2>&1)
   # The worker starts the Stripe reconciliation job without a PostgreSQL service. Ignore
   # only its expected loopback connection refusals, even when they race the ready line.
-  STARTUP_LOGS=$(sed -E '
-    /^job failed: reconcileStripeMembershipCatalog /,/^[^[:space:]}]/ {
-      /^[[:space:]]+errors\[[0-9]+\]: Error: connect ECONNREFUSED (::1|127\.0\.0\.1):5432$/d
-    }
+  STARTUP_LOGS=$(awk '
+    /^[^[:space:]}]/ { stripe = /^job failed: reconcileStripeMembershipCatalog / }
+    !(stripe && /^[[:space:]]+errors\[[0-9]+\]: Error: connect ECONNREFUSED (::1|127\.0\.0\.1):5432$/)
   ' <<<"$LOGS")
   if grep -qE "(^|[[:space:]])(Error:|Cannot find module|ENOENT|EACCES)" <<<"$STARTUP_LOGS"; then
     echo "✗ Worker-cpu failed during initialization. Logs:"

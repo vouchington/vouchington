@@ -206,7 +206,6 @@ describe('worker-cpu startup logs', () => {
     '} (17ms) Error',
     '  errors[0]: Error: connect ECONNREFUSED ::1:5432',
     '  errors[1]: Error: connect ECONNREFUSED 127.0.0.1:5432',
-    'job completed: refreshGooglePlayOidcTrust (43ms)',
   ].join('\n')
 
   function boot(log: string) {
@@ -224,12 +223,20 @@ describe('worker-cpu startup logs', () => {
     expect(result.stdout).toContain('Heartbeat job completed')
   })
 
+  it('tolerates consecutive Stripe job failures before readiness', () => {
+    const result = boot(`${scheduledFailure}\n${scheduledFailure}`)
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('Heartbeat job completed')
+  })
+
   it.each([
     'Error: Cannot find module foo',
     'Error: connect ECONNREFUSED 127.0.0.1:6379',
     '  errors[0]: Error: connect ECONNREFUSED ::1:5432',
   ])('reports startup failure alongside a scheduled job failure: %s', message => {
-    const result = boot(`${scheduledFailure}\n${message}`)
+    const result = boot(
+      `${scheduledFailure}\njob completed: refreshGooglePlayOidcTrust (43ms)\n${message}`,
+    )
     expect(result.status).toBe(1)
     expect(result.stdout).toContain(message)
   })
