@@ -57,8 +57,9 @@ export function useNewsItemClusters(
     key: pagination.resetKey,
     viewerId,
   })
-  const continuationPages = Object.entries(storyContinuations.byStory).flatMap(([storyId, state]) =>
-    selections.get(storyId)?.primaryId === state.primaryId ? state.pages : [],
+  const continuationPages = Object.entries(storyContinuations.byStory).flatMap(
+    ([storyId, state]) =>
+      selections.get(storyId)?.primaryId === state.primaryId ? state.pages : [],
   )
   const { allResults, allItems, ...sidecars } = mergeClusterPages(
     pages,

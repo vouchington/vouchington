@@ -1394,7 +1394,7 @@ print_usage() {
     echo "Usage: ./dev/initialize [monorepo|backend|web]"
     echo ""
     echo "  monorepo  Install deps and pinned tooling — no Docker, DB, or .env"
-    echo "            Enables: oxlint, oxfmt, no-mistakes, unit tests (vitest)"
+    echo "            Enables: oxlint, bun fmt, no-mistakes, unit tests (vitest)"
     echo "  backend   monorepo + ports, Valkey, DB, migrations, .env — no HTTPS certs"
     echo "            or CF Worker/web-only secrets"
     echo "            Enables: monorepo + DB/Valkey-backed tests"
@@ -1616,7 +1616,7 @@ print_mode_summary() {
             ;;
         *)
             echo -e "${GREEN}Monorepo tools ready:${NC}"
-            echo "  Lint:       pnpm exec oxlint --type-aware && pnpm exec oxfmt"
+            echo "  Lint:       pnpm exec oxlint --type-aware && bun fmt"
             echo "  Static:     pnpm run no-mistakes"
             echo "  Unit tests: pnpm exec vitest run --project ts-shared"
             echo ""

@@ -51,7 +51,7 @@ Before pushing, run only these cheap commands. GitHub Actions is the full gate.
   pnpm exec oxlint --deny-warnings --type-aware <changed TS/MTS files and their direct dependents>
   pnpm exec vitest run <directly changed test files> --bail=3
   git diff --name-only origin/main...HEAD
-  pnpm exec oxfmt --check <changed supported files>
+  bun fmt --check <changed supported files>
 EOF
 `)
     expect(statSync(hookPath('commit-msg')).mode & 0o111).not.toBe(0)

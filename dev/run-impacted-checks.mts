@@ -48,7 +48,11 @@ function main(): number {
       ['oxlint', '--type-aware', '--deny-warnings', '--no-error-on-unmatched-pattern'],
       paths.filter(path => LINTABLE.test(path)),
     ),
-    runChunked('oxfmt --check', ['oxfmt', '--check', '--no-error-on-unmatched-pattern'], paths),
+    runChunked(
+      'bun fmt --check',
+      ['bun', 'fmt', '--check', '--no-error-on-unmatched-pattern'],
+      paths,
+    ),
   ]
   return results.every(Boolean) ? 0 : 1
 }

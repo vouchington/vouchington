@@ -78,7 +78,7 @@ export const staticCommands: CiLocalCommand[] = [
     'pnpm exec knip --treat-config-hints-as-errors',
     'static-code-analysis.yml',
   ),
-  workflowCommand('oxfmt', 'pnpm exec oxfmt --check', 'static-code-analysis.yml'),
+  workflowCommand('bun fmt', 'bun fmt --check', 'static-code-analysis.yml'),
   workflowCommand('selene', 'pnpm run selene', 'static-code-analysis.yml'),
   workflowCommand(
     'backend typecheck',

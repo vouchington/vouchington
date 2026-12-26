@@ -124,9 +124,6 @@ importers:
       no-mistakes:
         specifier: ^0.118.0
         version: 0.118.0(vitest@5.1.2)
-      oxfmt:
-        specifier: ^0.83.0
-        version: 0.83.0
       oxlint:
         specifier: ^1.98.0
         version: 1.98.0

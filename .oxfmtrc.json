@@ -1,5 +1,5 @@
 {
-  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "$schema": "./backend/scripts/node_modules/oxfmt/configuration_schema.json",
   "ignorePatterns": [
     "**/.claude/skills/**",
     "coverage-full/**",

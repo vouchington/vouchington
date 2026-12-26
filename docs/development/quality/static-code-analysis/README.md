@@ -12,12 +12,20 @@ suites exercise the same policy logic with bounded fixture snapshots. Keeping re
 in the static runner prevents unrelated file changes from becoming unit-test inputs while preserving
 enforcement of the committed workflow contract.
 
+## Formatting
+
+Run `pnpm run format` to write files or `pnpm run format:check` to check them. Both use
+`bun fmt` with the repository’s `.oxfmtrc.json` and `.editorconfig`. The PostgreSQL and
+MCP catalog generators use the oxfmt library. When changing formatter versions, verify
+that `pnpm run mcp:catalog -- --check` and `bun fmt --check` both accept the committed
+MCP fixtures and catalog. The PostgreSQL catalog is local and ignored by Git.
+
 ## Where To Put A New Rule (Priority Order)
 
 Pick the highest tier that can express the rule. Keep rules small and focused (#4988).
 
 0. **Anti-pattern or style preference?** If the rule is prescriptive style ("how we prefer to code"), do not add a check; document the convention. Only real bug, safety, drift, or foot-gun anti-patterns justify a guard.
-1. **Off-the-shelf tool config.** Zero custom rule code: oxlint built-ins and plugins, `dependency-cruiser` for boundaries and cycles, `knip` for unused exports and dependencies, `tsc` strict options, `syncpack`, `squawk` for SQL, `jscpd` ([threshold](jscpd/README.md)), `oxfmt`, `selene`. The pnpm workspace graph is the source of truth for dependency edges; expose CLI-only dependencies through package scripts so Knip can trace them. Within this tier, a `tsc` compiler option outranks a lint rule. Before enabling a lint rule, check whether a higher-priority checker already covers the invariant; if it does, use that checker and keep the lint rule off.
+1. **Off-the-shelf tool config.** Zero custom rule code: oxlint built-ins and plugins, `dependency-cruiser` for boundaries and cycles, `knip` for unused exports and dependencies, `tsc` strict options, `syncpack`, `squawk` for SQL, `jscpd` ([threshold](jscpd/README.md)), `bun fmt`, `selene`. The pnpm workspace graph is the source of truth for dependency edges; expose CLI-only dependencies through package scripts so Knip can trace them. Within this tier, a `tsc` compiler option outranks a lint rule. Before enabling a lint rule, check whether a higher-priority checker already covers the invariant; if it does, use that checker and keep the lint rule off.
 2. **AST-grep YAML rule** for single-file syntactic patterns, kept declarative. Product-free rules belong upstream in `no-mistakes`, not in the `vouchington-tooling` pack, which gets no new rules; product-specific or helper-coupled rules stay in [`ast-grep-rules/`](../../../../ast-grep-rules/).
 3. **`no-mistakes` rule** for cross-file, filesystem, or app-graph invariants, and anything generic enough to apply outside this repository. Upstream-first: if the concept is not Vouchington-specific, implement it upstream and configure it here instead of writing a repo-local parser.
 4. **Custom Node check in `run-node-checks.mts`.** Avoid. Only for filesystem invariants `no-mistakes` cannot yet express. Keep baselines and path tables out of `.mts` rule files; when a rule accumulates baselines or control-flow special cases, reassess its tier.
@@ -28,7 +36,7 @@ Before the first push of a new or changed guard:
 
 - Cover the adversarial matrix: static, type-only, `require`, and dynamic imports; aliases, namespace and member aliases; spreads, rest and nested destructuring; partial mocks. Verify every AST shape that can carry the pattern (bare, template, and tagged-template strings; JSX attributes in both forms; element names; array positions; property keys and values; arrow bodies). A missed shape is the most common source of post-merge follow-ups.
 - Each new branch gets a positive and a negative fixture with exact diagnostics. Guards that parse need direct parser-output tests, boundary states (empty, null, sentinel, multi-byte), and safe sentinels instead of throws on malformed input. Fixtures mirror real repository patterns, not rule-shaped toys.
-- Repo-wide file guards need a fixture outside the first obvious directory, so scan-scope regressions fail locally. Use oxfmt-shaped Markdown fixtures; do not depend on hand-aligned table padding. Match export shape rather than `content.includes('symbol')`.
+- Repo-wide file guards need a fixture outside the first obvious directory, so scan-scope regressions fail locally. Use Bun-formatted Markdown fixtures; do not depend on hand-aligned table padding. Match export shape rather than `content.includes('symbol')`.
 - Analyzer and dependency-cruiser migrations need runner-parity fixtures proving source intent and severity match every entrypoint (package scripts, per-file runners, CI) before the old guard is deleted.
 - Tests that only inspect repository-root paths and import no workspace code belong under `static-code-analysis/`.
 - When review catches a pattern class, add fixtures for the whole class before pushing again.

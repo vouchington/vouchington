@@ -26,7 +26,7 @@ case "$f" in
   *.ts | *.tsx | *.mts | *.mjs | *.js | *.jsx)
     pnpm exec oxlint --type-aware --fix --quiet "$f" 2>/dev/null || true
     pnpm exec oxlint --type-aware "$f" 2>&1 || true
-    pnpm exec oxfmt "$f" 2>/dev/null || true
+    bun fmt "$f" 2>/dev/null || true
     case "$f" in
       *.ts | *.tsx | *.mts)
         bun check -i -p "$(typecheck_project)" 2>/dev/null || true
