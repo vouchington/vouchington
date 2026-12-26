@@ -156,12 +156,12 @@ async function readCurrentInput<C, A, E>(
   return current
 }
 
-async function hasClassifierRunReceipt<C, A, E>(
+async function hasClassifierRunReceipt(
   query: QueryExecutor,
-  slug: ClassifierRunAdapter<C, A, E>['slug'],
+  slug: string,
   subject: ClassifierRunSubject,
   current: CurrentClassifierRunInput,
-  resolved: ResolvedClassifierRun<C>,
+  resolved: ResolvedClassifierRun<unknown>,
 ): Promise<boolean> {
   const subjectMatch =
     subject.postId !== null

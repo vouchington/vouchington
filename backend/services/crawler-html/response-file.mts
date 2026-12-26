@@ -76,22 +76,31 @@ function createResponseReadable(body: ReadableStream<Uint8Array>): Readable {
     },
     destroy(error, callback) {
       const finish = () => {
-        release()
+        try {
+          release()
+        } catch (err) {
+          callback(error ?? (err instanceof Error ? err : new Error(String(err))))
+          return
+        }
         callback(error)
       }
       if (reachedEnd) {
         finish()
         return
       }
-      cancelReader(reader, finish)
+      void cancelReader(reader, finish)
     },
   })
 }
 
-function cancelReader(
+async function cancelReader(
   reader: Pick<ReadableStreamDefaultReader<Uint8Array>, 'cancel'>,
   onComplete: () => void,
-): void {
-  // oxlint-disable-next-line promise/prefer-catch -- Cancellation failure still finishes teardown exactly once; catch would rerun a throwing completion callback.
-  void reader.cancel().then(onComplete, onComplete)
+): Promise<void> {
+  try {
+    await reader.cancel()
+  } catch {
+    // Preserve the original stream error even when cancellation fails.
+  }
+  onComplete()
 }
