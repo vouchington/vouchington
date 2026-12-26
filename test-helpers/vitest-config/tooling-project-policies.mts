@@ -55,8 +55,9 @@ export const toolingProjectPolicies = {
   'i18n-extract-codemod': {
     environmentPolicy: 'isolated',
     runInToolingTest: true,
-    runInToolingWorkflow: true,
-    runInDedicatedToolingWorkflow: false,
+    // CI runs i18n-extract-codemod in its own bun test step (tests-tooling.yml, test-helpers/bun-test/run.mts).
+    runInToolingWorkflow: false,
+    runInDedicatedToolingWorkflow: true,
   },
   'i18n-route-bounds': {
     environmentPolicy: 'isolated',
