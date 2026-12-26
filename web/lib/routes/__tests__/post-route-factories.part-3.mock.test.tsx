@@ -83,7 +83,9 @@ vi.mock(
     }) as unknown as typeof import('@/components/seo/anonymous-structured-data-script'),
 )
 vi.mock(import('@/components/ui/breadcrumb'), () => ({
-  Breadcrumbs: () => null,
+  Breadcrumbs: ({ items }) => (
+    <nav>{items.map(item => ('name' in item ? item.name : item.nameKey)).join(' / ')}</nav>
+  ),
 }))
 vi.mock(
   import('@/components/disputes/review-dispute-entry'),
@@ -228,7 +230,14 @@ describe('createPostDetailPage — ReviewDisputeEntry gate', () => {
 })
 
 describe('createPostDetailPage — experience topic', () => {
-  it('names the primary topic when an additional topic ranks above it', async () => {
+  it.each([
+    { name: 'Primary Topic', topic_type: 'card', shown: 'Primary Topic' },
+    {
+      name: 'Primary Feed (https://feeds.example.com/rss)',
+      topic_type: 'rss_feed',
+      shown: 'Primary Feed',
+    },
+  ])('names $shown in the breadcrumb when another topic ranks above it', async primary => {
     vi.mocked(getCurrentUser).mockResolvedValue(null)
     vi.mocked(getPostDescendants).mockResolvedValue(emptyDescendants as never)
     vi.mocked(getPost).mockResolvedValue({
@@ -238,7 +247,12 @@ describe('createPostDetailPage — experience topic', () => {
         post_type: 'experience',
         post_related_topics: [
           { ...baseReviewRating.topic, id: 'topic-2', name: 'Additional Topic' },
-          { ...baseReviewRating.topic, id: 'topic-1', name: 'Primary Topic' },
+          {
+            ...baseReviewRating.topic,
+            id: 'topic-1',
+            name: primary.name,
+            topic_type: primary.topic_type,
+          },
         ],
         structured_data: { topic_ids: ['topic-1', 'topic-2'] },
       },
@@ -247,9 +261,8 @@ describe('createPostDetailPage — experience topic', () => {
 
     render(await ExperiencePage({ params: Promise.resolve({ id: 'post-1' }) }))
 
-    expect(screen.getByTestId('post-detail')).toBeInTheDocument()
-    expect(createPostSchema).toHaveBeenCalledWith(
-      expect.objectContaining({ itemName: 'Primary Topic' }),
-    )
+    const names = screen.getByRole('navigation').textContent.split(' / ')
+    expect(names).toContain(primary.shown)
+    expect(names).not.toContain('Additional Topic')
   })
 })

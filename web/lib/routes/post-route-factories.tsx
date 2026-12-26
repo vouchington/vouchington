@@ -1,5 +1,6 @@
 import { primaryTopicOf } from './primary-topic'
 import { getPostTitle } from '@/lib/post-title'
+import { getTopicDisplayTitle } from '@/lib/topics/display-name'
 import { getPostCollectionLabel } from './post-collection-label'
 import { EntityViewTracker } from '@/components/shared/entity-view-tracker'
 import { Suspense } from 'react'
@@ -93,7 +94,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
           : primaryTopic
             ? [
                 {
-                  name: primaryTopic.name,
+                  name: getTopicDisplayTitle(primaryTopic),
                   path: topicHref(primaryTopic),
                 },
               ]
