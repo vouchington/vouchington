@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -7,6 +8,14 @@ import {
 import { makeCommunityResponse } from '@/test-helpers/api-responses'
 import { CommunitySettingsForm } from '../community-settings-form'
 import type { Community } from '@/types/api-responses'
+
+vi.mock(
+  import('sonner'),
+  () =>
+    ({
+      toast: { success: vi.fn<VitestLooseMock>(), error: vi.fn<VitestLooseMock>() },
+    }) as unknown as typeof import('sonner'),
+)
 
 const mockRouterPush = vi.fn<VitestLooseMock>()
 const mockRouterRefresh = vi.fn<VitestLooseMock>()
@@ -103,6 +112,30 @@ describe('CommunitySettingsForm', () => {
     })
 
     expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled()
+  })
+
+  it('clears the description and confirms the save with a toast', async () => {
+    mockUpdateCommunity.mockResolvedValueOnce(
+      makeCommunityResponse({ community: { ...community, markdown: null } }),
+    )
+    render(<CommunitySettingsForm community={community} />)
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Settings saved successfully.'))
+    expect(mockUpdateCommunity).toHaveBeenCalledWith(
+      'my-community',
+      expect.objectContaining({ markdown: null }),
+    )
+  })
+
+  it('shows a toast when saving fails', async () => {
+    mockUpdateCommunity.mockRejectedValueOnce(new Error('Failed to update community'))
+    render(<CommunitySettingsForm community={community} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Failed to update community'))
+    expect(toast.success).not.toHaveBeenCalled()
   })
 
   it('submits member roster visibility settings', async () => {
