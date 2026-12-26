@@ -1,8 +1,7 @@
-import { getDateFromUuidv7 } from '@modules/utils/ids'
 import { createCodedError } from '@vouchington/sentry'
 import { CONTRIBUTION_GATED, EMAIL_VERIFICATION_REQUIRED } from '@modules/on-error/error-codes'
 import type { PrivateUser } from '@voucha/types/entities/user'
-import { CONTRIBUTION_GATE_ACCOUNT_AGE_MS } from './config.mts'
+import { getNewAccountWaitEnd } from './account-age.mts'
 import { hasVerifiedNonDisposableEmail } from './email-verification.mts'
 import type { ContributionGatingContext, ContributionStatus } from './types.mts'
 
@@ -13,7 +12,7 @@ import type { ContributionGatingContext, ContributionStatus } from './types.mts'
  * Decision tree:
  * 1. Admin → always allowed
  * 2. Active paid member (plus/pro) → always allowed
- * 3. Account < 7 days → gated (account_too_new), unless the caller opts out
+ * 3. Account < 7 days → gated (account_too_new), unless identity-verified or the caller opts out
  * 4. Has verified non-disposable email → allowed
  * 5. No verified email → gated (email_verification_required)
  */
@@ -27,17 +26,10 @@ export async function getContributionStatus(
   // 2. Active paid member → always allowed
   if (context.membershipPlan) return { allowed: true }
 
-  if (!context.skipAccountAgeGate && currentUser.verification_status !== 'verified') {
-    // 3. Account < 7 days → gated (only applies to UUIDv7 IDs; non-UUIDv7 IDs don't exist in
-    //    production since all users are created with the DB default uuidv7(), so null is skipped)
-    const createdAt = getDateFromUuidv7(currentUser.id)
-    if (createdAt) {
-      const ageMs = Date.now() - createdAt.getTime()
-      if (ageMs < CONTRIBUTION_GATE_ACCOUNT_AGE_MS) {
-        const gated_until = new Date(createdAt.getTime() + CONTRIBUTION_GATE_ACCOUNT_AGE_MS)
-        return { allowed: false, reason: 'account_too_new', gated_until }
-      }
-    }
+  // 3. Account < 7 days and identity not verified → gated
+  if (!context.skipAccountAgeGate) {
+    const gated_until = getNewAccountWaitEnd(currentUser)
+    if (gated_until) return { allowed: false, reason: 'account_too_new', gated_until }
   }
 
   // 4. Has verified non-disposable email → allowed

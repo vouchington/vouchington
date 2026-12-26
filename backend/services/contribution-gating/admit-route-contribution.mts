@@ -47,7 +47,7 @@ export async function admitRouteContribution<T>(input: {
     ? undefined
     : resolveContributionPolicy(
         getContributionPolicyConfigSnapshot(),
-        createContributionPolicyActor(input.currentUser.id, input.membershipPlan),
+        createContributionPolicyActor(input.currentUser, input.membershipPlan),
         input.source,
       )
   try {

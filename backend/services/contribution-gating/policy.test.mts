@@ -86,9 +86,9 @@ describe('contribution policy', () => {
   it('uses a real runtime brand while resolving every authored matrix cell', () => {
     const config = snapshot()
     const profiles = {
-      free: createContributionPolicyActor('not-a-uuid', null),
-      plus: createContributionPolicyActor('not-a-uuid', 'plus'),
-      pro: createContributionPolicyActor('not-a-uuid', 'pro'),
+      free: createContributionPolicyActor({ id: 'not-a-uuid' }, null),
+      plus: createContributionPolicyActor({ id: 'not-a-uuid' }, 'plus'),
+      pro: createContributionPolicyActor({ id: 'not-a-uuid' }, 'pro'),
     }
     for (const [tier, actor] of Object.entries(profiles) as Array<
       ['free' | 'plus' | 'pro', ReturnType<typeof createContributionPolicyActor>]
@@ -111,7 +111,7 @@ describe('contribution policy', () => {
   })
 
   it('does not apply the shared authored_post limit to comments', () => {
-    const actor = createContributionPolicyActor('not-a-uuid', 'plus')
+    const actor = createContributionPolicyActor({ id: 'not-a-uuid' }, 'plus')
     const resolved = policy.resolveContributionPolicy(snapshot(), actor, 'comment')
     const comment = AUTHORED_CONTRIBUTION_POLICY_DEFAULTS.comment.plus
     expect(resolved.global.short.limit).toBe(-1)
@@ -121,7 +121,7 @@ describe('contribution policy', () => {
   })
 
   it('builds daily-only policies without a short-window field', () => {
-    const actor = createContributionPolicyActor('not-a-uuid', null)
+    const actor = createContributionPolicyActor({ id: 'not-a-uuid' }, null)
     const full = policy.resolveContributionPolicy(snapshot(), actor, 'topic_recommendation')
     const dailyOnly = policy.resolveContributionDailyOnlyPolicy(
       snapshot(),
@@ -139,7 +139,7 @@ describe('contribution policy', () => {
   })
 
   it('maps links, stories, and RSS-item discussions to discussion', () => {
-    const actor = createContributionPolicyActor('not-a-uuid', null)
+    const actor = createContributionPolicyActor({ id: 'not-a-uuid' }, null)
     const discussion = policy.resolveContributionPolicy(snapshot(), actor, 'discussion')
     for (const source of ['link', 'story', 'rss_item_discussion'] as const) {
       expect(policy.resolveContributionPolicy(snapshot(), actor, source)).toEqual(discussion)
@@ -147,7 +147,7 @@ describe('contribution policy', () => {
   })
 
   it('blocks just-joined actors without exposing an exemption mint', () => {
-    const joined = createContributionPolicyActor(mintUuidv7(), null)
+    const joined = createContributionPolicyActor({ id: mintUuidv7() }, null)
     expect(policy.resolveContributionPolicy(snapshot(), joined, 'review')).toMatchObject({
       global: { short: { limit: 0 } },
       type: { daily: { limit: 0 } },
@@ -155,8 +155,16 @@ describe('contribution policy', () => {
     expect(joined).not.toHaveProperty('exempt')
   })
 
+  it('gives identity-verified new actors the free limits', () => {
+    const verified = createContributionPolicyActor(
+      { id: mintUuidv7(), verification_status: 'verified' },
+      null,
+    )
+    expect(verified.tier).toBe('free')
+  })
+
   it('keeps article/blog exemptions outside the policy resolver', () => {
-    const actor = createContributionPolicyActor('not-a-uuid', null)
+    const actor = createContributionPolicyActor({ id: 'not-a-uuid' }, null)
     expect(() => policy.resolveContributionPolicy(snapshot(), actor, 'article')).toThrow(
       'verify its exemption before resolving',
     )

@@ -6,9 +6,8 @@ import {
 } from '@data-stores/valkey-rate-limiter'
 import { randomUUID } from 'node:crypto'
 import { retrySaturationError } from 'valkyries'
-import { getDateFromUuidv7 } from '@modules/utils/ids'
 import type { BasicUser } from '@voucha/types/entities/user'
-import { CONTRIBUTION_GATE_ACCOUNT_AGE_MS } from './config.mts'
+import { getNewAccountWaitEnd } from './account-age.mts'
 import { getContributionLimitValue, getContributionLimitWindowSeconds } from './limits-config.mts'
 import {
   checkWindow,
@@ -41,11 +40,7 @@ export function getContributionLimitTier(
   if (currentUser.roles.includes('administrator')) return 'admin'
   if (membershipPlan === 'pro') return 'pro'
   if (membershipPlan === 'plus') return 'plus'
-  const createdAt = getDateFromUuidv7(currentUser.id)
-  if (createdAt && Date.now() - createdAt.getTime() < CONTRIBUTION_GATE_ACCOUNT_AGE_MS) {
-    return 'just_joined'
-  }
-  return 'free'
+  return getNewAccountWaitEnd(currentUser) ? 'just_joined' : 'free'
 }
 
 export async function assertWithinContributionActionLimit(

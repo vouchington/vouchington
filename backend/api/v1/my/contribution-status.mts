@@ -59,7 +59,7 @@ app.route('/api/v1/my/contribution-status').get(async (ctx: Context) => {
           source,
           resolveContributionPolicy(
             getContributionPolicyConfigSnapshot(),
-            createContributionPolicyActor(currentUser.id, membershipPlan),
+            createContributionPolicyActor(currentUser, membershipPlan),
             source,
           ),
         )

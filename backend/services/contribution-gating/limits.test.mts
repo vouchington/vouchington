@@ -46,6 +46,9 @@ describe('contribution action limits', () => {
     const adminUser = await createTestUserWithAge(60_000, { administrator: true })
 
     expect(getContributionLimitTier(newUser, null)).toBe('just_joined')
+    expect(getContributionLimitTier({ ...newUser, verification_status: 'verified' }, null)).toBe(
+      'free',
+    )
     expect(getContributionLimitTier(freeUser, null)).toBe('free')
     expect(getContributionLimitTier(freeUser, 'plus')).toBe('plus')
     expect(getContributionLimitTier(freeUser, 'pro')).toBe('pro')
