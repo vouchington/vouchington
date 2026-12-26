@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MockAgent } from 'undici'
+import { MockAgent } from 'undici/index.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { downloadFakeGcsArchive } from './gcs-emulator-package.mts'
 

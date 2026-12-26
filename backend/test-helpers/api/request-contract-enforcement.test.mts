@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import { createApp } from '@jongleberry/api-server'
 import { RuntimeRequestValidatorRegistry } from '../../services/runtime-request-validation/index.mts'
-import undici from 'undici'
+import undici from 'undici/index.js'
 import { describe, expect, it } from 'vitest'
 import { validateRequestContract } from '../../api/response-helpers.mts'
 import {

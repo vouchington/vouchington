@@ -1,4 +1,4 @@
-import undici from 'undici'
+import undici from 'undici/index.js'
 import { describe, expect, it } from 'vitest'
 import {
   createMockAgentFetchForTest,
