@@ -203,6 +203,30 @@ describe('recordQueryTiming', () => {
     record(annotation)
     await assertNoEmit(annotation)
   })
+
+  function recordOnStaging(annotation: string, random: number): void {
+    vi.stubEnv('ENVIRONMENT', 'staging')
+    vi.stubEnv('PG_QUERY_TIMING_SAMPLE', '1')
+    const roll = vi.spyOn(Math, 'random').mockReturnValue(random)
+    record(annotation)
+    roll.mockRestore()
+    vi.stubEnv('ENVIRONMENT', undefined)
+  }
+
+  it('emits a staging query that falls in the 1% sample', async () => {
+    const annotation = uid()
+    const emitted = whenQueryTimingEmitted(annotation)
+    recordOnStaging(annotation, 0.005)
+    await emitted
+    expect(await readTimingRow(annotation)).toBeDefined()
+  })
+
+  it('drops a staging query outside the 1% sample, whatever the setting says', async () => {
+    const annotation = uid()
+    recordOnStaging(annotation, 0.02)
+    await assertNoEmit(annotation)
+  })
+
   // This file runs under vitest, so NODE_ENV === 'test' is always true here — exactly the branch
   // under test. The published timing input supplies durationMs, but not SQLSTATE; duration separates
   // a routine fast constraint-violation failure from a genuine stall.

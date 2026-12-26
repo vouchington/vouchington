@@ -1,8 +1,11 @@
 import { createPoolStatsSampler, type PoolStats } from '@vouchington/postgres/query-telemetry'
+import { getDeployEnvironment } from '@vouchington/utils/deploy-environment'
 import onError from '@modules/on-error'
 import { emitAnalytics } from './analytics-emit.mts'
 
-const DEFAULT_INTERVAL_MS = 60_000
+const INTERVAL_MS = 60_000
+// Fewer samples on staging keep analytics volume down.
+const STAGING_INTERVAL_MS = 5 * 60_000
 
 type PoolName =
   | 'admission-lease'
@@ -27,9 +30,8 @@ export function emitPoolStats(stats: readonly PoolStats[], sampledAt: Date): voi
   }
 }
 
-function poolStatsIntervalMs(): number {
-  const raw = Number(process.env.PG_POOL_STATS_INTERVAL_MS)
-  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_INTERVAL_MS
+export function poolStatsIntervalMs(): number {
+  return getDeployEnvironment() === 'staging' ? STAGING_INTERVAL_MS : INTERVAL_MS
 }
 
 /**

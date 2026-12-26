@@ -1,6 +1,6 @@
 import * as analytics from '@data-stores/analytics'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { emitPoolStats } from './pool-stats-telemetry.mts'
+import { emitPoolStats, poolStatsIntervalMs } from './pool-stats-telemetry.mts'
 
 describe('emitPoolStats', () => {
   afterEach(() => {
@@ -44,5 +44,20 @@ describe('emitPoolStats', () => {
         event_date: '2026-11-22',
       },
     ])
+  })
+})
+
+describe('poolStatsIntervalMs', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it.each([
+    { environment: 'staging', minutes: 5 },
+    { environment: 'production', minutes: 1 },
+  ])('samples every $minutes min in $environment', ({ environment, minutes }) => {
+    vi.stubEnv('ENVIRONMENT', environment)
+
+    expect(poolStatsIntervalMs()).toBe(minutes * 60_000)
   })
 })

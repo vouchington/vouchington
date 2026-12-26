@@ -129,6 +129,11 @@ FROM runtime-base AS api
 ARG GIT_COMMIT
 ENV GIT_COMMIT=$GIT_COMMIT
 ENV NODE_ENV=production
+# Small fixed thread pools for a fractional-CPU Fargate task, the same as the worker images.
+ENV UV_THREADPOOL_SIZE=4
+ENV RUST_TOKIO_WORKER_THREADS=2
+ENV RUST_TOKIO_MAX_BLOCKING_THREADS=2
+ENV RAYON_NUM_THREADS=2
 # Embedded native addons run from temporary copies, which must land in a directory the nonroot
 # user can write.
 ENV TMPDIR=/tmp
@@ -199,7 +204,7 @@ RUN ["/app/backend/worker-io", "cli-smoke.mts"]
 
 # Stage 2b: Production runtime — CPU worker (Rust NAPI, sharp).
 # Lightpanda browser crawling connects to Lightpanda's cloud CDP endpoint over
-# Playwright (LIGHTPANDA_CDP_URL/LIGHTPANDA_TOKEN) — no local browser binary.
+# Playwright (LIGHTPANDA_TOKEN) — no local browser binary.
 # Sized for a 512 CPU / 1024 MiB Fargate task (4 libuv threads).
 # Distroless: no shell, no apt, no package managers.
 FROM runtime-base AS worker-cpu

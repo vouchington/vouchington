@@ -24,7 +24,6 @@ Contract names covered by wildcard rows or prose are listed here for exact-name 
 - `DEV_WEBSOCKET_PROXY`
 - `ENVIRONMENT`
 - `IMAGE_ORIGIN`
-- `LIGHTPANDA_CDP_URL`
 - `NODE_ENV`
 - `PRODUCTION`
 - `VALKEY_CACHE_URL`

@@ -58,13 +58,15 @@ describe('crawlWithBrowser', () => {
     return f.crawl.crawlWithBrowser(url)
   }
 
-  it('throws Error (not CrawlerNetworkError) when LIGHTPANDA_CDP_URL is not set', async () => {
+  it("connects to Lightpanda's European endpoint when LIGHTPANDA_CDP_URL is not set", async () => {
     delete process.env.LIGHTPANDA_CDP_URL
-    await expect(crawlWithBrowserForTest('https://example.com')).rejects.toThrow(
-      'LIGHTPANDA_CDP_URL is not set',
-    )
-    await expect(crawlWithBrowserForTest('https://example.com')).rejects.not.toBeInstanceOf(
-      f.errors.CrawlerNetworkError,
+    process.env.LIGHTPANDA_TOKEN = 'test-token'
+    f.connectTo(makeMockBrowser(makeMockPage()))
+
+    await crawlWithBrowserForTest('https://example.com')
+
+    expect(f.connect).toHaveBeenCalledExactlyOnceWith(
+      'wss://euwest.cloud.lightpanda.io/ws?token=test-token',
     )
   })
 

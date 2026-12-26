@@ -1,3 +1,5 @@
+// Lightpanda's cloud browser. LIGHTPANDA_CDP_URL replaces it, for example to use another region.
+export const DEFAULT_CDP_URL = 'wss://euwest.cloud.lightpanda.io/ws'
 export const NAVIGATION_TIMEOUT_MS = 30_000
 export const CSR_HYDRATION_WAIT_MS = 5_000
 // The rendered text stands in for the Markdown of a page whose HTML is over the package's size
