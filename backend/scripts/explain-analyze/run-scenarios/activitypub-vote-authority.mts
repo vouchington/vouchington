@@ -28,20 +28,20 @@ export async function runActivityPubVoteAuthorityScenarios(): Promise<void> {
     'activitypub-receipt-floor-snapshot',
     async () => {
       await using query = await beginTransaction()
-      await readActivityPubReplayFloor(query)
       assert.equal(
         await recordInboxActivity(
           `https://remote.example/explain/${randomUUID()}`,
           'Announce',
           'https://remote.example/users/actor',
-          { query, signedAt: new Date() },
+          { query },
         ),
         true,
       )
+      await readActivityPubReplayFloor(query)
       await query.rollback()
     },
     undefined,
-    ['readActivityPubReplayFloor', 'recordInboxActivity'],
+    ['recordInboxActivity', 'readActivityPubReplayFloor'],
   )
 
   registerScenarioContract('activitypub-follow-identity-constraints', {
