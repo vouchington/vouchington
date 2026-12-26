@@ -1,7 +1,12 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import type { WorkflowJob } from '../test-helpers/workflow-fixtures.mts'
+import {
+  requiredNamedStep,
+  requiredStepRun,
+  type WorkflowJob,
+} from '../test-helpers/workflow-fixtures.mts'
 
 function installFilters(workflow: string, job: string): string[] {
   const source = readFileSync(`.github/workflows/${workflow}.yml`, 'utf8')
@@ -47,10 +52,32 @@ describe('CI workspace installs', () => {
     )
   })
 
-  it('keeps the filtered Oxlint shard to the directories its backend install covers', () => {
+  it.each(['listed', 'rest'])('passes the same %s paths to both type-aware linters', shard => {
     const source = readFileSync('.github/workflows/static-code-analysis.yml', 'utf8')
     const { jobs } = parse(source) as { jobs: Record<string, WorkflowJob> }
-    const lint = jobs['static-oxlint']?.steps?.find(step => step.name === 'Oxlint')
+    const step = requiredNamedStep(jobs['static-oxlint'], 'Lint shard')
+    const script = `
+      bun() { echo "bun $*"; }
+      pnpm() { echo "pnpm $*"; }
+      ${requiredStepRun(step)}
+    `
+    function command(linter: string) {
+      return execFileSync('bash', ['-ec', script], {
+        encoding: 'utf8',
+        env: { ...step.env, GITHUB_WORKSPACE: process.cwd(), SHARD: shard, LINTER: linter },
+      }).trim()
+    }
+    const paths = ['backend/services', 'backend/test-helpers', 'backend/api']
+      .map(path => (shard === 'listed' ? path : `--ignore-pattern=${path}`))
+      .join(' ')
+    expect(command('oxlint')).toBe(`pnpm exec oxlint --type-aware --deny-warnings ${paths}`)
+    expect(command('bun-lint')).toBe(`bun lint --no-script --type-aware --max-warnings=0 ${paths}`)
+  })
+
+  it('keeps the filtered lint shard to the directories its backend install covers', () => {
+    const source = readFileSync('.github/workflows/static-code-analysis.yml', 'utf8')
+    const { jobs } = parse(source) as { jobs: Record<string, WorkflowJob> }
+    const lint = jobs['static-oxlint']?.steps?.find(step => step.name === 'Lint shard')
     const listed = String(lint?.env?.LISTED_DIRS).split(' ')
 
     expect(installFilters('static-code-analysis', 'static-oxlint')).toEqual([

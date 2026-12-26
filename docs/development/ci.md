@@ -43,6 +43,11 @@ two one-second shutdown intervals and a one-second backoff.
   mise tools) fail whole jobs when Releases is slow, and a merge-group failure ejects an unrelated
   entry. A job that runs only dependency-free scripts on `ubuntu-slim` uses the image's built-in Node
   (above `engines`) and has no `setup-node` step; keep it that way.
+- To compare Bun lint with Oxlint on the same revision, run
+  `gh workflow run static-code-analysis.yml --ref <branch> -f compare_bun_lint=true`.
+  Compare the **Lint shard** steps for each pair of jobs. Both linters check types and fail on
+  warnings. The manual run reports Bun failures independently. Pull requests, merge groups and
+  scheduled runs keep just the two Oxlint jobs. See #8811 for the outstanding rule differences.
 - `static-code-analysis.yml` uses `bun check` for its TypeScript projects. CI installs Bun with
   `oven-sh/setup-bun` at the version pinned in `.mise.toml` for local development.
   `backend-web.yml` and `nightly.yml` also run `pnpm --dir backend run typecheck:bun`, which uses
