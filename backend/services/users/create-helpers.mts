@@ -112,8 +112,9 @@ export const getUser = async ({
       : null
   }
 
-  if (emailAddress) return getPrivateUserByAny(emailAddress, { client })
-  if (phoneNumber) return getPrivateUserByAny(phoneNumber, { client })
+  // A lagging replica could still give an address or number to the account that just gave it up.
+  if (emailAddress) return getPrivateUserByAny(emailAddress, { client, readOnly: false })
+  if (phoneNumber) return getPrivateUserByAny(phoneNumber, { client, readOnly: false })
   return null
 }
 

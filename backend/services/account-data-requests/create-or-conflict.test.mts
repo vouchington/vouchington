@@ -29,6 +29,20 @@ describe('createDataRequestOrConflict', () => {
     expect(pools.at(-1)).toBe('write')
   })
 
+  it('checks for an active request on the primary, so a finished one cannot block a new one', async () => {
+    const subject = await createTestUser()
+    const finished = await createDataRequest(subject.id, subject.id)
+    await markDataRequestFailed(finished.id)
+
+    const { pools, result } = await observeTestPostgresQueryPools(
+      '/* getLatestDataRequest */',
+      () => createDataRequestOrConflict(subject.id, subject.id),
+    )
+
+    expect(result.type).toBe('created')
+    expect(pools).toEqual(['write'])
+  })
+
   it('returns null conflict metadata when the follow-up read is no longer active', async () => {
     const subject = await createTestUser()
     const failed = await createDataRequest(subject.id, subject.id)
