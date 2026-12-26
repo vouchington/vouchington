@@ -80,6 +80,19 @@ const enqueueFakeSource = `import { vi } from 'vitest'
 export const fakes = [vi.fn<Deps['enqueueNext']>(), vi.fn<typeof queues.enqueueEmail>()]
 export const allowed = [vi.fn(), vi.fn<Deps['sendEmail']>()]
 `
+const paginationSource = `export function response(rows, limit, options) {
+  const hasNextPage = rows.length === limit
+  const hasNext = options.pageSize <= rows.length
+  const page = { has_next_page: rows.length === 100 }
+  const helper = { hasNextPage: getEffectiveLimit(options) === rows.length }
+  return { hasNextPage, hasNext, page, helper }
+}
+`
+const continuationSource = `export function batch(rows, limit) {
+  const hasMore = rows.length === limit
+  return { hasMore, hasNextPage: rows.length > limit, hasNext: rows.length === limit + 1 }
+}
+`
 const voidedLocatorSource = `import { test } from '../helpers/test.mts'
 
 test('opens', async ({ page }) => {
@@ -92,6 +105,7 @@ const exit = 'forbidden-member-chains: process.exit'
 const read = 'restricted-member-reads'
 const fanout = 'no-eager-promise-fanout'
 const enqueueFake = 'test-no-typed-enqueue-fake'
+const pagination = 'pagination-no-exact-limit-has-next'
 const voidedLocator = 'playwright-no-voided-locator'
 const slowRegexes = ['no-super-linear-backtracking', 'no-super-linear-move']
 const env = 'forbidden-member-chains: process.env.ENVIRONMENT'
@@ -118,6 +132,10 @@ const heldClientProbes = [
 
 const probes: Array<[path: string, source: string, expected: string[]]> = [
   ...heldClientProbes,
+  ['backend/api/probe/page.mts', paginationSource, Array<string>(4).fill(pagination)],
+  ['backend/api/probe/continuation.mts', continuationSource, [pagination]],
+  ['backend/services/probe/page.mts', continuationSource, []],
+  ['backend/services/probe/page.test.mts', paginationSource, []],
   ['backend/types/probe.mts', chatSource, [chat]],
   ['backend/services/probe/probe.mts', chatSource, [chat, exit]],
   ['backend/services/crawler-rss/probe.mts', chatSource, [chat, exit]],
@@ -195,7 +213,11 @@ describe('effective Oxlint rules', () => {
           .filter(diagnostic => diagnostic.filename === path)
           .flatMap(({ code, message }) => {
             const rule = code.slice(code.indexOf('(') + 1, -1)
-            if ([read, fanout, held, enqueueFake, voidedLocator, ...slowRegexes].includes(rule)) {
+            if (
+              [read, fanout, held, enqueueFake, voidedLocator, pagination, ...slowRegexes].includes(
+                rule,
+              )
+            ) {
               return [rule]
             }
             if (rule === 'restricted-api-usage') {
