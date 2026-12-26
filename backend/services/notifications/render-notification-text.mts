@@ -78,18 +78,7 @@ export function renderNotificationText(
 
   switch (kind) {
     case 'community_invitation':
-      if (!notification.params.username)
-        return {
-          title: t('notifications.kind.community_invitation.fallback'),
-          body: '',
-        }
-      return {
-        title: tk('community_invitation.title', {
-          community: String(notification.params.community),
-          username: String(notification.params.username),
-        }),
-        body: '',
-      }
+      return { title: communityInvitationTitle(t, notification.params), body: '' }
     case 'post_new':
       return {
         title: withUser(`${PREFIX}post_new.${postType}`, username(post?.actor_user_id)),
@@ -162,4 +151,13 @@ export function renderNotificationText(
         body: tk(`${kind}.body`, { plan: planLabel(notification.params.plan) }),
       }
   }
+}
+
+function communityInvitationTitle(
+  t: NotificationTranslate,
+  { community, username }: Source['params'],
+) {
+  if (typeof username !== 'string' || typeof community !== 'string')
+    return t('notifications.kind.community_invitation.fallback')
+  return t('notifications.kind.community_invitation.title', { community, username })
 }
