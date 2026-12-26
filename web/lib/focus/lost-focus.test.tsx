@@ -81,7 +81,6 @@ describe('LostFocus', () => {
     rerender(<List rows={['b']} />)
     // The move would run in a timer of the same length, set before this one.
     for (const _ of [1, 2]) {
-      // oxlint-disable-next-line no-await-in-loop -- the second timer has to be set after the first ran
       await new Promise<void>(resolve => {
         setTimeout(resolve)
       })
