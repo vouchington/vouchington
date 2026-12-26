@@ -37,8 +37,10 @@ app.route('/api/v1/search').get(async ctx => {
 
   validateTopicSearchTerms(ctx.query, [], true)
   const hashtagResult = await resolveHashtagTopicSearch(rawQ, { anonymous: !currentUser })
-  const pasted = await resolvePastedUrl(rawQ, { text_search_query: hashtagResult.textSearchQuery })
-  const textSearchQuery = pasted ? undefined : hashtagResult.textSearchQuery
+  const textSearchQuery = hashtagResult.textSearchQuery
+  const pasted = ctx.query.group
+    ? undefined
+    : await resolvePastedUrl(rawQ, { text_search_query: textSearchQuery })
   const hashtagTopicIds = hashtagResult.topicIds
   const hashtagAliasIds = hashtagResult.filters.flatMap(filter =>
     filter.kind === 'exact_alias' ? [filter.aliasId] : [],
@@ -46,7 +48,10 @@ app.route('/api/v1/search').get(async ctx => {
   const hasUnknownHashtag = hashtagResult.hasUnknown
   const postAfter = ctx.query.after as string | undefined
   if (postAfter) {
-    const cursorOptions = { after: postAfter, text_search_query: textSearchQuery }
+    const cursorOptions = {
+      after: postAfter,
+      text_search_query: pasted ? undefined : textSearchQuery,
+    }
     decodePostSearchCursor(
       cursorOptions,
       detectSearchSort(cursorOptions),
@@ -55,15 +60,10 @@ app.route('/api/v1/search').get(async ctx => {
   }
 
   if (
-    pasted === null ||
-    (pasted && ctx.query.group) ||
     hasUnknownHashtag ||
     // PostgreSQL text cannot hold a null character, so nothing matches one.
     rawQ?.includes('\0') ||
-    (!pasted &&
-      !textSearchQuery?.trim() &&
-      hashtagTopicIds.length === 0 &&
-      hashtagAliasIds.length === 0)
+    (!textSearchQuery?.trim() && hashtagTopicIds.length === 0 && hashtagAliasIds.length === 0)
   ) {
     ctx.json({
       topics: [],
@@ -81,7 +81,7 @@ app.route('/api/v1/search').get(async ctx => {
 
   const result = await searchOmnisearch({
     currentUser,
-    pastedUrlId: pasted?.pasted_url_id,
+    pastedUrlId: pasted === null ? null : pasted?.pasted_url_id,
     textSearchQuery,
     hashtagTopicIds,
     hashtagAliasIds,

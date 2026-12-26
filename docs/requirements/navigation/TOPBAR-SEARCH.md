@@ -32,7 +32,7 @@ button in the search dialog.
 
 ### Search Filtering
 
-- Paste a complete HTTP or HTTPS article URL to find matching news and posts in All, News and Posts. Tracking parameters, fragments and known redirects match the same article. Only visible results appear. Unknown addresses return no results. Search never saves, crawls or fetches the address. Mixed text and URLs use ordinary text search.
+- Paste a complete HTTP or HTTPS article URL to find matching news and posts in All, News and Posts. Tracking parameters, fragments and known redirects match the same article. Only visible results appear. Unknown addresses return no news or posts. Topics, sources, domains, communities, people and lists still use the original search text, whether or not the address is known. Search never saves, crawls or fetches the address. Mixed text and URLs use ordinary text search.
 
 - **Comments are excluded** from search results — only top-level post types appear
 - **Post type filter chips** appear above results: All, Discussions, Reviews, Experiences

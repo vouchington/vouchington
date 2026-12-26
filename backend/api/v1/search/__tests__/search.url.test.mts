@@ -13,7 +13,7 @@ import {
   readAllQueueJobs,
   insertTestRssFeed,
 } from '@voucha/test-helpers'
-import { createTestRedirectUrl } from '@voucha/test-helpers/entities/urls'
+import { createTestRedirectUrl, insertTestUrlDirect } from '@voucha/test-helpers/entities/urls'
 import { softDeleteTestRssFeedItem } from '@voucha/test-helpers/entities/url-ranking'
 import { deleteTestPost } from '@voucha/test-helpers/entities/posts'
 import { insertHackerNewsRelatedUrlsForTest } from '@voucha/test-helpers/hacker-news-related-urls'
@@ -29,6 +29,24 @@ async function article() {
 }
 
 describe('Pasted URL search', () => {
+  it.each(['known', 'unknown'])(
+    'keeps website text searchable in topics when the URL is %s',
+    async state => {
+      const hostname = `site-${createRandomString(12).toLowerCase()}.example.com`
+      const q = `https://${hostname}`
+      const topic = await createTestTopic({ name: `Example (${q})`, hostname })
+      if (state === 'known') await insertTestUrlDirect(null, q)
+      expect(Boolean(await getUrlByAny(q))).toBe(state === 'known')
+      const request = createRequest()
+      const baseline = await request.get('/api/v1/topics').query({ q }).expect(200)
+      expect(baseline.body.results).toContainEqual(expect.objectContaining({ id: topic.id }))
+      const result = await request.get('/api/v1/search').query({ q }).expect(200)
+      expect(result.body.topics).toContainEqual(expect.objectContaining({ id: topic.id }))
+      expect(result.body.news).toEqual([])
+      expect(result.body.posts).toEqual([])
+    },
+  )
+
   it('finds news, links and related discussions through both addresses and pages posts', async () => {
     const { user, item, href } = await article()
     const { urlString } = await createTestRedirectUrl({ canonicalUrlId: item.urlId })
@@ -70,13 +88,18 @@ describe('Pasted URL search', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it('leaves unknown addresses unregistered and returns the empty response on every tab', async () => {
+  it('leaves unknown addresses unregistered and returns no news or posts', async () => {
     const q = `https://example.com/${createRandomString(18)}`
     const request = createRequest()
     using fetchSpy = vi.spyOn(globalThis, 'fetch')
-    const empty = await request.get('/api/v1/search').query({ q: '' }).expect(200)
     const result = await request.get('/api/v1/search').query({ q }).expect(200)
-    expect(result.body).toEqual(empty.body)
+    expect(result.body.news).toEqual([])
+    expect(result.body.posts).toEqual([])
+    expect(result.body.posts_page_info).toEqual({
+      start_cursor: null,
+      end_cursor: null,
+      has_next_page: false,
+    })
     for (const path of ['/api/v1/posts', '/api/v1/rss-feed-items']) {
       const response = await request.get(path).query({ q }).expect(200)
       expect(response.body.results).toEqual([])

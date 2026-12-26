@@ -88,18 +88,18 @@ export async function searchOmnisearch(input: OmnisearchOptions): Promise<Omnise
   const options = { ...input, limit: clampLimit(input.limit, 3) }
   const { group } = options
 
-  const contentOnly = options.pastedUrlId !== undefined
+  const skipContent = group || options.pastedUrlId === null
   const results = await Promise.allSettled([
     // Sources replace their topics below, so read extra. The topic search caps the read, so a large
     // `limit` can still come up short.
-    contentOnly || group ? [] : searchTopicsVertical({ ...options, limit: options.limit * 2 }),
-    group ? EMPTY_POSTS : searchPostsVertical(options),
-    group ? [] : searchNewsVertical(options),
-    contentOnly || group ? [] : searchDomainsVertical(options),
-    contentOnly || group ? [] : searchCommunitiesVertical(options),
-    contentOnly || (group && group !== 'people') ? [] : searchPeopleVertical(options),
-    contentOnly || (group && group !== 'sources') ? [] : searchSourcesVertical(options),
-    contentOnly || (group && group !== 'lists') ? [] : searchListsVertical(options),
+    group ? [] : searchTopicsVertical({ ...options, limit: options.limit * 2 }),
+    skipContent ? EMPTY_POSTS : searchPostsVertical(options),
+    skipContent ? [] : searchNewsVertical(options),
+    group ? [] : searchDomainsVertical(options),
+    group ? [] : searchCommunitiesVertical(options),
+    group && group !== 'people' ? [] : searchPeopleVertical(options),
+    group && group !== 'sources' ? [] : searchSourcesVertical(options),
+    group && group !== 'lists' ? [] : searchListsVertical(options),
   ])
   for (const result of results) {
     if (result.status === 'fulfilled') continue
