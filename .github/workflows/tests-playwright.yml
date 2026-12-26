@@ -159,6 +159,7 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-2-retry
         if: steps.checkout-2.outcome != 'success'
         timeout-minutes: 1
       - name: Configure Valkey
@@ -304,7 +305,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Warn on tests and steps without timeout headroom
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') }}
         timeout-minutes: 1
         continue-on-error: true
         uses: ./.github/actions/timeout-headroom
@@ -316,7 +317,7 @@ jobs:
           job-id: playwright-tests
           github-token: ${{ github.token }}
       - name: Upload Playwright test-results (traces, screenshots, videos)
-        if: ${{ !cancelled() && (failure() || steps.run-playwright.outputs.retried == 'true') }}
+        if: ${{ !cancelled() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') && (failure() || steps.run-playwright.outputs.retried == 'true') }}
         timeout-minutes: 1
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -327,7 +328,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Upload wrangler logs
-        if: ${{ !cancelled() && (failure() || steps.run-playwright.outputs.retried == 'true') }}
+        if: ${{ !cancelled() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') && (failure() || steps.run-playwright.outputs.retried == 'true') }}
         timeout-minutes: 1
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -338,7 +339,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Upload web and backend server logs
-        if: ${{ !cancelled() && (failure() || steps.run-playwright.outputs.retried == 'true') }}
+        if: ${{ !cancelled() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') && (failure() || steps.run-playwright.outputs.retried == 'true') }}
         timeout-minutes: 1
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -348,7 +349,7 @@ jobs:
           path: ${{ runner.temp }}/playwright-web-server-logs/
           retention-days: 7
           if-no-files-found: ignore
-      - if: failure()
+      - if: ${{ failure() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') }}
         uses: ./.github/actions/valkey-info
         timeout-minutes: 1
         with:
