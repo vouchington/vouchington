@@ -1,5 +1,9 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { AUTOMOD_HOLD_COLUMN, moderatorReviewVersionSql } from './get.mts'
+import {
+  AUTOMOD_HOLD_COLUMN,
+  moderatorReviewVersionSql,
+  rejectionReasonVisibleSql,
+} from './get.mts'
 import type { CommunityModerationQueuePage } from './moderation-queue-cursor.mts'
 
 /** Pre-publication reviews: posts waiting for a moderator decision, held posts included. */
@@ -77,6 +81,8 @@ function buildCommunityPostQueueQuery(page: CommunityModerationQueuePage, where:
     .append(AUTOMOD_HOLD_COLUMN)
     .append(`,
       `)
+    .append(rejectionReasonVisibleSql('rp', 'cpr'))
+    .append(' AS rejection_reason_visible, ')
     .append(moderatorReviewVersionSql('rp', 'cpr')).append(` AS review_version,
       (SELECT link.url FROM urls link WHERE link.id = rp.url_id) AS link_url,
       'community_review'::text AS queue_source

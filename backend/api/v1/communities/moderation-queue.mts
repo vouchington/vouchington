@@ -84,6 +84,7 @@ app.route('/api/v1/communities/:idOrSlug/moderation-queue').get(async (ctx: Cont
             admin_action_path: _a,
             target_is_restricted,
             target_is_anonymous: _ta,
+            rejection_reason_visible: _visible,
             target_label,
             target_content,
             target_path,
@@ -97,6 +98,7 @@ app.route('/api/v1/communities/:idOrSlug/moderation-queue').get(async (ctx: Cont
             const hidden = target_is_restricted || entry.target_available === false
             return {
               ...entry,
+              author_sees_rejection_reason: false,
               target_label: target_is_restricted ? '[Private content]' : target_label,
               target_content: hidden ? null : target_content,
               target_path: target_is_restricted ? null : target_path,
@@ -108,7 +110,13 @@ app.route('/api/v1/communities/:idOrSlug/moderation-queue').get(async (ctx: Cont
           },
         )
       : entries.map(
-          ({ cursor_created_at: _, target_is_restricted: _t, target_is_anonymous, ...entry }) => {
+          ({
+            cursor_created_at: _,
+            target_is_restricted: _t,
+            target_is_anonymous,
+            rejection_reason_visible,
+            ...entry
+          }) => {
             const { cursor_report_count: _crc, cursor_severity_rank: _csr, ...publicEntry } = entry
             // Community moderators/owners review reports without reporter identity or reporter
             // notes (matching /communities/:idOrSlug/reports/pending). Only site staff see
@@ -128,9 +136,14 @@ app.route('/api/v1/communities/:idOrSlug/moderation-queue').get(async (ctx: Cont
                 automatic_judgement_enabled: _aje,
                 ...rest
               } = publicEntry
-              return { ...rest, target_user_id, judgement: null }
+              return {
+                ...rest,
+                target_user_id,
+                judgement: null,
+                author_sees_rejection_reason: rejection_reason_visible,
+              }
             }
-            return { ...publicEntry, target_user_id }
+            return { ...publicEntry, target_user_id, author_sees_rejection_reason: false }
           },
         )
 

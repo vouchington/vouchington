@@ -1,10 +1,12 @@
 import { community, communityPost, pageInfo, timestamp, user } from './web-community-data.mts'
 import type { ApiFixtureCase } from './types.mts'
 
+const waitingPostId = '00000000-0000-7000-8000-000000000905'
 const heldPostId = '00000000-0000-7000-8000-000000000902'
 
 const heldEntry = {
   id: heldPostId,
+  author_sees_rejection_reason: false,
   entity_type: 'post',
   entity_id: heldPostId,
   status: 'pending',
@@ -105,6 +107,7 @@ export const webCommunityModerationQueueApiFixtureCases: ApiFixtureCase[] = [
       entries: [
         {
           id: 'queue-1',
+          author_sees_rejection_reason: false,
           entity_type: 'post',
           entity_id: communityPost.id,
           status: 'pending',
@@ -154,5 +157,39 @@ export const webCommunityModerationQueueApiFixtureCases: ApiFixtureCase[] = [
     body: { entries: [heldEntry], page_info: pageInfo, viewer_tier: 'moderator' },
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
     migratedFrom: ['backend/api/v1/communities/moderation-queue.mts'],
+  },
+  {
+    id: 'native.communities.moderation-queue.waiting',
+    method: 'GET',
+    path: `/api/v1/communities/${community.slug}/moderation-queue`,
+    query: { source: 'community_review', limit: '2' },
+    route: {
+      routeTemplate: '/api/v1/communities/:communitySlug/moderation-queue',
+      pathParams: { communitySlug: community.slug },
+    },
+    auth: 'fixture-user',
+    status: 200,
+    body: {
+      entries: [
+        {
+          ...heldEntry,
+          id: waitingPostId,
+          entity_id: waitingPostId,
+          target_label: communityPost.title,
+          target_content: { ...heldEntry.target_content, text: communityPost.title },
+          target_path: '/discussion/fixture-post',
+          admin_action_path: '/discussion/fixture-post',
+          link_url: null,
+          review_version: 'a'.repeat(64),
+          automod_hold: null,
+          author_sees_rejection_reason: true,
+        },
+        heldEntry,
+      ],
+      page_info: pageInfo,
+      viewer_tier: 'moderator',
+    },
+    consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
+    migratedFrom: ['backend/api/v1/communities/rejection-reason-visibility.test.mts'],
   },
 ]

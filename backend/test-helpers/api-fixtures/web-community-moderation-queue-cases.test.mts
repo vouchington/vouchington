@@ -18,6 +18,20 @@ function response(id: string): Record<string, unknown> {
 }
 
 describe('native community moderation queue response contracts', () => {
+  it('shows the disclosure on waiting community decisions and hides it on held posts and staff reports', () => {
+    const waiting = response('native.communities.moderation-queue.waiting')
+    expect(waiting.entries).toMatchObject([
+      { author_sees_rejection_reason: true, automod_hold: null },
+      { author_sees_rejection_reason: false, automod_hold: { rule_text: 'No referral links' } },
+    ])
+    expect(response('native.community.pending-reports.waiting').reports).toMatchObject([
+      { target_pending_community_review: true, author_sees_rejection_reason: true },
+    ])
+    expect(response('native.community.pending-reports.paginated').reports).toMatchObject([
+      { author_sees_rejection_reason: false },
+    ])
+  })
+
   it('preserves required report fields and reason while held review fields remain nullable', () => {
     const report = response('web.communities.moderation-queue.default')
     const held = response('native.communities.moderation-queue.held.default')
