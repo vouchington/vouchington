@@ -164,13 +164,10 @@ export const nativeAuthorCommunityReviewApiFixtureCases: ApiFixtureCase[] = [
     ),
     pending: true,
   },
-  {
-    ...postReadCase(
-      'native.posts.moderator-removed-community-post',
-      removedSlug,
-      moderatorRemovedBody,
-      'post.moderator-removed-community-post.test.mts',
-    ),
-    pending: true,
-  },
+  postReadCase(
+    'native.posts.moderator-removed-community-post',
+    removedSlug,
+    moderatorRemovedBody,
+    'post.moderator-removed-community-post.test.mts',
+  ),
 ]

@@ -63,8 +63,6 @@ the clients repository yet.
   ([clients #1077](https://github.com/vouchington/vouchington-clients/issues/1077)).
 - Show the latest experiences of a series on community post lists. Both apps show them only on post
   feed and profile cards.
-- Show "Pending review" above a comment that waits for review
-  ([clients #1125](https://github.com/vouchington/vouchington-clients/issues/1125)).
 - Search a topic's experiences, and sort them by hot
   ([clients #1134](https://github.com/vouchington/vouchington-clients/issues/1134)).
 - Show referral topic links on an experience's post detail
@@ -84,8 +82,6 @@ the clients repository yet.
 
 ### Communities
 
-- Tell a moderator that a post they opened was removed
-  ([clients #1103](https://github.com/vouchington/vouchington-clients/issues/1103)).
 - Show an author why their community post was rejected
   ([clients #1121](https://github.com/vouchington/vouchington-clients/issues/1121)).
 - Send `review_version`, or a report's `target_review_version`, when a community moderator rejects a
@@ -109,8 +105,6 @@ the clients repository yet.
 - Show `N+` when `unread_count_capped` is true, refresh on `poll_interval_seconds`, and ignore an
   unread count observed earlier than the one on screen.
 - Handle `LANDING_PAGE_SLUG_TAKEN`.
-- Link landing page owners to their analytics
-  ([clients #1105](https://github.com/vouchington/vouchington-clients/issues/1105)).
 - Swift: poll pending analytics in the inline admin rows.
 
 ### Staff and MCP
