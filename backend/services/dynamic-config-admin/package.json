@@ -136,9 +136,9 @@
     "@services/web-risk": "workspace:^",
     "@services/web-search": "workspace:^",
     "@voucha/config": "workspace:^",
-    "@vouchington/dynamic-config": "^0.7.0",
+    "@vouchington/dynamic-config": "^0.8.0",
     "sql-template-strings": "^2.2.2",
-    "valkyries": "^0.21.0"
+    "valkyries": "^1.0.0"
   },
   "devDependencies": {
     "@voucha/test-helpers": "workspace:^"

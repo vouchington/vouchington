@@ -28,7 +28,7 @@
     "@data-stores/valkey-core": "workspace:^",
     "@modules/on-error": "workspace:^",
     "@voucha/types": "workspace:^",
-    "valkyries": "^0.21.0"
+    "valkyries": "^1.0.0"
   },
   "devDependencies": {}
 }

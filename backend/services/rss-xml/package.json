@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@data-stores/valkey-rate-limiter": "workspace:^",
-    "@jongleberry/vurst-html": "^0.8.0",
+    "@jongleberry/vurst-html": "^0.9.0",
     "@modules/on-error": "workspace:^",
     "@services/entity-cache": "workspace:^",
     "@services/entity-fetch": "workspace:^",
@@ -41,6 +41,6 @@
     "@services/web-search": "workspace:^",
     "@types/http-errors": "^2.0.5",
     "@voucha/test-helpers": "workspace:^",
-    "valkyries": "^0.21.0"
+    "valkyries": "^1.0.0"
   }
 }

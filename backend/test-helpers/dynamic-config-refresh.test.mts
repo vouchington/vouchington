@@ -20,7 +20,7 @@ function createRefreshableConfig(): RawDynamicConfig {
     closed: false,
     isRefreshing: false,
     lastRefresh: 0,
-    refreshUpdatedFields: null,
+    updatedFieldsByLoad: new Set<Set<string>>(),
     heldFieldCounts: new Map<string, number>(),
     getFieldsMap: () => Promise.resolve({ limit: { value: String(VALKEY_LIMIT) } }),
   })
