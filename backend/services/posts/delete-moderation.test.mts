@@ -119,6 +119,31 @@ describe('moderator and author deletion', () => {
     ).toEqual([id, reply])
   })
 
+  it('leaves reports for another moderator when the owner unpublishes their own post', async () => {
+    const { owner, communityId, reporter } = await thread()
+    const id = await insertTestPost({
+      communityId,
+      createdById: owner.id,
+      title: crypto.randomUUID(),
+      slug: crypto.randomUUID(),
+      markdown: 'Owner discussion',
+    })
+    await insertTestCommunityPostReview({ communityId, postId: id, submittedById: owner.id })
+    const reportId = await insertTestModerationReport({
+      reporterUserId: reporter.id,
+      entityType: 'post',
+      entityId: id,
+    })
+    await unpublishPost(owner, communityId, id)
+    expect(await getCommunityPostReview(communityId, id)).toMatchObject({
+      unpublished_at: expect.any(Date),
+    })
+    expect(await getModerationReportById(reportId)).toMatchObject({
+      status: 'pending',
+      resolved_by_id: null,
+    })
+  })
+
   it.each(['suspended', 'deleted'])(
     'refuses delegated unpublish if the administrator is %s at write time',
     async state => {

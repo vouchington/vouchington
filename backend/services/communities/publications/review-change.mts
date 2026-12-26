@@ -28,11 +28,16 @@ export async function recordPublicationReviewChange(
       ) RETURNING id, post_author_user_id`,
     { query },
   )
-  if (input.closeReports && (input.action === 'reject' || input.action === 'unpublish')) {
-    await actionPendingPostReports(query, input.postId, input.actorUserId, 'community')
-  }
   const change = rows[0]
   const authorId = change?.post_author_user_id
+  const canResolve = input.platformOverride || authorId !== input.actorUserId
+  if (
+    input.closeReports &&
+    canResolve &&
+    (input.action === 'reject' || input.action === 'unpublish')
+  ) {
+    await actionPendingPostReports(query, input.postId, input.actorUserId, 'community')
+  }
   if (input.action === 'unpublish' && !input.alreadyUnpublished && authorId) {
     const { createPostRemovedNotification } =
       await import('@services/notifications/create-post-removed-notification')

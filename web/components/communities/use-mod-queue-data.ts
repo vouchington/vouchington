@@ -15,7 +15,12 @@ import {
   createInitialReportsPage,
   mergeVisibleReports,
 } from './mod-queue-report-data'
-import { initialModQueueState, modQueueReducer, type ModQueueTab } from './mod-queue-state'
+import {
+  initialModQueueState,
+  modQueueReducer,
+  type ModQueueAction,
+  type ModQueueTab,
+} from './mod-queue-state'
 import type {
   CommunityModerationReportsResponseBody,
   CommunityPostsResponseBody,
@@ -53,7 +58,7 @@ export function useModQueueData({
   const results = mergePageResultsById(pages)
   const postsById = mergeRecords(pages, page => page.posts)
   const linkEmbeds = mergeRecords(pages, page => page.post_link_embeds ?? {})
-  const [state, dispatch] = useReducer(modQueueReducer, initialModQueueState)
+  const [state, update] = useReducer(modQueueReducer, initialModQueueState)
   const [isPending, startTransition] = useTransition()
   const effectiveReportSort = isStaff ? reportSort : communityModeratorVisibleReportSort(reportSort)
   const reportEndpoint = `/api/v1/communities/${encodeURIComponent(communitySlug)}/reports/pending`
@@ -86,14 +91,18 @@ export function useModQueueData({
     return [{ ...post, link_url: linkEmbeds[post.id]?.source_url }]
   })
   const reports = useMemo(
-    () =>
-      mergeVisibleReports(
-        reportPagination.pages,
-        initialReportsPage,
-        state.resolvedReportIds,
-      ).filter(report => !state.removedContentIds.has(report.entity_id)),
-    [initialReportsPage, reportPagination.pages, state.resolvedReportIds, state.removedContentIds],
+    () => mergeVisibleReports(reportPagination.pages, initialReportsPage, state.resolvedReportIds),
+    [initialReportsPage, reportPagination.pages, state.resolvedReportIds],
   )
+  function dispatch(action: ModQueueAction) {
+    if (action.type !== 'content-removed') return update(action)
+    update({ type: 'post-resolved', postId: action.id })
+    // A restored post can receive new reports while this queue is still mounted.
+    for (const report of reports) {
+      if (report.entity_id === action.id && report.reason !== 'proof')
+        update({ type: 'report-resolved', reportId: report.id })
+    }
+  }
   // Only reports on screen can hold a stale version. Loading the first ones here would move a
   // moderator who has not picked a tab away from the post just refused.
   const refreshPendingReports = async () => {

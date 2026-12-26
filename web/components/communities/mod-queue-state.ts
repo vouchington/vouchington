@@ -9,21 +9,21 @@ export interface ModQueueState {
   loading: string | null
   rejectionReason: string
   resolvedPostIds: ReadonlySet<string>
-  removedContentIds: ReadonlySet<string>
   resolvedReportIds: ReadonlySet<string>
 }
 
-export type ModQueueAction =
+type QueueUpdate =
   | { type: 'error-cleared' }
   | { type: 'fail'; message: string }
   | { type: 'reject-cancelled' }
   | { type: 'reject-reason-changed'; value: string }
   | { type: 'reject-started'; postId: string }
-  | { type: 'content-removed'; id: string }
   | { type: 'report-resolved'; reportId: string }
   | { type: 'post-resolved'; postId: string }
   | { type: 'start'; id: string }
   | { type: 'stop' }
+
+export type ModQueueAction = QueueUpdate | { type: 'content-removed'; id: string }
 
 export type ModQueueSelectionKey = `post:${string}` | `report:${string}`
 
@@ -35,11 +35,10 @@ export const initialModQueueState: ModQueueState = {
   loading: null,
   rejectionReason: '',
   resolvedPostIds: new Set(),
-  removedContentIds: new Set(),
   resolvedReportIds: new Set(),
 }
 
-export function modQueueReducer(state: ModQueueState, action: ModQueueAction): ModQueueState {
+export function modQueueReducer(state: ModQueueState, action: QueueUpdate): ModQueueState {
   switch (action.type) {
     case 'error-cleared': {
       return { ...state, error: null }
@@ -58,13 +57,6 @@ export function modQueueReducer(state: ModQueueState, action: ModQueueAction): M
         ...state,
         activeAction: { postId: action.postId, type: 'reject' },
         rejectionReason: '',
-      }
-    }
-    case 'content-removed': {
-      return {
-        ...state,
-        removedContentIds: new Set(state.removedContentIds).add(action.id),
-        resolvedPostIds: new Set(state.resolvedPostIds).add(action.id),
       }
     }
     case 'report-resolved': {

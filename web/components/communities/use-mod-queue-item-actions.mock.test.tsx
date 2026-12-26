@@ -102,7 +102,7 @@ describe('ModQueue report actions', () => {
     mockUsePaginatedList.mockReturnValue(makePaginatedListState(makePostsResponse()))
     mockUnpublishCommunityPost.mockResolvedValueOnce(undefined)
 
-    render(
+    const { rerender } = render(
       <ModQueue
         data={makePostsResponse()}
         reportsData={makeReportsResponse({
@@ -119,6 +119,16 @@ describe('ModQueue report actions', () => {
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
     expect(mockUnpublishCommunityPost).toHaveBeenCalledWith('credit-cards', 'post-1')
     expect(mockResolveCommunityModerationReport).not.toHaveBeenCalled()
+    rerender(
+      <ModQueue
+        data={makePostsResponse()}
+        reportsData={makeReportsResponse({
+          reports: [makeReport(), makeReport({ id: 'after-restoration' })],
+        })}
+        communitySlug='credit-cards'
+      />,
+    )
+    expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(1)
   })
 
   it('sends a staff reason code when staff remove a pending-review post', async () => {
