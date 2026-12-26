@@ -2,6 +2,7 @@
   "entries": [
     {
       "admin_action_path": "/discussion/held-post",
+      "author_sees_rejection_reason": false,
       "automod_hold": {
         "rule_id": "00000000-0000-7000-8000-000000000903",
         "rule_text": "No referral links"

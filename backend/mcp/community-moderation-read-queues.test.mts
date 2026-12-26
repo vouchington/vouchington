@@ -260,6 +260,7 @@ describe('community moderation MCP pending report reads — real PostgreSQL and 
       expect(page.reports).toEqual([expect.objectContaining({ id: reportId })])
       const received = (page.reports as Array<Record<string, unknown>>)[0]!
       expect(received).not.toHaveProperty('case_id')
+      expect(received).not.toHaveProperty('rejection_reason_visible')
       const expectedReporter = (await communityModerationOutput({
         reporter_username: reporter.username,
       })) as Record<string, unknown>

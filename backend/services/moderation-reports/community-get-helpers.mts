@@ -69,6 +69,7 @@ export async function fetchBanEvasionReports(
       false AS target_is_anonymous,
       false AS target_pending_community_review,
       false AS target_automod_held,
+      false AS rejection_reason_visible,
       NULL::text AS target_review_version
     FROM moderation_reports r
     JOIN users ban_sys ON ban_sys.id = r.reporter_user_id AND ban_sys.username = ${BAN_EVASION_SYSTEM_USERNAME}
