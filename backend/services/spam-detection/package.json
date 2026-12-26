@@ -31,7 +31,7 @@
     "@services/posts": "workspace:^",
     "@services/referral-program-link-validations": "workspace:^",
     "sql-template-strings": "^2.2.2",
-    "valkyries": "^0.21.0"
+    "valkyries": "^1.0.0"
   },
   "devDependencies": {
     "@modules/utils": "workspace:^",

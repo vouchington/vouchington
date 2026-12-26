@@ -28,7 +28,7 @@
     "@services/posts": "workspace:^",
     "@vouchington/queue-errors": "^0.2.1",
     "glide-mq": "^0.20.0",
-    "valkyries": "^0.21.0"
+    "valkyries": "^1.0.0"
   },
   "devDependencies": {
     "@data-stores/valkey-core": "workspace:^",

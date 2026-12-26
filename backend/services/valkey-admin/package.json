@@ -30,7 +30,7 @@
     "@services/users": "workspace:^",
     "@valkey/valkey-glide": "^2.7.0",
     "http-errors": "^2.0.1",
-    "valkyries": "^0.21.0"
+    "valkyries": "^1.0.0"
   },
   "devDependencies": {
     "@services/entity-cache": "workspace:^",
