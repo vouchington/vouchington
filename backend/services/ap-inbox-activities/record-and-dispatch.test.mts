@@ -62,15 +62,19 @@ describe('recordAndDispatchInboundActivity', () => {
       ).rejects.toMatchObject({ status: 401, message: 'Activity signature date is retired' })
     })
   })
-  it('rejects a retired signature in the receipt statement even when the activity already exists', async () => {
+  it('rejects a retired signature even when the activity already exists', async () => {
+    const remoteActor = makeUnpersistedRemoteActor()
     const id = `https://remote.example/activities/${randomSuffix()}`
     const signedAt = new Date(Date.now() - 40 * 86_400_000)
     await withPostgresTransactionForTest(async query => {
-      await recordInboxActivity(id, 'Announce', 'https://remote.example/users/actor', { query })
+      await recordInboxActivity(id, 'Announce', remoteActor.actor_uri, { query })
       await advanceFederationReplayFloorForTest(query, signedAt)
       await expect(
-        recordInboxActivity(id, 'Announce', 'https://remote.example/users/actor', {
-          query,
+        recordAndDispatchInboundActivityInTransaction(query, remoteActor, {
+          id,
+          type: 'Announce',
+          actor: remoteActor.actor_uri,
+          object: 'https://voucha.test/ap/posts/some-post',
           signedAt,
         }),
       ).rejects.toMatchObject({ status: 401, message: 'Activity signature date is retired' })

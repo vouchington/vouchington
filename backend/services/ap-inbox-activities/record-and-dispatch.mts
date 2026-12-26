@@ -47,14 +47,13 @@ export async function recordAndDispatchInboundActivityInTransaction(
 ) {
   // The replay ledger keeps the first use of an id, so another host's id would block its real owner.
   assertRemoteActivityHost(activity.id, remoteActor.actor_uri)
+  const firstSeen = await recordInboxActivity(activity.id, activity.type, activity.actor, { query })
+  // Read after the insert, which waits for a cleanup that is deleting this id. A floor read before
+  // or inside the insert would predate that cleanup and accept the replay. Throwing rolls it back.
   const rejectionFloor = await readActivityPubReplayFloor(query)
   if (rejectionFloor && activity.signedAt <= rejectionFloor) {
     throw createHttpError(401, 'Activity signature date is retired')
   }
-  const firstSeen = await recordInboxActivity(activity.id, activity.type, activity.actor, {
-    query,
-    signedAt: activity.signedAt,
-  })
   if (!firstSeen) {
     const postCommitAction =
       activity.type === 'Follow'
