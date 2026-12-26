@@ -26,7 +26,6 @@ export function emptyVersion(run: ClassifierRunUsage): ClassifierContentVersionU
     costMicrounits: '0',
     latencyMsTotal: 0,
     latencySamples: 0,
-    localDetectorRuns: 0,
     ...NO_AGENT_TURNS,
   }
 }
@@ -69,7 +68,6 @@ export function addRun(entry: VersionEntry, run: ClassifierRunUsage): VersionEnt
       unpricedCalls: version.unpricedCalls + run.unpricedCalls,
       latencyMsTotal: version.latencyMsTotal + run.latencyMsTotal,
       latencySamples: version.latencySamples + run.latencySamples,
-      localDetectorRuns: version.localDetectorRuns + (run.localDetector !== null ? 1 : 0),
     },
     cost: entry.cost + BigInt(run.costMicrounits),
   }

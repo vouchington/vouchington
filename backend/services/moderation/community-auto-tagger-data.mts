@@ -3,7 +3,6 @@ import sql from 'sql-template-strings'
 import { isBaselineModeratorSlug } from '@services/agents/moderator-configs'
 import type { CommunityAiAgentEntitlement } from './community-agent-entitlements.mts'
 import {
-  AI_GENERATED_MODERATOR_SLUG,
   CLICK_BAIT_MODERATOR_SLUG,
   getTopicSlugsForModerator,
   MARKETPLACE_CATEGORIES,
@@ -17,7 +16,6 @@ import {
 const FIXED_LABEL_MODERATOR_SLUGS = [
   SELF_PROMOTION_MODERATOR_SLUG,
   MARKETPLACE_MODERATOR_SLUG,
-  AI_GENERATED_MODERATOR_SLUG,
   POLITICS_AVERSE_MODERATOR_SLUG,
   CLICK_BAIT_MODERATOR_SLUG,
   VAGUE_POST_MODERATOR_SLUG,

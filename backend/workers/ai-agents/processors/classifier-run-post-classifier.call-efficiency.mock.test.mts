@@ -21,10 +21,6 @@ import {
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
 import { listAiUsageRecordsForClassifierRun } from '@voucha/test-helpers/entities/ai-usage'
 import { withCurrentClassifierUsage } from '@voucha/test-helpers/classifier-current-usage'
-import * as vurst from '@jongleberry/vurst-ai'
-import { getCurrentPostClassifierActorId } from '@services/post-classifier/configuration-data'
-import { getPostClassifierLocalOutcomeFacts } from '@voucha/test-helpers/data-stores/psql/post-classifier/run-facts'
-import { readSubjectTopicRelationFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/subject-topic-relations'
 import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/transport'
 import {
   runBeforePostgresStatementForTest,
@@ -39,140 +35,26 @@ vi.mock<typeof import('@modules/structured-decisions/transport')>(
   }),
 )
 
-vi.mock<typeof import('@jongleberry/vurst-ai')>(
-  import('@jongleberry/vurst-ai'),
-  async original => ({
-    ...(await original()),
-    detectAiGeneratedText: vi.fn<typeof vurst.detectAiGeneratedText>(async (_text, threshold) => ({
-      flagged: false,
-      confidenceScore: 0,
-      confidenceThreshold: threshold ?? 0.95,
-      classification: 'human',
-      detector: 'typed-external-detector-fixture',
-      detectorModelVersion: 'fixture-negative-v1',
-    })),
-  }),
-)
-
 describeClassifierCallEfficiency(postClassifierEfficiencyDriver)
 
-describe('C5 post classifier local-only call efficiency (real PG, deterministic provider)', () => {
+describe('C5 post classifier call efficiency (real PG, deterministic provider)', () => {
   let release: (() => Promise<void>) | undefined
   beforeAll(async () => {
     release = await initializePostClassifierExecutionTests()
   })
   beforeEach(() => {
-    vi.mocked(vurst.detectAiGeneratedText).mockImplementation(async (_text, threshold) => ({
-      flagged: false,
-      confidenceScore: 0,
-      confidenceThreshold: threshold ?? 0.95,
-      classification: 'human',
-      detector: 'typed-external-detector-fixture',
-      detectorModelVersion: 'fixture-negative-v1',
-    }))
     vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
   })
   afterEach(() => {
-    vi.mocked(vurst.detectAiGeneratedText).mockReset()
     vi.unstubAllEnvs()
     vi.mocked(fetchStructuredDecisionProvider).mockReset()
   })
   afterAll(async () => release?.())
 
-  it('runs the local detector for free and reports no provider call, cost or attempt', async () => {
-    const provider = installEfficiencyProvider()
-    const window = efficiencyWindow()
-    const { post, inputSha256 } = await createApprovedClassifierPost(false, true)
-    const seed = { subject: { postId: post.id, rssFeedItemId: null }, inputSha256 } as const
-    await withCurrentClassifierUsage(async trackRunId => {
-      const run = await reserveSeededRun(POST_CLASSIFIER_SYSTEM_USERNAME, seed)
-      trackRunId(run.runId)
-      expect(await deliverRun(POST_CLASSIFIER_SYSTEM_USERNAME, run)).toBe('completed')
-      expect(await deliverRun(POST_CLASSIFIER_SYSTEM_USERNAME, run)).toBe('replay')
-
-      expect(provider.requests).toEqual([])
-      expect(await listAiUsageRecordsForClassifierRun(run.runId)).toEqual([])
-      expect(
-        await getSubjectClassifierRunFacts(seed.subject, POST_CLASSIFIER_SYSTEM_USERNAME),
-      ).toMatchObject([{ provider_attempts_started: 0, completed_at: expect.any(Date) }])
-      const { version } = await reportedContentVersion(
-        window,
-        POST_CLASSIFIER_SYSTEM_USERNAME,
-        seed,
-      )
-      expect(version).toMatchObject({
-        runs: 1,
-        billedRuns: 0,
-        reclassifications: 0,
-        providerCalls: 0,
-        attemptsStarted: 0,
-        maxProviderCallsPerRun: 0,
-        runsOverOneCall: 0,
-        costMicrounits: '0',
-        localDetectorRuns: 1,
-      })
-    })
-  })
-
-  it('applies a flagged local outcome and classifier vote once without provider billing', async () => {
-    vi.mocked(vurst.detectAiGeneratedText).mockImplementation(async (_text, threshold) => ({
-      flagged: true,
-      confidenceScore: 1,
-      confidenceThreshold: threshold ?? 0.95,
-      classification: 'ai',
-      detector: 'typed-external-detector-fixture',
-      detectorModelVersion: 'fixture-positive-v1',
-    }))
-    const provider = installEfficiencyProvider()
-    const { post, inputSha256 } = await createApprovedClassifierPost(false, true)
-    const seed = { subject: { postId: post.id, rssFeedItemId: null }, inputSha256 } as const
-    await withCurrentClassifierUsage(async trackRunId => {
-      const run = await reserveSeededRun(POST_CLASSIFIER_SYSTEM_USERNAME, seed)
-      trackRunId(run.runId)
-      expect(await deliverRun(POST_CLASSIFIER_SYSTEM_USERNAME, run)).toBe('completed')
-      const outcome = await getPostClassifierLocalOutcomeFacts(run.runId)
-      expect(outcome).toMatchObject({
-        run_id: run.runId,
-        is_flagged: true,
-        classification: 'ai',
-        confidence_score: 1,
-        detector: 'typed-external-detector-fixture',
-        detector_model_version: 'fixture-positive-v1',
-      })
-      if (!outcome) throw new Error('Expected the persisted local outcome')
-      const actorId = await getCurrentPostClassifierActorId()
-      const relations = await readSubjectTopicRelationFacts(seed.subject)
-      expect(relations).toEqual([
-        {
-          id: expect.any(String),
-          topicId: outcome.local_topic_id,
-          createdById: actorId,
-          deletedAt: null,
-          netScore: expect.any(Number),
-          votes: [{ userId: actorId, score: 1 }],
-        },
-      ])
-      expect(await deliverRun(POST_CLASSIFIER_SYSTEM_USERNAME, run)).toBe('replay')
-      expect(await getPostClassifierLocalOutcomeFacts(run.runId)).toEqual(outcome)
-      expect(await readSubjectTopicRelationFacts(seed.subject)).toEqual(relations)
-      expect(vurst.detectAiGeneratedText).toHaveBeenCalledTimes(1)
-      expect(provider.requests).toEqual([])
-      expect(await listAiUsageRecordsForClassifierRun(run.runId)).toEqual([])
-      expect(
-        await getSubjectClassifierRunFacts(seed.subject, POST_CLASSIFIER_SYSTEM_USERNAME),
-      ).toMatchObject([
-        { id: run.runId, provider_attempts_started: 0, completed_at: expect.any(Date) },
-      ])
-    })
-  })
-
   it('bills a changed enabled-question configuration once at the same content identity', async () => {
     const provider = installEfficiencyProvider()
     const window = efficiencyWindow()
-    const { community, post, inputSha256 } = await createApprovedClassifierPost(
-      ['self-promotion'],
-      true,
-    )
+    const { community, post, inputSha256 } = await createApprovedClassifierPost(['self-promotion'])
     const seed = { subject: { postId: post.id, rssFeedItemId: null }, inputSha256 } as const
     await withCurrentClassifierUsage(async trackRunId => {
       const first = await reserveSeededRun(POST_CLASSIFIER_SYSTEM_USERNAME, seed)
@@ -219,7 +101,7 @@ describe('C5 post classifier local-only call efficiency (real PG, deterministic 
 
   it('persists the paid response after a database deadlock without calling the provider again', async () => {
     installEfficiencyProvider()
-    const { post, inputSha256 } = await createApprovedClassifierPost(true, false)
+    const { post, inputSha256 } = await createApprovedClassifierPost()
     const seed = { subject: { postId: post.id, rssFeedItemId: null }, inputSha256 } as const
     try {
       await withCurrentClassifierUsage(async trackRunId => {

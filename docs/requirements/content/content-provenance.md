@@ -7,9 +7,7 @@ Which channel created each piece of user content, and which OAuth client acted w
 - Vouchington can't block AI agents. It steers them to the API and MCP
   ([agent access](../platform/agent-access.md)) and shows users when content arrived through those
   paths.
-- Provenance is **declared** by the credential that made the write. The `ai-generated` moderator
-  label is **detected** from the text by the moderation pipeline. The two answer different
-  questions and neither replaces the other.
+- Provenance is **declared** by the credential that made the write.
 
 ## Trust grades
 

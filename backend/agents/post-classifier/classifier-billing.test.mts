@@ -39,9 +39,6 @@ function createBillingDependencies(
   fetch: StructuredDecisionFetch,
 ): Dependencies {
   return {
-    detectLocal: async () => {
-      throw new Error('local detector must not run')
-    },
     createClient: hooks =>
       createPostClassifierClient(
         {
@@ -67,7 +64,7 @@ describe('post classifier billing', () => {
 
   it('releases a spend-denied admission without dispatching or consuming an attempt', async () => {
     await withReservedAiUsageDay(0, async () => {
-      const input = await createPostClassifierExecutionFixture(true, false)
+      const input = await createPostClassifierExecutionFixture()
       const fetch = vi.fn<StructuredDecisionFetch>()
 
       await expect(
@@ -94,7 +91,7 @@ describe('post classifier billing', () => {
 
   it('records attributed billed usage once when the run replays', async () => {
     await withCurrentClassifierUsage(async trackRunId => {
-      const input = await createPostClassifierExecutionFixture(true, false)
+      const input = await createPostClassifierExecutionFixture()
       trackRunId(input.run.runId)
       const responseId = `decision-${randomUUID()}`
       const fetch = vi.fn<StructuredDecisionFetch>(async (_url, init) => {
@@ -119,7 +116,7 @@ describe('post classifier billing', () => {
 
   it('never bills again when a reclaimed lease finds the outcomes already durable', async () => {
     await withCurrentClassifierUsage(async trackRunId => {
-      const input = await createPostClassifierExecutionFixture(true, false)
+      const input = await createPostClassifierExecutionFixture()
       trackRunId(input.run.runId)
       const responseId = `decision-${randomUUID()}`
       const fetch = vi.fn<StructuredDecisionFetch>(async (_url, init) => {
@@ -154,7 +151,7 @@ describe('post classifier billing', () => {
   describe('a signal that aborts after the provider returned', () => {
     /** `coverage: false` returns the executor a decoded decision that answers no question. */
     async function runAbortingAfterProvider(coverage: boolean, maxAttempts: number) {
-      const input = await createPostClassifierExecutionFixture(true, false)
+      const input = await createPostClassifierExecutionFixture()
       const responseId = `decision-${randomUUID()}`
       const fetch = vi.fn<StructuredDecisionFetch>(async (_url, init) => {
         return Response.json(makeBilledResponse(init, responseId))
@@ -217,7 +214,7 @@ describe('post classifier billing', () => {
 
   it('records a billed response that fails strict decision decoding', async () => {
     await withReservedAiUsageDay(1_000_000, async () => {
-      const input = await createPostClassifierExecutionFixture(true, false)
+      const input = await createPostClassifierExecutionFixture()
       const responseId = `decision-${randomUUID()}`
       const fetch = vi.fn<StructuredDecisionFetch>(async (_url, init) =>
         Response.json(
@@ -241,7 +238,7 @@ describe('post classifier billing', () => {
 
   it('reports an ambiguous provider failure', async () => {
     await withReservedAiUsageDay(1_000_000, async () => {
-      const input = await createPostClassifierExecutionFixture(true, false)
+      const input = await createPostClassifierExecutionFixture()
       await expect(
         executePostClassifierRun(
           input,

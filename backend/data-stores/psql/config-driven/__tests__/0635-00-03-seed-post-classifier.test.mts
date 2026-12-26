@@ -39,12 +39,9 @@ describe('post classifier config-driven seed (real DB)', () => {
     releaseSeedLock = (await acquirePostClassifierSeedTestLock()).release
   })
   afterAll(async () => releaseSeedLock?.())
-  it('runs after canonical topic seeding and keeps local AI out of remote candidates', () => {
+  it('runs after canonical topic seeding', () => {
     expect(SEEDED_TOPICS.map(topic => topic.slug)).toEqual(
       expect.arrayContaining(POST_CLASSIFIER_REMOTE_QUESTIONS.map(question => question.topicSlug)),
-    )
-    expect(POST_CLASSIFIER_REMOTE_QUESTIONS.map(question => question.topicSlug)).not.toContain(
-      'ai-generated',
     )
   })
 

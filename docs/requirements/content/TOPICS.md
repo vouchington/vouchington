@@ -78,6 +78,3 @@ Classifier candidates are administrative configuration owned by their topic. A m
 source candidates and their dependent configuration; the destination keeps only its own candidates.
 Classifier results remain derived; obsolete topic results are skipped
 without retargeting the provider's answer to the destination.
-
-Local detector outcomes are immutable run receipts needed for completion and replay, so a merge
-retains them. An inactive label topic cannot produce a current relation or vote.

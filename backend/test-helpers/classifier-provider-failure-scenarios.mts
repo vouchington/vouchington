@@ -21,7 +21,7 @@ export type ClassifierFailureRun = {
 
 export type ClassifierFailureDriver = {
   slug: string
-  /** A freshly reserved, leased run with remote work and no local outcome. */
+  /** A freshly reserved, leased run with provider work. */
   prepare(): Promise<ClassifierFailureRun>
 }
 

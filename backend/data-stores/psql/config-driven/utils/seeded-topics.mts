@@ -11,7 +11,6 @@ type SeededTopic = {
 export const SEEDED_TOPICS: ReadonlyArray<SeededTopic> = [
   ...USER_TAGS.map(tag => ({ name: tag.label, slug: tag.slug })),
   { name: 'Self-Promotion', slug: 'self-promotion' },
-  { name: 'AI Generated', slug: 'ai-generated' },
   { name: 'Political', slug: 'political' },
   { name: 'Click Bait', slug: 'click-bait' },
   { name: 'Vague Post', slug: 'vague-post' },

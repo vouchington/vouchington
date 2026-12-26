@@ -17,7 +17,7 @@ export function toResolvedClassifierRun(
     configurationJson: resolved.configurationJson,
     configurationSha256: resolved.configurationSha256,
     actorId: configuration.actorId,
-    remote: configuration.remote && {
+    remote: {
       classifierId: configuration.remote.classifierId,
       promptVersionId: configuration.remote.promptVersionId,
       resolvedProvider: configuration.remote.modelProvider,

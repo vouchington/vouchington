@@ -13,8 +13,8 @@ export type CompleteClassifierRunResult<E> =
  * completion marker share one transaction, so a retry only ever observes the prior incomplete run
  * or the fully completed one; effects therefore need no per-effect markers, only idempotency.
  */
-export async function completeClassifierRun<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function completeClassifierRun<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   lease: ClassifierRunLease<C>,
 ): Promise<CompleteClassifierRunResult<E>> {
   if (await hasCompletedClassifierRun(lease)) return { kind: 'replay' }

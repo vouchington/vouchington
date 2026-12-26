@@ -1,18 +1,4 @@
 import type { CommunityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
-/**
- * Agent moderations entity helpers
- */
-
-/** Shared fixture for AI-generated moderation results used across tests. */
-export const mockAiGeneratedModerationResults = {
-  flagged: true,
-  confidence_score: 0.991,
-  confidence_threshold: 0.95,
-  classification: 'ai' as const,
-  detector: 'is-it-slop',
-  detector_model_version: 'test-model',
-}
-
 import crypto from 'node:crypto'
 import { v7 as uuidv7 } from 'uuid'
 import { read, write, type QueryExecutor } from '@data-stores/psql'

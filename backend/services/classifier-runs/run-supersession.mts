@@ -37,8 +37,8 @@ async function markSuperseded(
  * Search for replacement candidates outside the transaction. If the digests change, repeat
  * preparation up to the attempt limit, then leave the stale run for the next sweep.
  */
-export async function supersedeStaleClassifierRun<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function supersedeStaleClassifierRun<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   stale: ClassifierRunTarget,
 ): Promise<ReservedClassifierRun | null> {
   return attemptWithPreparedCandidates(
@@ -49,8 +49,8 @@ export async function supersedeStaleClassifierRun<C, L, E>(
   )
 }
 
-async function supersedePrepared<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+async function supersedePrepared<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   stale: ClassifierRunTarget,
   prepared: PreparedClassifierCandidates | null,
 ): Promise<ReservedClassifierRun | null | typeof PREPARE_AGAIN> {

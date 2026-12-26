@@ -29,7 +29,7 @@ export type AutotaggerAgentRunAdapter = ClassifierRunAdapter<
  * input as the first stage (so a post or feed item is eligible for it exactly when it is for C6),
  * waits for the first stage's completed result at that content, lets a bounded tool-using agent
  * decide which of the paid-followed topics the first stage did not apply are true of the content,
- * and adds only those. Its facts are the run's local outcome: it reserves no decision batch and has
+ * and adds only those. Its facts are the run's agent answer: it reserves no decision batch and has
  * no jev model or thresholds. The shared classifier-run lifecycle owns receipt, lease, attempts,
  * terminal failure, completion, supersession and sweep.
  */
@@ -44,9 +44,9 @@ export function createAutotaggerAgentRunAdapter(): AutotaggerAgentRunAdapter {
     captureCandidates: (query, subject) => captureAutotaggerAgentCandidateTopicIds(query, subject),
     ready: hasCompletedFirstStage,
     requestEligibility: autotaggerAgentRequestEligibility,
-    validateLocal: validateAutotaggerAgentFacts,
-    persistLocal: persistAutotaggerAgentFacts,
-    readLocal: readAutotaggerAgentFacts,
+    validateAgentAnswer: validateAutotaggerAgentFacts,
+    persistAgentAnswer: persistAutotaggerAgentFacts,
+    readAgentAnswer: readAutotaggerAgentFacts,
     applyEffects: applyAutotaggerAgentEffects,
   }
 }

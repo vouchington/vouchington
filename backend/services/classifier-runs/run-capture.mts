@@ -41,8 +41,8 @@ export const PREPARE_AGAIN = 'prepare-again'
  * Prepares candidates before each attempt. The transaction ends before the next search.
  * Returns `exhausted` when the attempt limit is reached.
  */
-export async function attemptWithPreparedCandidates<C, L, E, R>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function attemptWithPreparedCandidates<C, A, E, R>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   subject: ClassifierRunSubject,
   attempt: (prepared: PreparedClassifierCandidates | null) => Promise<R | typeof PREPARE_AGAIN>,
   exhausted: R,
@@ -59,8 +59,8 @@ export async function attemptWithPreparedCandidates<C, L, E, R>(
  * subject, a plan with pinned candidates, or an existing receipt. Reservation reads eligibility
  * again and uses the search result only if the content and configuration digests still match.
  */
-async function prepareClassifierRunCandidates<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+async function prepareClassifierRunCandidates<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   subject: ClassifierRunSubject,
 ): Promise<PreparedClassifierCandidates | null> {
   if (!adapter.captureCandidates && !adapter.captureStoryCandidates) return null
@@ -83,8 +83,8 @@ async function prepareClassifierRunCandidates<C, L, E>(
  * compare both prepared digests with the reservation reads and request another search on
  * mismatch. A matching search with no candidates returns null.
  */
-export async function captureRunCandidates<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function captureRunCandidates<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   query: QueryExecutor,
   subject: ClassifierRunSubject,
   current: CurrentClassifierRunInput,
@@ -107,8 +107,8 @@ export async function captureRunCandidates<C, L, E>(
 }
 
 /** Runs the adapter's capture hook for the plan's candidate kind; null or empty means none. */
-async function searchCandidates<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+async function searchCandidates<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   query: QueryExecutor,
   subject: ClassifierRunSubject,
   current: CurrentClassifierRunInput,
@@ -126,8 +126,8 @@ async function searchCandidates<C, L, E>(
     : null
 }
 
-function requireCaptureHook<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+function requireCaptureHook<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   kind: 'topic' | 'story',
 ): void {
   const hook = kind === 'story' ? adapter.captureStoryCandidates : adapter.captureCandidates
@@ -146,8 +146,8 @@ function dedupeStoryCandidates(candidates: readonly StoryRunCandidate[]): StoryR
 }
 
 /** Reads eligibility and input in a short transaction that ends before the candidate search. */
-async function readCurrentInput<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+async function readCurrentInput<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   subject: ClassifierRunSubject,
 ): Promise<CurrentClassifierRunInput | null> {
   await using query = await beginTransaction()
@@ -156,9 +156,9 @@ async function readCurrentInput<C, L, E>(
   return current
 }
 
-async function hasClassifierRunReceipt<C, L, E>(
+async function hasClassifierRunReceipt<C, A, E>(
   query: QueryExecutor,
-  slug: ClassifierRunAdapter<C, L, E>['slug'],
+  slug: ClassifierRunAdapter<C, A, E>['slug'],
   subject: ClassifierRunSubject,
   current: CurrentClassifierRunInput,
   resolved: ResolvedClassifierRun<C>,

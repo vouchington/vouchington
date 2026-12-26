@@ -100,25 +100,4 @@ describe('0010-00-01-seed-agents idempotent', () => {
       "WHERE username = 'rss-feed-collaborative-categorizer' AND platform_account_kind = 'system'",
     )
   })
-
-  it('seeds is_baseline true only for ai-generated', () => {
-    const sql = generateSeedAgentsSQL()
-    expect(sql).toContain('is_baseline')
-    expect(sql).not.toContain('ADD COLUMN')
-    expect(sql).toContain('is_baseline = EXCLUDED.is_baseline')
-
-    // exactly ai-generated config has baseline true
-    const aiGeneratedConfig = MODERATOR_CONFIGS.find(c => c.slug === 'ai-generated')
-    expect(aiGeneratedConfig?.baseline).toBe(true)
-    expect(MODERATOR_CONFIGS.filter(c => c.slug !== 'ai-generated').every(c => !c.baseline)).toBe(
-      true,
-    )
-
-    // ai-generated SQL block uses `true`; all others use `false`
-    const sections = sql.split('INSERT INTO moderator_agents').slice(1)
-    const aiSection = sections.find(s => s.includes("'ai-generated'"))
-    const nonAiSections = sections.filter(s => !s.includes("'ai-generated'"))
-    expect(aiSection).toContain('\n  true\n')
-    expect(nonAiSections.every(s => s.includes('\n  false\n'))).toBe(true)
-  })
 })

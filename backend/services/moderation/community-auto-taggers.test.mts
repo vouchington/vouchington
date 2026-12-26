@@ -7,7 +7,6 @@ import {
 import { describe, expect, it } from 'vitest'
 import { archiveCommunities } from '@services/communities/archive'
 import {
-  AI_GENERATED_MODERATOR_SLUG,
   disableCommunityAutoTaggerAgent,
   enableCommunityAutoTaggerAgent,
   searchCommunityAutoTaggerAgents,
@@ -40,7 +39,6 @@ describe('community auto taggers', () => {
     expect(agents.map(agent => agent.slug)).toEqual([
       'self-promotion',
       'marketplace',
-      'ai-generated',
       'politics-averse',
       'click-bait',
       'vague-post',
@@ -51,10 +49,6 @@ describe('community auto taggers', () => {
       label_topic_slugs: ['self-promotion'],
       enabled: false,
       entitlement: { allowed: true, reason: null },
-    })
-    expect(agents.find(agent => agent.slug === 'ai-generated')?.entitlement).toEqual({
-      allowed: false,
-      reason: 'administrators_only',
     })
     expect(marketplace?.label_topic_slugs).toEqual([
       'buying',
@@ -125,52 +119,6 @@ describe('community auto taggers', () => {
     ).rejects.toMatchObject({
       status: 404,
     })
-  })
-
-  it('rejects community owner trying to toggle baseline moderator, allows admin', async () => {
-    const [owner, admin] = await Promise.all([
-      createTestUser(),
-      createTestUser({ administrator: true }),
-    ])
-    const community = await insertTestCommunity({
-      createdById: owner!.id,
-      slug: `ai-agents-baseline-${createRandomString(8)}`,
-    })
-    await insertTestCommunityMember({
-      communityId: community.id,
-      userId: owner!.id,
-      role: 'owner',
-    })
-
-    await expect(
-      enableCommunityAutoTaggerAgent(
-        owner!,
-        await loadCommunityWithViewer(community.id, owner!.id),
-        AI_GENERATED_MODERATOR_SLUG,
-      ),
-    ).rejects.toMatchObject({ status: 403, message: ACCESS_UNAVAILABLE })
-    await expect(
-      disableCommunityAutoTaggerAgent(
-        owner!,
-        await loadCommunityWithViewer(community.id, owner!.id),
-        AI_GENERATED_MODERATOR_SLUG,
-      ),
-    ).rejects.toMatchObject({ status: 403, message: ACCESS_UNAVAILABLE })
-
-    const disabled = await disableCommunityAutoTaggerAgent(
-      admin!,
-      await loadCommunityWithViewer(community.id, admin!.id),
-      AI_GENERATED_MODERATOR_SLUG,
-    )
-    expect(disabled.enabled).toBe(false)
-    expect(disabled.always_on).toBe(true)
-
-    const reenabled = await enableCommunityAutoTaggerAgent(
-      admin!,
-      await loadCommunityWithViewer(community.id, admin!.id),
-      AI_GENERATED_MODERATOR_SLUG,
-    )
-    expect(reenabled.enabled).toBe(true)
   })
 
   it('rejects toggling agents in archived communities', async () => {

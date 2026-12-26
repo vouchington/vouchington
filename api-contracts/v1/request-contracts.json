@@ -12332,10 +12332,6 @@
           },
           "type": "array"
         },
-        "classification": {
-          "enum": ["ai", "human"],
-          "type": "string"
-        },
         "confidence_score": {
           "type": "number"
         },
@@ -12343,9 +12339,6 @@
           "type": "number"
         },
         "detector": {
-          "type": "string"
-        },
-        "detector_model_version": {
           "type": "string"
         },
         "flagged": {
@@ -14505,7 +14498,6 @@
         },
         "slug": {
           "enum": [
-            "ai-generated",
             "click-bait",
             "marketplace",
             "politics-averse",

@@ -9,7 +9,7 @@ const COMMUNITIES: SeededCommunity[] = [
     name: 'Vouchington Quality Filters',
     slug: 'voucha-quality-filters',
     markdown:
-      'For virtually muting all topics that we have agents for (Self Promotion, Political, AI Generated, etc.)',
+      'For virtually muting all topics that we have agents for (Self Promotion, Political, Click Bait, etc.)',
   },
   {
     name: 'Vouchington Platform',

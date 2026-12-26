@@ -9586,7 +9586,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/ai-agents": {
       "bodyKind": "content",
-      "hash": "e86f0d0bbb6019b84d38e5ff0bbffca27d1390dbbc54e75f9d55a39cdaa55b70",
+      "hash": "47fe05b664bd9c802abe419cf60b5035f1f0210151793cf81123cbe05d73ba9e",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -9694,10 +9694,6 @@
                 "schema": {
                   "type": "union",
                   "variants": [
-                    {
-                      "type": "literal",
-                      "value": "ai-generated"
-                    },
                     {
                       "type": "literal",
                       "value": "click-bait"
@@ -43679,7 +43675,7 @@
     },
     "GET:/api/v1/posts": {
       "bodyKind": "content",
-      "hash": "8e628007e0923691819749b4117071a5153b3380f43aedff88ad6fdd38133f46",
+      "hash": "e637af0f073d0ef5dde59609823e645216d1ca8a4a06dba8f845a8495ab169f3",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -43793,22 +43789,6 @@
                   "type": "array"
                 }
               },
-              "classification": {
-                "required": false,
-                "schema": {
-                  "type": "union",
-                  "variants": [
-                    {
-                      "type": "literal",
-                      "value": "ai"
-                    },
-                    {
-                      "type": "literal",
-                      "value": "human"
-                    }
-                  ]
-                }
-              },
               "confidence_score": {
                 "required": false,
                 "schema": {
@@ -43822,12 +43802,6 @@
                 }
               },
               "detector": {
-                "required": false,
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "detector_model_version": {
                 "required": false,
                 "schema": {
                   "type": "string"
@@ -100864,7 +100838,7 @@
     },
     "PUT:/api/v1/communities/:communitySlug/ai-agents/:agentSlug": {
       "bodyKind": "content",
-      "hash": "897ba29f5713a80e1c631e78594102235005cbd1514d705d2c99da2848aa4b46",
+      "hash": "303904f8282ece162b007c23b03c3c17ecb2253e0841eafff2654eb1ebb0b74c",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "PUT",
@@ -100972,10 +100946,6 @@
                 "schema": {
                   "type": "union",
                   "variants": [
-                    {
-                      "type": "literal",
-                      "value": "ai-generated"
-                    },
                     {
                       "type": "literal",
                       "value": "click-bait"

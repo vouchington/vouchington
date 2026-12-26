@@ -1,4 +1,3 @@
-import detectorPackage from '@jongleberry/vurst-ai/package.json' with { type: 'json' }
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
 import {
@@ -23,7 +22,6 @@ import {
   createApprovedClassifierPost,
   initializePostClassifierExecutionTests,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
-import { getPostClassifierLocalOutcomeFacts } from '@voucha/test-helpers/data-stores/psql/post-classifier/run-facts'
 import { claimClassifierRun, startClassifierProviderAttempt } from '@services/classifier-runs'
 import { createPostClassifierRunAdapter } from '@services/post-classifier'
 import { sentryCaptureMessageMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
@@ -37,8 +35,8 @@ const scope = createClassifierRunSweepScope(
 const sweep = (data = {}, pageSize = 2) =>
   processReconcileClassifierRuns(data, scope.ids(), pageSize)
 
-async function dispatchTracked(remote: boolean) {
-  const dispatched = await dispatchApprovedClassifierPost(remote)
+async function dispatchTracked() {
+  const dispatched = await dispatchApprovedClassifierPost()
   scope.track(dispatched.post, dispatched.runId)
   return dispatched
 }
@@ -57,7 +55,7 @@ describe('classifier run recovery sweep: request discovery', () => {
   afterAll(async () => release?.())
 
   it('dispatches an approved post that never got a run, once, however many sweeps overlap', async () => {
-    const { post, inputSha256 } = await createApprovedClassifierPost(true, true)
+    const { post, inputSha256 } = await createApprovedClassifierPost()
     scope.postIds.add(post.id)
     await requestPostClassifierRun(post, inputSha256)
 
@@ -69,7 +67,7 @@ describe('classifier run recovery sweep: request discovery', () => {
   })
 
   it('recovers an approval whose first dispatcher enqueue was lost, with one run however it retries', async () => {
-    const { post, inputSha256 } = await createApprovedClassifierPost(true, true)
+    const { post, inputSha256 } = await createApprovedClassifierPost()
     scope.postIds.add(post.id)
     await requestPostClassifierRun(post, inputSha256)
     expect(await readClassifierRunDispatcherJobsForTest(post.id)).toEqual([])
@@ -85,7 +83,7 @@ describe('classifier run recovery sweep: request discovery', () => {
   })
 
   it('never discovers an approved post that has no request, so pre-cutover posts are not backfilled', async () => {
-    const { post } = await createApprovedClassifierPost(true, true)
+    const { post } = await createApprovedClassifierPost()
     scope.postIds.add(post.id)
 
     await expect(sweep(requests)).resolves.toEqual(noRequests)
@@ -95,7 +93,7 @@ describe('classifier run recovery sweep: request discovery', () => {
   })
 
   it('stops discovering a subject once its run is reserved', async () => {
-    const { post, inputSha256 } = await createApprovedClassifierPost(true, true)
+    const { post, inputSha256 } = await createApprovedClassifierPost()
     scope.postIds.add(post.id)
     await requestPostClassifierRun(post, inputSha256)
     await sweep(requests)
@@ -131,7 +129,7 @@ describe('classifier run recovery sweep: incomplete runs', () => {
   afterAll(async () => release?.())
 
   it('re-queues a run whose job is gone once, and leaves a run whose job is still queued', async () => {
-    const run = await dispatchTracked(true)
+    const run = await dispatchTracked()
 
     await sweep()
     expect((await runFacts(run.post.id)).sweep_enqueue_count).toBe(0)
@@ -145,8 +143,8 @@ describe('classifier run recovery sweep: incomplete runs', () => {
   })
 
   it('re-queues a run with attempts left after its lease expired', async () => {
-    const run = await dispatchTracked(true)
-    const adapter = createPostClassifierRunAdapter(detectorPackage.version)
+    const run = await dispatchTracked()
+    const adapter = createPostClassifierRunAdapter()
     const claim = await claimClassifierRun(adapter, {
       runId: run.runId,
       subject: { postId: run.post.id, rssFeedItemId: null },
@@ -172,7 +170,7 @@ describe('classifier run recovery sweep: incomplete runs', () => {
   it.each(['provider-error', 'invalid-result', 'context-rejected', 'attempts-exhausted'])(
     'never re-queues a run that ended permanently as %s',
     async kind => {
-      const run = await dispatchTracked(true)
+      const run = await dispatchTracked()
       await markClassifierRunTerminalForTest(run.runId, kind)
       removeClassifierRunJobForTest(run.runId)
 
@@ -184,9 +182,9 @@ describe('classifier run recovery sweep: incomplete runs', () => {
     },
   )
 
-  it('ends a run without a provider client for good, keeps its local outcome and alarms once', async () => {
+  it('ends a run without a provider client for good and alarms once', async () => {
     vi.stubEnv('GEMINI_API_KEY', '')
-    const run = await dispatchTracked(true)
+    const run = await dispatchTracked()
 
     await expect(processClassifierRun(classifierRunJobFor(run.data))).resolves.toEqual({
       kind: 'terminal',
@@ -203,10 +201,6 @@ describe('classifier run recovery sweep: incomplete runs', () => {
       lease_token: null,
       completed_at: null,
     })
-    expect(await getPostClassifierLocalOutcomeFacts(run.runId)).toMatchObject({
-      is_flagged: expect.any(Boolean),
-      detector: expect.any(String),
-    })
     const alarms = sentryCaptureMessageMock.mock.calls.filter(
       ([message, hint]) => message === 'classifier_run_alarm' && hint.extra.runId === run.runId,
     )
@@ -218,8 +212,8 @@ describe('classifier run recovery sweep: incomplete runs', () => {
   })
 
   it('stops before enqueuing anything while the provider spend cap is breached', async () => {
-    const run = await dispatchTracked(true)
-    const { post, inputSha256 } = await createApprovedClassifierPost(true, true)
+    const run = await dispatchTracked()
+    const { post, inputSha256 } = await createApprovedClassifierPost()
     scope.postIds.add(post.id)
     await requestPostClassifierRun(post, inputSha256)
     removeClassifierRunJobForTest(run.runId)

@@ -23,7 +23,6 @@ type ClassifierCleanupOptions = {
 export type ClassifierCleanupResult = {
   runCandidates: PageResult
   agentTopics: PageResult
-  localOutcomes: PageResult
   runs: PageResult
   topicResults: PageResult
   storyResults: PageResult
@@ -56,15 +55,12 @@ export async function cleanupClassifierRecords(
   const active = (sweep: keyof ClassifierCleanupResult) =>
     options.activeSweeps === undefined || options.activeSweeps.includes(sweep)
   const skip = { scanned: 0, deleted: 0, hasMore: false }
-  const [runCandidates, agentTopics, localOutcomes] = await Promise.all([
+  const [runCandidates, agentTopics] = await Promise.all([
     active('runCandidates')
       ? runClassifierSweep(limits, { kind: 'children', sweep: 'run_candidates' })
       : skip,
     active('agentTopics')
       ? runClassifierSweep(limits, { kind: 'children', sweep: 'agent_topics' })
-      : skip,
-    active('localOutcomes')
-      ? runClassifierSweep(limits, { kind: 'children', sweep: 'local_outcomes' })
       : skip,
   ])
   const runs = active('runs')
@@ -118,7 +114,6 @@ export async function cleanupClassifierRecords(
   return {
     runCandidates,
     agentTopics,
-    localOutcomes,
     runs,
     ...decisions,
     requests,

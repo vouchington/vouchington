@@ -78,10 +78,9 @@ export async function countClassifierRows(
 type ClassifierChildRetentionCounts = {
   run_candidates: number
   agent_topics: number
-  local_outcomes: number
 }
 
-/** Populate the three child families for owned run IDs without changing their terminal state. */
+/** Populate both child families for owned run IDs without changing their terminal state. */
 export async function seedClassifierChildRowsForRetentionTest(
   runIds: readonly string[],
   topicId: string,
@@ -93,13 +92,6 @@ export async function seedClassifierChildRowsForRetentionTest(
   await write(sql`/* seedClassifierAgentTopicsForRetention */
     INSERT INTO autotagger_agent_run_topics (run_id, topic_id)
     SELECT run_id, ${topicId}::uuid FROM unnest(${ids}::uuid[]) selected(run_id)`)
-  await write(sql`/* seedClassifierLocalOutcomesForRetention */
-    INSERT INTO post_classifier_local_outcomes (
-      run_id, local_topic_id, is_flagged, reason, confidence_score,
-      confidence_threshold, classification, detector, detector_model_version
-    ) SELECT run_id, ${topicId}::uuid, TRUE, 'retention fixture', 0.5,
-      0.5, 'ai', 'retention-fixture', 'retention-fixture-1'
-    FROM unnest(${ids}::uuid[]) selected(run_id)`)
 }
 
 /** Count only child rows owned by the supplied runs in the shared dirty database. */
@@ -113,15 +105,13 @@ export async function readClassifierChildRetentionCounts(
       (SELECT count(*)::int FROM classifier_run_candidates WHERE run_id = ANY(${ids}::uuid[]))
         AS run_candidates,
       (SELECT count(*)::int FROM autotagger_agent_run_topics WHERE run_id = ANY(${ids}::uuid[]))
-        AS agent_topics,
-      (SELECT count(*)::int FROM post_classifier_local_outcomes WHERE run_id = ANY(${ids}::uuid[]))
-        AS local_outcomes`)
+        AS agent_topics`)
   return rows[0]!
 }
 
 /** Hold the real cursor row lock across both owned pages so other cleanup tests cannot interleave. */
 export async function probeClassifierChildPagesForRetentionTest(
-  sweep: 'run_candidates' | 'agent_topics' | 'local_outcomes',
+  sweep: 'run_candidates' | 'agent_topics',
   cutoffId: string,
   lowerBoundId: string,
   terminalId: string,
@@ -142,11 +132,7 @@ export async function probeClassifierChildPagesForRetentionTest(
     SELECT cursor_id FROM classifier_retention_cursors WHERE sweep = ${sweep}`)
   const second = await sweepClassifierChildPageWithQuery(query, sweep, cutoffId, lowerBoundId, 1)
   const safeTable =
-    sweep === 'run_candidates'
-      ? 'classifier_run_candidates'
-      : sweep === 'agent_topics'
-        ? 'autotagger_agent_run_topics'
-        : 'post_classifier_local_outcomes'
+    sweep === 'run_candidates' ? 'classifier_run_candidates' : 'autotagger_agent_run_topics'
   const { rows: observations } = await query<{
     cursor_id: string | null
     terminal_children: number

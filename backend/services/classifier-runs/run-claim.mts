@@ -32,8 +32,8 @@ export type ClaimClassifierRunResult<C> =
  * a replay or a changed candidate set can only reclaim the one receipt of its identity. A
  * superseded run whose identity is current again is revived by the same update that leases it.
  */
-export async function claimClassifierRun<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function claimClassifierRun<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   input: ClaimClassifierRunInput,
 ): Promise<ClaimClassifierRunResult<C>> {
   if (!Number.isInteger(input.leaseSeconds) || input.leaseSeconds <= 0) {

@@ -44,7 +44,6 @@ type RunRow = {
   latency_milliseconds_total: number
   latency_milliseconds_max: number | null
   latency_samples: number
-  local_detector: string | null
 }
 
 export function assertClassifierUsageWindow({ from, to }: ClassifierUsageWindow): void {
@@ -117,12 +116,10 @@ export async function readClassifierRunUsage(
       usage.cost_microunits,
       usage.latency_milliseconds_total,
       usage.latency_milliseconds_max,
-      usage.latency_samples,
-      local_outcome.detector AS local_detector
+      usage.latency_samples
     FROM classifier_runs run
     JOIN classifiers classifier ON classifier.id = run.classifier_id
     LEFT JOIN classifier_decision_batches batch ON batch.id = run.decision_batch_id
-    LEFT JOIN post_classifier_local_outcomes local_outcome ON local_outcome.run_id = run.id
     CROSS JOIN LATERAL (
       SELECT count(*)::int AS provider_calls,
         COALESCE(sum(ledger.input_tokens), 0)::float8 AS input_tokens,
@@ -181,6 +178,5 @@ function toRunUsage(row: RunRow): ClassifierRunUsage {
     latencyMsTotal: row.latency_milliseconds_total,
     latencyMsMax: row.latency_milliseconds_max,
     latencySamples: row.latency_samples,
-    localDetector: row.local_detector,
   }
 }

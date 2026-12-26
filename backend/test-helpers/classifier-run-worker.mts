@@ -59,8 +59,8 @@ export function classifierRunJobFor(data: ClassifierRunJobData) {
 }
 
 /** An approved post whose request was written, reserved by the real dispatcher and queued. */
-export async function dispatchApprovedClassifierPost(remote: boolean) {
-  const setup = await createApprovedClassifierPost(remote, true)
+export async function dispatchApprovedClassifierPost() {
+  const setup = await createApprovedClassifierPost()
   await requestPostClassifierRun(setup.post, setup.inputSha256)
   await processClassifierRunDispatcher(classifierRunDispatcherJobFor(setup.post.id))
   const run = (await getClassifierRunFacts(setup.post.id, POST_CLASSIFIER_SYSTEM_USERNAME))[0]
@@ -81,7 +81,7 @@ export async function createTestClassifierSweepNeighbor(handler: ClassifierRunHa
   async function requestedSubject() {
     const fixture =
       handler.slug === POST_CLASSIFIER_SYSTEM_USERNAME
-        ? await createApprovedClassifierPost(true, true)
+        ? await createApprovedClassifierPost()
         : await createAutotaggerPostFixture()
     const subject = { postId: fixture.post.id, rssFeedItemId: null } as const
     await requestClassifierRuns(write, {

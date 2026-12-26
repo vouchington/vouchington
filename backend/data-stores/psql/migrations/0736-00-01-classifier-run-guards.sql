@@ -71,11 +71,6 @@ CREATE OR REPLACE TRIGGER trigger_classifier_run_requests_updated_at
 BEFORE UPDATE ON classifier_run_requests
 FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
 
--- The local detector outcome is written once and never revised.
-CREATE OR REPLACE TRIGGER trigger_post_classifier_local_outcomes_append_only
-BEFORE UPDATE ON post_classifier_local_outcomes
-FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
-
 -- The captured candidate set is written once with the run and never revised.
 CREATE OR REPLACE TRIGGER trigger_classifier_run_candidates_append_only
 BEFORE UPDATE ON classifier_run_candidates

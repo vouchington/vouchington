@@ -555,9 +555,6 @@ importers:
       '@services/classifier-runs':
         specifier: workspace:^
         version: link:../../services/classifier-runs
-      '@services/moderation':
-        specifier: workspace:^
-        version: link:../../services/moderation
       '@services/post-classifier':
         specifier: workspace:^
         version: link:../../services/post-classifier
@@ -1683,6 +1680,9 @@ importers:
       '@entrypoints/worker-io':
         specifier: workspace:^
         version: link:../worker-io
+      '@jongleberry/vurst-ai':
+        specifier: ^0.8.0
+        version: 0.8.0
       '@jongleberry/vurst-runtime':
         specifier: ^0.8.0
         version: 0.8.0
@@ -8820,9 +8820,6 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
-      '@data-stores/valkey-core':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey-core
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -10185,12 +10182,6 @@ importers:
       '@services/elections-votes':
         specifier: workspace:^
         version: link:../elections-votes
-      '@services/entity-relations':
-        specifier: workspace:^
-        version: link:../entity-relations
-      '@services/moderation':
-        specifier: workspace:^
-        version: link:../moderation
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
@@ -10201,6 +10192,9 @@ importers:
       '@queues/background':
         specifier: workspace:^
         version: link:../../queues/background
+      '@services/entity-relations':
+        specifier: workspace:^
+        version: link:../entity-relations
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -13905,9 +13899,6 @@ importers:
       '@data-stores/valkey-glide-mq':
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
-      '@jongleberry/vurst-ai':
-        specifier: ^0.8.0
-        version: 0.8.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -13959,9 +13950,6 @@ importers:
       '@services/feeds':
         specifier: workspace:^
         version: link:../../services/feeds
-      '@services/moderation':
-        specifier: workspace:^
-        version: link:../../services/moderation
       '@services/moderation-ai-config':
         specifier: workspace:^
         version: link:../../services/moderation-ai-config

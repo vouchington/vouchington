@@ -101,7 +101,6 @@ function describeClassifier(
     `  re-classifications (configuration changed): ${efficiency.reclassifications}`,
     `  attempts ${efficiency.attemptsStarted}, retries ${efficiency.retries}, attempts without a recorded response ${efficiency.attemptsWithoutRecordedResponse}`,
     `  cost ${cost(efficiency)}, latency ${latency(efficiency)}`,
-    `  local detector runs (never billed): ${efficiency.localDetectorRuns}`,
     ...describeAgent(efficiency),
     `  diagnostic only: ${requests} requested content versions, ${efficiency.sweepEnqueues} sweep re-enqueues of unfinished runs`,
   ]

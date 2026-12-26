@@ -33,7 +33,6 @@ export const REGISTRY_ORDER = [
   'bloom-filter-config',
   'copyright',
   'rss-feed-discoverability-config',
-  'moderation-config',
   'gemini-embeddings-batch-config',
   'rss-feed-crawl-config',
   'fetch-retry-config',

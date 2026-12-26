@@ -18,10 +18,6 @@ const EVERY_REMOTE_TOGGLE = [
   'shit-post',
 ]
 
-/**
- * C5: the local AI-generated detector runs for free, and every toggled remote question is asked in
- * the one provider call.
- */
 export const postClassifierEfficiencyDriver: EfficiencyDriver = {
   slug: POST_CLASSIFIER_SYSTEM_USERNAME,
   scope: 'C5 post classifier',
@@ -30,7 +26,7 @@ export const postClassifierEfficiencyDriver: EfficiencyDriver = {
   initialize: initializePostClassifierExecutionTests,
   async seed(questionCount) {
     const toggles = questionCount === 1 ? ['self-promotion'] : EVERY_REMOTE_TOGGLE
-    const { post, inputSha256 } = await createApprovedClassifierPost(toggles, true)
+    const { post, inputSha256 } = await createApprovedClassifierPost(toggles)
     return {
       subject: { postId: post.id, rssFeedItemId: null },
       inputSha256,

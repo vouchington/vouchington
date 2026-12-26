@@ -29,11 +29,8 @@ export type ClassifierRunProviderHooks = {
 }
 
 /** The per-classifier input building; everything else about running a leased run is shared. */
-type ClassifierRunInputs<C, L> = {
-  /** Null when the run has no remote half. Runs before local detection and any provider spend. */
+type ClassifierRunInputs<C> = {
   buildRemoteInput(lease: ClassifierRunLease<C>): Promise<ClassifierRunRemoteInput | null>
-  /** Required exactly when the configuration asks for a local outcome. */
-  detectLocal?(lease: ClassifierRunLease<C>): Promise<L | undefined>
   createClient(hooks: ClassifierRunProviderHooks): StructuredDecisionClient
 }
 
@@ -48,7 +45,7 @@ class AttemptStopped extends Error {
 }
 
 /**
- * Runs one leased run's remote half: reserved provider attempts, each capped by `maxAttempts`, and
+ * Runs one leased run's provider work: reserved provider attempts, each capped by `maxAttempts`, and
  * durable outcomes, never their effects. A run whose outcomes are already durable returns before
  * any input is built, so a replay or lease reclaim cannot spend again. A crash or lease loss
  * between the provider returning and the outcomes being persisted can still spend again, within
@@ -58,15 +55,13 @@ class AttemptStopped extends Error {
 export async function executeClassifierRun<C, L, E>(
   adapter: ClassifierRunAdapter<C, L, E>,
   input: { lease: ClassifierRunLease<C>; maxAttempts: number; signal: AbortSignal },
-  inputs: ClassifierRunInputs<C, L>,
+  inputs: ClassifierRunInputs<C>,
 ): Promise<ClassifierRunExecution> {
   const { lease, maxAttempts, signal } = input
   if (!Number.isInteger(maxAttempts) || maxAttempts <= 0)
     throw new Error('classifier run provider attempt limit must be positive')
   if (await readClassifierRunOutcomes(adapter, lease)) return 'replay'
   const remoteInput = await inputs.buildRemoteInput(lease)
-  signal.throwIfAborted()
-  const local = await inputs.detectLocal?.(lease)
   signal.throwIfAborted()
   let remoteDecision: PersistClassifierDecisionInput | undefined
   if (remoteInput) {
@@ -75,8 +70,8 @@ export async function executeClassifierRun<C, L, E>(
     const phase = { reserved: false, returned: false }
     const unavailable = async (err: unknown) => {
       // A disabled provider switch or a missing API key fails identically on every retry, so it
-      // ends the remote half through the recorded path instead of looping the sweep.
-      const failure = await failClassifierClientUnavailable(adapter, { lease, local })
+      // ends the provider work through the recorded path instead of looping the sweep.
+      const failure = await failClassifierClientUnavailable(adapter, { lease })
       if (failure === 'terminal') {
         recordClassifierRunAlarm({
           kind: 'client-unavailable',
@@ -96,7 +91,6 @@ export async function executeClassifierRun<C, L, E>(
           const attempt = await startClassifierProviderAttempt(adapter, {
             lease,
             maxAttempts,
-            local,
           })
           if (attempt === 'no_remote') throw new Error('Remote classifier run has no remote work')
           if (attempt !== 'started') throw new AttemptStopped(attempt)
@@ -132,7 +126,6 @@ export async function executeClassifierRun<C, L, E>(
           maxAttempts,
           failureKind: classified.kind,
           permanent: classified.permanent,
-          local,
         })
         if (failure === 'terminal') {
           alarmPermanentProviderRejection(
@@ -147,5 +140,5 @@ export async function executeClassifierRun<C, L, E>(
     }
     if (!phase.reserved) throw new Error('Classifier client skipped its provider attempt hook')
   }
-  return persistClassifierRunOutcomes(adapter, { lease, local, remoteDecision })
+  return persistClassifierRunOutcomes(adapter, { lease, remoteDecision })
 }

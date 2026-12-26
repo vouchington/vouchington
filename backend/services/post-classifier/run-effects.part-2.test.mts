@@ -9,10 +9,7 @@ import {
   initializePostClassifierExecutionTests,
   type PostClassifierExecutionFixture,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
-import {
-  localOutcomeFor,
-  remoteDecisionFor,
-} from '@voucha/test-helpers/data-stores/psql/post-classifier/outcomes'
+import { remoteDecisionFor } from '@voucha/test-helpers/data-stores/psql/post-classifier/outcomes'
 import { softDeleteScoredPostTopicCategoryRelation } from '@voucha/test-helpers/entities/entity-relations-posts'
 import { countTopicElectionVoteRowsForUser } from '@voucha/test-helpers/entities/topic-election-votes'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -24,15 +21,11 @@ import {
 
 type RemoteResult = boolean | 'neutral'
 
-async function persistAndComplete(
-  setup: PostClassifierExecutionFixture,
-  { remote, localFlagged = false }: { remote?: RemoteResult; localFlagged?: boolean },
-) {
+async function persistAndComplete(setup: PostClassifierExecutionFixture, remote: RemoteResult) {
   expect(
     await persistClassifierRunOutcomes(setup.adapter, {
       lease: setup.lease,
-      local: localOutcomeFor(setup, localFlagged),
-      remoteDecision: remote === undefined ? undefined : remoteDecisionFor(setup, remote),
+      remoteDecision: remoteDecisionFor(setup, remote),
     }),
   ).toBe('persisted')
   return completeClassifierRun(setup.adapter, setup.lease)
@@ -42,10 +35,7 @@ const subjectOf = (setup: PostClassifierExecutionFixture) =>
   ({ postId: setup.post.id, rssFeedItemId: null }) as const
 
 const remoteTopicId = (setup: PostClassifierExecutionFixture) =>
-  setup.lease.resolved.configuration.remote!.questions[0]!.topicId
-
-const localTopicId = (setup: PostClassifierExecutionFixture) =>
-  setup.lease.resolved.configuration.local!.topicId
+  setup.lease.resolved.configuration.remote.questions[0]!.topicId
 
 const actorOf = (setup: PostClassifierExecutionFixture) => setup.lease.resolved.actorId
 
@@ -57,10 +47,10 @@ describe('post classifier relation votes on the shared lifecycle (real PG)', () 
   afterAll(async () => release?.())
 
   it('creates the post category relation for a positive remote result and votes only on it', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
     const topicId = remoteTopicId(setup)
 
-    expect(await persistAndComplete(setup, { remote: true })).toEqual({
+    expect(await persistAndComplete(setup, true)).toEqual({
       kind: 'completed',
       effects: { addedTopicIds: [topicId] },
     })
@@ -82,11 +72,11 @@ describe('post classifier relation votes on the shared lifecycle (real PG)', () 
   ] as const)(
     'casts %s votes on an already live relation without adding or changing it',
     async (_name, remote, score) => {
-      const setup = await createPostClassifierExecutionFixture(true, false)
+      const setup = await createPostClassifierExecutionFixture()
       const human = await createTestUser()
       const relation = await createHumanTopicRelation(human, subjectOf(setup), remoteTopicId(setup))
 
-      expect(await persistAndComplete(setup, { remote })).toEqual({
+      expect(await persistAndComplete(setup, remote)).toEqual({
         kind: 'completed',
         effects: { addedTopicIds: [] },
       })
@@ -112,9 +102,9 @@ describe('post classifier relation votes on the shared lifecycle (real PG)', () 
   ] as const)(
     'creates nothing for a %s result when the post has no relation',
     async (_n, remote) => {
-      const setup = await createPostClassifierExecutionFixture(true, false)
+      const setup = await createPostClassifierExecutionFixture()
 
-      expect(await persistAndComplete(setup, { remote })).toEqual({
+      expect(await persistAndComplete(setup, remote)).toEqual({
         kind: 'completed',
         effects: { addedTopicIds: [] },
       })
@@ -125,12 +115,12 @@ describe('post classifier relation votes on the shared lifecycle (real PG)', () 
   )
 
   it('never resurrects or votes on a soft-deleted relation', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
     const human = await createTestUser()
     await createHumanTopicRelation(human, subjectOf(setup), remoteTopicId(setup))
     await softDeleteScoredPostTopicCategoryRelation(setup.post.id, remoteTopicId(setup), human.id)
 
-    expect(await persistAndComplete(setup, { remote: true })).toEqual({
+    expect(await persistAndComplete(setup, true)).toEqual({
       kind: 'completed',
       effects: { addedTopicIds: [] },
     })
@@ -145,30 +135,13 @@ describe('post classifier relation votes on the shared lifecycle (real PG)', () 
     ])
   })
 
-  it('still tags a local-detector positive with a relation vote and no topic vote', async () => {
-    const setup = await createPostClassifierExecutionFixture(false, true)
+  it('tags a multi-question result as relations and writes no topic vote', async () => {
+    const setup = await createPostClassifierExecutionFixture(['marketplace'])
+    const expected = setup.lease.resolved.configuration.remote.questions
+      .map(question => question.topicId)
+      .toSorted()
 
-    expect(await persistAndComplete(setup, { localFlagged: true })).toEqual({
-      kind: 'completed',
-      effects: { addedTopicIds: [localTopicId(setup)] },
-    })
-
-    expect(await readSubjectTopicRelationFacts(subjectOf(setup))).toMatchObject([
-      {
-        topicId: localTopicId(setup),
-        createdById: actorOf(setup),
-        deletedAt: null,
-        votes: [{ userId: actorOf(setup), score: 1 }],
-      },
-    ])
-    expect(await countTopicElectionVoteRowsForUser(actorOf(setup))).toBe(0)
-  })
-
-  it('tags a mixed local and remote result as relations and writes no topic vote', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, true)
-    const expected = [localTopicId(setup), remoteTopicId(setup)].toSorted()
-
-    expect(await persistAndComplete(setup, { remote: true, localFlagged: true })).toEqual({
+    expect(await persistAndComplete(setup, true)).toEqual({
       kind: 'completed',
       effects: { addedTopicIds: expected },
     })
@@ -180,12 +153,12 @@ describe('post classifier relation votes on the shared lifecycle (real PG)', () 
   })
 
   it('is idempotent on replay and when the effects are applied again', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, true)
-    expect(await persistAndComplete(setup, { remote: true, localFlagged: true })).toMatchObject({
+    const setup = await createPostClassifierExecutionFixture(['self-promotion', 'marketplace'])
+    expect(await persistAndComplete(setup, true)).toMatchObject({
       kind: 'completed',
     })
     const applied = await readSubjectTopicRelationFacts(subjectOf(setup))
-    expect(applied).toHaveLength(2)
+    expect(applied).toHaveLength(6)
 
     expect(await completeClassifierRun(setup.adapter, setup.lease)).toEqual({ kind: 'replay' })
     const outcomes = (await readClassifierRunOutcomes(setup.adapter, setup.lease))!

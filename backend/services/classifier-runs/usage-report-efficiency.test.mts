@@ -24,7 +24,6 @@ describe('summarizeClassifierContentVersions (deterministic fixtures)', () => {
       costMicrounits: '2000',
       latencyMsTotal: 200,
       latencySamples: 1,
-      localDetectorRuns: 0,
     })
   })
 
@@ -85,23 +84,6 @@ describe('summarizeClassifierContentVersions (deterministic fixtures)', () => {
     })
   })
 
-  it('reports a local detector run as work that is never a provider call', () => {
-    const [version] = summarizeClassifierContentVersions([
-      run({
-        attemptsStarted: 0,
-        providerCalls: 0,
-        shardCount: 0,
-        costMicrounits: '0',
-        latencyMsTotal: 0,
-        latencyMsMax: null,
-        latencySamples: 0,
-        localDetector: 'detector',
-      }),
-    ])
-
-    expect(version).toMatchObject({ providerCalls: 0, localDetectorRuns: 1, billedRuns: 0 })
-  })
-
   it('splits content versions by input digest, subject and community publication', () => {
     const versions = summarizeClassifierContentVersions([
       run({ subjectId: 'p1', inputSha256: 'aa' }),
@@ -145,7 +127,6 @@ describe('summarizeClassifierEfficiency (deterministic fixtures)', () => {
           latencyMsTotal: 0,
           latencyMsMax: null,
           latencySamples: 0,
-          localDetector: 'detector',
         }),
       ]),
     )
@@ -169,7 +150,6 @@ describe('summarizeClassifierEfficiency (deterministic fixtures)', () => {
         costMicrounits: '4000',
         latencyMsTotal: 400,
         latencySamples: 2,
-        localDetectorRuns: 1,
         agentRuns: 0,
         agentTurns: 0,
         maxAgentTurnsPerRun: 0,

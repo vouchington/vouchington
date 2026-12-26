@@ -13,7 +13,7 @@ import { createSyntheticFixture } from '@voucha/test-helpers/data-stores/psql/cl
 import { createTestTopic } from '@voucha/test-helpers/entities/create-test-entities'
 
 describe('classifier child retention on owned PostgreSQL rows', () => {
-  it('pages terminal children across all three families while preserving pending rows and identities', async () => {
+  it('pages terminal children across both families while preserving pending rows and identities', async () => {
     const setup = await createSyntheticFixture()
     const topic = await createTestTopic()
     // Recent IDs avoid unrelated scheduled retention; this direct page test supplies its own cutoff.
@@ -36,10 +36,9 @@ describe('classifier child retention on owned PostgreSQL rows', () => {
       expect(await readClassifierChildRetentionCounts([terminalId, pendingId])).toEqual({
         run_candidates: 2,
         agent_topics: 2,
-        local_outcomes: 2,
       })
 
-      for (const sweep of ['run_candidates', 'agent_topics', 'local_outcomes'] as const) {
+      for (const sweep of ['run_candidates', 'agent_topics'] as const) {
         // One transaction holds the cursor row through both production pages and rolls back.
         const probe = await probeClassifierChildPagesForRetentionTest(
           sweep,
@@ -66,7 +65,6 @@ describe('classifier child retention on owned PostgreSQL rows', () => {
       expect(await readClassifierChildRetentionCounts([terminalId, pendingId])).toEqual({
         run_candidates: 2,
         agent_topics: 2,
-        local_outcomes: 2,
       })
       expect(await countClassifierRows('classifier_runs', [terminalId, pendingId])).toBe(2)
       expect(await countClassifierRows('classifier_run_identities', [terminalId, pendingId])).toBe(

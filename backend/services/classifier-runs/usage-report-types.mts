@@ -59,8 +59,6 @@ export type ClassifierRunUsage = {
   latencyMsMax: number | null
   /** Ledger rows that carry a latency; the mean is `latencyMsTotal / latencySamples`. */
   latencySamples: number
-  /** The local detector that ran for this run, never billed. Null when none ran. */
-  localDetector: string | null
 }
 
 /** Runs of one classifier, prompt version and scope category, summed. */
@@ -89,9 +87,6 @@ export type ClassifierUsageGroup = {
   latencyMsTotal: number
   latencyMsMax: number | null
   latencySamples: number
-  /** Local detector calls are counted apart from provider calls and cost nothing. */
-  localDetectorCalls: number
-  localCostMicrounits: '0'
 }
 
 /**
@@ -134,8 +129,6 @@ export type ClassifierContentVersionUsage = {
   costMicrounits: string
   latencyMsTotal: number
   latencySamples: number
-  /** Local detector runs, never billed and not counted in `providerCalls`. */
-  localDetectorRuns: number
   /** Agent runs, their billed turns and the most turns one run took. */
   agentRuns: number
   agentTurns: number
@@ -152,7 +145,7 @@ export type ClassifierEfficiency = {
   contentVersions: number
   runs: number
   providerCalls: number
-  /** Runs that billed at least one provider response; the rest were local, replayed or unbilled. */
+  /** Runs that billed at least one provider response; the rest were replayed or unbilled. */
   billedRuns: number
   maxProviderCallsPerRun: number
   /** Runs with more than one billed call; each is listed in the content version it belongs to. */
@@ -176,7 +169,6 @@ export type ClassifierEfficiency = {
   costMicrounits: string
   latencyMsTotal: number
   latencySamples: number
-  localDetectorRuns: number
   /**
    * Runs of an agent classifier (billed once per model turn) and their billed turns. Agent runs
    * are left out of the one-billed-call KPI: `maxProviderCallsPerRun` and `runsOverOneCall` count

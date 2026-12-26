@@ -15,12 +15,6 @@ export const FINITE_COLUMN_CONTRACTS_6 = [
   ['post_admission_reservations', 'source', 'contribution_policy_sources', false],
   ['post_admission_reservations', 'state', 'post_admission_reservation_states', false],
   [
-    'post_classifier_local_outcomes',
-    'classification',
-    'post_classifier_local_outcome_classifications',
-    false,
-  ],
-  [
     'post_clearance_changes',
     'moderation_transparency_categories',
     'moderation_transparency_categories',

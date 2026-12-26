@@ -64,9 +64,9 @@ export function captureAutotaggerAgentCandidatesForTest(subject: ClassifierRunSu
 /** Applies a lease's effects for the given reported topics, in a transaction that rolls back. */
 export async function applyAutotaggerAgentEffectsForTest(
   lease: Awaited<ReturnType<typeof claimAutotaggerAgentLease>>,
-  local: { topicIds: readonly string[] } | null,
+  agentAnswer: { topicIds: readonly string[] } | null,
 ) {
   const adapter = createAutotaggerAgentRunAdapter()
   await using query = await beginTransaction()
-  return await adapter.applyEffects(query, lease, { local, remoteDecision: null })
+  return await adapter.applyEffects(query, lease, { agentAnswer, remoteDecision: null })
 }

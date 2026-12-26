@@ -1,30 +1,5 @@
 import type { PersistClassifierDecisionInput } from '../../../../services/classifiers/types.mts'
-import type { PostClassifierLocalOutcome } from '../../../../services/post-classifier/index.mts'
 import type { PostClassifierExecutionFixture } from './execution.mts'
-
-export function makePostClassifierLocalOutcome(
-  is_flagged: boolean,
-  confidenceThreshold: number,
-): PostClassifierLocalOutcome {
-  return {
-    is_flagged,
-    reason: is_flagged ? 'AI-generated' : 'Human-authored',
-    confidenceScore: is_flagged ? 0.98 : 0.01,
-    confidenceThreshold,
-    classification: is_flagged ? 'ai' : 'human',
-    detector: 'test-detector',
-    detectorModelVersion: 'test-model',
-  }
-}
-
-/** The local outcome the run's configuration asks for, or undefined for a remote-only run. */
-export function localOutcomeFor(
-  setup: PostClassifierExecutionFixture,
-  is_flagged: boolean,
-): PostClassifierLocalOutcome | undefined {
-  const local = setup.lease.resolved.configuration.local
-  return local ? makePostClassifierLocalOutcome(is_flagged, local.confidenceThreshold) : undefined
-}
 
 /** The probability that maps to +1 (`true`), -1 (`false`) or 0 (`'neutral'`) for these bounds. */
 function probabilityFor(result: boolean | 'neutral', lower: number, upper: number): number {
@@ -41,7 +16,7 @@ export function remoteDecisionFor(
   result: boolean | 'neutral',
 ): PersistClassifierDecisionInput | undefined {
   const remote = setup.lease.resolved.configuration.remote
-  if (!remote || !setup.lease.decisionBatchId) return undefined
+  if (!setup.lease.decisionBatchId) return undefined
   return {
     batchId: setup.lease.decisionBatchId,
     classifierId: remote.classifierId,

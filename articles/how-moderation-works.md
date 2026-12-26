@@ -23,7 +23,7 @@ A post stays pending until both checks finish. If either flags the post, it's re
 
 ## AI Moderation Agents
 
-After a post clears the initial pipeline, specialized agents review it for a second layer of issues: self-promotion, marketplace content, AI-generated writing, partisan political content, clickbait, vague posts, and low-effort posts.
+After a post clears the initial pipeline, specialized agents review it for a second layer of issues: self-promotion, marketplace content, partisan political content, clickbait, vague posts, and low-effort posts.
 
 A subset of these agents are designated as global baseline moderators. They run on every post (except posts that administrator accounts create) regardless of whether the post belongs to a community or whether any community has opted into AI moderation — because some violations are platform-wide, not community-specific.
 

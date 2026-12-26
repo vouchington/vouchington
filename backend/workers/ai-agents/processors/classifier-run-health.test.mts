@@ -279,7 +279,7 @@ describe('classifier receipt health alarms: the scheduled recovery tick (real PG
   })
 
   it('alarms from the tick on a stuck classifier and still runs the sweep', async () => {
-    const stuck = await dispatchApprovedClassifierPost(false)
+    const stuck = await dispatchApprovedClassifierPost()
     scope.track(stuck.post, stuck.runId)
     const clock = await readClassifierRunClockForTest(stuck.runId)
 

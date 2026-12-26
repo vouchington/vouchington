@@ -9,7 +9,6 @@ import {
   createPostClassifierExecutionFixture,
   initializePostClassifierExecutionTests,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
-import { getPostClassifierLocalOutcomeFacts } from '@voucha/test-helpers/data-stores/psql/post-classifier/run-facts'
 import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
 import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/post-classifier'
 import { Response } from 'undici'
@@ -21,18 +20,6 @@ type Fixture = Awaited<ReturnType<typeof createPostClassifierExecutionFixture>>
 
 function dependencies(input: Fixture, fetch: StructuredDecisionFetch, apiKey = 'test-key') {
   return {
-    detectLocal: async (
-      _text: string,
-      { confidenceThreshold }: { confidenceThreshold: number },
-    ) => ({
-      flagged: true,
-      reason: 'Detected',
-      confidence_score: 0.99,
-      confidence_threshold: confidenceThreshold,
-      classification: 'ai' as const,
-      detector: 'test-detector',
-      detector_model_version: 'test-model',
-    }),
     createClient: (hooks: { classifierRunId: string; beforeAttempt: () => Promise<void> }) =>
       createPostClassifierClient(
         {
@@ -57,14 +44,11 @@ describe('post classifier provider failures (real receipts, real client)', () =>
   it('leaves post votes unchanged on a Gemini outage', async () => {
     await withReservedAiUsageDay(1_000_000, async () => {
       const { selection, options, expectFailure } = await geminiOutage()
-      const input = await createPostClassifierExecutionFixture(true, false)
+      const input = await createPostClassifierExecutionFixture()
       const subject = { postId: input.post.id, rssFeedItemId: null }
       const before = await readSubjectTopicRelationFacts(subject)
       await expectFailure(
         executePostClassifierRun(input, {
-          detectLocal: async () => {
-            throw new Error('Remote only')
-          },
           createClient: hooks =>
             createPostClassifierClient(
               { ...hooks, selection, postId: input.post.id, communityId: input.community.id },
@@ -79,7 +63,7 @@ describe('post classifier provider failures (real receipts, real client)', () =>
   describeClassifierProviderFailures({
     slug: POST_CLASSIFIER_SYSTEM_USERNAME,
     async prepare() {
-      const input = await createPostClassifierExecutionFixture(true, false)
+      const input = await createPostClassifierExecutionFixture()
       let { lease } = input
       return {
         runId: input.run.runId,
@@ -105,9 +89,9 @@ describe('post classifier provider failures (real receipts, real client)', () =>
     },
   })
 
-  it('keeps the local outcome when the provider permanently rejects the remote half', async () => {
+  it('ends the run on permanent provider rejection', async () => {
     await withReservedAiUsageDay(1_000_000, async () => {
-      const input = await createPostClassifierExecutionFixture(true, true)
+      const input = await createPostClassifierExecutionFixture()
       const fetch = vi.fn<StructuredDecisionFetch>(async () =>
         Response.json(
           { error: { code: 401, message: 'No auth credentials found' } },
@@ -124,11 +108,6 @@ describe('post classifier provider failures (real receipts, real client)', () =>
       ).toMatchObject({
         terminal_failure_kind: 'provider-error',
         provider_attempts_started: 1,
-      })
-      expect(await getPostClassifierLocalOutcomeFacts(input.run.runId)).toMatchObject({
-        is_flagged: true,
-        classification: 'ai',
-        detector: 'test-detector',
       })
     })
   })

@@ -2,7 +2,7 @@ import { beginTransaction, type OwnedTransaction } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { PageResult } from './classifier-sweep-types.mts'
 
-export type ChildSweep = 'run_candidates' | 'agent_topics' | 'local_outcomes'
+export type ChildSweep = 'run_candidates' | 'agent_topics'
 type ChildRow = { run_id: string; ordinal?: number; topic_id?: string }
 
 export async function sweepClassifierChildPage(
@@ -99,13 +99,6 @@ function childPageStatement(
       }
       return statement.append(sql` ORDER BY run_id, topic_id LIMIT ${batchSize + 1}`)
     }
-    case 'local_outcomes': {
-      const statement = sql`/* listClassifierLocalOutcomePage */
-        SELECT run_id FROM post_classifier_local_outcomes
-        WHERE run_id >= ${lowerBoundId} AND run_id < ${sweepEnd}`
-      if (cursor !== null) statement.append(sql` AND run_id > ${cursor}`)
-      return statement.append(sql` ORDER BY run_id LIMIT ${batchSize + 1}`)
-    }
   }
 }
 
@@ -137,15 +130,6 @@ async function deleteTerminalChildren(
         USING unnest(${ids}::uuid[], ${topics}::uuid[]) selected(run_id, topic_id), classifier_runs run
         WHERE target.run_id = selected.run_id AND target.topic_id = selected.topic_id
           AND run.id = target.run_id AND `.append(terminal),
-      )
-      return rowCount ?? 0
-    }
-    case 'local_outcomes': {
-      const { rowCount } = await query(
-        sql`/* deleteTerminalLocalOutcomes */
-        DELETE FROM post_classifier_local_outcomes target USING classifier_runs run
-        WHERE target.run_id = ANY(${ids}::uuid[]) AND run.id = target.run_id
-          AND `.append(terminal),
       )
       return rowCount ?? 0
     }

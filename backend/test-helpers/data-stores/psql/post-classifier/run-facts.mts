@@ -1,18 +1,6 @@
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
-export type PostClassifierLocalOutcomeFacts = {
-  run_id: string
-  local_topic_id: string
-  is_flagged: boolean
-  reason: string
-  confidence_score: number
-  confidence_threshold: number
-  classification: string
-  detector: string
-  detector_model_version: string
-}
-
 export async function setPostClassifierPostHashForTest(
   postId: string,
   hash: Buffer,
@@ -29,17 +17,4 @@ export async function getPostClassifierPostHashForTest(postId: string): Promise<
   `)
   if (!rows[0]) throw new Error(`Post not found: ${postId}`)
   return rows[0].hash
-}
-
-/** The retained C5 local detector outcome of one run, or null when the run kept none. */
-export async function getPostClassifierLocalOutcomeFacts(
-  runId: string,
-): Promise<PostClassifierLocalOutcomeFacts | null> {
-  const { rows } = await write<PostClassifierLocalOutcomeFacts>(sql`
-    /* getPostClassifierLocalOutcomeFacts */
-    SELECT run_id, local_topic_id, is_flagged, reason, confidence_score, confidence_threshold,
-      classification, detector, detector_model_version
-    FROM post_classifier_local_outcomes WHERE run_id = ${runId}
-  `)
-  return rows[0] ?? null
 }

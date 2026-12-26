@@ -295,23 +295,6 @@ CREATE TABLE IF NOT EXISTS autotagger_agent_run_topics (
 CREATE INDEX IF NOT EXISTS idx_autotagger_agent_run_topics__topic
   ON autotagger_agent_run_topics (topic_id, run_id);
 
--- C5's local detector outcome, retained once per run so every terminal kind can keep it.
-CREATE TABLE IF NOT EXISTS post_classifier_local_outcomes (
-  run_id UUID NOT NULL REFERENCES classifier_runs (id) ON DELETE CASCADE,
-  local_topic_id UUID NOT NULL REFERENCES topics (id) ON DELETE CASCADE,
-  is_flagged BOOLEAN NOT NULL,
-  reason TEXT NOT NULL CHECK (btrim(reason) <> ''),
-  confidence_score DOUBLE PRECISION NOT NULL CHECK (confidence_score BETWEEN 0 AND 1),
-  confidence_threshold DOUBLE PRECISION NOT NULL CHECK (confidence_threshold BETWEEN 0 AND 1),
-  classification post_classifier_local_outcome_classifications NOT NULL CHECK (classification IN ('ai', 'human')),
-  detector TEXT NOT NULL CHECK (btrim(detector) <> ''),
-  detector_model_version TEXT NOT NULL CHECK (btrim(detector_model_version) <> ''),
-  CONSTRAINT pk_post_classifier_local_outcomes PRIMARY KEY (run_id)
-);
-
-CREATE INDEX IF NOT EXISTS idx_post_classifier_local_outcomes__local_topic
-  ON post_classifier_local_outcomes (local_topic_id, run_id);
-
 COMMENT ON TABLE autotagger_agent_run_topics IS
   'C7 answer: the captured candidate topics the run''s tool-using agent reported as true of the subject; facts only, so a row is the whole answer and a topic it left out has no row.';
 COMMENT ON COLUMN autotagger_agent_run_topics.run_id IS
@@ -420,24 +403,3 @@ COMMENT ON COLUMN classifier_run_community_prompts.community_agent_prompt_id IS
   'Community prompt the configuration asks; deleting the prompt removes this child and leaves the run receipt.';
 COMMENT ON COLUMN classifier_run_community_prompts.ordinal IS
   'Zero-based position of the prompt in the configuration order, preserved for deterministic question order.';
-
-COMMENT ON TABLE post_classifier_local_outcomes IS
-  'Insert-only C5 local detector outcome retained once per run, including runs that ended terminal before their remote outcomes became durable.';
-COMMENT ON COLUMN post_classifier_local_outcomes.run_id IS
-  'Run that produced this local detector outcome; the outcome is removed with the run.';
-COMMENT ON COLUMN post_classifier_local_outcomes.local_topic_id IS
-  'Concrete local detector topic relationship the outcome applies to; the outcome is removed with the topic.';
-COMMENT ON COLUMN post_classifier_local_outcomes.is_flagged IS
-  'Local detector decision retained unchanged for retry-safe topic application.';
-COMMENT ON COLUMN post_classifier_local_outcomes.reason IS
-  'Explanation returned by the local AI-generated detector.';
-COMMENT ON COLUMN post_classifier_local_outcomes.confidence_score IS
-  'Local detector confidence, bounded to the inclusive zero-to-one interval.';
-COMMENT ON COLUMN post_classifier_local_outcomes.confidence_threshold IS
-  'Pinned local detector confidence boundary used for this decision.';
-COMMENT ON COLUMN post_classifier_local_outcomes.classification IS
-  'Local detector classification of the content as AI-generated or human-written.';
-COMMENT ON COLUMN post_classifier_local_outcomes.detector IS
-  'Local detector identifier retained with its complete outcome.';
-COMMENT ON COLUMN post_classifier_local_outcomes.detector_model_version IS
-  'Local detector model version returned with this outcome.';

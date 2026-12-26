@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import detectorPackage from '@jongleberry/vurst-ai/package.json' with { type: 'json' }
 import { Response } from 'undici'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { closeAndUnregisterGlideMQInstance, createWorker } from '@data-stores/valkey-glide-mq'
@@ -31,7 +30,6 @@ import {
   createApprovedClassifierPost,
   initializePostClassifierExecutionTests,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
-import { getPostClassifierLocalOutcomeFacts } from '@voucha/test-helpers/data-stores/psql/post-classifier/run-facts'
 import { setPostClassifierToggleForTest } from '@voucha/test-helpers/entities/post-classifier-toggles'
 import {
   decisionResponseBody,
@@ -58,8 +56,8 @@ const REMOTE_TOPICS = [
 ] as const
 
 /** Reserves the run the dispatcher would, without queueing it, so this test owns the queue. */
-async function reserveRun(remote: boolean, local: boolean) {
-  const setup = await createApprovedClassifierPost(remote, local)
+async function reserveRun() {
+  const setup = await createApprovedClassifierPost()
   const subject = { postId: setup.post.id, rssFeedItemId: null }
   const reserved = await getClassifierRunHandler(POST_CLASSIFIER_SYSTEM_USERNAME).reserve(subject)
   if (reserved.kind !== 'reserved') throw new Error(`Unexpected reservation: ${reserved.kind}`)
@@ -80,12 +78,12 @@ describe('classifier run processor (real GlideMQ)', () => {
     vi.unstubAllEnvs()
   })
 
-  it('does not reach the provider after the durable attempt budget is exhausted, and keeps the local outcome', async () => {
+  it('does not reach the provider after the durable attempt budget is exhausted', async () => {
     vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
     const request = vi.mocked(fetchStructuredDecisionProvider)
     request.mockRejectedValue(new Error('Unexpected provider request'))
-    const { post, inputSha256, subject, run } = await reserveRun(true, true)
-    const adapter = createPostClassifierRunAdapter(detectorPackage.version)
+    const { post, inputSha256, subject, run } = await reserveRun()
+    const adapter = createPostClassifierRunAdapter()
     const target = {
       runId: run.runId,
       subject,
@@ -121,16 +119,13 @@ describe('classifier run processor (real GlideMQ)', () => {
         terminal_failed_at: expect.any(Date),
       },
     ])
-    await expect(getPostClassifierLocalOutcomeFacts(run.runId)).resolves.toMatchObject({
-      is_flagged: expect.any(Boolean),
-    })
   })
 
   it('releases an exhausted queue identity and executes all remote topics exactly once on recovery', async () => {
     vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
     await spendCapConfig.waitForInitialization()
     const restore = overrideDynamicConfigFieldsForTest(spendCapConfig, { enabled: false })
-    const setup = await createApprovedClassifierPost(true, false)
+    const setup = await createApprovedClassifierPost()
     for (const slug of REMOTE_TOPICS) {
       await setPostClassifierToggleForTest(setup.community.id, slug, true)
     }

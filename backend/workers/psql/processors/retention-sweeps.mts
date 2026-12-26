@@ -4,7 +4,7 @@ export function unfinishedClassifierSweeps(
   result: Awaited<ReturnType<typeof runDataRetentionCleanup>>['classifierRecords'],
 ): string[] {
   const has = (sweep: keyof typeof result) => result[sweep]?.hasMore ?? false
-  const children = has('runCandidates') || has('agentTopics') || has('localOutcomes')
+  const children = has('runCandidates') || has('agentTopics')
   const runs = has('runs') || children
   const results =
     runs || has('topicResults') || has('storyResults') || has('communityPromptResults')
@@ -17,7 +17,6 @@ export function unfinishedClassifierSweeps(
     [
       ['runCandidates', has('runCandidates')],
       ['agentTopics', has('agentTopics')],
-      ['localOutcomes', has('localOutcomes')],
       ['runs', runs],
       ['topicResults', runs || has('topicResults')],
       ['storyResults', runs || has('storyResults')],

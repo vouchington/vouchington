@@ -149,7 +149,7 @@ async function runAgent(
 /**
  * Runs one leased C7 run: a bounded tool-using agent decides which captured candidate topics are
  * true of the subject's content. The shared lifecycle owns the receipt, lease and attempt cap; the
- * agent's answer is the run's local outcome (facts, never probabilities), persisted before any
+ * agent's answer is the run's agent answer (facts, never probabilities), persisted before any
  * effect. A run whose outcomes are already durable returns before any model call. Every turn is
  * checked against the daily spend cap before dispatch and billed to the run in the ledger. The
  * provider attempt is reserved at the first turn only (D3: no retry after a turn has billed).
@@ -170,7 +170,7 @@ export async function executeAutotaggerAgentRun(
   const buildState = await loadSubjectState(lease)
   if (!buildState) return 'stale'
   const persist = (facts: AutotaggerAgentFacts) =>
-    persistClassifierRunOutcomes(adapter, { lease, local: facts })
+    persistClassifierRunOutcomes(adapter, { lease, agentAnswer: facts })
   // Every captured topic was deleted after reservation: nothing to ask, so no model call.
   if (lease.capturedTopicIds.length === 0) return persist({ topicIds: [] })
 

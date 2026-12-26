@@ -29,7 +29,6 @@
     "@modules/structured-decisions": "workspace:^",
     "@services/ai-usage": "workspace:^",
     "@services/classifier-runs": "workspace:^",
-    "@services/moderation": "workspace:^",
     "@services/post-classifier": "workspace:^",
     "@services/posts": "workspace:^",
     "@voucha/types": "workspace:^",
