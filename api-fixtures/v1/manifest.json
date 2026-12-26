@@ -110996,7 +110996,6 @@
         "backend/api/v1/posts/__tests__/post.moderator-removed-community-post.test.mts"
       ],
       "path": "/api/v1/posts/removed-community-post",
-      "pending": true,
       "responseSchema": {
         "hash": "d26fffaba170ed96aa61ac648599ab6c7cd69acd245e33093ec42aa8689222a1",
         "key": "native.posts.moderator-removed-community-post"
