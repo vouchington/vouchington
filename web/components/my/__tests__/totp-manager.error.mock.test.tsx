@@ -1,6 +1,13 @@
 import { useFreshAuthenticationMock } from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn<() => void>() }))
+
+vi.mock(
+  import('next/navigation'),
+  () => ({ useRouter: () => ({ refresh }) }) as unknown as typeof import('next/navigation'),
+)
+
 vi.mock(import('@/components/my/use-fresh-authentication'), () => ({
   useFreshAuthentication: useFreshAuthenticationMock,
 }))
@@ -66,6 +73,7 @@ const assertions = {
 
 describe('TotpManager error handling', () => {
   beforeEach(() => {
+    refresh.mockClear()
     vi.clearAllMocks()
   })
 
@@ -166,6 +174,7 @@ describe('TotpManager error handling', () => {
     await assertions.expect(() =>
       expectToast(toastMock, 'success', 'Authenticator added successfully'),
     )
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('emits onSuccess on successful rename', async () => {

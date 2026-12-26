@@ -1,6 +1,14 @@
 import { useFreshAuthenticationMock } from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 
+vi.mock(
+  import('next/navigation'),
+  () =>
+    ({
+      useRouter: () => ({ refresh: vi.fn<() => void>() }),
+    }) as unknown as typeof import('next/navigation'),
+)
+
 vi.mock(import('@/components/my/use-fresh-authentication'), () => ({
   useFreshAuthentication: useFreshAuthenticationMock,
 }))

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import onError, { onSuccess } from '@/lib/on-error'
 import { startRegistration, type StartRegistrationOpts } from '@simplewebauthn/browser'
 import {
@@ -19,6 +20,7 @@ type Step = 'list' | 'add'
 
 export function usePasskeyManager(initialData: ListResponse<Passkey>, mfaStatus: MfaStatus) {
   const t = useTranslations()
+  const router = useRouter()
   const { passkeys, pagination, addPasskey, renamePasskeyLocally, removePasskeyLocally } =
     usePasskeyPagination(initialData)
   const [step, setStep] = useState<Step>('list')
@@ -51,6 +53,8 @@ export function usePasskeyManager(initialData: ListResponse<Passkey>, mfaStatus:
       })
 
       addPasskey(passkey)
+      // The page reads the two-factor status that the banner shows.
+      router.refresh()
       setStep('list')
       setNewName('')
       onSuccess(t('extracted.my.passkeyManager.passkeyAddedSuccessfully_6cfc7389'))
@@ -98,6 +102,7 @@ export function usePasskeyManager(initialData: ListResponse<Passkey>, mfaStatus:
     try {
       await deletePasskey(passkeyId, reAuthToken)
       removePasskeyLocally(passkeyId)
+      router.refresh()
       setConfirmingDeleteId(null)
       onSuccess(t('extracted.my.passkeyManager.passkeyRemoved_11097d9d'))
     } catch (err) {
