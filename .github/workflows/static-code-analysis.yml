@@ -202,15 +202,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
           LISTED_DIRS: backend/services backend/test-helpers backend/api
         shell: bash
-        run: |
-          read -ra args <<< "$LISTED_DIRS"
-          if [[ "$SHARD" == rest ]]; then args=("${args[@]/#/--ignore-pattern=}"); fi
-          if [[ "$LINTER" == bun-lint ]]; then
-            # Without --no-script Bun runs the root lint script, including Oxlint.
-            bun lint --no-script --type-aware --max-warnings=0 "${args[@]}"
-          else
-            pnpm exec oxlint --type-aware --deny-warnings "${args[@]}"
-          fi
+        run: source "$GITHUB_WORKSPACE/.github/workflows/static-code-analysis-lint.sh"
         timeout-minutes: 5
       - name: Verify no dependency changes needed
         timeout-minutes: 1

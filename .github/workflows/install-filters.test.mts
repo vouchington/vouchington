@@ -64,7 +64,7 @@ describe('CI workspace installs', () => {
     function command(linter: string) {
       return execFileSync('bash', ['-ec', script], {
         encoding: 'utf8',
-        env: { ...step.env, SHARD: shard, LINTER: linter },
+        env: { ...step.env, GITHUB_WORKSPACE: process.cwd(), SHARD: shard, LINTER: linter },
       }).trim()
     }
     const paths = ['backend/services', 'backend/test-helpers', 'backend/api']
