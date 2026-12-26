@@ -92,7 +92,7 @@ export const CreatedCodeNotice = {
   render: () => (
     <StoryFrame>
       <InviteCodeNotice
-        code='STORY1'
+        code='https://example.com/communities/invite/1234abcd'
         onDismiss={() => {}}
       />
     </StoryFrame>

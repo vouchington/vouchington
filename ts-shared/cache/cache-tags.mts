@@ -100,7 +100,7 @@ const PLURAL_FAMILY_TAG: Readonly<Record<string, (idOrSlug: string) => string>> 
 // routes have no equivalent literal subroutes today.
 const API_FAMILY_STATIC_SUBROUTES: Readonly<Record<string, ReadonlySet<string>>> = {
   topics: new Set(['compare', 'publisher-types', 'aliases']),
-  communities: new Set(['invite-redemptions']),
+  communities: new Set(['invite-decisions', 'invite-previews', 'invite-redemptions']),
   lists: new Set(['contains']),
   hostnames: new Set(['compare', 'social', 'blocked']),
   'rss-feeds': new Set(['recommended']),

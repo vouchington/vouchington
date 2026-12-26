@@ -1,3 +1,5 @@
+import { createCommunityInviteNotification } from './notification.mts'
+import { enqueueCommunityLifecycleNotificationPush } from '@services/notifications/create-community-lifecycle-notification'
 import { randomBytes } from 'node:crypto'
 import { beginTransaction, read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -92,7 +94,18 @@ export async function createInvite(
   )
 
   const invite = { ...(rows[0] as CommunityInvite), code }
+  const notifications = invitedUserId
+    ? await createCommunityInviteNotification(
+        invite.id,
+        invitedUserId,
+        currentUserId,
+        community.name,
+        inviterName,
+        options,
+      )
+    : []
   await transaction.commit()
+  await enqueueCommunityLifecycleNotificationPush(notifications)
 
   if (invitedEmail) {
     const uiLocale = await getCommunityInviteRecipientUiLocale(invitedEmail)

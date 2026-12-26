@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import {
+  createTestUser,
+  insertTestCommunity,
+  insertTestCommunityMember,
+  blockUser,
+  muteUser,
+} from '@voucha/test-helpers'
+import { listNotifications } from '@services/notifications/list'
+import { getCommunityMember } from '@services/communities/members/get'
+
+async function setup() {
+  const owner = await createTestUser()
+  const recipient = await createTestUser()
+  const community = await insertTestCommunity({ createdById: owner.id, visibility: 'private' })
+  await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+  const sender = createRequest()
+  await sender.authenticateAs(owner)
+  const viewer = createRequest()
+  await viewer.authenticateAs(recipient)
+  async function send() {
+    const response = await sender
+      .post(`/api/v1/communities/${community.id}/invites`)
+      .send({ username: recipient.username })
+      .expect(201)
+    return response.body.community_invite as { id: string; code: string }
+  }
+  async function notices() {
+    return Object.values((await listNotifications(recipient.id)).notifications).filter(
+      n => n.kind === 'community_invitation',
+    )
+  }
+  return { owner, recipient, community, sender, viewer, send, notices }
+}
+
+const preview = '/api/v1/communities/invite-previews'
+const decide = '/api/v1/communities/invite-decisions'
+
+describe('community invitation recipient', () => {
+  it('limits private previews and decisions to the recipient and retires the notice on acceptance', async () => {
+    const { owner, recipient, community, sender, viewer, send, notices } = await setup()
+    const invite = await send()
+    expect(await notices()).toMatchObject([
+      {
+        target_path: `/communities/invite/id-${invite.id}`,
+        params: { community: community.name, username: owner.username },
+      },
+    ])
+    for (const token of [invite.code, `id-${invite.id}`]) {
+      await sender.post(preview).send({ token }).expect(200, { name: null })
+      await viewer.post(preview).send({ token }).expect(200, { name: community.name })
+    }
+    for (const decision of ['accept', 'decline']) {
+      await sender.post(decide).send({ decision, invitation_id: invite.id }).expect(404)
+    }
+    await viewer
+      .post(decide)
+      .send({ decision: 'accept', invitation_id: invite.id })
+      .expect(200, { community_id: community.id })
+    expect(await getCommunityMember(community.id, recipient.id)).toMatchObject({ role: 'member' })
+    expect(await notices()).toEqual([])
+  })
+
+  it('replaces a pending notice and removes it on decline or revocation', async () => {
+    const { community, sender, viewer, send, notices } = await setup()
+    const first = await send()
+    const second = await send()
+    expect(await notices()).toMatchObject([{ target_path: `/communities/invite/id-${second.id}` }])
+    await viewer.post(decide).send({ decision: 'accept', invitation_id: first.id }).expect(404)
+    await viewer
+      .post(decide)
+      .send({ decision: 'decline', invitation_id: second.id })
+      .expect(200, { community_id: null })
+    expect(await notices()).toEqual([])
+    await viewer.post(decide).send({ decision: 'accept', invitation_id: second.id }).expect(404)
+    const third = await send()
+    await sender.delete(`/api/v1/communities/${community.id}/invites/${third.id}`).expect(204)
+    expect(await notices()).toEqual([])
+  })
+
+  it.each([blockUser, muteUser])('suppresses notifications for %s', async relation => {
+    const { recipient, owner, send, notices } = await setup()
+    await relation(recipient, owner)
+    await send()
+    expect(await notices()).toEqual([])
+  })
+})

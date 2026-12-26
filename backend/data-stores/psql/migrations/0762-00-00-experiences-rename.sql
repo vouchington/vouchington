@@ -86,6 +86,10 @@ ALTER TABLE notifications ADD CONSTRAINT chk_notifications__params_shape CHECK (
     WHEN 'referral_signup' THEN params ?& ARRAY['referral_count']
       AND params - 'referral_count' = '{}'::jsonb
       AND jsonb_typeof(params -> 'referral_count') = 'number'
+    WHEN 'community_invitation' THEN params - 'community' - 'username' = '{}'::jsonb
+      AND params ?& ARRAY['community', 'username']
+      AND jsonb_typeof(params -> 'community') = 'string'
+      AND jsonb_typeof(params -> 'username') = 'string'
     WHEN 'community_role_changed' THEN params ?& ARRAY['from_role', 'to_role']
       AND params - 'from_role' - 'to_role' = '{}'::jsonb
       AND params ->> 'from_role' IN ('owner', 'moderator', 'member')

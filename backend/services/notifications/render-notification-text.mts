@@ -77,6 +77,14 @@ export function renderNotificationText(
     return { title: tk(`${kind}.title`), body: simpleBody(t, notification, hydration, owned) }
 
   switch (kind) {
+    case 'community_invitation':
+      return {
+        title: tk('community_invitation.title', {
+          community: String(notification.params.community),
+          username: String(notification.params.username),
+        }),
+        body: '',
+      }
     case 'post_new':
       return {
         title: withUser(`${PREFIX}post_new.${postType}`, username(post?.actor_user_id)),

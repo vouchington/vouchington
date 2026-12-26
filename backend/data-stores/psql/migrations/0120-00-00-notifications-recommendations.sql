@@ -8,11 +8,11 @@
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'notification_entity_types') THEN
-    CREATE TYPE notification_entity_types AS ENUM ('post', 'rss_feed_item', 'follow', 'referral_signup', 'referral_click', 'moderation_report', 'review_dispute', 'user_warning', 'moderation_appeal', 'community_ban', 'direct_message', 'modmail', 'critical_moderation_alert', 'community_application_decision', 'community_role_change', 'community_ownership_transfer', 'community_activity_digest', 'household_invitation', 'copyright_notice', 'membership');
+    CREATE TYPE notification_entity_types AS ENUM ('post', 'rss_feed_item', 'follow', 'referral_signup', 'referral_click', 'moderation_report', 'review_dispute', 'user_warning', 'moderation_appeal', 'community_ban', 'direct_message', 'modmail', 'critical_moderation_alert', 'community_application_decision', 'community_role_change', 'community_ownership_transfer', 'community_activity_digest', 'community_invitation', 'household_invitation', 'copyright_notice', 'membership');
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'notification_kinds') THEN
-    CREATE TYPE notification_kinds AS ENUM ('post_new', 'post_reply', 'post_manual_send', 'post_removed', 'post_proof_requested', 'rss_item_new', 'rss_item_manual_send', 'follow', 'follow_referral_signup', 'referral_signup', 'referral_click', 'report_reviewed', 'critical_moderation_alert', 'review_dispute_resolved', 'review_actioned_removed', 'review_actioned_note', 'user_warning', 'moderation_appeal_resolved', 'community_ban', 'direct_message', 'modmail', 'community_application_approved', 'community_application_rejected', 'community_role_changed', 'community_ownership_received', 'community_ownership_transferred_away', 'community_activity_digest', 'household_invitation', 'copyright_claimant_receipt', 'copyright_status_update', 'copyright_poster_restriction_notice', 'copyright_poster_review_notice', 'copyright_poster_restoration_notice', 'copyright_owner_information_notice', 'copyright_claimant_decision_notice', 'copyright_redress_decision_notice', 'membership_duplicate_cancelled');
+    CREATE TYPE notification_kinds AS ENUM ('post_new', 'post_reply', 'post_manual_send', 'post_removed', 'post_proof_requested', 'rss_item_new', 'rss_item_manual_send', 'follow', 'follow_referral_signup', 'referral_signup', 'referral_click', 'report_reviewed', 'critical_moderation_alert', 'review_dispute_resolved', 'review_actioned_removed', 'review_actioned_note', 'user_warning', 'moderation_appeal_resolved', 'community_ban', 'direct_message', 'modmail', 'community_application_approved', 'community_application_rejected', 'community_role_changed', 'community_ownership_received', 'community_ownership_transferred_away', 'community_activity_digest', 'community_invitation', 'household_invitation', 'copyright_claimant_receipt', 'copyright_status_update', 'copyright_poster_restriction_notice', 'copyright_poster_review_notice', 'copyright_poster_restoration_notice', 'copyright_owner_information_notice', 'copyright_claimant_decision_notice', 'copyright_redress_decision_notice', 'membership_duplicate_cancelled');
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'notification_delivery_types') THEN
@@ -65,6 +65,10 @@ CREATE TABLE IF NOT EXISTS notifications (
   conversation_id UUID REFERENCES conversations ON DELETE CASCADE,
   community_id UUID,
   household_id UUID REFERENCES households(id) ON DELETE CASCADE,
+  community_invite_id UUID,
+  CONSTRAINT chk_notifications__community_invite_shape CHECK (
+    (entity_type = 'community_invitation') = (community_invite_id IS NOT NULL)
+  ),
   household_invitation_id UUID,
   event_key TEXT,
   CONSTRAINT chk_notifications__household_invitation_shape CHECK (
@@ -250,6 +254,7 @@ CREATE TABLE IF NOT EXISTS notifications (
     OR (entity_type = 'community_ownership_transfer'
       AND kind IN ('community_ownership_received', 'community_ownership_transferred_away'))
     OR (entity_type = 'community_activity_digest' AND kind = 'community_activity_digest')
+    OR (entity_type = 'community_invitation' AND kind = 'community_invitation')
     OR (entity_type = 'household_invitation' AND kind = 'household_invitation')
     OR (entity_type = 'membership' AND kind = 'membership_duplicate_cancelled')
     OR (entity_type = 'copyright_notice' AND kind IN (
@@ -265,6 +270,10 @@ CREATE TABLE IF NOT EXISTS notifications (
       WHEN 'referral_signup' THEN params ?& ARRAY['referral_count']
         AND params - 'referral_count' = '{}'::jsonb
         AND jsonb_typeof(params -> 'referral_count') = 'number'
+      WHEN 'community_invitation' THEN params - 'community' - 'username' = '{}'::jsonb
+        AND params ?& ARRAY['community', 'username']
+        AND jsonb_typeof(params -> 'community') = 'string'
+        AND jsonb_typeof(params -> 'username') = 'string'
       WHEN 'community_role_changed' THEN params ?& ARRAY['from_role', 'to_role']
         AND params - 'from_role' - 'to_role' = '{}'::jsonb
         AND params ->> 'from_role' IN ('owner', 'moderator', 'member')
@@ -535,6 +544,7 @@ COMMENT ON COLUMN notifications.copyright_notice_delivery_work_item_id IS 'Legal
 COMMENT ON COLUMN notifications.target_path IS 'URL path the notification links to. Producers that navigate by path still write this column.';
 COMMENT ON COLUMN notifications.target_intent IS 'Structured application navigation intent. Community and household entity targets are derived from relational IDs instead of a stored document.';
 COMMENT ON COLUMN notifications.household_id IS 'Household associated with an invitation notification; deletion cascades its notifications.';
+COMMENT ON COLUMN notifications.community_invite_id IS 'Pending invitation owned by the notification recipient.';
 COMMENT ON COLUMN notifications.household_invitation_id IS 'Invitation whose current pending state gates push delivery; deletion cascades its notification.';
 
 CREATE OR REPLACE FUNCTION fn_notification_target_entity(

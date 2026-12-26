@@ -369,10 +369,34 @@ CREATE TABLE IF NOT EXISTS community_invites (
   CHECK (NOT (accepted_at IS NOT NULL AND declined_at IS NOT NULL)),
   CHECK (NOT (accepted_at IS NOT NULL AND revoked_at IS NOT NULL)),
   CHECK (NOT (declined_at IS NOT NULL AND revoked_at IS NOT NULL)),
+  CONSTRAINT uq_community_invites__invited_user_id_id UNIQUE (invited_user_id, id),
   CONSTRAINT chk_community_invites__code_hash_format CHECK (code_hash ~ '^[A-F0-9]{64}$'),
   CHECK (invited_email IS NULL OR invited_email = LOWER(TRIM(invited_email))),
   CHECK (invited_email IS NULL OR char_length(invited_email) <= 320)
 );
+
+ALTER TABLE notifications
+  ADD CONSTRAINT fk_notifications__community_invite_scope
+  FOREIGN KEY (user_id, community_invite_id) REFERENCES community_invites (invited_user_id, id)
+  ON DELETE CASCADE NOT VALID;
+ALTER TABLE notifications VALIDATE CONSTRAINT fk_notifications__community_invite_scope;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications__community_invite_id
+  ON notifications (user_id, community_invite_id) WHERE community_invite_id IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION fn_update_community_invite_notification() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  DELETE FROM notifications WHERE user_id = NEW.invited_user_id AND community_invite_id = NEW.id;
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trigger_clear_community_invite_notification
+  AFTER UPDATE OF accepted_at, declined_at, revoked_at ON community_invites
+  FOR EACH ROW WHEN (NEW.invited_user_id IS NOT NULL AND
+    (NEW.accepted_at IS NOT NULL OR NEW.declined_at IS NOT NULL OR NEW.revoked_at IS NOT NULL))
+  EXECUTE FUNCTION fn_update_community_invite_notification();
 
 CREATE OR REPLACE TRIGGER trigger_community_invites_updated_at
   BEFORE UPDATE ON community_invites

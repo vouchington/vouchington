@@ -16,5 +16,5 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const ReadyToJoin: Story = {
-  args: { code: 'STORY1' },
+  args: { code: 'STORY1', communityName: 'Garden Club' },
 }

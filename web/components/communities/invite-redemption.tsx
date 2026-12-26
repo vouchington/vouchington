@@ -3,27 +3,31 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { redeemInviteCode } from '@/lib/api/client'
+import { decideCommunityInvite, redeemInviteCode } from '@/lib/api/client'
 import onError from '@/lib/on-error'
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface InviteRedemptionProps {
   code: string
+  communityName?: string | null
 }
 
-export function InviteRedemption({ code }: InviteRedemptionProps) {
+export function InviteRedemption({ code, communityName }: InviteRedemptionProps) {
+  const invitationId = code.startsWith('id-') ? code.slice(3) : null
   const t = useTranslations()
   const { push } = useRouter()
   const [loading, setLoading] = useState(false)
   const [redeemed, setRedeemed] = useState(false)
 
-  async function handleRedeem() {
+  async function handleRedeem(decision: 'accept' | 'decline') {
     setLoading(true)
     try {
-      const result = await redeemInviteCode(code)
-      setRedeemed(true)
-      push(createCommunityPathname(result.community_invite.community_id))
+      const communityId = invitationId
+        ? (await decideCommunityInvite(invitationId, decision)).community_id
+        : (await redeemInviteCode(code)).community_invite.community_id
+      if (communityId) setRedeemed(true)
+      push(communityId ? createCommunityPathname(communityId) : '/my/notifications')
     } catch (err: unknown) {
       onError(err, { fallback: t('extracted.actions.failedToRedeemInvitePleaseTry_64a0e808') })
     } finally {
@@ -47,17 +51,28 @@ export function InviteRedemption({ code }: InviteRedemptionProps) {
         {t('extracted.communities.inviteRedemption.youVeBeenInvited_ac8e57b9')}
       </h1>
       <p className='text-muted-foreground'>
-        {t('extracted.communities.inviteRedemption.youHaveBeenInvitedToJoin_6562fdfe')}
+        {communityName
+          ? t('extracted.communities.invitation.join', { community: communityName })
+          : t('extracted.communities.inviteRedemption.youHaveBeenInvitedToJoin_6562fdfe')}
       </p>
       <Button
         data-pw='invite-redemption-redeem'
-        onClick={handleRedeem}
+        onClick={() => handleRedeem('accept')}
         loading={loading}
         disabled={loading}
         size='lg'
       >
         {loading ? t('shared.membership.joining') : t('shared.membership.acceptInvite')}
       </Button>
+      {invitationId && (
+        <Button
+          variant='outline'
+          disabled={loading}
+          onClick={() => handleRedeem('decline')}
+        >
+          {t('settings.householdInvitations.decline')}
+        </Button>
+      )}
     </div>
   )
 }

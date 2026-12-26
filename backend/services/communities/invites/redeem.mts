@@ -16,9 +16,11 @@ import { hashCommunityInviteCode } from './code.mts'
 import { deletePendingInvitesForMember } from './delete-pending-for-member.mts'
 import { assertCommunityMembershipCapacity } from '../membership-limits.mts'
 
+type InviteLookup = string | { invitationId: string }
+
 export async function redeemInviteCode(
   currentUserId: string,
-  code: string,
+  code: InviteLookup,
   { query }: { query?: TransactionQuery } = {},
 ): Promise<RedeemedCommunityInvite> {
   // Call beginTransaction directly so interceptPostgresTransactionQueriesForTest can intercept owned transactions.
@@ -36,11 +38,14 @@ export async function redeemInviteCode(
 
 async function redeemInviteCodeOn(
   currentUserId: string,
-  code: string,
+  code: InviteLookup,
   query: TransactionQuery,
 ): Promise<RedeemedCommunityInvite> {
   const options = { query }
-  const codeHash = hashCommunityInviteCode(code)
+  const match =
+    typeof code === 'string'
+      ? sql`code_hash = ${hashCommunityInviteCode(code)}`
+      : sql`id = ${code.invitationId} AND invited_user_id = ${currentUserId}`
 
   const { rows } = await read(
     sql`/* redeemInviteCode */
@@ -48,12 +53,12 @@ async function redeemInviteCodeOn(
       id, community_id, invited_user_id, invited_by_id,
       accepted_at, accepted_by_id, declined_at, revoked_at, created_at
     FROM community_invites
-    WHERE code_hash = ${codeHash}
+    WHERE `.append(match).append(sql`
       AND accepted_at IS NULL
       AND declined_at IS NULL
       AND revoked_at IS NULL
     LIMIT 1
-    `,
+    `),
     options,
   )
 
@@ -85,14 +90,17 @@ async function redeemInviteCodeOn(
     admitted: boolean
   }>(
     sql`/* redeemInviteCode:accept */
-    WITH ban AS MATERIALIZED (`.append(selectActiveBanIssuer(found.community_id, currentUserId))
-      // ast-grep-ignore: backend-no-stored-role-read -- reads the inviter's role, not the requester's
+    WITH ban AS MATERIALIZED (`
+      .append(selectActiveBanIssuer(found.community_id, currentUserId))
       .append(sql`), accepted AS (
       UPDATE community_invites
       SET accepted_at = CURRENT_TIMESTAMP,
           accepted_by_id = ${currentUserId}
       WHERE id = ${found.id}
-        AND code_hash = ${codeHash}
+        AND `)
+      .append(match)
+      // ast-grep-ignore: backend-no-stored-role-read -- reads the inviter's role, not the requester's
+      .append(sql`
         AND accepted_at IS NULL
         AND declined_at IS NULL
         AND revoked_at IS NULL

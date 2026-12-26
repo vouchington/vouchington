@@ -33,6 +33,8 @@ See also: [Native Client Strategy](../overview/architecture/native-clients.md),
 Each gap applies to both Swift and .NET unless it names a client. A gap with no link has no issue in
 the clients repository yet.
 
+- Swift and .NET are pending for community invitation notifications, previews, link copying, and accepting or declining by invitation ID.
+
 ### Calls that fail today
 
 - Send RSS feed, RSS item, and landing page views and clicks as a batch to `POST /api/v1/events`.

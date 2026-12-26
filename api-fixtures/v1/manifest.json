@@ -40298,7 +40298,7 @@
     },
     "GET:/api/v1/my/notifications": {
       "bodyKind": "content",
-      "hash": "1334c3d83ada8f3b690f41090c8b12c2ce5c13e486b68c34b842eaf461117bcd",
+      "hash": "e6d2a9ee077e258d010962bd43e435fa733beaa202ae819f47d08aa4dc17b741",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -40421,6 +40421,10 @@
                     {
                       "type": "literal",
                       "value": "community_ban"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "community_invitation"
                     },
                     {
                       "type": "literal",
@@ -40547,6 +40551,10 @@
                     {
                       "type": "literal",
                       "value": "community_ban"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "community_invitation"
                     },
                     {
                       "type": "literal",

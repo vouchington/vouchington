@@ -26268,6 +26268,7 @@
             "community_activity_digest",
             "community_application_decision",
             "community_ban",
+            "community_invitation",
             "community_ownership_transfer",
             "community_role_change",
             "copyright_notice",
@@ -26446,6 +26447,7 @@
             "community_application_approved",
             "community_application_rejected",
             "community_ban",
+            "community_invitation",
             "community_ownership_received",
             "community_ownership_transferred_away",
             "community_role_changed",
@@ -51025,6 +51027,34 @@
         "type": "object"
       }
     },
+    "POST:/api/v1/communities/invite-decisions": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "invitation_id": {
+            "type": "string"
+          },
+          "decision": {
+            "enum": ["accept", "decline"],
+            "type": "string"
+          }
+        },
+        "required": ["invitation_id", "decision"],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/communities/invite-previews": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": ["token"],
+        "type": "object"
+      }
+    },
     "POST:/api/v1/communities/invite-redemptions": {
       "body": {
         "additionalProperties": false,
@@ -55054,6 +55084,40 @@
         }
       },
       "required": ["community_invite"],
+      "type": "object"
+    },
+    "POST:/api/v1/communities/invite-decisions": {
+      "additionalProperties": false,
+      "properties": {
+        "community_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "required": ["community_id"],
+      "type": "object"
+    },
+    "POST:/api/v1/communities/invite-previews": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "required": ["name"],
       "type": "object"
     },
     "POST:/api/v1/communities/invite-redemptions": {

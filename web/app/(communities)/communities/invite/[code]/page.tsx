@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 
-import { redirect } from 'next/navigation'
+import { previewCommunityInvite } from '@/lib/api/server/community-invite'
+import { redirect, notFound } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { InviteRedemption } from '@/components/communities/invite-redemption'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
@@ -20,10 +21,16 @@ export default async function InviteRedemptionPage({ params }: PageProps) {
     redirect(`/login?next=/communities/invite/${code}`)
   }
 
+  const { name } = await previewCommunityInvite(code)
+  if (code.startsWith('id-') && !name) notFound()
+
   return (
     <PageWithAside showFooter={false}>
       <div className='max-w-md py-6'>
-        <InviteRedemption code={code} />
+        <InviteRedemption
+          code={code}
+          communityName={name}
+        />
       </div>
     </PageWithAside>
   )
