@@ -59,7 +59,7 @@ export type ApiFixtureManifest = {
       method: string
       routeTemplate: string
       hash: string
-      schema: import('./contract-schema-types.mts').ContractSchema
+      schema: import('./contract-schema.mts').ContractSchema
     }
   >
   fixtures: ApiFixtureManifestEntry[]
