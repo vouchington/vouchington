@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createTestSku, createTestUser } from '@voucha/test-helpers'
+import { createTestSku, createTestUser, getTestMembershipRaw } from '@voucha/test-helpers'
 import { seedMembershipPurchaseIntentForRetention } from '@voucha/test-helpers/payment-operation-retention'
 import { createStripeEvent } from '@voucha/test-helpers/membership-stripe-fixtures'
 import {
@@ -133,9 +133,12 @@ describe('Stripe Checkout membership activation', () => {
     await (first === 'return' ? confirm() : webhook())
     const activated = await getMembershipByStripeSubscriptionId(identity)
     expect(activated).toMatchObject({ user_id: member.id, status: 'active' })
+    // The membership view shows the plan's newest price, which other tests can add to at any time.
+    const stored = await getTestMembershipRaw(activated!.id)
+    expect(stored).toMatchObject({ user_id: member.id, status: 'active' })
     const history = (await getMembershipHistory(member.id)).results
     await (first === 'return' ? webhook() : confirm())
-    expect(await getMembershipByStripeSubscriptionId(identity)).toEqual(activated)
+    expect(await getTestMembershipRaw(activated!.id)).toEqual(stored)
     expect((await getMembershipHistory(member.id)).results).toEqual(history)
     expect(history).toHaveLength(initial === 'new' ? 1 : 2)
     expect(history).toContainEqual(
