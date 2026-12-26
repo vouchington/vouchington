@@ -5,7 +5,7 @@ export const staticCommands: CiLocalCommand[] = [
   workflowCommand(
     'oxlint',
     'pnpm exec oxlint --type-aware --deny-warnings',
-    'static-code-analysis.yml',
+    'static-code-analysis-lint.sh',
   ),
   workflowCommand('jscpd', 'pnpm exec jscpd .', 'static-code-analysis.yml'),
   workflowCommand('jscpd dead code', 'pnpm run jscpd:dead-code', 'static-code-analysis.yml'),
