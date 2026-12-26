@@ -60,17 +60,34 @@ function bunBuild(config: Parameters<BunBuild>[0]): Promise<BunBuildResult> {
   return (globalThis as unknown as { Bun: { build: BunBuild } }).Bun.build(config)
 }
 
-async function build(config: Parameters<BunBuild>[0]): Promise<BunBuildResult> {
+export async function buildExecutable(
+  entry: string,
+  outfile: string,
+  assets: string[],
+): Promise<BunBuildResult> {
   const result = await bunBuild({
     target: 'bun',
     // Bun.build inlines `process.env.NODE_ENV` ("development" unless set); keep it a run-time
     // read so the deployed environment, not the build, decides.
     define: { 'process.env.NODE_ENV': 'process.env.NODE_ENV' },
     external: OPTIONAL_UNRESOLVED_IMPORTS,
-    ...config,
+    entrypoints: [entry],
+    sourcemap: 'linked',
+    metafile: true,
+    // Like Node, take configuration only from the process environment.
+    compile: {
+      outfile,
+      assets,
+      autoloadDotenv: false,
+      autoloadBunfig: false,
+      // Compile the JavaScript to machine code at build time: faster startup, less memory. It
+      // also keeps each module at its repository path, where `import.meta`-relative reads of the
+      // embedded assets expect it.
+      aot: true,
+    },
   })
   for (const log of result.logs) console.error(log)
-  if (!result.success) throw new Error(`bun build failed for ${config.entrypoints.join(', ')}`)
+  if (!result.success) throw new Error(`bun build failed for ${entry}`)
   return result
 }
 
@@ -97,22 +114,7 @@ async function compileBackendBinaries(outDir: string): Promise<void> {
   copySharedLibraries(outDir)
   for (const binary of BACKEND_BINARIES) {
     const outfile = join(outDir, binary.name)
-    const result = await build({
-      entrypoints: [join(REPO_ROOT, binary.entry)],
-      sourcemap: 'linked',
-      metafile: true,
-      // Like Node, take configuration only from the process environment.
-      compile: {
-        outfile,
-        assets,
-        autoloadDotenv: false,
-        autoloadBunfig: false,
-        // Compile the JavaScript to machine code at build time: faster startup, less memory. It
-        // also keeps each module at its repository path, where `import.meta`-relative reads of the
-        // embedded assets expect it.
-        aot: true,
-      },
-    })
+    const result = await buildExecutable(join(REPO_ROOT, binary.entry), outfile, assets)
     assertBundleInputs(outfile, result, binary.excludes)
   }
 }

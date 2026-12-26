@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 OUT_DIR="$RUNNER_TEMP/bun-executables"
+bun backend/scripts/build/smoke-undici.mts
 bun backend/scripts/build/compile-backend-binaries.mts "$OUT_DIR"
 {
   echo "API_EXECUTABLE=$OUT_DIR/api"
