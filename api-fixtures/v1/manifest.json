@@ -110911,6 +110911,30 @@
     {
       "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
+      "bodyFile": "responses/native.posts.review-linked-experiences.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.review-linked-experiences",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/posts.review-experience-links.test.mts"],
+      "path": "/api/v1/posts/review-with-linked-experiences",
+      "responseSchema": {
+        "hash": "997ba2e90f92173b501c4512e27c012263dc057e95d53c51c603129a84d4aea4",
+        "key": "native.posts.review-linked-experiences"
+      },
+      "route": {
+        "pathParams": {
+          "postIdOrSlug": "review-with-linked-experiences"
+        },
+        "routeTemplate": "/api/v1/posts/:postIdOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-review-linked-experiences-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
       "bodyFile": "responses/native.posts.author-community-review.pending-approval.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "native.posts.author-community-review.pending-approval",
