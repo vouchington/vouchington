@@ -3,6 +3,8 @@ import { onEnqueueAdmission, type EnqueueAdmission } from '@vouchington/worker-r
 import { getPostByAny } from '../services/posts/get.mts'
 import { getSharedBackgroundWorker } from '../../test-helpers/shared-background-worker.mts'
 import onError from '@modules/on-error'
+import { replicaReadJobsConfig } from '@data-stores/valkey-glide-mq/replica-read-jobs'
+import { overrideDynamicConfigFieldsForTest } from './dynamic-config.mts'
 import {
   createEntityListenerLifetime,
   createEntityListenerErrorLedger,
@@ -46,6 +48,8 @@ export async function withEntityListenerCompletion<T>(
   let actionSettlement: Promise<PromiseSettledResult<T>[]> | undefined
   let prepared: Promise<void> | undefined
   let offAdmission = () => {}
+  // The listeners' replica delay is as long as the default test timeout.
+  const restoreDelay = overrideDynamicConfigFieldsForTest(replicaReadJobsConfig, { delay_ms: 1 })
   let closed = false
   let cleanup: Promise<void> | undefined
   const owns = (event: EnqueueAdmission) =>
@@ -115,6 +119,7 @@ export async function withEntityListenerCompletion<T>(
       }
       recordMissingEntityTargets(expected, observed, errors)
       await attempt(() => options.restore?.())
+      await attempt(restoreDelay)
       await attempt(offAdmission)
       await attempt(() => observer?.close())
     })())

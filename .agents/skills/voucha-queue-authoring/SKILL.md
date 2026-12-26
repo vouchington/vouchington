@@ -42,6 +42,7 @@ A job can start before the replica has the write that enqueued it. Unless it ser
 
 - Spread `replicaReadJobOptions()` (`@data-stores/valkey-glide-mq/replica-read-jobs`) into the enqueue options. It sets the delay and retries from the `replica-read-jobs-work-config` setting; never hard-code a delay for replica lag.
 - When the row is missing, throw `ReplicaRowMissingError` (`@modules/queue-errors/replica-row-missing`) instead of returning. The `background` and `background-cpu` processors retry it and end the last attempt quietly, because the row may have been deleted. On another queue, wrap the processor in `settleMissingReplicaRow`.
+- Before delaying a job, check that nothing else needs its result right away. Move such a write into the transaction that enqueues the job, as saving a URL does with its hostname's crawler.
 - A row that exists but is older than the write is not detected. When acting on old data does lasting harm, read the primary and say why in a comment.
 
 ## Fan-out and schedules
