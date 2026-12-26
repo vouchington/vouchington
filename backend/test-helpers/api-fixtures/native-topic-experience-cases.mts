@@ -133,7 +133,6 @@ export const nativeTopicExperienceApiFixtureCases: ApiFixtureCase[] = [
   {
     id: 'native.topics.experiences.list',
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
-    pending: true,
     auth: 'none',
     method: 'GET',
     path: '/api/v1/posts',
@@ -147,7 +146,10 @@ export const nativeTopicExperienceApiFixtureCases: ApiFixtureCase[] = [
     route: { routeTemplate: '/api/v1/posts' },
     status: 200,
     body: {
-      results: reports.map(({ id }) => ({ __entity_type: 'post', id, post_type: 'experience' })),
+      // Newest first, as `sort=new` returns them.
+      results: reports
+        .map(({ id }) => ({ __entity_type: 'post', id, post_type: 'experience' }))
+        .toReversed(),
       page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
       posts: byId(toPost),
       communities: {},
@@ -175,7 +177,6 @@ export const nativeTopicExperienceApiFixtureCases: ApiFixtureCase[] = [
     // The pending report above is not counted.
     id: 'native.topics.experiences.summary',
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
-    pending: true,
     auth: 'none',
     method: 'GET',
     path: `/api/v1/topics/${topicSlug}/experience-summary`,
