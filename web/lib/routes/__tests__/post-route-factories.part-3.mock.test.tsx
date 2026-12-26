@@ -226,3 +226,30 @@ describe('createPostDetailPage — ReviewDisputeEntry gate', () => {
     expect(createPostSchema).toHaveBeenCalledWith(expect.objectContaining({ inLanguage: 'de' }))
   })
 })
+
+describe('createPostDetailPage — experience topic', () => {
+  it('names the primary topic when an additional topic ranks above it', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null)
+    vi.mocked(getPostDescendants).mockResolvedValue(emptyDescendants as never)
+    vi.mocked(getPost).mockResolvedValue({
+      ...basePostResponse,
+      post: {
+        ...basePost,
+        post_type: 'experience',
+        post_related_topics: [
+          { ...baseReviewRating.topic, id: 'topic-2', name: 'Additional Topic' },
+          { ...baseReviewRating.topic, id: 'topic-1', name: 'Primary Topic' },
+        ],
+        structured_data: { topic_ids: ['topic-1', 'topic-2'] },
+      },
+    } as never)
+    const { default: ExperiencePage } = createPostDetailPage('experience', 'experience')
+
+    render(await ExperiencePage({ params: Promise.resolve({ id: 'post-1' }) }))
+
+    expect(screen.getByTestId('post-detail')).toBeInTheDocument()
+    expect(createPostSchema).toHaveBeenCalledWith(
+      expect.objectContaining({ itemName: 'Primary Topic' }),
+    )
+  })
+})
