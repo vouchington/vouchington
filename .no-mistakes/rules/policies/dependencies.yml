@@ -296,6 +296,27 @@
       - file: .github/workflows/checks-backend-smoke.yml
         pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
         label: bun
+      - file: .github/workflows/storybook.yml
+        pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
+        label: bun
+      - file: .github/workflows/tests-backend-modules.yml
+        pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
+        label: bun
+      - file: .github/workflows/tests-cloudflare-worker.yml
+        pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
+        label: bun
+      - file: .github/workflows/tests-lambdas.yml
+        pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
+        label: bun
+      - file: .github/workflows/tests-tooling.yml
+        pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
+        label: bun
+      - file: .github/workflows/tests-ts-shared.yml
+        pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
+        label: bun
+      - file: .github/workflows/tests-web.yml
+        pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
+        label: bun
       - file: backend/Dockerfile
         pattern: 'ARG BUN_VERSION=(\d+\.\d+\.\d+)'
         label: bun
