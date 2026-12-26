@@ -1,3 +1,4 @@
+import { withPrimaryReads } from '@data-stores/psql'
 import { awaitReportedEnqueueAdmission } from '@data-stores/valkey-glide-mq'
 import { getPrivateUserByAny } from './get.mts'
 import { getOAuthAccountByProviderUserId } from '@services/oauth-accounts'
@@ -63,9 +64,12 @@ export const upsertUser = async ({
     })
   } catch (err) {
     if (oauthAccount && isHttpError(err) && err.status === 409) {
-      const currentAccount = await getOAuthAccountByProviderUserId(
-        oauthAccount.provider,
-        oauthAccount.account.provider_user_id,
+      // The winner has just committed, so a lagging replica could miss it and surface the 409.
+      const currentAccount = await withPrimaryReads(() =>
+        getOAuthAccountByProviderUserId(
+          oauthAccount.provider,
+          oauthAccount.account.provider_user_id,
+        ),
       )
       if (currentAccount?.user_id) {
         const connectedUser = await getPrivateUserByAny(currentAccount.user_id, { readOnly: false })

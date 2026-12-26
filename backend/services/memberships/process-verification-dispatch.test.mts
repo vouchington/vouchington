@@ -1,6 +1,7 @@
 import { generateKeyPairSync, randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { processMembershipVerification } from './process-verification.mts'
 import { MembershipProviderUnavailableError } from './provider-unavailable.mts'
 import { createMembershipVerification, getMembershipVerification } from './verifications.mts'
@@ -88,5 +89,13 @@ describe('membership verification provider dispatch', () => {
       status: 'rejected',
       reason_code: 'provider_unavailable',
     })
+  })
+
+  it('loads a queued verification from the primary, so lag cannot drop it as settled', async () => {
+    const { pools } = await observeTestPostgresQueryPools(
+      '/* processMembershipVerification.provider */',
+      () => processMembershipVerification(randomUUID()),
+    )
+    expect(pools).toEqual(['write'])
   })
 })

@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { hydrateStripeEventRecord } from './event-record.mts'
 import { stripeEventColumns } from './event-columns.mts'
@@ -6,7 +6,8 @@ import { getStripeWorkLimit } from './work-limits.mts'
 import type { StripeEventRecord, StripeEventRow } from './events-types.mts'
 
 export async function getStripeEventById(id: string): Promise<StripeEventRecord | null> {
-  const { rows } = await read(
+  // The job runs right after the insert. A lagging replica would drop it as an unknown event.
+  const { rows } = await write(
     sql`/* getStripeEventById */ SELECT `.append(stripeEventColumns()).append(sql`
     FROM stripe_events event
     JOIN stripe_event_processing_work_items work ON work.stripe_event_id = event.id

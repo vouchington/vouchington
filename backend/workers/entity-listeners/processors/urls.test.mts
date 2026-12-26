@@ -31,4 +31,11 @@ describe('URL-created listener', () => {
     expect(observation.pools).toEqual(['write'])
     expect((await hackerNewsQueue.getJob(jobId))?.data).toEqual({ urlId: url.id })
   })
+
+  it('reads the new URL from the primary, so lag cannot drop the job', async () => {
+    const { pools } = await observeTestPostgresQueryPools('/* getUrlById */', () =>
+      processUrlCreated({ id: randomUUID() }),
+    )
+    expect(pools).toEqual(['write'])
+  })
 })

@@ -9,9 +9,10 @@ export async function shouldRefreshReportJudgementForEntity(
   entityType: ModerationReportEntityType,
   entityId: string,
 ): Promise<{ refresh: boolean; context: ReportJudgementContext }> {
+  // Runs right after a report is stored. A lagging replica would miss it and request no judgement.
   const [latest, context] = await Promise.all([
     getLatestJudgementForEntity(entityType, entityId),
-    getReportJudgementContextForEntity(entityType, entityId),
+    getReportJudgementContextForEntity(entityType, entityId, { readOnly: false }),
   ])
   if (context.reportCount === 0) return { refresh: false, context }
   if (!latest) return { refresh: true, context }

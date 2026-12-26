@@ -1,3 +1,4 @@
+import { withPrimaryReads } from '@data-stores/psql'
 import { isUniqueViolation } from '@vouchington/postgres'
 import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
 import { isActiveDataRequest } from './derive-status.mts'
@@ -24,8 +25,11 @@ export async function createDataRequestOrConflict(
   } catch (err) {
     if (isActiveRequestUniqueViolation(err)) {
       // Intentional extra read after the write race so API callers can return the
-      // current active request metadata in a 409 response.
-      const racedExisting = await readLatestDataRequest(userId, requestedById)
+      // current active request metadata in a 409 response. The winner has just committed, so a
+      // lagging replica could miss it.
+      const racedExisting = await withPrimaryReads(() =>
+        readLatestDataRequest(userId, requestedById),
+      )
       return {
         type: 'conflict',
         existing: racedExisting && isActiveDataRequest(racedExisting) ? racedExisting : null,

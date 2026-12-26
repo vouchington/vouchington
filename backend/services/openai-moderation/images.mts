@@ -1,7 +1,7 @@
 import { getImageByAny } from '@services/images/get'
 import { presignImageReadUrl } from '@services/images/s3'
 import { enqueueCreateImageEmbeddingsBatch } from '@queues/gemini-embeddings-batch/enqueues'
-import { read, beginTransaction } from '@data-stores/psql'
+import { read, write, beginTransaction, withPrimaryReads } from '@data-stores/psql'
 import onError from '@modules/on-error'
 import sql from 'sql-template-strings'
 import { deleteFlaggedImage } from './delete-flagged.mts'
@@ -9,7 +9,8 @@ import { createOpenAIModeration } from './request.mts'
 import { publishTerminalImageState } from './terminal-image-state.mts'
 
 export async function upsertImageOpenAIModeration(imageId: string) {
-  const image = await getImageByAny(imageId)
+  // The job follows the upload. A lagging replica would skip moderation of the new image.
+  const image = await withPrimaryReads(() => getImageByAny(imageId))
   if (!image) {
     return {
       skipped: true,
@@ -127,7 +128,8 @@ async function applyImageOpenAIModerationResults(
 }
 
 async function isImageOpenAIModerationUpToDate(imageId: string): Promise<boolean> {
-  const { rows } = await read(sql`/* isImageOpenAIModerationUpToDate */
+  // A lagging replica would repeat the paid moderation call after a result was stored.
+  const { rows } = await write(sql`/* isImageOpenAIModerationUpToDate */
     SELECT 1
     FROM images
     WHERE id = ${imageId}

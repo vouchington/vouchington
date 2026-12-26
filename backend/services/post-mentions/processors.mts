@@ -30,8 +30,8 @@ const POST_MENTIONED_RELATION = entityRelationMetadatum.find(
 export async function processPostMentions(data: ProcessPostMentionsData): Promise<void> {
   const { postId } = data
 
-  // Get the post
-  const post = await getPostByAny(postId)
+  // The job follows the write. A lagging replica would miss the post or parse its old text.
+  const post = await getPostByAny(postId, { readOnly: false })
   if (!post) {
     // Post not found, skip processing (may have been deleted)
     return

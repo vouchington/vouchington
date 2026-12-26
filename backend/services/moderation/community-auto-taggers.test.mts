@@ -4,6 +4,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { describe, expect, it } from 'vitest'
 import { archiveCommunities } from '@services/communities/archive'
 import {
@@ -148,5 +149,24 @@ describe('community auto taggers', () => {
         SELF_PROMOTION_MODERATOR_SLUG,
       ),
     ).rejects.toMatchObject({ status: 403, message: 'Community is archived' })
+  })
+
+  it('returns the enabled or disabled agent from the primary', async () => {
+    const owner = await createTestUser()
+    const community = await insertTestCommunity({ createdById: owner.id })
+    await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+    const loaded = await loadCommunityWithViewer(community.id, owner.id)
+
+    const enabled = await observeTestPostgresQueryPools(
+      '/* getCommunityAutoTaggerAgentRows */',
+      () => enableCommunityAutoTaggerAgent(owner, loaded, SELF_PROMOTION_MODERATOR_SLUG),
+    )
+    const disabled = await observeTestPostgresQueryPools(
+      '/* getCommunityAutoTaggerAgentRows */',
+      () => disableCommunityAutoTaggerAgent(owner, loaded, SELF_PROMOTION_MODERATOR_SLUG),
+    )
+
+    expect([enabled.pools, disabled.pools]).toEqual([['write'], ['write']])
+    expect([enabled.result.enabled, disabled.result.enabled]).toEqual([true, false])
   })
 })

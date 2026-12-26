@@ -13,6 +13,7 @@ import {
 } from '@voucha/test-helpers'
 import { createAutotaggerFeedItemFixture } from '@voucha/test-helpers/data-stores/psql/classifier-runs/autotagger-fixture'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { processAutotaggerRssFeedItem } from './process-autotagger.mts'
 
 const jobFor = (rssFeedItemId: string) =>
@@ -96,5 +97,12 @@ describe('collaborative-follower pass for an RSS feed item (real PG)', () => {
 
   it('does nothing for a feed item that no longer exists', async () => {
     await expect(processAutotaggerRssFeedItem(jobFor(randomUUID()))).resolves.toBeNull()
+  })
+
+  it('reads the new feed item from the primary, so lag cannot drop the job', async () => {
+    const { pools } = await observeTestPostgresQueryPools('/* getRssFeedItemSourceState */', () =>
+      processAutotaggerRssFeedItem(jobFor(randomUUID())),
+    )
+    expect(pools).toEqual(['write'])
   })
 })

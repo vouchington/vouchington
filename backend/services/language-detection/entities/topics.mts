@@ -1,10 +1,11 @@
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { writeLanguageDetectionResults } from '../write-results.mts'
 import { computeDetectionKey, runDetection } from '../detect.mts'
 
 export async function detectTopicLanguage(topicId: string): Promise<void> {
-  const { rows } = await read<{
+  // The job follows the row's write: a lagging replica would miss it or detect its old text.
+  const { rows } = await write<{
     id: string
     name: string
     markdown: string | null

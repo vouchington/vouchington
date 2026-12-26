@@ -5,7 +5,7 @@ import {
   type BatchListingCursor,
   type BatchListingPage,
 } from './listing-page.mts'
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 
 export const getPendingBatches = async (
@@ -83,7 +83,8 @@ export const getBatchInfo = async (
   failed_at: Date | null
   cancelled_at: Date | null
 } | null> => {
-  const { rows } = await read<{
+  // Read right after processBatch updates the row, so a lagging replica would show the old state.
+  const { rows } = await write<{
     job_type: string
     data: Record<string, unknown>
     completed_at: Date | null

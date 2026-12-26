@@ -1,3 +1,4 @@
+import { withPrimaryReads } from '@data-stores/psql'
 import assert from 'http-assert'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import { getSiteUrl } from '@modules/utils'
@@ -36,7 +37,8 @@ export async function updateEmailPreferences(
   preferences: Partial<EmailPreferences>,
 ): Promise<EmailPreferences> {
   await updateUserFields(userId, toUpdateUserOptions(preferences))
-  return getEmailPreferences(userId)
+  // A lagging replica would return the preferences from before the update.
+  return withPrimaryReads(() => getEmailPreferences(userId))
 }
 
 function createEmailUnsubscribeToken(userId: string, category: EmailUnsubscribeCategory): string {
@@ -67,7 +69,8 @@ export function createListUnsubscribeHeaders(
 export async function unsubscribeEmailToken(token: string): Promise<EmailPreferences> {
   const payload = parseEmailUnsubscribeToken(token)
   await unsubscribeEmailCategory(payload.userId, payload.category)
-  return getEmailPreferences(payload.userId)
+  // A lagging replica would still show the category as subscribed.
+  return withPrimaryReads(() => getEmailPreferences(payload.userId))
 }
 
 export async function unsubscribeEmailCategory(

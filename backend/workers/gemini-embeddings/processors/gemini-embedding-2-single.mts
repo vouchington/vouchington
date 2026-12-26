@@ -16,10 +16,12 @@ import { enqueueBanEvasionDetectionForEmbeddedFirstCommunityPosts } from '@servi
 export async function processGeminiEmbedding2SingleJob(
   job: Job<{ id?: string; rss_feed_item_id?: string }>,
 ): Promise<unknown> {
+  // Each job follows the write of its row, so a lagging replica would drop the job.
+  const primary = { readOnly: false }
   switch (job.name) {
     case 'gemini-embeddings.post': {
       if (!job.data.id) throw new Error('Post job requires id in job.data')
-      const post = await getPostByAny(job.data.id)
+      const post = await getPostByAny(job.data.id, primary)
       if (!post) return null
       await copyExistingPostEmbeddings({ ids: [post.id] })
       await Promise.all([
@@ -30,7 +32,7 @@ export async function processGeminiEmbedding2SingleJob(
     }
     case 'gemini-embeddings.topic': {
       if (!job.data.id) throw new Error('Topic job requires id in job.data')
-      const topic = await getTopicByAny(job.data.id)
+      const topic = await getTopicByAny(job.data.id, primary)
       if (!topic) return null
       await copyExistingTopicEmbeddings({ ids: [topic.id] })
       await enqueueCreateTopicEmbeddingsBatch()
@@ -40,7 +42,7 @@ export async function processGeminiEmbedding2SingleJob(
       if (job.data.rss_feed_item_id == null) {
         throw new Error('rss_feed_item job requires rss_feed_item_id in job.data')
       }
-      const rssFeedItem = await getRssFeedItemSourceState(job.data.rss_feed_item_id)
+      const rssFeedItem = await getRssFeedItemSourceState(job.data.rss_feed_item_id, primary)
       if (!rssFeedItem) return null
       await copyExistingRssFeedItemEmbeddings({ ids: [rssFeedItem.id] })
       await Promise.all([

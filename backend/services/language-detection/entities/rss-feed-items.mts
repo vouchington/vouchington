@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
 import { writeLanguageDetectionResults } from '../write-results.mts'
@@ -6,7 +6,8 @@ import { computeDetectionKey, runDetection } from '../detect.mts'
 import { rssItemText } from '@modules/utils/rss-text-fields'
 
 export async function detectRssFeedItemLanguage(itemId: string): Promise<void> {
-  const { rows } = await read<{
+  // The job follows the row's write: a lagging replica would miss it or detect its old text.
+  const { rows } = await write<{
     id: string
     data: Record<string, unknown>
     declared_language: string | null
@@ -43,7 +44,7 @@ export async function detectRssFeedItemLanguage(itemId: string): Promise<void> {
 
   // Fallback: load item without feed join if no feed assignment exists yet
   if (!item) {
-    const { rows: fallbackRows } = await read<{
+    const { rows: fallbackRows } = await write<{
       id: string
       data: Record<string, unknown>
       declared_language: null

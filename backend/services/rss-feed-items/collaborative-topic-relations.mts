@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import onError from '@modules/on-error'
 import { getSystemUserForAuthorization } from '@services/users/system-users'
@@ -96,7 +96,8 @@ async function selectPaidFollowerTopics(
   limit: number,
   excludeTopicIds: string[] = [],
 ): Promise<TopicFollowerRow[]> {
-  const { rows } = await read(sql`/* selectPaidFollowerTopics */
+  // The job follows the item's insert. A lagging replica would lack its sources and tag nothing.
+  const { rows } = await write(sql`/* selectPaidFollowerTopics */
     WITH item_feeds AS (
       SELECT rss_feed_id FROM rss_feed_item_sources WHERE rss_feed_item_id = ${rssFeedItemId}
     ),

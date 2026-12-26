@@ -86,7 +86,7 @@ export const processPostUpdated = async ({
 }) => {
   const post = contentChanged
     ? await getPostModerationInput(id, { readOnly: false })
-    : await getPostByAny(id)
+    : await getPostByAny(id, { readOnly: false })
   if (!post) return
   await repairEntityBloomKeys('posts', id)
 
@@ -116,6 +116,7 @@ export const processPostUpdated = async ({
 }
 
 export const processPostDeleted = async ({ id }: { id: string }) => {
-  const post = await getDeletedPostByAny(id)
+  // A lagging replica could miss a comment deleted soon after it was written.
+  const post = await getDeletedPostByAny(id, { readOnly: false })
   await handlePostCommentAction(post)
 }
