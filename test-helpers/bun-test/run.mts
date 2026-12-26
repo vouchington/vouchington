@@ -1,7 +1,7 @@
 #!/usr/bin/env -S bun --no-env-file
 // Runs one Vitest project's test files under `bun test`, the way vitest.config.mts runs them:
 //
-//   bun --no-env-file test-helpers/bun-test/run.mts <project> [--junit <file>] [--coverage-dir <dir>] [file ...]
+//   bun --no-env-file test-helpers/bun-test/run.mts <project> [--junit <file>] [--bail <count>] [--coverage] [--coverage-dir <dir>] [file ...]
 //
 // The project's include and exclude globs come from vitest.config.mts, so they stay defined once. Files given on the command line (the CI planner's selection) narrow it to the
 // ones in this project. Only projects listed in `suites` run here; each moves over in its own PR.
@@ -28,6 +28,7 @@ const suites: Record<string, Suite> = {
   'git-hooks': { isolate: true, timeoutMs: 5_000 },
   'i18n-extract-codemod': { isolate: true, timeoutMs: 5_000 },
   'static-analysis-tools': { isolate: true, timeoutMs: 5_000 },
+  'static-analysis-ast-grep': { isolate: true, timeoutMs: 5_000 },
   'docker-deploy': { isolate: true, timeoutMs: 5_000 },
   'playwright-helpers': { isolate: true, timeoutMs: 5_000 },
   'github-actions': { isolate: true, timeoutMs: 5_000 },
@@ -48,6 +49,8 @@ const { values, positionals } = parseArgs({
   // --shard N/M comes from ci/test-plan/vitest-args.sh when a job has no shard file list.
   options: {
     junit: { type: 'string' },
+    bail: { type: 'string' },
+    coverage: { type: 'boolean' },
     'coverage-dir': { type: 'string' },
     shard: { type: 'string' },
   },
@@ -56,7 +59,7 @@ const [project, ...selected] = positionals
 const suite = project ? suites[project] : undefined
 if (!project || !suite) {
   console.error(
-    `Usage: run.mts <${Object.keys(suites).join('|')}> [--junit <file>] [--coverage-dir <dir>] [--shard N/M] [file ...]`,
+    `Usage: run.mts <${Object.keys(suites).join('|')}> [--junit <file>] [--bail <count>] [--coverage] [--coverage-dir <dir>] [--shard N/M] [file ...]`,
   )
   process.exit(2)
 }
@@ -137,7 +140,7 @@ if (files.length === 0) {
 const junit = values.junit ?? process.env.VITEST_JUNIT_OUTPUT_FILE
 const coverageDir =
   values['coverage-dir'] ??
-  (process.env.VITEST_COVERAGE_ENABLED === 'true' ? 'coverage' : undefined)
+  (values.coverage || process.env.VITEST_COVERAGE_ENABLED === 'true' ? 'coverage' : undefined)
 
 const args = [
   // Bun loads .env on its own; Vitest doesn't, and its ENVIRONMENT=development changes behaviour.
@@ -155,6 +158,7 @@ const args = [
     ? [`--parallel=${process.env.VITEST_MAX_WORKERS}`]
     : ['--parallel']),
   ...(suite.isolate ? [] : ['--no-isolate']),
+  ...(values.bail ? [`--bail=${values.bail}`] : []),
   ...(values.shard ? [`--shard=${values.shard}`] : []),
   ...(junit ? ['--reporter=junit', `--reporter-outfile=${junit}`] : []),
   ...(coverageDir
@@ -175,5 +179,17 @@ const lcovFile = coverageDir ? resolve(root, coverageDir, 'lcov.info') : undefin
 if (lcovFile && existsSync(lcovFile)) {
   const records = readFileSync(lcovFile, 'utf8').split(/(?<=^end_of_record\n)/m)
   writeFileSync(lcovFile, records.filter(record => !/^SF:(?:\.\.\/|\/)/m.test(record)).join(''))
+}
+// VitestNoSkipsReporter rejects a green CI run with skipped tests. Bun exits zero
+// in that case, so require the same result from its JUnit summary.
+if (run.status === 0 && junit && process.env.VITEST_CI_REPORTERS === 'run') {
+  const summary = readFileSync(resolve(root, junit), 'utf8')
+    .split('\n')
+    .find(line => line.startsWith('<testsuites '))
+  if (!summary?.includes(' skipped="0"')) {
+    throw new Error(
+      `Expected zero skipped tests in ${junit}. Received ${summary ?? 'no JUnit summary'}`,
+    )
+  }
 }
 process.exit(run.status ?? 1)

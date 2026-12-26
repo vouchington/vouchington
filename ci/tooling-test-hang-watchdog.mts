@@ -11,7 +11,7 @@ export const TOOLING_HANG_WALL_CLOCK_MS = 4 * 60_000
 const PENDING_LIMIT = 512
 
 const WORKER_TERMINATE_PATTERN = /Timeout terminating (?:threads|forks) worker/
-const VITEST_RUN_SUMMARY_PATTERN = /Test Files\s/
+const RUN_SUMMARY_PATTERN = /Test Files\s|^Ran \d+ tests? across \d+ files?\./m
 
 export type ToolingHangOutputStream = 'stderr' | 'stdout'
 
@@ -66,7 +66,7 @@ export function recordToolingHangOutput(
     ...state,
     lastOutputAt: now,
     pendingByStream: { ...state.pendingByStream, [stream]: pending },
-    sawRunSummary: state.sawRunSummary || VITEST_RUN_SUMMARY_PATTERN.test(complete),
+    sawRunSummary: state.sawRunSummary || RUN_SUMMARY_PATTERN.test(complete),
     terminateWorkerAt:
       state.terminateWorkerAt ?? (WORKER_TERMINATE_PATTERN.test(complete) ? now : null),
   }

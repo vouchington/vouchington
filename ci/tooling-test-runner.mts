@@ -36,16 +36,34 @@ export type ToolingWatchedRunDeps = Pick<
   stdout: Pick<NodeJS.WriteStream, 'write'>
 }
 
-export function buildToolingVitestArgs(args: string[]): string[] {
+export function buildToolingTestArgs(args: string[]): string[] {
   const forwardedArgs = args[0] === '--' ? args.slice(1) : args
   if (forwardedArgs.some(arg => arg === '--project' || arg.startsWith('--project='))) {
     throw new Error('test:tooling owns project selection through the central registry')
   }
-  const workflowProjects = forwardedArgs.includes('--workflow-projects')
-  const vitestArgs = forwardedArgs.filter(arg => arg !== '--workflow-projects')
-  const projects = workflowProjects ? toolingWorkflowProjectNames : toolingTestProjectNames
+  if (forwardedArgs.includes('--workflow-projects')) {
+    // run.mts takes one project. Never let a second project become a file filter.
+    const [project] = toolingWorkflowProjectNames
+    if (!project || toolingWorkflowProjectNames.length !== 1) {
+      throw new Error('The watched Bun step needs exactly one tooling project')
+    }
+    return [
+      'bun',
+      '--no-env-file',
+      'test-helpers/bun-test/run.mts',
+      project,
+      ...forwardedArgs
+        .filter(arg => arg !== '--workflow-projects')
+        .map(arg => (arg === '--coverage=true' ? '--coverage' : arg)),
+    ]
+  }
 
-  return ['vitest', 'run', ...projects.flatMap(project => ['--project', project]), ...vitestArgs]
+  return [
+    'vitest',
+    'run',
+    ...toolingTestProjectNames.flatMap(project => ['--project', project]),
+    ...forwardedArgs,
+  ]
 }
 
 /** Names the files the progress reporter saw start but not finish, plus the largest processes. */
@@ -79,7 +97,7 @@ function killProcessGroup(pid: number, signal: NodeJS.Signals): void {
   process.kill(-pid, signal)
 }
 
-const executeToolingVitest: ToolingTestExecutor = (command, args, env) => {
+const executeToolingTests: ToolingTestExecutor = (command, args, env) => {
   const result = spawnSync(command, args, { env, stdio: 'inherit' })
   if (result.error) throw result.error
   return { code: result.status, signal: result.signal }
@@ -98,7 +116,7 @@ export function toolingTestCommand(
 ): { command: string; args: string[]; env: NodeJS.ProcessEnv } {
   return {
     command: process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
-    args: ['exec', './ci/with-node-test-options', ...buildToolingVitestArgs(args)],
+    args: ['exec', './ci/with-node-test-options', ...buildToolingTestArgs(args)],
     env: {
       ...baseEnv,
       VITEST_COVERAGE_SCOPE: 'tooling',
@@ -108,7 +126,7 @@ export function toolingTestCommand(
 
 export function runToolingTests(
   args: string[],
-  execute: ToolingTestExecutor = executeToolingVitest,
+  execute: ToolingTestExecutor = executeToolingTests,
   baseEnv: NodeJS.ProcessEnv = process.env,
 ): ToolingTestResult {
   const invocation = toolingTestCommand(args, baseEnv)
@@ -144,7 +162,7 @@ export async function runToolingTestsWatched(
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   const pid = child.pid
-  if (pid === undefined) throw new Error('tooling Vitest spawn produced no pid')
+  if (pid === undefined) throw new Error('tooling test spawn produced no pid')
   const watchdog = startToolingHangWatchdog(pid, deps, {
     coverageEnabled: toolingCoverageEnabled(invocation.args, invocation.env),
     wallClock: invocation.env.CI === 'true' || invocation.env.GITHUB_ACTIONS === 'true',
