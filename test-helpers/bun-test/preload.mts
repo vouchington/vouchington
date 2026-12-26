@@ -2,6 +2,7 @@
 // process what vitest.config.mts gives the matching Vitest project: the env setup the config
 // imports, the root fake-timer guard, and the module aliases from vitest-config/aliases.mts.
 import { dirname, join, resolve } from 'node:path'
+import { isLiveProviderProject } from '../vitest-live-provider-projects.ts'
 import { backendAliases, workerRuntimeTestingInline } from '../vitest-config/aliases.mts'
 
 // Typed locally, like backend/scripts/build: the test-helpers tsconfig only loads Node's types.
@@ -69,6 +70,34 @@ plugin({
 await import(join(root, 'backend/test-helpers/s3-test-environment.mts'))
 await import(join(root, 'backend/test-helpers/localization-test-environment.mts'))
 await import(join(root, 'test-helpers/vitest.setup.fake-timer-guard.mts'))
+
+// Bun's native fetch bypasses the Node DNS and socket hooks installed above. Run the
+// destination through the patched lookup so the same policy records even caught errors.
+type BunFetchOptions = RequestInit & { proxy?: false | string | URL | { url: string | URL } }
+const nativeFetch = globalThis.fetch
+const { lookup } = process.getBuiltinModule('node:dns').promises
+async function checkDestination({ hostname }: URL) {
+  await lookup(hostname.startsWith('[') ? hostname.slice(1, -1) : hostname)
+}
+globalThis.fetch = Object.assign(async function guardedFetch(
+  input: Parameters<typeof fetch>[0],
+  init?: BunFetchOptions,
+) {
+  if (isLiveProviderProject()) return nativeFetch(input, init)
+  const isRequest = typeof input === 'object' && 'url' in input
+  const url = new URL(isRequest ? input.url : input)
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return nativeFetch(input, init)
+  await checkDestination(url)
+  const proxy = init?.proxy
+  if (proxy) {
+    await checkDestination(new URL(typeof proxy === 'object' && 'url' in proxy ? proxy.url : proxy))
+  }
+
+  // Native redirects would bypass lookup again. Tests following redirects must
+  // request each target explicitly so every hop goes through the guard.
+  const redirect = init?.redirect ?? (isRequest ? input.redirect : undefined)
+  return nativeFetch(input, { ...init, redirect: redirect === 'manual' ? 'manual' : 'error' })
+}, nativeFetch)
 
 // Bun can start a file's tests before its jsdom page has fired `load`. Code that waits for `load`,
 // such as the idle dialog preloads, would then run partway through a test, or after it.
