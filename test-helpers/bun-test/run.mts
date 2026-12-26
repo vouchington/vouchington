@@ -23,6 +23,7 @@ const suites: Record<string, Suite> = {
   'backend-test-helpers': { isolate: false, timeoutMs: 5_000 },
   'git-hooks': { isolate: true, timeoutMs: 5_000 },
   'i18n-extract-codemod': { isolate: true, timeoutMs: 5_000 },
+  'static-analysis-tools': { isolate: true, timeoutMs: 5_000 },
 }
 
 const root = resolve(import.meta.dirname, '../..')

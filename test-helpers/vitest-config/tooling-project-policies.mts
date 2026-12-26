@@ -18,8 +18,9 @@ export const toolingProjectPolicies = {
   'static-analysis-tools': {
     environmentPolicy: 'isolated',
     runInToolingTest: true,
-    runInToolingWorkflow: true,
-    runInDedicatedToolingWorkflow: false,
+    // CI runs static-analysis-tools in its own bun test step (tests-tooling.yml, test-helpers/bun-test/run.mts).
+    runInToolingWorkflow: false,
+    runInDedicatedToolingWorkflow: true,
   },
   'static-analysis-ast-grep': {
     environmentPolicy: 'isolated',
