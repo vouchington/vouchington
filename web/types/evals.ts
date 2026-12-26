@@ -70,7 +70,8 @@ type CaseResult = {
 export type Detail = {
   failures: string[]
   labels: Record<string, string>
-  topicNames: Record<string, string>
+  /** `name` is the stored topic name. Typed candidates have no `topic_type`. */
+  topicNames: Record<string, { name: string; topic_type?: string }>
   versions: Record<string, string>
   score: {
     pilot: boolean

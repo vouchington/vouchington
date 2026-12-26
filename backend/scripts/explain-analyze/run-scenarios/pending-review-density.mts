@@ -49,7 +49,7 @@ export async function runPendingReviewDensityScenario(): Promise<void> {
          (community_id, post_id, submitted_by_id, queued_at, reviewed_at, approved_at)
        SELECT $1, input.id, $2,
          -- Pairs share a queue time, so the page boundary falls on the post id tie-break.
-         CURRENT_TIMESTAMP - (input.ordinal / 2) * INTERVAL '1 second',
+         CURRENT_TIMESTAMP - ((input.ordinal - 1) / 2) * INTERVAL '1 second',
          CASE WHEN input.ordinal <= $4 THEN CURRENT_TIMESTAMP END,
          CASE WHEN input.ordinal <= $4 THEN CURRENT_TIMESTAMP END
        FROM unnest($3::uuid[]) WITH ORDINALITY AS input(id, ordinal)

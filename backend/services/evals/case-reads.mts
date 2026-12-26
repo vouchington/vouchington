@@ -1,7 +1,13 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
 import assert from 'http-assert'
 import { authorizeEvalSet, type EvalActor } from './authorization.mts'
-import { EVAL_CASE_SKIP_REASON_SQL, type EvalCaseSkipReason } from './case-eligibility.mts'
+import {
+  EVAL_CASE_SKIP_REASON_SQL,
+  EVAL_CASE_SOURCE_DELETED_AT_SQL,
+  EVAL_CASE_SOURCE_JOINS_SQL,
+  EVAL_CASE_SOURCE_RETAINED_SQL,
+  type EvalCaseSkipReason,
+} from './case-eligibility.mts'
 import { getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import type { PlannedCase } from './run-types.mts'
@@ -44,17 +50,15 @@ export async function listEvalCases(
          LIMIT $5::integer
        ) used) < $5::integer) AS pilot_available,
        ${EVAL_CASE_SKIP_REASON_SQL} AS skip_reason,
-       COALESCE(c.source_deleted_at, LEAST(p.deleted_at, item.deleted_at, story.deleted_at)) AS source_deleted_at,
-       CASE WHEN COALESCE(c.source_deleted_at, LEAST(p.deleted_at, item.deleted_at, story.deleted_at)) IS NULL
+       ${EVAL_CASE_SOURCE_DELETED_AT_SQL} AS source_deleted_at,
+       CASE WHEN ${EVAL_CASE_SOURCE_DELETED_AT_SQL} IS NULL
          THEN c.input_snapshot
          ELSE jsonb_build_object('title', '[source deleted]', 'body', '[source deleted]')
        END AS input_snapshot,
-       CASE WHEN COALESCE(c.source_deleted_at, LEAST(p.deleted_at, item.deleted_at, story.deleted_at)) IS NULL
+       CASE WHEN ${EVAL_CASE_SOURCE_DELETED_AT_SQL} IS NULL
          THEN c.candidate_snapshot ELSE '[]'::jsonb END AS candidate_snapshot
      FROM eval_cases c
-     LEFT JOIN posts p ON p.id = c.source_post_id
-     LEFT JOIN rss_feed_items item ON item.id = c.source_rss_feed_item_id
-     LEFT JOIN stories story ON story.id=c.source_story_id
+     ${EVAL_CASE_SOURCE_JOINS_SQL}
      WHERE c.eval_set_id = $1 AND c.archived_at IS NULL AND c.id < $2
      ORDER BY c.id DESC LIMIT $3`,
     [
@@ -88,21 +92,18 @@ async function readCasePages(
     // oxlint-disable-next-line no-await-in-loop -- keep one bounded page in flight
     const { rows } = await query<CaseRow>( // no-mistakes-disable-line query-reached-per-item: one query per requested key page bounded by evals.max_cases (hard max 1000)
       `/* readEvalCasePage */
-       SELECT e.id, CASE WHEN $7::boolean THEN NULL ELSE jsonb_build_object(
-         'grader_kind', s.grader_kind, 'input_snapshot', e.input_snapshot,
-         'candidate_snapshot', e.candidate_snapshot, 'expected_labels', e.expected_labels,
-         'priority', e.priority, 'required', e.is_required, 'source_visibility', e.source_visibility
+       SELECT c.id, CASE WHEN $7::boolean THEN NULL ELSE jsonb_build_object(
+         'grader_kind', s.grader_kind, 'input_snapshot', c.input_snapshot,
+         'candidate_snapshot', c.candidate_snapshot, 'expected_labels', c.expected_labels,
+         'priority', c.priority, 'required', c.is_required, 'source_visibility', c.source_visibility
        ) END AS snapshot
-       FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
-       LEFT JOIN posts p ON p.id = e.source_post_id
-       LEFT JOIN rss_feed_items item ON item.id = e.source_rss_feed_item_id
-       LEFT JOIN stories story ON story.id=e.source_story_id
-       WHERE e.eval_set_id = $1 AND e.id = ANY($2::uuid[]) AND e.id >= $3
-         AND ($4 = 'platform' OR e.source_visibility IN ('public', 'custom'))
-         AND ($7::boolean OR COALESCE(e.source_deleted_at, LEAST(p.deleted_at, item.deleted_at, story.deleted_at), 'infinity'::timestamptz)
-              > CURRENT_TIMESTAMP - INTERVAL '90 days')
+       FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
+       ${EVAL_CASE_SOURCE_JOINS_SQL}
+       WHERE c.eval_set_id = $1 AND c.id = ANY($2::uuid[]) AND c.id >= $3
+         AND ($4 = 'platform' OR c.source_visibility IN ('public', 'custom'))
+         AND ($7::boolean OR ${EVAL_CASE_SOURCE_RETAINED_SQL})
          AND ($7::boolean OR CASE WHEN s.community_id IS NULL THEN $5::boolean ELSE $6::boolean END)
-       ORDER BY e.id LIMIT $8`,
+       ORDER BY c.id LIMIT $8`,
       [
         evalSetId,
         page,

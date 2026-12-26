@@ -1,4 +1,10 @@
+import { randomUUID } from 'node:crypto'
 import { loadEvalJobActor } from '@services/evals/authorization'
+import { addEvalCase } from '@services/evals/cases'
+import { getEvalCaseForRun } from '@services/evals/case-reads'
+import { recordEvalRun } from '@services/evals/runs'
+import { readAutotaggerCandidateTopics } from '@services/autotagger/read-candidate-topics'
+import { createTestTopic } from '@voucha/test-helpers/entities/create-test-entities'
 import type { Dependencies } from './dispatch.mts'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { createEvalSet } from '@services/evals/sets'
@@ -124,12 +130,71 @@ describe('topic sets', () => {
       { passed: false, grader_detail: { unexpected: ['d'], forbidden: ['d'], missing: [] } },
     ])
     const detail = await evalRunDetail(await loadEvalJobActor(id), evalSetId, run!.id)
-    expect(detail.topicNames).toEqual({ a: 'A', b: 'B', c: 'C', d: 'D', e: 'E' })
+    expect(detail.topicNames).toEqual(
+      Object.fromEntries(snapshot.candidate_snapshot.map(c => [c.key, { name: c.title }])),
+    )
     await updateEvalCaseExpectedLabels(await loadEvalJobActor(id), evalSetId, caseId, ['b'])
     await expect(
       updateEvalCaseExpectedLabels(await loadEvalJobActor(id), evalSetId, caseId, ['c']),
     ).rejects.toMatchObject({
       status: 400,
+    })
+  })
+  it('returns a captured source topic with its type and freezes its raw name', async () => {
+    const { id, classifierId, request } = await setup(true)
+    const evalSetId = await createEvalSet(await loadEvalJobActor(id), {
+      classifierId,
+      communityId: null,
+      graderKind: 'topics',
+    })
+    onTestFinished(async () => {
+      await removeEvalSet(evalSetId)
+    })
+    const { post } = await createAutotaggerPostFixture({ topicCount: 0 })
+    const name = `Title (https://${randomUUID()}.example.com/feed)`
+    const topic = await createTestTopic({ name, topic_type: 'rss_feed' })
+    const caseId = await addEvalCase(
+      await loadEvalJobActor(id),
+      {
+        evalSetId,
+        source: { kind: 'post', id: post.id },
+        expectedLabels: [topic.id],
+        priority: 'medium',
+        required: false,
+      },
+      undefined,
+      () => readAutotaggerCandidateTopics([topic.id]),
+    )
+    const actor = await loadEvalJobActor(id)
+    const stored = await getEvalCaseForRun(evalSetId, caseId, 'platform')
+    expect(stored.candidate_snapshot).toMatchObject([{ key: topic.id, title: name }])
+    const runId = await recordEvalRun(
+      actor,
+      {
+        eval_set_id: evalSetId,
+        attempts_per_arm: 1,
+        is_complete_suite: false,
+        planned_cases: [
+          { id: caseId, expected_labels: [topic.id], priority: 'medium', required: false },
+        ],
+        status: 'cancelled',
+        byo_key_id: null,
+        agent_cost_microunits: 0,
+        judge_cost_microunits: 0,
+        arms: [
+          {
+            prompt_version_id: request.promptVersionIds[0]!,
+            provider: 'openai',
+            model: 'fixture',
+            provider_batch_ids: [],
+            is_production_equivalent: false,
+          },
+        ],
+      },
+      [],
+    )
+    expect((await evalRunDetail(actor, evalSetId, runId)).topicNames).toEqual({
+      [topic.id]: { name, topic_type: 'rss_feed' },
     })
   })
   it.each(['anthropic', 'openai', 'gemini'] as const)(

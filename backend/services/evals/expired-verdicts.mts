@@ -1,6 +1,7 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import type { FrozenCandidateSnapshot } from './freeze-candidates.mts'
 import type { HistoryRow, Attempt } from './run-types.mts'
+import { EVAL_CASE_SOURCE_DELETED_AT_SQL, EVAL_CASE_SOURCE_JOINS_SQL } from './case-eligibility.mts'
 
 type Grade = Pick<Attempt, 'prompt_version_id' | 'eval_case_id' | 'attempt_number' | 'passed'>
 
@@ -39,7 +40,12 @@ export function caseDisplayLabels(run: HistoryRow, labels: { id: string; label: 
 // Topic names are our own taxonomy, so they stay readable after a case's source is deleted.
 export function topicDisplayNames(labels: { candidate_snapshot: FrozenCandidateSnapshot }[]) {
   return Object.fromEntries(
-    labels.flatMap(row => row.candidate_snapshot.map(({ key, title }) => [key, title])),
+    labels.flatMap(row =>
+      row.candidate_snapshot.map(({ key, title, topicType }) => [
+        key,
+        { name: title, ...(topicType ? { topic_type: topicType } : {}) },
+      ]),
+    ),
   )
 }
 
@@ -55,13 +61,12 @@ export async function readCaseLabels(
     candidate_snapshot: FrozenCandidateSnapshot
   }>(
     `/* evalCaseLabels */
-    SELECT c.id,CASE WHEN COALESCE(c.source_deleted_at, LEAST(p.deleted_at, i.deleted_at, story.deleted_at)) IS NULL
+    SELECT c.id,CASE WHEN ${EVAL_CASE_SOURCE_DELETED_AT_SQL} IS NULL
        THEN left(coalesce(nullif(c.input_snapshot->>'title',''),c.input_snapshot->>'body'),100)
        ELSE '[source deleted]' END AS label,
       CASE WHEN $4::boolean THEN c.candidate_snapshot ELSE '[]'::jsonb END AS candidate_snapshot
-    FROM eval_cases c LEFT JOIN posts p ON p.id=c.source_post_id
-    LEFT JOIN rss_feed_items i ON i.id=c.source_rss_feed_item_id
-    LEFT JOIN stories story ON story.id=c.source_story_id
+    FROM eval_cases c
+    ${EVAL_CASE_SOURCE_JOINS_SQL}
     WHERE c.eval_set_id=$1 AND c.id=ANY($2::uuid[]) ORDER BY c.id LIMIT $3`,
     [setId, run.planned_cases.map(c => c.id), run.planned_cases.length, withCandidates],
   )
