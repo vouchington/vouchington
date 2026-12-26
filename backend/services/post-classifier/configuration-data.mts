@@ -34,19 +34,6 @@ export async function getCurrentPostClassifierActorId(
   return rows[0].id
 }
 
-export async function getCurrentPostClassifierLocalTopicId(
-  topicSlug: string,
-  query: QueryExecutor = write,
-): Promise<string> {
-  const { rows } = await query<{ id: string }>(sql`/* getCurrentPostClassifierLocalTopicId */
-    SELECT id FROM topics WHERE slug = ${topicSlug} AND topic_type = 'topic'
-      AND deleted_at IS NULL AND merged_into_topic_id IS NULL
-
-  `)
-  if (!rows[0]) throw new Error('post classifier local topic is missing or inactive')
-  return rows[0].id
-}
-
 export type CurrentPostClassifierRemoteRow = {
   classifier_id: string
   prompt_version_id: string

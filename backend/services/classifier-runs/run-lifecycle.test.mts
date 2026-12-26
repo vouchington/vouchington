@@ -57,7 +57,7 @@ describe('classifier run claim and completion (real PG)', () => {
     expect(await persistClassifierRunOutcomes(setup.adapter, { lease })).toBe('persisted')
     expect(await persistClassifierRunOutcomes(setup.adapter, { lease })).toBe('replay')
     expect(await readClassifierRunOutcomes(setup.adapter, lease)).toEqual({
-      local: null,
+      agentAnswer: null,
       remoteDecision: null,
     })
     expect(await completeClassifierRun(setup.adapter, lease)).toEqual({
@@ -139,18 +139,12 @@ describe('classifier run claim and completion (real PG)', () => {
     expect(facts).toMatchObject({ provider_attempts_started: 0, terminal_failure_kind: null })
   })
 
-  it('rejects remote output and a non-positive attempt cap on a local-only run', async () => {
+  it('rejects a non-positive attempt cap', async () => {
     const setup = await createSyntheticFixture()
     const { lease } = await leaseSyntheticRun(setup)
 
     await expect(
       startClassifierProviderAttempt(setup.adapter, { lease, maxAttempts: 0 }),
     ).rejects.toThrow('attempt limit must be positive')
-    await expect(
-      persistClassifierRunOutcomes(setup.adapter, {
-        lease,
-        local: { unexpected: true } as never,
-      }),
-    ).rejects.toThrow('does not accept a local outcome')
   })
 })

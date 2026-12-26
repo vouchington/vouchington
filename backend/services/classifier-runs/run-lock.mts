@@ -49,8 +49,8 @@ export type LockedClassifierRun<C> = {
  * Null means the run is no longer current and must not produce effects. A mismatch between
  * the durable run and its target is a defect and throws.
  */
-export async function lockClassifierRun<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function lockClassifierRun<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   query: OwnedTransaction,
   target: ClassifierRunTarget,
 ): Promise<LockedClassifierRun<C> | null> {
@@ -92,12 +92,12 @@ export async function lockClassifierRun<C, L, E>(
 
 /** Called only by a new claimant or the lease holder before a provider attempt.
  * Stop sweep retries when admission closes, without disturbing an already paid result. */
-export async function admitLockedProviderWork<C, L, E>({
+export async function admitLockedProviderWork<C, A, E>({
   adapter,
   query,
   locked: { row, current },
 }: {
-  adapter: ClassifierRunAdapter<C, L, E>
+  adapter: ClassifierRunAdapter<C, A, E>
   query: OwnedTransaction
   locked: LockedClassifierRun<C>
 }): Promise<boolean> {
@@ -117,8 +117,8 @@ export async function admitLockedProviderWork<C, L, E>({
 }
 
 /** Locks the run a lease was issued for; null when its identity is no longer current. */
-export function lockLeaseTarget<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export function lockLeaseTarget<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   query: OwnedTransaction,
   lease: ClassifierRunLease<C>,
 ): Promise<LockedClassifierRun<C> | null> {
@@ -131,8 +131,8 @@ export function lockLeaseTarget<C, L, E>(
 }
 
 /** Locks the run only while the lease is still the live, exclusive claim on a current identity. */
-export async function lockHeldClassifierRun<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function lockHeldClassifierRun<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   query: OwnedTransaction,
   lease: ClassifierRunLease<C>,
 ): Promise<LockedClassifierRun<C> | null> {

@@ -10,20 +10,12 @@ import { POST_CLASSIFIER_SYSTEM_USERNAME } from './user-constants.mts'
 
 export { POST_CLASSIFIER_SYSTEM_USERNAME }
 export const POST_CLASSIFIER_ACTION_POLICY_REVISION = '1'
-export const POST_CLASSIFIER_LOCAL_POLICY_REVISION = '1'
 
 type RemoteCandidate = { topicSlug: string; questionId: `topic:${string}`; question: string }
 type RemoteLabel = {
   slug: string
   kind: 'remote'
   candidates: readonly RemoteCandidate[]
-  topicSlug?: never
-}
-type LocalLabel = {
-  slug: 'ai-generated'
-  kind: 'local'
-  topicSlug: 'ai-generated'
-  candidates?: never
 }
 
 export const POST_CLASSIFIER_LABELS = [
@@ -75,7 +67,6 @@ export const POST_CLASSIFIER_LABELS = [
       },
     ],
   },
-  { slug: 'ai-generated', kind: 'local', topicSlug: 'ai-generated' },
   {
     slug: 'politics-averse',
     kind: 'remote',
@@ -122,12 +113,10 @@ export const POST_CLASSIFIER_LABELS = [
       },
     ],
   },
-] as const satisfies readonly (RemoteLabel | LocalLabel)[]
+] as const satisfies readonly RemoteLabel[]
 
 export const POST_CLASSIFIER_REMOTE_QUESTIONS = POST_CLASSIFIER_LABELS.flatMap(label =>
-  label.kind === 'remote'
-    ? label.candidates.map(candidate => ({ logicalSlug: label.slug, ...candidate }))
-    : [],
+  label.candidates.map(candidate => ({ logicalSlug: label.slug, ...candidate })),
 )
 
 export const POST_CLASSIFIER_POLICY_PROMPT = [

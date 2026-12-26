@@ -52,8 +52,6 @@ describe('summarizeClassifierUsage (deterministic fixtures)', () => {
         latencyMsTotal: 990,
         latencyMsMax: 700,
         latencySamples: 3,
-        localDetectorCalls: 0,
-        localCostMicrounits: '0',
       },
     ])
   })
@@ -67,47 +65,13 @@ describe('summarizeClassifierUsage (deterministic fixtures)', () => {
     expect(group!.costMicrounits).toBe('9007199254740995')
   })
 
-  it('counts a local detector run apart from provider calls, at zero cost', () => {
-    const [group] = summarizeClassifierUsage([
-      run({
-        batchId: null,
-        promptVersionId: null,
-        provider: null,
-        model: null,
-        shardCount: 0,
-        candidateCount: 0,
-        attemptsStarted: 0,
-        providerCalls: 0,
-        pricedCalls: 0,
-        costMicrounits: '0',
-        inputTokens: 0,
-        cachedInputTokens: 0,
-        outputTokens: 0,
-        latencyMsTotal: 0,
-        latencyMsMax: null,
-        latencySamples: 0,
-        localDetector: 'detector',
-      }),
-    ])
-
-    expect(group).toMatchObject({
-      runs: 1,
-      localDetectorCalls: 1,
-      localCostMicrounits: '0',
-      providerCalls: 0,
-      shards: 0,
-      costMicrounits: '0',
-      latencyMsMax: null,
-    })
-  })
-
   it('keeps a group per prompt version, scope and classifier, in a stable order', () => {
     const groups = summarizeClassifierUsage([
       run({ classifier: 'topic-classifier', promptVersionId: 'prompt-2' }),
       run({ scopeCategory: 'community' }),
       run({ promptVersionId: 'prompt-2' }),
       run({}),
-      run({ localDetector: 'detector' }),
+      run({}),
     ])
 
     expect(
@@ -124,8 +88,6 @@ describe('summarizeClassifierUsage (deterministic fixtures)', () => {
       ['topic-classifier', 'prompt-2', 'global', 1],
     ])
     expect(groups.find(group => group.runs === 2)).toMatchObject({
-      localDetectorCalls: 1,
-      localCostMicrounits: '0',
       providerCalls: 2,
     })
   })

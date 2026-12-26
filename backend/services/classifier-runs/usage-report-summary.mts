@@ -55,8 +55,6 @@ function emptyGroup(run: ClassifierRunUsage): ClassifierUsageGroup {
     latencyMsTotal: 0,
     latencyMsMax: null,
     latencySamples: 0,
-    localDetectorCalls: 0,
-    localCostMicrounits: '0',
   }
 }
 
@@ -84,7 +82,6 @@ function addRun(group: ClassifierUsageGroup, run: ClassifierRunUsage): Classifie
         ? group.latencyMsMax
         : Math.max(group.latencyMsMax ?? 0, run.latencyMsMax),
     latencySamples: group.latencySamples + run.latencySamples,
-    localDetectorCalls: group.localDetectorCalls + (run.localDetector !== null ? 1 : 0),
   }
 }
 

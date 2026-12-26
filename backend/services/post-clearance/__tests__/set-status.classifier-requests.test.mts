@@ -14,11 +14,11 @@ import {
 import { getClassifierRunRequestFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
 import {
   createApprovedClassifierPost,
-  createTestPostClassifierAdapter,
   initializePostClassifierExecutionTests,
   requestPostClassifierRun,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
 import { setPostClassifierPostHashForTest } from '@voucha/test-helpers/data-stores/psql/post-classifier/run-facts'
+import { createPostClassifierRunAdapter } from '../../post-classifier/index.mts'
 import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/post-classifier'
 import { TAGGING_CLASSIFIER_SLUG } from '@voucha/types/entities/tagging-classifier'
 import { createAutotaggerAgentRunAdapter } from '../../autotagger/agent/adapter.mts'
@@ -36,7 +36,7 @@ const classifiers = [
     slug: POST_CLASSIFIER_SYSTEM_USERNAME,
     create: (): Promise<Fixture> => createApprovedClassifierPost(),
     request: (fixture: Fixture) => requestPostClassifierRun(fixture.post, fixture.inputSha256),
-    sweptPostIds: () => sweepablePostIds(createTestPostClassifierAdapter()),
+    sweptPostIds: () => sweepablePostIds(createPostClassifierRunAdapter()),
   },
   {
     slug: TAGGING_CLASSIFIER_SLUG,

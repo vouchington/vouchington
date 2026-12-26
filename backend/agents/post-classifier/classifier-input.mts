@@ -23,19 +23,15 @@ export type PostClassifierInput = Omit<
   'batchId' | 'client' | 'signal'
 >
 
-/** Prepares remote input only; local detection and all persisted effects belong to the caller. */
 export async function buildPostClassifierInput(
   post: Parameters<typeof createPostModerationContent>[0] & { id: string },
   configuration: Configuration,
-): Promise<PostClassifierInput | null> {
+): Promise<PostClassifierInput> {
   const remote = configuration.remote
-  if (!remote) return null
   if (remote.prompt !== POST_CLASSIFIER_PROMPT || remote.questions.length === 0) {
     throw new Error('post classifier input must use the fixed prompt and nonempty remote set')
   }
-  const enabled = new Set(
-    configuration.enabledLabels.flatMap(label => (label.kind === 'remote' ? [label.slug] : [])),
-  )
+  const enabled = new Set(configuration.enabledLabels.map(label => label.slug))
   const expected = POST_CLASSIFIER_REMOTE_QUESTIONS.filter(question =>
     enabled.has(question.logicalSlug),
   )

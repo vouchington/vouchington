@@ -1,7 +1,7 @@
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
-/** Raw `classifier_run_requests` rows and C5 local outcomes for schema tests. */
+/** Raw `classifier_run_requests` rows for schema tests. */
 export async function insertClassifierRunRequestForSchemaTest(input: {
   classifierId: string
   postId?: string | null
@@ -45,28 +45,6 @@ export function settleClassifierRunRequestForSchemaTest(
     UPDATE classifier_run_requests
     SET no_work_at = ${settlement.noWorkAt ?? null}, stale_at = ${settlement.staleAt ?? null}
     WHERE id = ${id}
-  `)
-}
-
-export function insertPostClassifierLocalOutcomeForSchemaTest(
-  runId: string,
-  topicId: string,
-  confidenceScore = 0.5,
-) {
-  return write(sql`/* insertPostClassifierLocalOutcomeForSchemaTest */
-    INSERT INTO post_classifier_local_outcomes (
-      run_id, local_topic_id, is_flagged, reason, confidence_score, confidence_threshold,
-      classification, detector, detector_model_version
-    ) VALUES (
-      ${runId}, ${topicId}, TRUE, 'looks generated', ${confidenceScore}, 0.5, 'ai',
-      'test-detector', 'test-detector-1'
-    )
-  `)
-}
-
-export function revisePostClassifierLocalOutcomeForSchemaTest(runId: string) {
-  return write(sql`/* revisePostClassifierLocalOutcomeForSchemaTest */
-    UPDATE post_classifier_local_outcomes SET is_flagged = FALSE WHERE run_id = ${runId}
   `)
 }
 

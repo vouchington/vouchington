@@ -11,10 +11,7 @@ import {
   initializePostClassifierExecutionTests,
   type PostClassifierExecutionFixture,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
-import {
-  localOutcomeFor,
-  remoteDecisionFor,
-} from '@voucha/test-helpers/data-stores/psql/post-classifier/outcomes'
+import { remoteDecisionFor } from '@voucha/test-helpers/data-stores/psql/post-classifier/outcomes'
 import { setTestPostClearanceStatus } from '@voucha/test-helpers/entities/post-clearance'
 import {
   getPostClearanceChanges,
@@ -24,16 +21,10 @@ import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/post-cla
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { completeClassifierRun, persistClassifierRunOutcomes } from '@services/classifier-runs'
 
-type Options = { localFlagged: boolean; remotePositive: boolean }
-
-async function persist(
-  setup: PostClassifierExecutionFixture,
-  { localFlagged, remotePositive }: Options,
-) {
+async function persist(setup: PostClassifierExecutionFixture, remotePositive: boolean) {
   expect(
     await persistClassifierRunOutcomes(setup.adapter, {
       lease: setup.lease,
-      local: localOutcomeFor(setup, localFlagged),
       remoteDecision: remoteDecisionFor(setup, remotePositive),
     }),
   ).toBe('persisted')
@@ -42,10 +33,8 @@ async function persist(
 const facts = async (setup: PostClassifierExecutionFixture) =>
   (await getClassifierRunFacts(setup.post.id, POST_CLASSIFIER_SYSTEM_USERNAME))[0]!
 
-const topicIds = (setup: PostClassifierExecutionFixture) => {
-  const { local, remote } = setup.lease.resolved.configuration
-  return { local: local?.topicId, remote: remote?.questions[0]?.topicId }
-}
+const topicIdFor = (setup: PostClassifierExecutionFixture) =>
+  setup.lease.resolved.configuration.remote.questions[0]!.topicId
 
 const relationTopicIds = async (postId: string) =>
   (await readSubjectTopicRelationFacts({ postId, rssFeedItemId: null }))
@@ -70,33 +59,31 @@ describe('post classifier effects on the shared lifecycle (real PG)', () => {
   })
   afterAll(async () => release?.())
 
-  it('applies local, remote and mixed positive tags in the completion transaction', async () => {
-    const local = await createPostClassifierExecutionFixture(false, true)
-    await persist(local, { localFlagged: true, remotePositive: false })
-    expect(await completeClassifierRun(local.adapter, local.lease)).toEqual({
-      kind: 'completed',
-      effects: { addedTopicIds: [topicIds(local).local] },
-    })
-
-    const remote = await createPostClassifierExecutionFixture(true, false)
-    await persist(remote, { localFlagged: false, remotePositive: true })
+  it('applies single and multiple positive tags in the completion transaction', async () => {
+    const remote = await createPostClassifierExecutionFixture()
+    await persist(remote, true)
     expect(await completeClassifierRun(remote.adapter, remote.lease)).toEqual({
       kind: 'completed',
-      effects: { addedTopicIds: [topicIds(remote).remote] },
+      effects: { addedTopicIds: [topicIdFor(remote)] },
     })
 
-    const mixed = await createPostClassifierExecutionFixture(true, true)
-    await persist(mixed, { localFlagged: true, remotePositive: true })
-    const expected = [topicIds(mixed).local!, topicIds(mixed).remote!].toSorted()
-    const result = await completeClassifierRun(mixed.adapter, mixed.lease)
+    const multiple = await createPostClassifierExecutionFixture(['marketplace'])
+    await persist(multiple, true)
+    const expected = multiple.lease.resolved.configuration.remote.questions
+      .map(question => question.topicId)
+      .toSorted()
+    const result = await completeClassifierRun(multiple.adapter, multiple.lease)
     expect(result).toMatchObject({ kind: 'completed', effects: { addedTopicIds: expected } })
-    expect(await relationTopicIds(mixed.post.id)).toEqual(expected)
-    expect(await facts(mixed)).toMatchObject({ completed_at: expect.any(Date), lease_token: null })
+    expect(await relationTopicIds(multiple.post.id)).toEqual(expected)
+    expect(await facts(multiple)).toMatchObject({
+      completed_at: expect.any(Date),
+      lease_token: null,
+    })
   })
 
   it('completes a no-positive outcome without creating relations', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, true)
-    await persist(setup, { localFlagged: false, remotePositive: false })
+    const setup = await createPostClassifierExecutionFixture()
+    await persist(setup, false)
 
     expect(await completeClassifierRun(setup.adapter, setup.lease)).toMatchObject({
       kind: 'completed',
@@ -110,8 +97,8 @@ describe('post classifier effects on the shared lifecycle (real PG)', () => {
   })
 
   it('rolls relations, votes, the marker and the notification back when an effect fails', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, true)
-    await persist(setup, { localFlagged: true, remotePositive: true })
+    const setup = await createPostClassifierExecutionFixture(['self-promotion', 'marketplace'])
+    await persist(setup, true)
     const failing = {
       ...setup.adapter,
       applyEffects: async (...args: Parameters<typeof setup.adapter.applyEffects>) => {
@@ -130,16 +117,16 @@ describe('post classifier effects on the shared lifecycle (real PG)', () => {
     expect(await completeClassifierRun(setup.adapter, setup.lease)).toMatchObject({
       kind: 'completed',
     })
-    expect(await relationTopicIds(setup.post.id)).toHaveLength(2)
+    expect(await relationTopicIds(setup.post.id)).toHaveLength(6)
   })
 
   it('replays without duplicating relations and attributes shared-actor tags correctly', async () => {
-    const first = await createPostClassifierExecutionFixture(true, false)
-    const second = await createPostClassifierExecutionFixture(true, false)
-    await persist(first, { localFlagged: false, remotePositive: true })
-    await persist(second, { localFlagged: false, remotePositive: true })
+    const first = await createPostClassifierExecutionFixture()
+    const second = await createPostClassifierExecutionFixture()
+    await persist(first, true)
+    await persist(second, true)
     const human = await createTestUser()
-    const topicId = topicIds(first).remote!
+    const topicId = topicIdFor(first)
     await upsertEntityRelation(
       human,
       getEntityRelationMetadataOrThrow({
@@ -184,8 +171,8 @@ describe('post classifier effects on the shared lifecycle (real PG)', () => {
   })
 
   it('completes without altering approval history, and replays after un-approval', async () => {
-    const setup = await createPostClassifierExecutionFixture(false, true)
-    await persist(setup, { localFlagged: true, remotePositive: false })
+    const setup = await createPostClassifierExecutionFixture()
+    await persist(setup, true)
     const history = await getPostClearanceChanges(setup.post.id)
 
     expect(await completeClassifierRun(setup.adapter, setup.lease)).toMatchObject({
@@ -199,8 +186,8 @@ describe('post classifier effects on the shared lifecycle (real PG)', () => {
   })
 
   it('applies nothing once the post loses approval before completion', async () => {
-    const setup = await createPostClassifierExecutionFixture(false, true)
-    await persist(setup, { localFlagged: true, remotePositive: false })
+    const setup = await createPostClassifierExecutionFixture()
+    await persist(setup, true)
     await setTestPostClearanceStatus(setup.post.id, 'pending')
 
     expect(await completeClassifierRun(setup.adapter, setup.lease)).toEqual({ kind: 'stale' })

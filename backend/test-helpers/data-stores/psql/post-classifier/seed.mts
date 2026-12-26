@@ -133,10 +133,3 @@ export async function setPostClassifierCandidateDeletedForTest(
     WHERE id = ${candidateId}
   `)
 }
-
-export async function setPostClassifierLocalTopicDeletedForTest(deleted: boolean): Promise<void> {
-  await write(sql`/* setPostClassifierLocalTopicDeletedForTest */
-    UPDATE topics SET deleted_at = CASE WHEN ${deleted} THEN CURRENT_TIMESTAMP ELSE NULL END
-    WHERE slug = 'ai-generated'
-  `)
-}

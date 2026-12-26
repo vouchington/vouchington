@@ -50,16 +50,14 @@ export const CLASSIFIER_RETENTION_POLICIES = new Map<string, ClassifierRetention
         'Daily capped cleanup removes old batch candidate snapshots after result references are retired, even while call receipts remain.',
     },
   ],
-  ...['autotagger_agent_run_topics', 'post_classifier_local_outcomes'].map(
-    (table): [string, ClassifierRetentionPolicy] => [
-      table,
-      {
-        minimumDays: 90,
-        owner: 'data-retention',
-        reason: 'Daily capped cleanup removes terminal run children before their run payload.',
-      },
-    ],
-  ),
+  [
+    'autotagger_agent_run_topics',
+    {
+      minimumDays: 90,
+      owner: 'data-retention',
+      reason: 'Daily capped cleanup removes terminal run children before their run payload.',
+    },
+  ],
   ...[
     'topic_classifier_results',
     'story_classifier_results',

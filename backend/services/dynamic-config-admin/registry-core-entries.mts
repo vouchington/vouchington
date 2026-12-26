@@ -2,7 +2,6 @@ import { geminiBatchRegistryEntry } from './registry-gemini-entry.mts'
 import { communityAgentPromptsRegistryEntry } from './registry-community-agent-prompts-entry.mts'
 import { appAttestationConfig } from '@services/app-attestation/config'
 import { turnstileConfig } from '@services/captcha/config'
-import { moderationConfig } from '@services/moderation/config'
 import { admissionLimitRegistryEntries } from './registry-community-membership-entry.mts'
 import { postContentLimitsRegistryEntry } from './registry-post-content-limits-entry.mts'
 import { userProductLimitsRegistryEntry } from './registry-user-product-limits-entry.mts'
@@ -78,19 +77,5 @@ export const coreDynamicConfigRegistryEntries = [
   }),
   postContentLimitsRegistryEntry,
   userProductLimitsRegistryEntry,
-  defineDynamicConfigNamespace({
-    namespace: 'moderation-config',
-    label: 'Moderation',
-    description: 'AI-generated content moderation thresholds.',
-    config: moderationConfig,
-    access: { update_roles: ['moderator'] },
-    fields: {
-      ai_generated_confidence_threshold: {
-        description: 'Confidence threshold above which text is flagged as AI-generated (0–1).',
-        minValue: 0,
-        maxValue: 1,
-      },
-    },
-  }),
   geminiBatchRegistryEntry,
 ]

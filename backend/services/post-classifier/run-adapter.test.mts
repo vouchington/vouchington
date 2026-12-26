@@ -2,12 +2,10 @@ import { getClassifierRunFacts } from '@voucha/test-helpers/data-stores/psql/cla
 import {
   createApprovedClassifierPost,
   createPostClassifierExecutionFixture,
-  createTestPostClassifierAdapter,
   initializePostClassifierExecutionTests,
-  POST_CLASSIFIER_TEST_DETECTOR_VERSION,
   requestPostClassifierRun,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
-import { localOutcomeFor } from '@voucha/test-helpers/data-stores/psql/post-classifier/outcomes'
+import { remoteDecisionFor } from '@voucha/test-helpers/data-stores/psql/post-classifier/outcomes'
 import { setPostClassifierPostHashForTest } from '@voucha/test-helpers/data-stores/psql/post-classifier/run-facts'
 import { setPostClassifierToggleForTest } from '@voucha/test-helpers/entities/post-classifier-toggles'
 import { setTestPostClearanceStatus } from '@voucha/test-helpers/entities/post-clearance'
@@ -26,7 +24,7 @@ const runs = (postId: string) => getClassifierRunFacts(postId, POST_CLASSIFIER_S
 const request = requestPostClassifierRun
 
 const pendingPostIds = async () =>
-  (await listPendingClassifierRunRequests(createTestPostClassifierAdapter(), null, 500)).items.map(
+  (await listPendingClassifierRunRequests(createPostClassifierRunAdapter(), null, 500)).items.map(
     item => item.postId,
   )
 
@@ -38,10 +36,10 @@ describe('post classifier run adapter (real PG)', () => {
   afterAll(async () => release?.())
 
   it('reserves an approved post against its current hash and resolved configuration', async () => {
-    const { post, inputSha256 } = await createApprovedClassifierPost(true, true)
+    const { post, inputSha256 } = await createApprovedClassifierPost()
     await request(post, inputSha256)
 
-    const result = await reserveClassifierRun(createTestPostClassifierAdapter(), {
+    const result = await reserveClassifierRun(createPostClassifierRunAdapter(), {
       postId: post.id,
       rssFeedItemId: null,
     })
@@ -64,7 +62,7 @@ describe('post classifier run adapter (real PG)', () => {
     await request(post, inputSha256)
     await setTestPostClearanceStatus(post.id, 'pending')
 
-    const result = await reserveClassifierRun(createTestPostClassifierAdapter(), {
+    const result = await reserveClassifierRun(createPostClassifierRunAdapter(), {
       postId: post.id,
       rssFeedItemId: null,
     })
@@ -95,8 +93,8 @@ describe('post classifier run adapter (real PG)', () => {
     expect(await pendingPostIds()).toContain(unapproved.post.id)
   })
 
-  it('refuses a claim for changed content or a different detector version', async () => {
-    const setup = await createPostClassifierExecutionFixture(false, true)
+  it('refuses a claim for changed content', async () => {
+    const setup = await createPostClassifierExecutionFixture()
     const target = {
       runId: setup.run.runId,
       subject: setup.run.subject,
@@ -104,25 +102,20 @@ describe('post classifier run adapter (real PG)', () => {
       configurationSha256: setup.run.configurationSha256,
       leaseSeconds: 60,
     }
-    const newerDetector = createPostClassifierRunAdapter(
-      `${POST_CLASSIFIER_TEST_DETECTOR_VERSION}-next`,
-    )
-
-    expect(await claimClassifierRun(newerDetector, target)).toEqual({ kind: 'stale' })
     await setPostClassifierPostHashForTest(setup.post.id, Buffer.alloc(32, 7))
     expect(await claimClassifierRun(setup.adapter, target)).toEqual({ kind: 'stale' })
     expect(await runs(setup.post.id)).toHaveLength(1)
   })
 
   it('treats a moderator toggle written after the claim as a stale mutation boundary', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, true)
+    const setup = await createPostClassifierExecutionFixture()
 
-    await setPostClassifierToggleForTest(setup.community.id, 'ai-generated', false)
+    await setPostClassifierToggleForTest(setup.community.id, 'marketplace', true)
 
     expect(
       await persistClassifierRunOutcomes(setup.adapter, {
         lease: setup.lease,
-        local: localOutcomeFor(setup, true),
+        remoteDecision: remoteDecisionFor(setup, true),
       }),
     ).toBe('stale')
     expect((await runs(setup.post.id))[0]).toMatchObject({ outcomes_persisted_at: null })

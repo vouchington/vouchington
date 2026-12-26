@@ -33,7 +33,7 @@ export type ResolvedClassifierRun<C> = {
   /**
    * Set for a run answered by a tool-using agent. It captures topic candidates when its receipt is
    * reserved like a topic plan, but reserves no decision batch (so there is no jev model, threshold
-   * or probability): the agent's answer is the adapter's local outcome, and its provider attempts
+   * or probability): the agent's answer is the adapter's durable outcome, and its provider attempts
    * are reserved and capped like any other run's. Mutually exclusive with `remote`.
    */
   agent?: RunPrompt & { candidateKind: 'topic'; prompt: string }
@@ -50,8 +50,8 @@ export type CurrentClassifierRunInput = {
   reviewVersion?: string
 }
 
-export type ClassifierRunOutcomes<L> = {
-  local: L | null
+export type ClassifierRunOutcomes<A> = {
+  agentAnswer: A | null
   remoteDecision: PersistedClassifierDecision | null
 }
 
@@ -74,9 +74,9 @@ export type ClassifierRunLease<C> = {
  * resolved, plus how durable outcomes become effects. Receipt, lease, reclaim, attempt reservation
  * and cap, terminal failure, completion, supersession, dispatch and sweep are shared.
  *
- * C = configuration snapshot, L = optional local (non-provider) outcome, E = applied-effect summary.
+ * C = configuration snapshot, A = optional agent answer, E = applied-effect summary.
  */
-export type ClassifierRunAdapter<C, L = never, E = void> = {
+export type ClassifierRunAdapter<C, A = never, E = void> = {
   slug: string
   /** Hard bound on new captured topic writes; existing receipts replay their exact saved set. */
   capturedTopicLimit?: number
@@ -144,14 +144,18 @@ export type ClassifierRunAdapter<C, L = never, E = void> = {
    * review, or created already approved) would otherwise be reported forever.
    */
   requestsEveryEligibleFeedItem?: boolean
-  /** Throws unless `local` is present exactly when the configuration asks for one. */
-  validateLocal?(configuration: C, local: L | undefined): void
-  persistLocal?(query: OwnedTransaction, lease: ClassifierRunLease<C>, local: L): Promise<void>
-  readLocal?(query: QueryExecutor, runId: string): Promise<L | null>
+  /** Throws unless `agentAnswer` is present exactly when the configuration asks for one. */
+  validateAgentAnswer?(configuration: C, agentAnswer: A | undefined): void
+  persistAgentAnswer?(
+    query: OwnedTransaction,
+    lease: ClassifierRunLease<C>,
+    agentAnswer: A,
+  ): Promise<void>
+  readAgentAnswer?(query: QueryExecutor, runId: string): Promise<A | null>
   applyEffects(
     query: OwnedTransaction,
     lease: ClassifierRunLease<C>,
-    outcomes: ClassifierRunOutcomes<L>,
+    outcomes: ClassifierRunOutcomes<A>,
   ): Promise<E>
 }
 

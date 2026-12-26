@@ -34,7 +34,6 @@ const COMPLETED_RUN: ClassifierRunUsage = {
   latencyMsTotal: 200,
   latencyMsMax: 200,
   latencySamples: 1,
-  localDetector: null,
 }
 
 export function classifierRunUsage(

@@ -8,17 +8,14 @@ import {
   deleteTopicForSchemaTest,
   insertClassifierRunCandidateForSchemaTest,
   insertClassifierRunRequestForSchemaTest,
-  insertPostClassifierLocalOutcomeForSchemaTest,
   readClassifierRunCandidateOrdinalsForSchemaTest,
   readClassifierRunRequestForSchemaTest,
   reviseClassifierRunCandidateForSchemaTest,
-  revisePostClassifierLocalOutcomeForSchemaTest,
   settleClassifierRunRequestForSchemaTest,
 } from '../../../test-helpers/data-stores/psql/classifier-runs/schema-satellites.mts'
-import { getPostClassifierLocalOutcomeFacts } from '../../../test-helpers/data-stores/psql/post-classifier/run-facts.mts'
 import { onGracefulShutdown } from '../index.mts'
 
-describe('classifier run request, candidate set and local outcome schema', () => {
+describe('classifier run request and candidate set schema', () => {
   async function createFixture(...options: Parameters<typeof createClassifierRunSchemaFixture>) {
     const fixture = await createClassifierRunSchemaFixture(...options)
     onTestFinished(async () => {
@@ -100,38 +97,6 @@ describe('classifier run request, candidate set and local outcome schema', () =>
     expect(await readClassifierRunRequestForSchemaTest(requestId)).toMatchObject({
       run_identity_id: fixture.id,
     })
-  })
-
-  it('retains one insert-only local outcome per run and removes it with the run', async () => {
-    const classifier = await createClassifierFixture()
-    const fixture = await createFixture({ classifierId: classifier.classifierId })
-
-    await insertPostClassifierLocalOutcomeForSchemaTest(fixture.id, classifier.topicId)
-    await expect(
-      insertPostClassifierLocalOutcomeForSchemaTest(fixture.id, classifier.topicId),
-    ).rejects.toMatchObject({ code: '23505' })
-    await expect(
-      insertPostClassifierLocalOutcomeForSchemaTest(fixture.id, classifier.topicId, 1.5),
-    ).rejects.toMatchObject({ code: '23514' })
-    await expect(revisePostClassifierLocalOutcomeForSchemaTest(fixture.id)).rejects.toMatchObject({
-      code: '23514',
-    })
-    expect(await getPostClassifierLocalOutcomeFacts(fixture.id)).toMatchObject({ is_flagged: true })
-
-    await deleteClassifierRunForSchemaTest(fixture.id)
-    expect(await getPostClassifierLocalOutcomeFacts(fixture.id)).toBeNull()
-  })
-
-  it('removes a local outcome with its topic and keeps the run receipt', async () => {
-    const classifier = await createClassifierFixture()
-    const fixture = await createFixture({ classifierId: classifier.classifierId })
-    const topic = await createTestTopic()
-
-    await insertPostClassifierLocalOutcomeForSchemaTest(fixture.id, topic.id)
-    await deleteTopicForSchemaTest(topic.id)
-
-    expect(await getPostClassifierLocalOutcomeFacts(fixture.id)).toBeNull()
-    expect(await fixture.read()).toBeDefined()
   })
 
   it('captures one insert-only, ordered candidate set per run and drops it with the run or a topic', async () => {

@@ -16,8 +16,8 @@ export type IneligibleClassifierRunRequest = {
  * The eligibility read need not lock the subject. Re-approval or a same-content feed update
  * can re-arm a retired request. A content change produces a new request.
  */
-export async function retireIneligibleClassifierRunRequests<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function retireIneligibleClassifierRunRequests<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   [request, ...rest]: readonly IneligibleClassifierRunRequest[],
 ): Promise<void> {
   if (!request) return
@@ -25,8 +25,8 @@ export async function retireIneligibleClassifierRunRequests<C, L, E>(
   await retireIneligibleClassifierRunRequests(adapter, rest)
 }
 
-async function retireIfTerminal<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+async function retireIfTerminal<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   request: IneligibleClassifierRunRequest,
 ): Promise<void> {
   await using query = await beginTransaction()

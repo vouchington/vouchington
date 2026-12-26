@@ -11,7 +11,7 @@ import {
 } from '../../../../services/classifier-runs/index.mts'
 import { acquireTestAiUsageDateReservation } from '../../../entities/ai-usage-date-reservation.mts'
 import type { PostClassifierExecutionFixture } from '../post-classifier/execution.mts'
-import { localOutcomeFor, remoteDecisionFor } from '../post-classifier/outcomes.mts'
+import { remoteDecisionFor } from '../post-classifier/outcomes.mts'
 
 /** The window that holds every run a test just reserved, with room for a slow test runner. */
 export function windowAroundNow(): ClassifierUsageWindow {
@@ -96,7 +96,6 @@ export async function recordBilledCall(
 export async function completeRunWithoutTags(setup: PostClassifierExecutionFixture): Promise<void> {
   const persisted = await persistClassifierRunOutcomes(setup.adapter, {
     lease: setup.lease,
-    local: localOutcomeFor(setup, false),
     remoteDecision: remoteDecisionFor(setup, false),
   })
   if (persisted !== 'persisted') throw new Error(`Unexpected persist: ${persisted}`)

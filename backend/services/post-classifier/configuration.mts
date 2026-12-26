@@ -5,16 +5,13 @@ import sql from 'sql-template-strings'
 import {
   POST_CLASSIFIER_ACTION_POLICY_REVISION,
   POST_CLASSIFIER_LABELS,
-  POST_CLASSIFIER_LOCAL_POLICY_REVISION,
   POST_CLASSIFIER_PROMPT,
   POST_CLASSIFIER_REMOTE_QUESTIONS,
 } from '@voucha/types/entities/post-classifier'
 import { isBaselineModeratorSlug } from '@voucha/types/entities/moderator-configs'
-import { getFreshAiGeneratedConfidenceThreshold } from '@services/moderation/config'
 import {
   getCurrentPostClassifierActorId,
   getCurrentPostClassifierLabelToggles,
-  getCurrentPostClassifierLocalTopicId,
   getCurrentPostClassifierRemoteRows,
   type CurrentPostClassifierRemoteRow,
 } from './configuration-data.mts'
@@ -48,9 +45,8 @@ function checkedRemoteRows(
 
 export async function resolvePostClassifierConfiguration(
   communityId: string | null,
-  options: { detectorPackageVersion: string; query?: QueryExecutor },
+  options: { query?: QueryExecutor } = {},
 ) {
-  if (!options.detectorPackageVersion) throw new Error('Detector package version is required')
   const toggles = await getCurrentPostClassifierLabelToggles(communityId, options.query)
   const toggleBySlug = new Map(toggles.map(row => [row.slug, row]))
   const enabledLabels = POST_CLASSIFIER_LABELS.flatMap(label => {
@@ -63,65 +59,45 @@ export async function resolvePostClassifierConfiguration(
   if (enabledLabels.length === 0) return null
 
   const actorId = await getCurrentPostClassifierActorId(options.query)
-  const localEnabled = enabledLabels.some(label => label.kind === 'local')
-  const localTopicSlug = POST_CLASSIFIER_LABELS.find(label => label.kind === 'local')!.topicSlug
-  const remoteSlugs = new Set(
-    enabledLabels.flatMap(label => (label.kind === 'remote' ? [label.slug] : [])),
-  )
+  const remoteSlugs = new Set<string>(enabledLabels.map(label => label.slug))
   const remoteQuestions = POST_CLASSIFIER_REMOTE_QUESTIONS.filter(question =>
     remoteSlugs.has(question.logicalSlug),
   )
-  const local = localEnabled
-    ? {
-        detector: '@jongleberry/vurst-ai',
-        detectorPackageVersion: options.detectorPackageVersion,
-        policyRevision: POST_CLASSIFIER_LOCAL_POLICY_REVISION,
-        topicSlug: localTopicSlug,
-        topicId: await getCurrentPostClassifierLocalTopicId(localTopicSlug, options.query),
-        confidenceThreshold: Math.fround(
-          await getFreshAiGeneratedConfidenceThreshold(options.query),
-        ),
+  if (remoteQuestions.length === 0) throw new Error('post classifier has no enabled questions')
+  const rows = await getCurrentPostClassifierRemoteRows(
+    remoteQuestions.map(question => question.topicSlug),
+    options.query,
+  )
+  const bySlug = checkedRemoteRows(
+    remoteQuestions.map(question => question.topicSlug),
+    rows,
+  )
+  const first = rows[0]!
+  const remote = {
+    classifierId: first.classifier_id,
+    promptVersionId: first.prompt_version_id,
+    prompt: first.prompt,
+    ...resolveDecisionModel(first.model_class, first.model_version),
+    questions: remoteQuestions.map(question => {
+      const row = bySlug.get(question.topicSlug)!
+      return {
+        logicalSlug: question.logicalSlug,
+        questionId: question.questionId,
+        question: question.question,
+        topicSlug: question.topicSlug,
+        topicId: row.topic_id,
+        candidateId: row.candidate_id,
+        thresholdId: row.threshold_id,
+        lower: row.lower,
+        upper: row.upper,
       }
-    : null
-  let remote = null
-  if (remoteQuestions.length > 0) {
-    const rows = await getCurrentPostClassifierRemoteRows(
-      remoteQuestions.map(question => question.topicSlug),
-      options.query,
-    )
-    const bySlug = checkedRemoteRows(
-      remoteQuestions.map(question => question.topicSlug),
-      rows,
-    )
-    const first = rows[0]!
-    remote = {
-      classifierId: first.classifier_id,
-      promptVersionId: first.prompt_version_id,
-      prompt: first.prompt,
-      ...resolveDecisionModel(first.model_class, first.model_version),
-      questions: remoteQuestions.map(question => {
-        const row = bySlug.get(question.topicSlug)!
-        return {
-          logicalSlug: question.logicalSlug,
-          questionId: question.questionId,
-          question: question.question,
-          topicSlug: question.topicSlug,
-          topicId: row.topic_id,
-          candidateId: row.candidate_id,
-          thresholdId: row.threshold_id,
-          lower: row.lower,
-          upper: row.upper,
-        }
-      }),
-    }
+    }),
   }
   const configuration = {
     revision: 1,
     actorId,
-    detectorPackageVersion: options.detectorPackageVersion,
     actionPolicyRevision: POST_CLASSIFIER_ACTION_POLICY_REVISION,
     enabledLabels,
-    local,
     remote,
   }
   const query = options.query ?? write
@@ -130,8 +106,8 @@ export async function resolvePostClassifierConfiguration(
     /* canonicalizePostClassifierConfiguration */
     SELECT ${JSON.stringify(configuration)}::jsonb::text AS configuration_json
   `)
-  const { rows } = await canonicalize(query)
-  const configurationJson = rows[0]!.configuration_json
+  const result = await canonicalize(query)
+  const configurationJson = result.rows[0]!.configuration_json
   const configurationSha256 = createHash('sha256').update(configurationJson).digest()
   return { configuration, configurationJson, configurationSha256 }
 }

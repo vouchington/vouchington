@@ -27,8 +27,8 @@ export type ClassifierRunHealth = {
  * did recent runs end, and which eligible subjects were never requested. `now` is injected so a
  * test proves a stuck item by moving the clock, not by fabricating old ids.
  */
-export async function readClassifierRunHealth<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function readClassifierRunHealth<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   now: Date,
   scope?: ClassifierRunHealthScope,
 ): Promise<ClassifierRunHealth> {

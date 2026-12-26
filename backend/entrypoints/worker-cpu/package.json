@@ -25,6 +25,7 @@
     "@backend/worker-runtime": "workspace:^",
     "@data-stores/graceful-shutdown": "workspace:^",
     "@entrypoints/worker-io": "workspace:^",
+    "@jongleberry/vurst-ai": "^0.9.0",
     "@jongleberry/vurst-runtime": "^0.8.0",
     "@modules/on-error": "workspace:^",
     "@modules/utils": "workspace:^",

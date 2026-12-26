@@ -11,69 +11,27 @@ import {
   replacePostClassifierThreshold,
   rotatePostClassifierPrompt,
   setPostClassifierCandidateDeletedForTest,
-  setPostClassifierLocalTopicDeletedForTest,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/seed'
 import { acquirePostClassifierSeedTestLock } from '@voucha/test-helpers/data-stores/psql/post-classifier/seed-lock'
 import { runSeedSqlForTest } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import {
-  getFreshAiGeneratedConfidenceThreshold,
-  moderationConfig,
-} from '@services/moderation/config'
 import { resolvePostClassifierConfiguration } from './configuration.mts'
-
-const detectorPackageVersion = 'test-resolved-package-version'
 
 describe('current post classifier configuration (real PG and Valkey)', () => {
   let releaseSeedLock: (() => Promise<void>) | undefined
   beforeAll(async () => {
     releaseSeedLock = (await acquirePostClassifierSeedTestLock()).release
-    await moderationConfig.waitForInitialization()
     await runSeedSqlForTest(generateSeedPostClassifierSQL())
   })
   afterAll(async () => releaseSeedLock?.())
 
-  it('resolves baseline local-only without a provider credential and fingerprints package policy', async () => {
-    const owner = await createTestUser()
-    const community = await insertTestCommunity({
-      createdById: owner.id,
-      slug: `c5-local-${createRandomString(8)}`,
-    })
-    const first = await resolvePostClassifierConfiguration(community.id, {
-      detectorPackageVersion,
-    })
-    const repeated = await resolvePostClassifierConfiguration(community.id, {
-      detectorPackageVersion,
-    })
-    expect(first).not.toBeNull()
-    expect(repeated).toEqual(first)
-    expect(first!.configuration.remote).toBeNull()
-    expect(first!.configuration.local).toMatchObject({ detectorPackageVersion })
-    expect(first!.configuration.local?.confidenceThreshold).toBe(
-      Math.fround(await getFreshAiGeneratedConfidenceThreshold()),
-    )
-    expect(first!.configuration.local?.topicSlug).toBe('ai-generated')
-    expect(first!.configuration.local?.topicId).toMatch(/^[0-9a-f-]{36}$/)
-    expect(first!.configuration.enabledLabels.map(label => label.slug)).toEqual(['ai-generated'])
-    expect(first!.configurationSha256.toString('hex')).toBe(
-      createHash('sha256').update(first!.configurationJson).digest('hex'),
-    )
-    const versionChanged = await resolvePostClassifierConfiguration(community.id, {
-      detectorPackageVersion: 'test-resolved-package-next',
-    })
-    expect(versionChanged?.configurationSha256).not.toEqual(first?.configurationSha256)
-  })
-
-  it('returns no work when the baseline label is disabled', async () => {
+  it('returns no work when no label is enabled', async () => {
     const owner = await createTestUser()
     const community = await insertTestCommunity({
       createdById: owner.id,
       slug: `c5-none-${createRandomString(8)}`,
     })
-    await setPostClassifierToggleForTest(community.id, 'ai-generated', false)
-    await expect(
-      resolvePostClassifierConfiguration(community.id, { detectorPackageVersion }),
-    ).resolves.toBeNull()
+    await expect(resolvePostClassifierConfiguration(community.id)).resolves.toBeNull()
   })
 
   it('binds only enabled remote questions and changes identity with primary toggles', async () => {
@@ -82,34 +40,26 @@ describe('current post classifier configuration (real PG and Valkey)', () => {
       createdById: owner.id,
       slug: `c5-remote-${createRandomString(8)}`,
     })
-    const localOnly = await resolvePostClassifierConfiguration(community.id, {
-      detectorPackageVersion,
-    })
+    await setPostClassifierToggleForTest(community.id, 'self-promotion', true)
+    const original = await resolvePostClassifierConfiguration(community.id)
+    await setPostClassifierToggleForTest(community.id, 'self-promotion', false)
     await setPostClassifierToggleForTest(community.id, 'marketplace', true)
-    const mixed = await resolvePostClassifierConfiguration(community.id, {
-      detectorPackageVersion,
-    })
-    expect(mixed?.configurationSha256).not.toEqual(localOnly?.configurationSha256)
-    expect(mixed?.configuration.remote?.questions.map(question => question.questionId)).toEqual(
+    const marketplace = await resolvePostClassifierConfiguration(community.id)
+    expect(marketplace?.configurationSha256).not.toEqual(original?.configurationSha256)
+    expect(marketplace!.configurationSha256.toString('hex')).toBe(
+      createHash('sha256').update(marketplace!.configurationJson).digest('hex'),
+    )
+    expect(
+      marketplace?.configuration.remote.questions.map(question => question.questionId),
+    ).toEqual(
       POST_CLASSIFIER_REMOTE_QUESTIONS.filter(q => q.logicalSlug === 'marketplace').map(
         q => q.questionId,
       ),
     )
-    expect(mixed?.configuration.remote?.questions.every(question => question.thresholdId)).toBe(
-      true,
-    )
-    expect(mixed?.configuration.remote?.prompt).toContain('Marketplace:')
-  })
-
-  it('fails closed if the local tag topic is inactive', async () => {
-    try {
-      await setPostClassifierLocalTopicDeletedForTest(true)
-      await expect(
-        resolvePostClassifierConfiguration(null, { detectorPackageVersion }),
-      ).rejects.toThrow('local topic is missing or inactive')
-    } finally {
-      await setPostClassifierLocalTopicDeletedForTest(false)
-    }
+    expect(
+      marketplace?.configuration.remote.questions.every(question => question.thresholdId),
+    ).toBe(true)
+    expect(marketplace?.configuration.remote.prompt).toContain('Marketplace:')
   })
 
   it('fingerprints the current candidate threshold revision and fails closed for a missing candidate', async () => {
@@ -119,9 +69,7 @@ describe('current post classifier configuration (real PG and Valkey)', () => {
       slug: `c5-revision-${createRandomString(8)}`,
     })
     await setPostClassifierToggleForTest(community.id, 'self-promotion', true)
-    const before = await resolvePostClassifierConfiguration(community.id, {
-      detectorPackageVersion,
-    })
+    const before = await resolvePostClassifierConfiguration(community.id)
     const state = await getPostClassifierSeedState()
     const candidate = state.candidates.find(row => row.topicSlug === 'self-promotion')!
     try {
@@ -131,18 +79,16 @@ describe('current post classifier configuration (real PG and Valkey)', () => {
         0.31,
         0.81,
       )
-      const changed = await resolvePostClassifierConfiguration(community.id, {
-        detectorPackageVersion,
-      })
+      const changed = await resolvePostClassifierConfiguration(community.id)
       expect(changed?.configurationSha256).not.toEqual(before?.configurationSha256)
-      expect(changed?.configuration.remote?.questions[0]).toMatchObject({
+      expect(changed?.configuration.remote.questions[0]).toMatchObject({
         lower: 0.31,
         upper: 0.81,
       })
       await setPostClassifierCandidateDeletedForTest(candidate.candidateId, true)
-      await expect(
-        resolvePostClassifierConfiguration(community.id, { detectorPackageVersion }),
-      ).rejects.toThrow('candidate or threshold is missing')
+      await expect(resolvePostClassifierConfiguration(community.id)).rejects.toThrow(
+        'candidate or threshold is missing',
+      )
     } finally {
       await setPostClassifierCandidateDeletedForTest(candidate.candidateId, false)
       await replacePostClassifierThreshold(
@@ -164,21 +110,17 @@ describe('current post classifier configuration (real PG and Valkey)', () => {
     const seed = generateSeedPostClassifierSQL()
     try {
       await rotatePostClassifierPrompt('mismatched policy')
-      await expect(
-        resolvePostClassifierConfiguration(community.id, { detectorPackageVersion }),
-      ).rejects.toThrow('does not match the fixed catalog')
+      await expect(resolvePostClassifierConfiguration(community.id)).rejects.toThrow(
+        'does not match the fixed catalog',
+      )
       await rotatePostClassifierPrompt(POST_CLASSIFIER_PROMPT, null)
-      const resolved = await resolvePostClassifierConfiguration(community.id, {
-        detectorPackageVersion,
-      })
+      const resolved = await resolvePostClassifierConfiguration(community.id)
       expect(resolved?.configuration.remote).toMatchObject({
         modelName: 'gpt-6-luna',
         modelProvider: 'openai',
       })
       await rotatePostClassifierPrompt(POST_CLASSIFIER_PROMPT)
-      await expect(
-        resolvePostClassifierConfiguration(community.id, { detectorPackageVersion }),
-      ).resolves.not.toBeNull()
+      await expect(resolvePostClassifierConfiguration(community.id)).resolves.not.toBeNull()
     } finally {
       await rotatePostClassifierPrompt('temporary cleanup prompt')
       await runSeedSqlForTest(seed)

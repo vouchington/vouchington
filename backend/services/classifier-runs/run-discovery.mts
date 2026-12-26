@@ -105,8 +105,8 @@ function subjectOf(row: RequestRow): ClassifierRunSubject {
  * subject is live and only waiting (for an embedding) stays pending. A producer that makes the
  * subject live again re-arms the request. See `retireIneligibleClassifierRunRequests`.
  */
-export async function listPendingClassifierRunRequests<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function listPendingClassifierRunRequests<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   after: string | null,
   limit = getClassifierRunsWorkLimit('discovery_page_size'),
   scope: ClassifierRunHealthScope = {},

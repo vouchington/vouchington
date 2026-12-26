@@ -24,7 +24,6 @@ import {
   initializePostClassifierExecutionTests,
   type PostClassifierExecutionFixture,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
-import { localOutcomeFor } from '@voucha/test-helpers/data-stores/psql/post-classifier/outcomes'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { classifierRunsWorkConfig as config } from './work-limits.mts'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
@@ -39,7 +38,7 @@ async function useSingleClassifierPages() {
 }
 
 const questionCount = (setup: PostClassifierExecutionFixture) =>
-  setup.lease.resolved.configuration.remote!.questions.length
+  setup.lease.resolved.configuration.remote.questions.length
 describe('classifier usage report: remote runs (real PG)', () => {
   let release: (() => Promise<void>) | undefined
   beforeAll(async () => {
@@ -49,11 +48,8 @@ describe('classifier usage report: remote runs (real PG)', () => {
     await release?.()
   })
 
-  it('reports one billed call that decided every candidate, with the local detector at zero cost', async () => {
-    const setup = await createPostClassifierExecutionFixture(
-      ['self-promotion', 'marketplace'],
-      true,
-    )
+  it('reports one billed call that decided every candidate, in one batch', async () => {
+    const setup = await createPostClassifierExecutionFixture(['self-promotion', 'marketplace'])
     await startProviderAttempts(setup, 1)
     await recordBilledCall(setup, { latencyMs: 250 })
     await completeRunWithoutTags(setup)
@@ -66,9 +62,9 @@ describe('classifier usage report: remote runs (real PG)', () => {
       outcome: 'completed',
       outcomesPersisted: true,
       batchId: setup.lease.decisionBatchId,
-      promptVersionId: setup.lease.resolved.configuration.remote!.promptVersionId,
-      provider: setup.lease.resolved.configuration.remote!.modelProvider,
-      model: setup.lease.resolved.configuration.remote!.modelName,
+      promptVersionId: setup.lease.resolved.configuration.remote.promptVersionId,
+      provider: setup.lease.resolved.configuration.remote.modelProvider,
+      model: setup.lease.resolved.configuration.remote.modelName,
       attemptsStarted: 1,
       retries: 0,
       providerCalls: 1,
@@ -83,12 +79,11 @@ describe('classifier usage report: remote runs (real PG)', () => {
       latencyMsTotal: 250,
       latencyMsMax: 250,
       latencySamples: 1,
-      localDetector: 'test-detector',
     })
   })
 
   it('counts the billed retry once and the attempt with no recorded response once', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
     await startProviderAttempts(setup, 2)
     await recordBilledCall(setup, { latencyMs: 90 })
     await completeRunWithoutTags(setup)
@@ -98,12 +93,11 @@ describe('classifier usage report: remote runs (real PG)', () => {
       retries: 1,
       providerCalls: 1,
       attemptsWithoutRecordedResponse: 1,
-      localDetector: null,
     })
   })
 
   it('keeps every billed response of a run that never decided, priced or not', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
     await startProviderAttempts(setup, 2)
     await recordBilledCall(setup, { latencyMs: 100 })
     await recordBilledCall(setup, { latencyMs: 300, unpriced: true })
@@ -127,7 +121,7 @@ describe('classifier usage report: remote runs (real PG)', () => {
   })
 
   it('counts repeated billed calls separately', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
     await startProviderAttempts(setup, 1)
     await recordBilledCall(setup, { latencyMs: 80 })
     await recordBilledCall(setup, { latencyMs: 999 })
@@ -139,14 +133,13 @@ describe('classifier usage report: remote runs (real PG)', () => {
     })
   })
 
-  it('reports a run that spent its attempts as failed, with a local outcome and no provider call', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, true)
+  it('reports a run that spent its attempts as failed, without a provider call', async () => {
+    const setup = await createPostClassifierExecutionFixture()
     await startProviderAttempts(setup, 1)
     await expect(
       startClassifierProviderAttempt(setup.adapter, {
         lease: setup.lease,
         maxAttempts: 1,
-        local: localOutcomeFor(setup, true),
       }),
     ).resolves.toBe('terminal')
 
@@ -158,12 +151,11 @@ describe('classifier usage report: remote runs (real PG)', () => {
       costMicrounits: '0',
       latencyMsMax: null,
       latencySamples: 0,
-      localDetector: 'test-detector',
     })
   })
 
   it('counts every shard of one batch with one provider call each', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
     await startProviderAttempts(setup, 1)
     await recordBilledCall(setup, { latencyMs: 40 })
     await completeRunWithoutTags(setup)
@@ -180,25 +172,8 @@ describe('classifier usage report: remote runs (real PG)', () => {
     })
   })
 
-  it('reports a local-only run with no batch, no model and no provider usage', async () => {
-    const setup = await createPostClassifierExecutionFixture(false, true)
-    await completeRunWithoutTags(setup)
-
-    expect(await usageOf(setup)).toMatchObject({
-      outcome: 'completed',
-      batchId: null,
-      promptVersionId: null,
-      model: null,
-      shardCount: 0,
-      candidateCount: 0,
-      providerCalls: 0,
-      costMicrounits: '0',
-      localDetector: 'test-detector',
-    })
-  })
-
   it('selects runs by reservation time, and still counts a retry billed after the window', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
     await startProviderAttempts(setup, 1)
     await recordBilledCall(setup, { latencyMs: 10 })
     const at = reservedAtMs(setup.run.runId)
@@ -215,7 +190,7 @@ describe('classifier usage report: remote runs (real PG)', () => {
   })
 
   it('refuses an empty window', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
     const at = reservedAtMs(setup.run.runId)
     const reversed = { from: new Date(at), to: new Date(at) }
 
@@ -247,8 +222,6 @@ describe('classifier usage report: one classifier over many runs (real PG)', () 
         providerCalls: 0,
         shards: 0,
         costMicrounits: '0',
-        localDetectorCalls: 0,
-        localCostMicrounits: '0',
       }),
     ])
   })

@@ -8,10 +8,7 @@ import {
   readClassifierRunJobsForTest,
   removeClassifierRunJobForTest,
 } from '@voucha/test-helpers/classifier-run-queue-jobs'
-import {
-  getClassifierRunFacts,
-  setClassifierRunSweepEnqueueCountForTest,
-} from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
+import { getClassifierRunFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
 import { initializePostClassifierExecutionTests } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
 import { CLASSIFIER_RUN_SWEEP_ENQUEUE_BOUND as BOUND } from '@services/classifier-runs'
 import { sentryCaptureMessageMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
@@ -23,8 +20,8 @@ const scope = createClassifierRunSweepScope(
 )
 const sweep = (data = {}) => processReconcileClassifierRuns(data, scope.ids(), 2)
 
-async function dispatchTracked(remote: boolean) {
-  const dispatched = await dispatchApprovedClassifierPost(remote)
+async function dispatchTracked() {
+  const dispatched = await dispatchApprovedClassifierPost()
   scope.track(dispatched.post, dispatched.runId)
   return dispatched
 }
@@ -49,7 +46,7 @@ describe('classifier run recovery sweep: the bound alarm', () => {
   afterAll(async () => release?.())
 
   it('counts only enqueues that add a job and ends the run once the bound is spent', async () => {
-    const run = await dispatchTracked(true)
+    const run = await dispatchTracked()
 
     for (let enqueue = 1; enqueue <= BOUND; enqueue++) {
       removeClassifierRunJobForTest(run.runId)
@@ -92,21 +89,5 @@ describe('classifier run recovery sweep: the bound alarm', () => {
       new Date(),
     )
     expect(terminal.failed['sweep-bound-exceeded']).toBeGreaterThanOrEqual(1)
-  })
-
-  it('gives up a local-only run at the bound like any other', async () => {
-    const run = await dispatchTracked(false)
-    await setClassifierRunSweepEnqueueCountForTest(run.runId, BOUND)
-    removeClassifierRunJobForTest(run.runId)
-
-    await sweep()
-
-    expect(await runFacts(run.post.id)).toMatchObject({
-      sweep_enqueue_count: BOUND + 1,
-      terminal_failure_kind: 'sweep-bound-exceeded',
-      completed_at: null,
-    })
-    await sweep()
-    expect(await readClassifierRunJobsForTest(run.runId)).toHaveLength(0)
   })
 })

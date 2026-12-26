@@ -60,7 +60,6 @@ export async function cleanupClassifierVoteFamilies(
       : {
           runCandidates: { scanned: 0, deleted: 0, hasMore: false },
           agentTopics: { scanned: 0, deleted: 0, hasMore: false },
-          localOutcomes: { scanned: 0, deleted: 0, hasMore: false },
           runs: { scanned: 0, deleted: 0, hasMore: false },
           topicResults: { scanned: 0, deleted: 0, hasMore: false },
           storyResults: { scanned: 0, deleted: 0, hasMore: false },

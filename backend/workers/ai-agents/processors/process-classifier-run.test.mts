@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   classifierRunDispatcherJobFor,
   classifierRunJobFor,
@@ -40,7 +40,7 @@ describe('classifier run dispatcher', () => {
   afterAll(async () => release?.())
 
   it('reserves an approved post once and queues one stable-id job however often it runs', async () => {
-    const { post, inputSha256 } = await createApprovedClassifierPost(true, true)
+    const { post, inputSha256 } = await createApprovedClassifierPost()
     await requestPostClassifierRun(post, inputSha256)
 
     await expect(runProcessAIAgent(classifierRunDispatcherJobFor(post.id))).resolves.toEqual({
@@ -67,7 +67,7 @@ describe('classifier run dispatcher', () => {
   })
 
   it('reserves nothing for an unapproved post and settles its request stale until re-approval re-arms it', async () => {
-    const { post, inputSha256 } = await createApprovedClassifierPost(true, true)
+    const { post, inputSha256 } = await createApprovedClassifierPost()
     await requestPostClassifierRun(post, inputSha256)
     await setTestPostClearanceStatus(post.id, 'pending')
 
@@ -87,7 +87,7 @@ describe('classifier run dispatcher', () => {
   })
 
   it('settles a request as no work when no classification is configured', async () => {
-    const { post, inputSha256 } = await createApprovedClassifierPost(false, false)
+    const { post, inputSha256 } = await createApprovedClassifierPost([])
     await requestPostClassifierRun(post, inputSha256)
 
     await expect(runProcessAIAgent(classifierRunDispatcherJobFor(post.id))).resolves.toEqual({
@@ -117,27 +117,10 @@ describe('classifier run job', () => {
   beforeAll(async () => {
     release = await initializePostClassifierExecutionTests()
   })
-  afterEach(() => vi.unstubAllEnvs())
   afterAll(async () => release?.())
 
-  it('runs a local-only run without a provider attempt and replays it after completion', async () => {
-    vi.stubEnv('GEMINI_API_KEY', '')
-    const { post, data, runId } = await dispatchApprovedClassifierPost(false)
-
-    await expect(runProcessAIAgent(classifierRunJobFor(data))).resolves.toMatchObject({
-      kind: 'completed',
-    })
-    await expect(processClassifierRun(classifierRunJobFor(data))).resolves.toEqual({
-      kind: 'replay',
-    })
-
-    expect(await runsOf(post.id)).toMatchObject([
-      { id: runId, provider_attempts_started: 0, completed_at: expect.any(Date) },
-    ])
-  })
-
   it('skips a job for a run that does not exist, without effects', async () => {
-    const { post, data, runId } = await dispatchApprovedClassifierPost(false)
+    const { post, data, runId } = await dispatchApprovedClassifierPost()
 
     await expect(
       processClassifierRun(classifierRunJobFor({ ...data, runId: randomUUID() })),
@@ -149,7 +132,7 @@ describe('classifier run job', () => {
   })
 
   it('rejects a job that contradicts its durable run and skips one whose approval was withdrawn', async () => {
-    const { post, data } = await dispatchApprovedClassifierPost(false)
+    const { post, data } = await dispatchApprovedClassifierPost()
 
     await expect(
       processClassifierRun(
@@ -169,8 +152,8 @@ describe('classifier run job', () => {
   })
 
   it('supersedes a run whose configuration changed and queues the current one', async () => {
-    const { community, post, data, runId } = await dispatchApprovedClassifierPost(true)
-    await setPostClassifierToggleForTest(community.id, 'self-promotion', false)
+    const { community, post, data, runId } = await dispatchApprovedClassifierPost()
+    await setPostClassifierToggleForTest(community.id, 'marketplace', true)
 
     await expect(processClassifierRun(classifierRunJobFor(data))).resolves.toEqual({
       kind: 'stale',

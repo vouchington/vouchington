@@ -9,7 +9,6 @@ import {
   insertTestAgentModeration,
   insertTestAgentPrompt,
   insertTestPost,
-  mockAiGeneratedModerationResults,
 } from '../../../backend/test-helpers/index.mts'
 
 // Uses seed data:
@@ -19,8 +18,6 @@ import {
 const DISCUSSION_ID = '019c64e6-f720-7001-a001-000000000001'
 let votingDiscussionId = ''
 let votingCommentBody = ''
-let aiGeneratedDiscussionId = ''
-let aiGeneratedCommentBody = ''
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
@@ -54,41 +51,13 @@ test.beforeAll(async () => {
     postId: commentId,
     promptId,
     agentId: agent.id,
-    results: { flagged: false },
+    results: {
+      flagged: false,
+      confidence_score: 0.25,
+      confidence_threshold: 0.8,
+      detector: 'spam',
+    },
     flagged: false,
-  })
-
-  aiGeneratedDiscussionId = await insertTestPost({
-    title: `Admin moderation ai generated ${random}`,
-    slug: `admin-moderation-ai-generated-${random}`,
-    createdById: author.id,
-    markdown: 'Admin moderation root post for AI generated results',
-  })
-  aiGeneratedCommentBody = `Admin moderation ai generated comment ${random}`
-  const aiGeneratedCommentId = await insertTestPost({
-    title: '',
-    slug: `admin-moderation-ai-generated-comment-${random}`,
-    createdById: author.id,
-    markdown: aiGeneratedCommentBody,
-    postType: 'comment',
-    rootId: aiGeneratedDiscussionId,
-    parentId: aiGeneratedDiscussionId,
-  })
-  const aiGeneratedAgent = await createTestAgent({
-    agentType: 'moderator',
-    activated: true,
-    slug: `ai-generated-${random}`,
-  })
-  const aiGeneratedPromptId = await insertTestAgentPrompt({
-    agentId: aiGeneratedAgent.id,
-    activated: true,
-  })
-  await insertTestAgentModeration({
-    postId: aiGeneratedCommentId,
-    promptId: aiGeneratedPromptId,
-    agentId: aiGeneratedAgent.id,
-    results: mockAiGeneratedModerationResults,
-    flagged: true,
   })
 })
 
@@ -164,33 +133,13 @@ test.describe('Admin Moderation', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByTestId('moderation-results-title')).toBeVisible()
 
+    await expect(dialog.getByTestId('moderation-confidence')).toHaveText(
+      'Confidence 25.0% vs threshold 80.0% via spam',
+    )
+
     const goodButton = voteBinaryChoice(dialog, 'score-vote', 'accurate').first()
     await chooseVote(dialog, 'score-vote', 'accurate')
 
     await expect(goodButton).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  test('admin sees saved confidence metadata for AI-generated moderation results', async ({
-    page,
-  }) => {
-    await navigateTo(page, `/discussion/${aiGeneratedDiscussionId}`)
-
-    await expect(
-      page.getByTestId('comment-node-content').filter({ hasText: aiGeneratedCommentBody }),
-    ).toBeVisible()
-
-    const moderationButton = page.getByTestId('admin-moderation-flagged-trigger').first()
-    await moderationButton.scrollIntoViewIfNeeded()
-    await waitForBelowFoldHydration(page)
-    await moderationButton.click()
-
-    const dialog = page.getByRole('dialog')
-    await expect(dialog.getByTestId('moderation-results-title')).toBeVisible()
-    await expect(dialog.getByText('Flagged', { exact: true }).first()).toBeVisible()
-    await expect(
-      dialog
-        .getByTestId('moderation-confidence')
-        .filter({ hasText: 'Confidence 99.1% vs threshold 95.0% via is-it-slop' }),
-    ).toBeVisible()
   })
 })

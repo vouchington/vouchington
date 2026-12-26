@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   POST_CLASSIFIER_ACTION_POLICY_REVISION,
   POST_CLASSIFIER_LABELS,
-  POST_CLASSIFIER_LOCAL_POLICY_REVISION,
   POST_CLASSIFIER_POLICY_PROMPT,
   POST_CLASSIFIER_REMOTE_QUESTIONS,
 } from '@voucha/types/entities/post-classifier'
@@ -18,13 +17,12 @@ import {
 import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/user-constants'
 
 describe('fixed global post classifier catalog', () => {
-  it('maps the seven existing logical toggles to exact classification topics', () => {
+  it('maps the six logical toggles to exact classification topics', () => {
     expect(
       POST_CLASSIFIER_LABELS.map(label => ({
         slug: label.slug,
         kind: label.kind,
-        topics:
-          label.kind === 'remote' ? label.candidates.map(c => c.topicSlug) : [label.topicSlug],
+        topics: label.candidates.map(c => c.topicSlug),
       })),
     ).toEqual([
       {
@@ -37,7 +35,6 @@ describe('fixed global post classifier catalog', () => {
         kind: 'remote',
         topics: ['buying', 'selling', 'trade', 'for-hire', 'hiring'],
       },
-      { slug: 'ai-generated', kind: 'local', topics: ['ai-generated'] },
       { slug: 'politics-averse', kind: 'remote', topics: ['political'] },
       { slug: 'click-bait', kind: 'remote', topics: ['click-bait'] },
       { slug: 'vague-post', kind: 'remote', topics: ['vague-post'] },
@@ -46,12 +43,12 @@ describe('fixed global post classifier catalog', () => {
     expect(POST_CLASSIFIER_LABELS.map(label => label.slug)).toEqual(
       MODERATOR_CONFIGS.map(config => config.slug),
     )
-    expect(MODERATOR_CONFIGS.filter(config => config.baseline).map(config => config.slug)).toEqual([
-      'ai-generated',
-    ])
+    expect(MODERATOR_CONFIGS.filter(config => config.baseline).map(config => config.slug)).toEqual(
+      [],
+    )
   })
 
-  it('keeps exactly ten unique remote Noul questions and no local-AI question', () => {
+  it('keeps exactly ten unique remote Noul questions', () => {
     expect(POST_CLASSIFIER_REMOTE_QUESTIONS.map(q => q.questionId)).toEqual([
       'topic:self-promotion',
       'topic:buying',
@@ -78,9 +75,6 @@ describe('fixed global post classifier catalog', () => {
     ])
     expect(new Set(POST_CLASSIFIER_REMOTE_QUESTIONS.map(q => q.questionId)).size).toBe(10)
     expect(POST_CLASSIFIER_REMOTE_QUESTIONS.every(q => q.question.endsWith('?'))).toBe(true)
-    expect(POST_CLASSIFIER_REMOTE_QUESTIONS).not.toContainEqual(
-      expect.objectContaining({ topicSlug: 'ai-generated' }),
-    )
   })
 
   it('reuses one canonical policy body per hosted label and fixes execution identity', () => {
@@ -97,6 +91,5 @@ describe('fixed global post classifier catalog', () => {
     expect(POST_CLASSIFIER_POLICY_PROMPT).not.toContain('Respond with:')
     expect(POST_CLASSIFIER_SYSTEM_USERNAME).toBe('post-classifier')
     expect(POST_CLASSIFIER_ACTION_POLICY_REVISION).toBe('1')
-    expect(POST_CLASSIFIER_LOCAL_POLICY_REVISION).toBe('1')
   })
 })

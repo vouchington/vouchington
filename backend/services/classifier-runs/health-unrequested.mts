@@ -26,8 +26,8 @@ type UnrequestedRow = { total: number; oldest_since: Date | null }
  * the adapter's predicate is reused verbatim, and the age is the item's last update: the embedding
  * write that made it eligible.
  */
-export async function readUnrequestedClassifierFeedItems<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function readUnrequestedClassifierFeedItems<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   now: Date,
   scope: ClassifierRunHealthScope = {},
 ): Promise<UnrequestedClassifierSubjects | null> {

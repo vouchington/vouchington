@@ -25,12 +25,12 @@ describe('autotagger agent facts (real PG)', () => {
     const reported = [lease.capturedTopicIds[2]!, lease.capturedTopicIds[0]!]
 
     await expect(
-      persistClassifierRunOutcomes(adapter, { lease, local: { topicIds: reported } }),
+      persistClassifierRunOutcomes(adapter, { lease, agentAnswer: { topicIds: reported } }),
     ).resolves.toBe('persisted')
 
     const outcomes = await readClassifierRunOutcomes(adapter, lease)
     expect(outcomes).toEqual({
-      local: { topicIds: [lease.capturedTopicIds[0], lease.capturedTopicIds[2]] },
+      agentAnswer: { topicIds: [lease.capturedTopicIds[0], lease.capturedTopicIds[2]] },
       remoteDecision: null,
     })
   })
@@ -41,10 +41,13 @@ describe('autotagger agent facts (real PG)', () => {
     const [inactive, active] = lease.capturedTopicIds
     await softDeleteTopic(inactive!, actor.id)
     await expect(
-      persistClassifierRunOutcomes(adapter, { lease, local: { topicIds: [inactive!, active!] } }),
+      persistClassifierRunOutcomes(adapter, {
+        lease,
+        agentAnswer: { topicIds: [inactive!, active!] },
+      }),
     ).resolves.toBe('persisted')
     expect(await readClassifierRunOutcomes(adapter, lease)).toEqual({
-      local: { topicIds: [active] },
+      agentAnswer: { topicIds: [active] },
       remoteDecision: null,
     })
   })
@@ -52,10 +55,10 @@ describe('autotagger agent facts (real PG)', () => {
   it('retains an empty answer as no facts', async () => {
     const lease = await leasedAgentRun()
 
-    await persistClassifierRunOutcomes(adapter, { lease, local: { topicIds: [] } })
+    await persistClassifierRunOutcomes(adapter, { lease, agentAnswer: { topicIds: [] } })
 
     expect(await readClassifierRunOutcomes(adapter, lease)).toEqual({
-      local: { topicIds: [] },
+      agentAnswer: { topicIds: [] },
       remoteDecision: null,
     })
   })
@@ -66,7 +69,7 @@ describe('autotagger agent facts (real PG)', () => {
     await expect(
       persistClassifierRunOutcomes(adapter, {
         lease,
-        local: { topicIds: ['33333333-3333-4333-8333-333333333333'] },
+        agentAnswer: { topicIds: ['33333333-3333-4333-8333-333333333333'] },
       }),
     ).rejects.toThrow('outside the run candidates')
 

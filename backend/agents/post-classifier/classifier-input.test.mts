@@ -13,12 +13,8 @@ function configuration(): Parameters<typeof buildPostClassifierInput>[1] {
   return {
     revision: 1,
     actorId: randomUUID(),
-    detectorPackageVersion: '0.0.0-test',
     actionPolicyRevision: POST_CLASSIFIER_ACTION_POLICY_REVISION,
-    enabledLabels: POST_CLASSIFIER_LABELS.filter(label => label.kind === 'remote').map(
-      ({ slug, kind }) => ({ slug, kind }),
-    ),
-    local: null,
+    enabledLabels: POST_CLASSIFIER_LABELS.map(({ slug, kind }) => ({ slug, kind })),
     remote: {
       classifierId: randomUUID(),
       promptVersionId: randomUUID(),
@@ -47,10 +43,10 @@ describe('post classifier remote input', () => {
   it('builds the full fixed set with exact lineage and one shared policy', async () => {
     const config = configuration()
     const subject = post()
-    const input = (await buildPostClassifierInput(subject, config))!
+    const input = await buildPostClassifierInput(subject, config)
     expect(input.bindings).toHaveLength(10)
     expect(input.bindings).toEqual(
-      config.remote!.questions.map(question => ({
+      config.remote.questions.map(question => ({
         type: 'noul',
         questionId: question.questionId,
         question: question.question,
@@ -71,7 +67,7 @@ describe('post classifier remote input', () => {
 
   it('preserves a marketplace subset and includes ordered captions as wrapped external content', async () => {
     const config = configuration()
-    config.remote!.questions = config.remote!.questions.filter(
+    config.remote.questions = config.remote.questions.filter(
       question => question.logicalSlug === 'marketplace',
     )
     config.enabledLabels = config.enabledLabels.filter(label => label.slug === 'marketplace')
@@ -82,7 +78,7 @@ describe('post classifier remote input', () => {
         { image_id: randomUUID(), order_index: 1, caption: 'Earlier caption' },
       ],
     }
-    const input = (await buildPostClassifierInput(subject, config))!
+    const input = await buildPostClassifierInput(subject, config)
     expect(input.bindings.map(binding => binding.questionId)).toEqual([
       'topic:buying',
       'topic:selling',
@@ -103,19 +99,10 @@ describe('post classifier remote input', () => {
     )
   })
 
-  it('returns no remote input for local-only configuration, even for empty content', async () => {
-    expect(
-      await buildPostClassifierInput(
-        { id: randomUUID(), title: '', markdown: '' },
-        { ...configuration(), remote: null },
-      ),
-    ).toBeNull()
-  })
-
   it('rejects duplicate, reordered, and partial enabled question sets', async () => {
     for (const mutation of ['duplicate', 'reordered', 'partial'] as const) {
       const config = configuration()
-      const questions = config.remote!.questions
+      const questions = config.remote.questions
       if (mutation === 'duplicate') questions[1] = questions[0]!
       if (mutation === 'reordered') questions.reverse()
       if (mutation === 'partial') questions.pop()
@@ -127,10 +114,10 @@ describe('post classifier remote input', () => {
 
   it('rejects prompt or question drift and empty remote state', async () => {
     const config = configuration()
-    config.remote!.prompt = 'unrecognized prompt'
+    config.remote.prompt = 'unrecognized prompt'
     await expect(buildPostClassifierInput(post(), config)).rejects.toThrow('fixed prompt')
-    config.remote!.prompt = POST_CLASSIFIER_PROMPT
-    config.remote!.questions[0]!.question = config.remote!.questions[1]!.question
+    config.remote.prompt = POST_CLASSIFIER_PROMPT
+    config.remote.questions[0]!.question = config.remote.questions[1]!.question
     await expect(buildPostClassifierInput(post(), config)).rejects.toThrow('fixed catalog')
     await expect(
       buildPostClassifierInput({ id: randomUUID(), title: ' ', markdown: '' }, configuration()),

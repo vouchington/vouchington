@@ -4,7 +4,7 @@ import { persistClassifierDecision } from '@services/classifiers/persist-classif
 import type { PersistClassifierDecisionInput } from '@services/classifiers/types'
 import sql from 'sql-template-strings'
 import { lockHeldClassifierRun } from './run-lock.mts'
-import { persistRunLocal, validateRunLocal } from './run-local.mts'
+import { persistRunAgentAnswer, validateRunAgentAnswer } from './run-agent-answer.mts'
 import {
   assertPersistedDecisionMatchesRun,
   readInactiveRunTopicIds,
@@ -14,33 +14,33 @@ import {
 } from './run-remote-checks.mts'
 import type { ClassifierRunAdapter, ClassifierRunLease } from './types.mts'
 
-export type PersistClassifierRunOutcomesInput<C, L> = {
+export type PersistClassifierRunOutcomesInput<C, A> = {
   lease: ClassifierRunLease<C>
-  local?: L
+  agentAnswer?: A
   remoteDecision?: PersistClassifierDecisionInput
 }
 
 /**
- * Makes the complete configured outcomes durable under the lease: the C3 decision, the local
- * outcome and the phase marker share one transaction, so effects only ever see a complete result.
+ * Makes the complete configured outcomes durable under the lease: the C3 decision or agent
+ * answer and the phase marker share one transaction, so effects only ever see a complete result.
  */
-export function persistClassifierRunOutcomes<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
-  input: PersistClassifierRunOutcomesInput<C, L>,
+export function persistClassifierRunOutcomes<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
+  input: PersistClassifierRunOutcomesInput<C, A>,
 ): Promise<'persisted' | 'replay' | 'stale'> {
   return retryPostgresDeadlock(() => persistClassifierRunOutcomesOnce(adapter, input))
 }
 
-async function persistClassifierRunOutcomesOnce<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
-  input: PersistClassifierRunOutcomesInput<C, L>,
+async function persistClassifierRunOutcomesOnce<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
+  input: PersistClassifierRunOutcomesInput<C, A>,
 ): Promise<'persisted' | 'replay' | 'stale'> {
   const { lease } = input
   await using query = await beginTransaction()
   const locked = await lockHeldClassifierRun(adapter, query, lease)
   if (!locked) return 'stale'
   if (locked.row.outcomes_persisted_at) return 'replay'
-  validateRunLocal(adapter, lease.resolved.configuration, input.local)
+  validateRunAgentAnswer(adapter, lease.resolved.configuration, input.agentAnswer)
   if (lease.decisionBatchId === null) {
     if (input.remoteDecision) {
       throw new Error('Local-only classifier run cannot persist remote output')
@@ -63,7 +63,7 @@ async function persistClassifierRunOutcomesOnce<C, L, E>(
       await readInactiveRunTopicIds(query, lease),
     )
   }
-  await persistRunLocal(adapter, query, lease, input.local)
+  await persistRunAgentAnswer(adapter, query, lease, input.agentAnswer)
   await query(sql`/* persistClassifierRunOutcomes */
     UPDATE classifier_runs SET outcomes_persisted_at = clock_timestamp() WHERE id = ${lease.runId}
   `)

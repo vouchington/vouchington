@@ -18,8 +18,8 @@ describe('classifier usage report: run count guard (real PG)', () => {
   })
 
   it('refuses a window with more runs than the configured maximum', async () => {
-    const first = await createPostClassifierExecutionFixture(true, false)
-    const second = await createPostClassifierExecutionFixture(true, false)
+    const first = await createPostClassifierExecutionFixture()
+    const second = await createPostClassifierExecutionFixture()
     const window = {
       from: new Date(reservedAtMs(first.run.runId) - 1000),
       to: new Date(reservedAtMs(second.run.runId) + 1),

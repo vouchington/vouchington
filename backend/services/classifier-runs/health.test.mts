@@ -200,7 +200,7 @@ describe('classifier run health: eligible feed items with no request (real PG)',
     rssFeedItemIds: Object.values(items).map(item => item.itemId),
   })
 
-  async function healthWithOneLostItem<C, L, E>(adapter: ClassifierRunAdapter<C, L, E>) {
+  async function healthWithOneLostItem<C, A, E>(adapter: ClassifierRunAdapter<C, A, E>) {
     const items = await feedItems()
     await requestFeedItemClassifierRuns(items.requested, [adapter.slug])
     await softDeleteRssFeedItemForTest(items.deleted.itemId)

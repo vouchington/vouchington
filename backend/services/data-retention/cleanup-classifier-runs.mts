@@ -23,9 +23,6 @@ export async function deleteOldClassifierRuns(
       AND NOT EXISTS (
         SELECT 1 FROM autotagger_agent_run_topics topic WHERE topic.run_id = run.id
       )
-      AND NOT EXISTS (
-        SELECT 1 FROM post_classifier_local_outcomes outcome WHERE outcome.run_id = run.id
-      )
     RETURNING run.id, run.completed_at, run.terminal_failed_at
   `)
   if (deletedRuns.length > 0) {

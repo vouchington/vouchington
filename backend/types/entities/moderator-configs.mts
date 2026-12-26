@@ -4,13 +4,12 @@ type ModeratorConfig = {
 }
 
 /**
- * The seven fixed moderator identities seeded into `agents` / `moderator_agents`. Their question
+ * The six fixed moderator identities seeded into `agents` / `moderator_agents`. Their question
  * text lives in the C5 post classifier catalog (`post-classifier.mts`); nothing here is a prompt.
  */
 export const MODERATOR_CONFIGS: ModeratorConfig[] = [
   { slug: 'self-promotion', baseline: false },
   { slug: 'marketplace', baseline: false },
-  { slug: 'ai-generated', baseline: true },
   { slug: 'politics-averse', baseline: false },
   { slug: 'click-bait', baseline: false },
   { slug: 'vague-post', baseline: false },

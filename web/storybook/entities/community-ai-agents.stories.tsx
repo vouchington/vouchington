@@ -36,21 +36,6 @@ const agents: CommunityAiAgent[] = [
   },
   {
     ...baseAgent,
-    slug: 'ai-generated',
-    agent_id: 'agent-ai-generated',
-    system_user_id: 'system-ai-generated',
-    system_username: 'ai-generated',
-    label_topic_slugs: ['ai-generated'],
-    enabled: true,
-    always_on: true,
-    enabled_at: '2026-06-01T12:00:00.000Z',
-    entitlement: {
-      allowed: false,
-      reason: 'administrators_only',
-    },
-  },
-  {
-    ...baseAgent,
     slug: 'click-bait',
     agent_id: 'agent-click-bait',
     system_user_id: 'system-click-bait',

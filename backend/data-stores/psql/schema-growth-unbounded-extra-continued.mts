@@ -27,7 +27,6 @@ export const EXTRA_UNBOUNDED_TABLES_CONTINUED = [
   'eval_run_arm_verdicts',
   'eval_run_arms',
   'eval_attempts',
-  'post_classifier_local_outcomes',
   'post_dispute_annotations',
   'post_locks',
   'post_moderation_dispositions',

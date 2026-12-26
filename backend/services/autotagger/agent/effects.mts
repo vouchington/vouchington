@@ -25,7 +25,7 @@ export async function applyAutotaggerAgentEffects(
     {
       subject: lease.subject,
       sharedActorId: lease.resolved.actorId,
-      topicIds: outcomes.local?.topicIds ?? [],
+      topicIds: outcomes.agentAnswer?.topicIds ?? [],
       candidateTopicIds: lease.capturedTopicIds,
     },
     query,

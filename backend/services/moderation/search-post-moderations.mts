@@ -1,7 +1,7 @@
 import { read, type QueryOptions } from '@data-stores/psql'
 import { agentModerationMarksProblemSql } from '@data-stores/psql/agent-moderation-sql'
 import sql from 'sql-template-strings'
-import type { AgentModerationStoredResults } from './results.mts'
+import type { AgentModerationResults } from '@voucha/types'
 import { getModerationWorkLimit } from './work-limits.mts'
 
 export type AgentModerationResult = {
@@ -12,7 +12,7 @@ export type AgentModerationResult = {
   moderator_slug: string | null
   /** The match marks a problem. False for an Approve rule match: the post passed. */
   is_flagged: boolean
-  results: AgentModerationStoredResults
+  results: AgentModerationResults
   input_sha256: string
   created_at: Date
   updated_at: Date

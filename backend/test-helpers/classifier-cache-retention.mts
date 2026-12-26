@@ -80,8 +80,6 @@ export async function retireClassifierRunPayloadForTest(runId: string): Promise<
     DELETE FROM classifier_run_candidates WHERE run_id = ${runId}`)
   await transaction(sql`/* retireClassifierAgentTopicsForTest */
     DELETE FROM autotagger_agent_run_topics WHERE run_id = ${runId}`)
-  await transaction(sql`/* retireClassifierLocalOutcomesForTest */
-    DELETE FROM post_classifier_local_outcomes WHERE run_id = ${runId}`)
   const removed = await deleteOldClassifierRuns(transaction, [runId])
   await transaction.commit()
   return removed

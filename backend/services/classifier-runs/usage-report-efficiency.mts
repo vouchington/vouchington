@@ -80,7 +80,6 @@ function emptyEfficiency(classifier: string): ClassifierEfficiency {
     costMicrounits: '0',
     latencyMsTotal: 0,
     latencySamples: 0,
-    localDetectorRuns: 0,
     ...NO_AGENT_TURNS,
   }
 }
@@ -110,7 +109,6 @@ function addVersion(
     unpricedCalls: efficiency.unpricedCalls + version.unpricedCalls,
     latencyMsTotal: efficiency.latencyMsTotal + version.latencyMsTotal,
     latencySamples: efficiency.latencySamples + version.latencySamples,
-    localDetectorRuns: efficiency.localDetectorRuns + version.localDetectorRuns,
     ...addAgentTurns(efficiency, version),
   }
 }

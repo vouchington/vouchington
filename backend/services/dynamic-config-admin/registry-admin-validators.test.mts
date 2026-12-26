@@ -133,14 +133,6 @@ describe('dynamic-config-admin registry validators', () => {
     ).toThrow('Field make_discoverable_min_subscriptions must be greater than or equal to 0')
   })
 
-  it('rejects moderation confidence thresholds outside 0–1', () => {
-    const entry = dynamicConfigRegistry.get('moderation-config')
-
-    expect(() => validateRegistryChange(entry, { ai_generated_confidence_threshold: 1.5 })).toThrow(
-      'Field ai_generated_confidence_threshold must be less than or equal to 1',
-    )
-  })
-
   it('rejects non-positive integers for Vertex batch config fields', () => {
     const entry = dynamicConfigRegistry.get('gemini-embeddings-batch-config')
 

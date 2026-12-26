@@ -8,10 +8,6 @@ export const CLASSIFIER_RUN_TABLES_WITHOUT_CREATED_AT = new Map<string, string>(
     'autotagger_agent_run_topics',
     'Insert-only child of classifier_runs written with the run outcome; its timing is the run lifecycle.',
   ],
-  [
-    'post_classifier_local_outcomes',
-    'Insert-only 1:1 child of classifier_runs keyed by run_id; the outcome is written during the run and its timing is the run lifecycle.',
-  ],
 ])
 
 export const CLASSIFIER_RETENTION_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([

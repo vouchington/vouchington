@@ -13,7 +13,7 @@ flowchart TD
   flagged -- Yes --> hidden[Hide or reject post]
   flagged -- No --> approved[Clearance approved]
   approved --> classifier[classifier-run-dispatcher]
-  classifier --> labels[Label classifiers and local AI-generated detector]
+  classifier --> labels[Label classifiers]
   labels --> effects[Topic relations and relation votes]
 ```
 
@@ -62,6 +62,3 @@ active for their own posts. The global system user and label mapping are shared;
 Built-in community AI agents are disabled by default. Community owners and moderators can toggle
 them on the moderation settings page or through the community API. The post classifier reads these
 rows when it builds a community's label configuration.
-
-`ai-generated` uses the local Rust `is-it-slop` detector rather than an OpenAI call. Its confidence
-score and threshold are stored in `agent_moderations.results`.

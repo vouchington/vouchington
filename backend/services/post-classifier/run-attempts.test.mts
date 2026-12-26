@@ -7,11 +7,7 @@ import {
   initializePostClassifierExecutionTests,
   type PostClassifierExecutionFixture,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
-import {
-  localOutcomeFor,
-  remoteDecisionFor,
-} from '@voucha/test-helpers/data-stores/psql/post-classifier/outcomes'
-import { getPostClassifierLocalOutcomeFacts } from '@voucha/test-helpers/data-stores/psql/post-classifier/run-facts'
+import { remoteDecisionFor } from '@voucha/test-helpers/data-stores/psql/post-classifier/outcomes'
 import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/post-classifier'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
@@ -50,8 +46,8 @@ describe('post classifier provider attempts on the shared lifecycle (real PG)', 
   })
   afterAll(async () => release?.())
 
-  it('keeps the physical attempt cap across lease reclaims and retains the local outcome', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, true)
+  it('keeps the physical attempt cap across lease reclaims', async () => {
+    const setup = await createPostClassifierExecutionFixture()
     let lease = setup.lease
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       expect(await startClassifierProviderAttempt(setup.adapter, { lease, maxAttempts: 3 })).toBe(
@@ -65,7 +61,6 @@ describe('post classifier provider attempts on the shared lifecycle (real PG)', 
       await startClassifierProviderAttempt(setup.adapter, {
         lease,
         maxAttempts: 3,
-        local: localOutcomeFor(setup, true),
       }),
     ).toBe('terminal')
 
@@ -74,24 +69,10 @@ describe('post classifier provider attempts on the shared lifecycle (real PG)', 
       provider_attempts_started: 3,
       terminal_failure_kind: 'attempts-exhausted',
     })
-    expect(await getPostClassifierLocalOutcomeFacts(setup.run.runId)).toMatchObject({
-      is_flagged: true,
-    })
-  })
-
-  it('requires the configured local outcome to be supplied when the cap ends the run', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, true)
-    await startClassifierProviderAttempt(setup.adapter, { lease: setup.lease, maxAttempts: 1 })
-    const lease = await expireAndReclaim(setup)
-
-    await expect(
-      startClassifierProviderAttempt(setup.adapter, { lease, maxAttempts: 1 }),
-    ).rejects.toThrow('local outcome is required')
-    expect(await facts(setup)).toMatchObject({ terminal_failure_kind: null })
   })
 
   it('releases below-cap failures, fences the old lease, and ends at the cap', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
     const first = setup.lease
     expect(
       await startClassifierProviderAttempt(setup.adapter, { lease: first, maxAttempts: 2 }),
@@ -131,8 +112,8 @@ describe('post classifier provider attempts on the shared lifecycle (real PG)', 
     })
   })
 
-  it('ends the run at once on a permanent rejection and keeps the local outcome', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, true)
+  it('ends the run at once on a permanent rejection', async () => {
+    const setup = await createPostClassifierExecutionFixture()
     await startClassifierProviderAttempt(setup.adapter, { lease: setup.lease, maxAttempts: 3 })
 
     expect(
@@ -140,7 +121,6 @@ describe('post classifier provider attempts on the shared lifecycle (real PG)', 
         lease: setup.lease,
         maxAttempts: 3,
         failureKind: 'context-rejected',
-        local: localOutcomeFor(setup, false),
       }),
     ).toBe('terminal')
 
@@ -148,18 +128,14 @@ describe('post classifier provider attempts on the shared lifecycle (real PG)', 
       provider_attempts_started: 1,
       terminal_failure_kind: 'context-rejected',
     })
-    expect(await getPostClassifierLocalOutcomeFacts(setup.run.runId)).toMatchObject({
-      is_flagged: false,
-    })
   })
 
-  it('records client-unavailable without a provider attempt and keeps the local outcome', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, true)
+  it('records client-unavailable without a provider attempt', async () => {
+    const setup = await createPostClassifierExecutionFixture()
 
     expect(
       await failClassifierClientUnavailable(setup.adapter, {
         lease: setup.lease,
-        local: localOutcomeFor(setup, true),
       }),
     ).toBe('terminal')
 
@@ -168,14 +144,10 @@ describe('post classifier provider attempts on the shared lifecycle (real PG)', 
       terminal_failure_kind: 'client-unavailable',
       outcomes_persisted_at: null,
     })
-    expect(await getPostClassifierLocalOutcomeFacts(setup.run.runId)).toMatchObject({
-      is_flagged: true,
-    })
-    expect(await reclaim(setup)).toEqual({ kind: 'terminal' })
   })
 
   it('leaves a run with durable outcomes alone when the client turns out unavailable', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
     await startClassifierProviderAttempt(setup.adapter, { lease: setup.lease, maxAttempts: 3 })
     await persistClassifierRunOutcomes(setup.adapter, {
       lease: setup.lease,
@@ -189,7 +161,7 @@ describe('post classifier provider attempts on the shared lifecycle (real PG)', 
   })
 
   it('never bills a second attempt for a replay after outcomes are durable', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
     await startClassifierProviderAttempt(setup.adapter, { lease: setup.lease, maxAttempts: 3 })
     await persistClassifierRunOutcomes(setup.adapter, {
       lease: setup.lease,
@@ -211,7 +183,7 @@ describe('post classifier provider attempts on the shared lifecycle (real PG)', 
   })
 
   it('releases an admission lease without consuming an attempt', async () => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
 
     expect(await releaseClassifierRunLease(setup.adapter, setup.lease)).toBe('released')
 
@@ -224,7 +196,7 @@ describe('post classifier provider attempts on the shared lifecycle (real PG)', 
   })
 
   it.each([0, -1, 1.5, Number.NaN])('rejects invalid attempt limit %s', async maxAttempts => {
-    const setup = await createPostClassifierExecutionFixture(true, false)
+    const setup = await createPostClassifierExecutionFixture()
     await expect(
       startClassifierProviderAttempt(setup.adapter, { lease: setup.lease, maxAttempts }),
     ).rejects.toThrow('attempt limit must be positive')

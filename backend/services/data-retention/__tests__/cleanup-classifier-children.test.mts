@@ -98,26 +98,4 @@ describe('classifier child raw-page retention', () => {
       null,
     )
   })
-
-  it('uses the saved local-outcome run key and deletes only terminal rows', async () => {
-    const capture = capturePage(
-      { cursor_id: runId, cursor_ordinal: null, cursor_child_id: null, sweep_end_key: cutoffId },
-      [{ run_id: nextRunId }],
-      0,
-    )
-    const result = await sweepClassifierChildPageWithQuery(
-      capture.query,
-      'local_outcomes',
-      cutoffId,
-      lowerBoundId,
-      1,
-    )
-    expect(result).toEqual({ scanned: 1, deleted: 0, hasMore: false })
-    expect(statementFor(capture.statements, 'listClassifierLocalOutcomePage').text).toContain(
-      'run_id >',
-    )
-    expect(statementFor(capture.statements, 'deleteTerminalLocalOutcomes').text).toContain(
-      'run.superseded_at IS NOT NULL',
-    )
-  })
 })

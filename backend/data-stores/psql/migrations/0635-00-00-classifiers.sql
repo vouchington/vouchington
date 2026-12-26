@@ -1056,7 +1056,7 @@ COMMENT ON COLUMN community_prompt_classifier_results.scope_community_id IS 'Com
 -- UUIDv7 keys before checking eligibility, so old batches waiting for operator partition retirement
 -- cannot make a daily run inspect an unbounded number of rows.
 CREATE TYPE classifier_retention_sweeps AS ENUM (
-  'run_candidates', 'agent_topics', 'local_outcomes', 'runs', 'calls',
+  'run_candidates', 'agent_topics', 'runs', 'calls',
   'batches', 'identities', 'versioned_identities', 'requests',
   'topic_results', 'story_results', 'community_prompt_results', 'decision_candidates'
 );

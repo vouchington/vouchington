@@ -78,7 +78,6 @@ export const GENERAL_FINITE_VALUES = {
   oauth_client_token_endpoint_auth_methods: ['none', 'client_secret_basic'],
   post_admission_quota_consumption_modes: ['all_windows', 'daily_only'],
   post_admission_reservation_states: ['in_progress', 'committed'],
-  post_classifier_local_outcome_classifications: ['ai', 'human'],
   post_topic_alias_source_types: ['title', 'markdown', 'explicit'],
   user_deletion_external_work_kinds: [
     'cloudflare-cache-tag',

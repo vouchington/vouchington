@@ -27,14 +27,8 @@ describe('classifier run schema', () => {
     await onGracefulShutdown()
   })
 
-  it('keeps the receipt, request and local outcome tables unpartitioned', async () => {
-    expect(
-      await getPartitionRows([
-        'classifier_runs',
-        'classifier_run_requests',
-        'post_classifier_local_outcomes',
-      ]),
-    ).toEqual([])
+  it('keeps the receipt and request tables unpartitioned', async () => {
+    expect(await getPartitionRows(['classifier_runs', 'classifier_run_requests'])).toEqual([])
   })
 
   it('fences one receipt per content, prompt and configuration identity, and stamps the community', async () => {

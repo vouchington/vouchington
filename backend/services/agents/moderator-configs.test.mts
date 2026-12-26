@@ -3,16 +3,15 @@ import { isBaselineModeratorSlug } from './moderator-configs.mts'
 import { MODERATOR_CONFIGS } from '@voucha/types/entities/moderator-configs'
 
 describe('moderator configs', () => {
-  it('includes all 7 moderators', () => {
+  it('includes all 6 moderators', () => {
     const slugs = MODERATOR_CONFIGS.map(c => c.slug)
     expect(slugs).toContain('self-promotion')
     expect(slugs).toContain('marketplace')
-    expect(slugs).toContain('ai-generated')
     expect(slugs).toContain('politics-averse')
     expect(slugs).toContain('click-bait')
     expect(slugs).toContain('vague-post')
     expect(slugs).toContain('shit-post')
-    expect(slugs).toHaveLength(7)
+    expect(slugs).toHaveLength(6)
   })
 
   it('politics-averse is a non-baseline identity', () => {
@@ -27,9 +26,8 @@ describe('moderator configs', () => {
     }
   })
 
-  it('marks only ai-generated as the baseline moderator', () => {
-    expect(MODERATOR_CONFIGS.filter(c => c.baseline).map(c => c.slug)).toEqual(['ai-generated'])
-    expect(isBaselineModeratorSlug('ai-generated')).toBe(true)
+  it('has no baseline moderator', () => {
+    expect(MODERATOR_CONFIGS.some(config => config.baseline)).toBe(false)
     expect(isBaselineModeratorSlug('self-promotion')).toBe(false)
     expect(isBaselineModeratorSlug('not-a-moderator')).toBe(false)
   })

@@ -3,7 +3,7 @@
 import { copyFileSync, globSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { REPO_ROOT } from './compile-source-rewrites.mts'
 
 // Files read at run time through `import.meta`-relative paths. TypeScript modules among them
@@ -40,12 +40,6 @@ export async function stageRuntimeFiles(stagingRoot: string, bundle: BundleModul
   }
 }
 
-// Native addons are embedded, but some load shared libraries that ship beside them. An embedded
-// addon runs from a temporary copy, so the image puts these on LD_LIBRARY_PATH.
-// libvips-cpp is linked, and vurst-ai dlopens libonnxruntime.so by name at its first inference
-// (its package path probe can't see the embedded file).
-const SHARED_LIBRARIES = ['libvips-cpp.so.*', 'libonnxruntime.so'] as const
-
 // The workers whose sharp is embedded. libvips must be the copy their sharp links against, not
 // any copy in the store: a tool such as miniflare can pin another sharp, and with it another libvips.
 const SHARP_WORKSPACES = ['backend/workers/content-analysis', 'backend/workers/image-uploads']
@@ -68,25 +62,12 @@ export function copySharedLibraries(outDir: string): void {
       `Expected the embedded workers to share one libvips; found: ${[libvipsDir, ...otherLibvipsDirs].join(', ')}`,
     )
   }
-  const libraries = [
-    ...globSync(
-      [
-        `node_modules/.pnpm/@jongleberry+vurst-ai-${platform}-gnu@*/node_modules/@jongleberry/vurst-ai-${platform}-gnu/onnxruntime/libonnxruntime.so`,
-      ],
-      { cwd: REPO_ROOT },
-    ).map(file => join(REPO_ROOT, file)),
-    ...globSync('libvips-cpp.so.*', { cwd: libvipsDir }).map(file => join(libvipsDir, file)),
-  ]
-  const missing = SHARED_LIBRARIES.filter(
-    library => !libraries.some(file => basename(file).startsWith(library.replace('*', ''))),
-  )
-  if (missing.length > 0 || libraries.length !== SHARED_LIBRARIES.length) {
-    throw new Error(
-      `Expected one copy of each of ${SHARED_LIBRARIES.join(', ')}; found: ${libraries.join(', ') || 'none'}`,
-    )
+  // Embedded sharp loads libvips from the image's LD_LIBRARY_PATH.
+  const libraries = globSync('libvips-cpp.so.*', { cwd: libvipsDir })
+  if (libraries.length !== 1) {
+    throw new Error(`Expected one libvips-cpp library; found: ${libraries.join(', ') || 'none'}`)
   }
+  const library = libraries[0]!
   mkdirSync(join(outDir, 'lib'), { recursive: true })
-  for (const library of libraries) {
-    copyFileSync(library, join(outDir, 'lib', basename(library)))
-  }
+  copyFileSync(join(libvipsDir, library), join(outDir, 'lib', library))
 }

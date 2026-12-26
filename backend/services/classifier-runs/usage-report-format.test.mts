@@ -7,7 +7,7 @@ import {
 } from './usage-report-efficiency.mts'
 import type { ClassifierRunUsage, ClassifierUsageReport } from './usage-report-types.mts'
 
-/** A run that billed nothing: a local-only run, or a replay that never reached the provider. */
+/** A run that billed nothing: a replay that never reached the provider. */
 const UNBILLED: Partial<ClassifierRunUsage> = {
   providerCalls: 0,
   attemptsStarted: 0,
@@ -163,13 +163,10 @@ describe('formatClassifierUsageReport (deterministic fixtures)', () => {
     expect(text).toContain('KPI (at most one billed call per receipt): holds')
   })
 
-  it('reports no latency samples and local-only runs without a cost', () => {
-    const text = formatClassifierUsageReport(
-      reportOf([run({ ...UNBILLED, localDetector: 'detector' })]),
-    )
+  it('reports no latency samples and unbilled runs without a cost', () => {
+    const text = formatClassifierUsageReport(reportOf([run(UNBILLED)]))
 
     expect(text).toContain('latency no samples')
-    expect(text).toContain('local detector runs (never billed): 1')
     expect(text).toContain('cost $0.000000')
   })
 })

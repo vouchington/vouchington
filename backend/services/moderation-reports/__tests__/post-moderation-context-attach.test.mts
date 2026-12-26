@@ -240,11 +240,11 @@ describe('toPublicPostModerationContext', () => {
     const result = toPublicPostModerationContext({
       platform_moderation: { is_flagged: true, categories: ['hate'] },
       agent_moderations: [{ slug: 'spam', is_flagged: true, categories: ['promo'] }],
-      agent_added_tags: ['ai-generated'],
+      agent_added_tags: ['self-promotion'],
     })
     expect(result!.platform_moderation).toEqual({ is_flagged: true })
     expect(result!.agent_moderations).toEqual([{ slug: 'spam', is_flagged: true }])
-    expect(result!.agent_added_tags).toEqual(['ai-generated'])
+    expect(result!.agent_added_tags).toEqual(['self-promotion'])
   })
 
   it('handles null platform_moderation and a null context', () => {

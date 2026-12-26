@@ -38,11 +38,11 @@ function matchesLease<C>(row: OutcomeRow, lease: ClassifierRunLease<C>): boolean
  * not. Without a query the committed decision is read from the primary so a replay sees the
  * transaction that persisted it.
  */
-export async function readClassifierRunOutcomes<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function readClassifierRunOutcomes<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   lease: ClassifierRunLease<C>,
   options: { query?: QueryExecutor } = {},
-): Promise<ClassifierRunOutcomes<L> | null> {
+): Promise<ClassifierRunOutcomes<A> | null> {
   const query = options.query ?? write
   const select = (execute: QueryExecutor) =>
     execute<OutcomeRow>(sql`/* readClassifierRunOutcomes */
@@ -53,12 +53,14 @@ export async function readClassifierRunOutcomes<C, L, E>(
   const { rows } = await select(query)
   const row = rows[0]
   if (!row?.outcomes_persisted_at || !matchesLease(row, lease)) return null
-  const local = adapter.readLocal ? await adapter.readLocal(query, lease.runId) : null
-  if (adapter.validateLocal) {
-    adapter.validateLocal(lease.resolved.configuration, local ?? undefined)
+  const agentAnswer = adapter.readAgentAnswer
+    ? await adapter.readAgentAnswer(query, lease.runId)
+    : null
+  if (adapter.validateAgentAnswer) {
+    adapter.validateAgentAnswer(lease.resolved.configuration, agentAnswer ?? undefined)
   }
   if (row.decision_batch_id === null || hasNoCapturedCandidates(lease)) {
-    return { local, remoteDecision: null }
+    return { agentAnswer, remoteDecision: null }
   }
   const candidateKind = remoteCandidateKind(lease)
   const remoteDecision = !isClassifierBatchWithinRetention(row.decision_batch_id)
@@ -80,5 +82,5 @@ export async function readClassifierRunOutcomes<C, L, E>(
     remoteDecision,
     await readInactiveRunTopicIds(query, lease),
   )
-  return { local, remoteDecision }
+  return { agentAnswer, remoteDecision }
 }

@@ -34,8 +34,8 @@ export type ReserveClassifierRunResult =
  * eligibility again and compares the content and configuration digests with the prepared
  * values. A mismatch triggers another search up to the attempt limit.
  */
-export async function reserveClassifierRun<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function reserveClassifierRun<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   subject: ClassifierRunSubject,
 ): Promise<ReserveClassifierRunResult> {
   return attemptWithPreparedCandidates(
@@ -46,8 +46,8 @@ export async function reserveClassifierRun<C, L, E>(
   )
 }
 
-async function reserveOnce<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+async function reserveOnce<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   subject: ClassifierRunSubject,
   prepared: PreparedClassifierCandidates | null,
 ): Promise<ReserveClassifierRunResult | typeof PREPARE_AGAIN> {
@@ -57,8 +57,8 @@ async function reserveOnce<C, L, E>(
   return result
 }
 
-async function lockAndReserve<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+async function lockAndReserve<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   query: OwnedTransaction,
   subject: ClassifierRunSubject,
   prepared: PreparedClassifierCandidates | null,
@@ -68,8 +68,8 @@ async function lockAndReserve<C, L, E>(
 }
 
 /** Reserve using the observed input or request fresh candidates if the digests differ. */
-export async function reserveLockedClassifierRun<C, L, E>(
-  adapter: ClassifierRunAdapter<C, L, E>,
+export async function reserveLockedClassifierRun<C, A, E>(
+  adapter: ClassifierRunAdapter<C, A, E>,
   query: OwnedTransaction,
   subject: ClassifierRunSubject,
   current: CurrentClassifierRunInput | null,

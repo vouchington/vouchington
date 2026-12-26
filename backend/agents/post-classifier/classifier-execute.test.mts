@@ -7,13 +7,11 @@ import {
   type StructuredDecisionRequest,
   type StructuredDecisionResult,
 } from '@vouchington/ai/structured-decisions'
-import { createPostModerationContent } from '@services/posts/content'
 import {
   readClassifierRunOutcomes,
   startClassifierProviderAttempt,
 } from '@services/classifier-runs'
 import { getClassifierRunFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
-import { getPostClassifierLocalOutcomeFacts } from '@voucha/test-helpers/data-stores/psql/post-classifier/run-facts'
 import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/post-classifier'
 import { getClassifierBorrowedDecisionFacts } from '@voucha/test-helpers/data-stores/psql/classifier-borrowed-transactions'
 import { setPostClassifierToggleForTest } from '@voucha/test-helpers/entities/post-classifier-toggles'
@@ -31,20 +29,8 @@ function makeDependencies(
     signal?: AbortSignal,
   ) => Promise<StructuredDecisionResult>,
 ) {
-  const calls = { factories: 0, requests: 0, detector: [] as { text: string; threshold: number }[] }
+  const calls = { factories: 0, requests: 0 }
   const dependencies: Dependencies = {
-    detectLocal: async (text, { confidenceThreshold }) => {
-      calls.detector.push({ text, threshold: confidenceThreshold })
-      return {
-        flagged: true,
-        reason: 'Detected',
-        confidence_score: 0.99,
-        confidence_threshold: confidenceThreshold,
-        classification: 'ai',
-        detector: 'test-detector',
-        detector_model_version: 'test-model',
-      }
-    },
     createClient: hooks => {
       calls.factories++
       return {
@@ -72,22 +58,14 @@ describe('post classifier execution with real receipts', () => {
     release = await initializePostClassifierExecutionTests()
   })
   afterAll(async () => release?.())
-  it('persists mixed outcomes and replays without calls', async () => {
+  it('persists the decision and replays without calls', async () => {
     const input = await createPostClassifierExecutionFixture()
     const { calls, dependencies } = makeDependencies()
     expect(await executePostClassifierRun(input, dependencies)).toBe('persisted')
     expect(await executePostClassifierRun(input, dependencies)).toBe('replay')
     expect(calls.requests).toBe(1)
     expect(calls.factories).toBe(1)
-    const content = createPostModerationContent(input.post)
-    expect(calls.detector).toEqual([
-      {
-        text: [content.title, content.markdown].filter(Boolean).join('\n\n'),
-        threshold: input.lease.resolved.configuration.local!.confidenceThreshold,
-      },
-    ])
     expect(await readClassifierRunOutcomes(input.adapter, input.lease)).toMatchObject({
-      local: { is_flagged: true },
       remoteDecision: { batchId: input.lease.decisionBatchId },
     })
     expect(await runFactsOf(input.post.id)).toMatchObject({
@@ -95,25 +73,6 @@ describe('post classifier execution with real receipts', () => {
       outcomes_persisted_at: expect.any(Date),
       completed_at: null,
     })
-  })
-  it.each([
-    [false, true],
-    [true, false],
-  ])('runs remote=%s local=%s without the disabled dependency', async (remote, local) => {
-    const input = await createPostClassifierExecutionFixture(remote, local)
-    const { calls, dependencies } = makeDependencies()
-    if (!remote)
-      dependencies.createClient = () => {
-        throw new Error('must not access credentials')
-      }
-    if (!local)
-      dependencies.detectLocal = async () => {
-        throw new Error('must not run detector')
-      }
-    expect(await executePostClassifierRun(input, dependencies)).toBe('persisted')
-    expect(calls.requests).toBe(Number(remote))
-    expect(calls.detector).toHaveLength(Number(local))
-    expect((await runFactsOf(input.post.id))?.provider_attempts_started).toBe(Number(remote))
   })
   it('rejects stale post identity and hash before work', async () => {
     const input = await createPostClassifierExecutionFixture()
@@ -130,9 +89,9 @@ describe('post classifier execution with real receipts', () => {
         dependencies,
       ),
     ).toBe('stale')
-    expect(calls).toEqual({ factories: 0, requests: 0, detector: [] })
+    expect(calls).toEqual({ factories: 0, requests: 0 })
   })
-  it('discards both outcomes when configuration changes during dispatch', async () => {
+  it('discards the decision when configuration changes during dispatch', async () => {
     const input = await createPostClassifierExecutionFixture()
     const { dependencies } = makeDependencies(async request => {
       await setPostClassifierToggleForTest(input.community.id, 'self-promotion', false)
@@ -175,7 +134,7 @@ describe('post classifier execution with real receipts', () => {
     },
   )
   it('stops at the attempt budget before another request', async () => {
-    const input = await createPostClassifierExecutionFixture(true, false)
+    const input = await createPostClassifierExecutionFixture()
     expect(
       await startClassifierProviderAttempt(input.adapter, { lease: input.lease, maxAttempts: 1 }),
     ).toBe('started')
@@ -186,26 +145,8 @@ describe('post classifier execution with real receipts', () => {
     expect(calls.requests).toBe(0)
     expect((await runFactsOf(input.post.id))?.terminal_failed_at).toBeInstanceOf(Date)
   })
-  it('keeps persistence validation errors out of provider failure accounting', async () => {
+  it('does not perform aborted work', async () => {
     const input = await createPostClassifierExecutionFixture()
-    const { dependencies } = makeDependencies()
-    const detect = dependencies.detectLocal
-    dependencies.detectLocal = async (text, options) => ({
-      ...(await detect(text, options)),
-      confidence_threshold: 0,
-    })
-    await expect(executePostClassifierRun(input, dependencies)).rejects.toThrow(
-      'local outcome does not match',
-    )
-    expect(await runFactsOf(input.post.id)).toMatchObject({
-      lease_token: input.lease.leaseToken,
-      provider_attempts_started: 1,
-      outcomes_persisted_at: null,
-      terminal_failed_at: null,
-    })
-  })
-  it.each([false, true])('does not perform aborted work (remote=%s)', async remote => {
-    const input = await createPostClassifierExecutionFixture(remote)
     const { calls, dependencies } = makeDependencies()
     await expect(
       executePostClassifierRun(
@@ -213,12 +154,12 @@ describe('post classifier execution with real receipts', () => {
         dependencies,
       ),
     ).rejects.toThrow('cancelled')
-    expect(calls.detector).toEqual([])
+    expect(calls.requests).toBe(0)
     expect(await readClassifierRunOutcomes(input.adapter, input.lease)).toBeNull()
   })
 
   it.each(['decode', 'terminal'] as const)('uses real C1 %s failure boundaries', async kind => {
-    const input = await createPostClassifierExecutionFixture(true, false)
+    const input = await createPostClassifierExecutionFixture()
     const { dependencies } = makeDependencies()
     let fetches = 0
     dependencies.createClient = hooks =>
@@ -252,9 +193,9 @@ describe('post classifier execution with real receipts', () => {
     await expectReservedRemoteBatch(input)
   })
 
-  it('keeps the local detector outcome when the provider ends the run', async () => {
-    const input = await createPostClassifierExecutionFixture(true, true)
-    const { calls, dependencies } = makeDependencies()
+  it('ends the run when the provider fails at the attempt cap', async () => {
+    const input = await createPostClassifierExecutionFixture()
+    const { dependencies } = makeDependencies()
     dependencies.createClient = hooks =>
       createStructuredDecisionClient({
         transport: 'openai',
@@ -271,11 +212,6 @@ describe('post classifier execution with real receipts', () => {
       terminal_failure_kind: 'provider-error',
       outcomes_persisted_at: null,
     })
-    expect(calls.detector).toHaveLength(1)
-    expect(await getPostClassifierLocalOutcomeFacts(input.run.runId)).toMatchObject({
-      is_flagged: true,
-      detector: 'test-detector',
-    })
   })
 })
 
@@ -283,7 +219,7 @@ async function expectReservedRemoteBatch(
   input: Awaited<ReturnType<typeof createPostClassifierExecutionFixture>>,
 ): Promise<void> {
   const remote = input.lease.resolved.configuration.remote
-  if (!remote || !input.lease.decisionBatchId) {
+  if (!input.lease.decisionBatchId) {
     throw new Error('Expected remote post-classifier execution fixture')
   }
   await expect(getClassifierBorrowedDecisionFacts(input.lease.decisionBatchId)).resolves.toEqual({

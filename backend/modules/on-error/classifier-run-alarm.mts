@@ -6,8 +6,8 @@ const periodicThrottleMs = 60 * 60 * 1000
 const lastPeriodicReportedAt = new Map<string, number>()
 
 export type ClassifierRunAlarmContext =
-  // The provider was unavailable (its switch is off, or its API key is missing), so the run's
-  // remote half was made terminal and its local outcome kept. Only the error's name: its message
+  // The provider was unavailable (its switch is off, or its API key is missing), so the run
+  // was made terminal. Only the error's name: its message
   // can carry a key or a provider payload.
   | { kind: 'client-unavailable'; classifier: string; runId: string; errorName: string }
   // The provider permanently rejected the request for a reason an operator must fix (a rejected or

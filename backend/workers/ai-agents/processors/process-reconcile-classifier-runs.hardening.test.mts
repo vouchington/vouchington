@@ -28,8 +28,8 @@ const sweep = (data = {}, pageSize = 2) =>
 const requests = { phase: 'requests', classifier: POST_CLASSIFIER_SYSTEM_USERNAME } as const
 const noRequests = { kind: 'requests', dispatched: 0, hasNext: false }
 
-async function dispatchTracked(remote: boolean) {
-  const dispatched = await dispatchApprovedClassifierPost(remote)
+async function dispatchTracked() {
+  const dispatched = await dispatchApprovedClassifierPost()
   scope.track(dispatched.post, dispatched.runId)
   return dispatched
 }
@@ -43,8 +43,8 @@ describe('classifier recovery pagination', () => {
   afterAll(async () => release?.())
 
   it('starts one request sweep per classifier from the tick and chains a full page', async () => {
-    const first = await createApprovedClassifierPost(true, true)
-    const second = await createApprovedClassifierPost(true, true)
+    const first = await createApprovedClassifierPost()
+    const second = await createApprovedClassifierPost()
     scope.postIds.add(first.post.id)
     scope.postIds.add(second.post.id)
     await requestPostClassifierRun(first.post, first.inputSha256)
@@ -95,8 +95,8 @@ describe('classifier recovery pagination', () => {
   })
 
   it('drains a backlog across chained pages and adds each page once', async () => {
-    const first = await dispatchTracked(false)
-    const second = await dispatchTracked(false)
+    const first = await dispatchTracked()
+    const second = await dispatchTracked()
     removeClassifierRunJobForTest(first.runId)
     removeClassifierRunJobForTest(second.runId)
     const outside = await createTestClassifierSweepNeighbor(

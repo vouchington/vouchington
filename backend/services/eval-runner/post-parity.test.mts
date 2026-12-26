@@ -14,10 +14,8 @@ function configuration(): Parameters<typeof buildPostClassifierInput>[1] {
   return {
     revision: 1,
     actorId: randomUUID(),
-    detectorPackageVersion: '0.0.0-test',
     actionPolicyRevision: POST_CLASSIFIER_ACTION_POLICY_REVISION,
     enabledLabels: [{ slug: 'marketplace', kind: 'remote' }],
-    local: null,
     remote: {
       classifierId: randomUUID(),
       promptVersionId: randomUUID(),
