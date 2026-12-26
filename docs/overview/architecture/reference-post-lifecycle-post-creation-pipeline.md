@@ -4,46 +4,16 @@
 
 ## Post Creation Pipeline
 
-```mermaid
-flowchart TD
-  route[POST /api/v1/posts] --> create[createPost transaction]
-  create --> post[Insert post and related rows]
-  create --> after[After transaction]
-  after --> bloom[Update bloom filters]
-  after --> created[enqueueOnPostCreated]
-  after --> community[enqueueBulkCommunityPostModerations when auto-approved]
-  created --> listener[processPostCreated]
-  listener --> votes[Creator auto-vote]
-  listener --> subscribe[Auto-subscribe creator]
-  listener --> mentions[background post-mentions]
-  listener --> embeddings[Gemini embeddings]
-  listener --> omni[OpenAI omni moderation]
-  omni --> clearance[checkPostClearance]
-  clearance -->|approved| request[classifier_run_requests for post-classifier and tagging]
-  listener -.->|approved at creation| request
-  request --> dispatch[classifier-run dispatcher]
-  dispatch --> tagging[Tagging classifier run, after the post embedding exists]
-  tagging --> relationNotify[Relation notification reconcile]
-  listener --> spam[moderation-signals background domain]
-  spam --> clearance
-  listener --> comments[Refresh ancestor metrics for comments]
-  listener --> reviews[Update topic rating stats for reviews]
-  listener --> sitemap[sitemaps background domain]
-  listener --> cache[Invalidate post cache]
-  listener --> metrics[vote-aggregation queue]
-```
-
-> **Note:** Post revisions are tracked synchronously inside the `createPost()` transaction via `createPostRevision()`, not via the entity-listeners queue.
+`createPost()` writes the post, its related rows and its revision in one transaction and returns. After
+commit, `enqueueOnPostCreated()` fans out to independent jobs in `processPostCreated`, each of which
+retries without affecting the others.
 
 ### Admin-created posts
 
 - `createPost()` records an `approve` clearance change for admin-created posts
 - Recovery reads the immutable clearance marker written at creation; it never treats a later role
   grant as creation-time bypass.
-- Still enqueues mentions, embeddings, autotagger, notification reconciliation, sitemap updates,
-  and metrics/cache refresh
-- Create-time OpenAI moderation, moderator agents, spam detection, and community moderation are
-  skipped
+- Moderation, spam detection and community moderation are skipped; every other creation job still runs
 - Later content edits still reset clearance to `pending` and use the normal update pipeline
   ([which edits reset](../../requirements/moderation/MODERATION-FLOWS.md#editing-a-decided-post))
 
@@ -58,19 +28,6 @@ flowchart TD
 
 ### Clearance Gate
 
-Both the OpenAI omni moderation worker and the spam detection worker call `checkPostClearance()` after completing. The clearance gate atomically transitions the post from `pending` to `approved` or `rejected` only when **both** checks are done. Whichever finishes second triggers the transition.
-
-```mermaid
-flowchart TD
-  omni[OpenAI omni done] --> gate[checkPostClearance]
-  spam[Spam detection done] --> gate
-  gate --> ready{Both checks done and no active block?}
-  ready -- No --> wait[Leave pending]
-  ready -- Yes --> flagged{Any check flagged?}
-  flagged -- Yes --> reject[Record reject as automod]
-  flagged -- No --> approve[Record approve]
-  approve --> enqueue[Enqueue post moderation agents]
-  enqueue --> dispatch[Dispatcher creates per-moderator jobs]
-```
-
----
+Automatic clearance waits until both the OpenAI moderation and the spam check are done. Both workers
+call `checkPostClearance()` when they finish, and whichever finishes second makes the transition. An
+approval then requests the post's classifier runs.

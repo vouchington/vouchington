@@ -23,19 +23,17 @@ flowchart LR
 - The shared `background` queue serves many small domains. A job is `<domain>.<name>`, a registry
   maps each to a handler, and ordering keys and concurrency are per domain or per job-family lane;
   pause remains per domain.
-- The [find-your-friends domain](../../../../backend/workers/find-your-friends/README.md)
-  shares `background`. Its dispatchers share a single lane. Each provider has its own sync lane
-  so one provider's rate window cannot stall another provider or the account sweeps.
-- The [ActivityPub domain](../../../../backend/workers/activitypub/README.md) shares `background`. Its
-  README lists what happens at each point a job can fail.
-- When a permanent RSS redirect hides a source topic, the entity listener evicts its cache keys
-  after commit. Feed publication looks up live slugs, so it can miss the deleted topic’s slug
-  and name. Both paths request the same debounced top-hashtag refresh.
-- [Firehose retention](../../../../backend/queues/psql/README.md) hands off one Iceberg table per psql job. The daily seed fixes the UTC date and each job checks the deletion switch.
-- Daily retention seeds operational tombstones, AI retention and terminal ActivityPub families.
-  Each family lane owns its first page and every continuation. Each follower distribution
-  invocation shares one child page across deliveries and selected recipients, then revisits the
-  oldest remaining terminal distributions without rerunning unrelated daily work.
+- Domain READMEs hold what happens at each point a job can fail:
+  [ActivityPub](../../../../backend/workers/activitypub/README.md),
+  [background and evals](../../../../backend/workers/background/README.md),
+  [community ban reconciliation](../../../../backend/workers/community-ban-reconciliation/README.md),
+  [find your friends](../../../../backend/workers/find-your-friends/README.md),
+  [Hacker News flags](../../../../backend/queues/hacker-news-flags/README.md),
+  [notifications](../../../../backend/workers/notifications/README.md),
+  [Athena retention](../../../../backend/queues/psql/README.md) and
+  [topic merge](../../../../backend/workers/topic-merge/README.md).
+- When a permanent RSS redirect hides a source topic, feed publication looks up live slugs, so it can
+  miss the deleted topic's slug and name. The entity listener evicts those cache keys instead.
 - GlideMQ retains each scheduler's template options. After changing a lane cap, let DynamicConfig
   reach queue producers, then restart the schedule-owning worker processes so they re-register all
   affected shared-queue templates. Later scheduled ticks use those persisted templates; an old
@@ -65,10 +63,8 @@ in [worker performance](../../../development/worker-performance.md).
 - **Mark-all-read continuation.** If its retries exhaust or Valkey loses the job, remaining unread
   PostgreSQL rows persist; another mark-all request resumes bounded work from those rows. There is
   no durable request intent or automatic recovery for this user mutation.
-- **Hacker News lookups.** The [`hacker-news-flags` domain](../../../../backend/queues/hacker-news-flags/README.md) on `background` separates URL refresh,
-  repair and readmission. Only the rate-limited `hacker-news` worker calls the API.
-  The refresh readmission lane does not backfill URLs whose initial lookup
-  was missed; those may remain without references until normal admission.
+- **Hacker News lookups.** Readmission does not backfill URLs whose initial lookup was missed; those
+  may remain without references until normal admission.
 - **Instance metadata is optional.** A lost or exhausted NodeInfo enrichment job leaves nullable
   metadata unclassified; the topic and its hostname remain usable. An RSS import row is different:
   its pending state has a recovery dispatcher.
@@ -83,34 +79,21 @@ in [worker performance](../../../development/worker-performance.md).
 
 ### Decisions
 
-- **Community ban reconciliation shares one singleton lane on `background`.** Bans and admissions write
-  reconciliation events in the same transaction as the domain change. The [worker](../../../../backend/workers/community-ban-reconciliation/README.md)
-  consumes one event per job delivery, and a recurring sweep recovers missed deliveries.
 - **Landing-page analytics are a cache, not a record.** A read that misses Valkey enqueues one
   `landing-page-analytics.compute` job per page and answers `pending`; the worker queries Athena
   and writes the result with a TTL. A lost or failed job leaves the page pending until the next
   read enqueues it again, so no row or sweep backs it. Only workers have Athena access, and the
   `athena_enabled` flag in `landing-page-analytics-config` starts off.
-- **Eval traffic stays off the production classifier queue.** The shared I/O worker runs
-  `evals.run` and `evals.reconcile` in separate lanes. Synchronous Decisions pages requeue
-  on the same task lane as soon as their checkpoint commits.
-  The [eval worker](../../../../backend/workers/background/README.md) recovers outstanding
-  requests from PostgreSQL and polls provider batches without occupying a slot between polls. The
-  [`evals:retention` lane on `background`](../../../../backend/workers/background/README.md#eval-run-retention) runs one scheduled
-  sweep at a time and converges even on idle sets.
-
+- **Eval traffic stays off the production classifier queue.** It runs in its own lanes on
+  `background`, not on `ai_agents`.
 - **Topic-alias unlink is durable PostgreSQL state.** The alias is already detached, and the queue
   only delivers bounded deletion pages. A lost page is resumed from the aliases that are still
   marked, so the queue is not a second source of truth.
 - **Retention runs in every deployed environment** so staging exposes retention failures before
   production.
-- **Long-window retention runs on a monthly schedule.** Multi-year payment ledgers, Stripe events,
-  and 12-to-84-month history sweeps run on `data-retention-cleanup-monthly` with bounded in-run
-  lock-contention retries and `data-retention-monthly__*` continuations, keeping daily
-  `data-retention-cleanup-daily` runs focused on short-window families.
-- **Case-free copyright history uses two monthly data-retention jobs.** Repeat-infringer reviews
-  and delivery replay history continue by keyset. Each family retries separately, and the next
-  monthly run can recover a lost continuation by scanning the rows that remain.
+- **Long-window retention runs on a monthly schedule,** which keeps the daily runs focused on
+  short-window families. A lost continuation is recovered by the next monthly run, which scans the
+  rows that remain.
 - **Hostname unblocking stays fenced until cleanup completes,** so a newly accepted relation cannot
   race an older block operation and be deleted by it.
 - **Blocklist membership rebuilds wait out replica lag.** URL and email blocklist rebuilds read the
@@ -137,9 +120,6 @@ in [worker performance](../../../development/worker-performance.md).
 - **Vote-weight recovery has no relational checkpoint.** Operators expand the relevant
   DynamicConfig lookback after an outage; the next sweep recovers that window.
 
-Administrative topic consolidation uses [durable operation progress](../../../../backend/workers/topic-merge/README.md)
-to release writer locks between pages while keeping participants reserved until settlement.
-
 ## Stripe purchase collisions
 
 | Failure mode                     | Detectable state                                                            | Recovery and idempotency                                                                                                                                                             | Evidence                                                                                     |
@@ -162,10 +142,8 @@ the retained evidence rather than treating provider timestamps as a global commi
 
 ## Copyright case purge
 
-The PSQL worker commits relational erasure and storage claims together. Each activation processes
-one version page for one object. The active job yields with its original case ID until no claims
-remain. A failed delete leaves the claim for the normal retry policy. Monthly admission rediscovers
-claims after exhausted retries. Pausing deletion leaves pending claims intact.
+A failed storage delete leaves its claim for the normal retry policy, and the monthly admission
+rediscovers claims after exhausted retries. Pausing deletion leaves pending claims intact.
 
 ## Legal cache removal
 
@@ -180,31 +158,18 @@ for why legal removal uses broad eviction while ordinary freshness follows the W
 
 ## AI agent pacing
 
-The `ai_agents` queue has one jobs-per-minute and one tokens-per-minute limit, set in the
-`ai-agents-queue-config` DynamicConfig. A GlideMQ worker limit covers its whole queue, and one
-classifier run job can call whichever provider its prompt revision names, so the limits are not
-split by provider. Their ceilings are Google's
-[paid Tier 1 quota](https://ai.google.dev/gemini-api/docs/rate-limits) for Gemini Decision 2,
-which the live classifiers call. The limit counts job starts, not provider requests, and raising
-it speeds up every provider's jobs in the queue.
-
-The `jobs_per_minute` default is derived from the daily request quota and stays below it. A fresh
-classifier run takes two job starts, its dispatcher and then the run, for one model call, so calls
-run at about half the job rate. This is a sustained-rate estimate, not an enforced daily limit: a
-retry or a recovery re-enqueue takes one start for its call, and evals and rule previews share the
-same quota without going through the queue. The defaults, the `tokens_per_minute` limit, the
-ceilings and the figures behind them are in the
+The `ai_agents` queue has one jobs-per-minute and one tokens-per-minute limit. A GlideMQ worker limit
+covers its whole queue, and one classifier run job can call whichever provider its prompt revision
+names, so the limits are not split by provider. Raising one speeds up every provider's jobs. The
+limits, their ceilings and the quota they are derived from are in the
 [queue config](../../../../backend/queues/ai-agents/config.mts).
 
 ## Vote aggregation recovery
 
-GlideMQ 0.20.0 advances at most 128 debounce skips per pass. A later arrival can
-advance the cursor to a parked job without promoting it ([#9143](https://github.com/vouchington/vouchington/issues/9143)).
-Native stalled-job recovery only sees claimed jobs. At startup and every 30 seconds
-the worker checks the vote-aggregation group. With no active slots and a parked
-head at the cursor or a skip to consume, it registers a due group with GlideMQ’s
-scheduler. An existing rate limit wins. GlideMQ owns promotion and activation.
-Recheck this workaround when upgrading GlideMQ.
+GlideMQ can leave a group idle with a parked job after a long run of debounce skips
+([#9143](https://github.com/vouchington/vouchington/issues/9143)), and its stalled-job recovery only
+sees claimed jobs. The worker therefore checks the vote-aggregation group on a timer and hands a stuck
+one to GlideMQ's own scheduler. Recheck this workaround when upgrading GlideMQ.
 
 ## Related architecture
 

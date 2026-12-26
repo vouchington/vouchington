@@ -4,20 +4,11 @@
 
 ## Content Moderation Pipeline
 
-Posts flow through two moderation layers after creation:
+Posts flow through two moderation layers after creation. Platform moderation decides
+[clearance](reference-post-lifecycle-post-creation-pipeline.md#clearance-gate), and an approved post
+then gets the label classifiers.
 
-```mermaid
-flowchart TD
-  post[Post created entity-listener] --> omni[OpenAI omni moderation]
-  omni --> flagged{Flagged?}
-  flagged -- Yes --> hidden[Hide or reject post]
-  flagged -- No --> approved[Clearance approved]
-  approved --> classifier[classifier-run-dispatcher]
-  classifier --> labels[Label classifiers]
-  labels --> effects[Topic relations and relation votes]
-```
-
-Community prompt moderation, the second layer, is drawn in the
+Community prompt moderation, the second layer, is described in the
 [community moderation pipeline](reference-post-lifecycle-community-moderation-pipeline.md).
 
 ### Deduplication
