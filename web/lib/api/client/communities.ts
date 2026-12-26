@@ -106,8 +106,10 @@ export function revokeInvite(idOrSlug: string, inviteId: string): Promise<void> 
   return clientApi.delete(`/api/v1/communities/${idOrSlug}/invites/${inviteId}`)
 }
 
-export function redeemInviteCode(code: string): Promise<{ community_invite: CommunityInvite }> {
-  return clientApi.post<{ community_invite: CommunityInvite }>(
+export function redeemInviteCode(
+  code: string,
+): Promise<{ community_invite: Omit<CommunityInvite, 'invited_email'> }> {
+  return clientApi.post<{ community_invite: Omit<CommunityInvite, 'invited_email'> }>(
     '/api/v1/communities/invite-redemptions',
     { code },
   )

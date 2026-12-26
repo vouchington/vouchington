@@ -10,7 +10,7 @@ import assert from 'http-assert'
 import { getCommunity } from '../get.mts'
 import { getCommunityMember } from '../members/get.mts'
 import { assertNotBanned, communityBannedError, selectActiveBanIssuer } from '../bans/get.mts'
-import type { CommunityInvite } from '../types.mts'
+import type { RedeemedCommunityInvite } from '../types.mts'
 import { invalidateCommunityMemberUserMetrics } from '../members/invalidate-user-metrics.mts'
 import { hashCommunityInviteCode } from './code.mts'
 import { deletePendingInvitesForMember } from './delete-pending-for-member.mts'
@@ -20,7 +20,7 @@ export async function redeemInviteCode(
   currentUserId: string,
   code: string,
   { query }: { query?: TransactionQuery } = {},
-): Promise<CommunityInvite> {
+): Promise<RedeemedCommunityInvite> {
   // Call beginTransaction directly so interceptPostgresTransactionQueriesForTest can intercept owned transactions.
   if (!query) {
     await using transaction = await beginTransaction()
@@ -38,14 +38,14 @@ async function redeemInviteCodeOn(
   currentUserId: string,
   code: string,
   query: TransactionQuery,
-): Promise<CommunityInvite> {
+): Promise<RedeemedCommunityInvite> {
   const options = { query }
   const codeHash = hashCommunityInviteCode(code)
 
   const { rows } = await read(
     sql`/* redeemInviteCode */
     SELECT 'community_invite'::text AS __entity_type,
-      id, community_id, invited_user_id, invited_email, invited_by_id,
+      id, community_id, invited_user_id, invited_by_id,
       accepted_at, accepted_by_id, declined_at, revoked_at, created_at
     FROM community_invites
     WHERE code_hash = ${codeHash}
@@ -57,7 +57,7 @@ async function redeemInviteCodeOn(
     options,
   )
 
-  const found = rows[0] as CommunityInvite | undefined
+  const found = rows[0] as RedeemedCommunityInvite | undefined
   assert(found, 404, 'Invite not found or has expired')
   assert(
     found.invited_user_id == null || found.invited_user_id === currentUserId,
@@ -145,5 +145,5 @@ async function redeemInviteCodeOn(
     ...found,
     accepted_at: new Date(),
     accepted_by_id: currentUserId,
-  } as CommunityInvite
+  }
 }

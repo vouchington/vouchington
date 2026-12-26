@@ -229,5 +229,38 @@ describe('Community Invites Routes', () => {
       expect(response.body.community_invite.__entity_type).toBe('community_invite')
       expect(response.body.community_invite).not.toHaveProperty('code_hash')
     })
+
+    it('lets another account use an emailed code without showing it the invited address', async () => {
+      const [owner, redeemer] = await Promise.all([createTestUser(), createTestUser()])
+      const random = createRandomString(8)
+      const community = await insertTestCommunity({
+        createdById: owner!.id,
+        slug: `invites-redeem-email-${random}`,
+      })
+      await insertTestCommunityMember({
+        communityId: community.id,
+        userId: owner!.id,
+        role: 'owner',
+      })
+      const invitedEmail = `tests+${random}@voucha.ai`.toLowerCase()
+      const { code } = await insertTestCommunityInvite({
+        communityId: community.id,
+        invitedById: owner!.id,
+        invitedEmail,
+      })
+
+      const request = createRequest()
+      await request.authenticateAs(redeemer!)
+      const response = await request
+        .post('/api/v1/communities/invite-redemptions')
+        .send({ code })
+        .expect(200)
+
+      expect(response.body.community_invite).toMatchObject({
+        community_id: community.id,
+        accepted_by_id: redeemer!.id,
+      })
+      expect(JSON.stringify(response.body)).not.toContain(invitedEmail)
+    })
   })
 })

@@ -106,6 +106,9 @@ export type CommunityInvite = {
 
 export type CreatedCommunityInvite = CommunityInvite & { code: string }
 
+/** Any account may redeem an emailed code, so the reply leaves out the invited address. */
+export type RedeemedCommunityInvite = Omit<CommunityInvite, 'invited_email'>
+
 export type CommunityPostReview = {
   __entity_type: 'community_post_review'
   community_id: string

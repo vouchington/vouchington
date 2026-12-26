@@ -32972,6 +32972,89 @@
       "properties": {},
       "type": "object"
     },
+    "RedeemedCommunityInvite": {
+      "additionalProperties": false,
+      "properties": {
+        "__entity_type": {
+          "const": "community_invite"
+        },
+        "accepted_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "accepted_by_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "community_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "declined_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "invited_by_id": {
+          "type": "string"
+        },
+        "invited_user_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "revoked_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "required": [
+        "__entity_type",
+        "accepted_at",
+        "accepted_by_id",
+        "community_id",
+        "created_at",
+        "declined_at",
+        "id",
+        "invited_by_id",
+        "invited_user_id",
+        "revoked_at"
+      ],
+      "type": "object"
+    },
     "ReferralClickLogEntry": {
       "additionalProperties": false,
       "properties": {
@@ -54977,7 +55060,7 @@
       "additionalProperties": false,
       "properties": {
         "community_invite": {
-          "$ref": "#/components/schemas/CommunityInvite"
+          "$ref": "#/components/schemas/RedeemedCommunityInvite"
         }
       },
       "required": ["community_invite"],
