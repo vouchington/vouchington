@@ -58,8 +58,13 @@ const readRuleSet = caches.referral_link_validations.cacheGetByAny(
     const first = rows[0]
     if (!first) return null
     const rules = rows.flatMap(
-      ({ set_id: _id, set_slug: _slug, set_user_help_text: _text, set_updated_at: _at, ...rule }) =>
-        rule.id ? [rule] : [],
+      ({
+        set_id: _id,
+        set_slug: _slug,
+        set_user_help_text: _text,
+        set_updated_at: _at,
+        ...rule
+      }) => (rule.id ? [rule] : []),
     )
     return {
       validation: {

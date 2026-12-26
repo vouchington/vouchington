@@ -78,7 +78,7 @@ describe('run-impacted-checks', () => {
     copyFileSync(join(fixtures, 'notes.md.fixture'), join(repo, 'notes.md'))
     expect(run()).toEqual({
       status: 0,
-      calls: ['exec oxfmt --check --no-error-on-unmatched-pattern notes.md'],
+      calls: ['exec bun fmt --check --no-error-on-unmatched-pattern notes.md'],
     })
   })
 
@@ -90,14 +90,14 @@ describe('run-impacted-checks', () => {
       status: 0,
       calls: [
         'exec oxlint --type-aware --deny-warnings --no-error-on-unmatched-pattern changed.mts',
-        'exec oxfmt --check --no-error-on-unmatched-pattern changed.mts notes.md',
+        'exec bun fmt --check --no-error-on-unmatched-pattern changed.mts notes.md',
       ],
     })
   })
 
-  it('runs every check, then exits 1 when one fails', () => {
+  it.each(['oxlint', 'bun'])('runs both checks and exits 1 when %s fails', tool => {
     copyFileSync(join(fixtures, 'changed.mts.fixture'), join(repo, 'changed.mts'))
-    const result = run({ FAIL_TOOL: 'oxlint' })
+    const result = run({ FAIL_TOOL: tool })
     expect(result.status).toBe(1)
     expect(result.calls).toHaveLength(2)
   })
