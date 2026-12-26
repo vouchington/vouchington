@@ -1,6 +1,7 @@
 /* oxlint-disable no-mistakes/playwright-literals, no-mistakes/playwright-defaults -- dataPw is a static prop passed from callers with literal values; ast-grep bans dynamic data-pw but this is a safe prop passthrough. */
 'use client'
 
+import { requestNavigation } from '@/hooks/use-unsaved-changes'
 import { useId, useRef } from 'react'
 import { CommandItem } from '@/components/ui/command'
 import { TextLink } from '@/components/ui/text-link'
@@ -76,8 +77,8 @@ export function CommandLinkItem({
         externalAnchorRef.current?.click()
         return
       }
-    } else {
-      pushRoute?.(href)
+    } else if (pushRoute) {
+      requestNavigation(href, pushRoute)
     }
     onOpenChange(false)
   }

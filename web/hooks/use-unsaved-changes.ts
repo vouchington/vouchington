@@ -3,6 +3,14 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
+// Keyboard shortcuts and command selections can navigate without clicking a link.
+const navigation = new EventTarget()
+
+export function requestNavigation(href: string, push: (href: string) => void) {
+  const event = new CustomEvent('navigate', { cancelable: true, detail: href })
+  if (navigation.dispatchEvent(event)) push(href)
+}
+
 export function useUnsavedChanges(dirty: boolean) {
   const router = useRouter()
   const [destination, setDestination] = useState<string | null>(null)
@@ -43,9 +51,17 @@ export function useUnsavedChanges(dirty: boolean) {
       setDestination(link.pathname + link.search + link.hash)
     }
 
+    function interceptNavigation(event: Event) {
+      if (!(event instanceof CustomEvent) || typeof event.detail !== 'string') return
+      event.preventDefault()
+      setDestination(event.detail)
+    }
+
+    navigation.addEventListener('navigate', interceptNavigation)
     window.addEventListener('beforeunload', warn)
     document.addEventListener('click', intercept, true)
     return () => {
+      navigation.removeEventListener('navigate', interceptNavigation)
       window.removeEventListener('beforeunload', warn)
       document.removeEventListener('click', intercept, true)
     }
