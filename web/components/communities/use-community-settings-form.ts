@@ -42,15 +42,17 @@ export function useCommunitySettingsForm(
   )
   const isBusy = loading || isNavigating
   const isArchived = !!community.archived_at
+  // Navigation starts only after a save, while `community` still holds the old values.
   const dirty =
-    name !== community.name ||
-    slug !== community.slug ||
-    markdown !== (community.markdown ?? '') ||
-    visibility !== community.visibility ||
-    memberRosterVisibility !== community.member_roster_visibility ||
-    listType !== (community.list_type ?? 'none') ||
-    requiresPostApproval !== !!community.post_approval_required_at ||
-    allowMemberInvites !== !!community.member_invites_allowed_at
+    !isNavigating &&
+    (name !== community.name ||
+      slug !== community.slug ||
+      markdown !== (community.markdown ?? '') ||
+      visibility !== community.visibility ||
+      memberRosterVisibility !== community.member_roster_visibility ||
+      listType !== (community.list_type ?? 'none') ||
+      requiresPostApproval !== !!community.post_approval_required_at ||
+      allowMemberInvites !== !!community.member_invites_allowed_at)
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()

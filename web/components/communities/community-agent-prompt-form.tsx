@@ -74,7 +74,7 @@ export function CommunityAgentPromptForm({ communitySlug, onPromptCreated }: Pro
       data-pw='community-agent-prompt-form'
       className='space-y-2'
     >
-      <UnsavedChangesGuard dirty={prompt !== '' && !disabled} />
+      <UnsavedChangesGuard dirty={prompt !== ''} />
       <Textarea
         value={prompt}
         onChange={e => setPrompt(e.target.value)}

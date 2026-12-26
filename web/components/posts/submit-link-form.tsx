@@ -30,6 +30,7 @@ export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => vo
   const [url, setUrl] = useState('')
   const [title, setTitle] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isCreated, setIsCreated] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   const turnstile = useTurnstileToken('posts.create')
@@ -52,6 +53,7 @@ export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => vo
       const post = result.post
       if (post) {
         created = true
+        setIsCreated(true)
         const href = getCanonicalPostPath(post)
         onCreated?.(href)
         router.push(href)
@@ -116,7 +118,7 @@ export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => vo
           data-pw='submit-link-title-input'
         />
       </div>
-      <UnsavedChangesGuard dirty={(url !== '' || title !== '') && !isSubmitting} />
+      <UnsavedChangesGuard dirty={(url !== '' || title !== '') && !isCreated} />
       <TurnstileField turnstile={turnstile} />
       {quotaError ? (
         <ContributionQuotaAlert quotaError={quotaError} />

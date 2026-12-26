@@ -42,7 +42,7 @@ export function CommunitySettingsForm({
           </div>
         )}
 
-        <UnsavedChangesGuard dirty={form.dirty && !form.isBusy} />
+        <UnsavedChangesGuard dirty={form.dirty} />
         <CommunitySettingsFields {...form} />
 
         <Button

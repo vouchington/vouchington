@@ -171,8 +171,7 @@ export function PostForm(props: PostFormProps) {
           }
         />
       </form>
-      {/* Submitting stays true after a success, so opening the new post never asks. */}
-      <UnsavedChangesGuard dirty={touched && !form.submit.isSubmitting} />
+      <UnsavedChangesGuard dirty={touched && !form.submit.isSaved} />
       <UsernameRetryDialog
         open={form.submit.usernameDialogOpen}
         onUsernameSet={form.submit.handleUsernameSet}

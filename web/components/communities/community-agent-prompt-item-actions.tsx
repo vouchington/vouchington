@@ -39,7 +39,7 @@ export function CommunityAgentPromptItemActions({
     <div className='flex flex-wrap gap-1 shrink-0'>
       {isEditing ? (
         <>
-          <UnsavedChangesGuard dirty={hasUnsavedEdit && !disabled} />
+          <UnsavedChangesGuard dirty={hasUnsavedEdit} />
           <Button
             data-pw='community-agent-prompt-item-actions-save'
             size='touchSm'

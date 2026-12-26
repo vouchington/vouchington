@@ -49,6 +49,7 @@ export function usePostFormSubmit({
   const t = useTranslations()
   const uiLocale = useUiLocale()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSaved, setIsSaved] = useState(false)
   const [usernameDialogOpen, setUsernameDialogOpen] = useState(false)
   const emailRecovery = useEmailVerificationRecovery()
 
@@ -58,6 +59,7 @@ export function usePostFormSubmit({
     try {
       const saved = await submitPost(submitInput(), t)
       shouldResetSubmitting = false
+      setIsSaved(true)
       let proofUploadFailed = false
       if (!isEdit && proofFile) {
         try {
@@ -117,6 +119,7 @@ export function usePostFormSubmit({
         tags: { form: 'post-submit' },
         skipSentry: true,
       })
+      setIsSaved(true)
       route.push(getCanonicalPostPath(err.saved))
       return false
     }
@@ -161,6 +164,7 @@ export function usePostFormSubmit({
     handleSubmitPost,
     handleUsernameClose,
     handleUsernameSet,
+    isSaved,
     isSubmitting,
     usernameDialogOpen,
   }

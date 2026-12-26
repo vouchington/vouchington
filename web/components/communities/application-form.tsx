@@ -23,6 +23,7 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
   const t = useTranslations()
   const { push } = useRouter()
   const [loading, setLoading] = useState(false)
+  const [isSent, setIsSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const [message, setMessage] = useState('')
@@ -39,6 +40,7 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
     setLoading(true)
     try {
       await applyToCommunity(communitySlug, communityId, answers, message || undefined)
+      setIsSent(true)
       push(createCommunityPathname(communitySlug))
     } catch (err) {
       setError(
@@ -57,7 +59,7 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
   }
 
   const guard = (
-    <UnsavedChangesGuard dirty={(message !== '' || Object.keys(answers).length > 0) && !loading} />
+    <UnsavedChangesGuard dirty={(message !== '' || Object.keys(answers).length > 0) && !isSent} />
   )
 
   if (questions.length === 0) {

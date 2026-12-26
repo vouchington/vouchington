@@ -159,9 +159,8 @@ describe('SubmitLinkForm', () => {
   })
 
   it('asks before leaving only while a typed link is not submitted', async () => {
-    mockCreateLinkPost.mockResolvedValue({
-      post: { id: 'post-1', post_type: 'link', slug: 'my-link' },
-    } as never)
+    const { promise, resolve } = Promise.withResolvers<never>()
+    mockCreateLinkPost.mockReturnValue(promise)
     renderWithSiteLink(<SubmitLinkForm />)
     expect(askedBeforeLeaving()).toBe(false)
     fireEvent.change(screen.getByRole('textbox', { name: /url/i }), {
@@ -170,6 +169,9 @@ describe('SubmitLinkForm', () => {
     expect(askedBeforeLeaving()).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
     fireEvent.submit(document.querySelector('[data-pw="submit-link-form"]')!)
+    expect(askedBeforeLeaving()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    resolve({ post: { id: 'post-1', post_type: 'link', slug: 'my-link' } } as never)
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/link/my-link'))
     expect(askedBeforeLeaving()).toBe(false)
   })

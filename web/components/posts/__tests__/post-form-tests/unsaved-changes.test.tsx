@@ -27,7 +27,7 @@ describe('PostForm unsaved text', () => {
     },
   )
 
-  it('asks again after a failed post and not after a published one', async () => {
+  it('asks until the post is saved, also while it is being sent and after a failure', async () => {
     renderWithSiteLink(<PostForm postType='discussion' />)
     fireEvent.input(screen.getByLabelText(/title/i), { target: { value: 'My title' } })
     typePost('Ten minutes of writing')
@@ -37,10 +37,13 @@ describe('PostForm unsaved text', () => {
     expect(mockCreatePost).toHaveBeenCalledTimes(1)
     expect(askedBeforeLeaving()).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
-    mockCreatePost.mockResolvedValueOnce({
-      post: { id: 'post-1', post_type: 'discussion', slug: 'my-title' },
-    } as never)
+    const { promise, resolve } = Promise.withResolvers<never>()
+    mockCreatePost.mockReturnValueOnce(promise)
     fireEvent.click(screen.getByText('Post'))
+    await waitFor(() => expect(mockCreatePost).toHaveBeenCalledTimes(2))
+    expect(askedBeforeLeaving()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    resolve({ post: { id: 'post-1', post_type: 'discussion', slug: 'my-title' } } as never)
     await waitFor(() => expect(mockRouterPush).toHaveBeenCalled())
     expect(askedBeforeLeaving()).toBe(false)
   })
