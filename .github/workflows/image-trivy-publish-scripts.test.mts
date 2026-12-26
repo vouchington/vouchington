@@ -150,7 +150,7 @@ describe('image Trivy and publication shell programs', () => {
     fakeTrivy(fixture, '0')
     const result = execute(sourceFile(web, 'trivy-sbom.sh'), fixture, {
       SCAN_OUTPUT: JSON.stringify({
-        components: [{ name: 'next', version: '16.5.3', purl: 'pkg:npm/next@16.5.3' }],
+        components: [{ name: 'next', version: 'fixture', purl: 'pkg:npm/next@fixture' }],
       }),
     })
 
@@ -161,8 +161,8 @@ describe('image Trivy and publication shell programs', () => {
   })
 
   it.each([
-    { name: 'musl', version: '1.2.5', purl: 'pkg:apk/alpine/musl@1.2.5' },
-    { name: 'next', version: '16.5.3', purl: 'pkg:npm/next@16.5.2' },
+    { name: 'musl', version: 'fixture', purl: 'pkg:apk/alpine/musl@fixture' },
+    { name: 'next', version: 'fixture', purl: 'pkg:npm/next@stale' },
   ])('rejects a web SBOM with only $purl', component => {
     const fixture = createFixture()
     fakeTrivy(fixture, '0')
