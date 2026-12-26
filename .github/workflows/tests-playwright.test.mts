@@ -58,16 +58,14 @@ describe('tests-playwright.yml post-failure checkout guards', () => {
     })
   })
 
-  it('guards failure and retry diagnostic artifact uploads while keeping JUnit retention', () => {
+  it('uploads diagnostics only for a failed run while keeping JUnit retention', () => {
     for (const name of [
       'Upload Playwright test-results (traces, screenshots, videos)',
       'Upload wrangler logs',
       'Upload web and backend server logs',
     ]) {
       const step = steps.find(candidate => candidate.name === name)
-      expect(step?.if).toBe(
-        `\${{ !cancelled() && ${CHECKOUT_GUARD} && (failure() || steps.run-playwright.outputs.retried == 'true') }}`,
-      )
+      expect(step?.if).toBe(`\${{ failure() && ${CHECKOUT_GUARD} }}`)
     }
 
     const junitUpload = steps.find(step => step.name === 'Upload JUnit test results')

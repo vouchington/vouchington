@@ -317,7 +317,7 @@ jobs:
           job-id: playwright-tests
           github-token: ${{ github.token }}
       - name: Upload Playwright test-results (traces, screenshots, videos)
-        if: ${{ !cancelled() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') && (failure() || steps.run-playwright.outputs.retried == 'true') }}
+        if: ${{ failure() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') }}
         timeout-minutes: 1
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -328,7 +328,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Upload wrangler logs
-        if: ${{ !cancelled() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') && (failure() || steps.run-playwright.outputs.retried == 'true') }}
+        if: ${{ failure() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') }}
         timeout-minutes: 1
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -339,7 +339,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Upload web and backend server logs
-        if: ${{ !cancelled() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') && (failure() || steps.run-playwright.outputs.retried == 'true') }}
+        if: ${{ failure() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') }}
         timeout-minutes: 1
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

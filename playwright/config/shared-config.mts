@@ -96,6 +96,8 @@ export function createVouchaPlaywrightConfig({
     globalSetup,
     baseURL: WORKER_URL,
     use: {
+      // The package default records a trace only on a retry, so a failure would leave none.
+      trace: CI ? 'retain-on-failure' : 'off',
       storageState: {
         cookies: [],
         origins: [

@@ -23,15 +23,4 @@ if [ -n "${CI_TEST_SELECTION:-}" ]; then
   ')
   read -r -a spec_args <<<"$patterns"
 fi
-python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" "$command_budget" pnpm exec ./ci/with-node-test-options playwright test --config playwright.credentialed.config.mts "${spec_args[@]+"${spec_args[@]}"}" && test_exit=0 || test_exit=$?
-# `trace: 'on-first-retry'` (playwright/config/shared-config.mts, shared by this
-# config) writes a trace.zip only for a test's first retry attempt, so its presence
-# under test-results/ is a direct signal that something retried in this run -- a
-# flake if the retry then passed, a confirmed failure otherwise. Same rationale as
-# the sharded tests-playwright.yml job's run-playwright step.
-if find test-results -name 'trace.zip' -print -quit 2>/dev/null | grep -q .; then
-  echo "retried=true" >> "${GITHUB_OUTPUT:-/dev/null}"
-else
-  echo "retried=false" >> "${GITHUB_OUTPUT:-/dev/null}"
-fi
-exit "$test_exit"
+python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" "$command_budget" pnpm exec ./ci/with-node-test-options playwright test --config playwright.credentialed.config.mts "${spec_args[@]+"${spec_args[@]}"}"

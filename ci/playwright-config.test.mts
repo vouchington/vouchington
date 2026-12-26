@@ -239,6 +239,7 @@ describe('Playwright shared config', () => {
       expect(config.projects?.map(project => project.name)).toEqual(projectNames)
       expect(config.forbidOnly).toBe(true)
       expect(config.retries).toBe(0)
+      expect(config.use?.trace).toBe('retain-on-failure')
     },
   )
 
