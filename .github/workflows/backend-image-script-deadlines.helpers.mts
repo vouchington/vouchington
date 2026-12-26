@@ -70,6 +70,7 @@ export function fakeSmokeTools(root: string) {
     '    esac ;;',
     '  inspect) if [[ "$*" == *ExitCode* ]]; then echo 0; else echo true; fi ;;',
     '  logs) if [ ! -e "$FIXTURE/removed-$2" ]; then',
+    '    if [[ "$2" == voucha-worker-cpu-* ]]; then echo "${WORKER_STARTUP_LOG:-}"; fi',
     "    printf '%s\\n' \"log of $2\" 'Workers: workers loaded.' 'job completed: heartbeat' 'API Server: serving'",
     '  fi ;;',
     '  exec) case "$*" in *PORT=1*) exit 1 ;; *psql*) echo t ;; esac ;;',
