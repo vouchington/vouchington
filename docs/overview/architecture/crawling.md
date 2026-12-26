@@ -11,4 +11,4 @@ The crawler fetches HTML pages and RSS feeds, extracts content, and creates embe
 - <a id="error-handling"></a>[Error Handling](reference-crawling-error-handling.md)
 - <a id="domain-blacklist"></a>[Domain Blacklist](reference-crawling-error-handling.md#domain-blacklist)
 - <a id="rss-feed-crawling"></a>[RSS Feed Crawling](reference-crawling-error-handling.md#rss-feed-crawling)
-- <a id="referral-link-crawling"></a>[Referral Link Crawling](reference-crawling-referral-link-crawling.md)
+- <a id="referral-link-crawling"></a>[Referral Link Crawling](reference-crawling-components.md#referral-link-crawling)

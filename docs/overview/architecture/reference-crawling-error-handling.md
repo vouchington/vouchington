@@ -29,16 +29,6 @@ A successful response with no valid domains (an HTML error page, an empty body) 
 
 See [why Vouchington keeps Feedsmith](rss-parser-evaluation.md) for the response size boundary and feed field comparison.
 
-```mermaid
-flowchart TD
-  S[01:00 UTC scheduler refresh-rss-feed-crawl-tiers] --> J[refreshMaterializedView]
-  J --> V[mv_rss_feed_crawl_tiers]
-  V --> D[dispatchRssFeeds every minute]
-  D -->|tiered dispatch| T[Due feeds by tier SLA]
-  T --> Q[enqueue fetchRssFeed]
-  Q --> R[fetchRssFeed]
-```
-
 RSS feeds are fetched independently from HTML crawls. The dispatcher honors shared domain 429 locks before Web Risk, robots.txt, or feed fetch work, and RSS 429 responses extend the same lock used by HTML crawls. Vouchington injects its SSRF-pinned transport, limits, typed errors, and analytics into `@vouchington/rss-crawler`; `@vouchington/rss-parser` owns BOM, `Content-Type`, XML declaration, UTF-8/windows-1252 fallback, and feed parsing. JSON Feed responses remain UTF-8 regardless of stale charset parameters, and content hashes continue to use the raw response bytes for dedupe. The first text field of an item with something to show, in a fixed order, JSON Feed `content_html` and `content_text` included, becomes its Markdown body, and a short field becomes its plain-text description ([rendering passes](html-markdown-rendering-passes.md#feed-item-html)). Feed items are deduplicated by `(url_hostname_id, guid)`, linked through `rss_feed_item_sources`, and embedded for search.
 
 `rss_feed_crawls` keeps crawl bodies for a bounded retention via monthly RANGE partition drop owned by `cleanupPartitions`. A month is dropped once its upper bound is older than that cutoff, so visible history is bounded the same way as `crawls`. Conditional GET etag and `last_modified_at` stay on `rss_feeds`; 304 body replay still needs a crawl row inside the retained window. After the body ages out, fetch withholds `If-None-Match`/`If-Modified-Since` so the next crawl stores a fresh 200 body instead of replaying a missing 304.

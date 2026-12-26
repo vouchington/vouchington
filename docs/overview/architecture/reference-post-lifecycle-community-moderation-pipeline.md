@@ -8,27 +8,8 @@ Community moderation runs independently from the global clearance gate.
 
 [Community classifier slots](reference-post-lifecycle-community-classifier-slots.md) covers which communities are classified.
 
-```mermaid
-flowchart TD
-  request[requestCommunityModerationRun in the publication transaction] --> row[classifier_run_requests row per content digest]
-  row --> dispatcher[classifier-run-dispatcher after commit]
-  dispatcher --> eligible{Published or waiting, unrejected, with text no person approved?}
-  eligible -- No --> stop[Skip]
-  eligible -- Yes --> covered{Slot gate off or active community slot?}
-  covered -- No --> stop
-  covered -- Yes --> prompts[Pin the community's active prompts]
-  prompts --> any{Any prompts?}
-  any -- No --> stop
-  any -- Yes --> run[One provider call over every prompt]
-  run --> record[Store agent_moderations rows]
-  record --> flagged{Flagged by a prompt?}
-  flagged -- No --> done[Done]
-  flagged -- Yes --> action{Strongest matched rule action across all pages}
-  action -- record_only --> done
-  action -- approve --> approve[Approve a waiting post as automod; nothing for a published one]
-  action -- hold --> review[Return to the approval queue unless platform_override_at is set]
-  action -- unpublish --> unpublish[Unpublish as automod unless platform_override_at is set]
-```
+The strongest matched action across every rule decides the outcome. A platform override
+(`platform_override_at`) stops any rule from holding or unpublishing the post.
 
 ### Hold
 
@@ -157,12 +138,6 @@ post to it, as described under Hold.
 
 ## Notification Reconciliation
 
-Post notifications are reconciled in two passes:
-
-1. **After OpenAI moderation** (`enqueueReconcilePostNotifications`): first pass, before topic
-   categories are known.
-2. **After autotagger** (`enqueueNotificationReconcileForRelations`): second pass, after topics are
-   tagged. Idempotent and debounced (60s TTL).
-3. **On post delete** (`processPostDeleted`): final cleanup.
-
----
+Post notifications are reconciled twice after creation, because topic categories are known only once
+the tagging classifier has run: first after OpenAI moderation, then after tagging. Deleting a post
+runs a final cleanup.
