@@ -15,6 +15,8 @@ import {
   type ToolingHangWatchdogDeps,
 } from './tooling-test-hang-watchdog.mts'
 
+export { toolingWorkflowProjectNames }
+
 export type ToolingTestExecutor = (
   command: string,
   args: string[],

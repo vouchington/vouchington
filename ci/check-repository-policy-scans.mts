@@ -13,7 +13,7 @@ import { checkWorkflowCachePnpmPolicy } from './check-workflow-cache-pnpm-policy
 import { checkWorkflowAreaCoveragePolicy } from './check-workflow-area-coverage-policy.mts'
 import { checkVitestProjectCommandPolicy } from './check-vitest-project-command-policy.mts'
 import { checkVitestReporterPolicy } from './check-vitest-reporter-policy.mts'
-import { toolingWorkflowProjectNames } from '../test-helpers/vitest-config/tooling-project-registry.mts'
+import { toolingWorkflowProjectNames } from './tooling-test-runner.mts'
 import { checkEmailCopyRegistry } from './check-email-copy-registry.mts'
 import { checkWorkflowTestActionRefs } from './check-workflow-test-action-refs.mts'
 import { checkExplainDomainLayout } from './check-explain-domain-layout.mts'
