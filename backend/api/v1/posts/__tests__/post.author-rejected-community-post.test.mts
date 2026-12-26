@@ -157,6 +157,7 @@ describe('community post rejection reason visibility', () => {
 
     it('shows active community moderators the reason on a removed post', async () => {
       const post = await rejectPost()
+      await author.get(`/api/v1/posts/${post.postId}`).expect(200)
 
       await Promise.all(
         moderators.map(async moderator => {
@@ -170,6 +171,10 @@ describe('community post rejection reason visibility', () => {
 
     it('keeps the reason from site staff', async () => {
       const post = await rejectPost()
+      // The viewers who may see the reason read first, so a cached response would show here.
+      for (const viewer of [author, ...moderators]) {
+        await viewer.get(`/api/v1/posts/${post.postId}`).expect(200)
+      }
 
       await Promise.all(
         staff.map(async staffMember => {
