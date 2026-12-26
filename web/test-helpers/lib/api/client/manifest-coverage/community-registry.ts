@@ -17,7 +17,7 @@ export const communityEndpointRegistry: Record<string, ManifestEndpoint> = {
   ),
   'native.community.pending-reports.waiting': endpoint(
     '/api/v1/communities/fixture-community/reports/pending',
-    { limit: '1' },
+    { limit: '1', sort: 'created_at_desc' },
   ),
   'web.communities.modmail-thread.default': endpoint(
     '/api/v1/communities/test-community/modmail/00000000-0000-7000-8000-000000000501',

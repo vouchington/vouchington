@@ -138,7 +138,7 @@ export const nativeAccountPaginationApiFixtureCases: ApiFixtureCase[] = [
     id: 'native.community.pending-reports.waiting',
     method: 'GET',
     path: '/api/v1/communities/fixture-community/reports/pending',
-    query: { limit: '1' },
+    query: { limit: '1', sort: 'created_at_desc' },
     route: {
       routeTemplate: '/api/v1/communities/:idOrSlug/reports/pending',
       pathParams: { idOrSlug: 'fixture-community' },

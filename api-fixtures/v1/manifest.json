@@ -105975,7 +105975,8 @@
       "migratedFrom": ["backend/api/v1/communities/rejection-reason-visibility.test.mts"],
       "path": "/api/v1/communities/fixture-community/reports/pending",
       "query": {
-        "limit": "1"
+        "limit": "1",
+        "sort": "created_at_desc"
       },
       "responseSchema": {
         "hash": "d32cf006414cb541e8a60c0266c0df5dcf54d0a94738c797c558a1fc0d3a9cd4",
