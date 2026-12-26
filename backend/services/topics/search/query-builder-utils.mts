@@ -1,3 +1,4 @@
+import { normalizeSlugFromTitle } from '@modules/utils'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { buildSemanticDistanceScore } from '@modules/search-utils'
 import type { TopicSearchState, TopicSimilarityAnchorCte } from './query-builder-state.mts'
@@ -37,4 +38,13 @@ export function buildTopicSemanticRankingScoreSql(
 // Escape LIKE metacharacters so they are treated as literals in prefix-match CASE expressions
 export function escapeLikePattern(s: string): string {
   return s.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')
+}
+
+// Slugifying symbols can broaden literal searches such as C++ to just "c".
+export function normalizedSlugMatch(text: string, mode: 'prefix' | 'contains'): SQLStatement {
+  if (!/^[\p{L}\p{M}\p{N}\s-]+$/u.test(text)) return sql``
+  const slug = normalizeSlugFromTitle(text)
+  if (!slug || slug === text.toLowerCase()) return sql``
+  const pattern = mode === 'prefix' ? `${slug}%` : `%${slug}%`
+  return sql` OR t.slug ILIKE ${pattern}`
 }

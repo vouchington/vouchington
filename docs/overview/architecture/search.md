@@ -47,3 +47,4 @@ rolling up to a selected topic do not impose a second exact-hashtag restriction.
 hashtags retain their exact membership filter. Input validation rejects excess hashtag terms
 before resolving them; REST (including the top-bar `GET /api/v1/search`), the website and MCP share this resolution and rejection behavior.
 Topic search applies those terms on the sort-key walk and stops at the page limit.
+Topic text search also matches words against the normalized slug, so accents can differ.
