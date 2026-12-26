@@ -98,11 +98,9 @@ describe('collaborative-follower pass for an RSS feed item (real PG)', () => {
 
   it('retries a feed item missing on the replica, then ends without an error', async () => {
     const attempt = (attemptsMade: number) =>
-      processAutotaggerRssFeedItem({
-        ...jobFor(randomUUID()),
-        attemptsMade,
-        opts: { attempts: 3 },
-      } as Job)
+      processAutotaggerRssFeedItem(
+        Object.assign(jobFor(randomUUID()), { attemptsMade, opts: { attempts: 3 } }),
+      )
     const { pools } = await observeTestPostgresQueryPools(
       '/* getRssFeedItemSourceState */',
       async () => {
