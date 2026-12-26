@@ -8,11 +8,15 @@ export function captureEmptyWrites() {
     .mockResolvedValue({ rows: [], rowCount: 0, fields: [], command: 'SELECT', oid: 0 })
 }
 
-export function captureEmptyPage() {
-  const record = vi.fn<(text: string) => void>()
-  const query = (async (text: string) => {
-    record(text)
-    return { rows: [], rowCount: 0 }
+export function captureEmptyPage(rowCount = 0) {
+  const record = vi.fn<(text: string, values?: readonly unknown[]) => void>()
+  const query = (async (text: string, values?: readonly unknown[]) => {
+    record(text, values)
+    return { rows: [], rowCount }
   }) as unknown as psql.TransactionQuery
-  return { query, statements: () => record.mock.calls.map(([text]) => text) }
+  return {
+    query,
+    calls: record.mock.calls,
+    statements: () => record.mock.calls.map(([text]) => text),
+  }
 }
