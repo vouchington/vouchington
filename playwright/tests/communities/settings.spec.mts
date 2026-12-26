@@ -137,7 +137,8 @@ test.describe('Community Settings', () => {
         .and(page.locator('[data-agent-slug="marketplace"]')),
     ).toBeVisible()
     await expect(page.getByTestId('community-ai-agent-entitlement-reason')).toHaveCount(0)
-    await expect(page.getByTestId('community-ai-agent-always-on-badge').first()).toBeVisible()
+    await expect(page.getByTestId('community-ai-agent-toggle')).toHaveCount(6)
+    await expect(page.getByTestId('community-ai-agent-always-on-badge')).toHaveCount(0)
   })
 
   test('applications page has heading', async ({ page }) => {
