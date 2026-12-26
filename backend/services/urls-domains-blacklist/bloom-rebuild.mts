@@ -1,6 +1,6 @@
 import { bloomValkeyClient } from '@data-stores/valkey/clients'
 import { loadScript, registerScript } from '@data-stores/valkey/scripts'
-import { publishBloomReadyMarkersIfUnchanged } from '@data-stores/valkey/bloom-ready-guard'
+import { publishBloomReadyMarkersIfUnchanged } from 'valkyries/bloom-filter'
 import { beginTransaction, readPool, type PoolClient, type QueryExecutor } from '@data-stores/psql'
 import { enqueueRebuildBloomFilter } from '@queues/bloom-filters/enqueues'
 import onError from '@modules/on-error'
@@ -57,6 +57,7 @@ export async function rebuildCurrentBlocklistBloomFilter(input: {
   }
   await bloomValkeyClient.unlink([blocklistBloomVisibilityRetriesKey(input.filter)])
   const published = await publishBloomReadyMarkersIfUnchanged({
+    client: bloomValkeyClient,
     guardKey: blocklistBloomGenerationKey(input.filter),
     expected: generation,
     readyKeys: [input.readyKey],

@@ -1,5 +1,6 @@
 import { addGracefulShutdownDrainCallback } from '@data-stores/graceful-shutdown'
 import { runReportedByBloomRetry } from './bloom-invalidation-enqueue-context.mts'
+import { bloomValkeyClient } from './clients.mts'
 
 const BASE_DELAY_MS = 1_000
 const MAX_DELAY_MS = 30_000
@@ -48,6 +49,30 @@ export async function invalidateThenRebuildBloom(task: BloomInvalidation): Promi
     else if (!existing) task.onError(toError(err))
     schedule()
   }
+}
+
+/**
+ * After a failed add: unlink the ready marker and the token of any running rebuild, then ask for a
+ * rebuild if either existed. One `UNLINK`, which Valkey still accepts when it is out of memory and
+ * refuses the writes that made the add fail. A step that fails is retried in this process, so until
+ * it succeeds the filter can stay ready without the key. A retried `UNLINK` asks for a rebuild even
+ * if neither key existed. Never throws.
+ *
+ * Used instead of the `valkyries` invalidation, which sends every failure to the Valkey error handler
+ * and requests a rebuild outside this retry's reporting.
+ */
+export async function unlinkBloomReadyThenRebuild(input: {
+  readyKey: string
+  tokenKey: string
+  enqueueCoveringRebuild: () => Promise<unknown>
+  onError: (err: Error) => void
+}): Promise<void> {
+  await invalidateThenRebuildBloom({
+    readyKey: input.readyKey,
+    makeUnready: async () => (await bloomValkeyClient.unlink([input.readyKey, input.tokenKey])) > 0,
+    enqueueCoveringRebuild: input.enqueueCoveringRebuild,
+    onError: input.onError,
+  })
 }
 
 /** Run a pass now, after any pass that is already running. */

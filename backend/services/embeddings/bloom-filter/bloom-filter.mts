@@ -1,8 +1,6 @@
 import { ValkeyBloomFilter, bloomValkeyClient } from '@data-stores/valkey'
-import {
-  bloomRebuildTokenKey,
-  invalidateBloomReadyAfterFailedAdd,
-} from '@data-stores/valkey/bloom-ready-guard'
+import { unlinkBloomReadyThenRebuild } from '@data-stores/valkey/bloom-invalidation-retry'
+import { bloomRebuildTokenKey } from 'valkyries/bloom-filter'
 import { enqueueCoveringBloomRebuild } from '@queues/bloom-filters/enqueues'
 import type { RebuildBloomFilterData } from '@queues/bloom-filters/types'
 import onError from '@modules/on-error'
@@ -52,7 +50,7 @@ export function createBloomFilterAdder({
       await filter.addOrThrow(hexHashes)
     } catch (err) {
       onError(err instanceof Error ? err : new Error(String(err)))
-      await invalidateBloomReadyAfterFailedAdd({
+      await unlinkBloomReadyThenRebuild({
         readyKey,
         tokenKey: bloomRebuildTokenKey(readyKey),
         enqueueCoveringRebuild: () => enqueueRebuild(rebuildData),

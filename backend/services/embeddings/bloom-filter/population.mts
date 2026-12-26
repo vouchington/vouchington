@@ -1,10 +1,8 @@
 import { getEmbeddingBloomPopulationBatchSize } from '../batch/config.mts'
 import { read, write } from '@data-stores/psql'
 import { readKeysetPages } from '@vouchington/postgres'
-import {
-  bloomRebuildTokenKey,
-  publishBloomReadyAfterRebuild,
-} from '@data-stores/valkey/bloom-ready-guard'
+import { bloomValkeyClient } from '@data-stores/valkey/clients'
+import { bloomRebuildTokenKey, publishBloomReadyAfterRebuild } from 'valkyries/bloom-filter'
 import { enqueueCoveringBloomRebuild } from '@queues/bloom-filters/enqueues'
 import { EMBEDDING_BLOOM_READY_KEY, embeddingBloomFilter } from './bloom-filter.mts'
 
@@ -50,10 +48,11 @@ export async function rebuildEmbeddingBloomFilter(): Promise<void> {
   const count: number = rows[0]?.count ?? 0
   const capacity = Math.max(embeddingBloomFilter.getConfig().capacity, 2 * count)
   await publishBloomReadyAfterRebuild({
+    client: bloomValkeyClient,
     tokenKey: bloomRebuildTokenKey(EMBEDDING_BLOOM_READY_KEY),
     readyKeys: [EMBEDDING_BLOOM_READY_KEY],
     value: '1',
     rebuild: () => embeddingBloomFilter.rebuildFromStream(hashBatchesFromDb(), capacity),
-    enqueueCoveringRebuild: () => enqueueCoveringBloomRebuild({ filter: 'embedding' }),
+    requestRebuild: () => enqueueCoveringBloomRebuild({ filter: 'embedding' }),
   })
 }

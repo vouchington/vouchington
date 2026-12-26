@@ -73,7 +73,7 @@
     "glide-mq": "^0.20.0",
     "http-assert": "^1.5.0",
     "p-map": "^7.1.2",
-    "valkyries": "^0.20.0"
+    "valkyries": "^0.21.0"
   },
   "devDependencies": {
     "@data-stores/valkey-core": "workspace:^",

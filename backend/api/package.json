@@ -256,7 +256,7 @@
     "ssrf-guard": "^2.3.0",
     "undici": "^8.14.1",
     "uuid": "^14.0.3",
-    "valkyries": "^0.20.0"
+    "valkyries": "^0.21.0"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

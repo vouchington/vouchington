@@ -1,10 +1,8 @@
 import { getEntityCacheWorkLimit } from './work-limits.mts'
 import { read } from '@data-stores/psql'
 import { normalizeKey } from '@ts-shared/utils/strings'
-import {
-  bloomRebuildTokenKey,
-  publishBloomReadyAfterRebuild,
-} from '@data-stores/valkey/bloom-ready-guard'
+import { bloomValkeyClient } from '@data-stores/valkey/clients'
+import { bloomRebuildTokenKey, publishBloomReadyAfterRebuild } from 'valkyries/bloom-filter'
 import { enqueueCoveringBloomBackfill } from '@queues/bloom-filters/enqueues'
 import { entityBloomReadyKey, type EntityBloomFilterType } from './bloom-filter-repair.mts'
 import { entityCacheBloomFilters } from './bloom-filter-instances.mts'
@@ -160,11 +158,12 @@ function publishEntityBloomReady(
 ): Promise<void> {
   const readyKey = entityBloomReadyKey(entityType)
   return publishBloomReadyAfterRebuild({
+    client: bloomValkeyClient,
     tokenKey: bloomRebuildTokenKey(readyKey),
     readyKeys: [readyKey],
     value: '1',
     rebuild,
-    enqueueCoveringRebuild: () => enqueueCoveringBloomBackfill({ entityType }),
+    requestRebuild: () => enqueueCoveringBloomBackfill({ entityType }),
   })
 }
 

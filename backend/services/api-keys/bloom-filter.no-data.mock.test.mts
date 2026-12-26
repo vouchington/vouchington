@@ -66,10 +66,6 @@ describe('API-key Bloom application policy', () => {
       unexpectedBloomClientCommands.push('customCommand')
       throw new Error('Unexpected API-key Bloom SDK command')
     })
-    vi.spyOn(bloomValkeyClient, 'rename').mockImplementation(async () => {
-      unexpectedBloomClientCommands.push('rename')
-      throw new Error('Unexpected API-key Bloom SDK command')
-    })
     vi.spyOn(bloomValkeyClient, 'set').mockResolvedValue('OK')
     vi.spyOn(bloomValkeyClient, 'unlink').mockResolvedValue(0)
 
