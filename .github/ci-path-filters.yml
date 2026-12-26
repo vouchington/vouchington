@@ -236,6 +236,7 @@ web-integration:
   - 'integration-tests/web/**'
   - 'integration-tests/web-api/**'
 postgres-schema:
+  - 'test-helpers/bun-test/**'
   - '.github/ci-path-filters.yml'
   - 'test-helpers/vitest-config/backend-data-projects.mts'
   - '.github/workflows/with-native-v8-coverage.sh'
