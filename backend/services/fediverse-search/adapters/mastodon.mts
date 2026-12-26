@@ -1,6 +1,6 @@
 import type { FediverseProviderAdapter, FediverseSearchBucket } from '../types.mts'
 import onError from '@modules/on-error'
-import { fetch } from 'undici'
+import { fetch } from 'undici/index.js'
 import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
 import {
   FEDIVERSE_ADAPTER_BUDGET_MS,

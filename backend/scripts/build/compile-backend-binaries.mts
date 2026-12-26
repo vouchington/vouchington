@@ -2,16 +2,10 @@
 // Compiles the backend entrypoints into standalone Bun executables for the backend images.
 // Runs under Bun (`bun backend/scripts/build/compile-backend-binaries.mts <out>`);
 // development and tests keep running the TypeScript sources under Node.
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
-import { copySharedLibraries, stageRuntimeFiles } from './compile-runtime-files.mts'
-import {
-  EMBEDDED_ROOT_NAME,
-  REPO_ROOT,
-  sourceRewritePlugin,
-  type BunPlugin,
-} from './compile-source-rewrites.mts'
+import { copySharedLibraries, REPO_ROOT, runtimeFiles } from './compile-runtime-files.mts'
+import { assertInstalledUndici, type BundleInputs } from './compile-undici.mts'
 
 // CPU-only native code (sharp, vurst-ai) stays out of the lightweight api and worker-io closures.
 export const CPU_ONLY_MODULES =
@@ -42,7 +36,7 @@ type BunBuildResult = {
   success: boolean
   logs: unknown[]
   outputs: { path: string }[]
-  metafile?: { inputs: Record<string, unknown> }
+  metafile?: { inputs: BundleInputs }
 }
 type BunBuild = (config: {
   entrypoints: string[]
@@ -51,7 +45,6 @@ type BunBuild = (config: {
   naming?: string
   external?: string[]
   define?: Record<string, string>
-  plugins?: BunPlugin[]
   sourcemap?: 'linked' | 'none'
   metafile?: boolean
   compile?: {
@@ -74,7 +67,6 @@ async function build(config: Parameters<BunBuild>[0]): Promise<BunBuildResult> {
     // read so the deployed environment, not the build, decides.
     define: { 'process.env.NODE_ENV': 'process.env.NODE_ENV' },
     external: OPTIONAL_UNRESOLVED_IMPORTS,
-    plugins: [sourceRewritePlugin],
     ...config,
   })
   for (const log of result.logs) console.error(log)
@@ -84,48 +76,44 @@ async function build(config: Parameters<BunBuild>[0]): Promise<BunBuildResult> {
 
 // Reads the bundle's inputs from the metafile: an `aot` build embeds its source map and writes
 // no `.map` file.
-export function assertClosureExcludes(
+export function assertBundleInputs(
   outfile: string,
   result: Pick<BunBuildResult, 'metafile'>,
   excludes: RegExp | null,
 ): void {
+  const name = basename(outfile)
+  if (!result.metafile) throw new Error(`bun build wrote no metafile for ${name}`)
+  assertInstalledUndici(name, result.metafile.inputs)
   if (!excludes) return
-  if (!result.metafile) throw new Error(`bun build wrote no metafile for ${basename(outfile)}`)
   const included = Object.keys(result.metafile.inputs).filter(input => excludes.test(`/${input}`))
   if (included.length > 0) {
-    throw new Error(
-      `${basename(outfile)} bundles CPU-only modules: ${included.slice(0, 5).join(', ')}`,
-    )
+    throw new Error(`${name} bundles CPU-only modules: ${included.slice(0, 5).join(', ')}`)
   }
 }
 
 async function compileBackendBinaries(outDir: string): Promise<void> {
-  const workDir = mkdtempSync(join(tmpdir(), 'voucha-compile-'))
-  try {
-    const stagingRoot = join(workDir, EMBEDDED_ROOT_NAME)
-    stageRuntimeFiles(stagingRoot)
-    mkdirSync(outDir, { recursive: true })
-    copySharedLibraries(outDir)
-    for (const binary of BACKEND_BINARIES) {
-      const outfile = join(outDir, binary.name)
-      const result = await build({
-        entrypoints: [join(REPO_ROOT, binary.entry)],
-        sourcemap: 'linked',
-        metafile: true,
-        // Like Node, take configuration only from the process environment.
-        compile: {
-          outfile,
-          assets: [stagingRoot],
-          autoloadDotenv: false,
-          autoloadBunfig: false,
-          // Compile the JavaScript to machine code at build time: faster startup, less memory.
-          aot: true,
-        },
-      })
-      assertClosureExcludes(outfile, result, binary.excludes)
-    }
-  } finally {
-    rmSync(workDir, { recursive: true, force: true })
+  const assets = runtimeFiles()
+  mkdirSync(outDir, { recursive: true })
+  copySharedLibraries(outDir)
+  for (const binary of BACKEND_BINARIES) {
+    const outfile = join(outDir, binary.name)
+    const result = await build({
+      entrypoints: [join(REPO_ROOT, binary.entry)],
+      sourcemap: 'linked',
+      metafile: true,
+      // Like Node, take configuration only from the process environment.
+      compile: {
+        outfile,
+        assets,
+        autoloadDotenv: false,
+        autoloadBunfig: false,
+        // Compile the JavaScript to machine code at build time: faster startup, less memory. It
+        // also keeps each module at its repository path, where `import.meta`-relative reads of the
+        // embedded assets expect it.
+        aot: true,
+      },
+    })
+    assertBundleInputs(outfile, result, binary.excludes)
   }
 }
 

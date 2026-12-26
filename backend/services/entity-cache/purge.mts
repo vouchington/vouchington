@@ -1,5 +1,5 @@
 import createHttpError from 'http-errors'
-import { fetch } from 'undici'
+import { fetch } from 'undici/index.js'
 import { getExternalRequestDispatcher } from '@modules/utils/http'
 import { CACHE_PURGE_SECRET_HEADER, MAX_TAGS_PER_REQUEST } from '@ts-shared/cache'
 
