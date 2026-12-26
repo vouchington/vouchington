@@ -17,11 +17,12 @@ export const TEST_APP_ATTEST_TEAM_ID = 'TESTTEAM1X'
 export const TEST_APP_ATTEST_BUNDLE_ID = 'io.voucha.test-fixture'
 
 // Stubs the App Attest team/bundle env vars and enables `require_attestation_for_bypass` before
-// each test in the describe block, and restores appAttestationConfig's dynamic fields after each
-// one. Shared by every route's "App Attest bypass" test group (post creation, email-address
-// tokens, ...): a route accepts a valid App Attest assertion in place of a CAPTCHA token only
-// when this bypass is configured on. The snapshot is taken before either override so restoring it
-// puts back whatever value (or absence of one) preceded this fixture, not the test's own overrides.
+// each test in the describe block. After each one, removes every env stub and restores
+// appAttestationConfig's dynamic fields. Shared by every route's "App Attest bypass" test group
+// (post creation, email-address tokens, ...): a route accepts a valid App Attest assertion in place
+// of a CAPTCHA token only when this bypass is configured on. The snapshot is taken before either
+// override so restoring it puts back whatever value (or absence of one) preceded this fixture, not
+// the test's own overrides.
 export function useAppAttestBypassConfig(): void {
   let restoreAppAttestConfig: (() => void) | undefined
 
@@ -36,6 +37,7 @@ export function useAppAttestBypassConfig(): void {
   })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     restoreAppAttestConfig?.()
     restoreAppAttestConfig = undefined
   })

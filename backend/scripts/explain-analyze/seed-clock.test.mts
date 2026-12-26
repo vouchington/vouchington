@@ -1,10 +1,15 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildTimeRangeFilter } from '../../modules/feed-query-builders/time-range.mts'
 import { withSeedAnchorClock } from './seed-clock.mts'
 
 const ANCHOR_MS = Date.UTC(2026, 9, 17, 12)
 
 describe('withSeedAnchorClock', () => {
+  // Files share a worker, and other EXPLAIN modules read the anchor once at import.
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it('pins Date to noon UTC on the seed anchor day, whatever the wall clock says', async () => {
     vi.stubEnv('EXPLAIN_SEED_ANCHOR_DATE', '2026-10-17')
     const seen = await withSeedAnchorClock(async () => {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { APIError } from 'openai'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { countAiUsageRecordsForAgent } from '@voucha/test-helpers'
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
 import {
@@ -41,6 +41,10 @@ describe('saved background response reconciliation', () => {
     cancel.mockReset()
     cancel.mockResolvedValue(makeSdkResponse({ status: 'cancelled' }))
     sentryCaptureExceptionMock.mockClear()
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it.each([
