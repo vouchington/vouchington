@@ -98,7 +98,9 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_55_NOTIFICATION_KINDS = [
     consumers: ['dotnet', 'swift'],
   })),
   // Native renderers do not pass the title's community yet.
-  ...['notifications.kind.community_ban.body', 'notifications.kind.community_ban.title'].map(
-    key => ({ key, consumers: ['dotnet', 'swift'], pending: true }),
-  ),
+  ...[
+    'notifications.kind.community_ban.body',
+    'notifications.kind.community_ban.title',
+    'notifications.kind.user_warning.titleWithCommunity',
+  ].map(key => ({ key, consumers: ['dotnet', 'swift'], pending: true })),
 ] as readonly NativeConsumerManifestEntry[]

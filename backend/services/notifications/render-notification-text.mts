@@ -23,7 +23,6 @@ const FIXED_COPY_KINDS = [
   'review_dispute_resolved',
   'review_actioned_removed',
   'review_actioned_note',
-  'user_warning',
   'moderation_appeal_resolved',
   'direct_message',
   'modmail',
@@ -110,6 +109,14 @@ export function renderNotificationText(
       return {
         title: tk(`${kind}.title`, { community }),
         body: reason ? tk(`${kind}.bodyWithReason`, { reason }) : tk(`${kind}.body`, { community }),
+      }
+    }
+    case 'user_warning': {
+      const name =
+        notification.community_id && hydration.communities[notification.community_id]?.name
+      return {
+        title: name ? tk(`${kind}.titleWithCommunity`, { community: name }) : tk(`${kind}.title`),
+        body: simpleBody(t, notification, hydration, owned),
       }
     }
     case 'community_ban':

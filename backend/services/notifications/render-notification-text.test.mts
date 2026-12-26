@@ -82,6 +82,13 @@ describe('renderNotificationText', () => {
   })
 
   it('renders the owning row public text for a warning', () => {
+    expect(render({ kind: 'user_warning' }).title).toBe('You received a warning')
+    expect(render({ kind: 'user_warning', community_id: 'hidden' }).title).toBe(
+      'You received a warning',
+    )
+    expect(render({ kind: 'user_warning', community_id: 'c1' }).title).toBe(
+      'You received a warning from Book Club',
+    )
     expect(render({ kind: 'user_warning', user_warning_id: 'w1' }).body).toContain('Be kind.')
   })
 

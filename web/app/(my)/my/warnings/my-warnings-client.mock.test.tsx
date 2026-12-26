@@ -17,6 +17,7 @@ const warning: MyWarningViewModel = {
   id: 'warning-1',
   publicMessage: 'Please stop spamming.',
   createdAt: '2026-05-31T00:00:00.000Z',
+  communityName: null,
   communitySlug: null,
 }
 
@@ -42,9 +43,13 @@ describe('MyWarningsClient', () => {
   })
 
   it('shows community link when community_slug is set', () => {
-    render(<MyWarningsClient warnings={[{ ...warning, communitySlug: 'credit-cards' }]} />)
+    render(
+      <MyWarningsClient
+        warnings={[{ ...warning, communityName: 'Credit Cards', communitySlug: 'credit-cards' }]}
+      />,
+    )
 
-    const link = screen.getByRole('link', { name: 'credit-cards' })
+    const link = screen.getByRole('link', { name: 'Credit Cards' })
     expect(link).toBeInTheDocument()
     expect(link).toHaveAttribute('href', '/communities/credit-cards')
   })

@@ -107,6 +107,11 @@ describe('renderNotificationText', () => {
     expect(render('moderation_appeal_resolved', { moderation_appeal_id: 'owner-1' }).body).toBe(
       'Moderator says hi',
     )
+    expect(render('user_warning').title).toBe('You received a warning')
+    expect(render('user_warning', { community_id: 'hidden' }).title).toBe('You received a warning')
+    expect(render('user_warning', { community_id: 'community-1' }).title).toBe(
+      'You received a warning from Makers',
+    )
     expect(render('user_warning', { user_warning_id: 'owner-1' }).body).toBe('Moderator says hi')
     expect(render('user_warning').body).toBe('A moderator has issued a warning to your account.')
   })

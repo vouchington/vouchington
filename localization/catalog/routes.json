@@ -92927,6 +92927,7 @@
 {"alias":"notifications.kind.rss_item_new.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.user_warning.body","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.user_warning.title","consumer":"web","pattern":"web.chrome"},
+{"alias":"notifications.kind.user_warning.titleWithCommunity","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.articleLanding.ai.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.articleLanding.chase524Rule.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.articleLanding.communities.title","consumer":"web","pattern":"web.chrome"},

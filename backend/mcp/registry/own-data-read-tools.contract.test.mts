@@ -68,7 +68,7 @@ describe('own-data read tools — real DB', () => {
       publicMessage: HOSTILE,
     })
     warningId = warning.id
-    await createUserWarningNotification(owner.id, warning.id)
+    await createUserWarningNotification(owner.id, warning.id, warning.community_id)
     const created = Object.values((await listNotifications(owner.id)).notifications)
     notificationIds = [created.find(item => item.user_warning_id === warning.id)!.id]
     for (const actor of actors) {

@@ -7145,6 +7145,7 @@
 {"id":"copy.notifications.kind.rss_item_new.title","value":"New item from {feedName}"},
 {"id":"copy.notifications.kind.user_warning.body","value":"A moderator has issued a warning to your account."},
 {"id":"copy.notifications.kind.user_warning.title","value":"You received a warning"},
+{"id":"copy.notifications.kind.user_warning.titleWithCommunity","value":"You received a warning from {community}"},
 {"id":"copy.notifications.markAllPending","value":"Some notifications remain unread. Refresh status to check progress or select Mark all again to continue."},
 {"id":"copy.notifications.refreshReadState","value":"Refresh status"},
 {"id":"copy.oauth.consent.allow","value":"Allow access"},

@@ -12,6 +12,7 @@ const baseWarning: UserWarningItem = {
   report_id: 'report-1',
   public_message: 'Visible message',
   created_at: '2026-05-31T00:00:00.000Z',
+  community_name: 'Credit Cards',
   community_slug: 'credit-cards',
 }
 
@@ -24,6 +25,7 @@ describe('projectMyWarnings', () => {
     expect(projectMyWarnings([baseWarning])).toEqual([
       {
         id: 'warning-1',
+        communityName: 'Credit Cards',
         communitySlug: 'credit-cards',
         createdAt: '2026-05-31T00:00:00.000Z',
         publicMessage: 'Visible message',
@@ -44,12 +46,14 @@ describe('projectMyWarnings', () => {
     ).toEqual([
       {
         id: 'warning-1',
+        communityName: 'Credit Cards',
         communitySlug: 'credit-cards',
         createdAt: '2026-05-31T00:00:00.000Z',
         publicMessage: 'Visible message',
       },
       {
         id: 'warning-2',
+        communityName: 'Credit Cards',
         communitySlug: 'credit-cards',
         createdAt: '2026-06-01T00:00:00.000Z',
         publicMessage: 'Visible message',
@@ -63,6 +67,7 @@ describe('projectMyWarnings', () => {
         {
           ...baseWarning,
           community_id: null,
+          community_name: null,
           community_slug: null,
           public_message: null,
         },
@@ -70,6 +75,7 @@ describe('projectMyWarnings', () => {
     ).toEqual([
       {
         id: 'warning-1',
+        communityName: null,
         communitySlug: null,
         createdAt: '2026-05-31T00:00:00.000Z',
         publicMessage: null,

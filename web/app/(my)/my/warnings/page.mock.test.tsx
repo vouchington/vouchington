@@ -52,6 +52,7 @@ const responseWithWarning = {
       report_id: 'report-1',
       public_message: 'Visible message',
       created_at: '2026-05-31T00:00:00.000Z',
+      community_name: 'Credit Cards',
       community_slug: 'credit-cards',
     },
   ],
@@ -101,12 +102,14 @@ describe('MyWarningsPage', () => {
     expect(Object.keys(props)).toEqual(['warnings'])
     expect(Object.keys(props.warnings[0]!)).toEqual([
       'id',
+      'communityName',
       'communitySlug',
       'createdAt',
       'publicMessage',
     ])
     expect(props.warnings[0]).toEqual({
       id: 'warning-1',
+      communityName: 'Credit Cards',
       communitySlug: 'credit-cards',
       createdAt: '2026-05-31T00:00:00.000Z',
       publicMessage: 'Visible message',

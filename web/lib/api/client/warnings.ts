@@ -14,6 +14,7 @@ export interface UserWarningItem {
   public_message: string | null
   created_at: string
   community_slug: string | null
+  community_name?: string | null
 }
 
 export interface UserWarningsResponse {

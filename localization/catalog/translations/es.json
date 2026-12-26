@@ -7139,6 +7139,7 @@
 {"id":"copy.notifications.kind.rss_item_new.title","value":"Nuevo elemento de {feedName}"},
 {"id":"copy.notifications.kind.user_warning.body","value":"Un moderador ha emitido una advertencia a tu cuenta."},
 {"id":"copy.notifications.kind.user_warning.title","value":"Has recibido una advertencia"},
+{"id":"copy.notifications.kind.user_warning.titleWithCommunity","value":"Has recibido una advertencia de {community}"},
 {"id":"copy.notifications.markAllPending","value":"Algunas notificaciones siguen sin leer. Actualiza el estado para comprobar el progreso o vuelve a seleccionar Marcar todo como leído para continuar."},
 {"id":"copy.notifications.refreshReadState","value":"Actualizar estado"},
 {"id":"copy.oauth.consent.allow","value":"Permitir acceso"},

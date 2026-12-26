@@ -43,10 +43,10 @@ export function MyWarningsClient({ warnings }: MyWarningsClientProps) {
                   {t('extracted.warnings.myWarningsClient.community_a497fe96')}{' '}
                   <Link
                     href={communityHref({ slug: warning.communitySlug })}
-                    className='underline'
+                    className='wrap-anywhere underline'
                     prefetch={false}
                   >
-                    {warning.communitySlug}
+                    {warning.communityName ?? warning.communitySlug}
                   </Link>
                 </p>
               ) : (

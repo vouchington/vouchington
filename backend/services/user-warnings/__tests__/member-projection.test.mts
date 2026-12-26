@@ -19,6 +19,7 @@ describe('listReceivedUserWarnings member projection', () => {
     expect(received?.revoked_at).toBeInstanceOf(Date)
     expect(Object.keys(received!).toSorted()).toEqual([
       'community_id',
+      'community_name',
       'community_slug',
       'created_at',
       'id',
