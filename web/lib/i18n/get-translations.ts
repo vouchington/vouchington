@@ -12,9 +12,11 @@ import { createUnresolvedMessageReporter } from './report-unresolved-message'
  */
 export const getTranslations = cache(async () => {
   const locale = await getResolvedUiLocale()
-  const messages = process.env.VITEST
-    ? await (await import('./load-json-messages')).loadJsonMessages(locale)
-    : await loadServerMessages(locale)
+  // Any test runner sets NODE_ENV=test; Next.js inlines NODE_ENV, so builds drop this branch.
+  const messages =
+    process.env.NODE_ENV === 'test'
+      ? await (await import('./load-json-messages')).loadJsonMessages(locale)
+      : await loadServerMessages(locale)
   return createTranslator(locale, messages, {
     onUnresolved: createUnresolvedMessageReporter(locale),
   })

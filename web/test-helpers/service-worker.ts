@@ -31,6 +31,21 @@ function createSelf(origin = 'https://example.com') {
   }
 }
 
+/**
+ * A `Request` that keeps the options each instance was built with. Bun's `Request` ignores
+ * `credentials` (oven-sh/bun#49880), so reading it back can't show what the worker asked for.
+ */
+export function createRequestRecorder() {
+  const inits = new WeakMap<Request, RequestInit | undefined>()
+  class RecordingRequest extends Request {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      super(input, init)
+      inits.set(this, init)
+    }
+  }
+  return { Request: RecordingRequest, inits }
+}
+
 export function loadSW(origin = 'https://example.com', globals: Record<string, unknown> = {}) {
   const self = createSelf(origin)
   const context = createContext({

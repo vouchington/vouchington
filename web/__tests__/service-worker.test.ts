@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  createRequestRecorder,
   loadSW,
   makeClickEvent,
   makeFetchEvent,
@@ -23,10 +24,9 @@ describe('service-worker offline handler', () => {
 
   it('pre-caches the offline route on install', async () => {
     const add = vi.fn<VitestLooseMock>().mockResolvedValue(undefined)
-    const caches = {
-      open: vi.fn<VitestLooseMock>().mockResolvedValue({ add }),
-    }
-    const self = loadSW('https://example.com', { caches })
+    const caches = { open: vi.fn<VitestLooseMock>().mockResolvedValue({ add }) }
+    const recorder = createRequestRecorder()
+    const self = loadSW('https://example.com', { caches, Request: recorder.Request })
     ;(self as unknown as { caches: typeof caches }).caches = caches
     const event = makeInstallEvent()
 
@@ -37,7 +37,7 @@ describe('service-worker offline handler', () => {
     expect(add).toHaveBeenCalledTimes(1)
     const request = add.mock.calls[0]?.[0] as Request
     expect(request.url).toBe('https://example.com/offline')
-    expect(request.credentials).toBe('omit')
+    expect(recorder.inits.get(request)?.credentials).toBe('omit')
   })
 
   it('serves cached offline page when navigation fetch fails', async () => {
