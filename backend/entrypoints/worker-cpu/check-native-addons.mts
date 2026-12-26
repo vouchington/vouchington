@@ -12,8 +12,10 @@ try {
     key: 'post:smoke',
     response: { embedding: { values: Array(1536).fill(1) }, tokenCount: 1 },
   }
-  await writeFile(manifestPath, `smoke,${'1'.repeat(64)}\n`)
-  await writeFile(inputPath, JSON.stringify(row))
+  await Promise.all([
+    writeFile(manifestPath, `smoke,${'1'.repeat(64)}\n`),
+    writeFile(inputPath, JSON.stringify(row)),
+  ])
   const result = await processEmbeddingBatch({
     inputPaths: [inputPath],
     manifestPath,

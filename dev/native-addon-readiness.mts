@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 const nativeAddonConsumers: (readonly [string, string])[] = [
   ['lingua-rs', 'backend/services/language-detection/package.json'],
-  ['@jongleberry/vurst-ai', 'backend/workers/ai-agents/package.json'],
+  ['@jongleberry/vurst-ai', 'backend/workers/gemini-embeddings-batch/package.json'],
   ['@jongleberry/vurst-html', 'backend/services/crawlers/package.json'],
   ['@jongleberry/vurst-markdown', 'backend/modules/markdown-extraction/package.json'],
 ]
