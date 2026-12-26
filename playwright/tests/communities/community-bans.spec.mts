@@ -12,6 +12,7 @@ import {
 let ownerUserId = ''
 let communitySlug = ''
 let communityId = ''
+let preBannedUserId = ''
 // empty-bans community for the no-bans state test
 let emptyBansOwnerUserId = ''
 let emptyBansCommunitySlug = ''
@@ -42,6 +43,7 @@ test.beforeAll(async () => {
   // Pre-seed a banned user so the ban history panel has content before any test runs
   const preBanned = await createTestUser({ username: `pre-banned-${suffix}` })
   if (!preBanned) throw new Error('Failed to create pre-banned user')
+  preBannedUserId = preBanned.id
   await insertTestCommunityBan({
     communityId,
     userId: preBanned.id,
@@ -64,6 +66,17 @@ test.beforeAll(async () => {
     communityId: emptyCommunity.id,
     userId: emptyOwner.id,
     role: 'owner',
+  })
+})
+
+test.describe('community ban: banned viewer', () => {
+  test('banned person gets a link to their bans in place of Join', async ({ page }) => {
+    await loginAsUser(page, preBannedUserId)
+    await navigateTo(page, `/communities/${communitySlug}`)
+
+    await page.getByTestId('join-button-banned').click()
+    await expect(page).toHaveURL(/\/my\/bans$/)
+    await expect(page.getByTestId('my-ban-item')).toBeVisible()
   })
 })
 

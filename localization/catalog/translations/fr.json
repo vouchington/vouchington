@@ -7714,6 +7714,7 @@
 {"id":"copy.shared.membership.leaving","value":"Départ en cours..."},
 {"id":"copy.shared.membership.saveSettings","value":"Enregistrer les paramètres"},
 {"id":"copy.shared.membership.unpublishing","value":"Retrait en cours..."},
+{"id":"copy.shared.membership.viewBan","value":"Voir votre bannissement"},
 {"id":"copy.shared.membershipGrantConflict","value":"Cet utilisateur a déjà une adhésion active. Réessayez à son terme."},
 {"id":"copy.shared.membershipGrantPaidConflict","value":"Cet utilisateur a un abonnement payant. Réessayez à son terme."},
 {"id":"copy.shared.membershipGrantStaffConflict","value":"Attendez que l’adhésion accordée {id} expire ou révoquez-la avant d’en accorder une autre."},

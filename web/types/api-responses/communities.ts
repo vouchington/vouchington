@@ -42,6 +42,7 @@ export interface CommunityResponseBody {
   community_metrics: CommunityMetrics | null
   membership?: CommunityMember | null
   has_pending_application?: boolean
+  has_active_ban?: boolean
 }
 
 export interface CommunityArchiveResponseBody {

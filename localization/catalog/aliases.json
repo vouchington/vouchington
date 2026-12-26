@@ -11152,6 +11152,7 @@
 {"alias":"shared.membership.leaving","consumer":"web","copyId":"copy.shared.membership.leaving"},
 {"alias":"shared.membership.saveSettings","consumer":"web","copyId":"copy.shared.membership.saveSettings"},
 {"alias":"shared.membership.unpublishing","consumer":"web","copyId":"copy.shared.membership.unpublishing"},
+{"alias":"shared.membership.viewBan","consumer":"web","copyId":"copy.shared.membership.viewBan"},
 {"alias":"shared.membershipGrantConflict","consumer":"web","copyId":"copy.shared.membershipGrantConflict"},
 {"alias":"shared.membershipGrantPaidConflict","consumer":"web","copyId":"copy.shared.membershipGrantPaidConflict"},
 {"alias":"shared.membershipGrantStaffConflict","consumer":"web","copyId":"copy.shared.membershipGrantStaffConflict"},

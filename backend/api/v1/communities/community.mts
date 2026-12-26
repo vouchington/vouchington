@@ -31,7 +31,7 @@ app
     validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug', { path: ctx.params })
     const { idOrSlug } = ctx.params as { idOrSlug: string }
 
-    const { community, membership, hasPendingApplication, applicationOnly } =
+    const { community, membership, hasPendingApplication, hasActiveBan, applicationOnly } =
       await loadCommunityDetail(currentUser, idOrSlug)
 
     if (applicationOnly) {
@@ -53,7 +53,9 @@ app
         user: owner,
         membership,
         community_metrics: getCommunityMetricsCached(community.id),
-        ...(currentUser ? { has_pending_application: hasPendingApplication } : {}),
+        ...(currentUser
+          ? { has_pending_application: hasPendingApplication, has_active_ban: hasActiveBan }
+          : {}),
       }),
     )
   })

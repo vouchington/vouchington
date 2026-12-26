@@ -23,6 +23,7 @@ interface CommunityHeaderProps {
   metrics?: CommunityMetrics
   membership?: CommunityMember | null
   hasPendingApplication?: boolean
+  hasActiveBan?: boolean
 }
 
 export function CommunityHeader({
@@ -30,6 +31,7 @@ export function CommunityHeader({
   metrics,
   membership,
   hasPendingApplication,
+  hasActiveBan,
 }: CommunityHeaderProps) {
   const t = useTranslations()
   const isMember = membership != null && membership.removed_at == null
@@ -138,6 +140,7 @@ export function CommunityHeader({
             visibility={community.visibility}
             membership={membership}
             hasPendingApplication={hasPendingApplication}
+            hasActiveBan={hasActiveBan}
           />
           {isMember && !isMod && <MessageModsButton communitySlug={community.slug} />}
         </div>

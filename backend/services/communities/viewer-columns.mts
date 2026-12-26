@@ -1,5 +1,10 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-export type ViewerFlags = { includePendingApplication?: boolean; includeActiveBan?: boolean }
+export type ViewerFlags = {
+  includePendingApplication?: boolean
+  includeActiveBan?: boolean
+  /** Also report a ban from a public community. It only changes what the viewer is offered. */
+  includePublicCommunityBan?: boolean
+}
 
 function viewerColumns(viewerId: string | null, flags: ViewerFlags) {
   // Same predicate as getPendingApplicationForUser in applications/pending.mts.

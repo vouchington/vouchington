@@ -84,8 +84,10 @@ export async function queryCachedCommunitiesWithViewer(
           hasActiveBan: false,
         },
     )
-  const includeActiveBan =
+  // A ban ends access to a private community, so that read must not lag behind the ban.
+  const banEndsAccess =
     flags.includeActiveBan && communities.some(c => c && c.visibility !== 'public')
+  const includeActiveBan = banEndsAccess || flags.includePublicCommunityBan
   const extra = viewerExtra(viewerId, { ...flags, includeActiveBan })
   const statement = (
     identifiers.every(isUUID)
@@ -96,14 +98,16 @@ export async function queryCachedCommunitiesWithViewer(
     .append(sql` FROM unnest(${ids}::uuid[]) AS c(id)`)
     .append(extra.join)
   const loadViewerState = () => read<ViewerStateRow & { id: string }>(statement)
-  const { rows } = await (includeActiveBan ? withPrimaryReads(loadViewerState) : loadViewerState())
+  const { rows } = await (banEndsAccess ? withPrimaryReads(loadViewerState) : loadViewerState())
   const states = new Map(rows.map(row => [row.id, mapViewerState(row)]))
   return communities.map(
     community =>
       community && {
         community,
         ...states.get(community.id)!,
-        hasActiveBan: community.visibility !== 'public' && states.get(community.id)!.hasActiveBan,
+        hasActiveBan:
+          (community.visibility !== 'public' || flags.includePublicCommunityBan === true) &&
+          states.get(community.id)!.hasActiveBan,
       },
   )
 }
