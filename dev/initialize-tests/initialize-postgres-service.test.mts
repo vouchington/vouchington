@@ -177,7 +177,7 @@ ENV
     uname() { printf 'Darwin\\n'; }
     brew() { printf 'brew:%s\\n' "$*"; }
     prepare_worktree_database_host
-    write_worktree_env >/dev/null
+    MODE=backend write_worktree_env >/dev/null
     set -a
     source .env
     set +a

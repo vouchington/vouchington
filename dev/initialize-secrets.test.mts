@@ -126,7 +126,7 @@ describe('initialize-secrets', () => {
   FINAL_WEB_PUSH_PUBLIC_KEY=web-push-public
   FINAL_WEB_PUSH_PRIVATE_KEY=web-push-private
   FINAL_WEB_PUSH_SUBJECT=mailto:tests+local@voucha.ai
-  write_worktree_env >/dev/null
+  MODE=backend write_worktree_env >/dev/null
   source .env >/dev/null 2>&1
   printf '%s' "$API_KEY_CHECKSUM_SECRET"
   `,

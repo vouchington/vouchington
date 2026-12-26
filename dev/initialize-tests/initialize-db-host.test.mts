@@ -15,7 +15,7 @@ const deriveDbNameFromUrl = `url_db_name=$(db_name_from_url)
 if [ -n "$url_db_name" ]; then DB_NAME="$url_db_name"; fi`
 
 // Regenerates and loads .env the way dev/initialize's backend phase does.
-const writeAndLoadWorktreeEnv = `write_worktree_env >/dev/null
+const writeAndLoadWorktreeEnv = `MODE=backend write_worktree_env >/dev/null
 set -a
 source .env
 set +a

@@ -28,6 +28,7 @@ const suites: Record<string, Suite> = {
   'playwright-helpers': { isolate: true, timeoutMs: 5_000 },
   'github-actions': { isolate: true, timeoutMs: 5_000 },
   'ci-tools': { isolate: true, timeoutMs: 5_000 },
+  'dev-tools': { isolate: true, timeoutMs: 5_000 },
 }
 
 const root = resolve(import.meta.dirname, '../..')

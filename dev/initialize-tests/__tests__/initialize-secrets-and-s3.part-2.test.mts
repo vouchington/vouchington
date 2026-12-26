@@ -51,7 +51,7 @@ describe('initialize secrets and S3 helpers', () => {
       FINAL_WEB_PUSH_PUBLIC_KEY=web-push-public
       FINAL_WEB_PUSH_PRIVATE_KEY=web-push-private
       FINAL_WEB_PUSH_SUBJECT=mailto:tests+local@voucha.ai
-      write_worktree_env >/dev/null
+      MODE=backend write_worktree_env >/dev/null
       source .env >/dev/null 2>&1
       printf '%s' "$S3_AWS_ACCESS_KEY_ID|$S3_AWS_SECRET_ACCESS_KEY|$S3_AWS_SESSION_TOKEN"
       `,
@@ -82,7 +82,7 @@ describe('initialize secrets and S3 helpers', () => {
       FINAL_WEB_PUSH_PUBLIC_KEY=web-push-public
       FINAL_WEB_PUSH_PRIVATE_KEY=web-push-private
       FINAL_WEB_PUSH_SUBJECT=mailto:tests+local@voucha.ai
-      write_worktree_env >/dev/null
+      MODE=backend write_worktree_env >/dev/null
       source .env >/dev/null 2>&1
       printf '%s|%s|%s' "$IMAGE_ORIGIN" "$NODE_OPTIONS" "$ENVIRONMENT"
       `,
@@ -144,7 +144,7 @@ describe('initialize secrets and S3 helpers', () => {
       FINAL_WEB_PUSH_PUBLIC_KEY=web-push-public
       FINAL_WEB_PUSH_PRIVATE_KEY=web-push-private
       FINAL_WEB_PUSH_SUBJECT=mailto:tests+local@voucha.ai
-      write_worktree_env >/dev/null
+      MODE=backend write_worktree_env >/dev/null
       source .env >/dev/null 2>&1
       printf '%s' "$AWS_ACCESS_KEY_ID|$AWS_SECRET_ACCESS_KEY|$AWS_SESSION_TOKEN"
       `,
@@ -181,7 +181,7 @@ describe('initialize secrets and S3 helpers', () => {
       FINAL_WEB_PUSH_PUBLIC_KEY=web-push-public
       FINAL_WEB_PUSH_PRIVATE_KEY=web-push-private
       FINAL_WEB_PUSH_SUBJECT=mailto:tests+local@voucha.ai
-      write_worktree_env >/dev/null
+      MODE=backend write_worktree_env >/dev/null
       if grep -E '^(export )?(S3_AWS|AWS)_(ACCESS_KEY_ID|SECRET_ACCESS_KEY|SESSION_TOKEN)=' .env >/dev/null; then
         printf 'found'
       else

@@ -17,7 +17,9 @@ describe('dev/ci-local wrapper', () => {
     const gitPath = join(binDir, 'git')
     await writeFile(gitPath, `#!/bin/bash\necho called >> "${gitLog}"\nexit 99\n`)
     await chmod(gitPath, 0o755)
-    const env = { ...process.env, PATH: `${binDir}:${dirname(process.execPath)}:/usr/bin:/bin` }
+    // ci-local runs .mts under Node: put Node's own directory on PATH, whichever runtime runs this test.
+    const { stdout: nodePath } = await execFileAsync('node', ['-p', 'process.execPath'])
+    const env = { ...process.env, PATH: `${binDir}:${dirname(nodePath.trim())}:/usr/bin:/bin` }
 
     try {
       const help = await execFileAsync('/bin/bash', [scriptPath, '--help'], { cwd: dir, env })

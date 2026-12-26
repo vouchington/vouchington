@@ -41,6 +41,9 @@ if [ "$1 $2" = "pr view" ]; then printf 'lower-head\\n'; fi
   await writeFile(join(dev, 'rebase-onto-main'), await readFile(join(repoDev, 'rebase-onto-main')))
   await chmod(join(dev, 'rebase-onto-main'), 0o755)
   const logPath = join(root, 'commands.log')
+  // The script parses JSON with `node -e`: put Node's own directory on PATH, whichever runtime
+  // runs this test.
+  const { stdout: nodePath } = await execFileAsync('node', ['-p', 'process.execPath'])
   try {
     const result = await execFileAsync('bash', [join(dev, 'rebase-onto-main'), ...args], {
       cwd: root,
@@ -50,7 +53,7 @@ if [ "$1 $2" = "pr view" ]; then printf 'lower-head\\n'; fi
         SANDBOX_RUNTIME: '',
         ...env,
         FAKE_COMMAND_LOG: logPath,
-        PATH: `${bin}:${dirname(process.execPath)}:/usr/bin:/bin`,
+        PATH: `${bin}:${dirname(nodePath.trim())}:/usr/bin:/bin`,
       },
     })
     return { exitCode: 0, log: await readFile(logPath, 'utf8'), stderr: result.stderr }

@@ -134,13 +134,14 @@ write_worktree_env >/dev/null
   expectExit0(written)
 
   const dump = 'process.stdout.write(JSON.stringify(process.env))'
-  const nodeRead = await runProcess(process.execPath, ['--env-file=.env', '-e', dump], {
+  // `node` by name: this checks Node's --env-file parser (Bun's expands $VARS inside values).
+  const nodeRead = await runProcess('node', ['--env-file=.env', '-e', dump], {
     cwd,
     env: { PATH: process.env.PATH },
   })
   expectExit0(nodeRead)
   // HOME is the fixture parent, so the `~/voucha.env` include in .env finds nothing to source.
-  const bashRead = await runSourcedBash(`${cwd}/.env`, `"$1" -e '${dump}'`, [process.execPath], {
+  const bashRead = await runSourcedBash(`${cwd}/.env`, `"$1" -e '${dump}'`, ['node'], {
     cwd,
     env: { PATH: process.env.PATH, HOME: env.HOME },
   })
