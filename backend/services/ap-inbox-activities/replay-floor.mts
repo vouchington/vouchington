@@ -1,6 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 
-/** Cleanup only advances the floor; this snapshot needs no singleton lifecycle fence. */
+/** Cleanup only advances the floor, so a read after the ledger insert needs no lock on it. */
 export async function readActivityPubReplayFloor(query: TransactionQuery): Promise<Date | null> {
   const { rows } = await query<{ rejection_floor_at: Date | null }>(
     `/* readActivityPubReplayFloor */

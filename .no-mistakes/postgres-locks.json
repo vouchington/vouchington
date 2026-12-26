@@ -111,6 +111,7 @@
 {"key":"2beb5729d67e5c70eee1a0a2c675c712#1","file":"backend/services/data-retention/cleanup-post-moderation-ledger-hash-work.mts","category":"for-update"}
 {"key":"2bfc953906bd0207639fa1578ff0a795#1","file":"backend/services/data-retention/cleanup-moderation-candidates.mts","category":"for-update"}
 {"key":"2c82e84a9db621552f0ae53b9de3f716#1","file":"backend/services/copyright-notices/retention-caseless-history.mts","category":"for-share"}
+{"file":"backend/services/ap-inbox-activities/record-activity.mts","key":"2cbff0c71dbb323fbeabe0f0c8d3c70d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/eval-runner/usage.mts","key":"2dcfbc3cdc4cb6c5156980500b35f3d1#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feed-items/search.mts","key":"2e0ec64a5fe336335d85d8d884246644#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/urls-hostnames/update.mts","key":"2e55d2165f0c43e7b305e196aa5f1885#1","reason":"executor SQL could not be resolved","count":1}

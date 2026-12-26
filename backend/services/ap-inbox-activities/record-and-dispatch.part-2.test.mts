@@ -5,13 +5,24 @@ import {
   softDeleteEntityRelation,
   upsertEntityRelation,
 } from '@services/entity-relations'
-import { getEntityRelation } from '@voucha/test-helpers'
+import {
+  beginTransaction,
+  getEntityRelation,
+  insertFederationInboxReplayForTest,
+} from '@voucha/test-helpers'
 import {
   createRemoteActorFixture,
   createFederatedUser,
 } from '@voucha/test-helpers/ap-inbox-activity-fixtures'
+import { getMinUuidv7ForDate } from '@modules/utils'
+import { waitForContendingWrite } from '@voucha/test-helpers/commit-during-write'
+import { cleanupActivityPubReplayLedgerForTest } from '@voucha/test-helpers/federation-retention-scopes'
+import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { recordInboxActivity } from './record-activity.mts'
-import { recordAndDispatchInboundActivity } from './record-and-dispatch.mts'
+import {
+  recordAndDispatchInboundActivity,
+  recordAndDispatchInboundActivityInTransaction,
+} from './record-and-dispatch.mts'
 
 describe('recordAndDispatchInboundActivity activity id host', () => {
   it("refuses another host's activity id and leaves it free for its owner", async () => {
@@ -31,6 +42,49 @@ describe('recordAndDispatchInboundActivity activity id host', () => {
     expect(
       await recordInboxActivity(victimActivityId, 'Create', 'https://victim.example/users/a'),
     ).toBe(true)
+  })
+})
+
+describe('recordAndDispatchInboundActivity during ledger cleanup', () => {
+  it('rejects a replay that waited on the deletion of its own ledger row', async () => {
+    // Older than any other test's floor, because this floor advance commits.
+    const receivedAt = new Date(Date.now() - 500 * 86_400_000)
+    const id = getMinUuidv7ForDate(receivedAt)
+    const actorUri = 'https://retention-test.invalid/actor'
+    const remoteActor = { ...(await createRemoteActorFixture()), actor_uri: actorUri }
+    await withCommittedPostgresTransactionForTest(query =>
+      insertFederationInboxReplayForTest(query, { id, receivedAt }),
+    )
+    const replay = async () => {
+      await using query = await beginTransaction()
+      await recordAndDispatchInboundActivityInTransaction(query, remoteActor, {
+        id: `https://retention-test.invalid/activity/${id}`,
+        type: 'Announce',
+        actor: actorUri,
+        object: 'https://voucha.test/ap/posts/some-post',
+        signedAt: receivedAt,
+      })
+    }
+
+    await using cleanup = await beginTransaction()
+    expect(
+      await cleanupActivityPubReplayLedgerForTest({
+        batchSize: 1,
+        maxBatches: 1,
+        borrowedQuery: cleanup,
+        scope: { activityIds: [id] },
+      }),
+    ).toMatchObject({ deleted: 1 })
+    const settled = Promise.allSettled([replay()])
+    await waitForContendingWrite(cleanup, 'recordInboxActivity', settled)
+    await cleanup.commit()
+
+    expect(await settled).toMatchObject([
+      {
+        status: 'rejected',
+        reason: { status: 401, message: 'Activity signature date is retired' },
+      },
+    ])
   })
 })
 
