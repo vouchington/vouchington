@@ -92,8 +92,10 @@ async function ready(el: HTMLElement) {
   await waitFor(() => expect(el).toBeEnabled())
   return el
 }
-async function click(name: RegExp) {
-  fireEvent.click(await ready(await screen.findByRole('button', { name })))
+async function click(name: RegExp | string, { focus = false } = {}) {
+  const target = await ready(await screen.findByRole('button', { name }))
+  if (focus) act(() => target.focus())
+  fireEvent.click(target)
 }
 async function fill(name: RegExp, value: string) {
   fireEvent.change(await ready(await screen.findByLabelText(name)), { target: { value } })
@@ -242,9 +244,7 @@ describe('admin evaluations', () => {
           : responses[path],
     )
     await show()
-    const older = await ready(await screen.findByRole('button', { name }))
-    act(() => older.focus())
-    fireEvent.click(older)
+    await click(name, { focus: true })
     await waitFor(() => expect(button(name)).toBeNull())
     expect(screen.getByText('End of list')).toHaveFocus()
   })
@@ -252,9 +252,7 @@ describe('admin evaluations', () => {
     await open()
     await click(/All sets/)
     await click(/Older sets/)
-    const newest = await ready(await screen.findByRole('button', { name: 'Newest sets' }))
-    act(() => newest.focus())
-    fireEvent.click(newest)
+    await click('Newest sets', { focus: true })
     expect(await screen.findByText('Newest sets', { selector: 'p' })).toHaveFocus()
     await fill(/Classifier slug/, 'news')
     await click(/Create set/)
