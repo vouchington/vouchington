@@ -53,7 +53,8 @@ describe('CuratedAsidesPage', () => {
       expect(document.getElementById(tab.getAttribute('aria-controls')!)).toHaveRole('tabpanel')
     }
     expect(await screen.findByRole('tabpanel', { name: 'Sources' })).toBeVisible()
-    expect(screen.getAllByRole('table')).toHaveLength(1)
+    // The panel shows a loading message until its items arrive.
+    expect(await screen.findAllByRole('table')).toHaveLength(1)
     expect(mockList).toHaveBeenCalledExactlyOnceWith('source')
   })
 
@@ -66,7 +67,10 @@ describe('CuratedAsidesPage', () => {
     await waitFor(() => {
       expect(mockDelete).toHaveBeenCalledWith('item-1')
     })
-    expect(screen.queryByText('Premium Travel Cards')).not.toBeInTheDocument()
+    // The row is removed after the awaited delete resolves, so it disappears after the call is observed.
+    await waitFor(() => {
+      expect(screen.queryByText('Premium Travel Cards')).not.toBeInTheDocument()
+    })
   })
 
   it('shows error toast when delete fails', async () => {

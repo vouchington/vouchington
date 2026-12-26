@@ -121,6 +121,11 @@ describe('OfficialReferralLinkForm', () => {
     // The new row is added after the awaited create resolves, so it lands after the call is observed.
     const url = 'https://example.com/ref/new'
     expect(await screen.findByText(url)).toBeInTheDocument()
+    // The row can appear while the create transition is still pending. With that work queued,
+    // `rerender` can return before the new props are on screen, so let the transition finish.
+    await waitFor(() => {
+      expect(screen.getByTestId('official-referral-link-delete')).toBeEnabled()
+    })
     const page_info = { has_next_page: false, end_cursor: null, start_cursor: null }
     rerender(
       <OfficialReferralLinkForm
