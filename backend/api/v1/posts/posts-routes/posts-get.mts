@@ -1,3 +1,4 @@
+import { resolvePastedUrl } from '@services/search-params/pasted-url'
 import { getRecommendationReviewerUsers } from '@services/topic-recommendations/reviewer-users'
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
@@ -43,16 +44,19 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
   const query = currentUser ? ctx.query : toSignedOutSearchQuery(ctx.query)
   const preparedSearchParams = preparePostsSearchParams(query, getPaginationLimits(25))
   validateRequestContract(ctx, 'GET:/api/v1/posts', { query: preparedSearchParams.validationQuery })
-  const { shouldReturnEmpty, searchOptions } = await resolvePostsSearchParams(
+  const { shouldReturnEmpty, searchOptions: parsed } = await resolvePostsSearchParams(
     preparedSearchParams,
     { anonymous: !currentUser },
   )
+  const pasted = await resolvePastedUrl(query.q, parsed)
+  const searchOptions = { ...parsed, ...pasted }
   if (!currentUser) {
     searchOptions.limit = clampAnonLimit(searchOptions.limit)
     searchOptions.omitLimit = false
   }
 
   if (
+    pasted === null ||
     shouldReturnEmpty ||
     (await similarSeedRejected(searchOptions.similar_post_id, {
       requireCaller: false,

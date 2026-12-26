@@ -18,6 +18,7 @@ export function getRssFeedItemSearchCursorScope(options: SearchRssFeedItemsOptio
     hashtag_topic_ids: normalizeArray(options.hashtag_topic_ids),
     hashtag_alias_ids: normalizeArray(options.hashtag_alias_ids),
     media_types: normalizeArray(options.media_types),
+    pasted_url_id: options.pasted_url_id,
     story_id: options.story_id ?? null,
     has_related_posts: options.has_related_posts ?? null,
     has_hacker_news_references: options.has_hacker_news_references ?? null,
