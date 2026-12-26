@@ -7,6 +7,7 @@ import { getCommunityDetail, getMyContributionStatus } from '@/lib/api/server'
 import { readCommunityPosts } from './read-community-posts'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { CommunityFeed } from '@/components/communities/community-feed'
+import { getContributionTimeMs } from '@/components/posts/contribution-status'
 import { getContributionWait } from '@/lib/api/contribution-limit-message'
 import { PostFilters } from '@/components/posts/post-filters'
 import { ListSearchError } from '@/components/shared/list-search-error'
@@ -54,7 +55,7 @@ async function ContributionActions({
   actions: ActionProps
 }) {
   const status = await request
-  const wait = getContributionWait(status, Date.now())
+  const wait = getContributionWait(status, getContributionTimeMs())
   const t = await getTranslations()
   return (
     <>

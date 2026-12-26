@@ -5,7 +5,7 @@ import { getMyContributionStatus } from '@/lib/api/server'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { TopicRecommendationForm } from '@/components/topic-recommendations/topic-recommendation-form'
 import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
-import { isContributionGated } from '@/components/posts/contribution-status'
+import { getContributionTimeMs, isContributionGated } from '@/components/posts/contribution-status'
 import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
 import { PageWithAside } from '@/components/page-with-aside'
 import { getTranslations } from '@/lib/i18n/get-translations'
@@ -29,7 +29,10 @@ export default async function CreateTopicRecommendationPage({
   ])
   const initialType = type === 'referral_program' || type === 'card' ? type : undefined
   const isGated = isContributionGated(contributionData)
-  const contributionWaitSeconds = getContributionWaitSeconds(contributionData, Date.now())
+  const contributionWaitSeconds = getContributionWaitSeconds(
+    contributionData,
+    getContributionTimeMs(),
+  )
 
   return (
     <PageWithAside showFooter={false}>

@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { EntityActionIcons } from '@/components/shared/entity-action-icons'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { getContributionTimeMs } from '@/components/posts/contribution-status'
 import { getMyContributionStatus } from '@/lib/api/server'
 import {
   getContributionWait,
@@ -58,7 +59,7 @@ export async function ContributeCtaAside({ showWaits = false }: { showWaits?: bo
       showWaits ? getMyContributionStatus({ action }).catch(() => null) : Promise.resolve(null),
     ),
   )
-  const nowMs = Date.now()
+  const nowMs = getContributionTimeMs()
 
   return (
     <Card className='p-4'>
