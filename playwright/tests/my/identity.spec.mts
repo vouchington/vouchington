@@ -100,10 +100,14 @@ test.describe('My Identity Page — reserved username', () => {
     await navigateTo(page, '/my/identity')
 
     const input = page.getByTestId('identity-username-input')
-    await input.fill('Ad-Min')
+    await expect(input).toBeEnabled()
+    await input.clear()
+    await input.pressSequentially('Ad-Min')
     await input.blur()
     await expect(page.getByTestId('availability-indicator-taken')).toBeVisible()
-    await page.getByTestId('identity-save-username-button').click()
+    const saveButton = page.getByTestId('identity-save-username-button')
+    await expect(saveButton).toBeEnabled()
+    await saveButton.click()
     await expect(page.locator('[data-sonner-toast][data-type="error"]')).toContainText(
       'This username is reserved for Vouchington staff',
     )
