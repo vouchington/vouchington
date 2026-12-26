@@ -17,26 +17,21 @@ import {
 export const CPU_ONLY_MODULES =
   /\/node_modules\/(?:sharp|@img\/sharp-[^/]+|@jongleberry\/vurst-ai(?:-[^/]+)?)\//
 
-// `aot` compiles the executable's JavaScript to machine code at build time. worker-cpu stays on
-// the JIT until its native addons (sharp, vurst-ai's ONNX Runtime) are measured under AOT.
 const BACKEND_BINARIES = [
   {
     name: 'api',
     entry: 'backend/entrypoints/api/executable.mts',
     excludes: CPU_ONLY_MODULES,
-    aot: true,
   },
   {
     name: 'worker-io',
     entry: 'backend/entrypoints/worker-io/executable.mts',
     excludes: CPU_ONLY_MODULES,
-    aot: true,
   },
   {
     name: 'worker-cpu',
     entry: 'backend/entrypoints/worker-cpu/executable.mts',
     excludes: null,
-    aot: false,
   },
 ] as const
 
@@ -123,7 +118,8 @@ async function compileBackendBinaries(outDir: string): Promise<void> {
           assets: [stagingRoot],
           autoloadDotenv: false,
           autoloadBunfig: false,
-          aot: binary.aot,
+          // Compile the JavaScript to machine code at build time: faster startup, less memory.
+          aot: true,
         },
       })
       assertClosureExcludes(outfile, result, binary.excludes)

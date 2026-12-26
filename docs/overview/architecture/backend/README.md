@@ -31,11 +31,11 @@ page says which layer owns what.
 - **Images ship Bun standalone executables, not a `node_modules` tree.** The image build compiles
   each entrypoint with `bun build --compile`, which embeds the module graph, the native addons, and
   the files the code reads at run time, so a runtime image is one executable plus the shared
-  libraries its addons load. The api and worker-io executables are also compiled ahead of time
-  (`aot`), which turns their JavaScript into machine code at build time and cuts their startup
-  time and memory. worker-cpu stays on the JIT until its native addons are
-  measured under AOT. Bundling changes Node semantics the sources rely on (shared
-  `import.meta.dir`, build-machine `__dirname`, Bun's built-in `undici`, top-level-await ordering);
+  libraries its addons load. The executables are also compiled ahead of time (`aot`), which
+  turns their JavaScript into machine code at build time and cuts their startup time and memory.
+  An AOT executable only runs code compiled into it, so code it runs must be imported, never
+  loaded by path; the worker-cpu image smoke runs sharp and a native embedding batch under it. Bundling
+  changes Node semantics the sources rely on (shared `import.meta.dir`, build-machine `__dirname`, Bun's built-in `undici`, top-level-await ordering);
   [the compile script](../../../../backend/scripts/build/compile-backend-binaries.mts) owns each
   correction and its reason. Code that reads a new file at run time must be added to its staged
   files, which the image smoke tests exercise.
