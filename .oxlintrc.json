@@ -1484,6 +1484,7 @@
           "ssrf-guard/node",
           "stripe",
           "undici",
+          "undici/index.js",
           "valkyries",
           "valkyries/bloom-filter",
           "valkyries/cache",

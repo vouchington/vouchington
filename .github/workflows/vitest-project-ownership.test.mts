@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parse as load } from 'yaml'
 import { VITEST_OWNERSHIP } from '../../ci/vitest/project-ownership.mts'
-import { shardedJobPolicies } from '../../ci/vitest/project-ownership-registry.mts'
+import { projectToJob, shardedJobPolicies } from '../../ci/vitest/project-ownership-registry.mts'
 import {
   dedicatedToolingWorkflowProjectNames,
   toolingWorkflowProjectNames,
@@ -28,6 +28,19 @@ function workflowRunScripts(name: string): string[] {
   )
 }
 
+// Match whole Bun commands against registered projects. Unknown commands must fail even when
+// every expected project also runs, so an extra invocation cannot slip through unnoticed.
+const bunRunner = 'test-helpers/bun-test/run.mts'
+const bunCommands = new Map<string, string>()
+for (const project of Object.keys(projectToJob())) {
+  const command = `bun --no-env-file ${bunRunner} ${project}`
+  const reports = `--junit ${project}-bun-test-report.junit.xml \${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}`
+  for (const invocation of [command, `run_vitest_with_selection ${command}`]) {
+    bunCommands.set(invocation, project)
+    bunCommands.set(`${invocation} ${reports}`, project)
+  }
+}
+
 // Extracts every `--project <name>` token from physical lines that actually invoke `vitest run` —
 // deliberately excludes `tsc --noEmit --project <path>/tsconfig.json` steps (present in
 // tests-lambdas.yml, tests-backend-modules.yml, tests-cloudflare-worker.yml), which share the
@@ -36,6 +49,11 @@ function literalProjectsInvokedBy(workflowFileName: string): Set<string> {
   const projects = new Set<string>()
   for (const script of workflowRunScripts(workflowFileName)) {
     for (const line of shellLogicalLines(script)) {
+      if (line.includes(bunRunner)) {
+        const project = bunCommands.get(line.trim())
+        if (!project) throw new Error(`${workflowFileName}: unexpected Bun command: ${line}`)
+        projects.add(project)
+      }
       if (!line.includes('vitest run')) continue
       for (const match of line.matchAll(/--project[ =]([^\s]+)/g)) projects.add(match[1])
     }

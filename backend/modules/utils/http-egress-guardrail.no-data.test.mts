@@ -1,4 +1,4 @@
-import { MockAgent } from 'undici'
+import { MockAgent } from 'undici/index.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sentryCaptureMessageMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import { enableApiEgressGuardrail, getExternalFetch } from './http.mts'

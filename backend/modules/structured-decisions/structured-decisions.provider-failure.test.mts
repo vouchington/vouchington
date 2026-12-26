@@ -1,4 +1,4 @@
-import { Response } from 'undici'
+import { Response } from 'undici/index.js'
 import { describe, expect, it, vi } from 'vitest'
 import {
   bakeryStructuredDecisionRequest,

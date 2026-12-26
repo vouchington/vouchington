@@ -17,6 +17,9 @@
         "dev/agent-issue-labels/**/*.mts",
         "dev/fake-vertex-register.mts",
         "dev/launch-services.mts",
+        // Workflows run this with Bun, and it passes the preload to `bun test` by path.
+        "test-helpers/bun-test/run.mts",
+        "test-helpers/bun-test/preload.mts",
         // The integration suite runs outside the root project globs and imports this listener.
       ],
       "project": [

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { Response as UndiciResponse } from 'undici'
+import { Response as UndiciResponse } from 'undici/index.js'
 import { readResponseBody } from '../http-body.mts'
 
 type ReadResponseBodyOptions = Parameters<typeof readResponseBody>[0]
