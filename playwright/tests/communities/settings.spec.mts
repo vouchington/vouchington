@@ -101,7 +101,9 @@ test.describe('Community Settings', () => {
       page.getByTestId('community-settings-member-roster-visibility-select'),
     ).toContainText('moderators')
     await page.getByTestId('community-settings-save-button').click()
-    await expect(page.getByTestId('community-settings-success')).toBeVisible()
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: 'Settings saved successfully.' }),
+    ).toBeVisible()
   })
 
   test('shows Danger Zone with Archive Community button', async ({ page }) => {
