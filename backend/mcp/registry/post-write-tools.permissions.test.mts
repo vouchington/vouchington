@@ -1,3 +1,4 @@
+import { listNotifications } from '@services/notifications/list'
 import { describe, expect, it } from 'vitest'
 import {
   createTestMembership,
@@ -138,6 +139,17 @@ describe('delegated post permissions against REST', () => {
       queries.filter(item => item.text.includes('lockDelegatedPostCommunity.membership')),
     ).toHaveLength(0)
     expect(await getPostByAny(mcpId, { readOnly: false })).toBeNull()
+    const notices = Object.values((await listNotifications(author.id)).notifications)
+    expect(new Set(notices.map(row => row.post_id))).toEqual(new Set([restId, mcpId]))
+    expect(notices).toHaveLength(2)
+    for (const notice of notices)
+      expect(notice).toMatchObject({
+        kind: 'post_removed',
+        community_id: community.id,
+        target_intent: 'notifications_inbox',
+        target_path: null,
+        actor_user_id: null,
+      })
     await request.delete(`/api/v1/posts/${rootId}`).expect(403)
     expect(await rejectedStatus(moderator, 'delete_post', { id: rootId })).toBe(403)
   })

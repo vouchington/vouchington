@@ -1,3 +1,4 @@
+import { actionPendingPostReports } from '@services/moderation-reports/close-pending'
 import { write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
@@ -11,6 +12,7 @@ export async function recordPublicationReviewChange(
     actorUserId: string
     action: PublicationReviewAction
     alreadyUnpublished?: boolean
+    closeReports?: boolean
     platformOverride?: boolean
     reasonCode?: string
     privateNote?: string
@@ -26,6 +28,9 @@ export async function recordPublicationReviewChange(
       ) RETURNING id, post_author_user_id`,
     { query },
   )
+  if (input.closeReports && (input.action === 'reject' || input.action === 'unpublish')) {
+    await actionPendingPostReports(query, input.postId, input.actorUserId)
+  }
   const change = rows[0]
   const authorId = change?.post_author_user_id
   if (input.action === 'unpublish' && !input.alreadyUnpublished && authorId) {

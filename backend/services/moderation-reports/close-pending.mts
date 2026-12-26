@@ -1,0 +1,85 @@
+import { registerPostCommitAction, write, type TransactionQuery } from '@data-stores/psql'
+import sql from 'sql-template-strings'
+import { createModerationReportReviewedNotifications } from '@services/notifications'
+import { recordModeratorActions } from '@services/moderator-actions'
+import { maybeResolveCases } from '@services/moderation-cases'
+import { lockModerationCases } from './resolve-transactions.mts'
+import { type ModerationReportEntityType, reportEntityFkColumn } from './config.mts'
+import { enqueueReportResolutionNotificationsBestEffort } from './enqueue-report-resolution-notifications.mts'
+
+export async function actionPendingPostReports(
+  query: TransactionQuery,
+  postId: string,
+  moderatorId: string,
+) {
+  const { notifications } = await closePendingReports(
+    query,
+    'post',
+    postId,
+    moderatorId,
+    'actioned',
+  )
+  if (notifications.length)
+    registerPostCommitAction(query, async () => {
+      enqueueReportResolutionNotificationsBestEffort(notifications)
+    })
+}
+
+export async function closePendingReports(
+  query: TransactionQuery,
+  entityType: ModerationReportEntityType,
+  entityId: string,
+  resolverId: string,
+  status: 'actioned' | 'dismissed',
+) {
+  const fkColumn = reportEntityFkColumn(entityType)
+  const caseQuery = sql`/* dismissPendingReportsForDeletedEntity:cases */
+      SELECT moderation_case.id FROM moderation_cases moderation_case WHERE `
+  caseQuery.append(`moderation_case.${fkColumn}`)
+  caseQuery.append(sql` = ${entityId}::uuid AND EXISTS (
+      SELECT 1 FROM moderation_reports report
+      WHERE report.case_id = moderation_case.id AND report.reviewed_at IS NULL
+    ) ORDER BY moderation_case.id`)
+  const { rows: candidates } = await write<{ id: string }>(caseQuery, { query })
+  const caseIds = candidates.map(row => row.id)
+  if (caseIds.length === 0) return { count: 0, notifications: [] }
+  await lockModerationCases(caseIds, query)
+  const updateQuery = sql`/* dismissPendingReportsForDeletedEntity */
+      WITH updated AS (
+        UPDATE moderation_reports
+        SET reviewed_at = CURRENT_TIMESTAMP,
+            resolution_action = ${status},
+            resolved_by_id = ${resolverId}
+        WHERE `
+  updateQuery.append(fkColumn)
+  updateQuery.append(sql` = ${entityId}::uuid AND reviewed_at IS NULL
+          AND case_id = ANY(${caseIds}::uuid[])
+        RETURNING id, case_id, post_id
+      )
+      SELECT u.id, u.case_id, p.community_id AS post_or_comment_community_id
+      FROM updated u
+      LEFT JOIN posts p ON p.id = u.post_id
+    `)
+  const { rows } = await write<{
+    id: string
+    case_id: string
+    post_or_comment_community_id: string | null
+  }>(updateQuery, { query })
+  // ast-grep-ignore: no-three-sequential-awaits -- all three statements share one transaction client query and must run sequentially
+  const notifications = await createModerationReportReviewedNotifications(
+    rows.map(row => row.id),
+    { query },
+  )
+  await maybeResolveCases(caseIds, resolverId, { query })
+  if (status === 'dismissed')
+    await recordModeratorActions(
+      resolverId,
+      rows.map(row => ({
+        actionType: 'dismiss_report',
+        communityId: row.post_or_comment_community_id,
+        reportId: row.id,
+      })),
+      { query },
+    )
+  return { count: rows.length, notifications }
+}

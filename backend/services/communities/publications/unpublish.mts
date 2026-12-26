@@ -62,6 +62,7 @@ export async function unpublishPost(
     postId,
     actorUserId: currentUser.id,
     action: 'unpublish',
+    closeReports: true,
   })
   await recordCommunityPublicationChange(query, communityId, postId)
   await query.commit()

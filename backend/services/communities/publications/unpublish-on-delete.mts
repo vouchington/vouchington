@@ -1,0 +1,47 @@
+import { registerPostCommitAction, type TransactionQuery } from '@data-stores/psql'
+import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
+import { recordModeratorAction } from '@services/moderator-actions'
+import sql from 'sql-template-strings'
+import { applyPublicationOverride } from './platform-override.mts'
+
+/** Called after delete authorization, including the delegated write checks. */
+export async function unpublishOnDelete(
+  query: TransactionQuery,
+  actorId: string,
+  communityId: string,
+  postId: string,
+) {
+  // lock-reason: prevents: deleting a publication while its review changes; writer: community publication moderation.
+  const { rows } = await query<{
+    held: boolean
+    removed: boolean
+    published: boolean
+  }>(sql`/* unpublishOnDelete */
+    SELECT review.automod_action = 'hold' AND review.approved_at IS NULL AND review.rejected_at IS NULL AS held,
+      review.unpublished_at IS NOT NULL AS removed,
+      review.approved_at IS NOT NULL AND post.approved_at IS NOT NULL AS published
+    FROM posts post JOIN community_post_reviews review ON review.post_id = post.id
+    WHERE post.id = ${postId} AND post.deleted_at IS NULL AND review.community_id = ${communityId}
+    FOR UPDATE OF post, review`)
+  const state = rows[0]
+  if (state?.removed) return true
+  if (!state?.published && !state?.held) return false
+  const reasonCode = 'staff_unpublished'
+  await applyPublicationOverride(
+    query,
+    actorId,
+    communityId,
+    postId,
+    { action: state.held ? 'reject' : 'unpublish', reasonCode },
+    null,
+  )
+  await recordModeratorAction(
+    actorId,
+    { actionType: 'remove', communityId, postId, reason: reasonCode },
+    { query },
+  )
+  registerPostCommitAction(query, async () => {
+    void enqueueRefreshTopHashtags()
+  })
+  return true
+}

@@ -9,6 +9,7 @@ export interface ModQueueState {
   loading: string | null
   rejectionReason: string
   resolvedPostIds: ReadonlySet<string>
+  removedContentIds: ReadonlySet<string>
   resolvedReportIds: ReadonlySet<string>
 }
 
@@ -18,6 +19,7 @@ export type ModQueueAction =
   | { type: 'reject-cancelled' }
   | { type: 'reject-reason-changed'; value: string }
   | { type: 'reject-started'; postId: string }
+  | { type: 'content-removed'; id: string }
   | { type: 'report-resolved'; reportId: string }
   | { type: 'post-resolved'; postId: string }
   | { type: 'start'; id: string }
@@ -33,6 +35,7 @@ export const initialModQueueState: ModQueueState = {
   loading: null,
   rejectionReason: '',
   resolvedPostIds: new Set(),
+  removedContentIds: new Set(),
   resolvedReportIds: new Set(),
 }
 
@@ -55,6 +58,13 @@ export function modQueueReducer(state: ModQueueState, action: ModQueueAction): M
         ...state,
         activeAction: { postId: action.postId, type: 'reject' },
         rejectionReason: '',
+      }
+    }
+    case 'content-removed': {
+      return {
+        ...state,
+        removedContentIds: new Set(state.removedContentIds).add(action.id),
+        resolvedPostIds: new Set(state.resolvedPostIds).add(action.id),
       }
     }
     case 'report-resolved': {

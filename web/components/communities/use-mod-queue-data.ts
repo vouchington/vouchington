@@ -86,8 +86,13 @@ export function useModQueueData({
     return [{ ...post, link_url: linkEmbeds[post.id]?.source_url }]
   })
   const reports = useMemo(
-    () => mergeVisibleReports(reportPagination.pages, initialReportsPage, state.resolvedReportIds),
-    [initialReportsPage, reportPagination.pages, state.resolvedReportIds],
+    () =>
+      mergeVisibleReports(
+        reportPagination.pages,
+        initialReportsPage,
+        state.resolvedReportIds,
+      ).filter(report => !state.removedContentIds.has(report.entity_id)),
+    [initialReportsPage, reportPagination.pages, state.resolvedReportIds, state.removedContentIds],
   )
   // Only reports on screen can hold a stale version. Loading the first ones here would move a
   // moderator who has not picked a tab away from the post just refused.

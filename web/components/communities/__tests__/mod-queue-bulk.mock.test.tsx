@@ -127,7 +127,6 @@ describe('ModQueue bulk actions', () => {
     mockUsePaginatedList.mockReturnValue(makePaginatedListState(makeEmptyPostsResponse()))
     mockUnpublishCommunityPost.mockResolvedValueOnce(undefined)
     mockDeletePost.mockResolvedValueOnce(undefined)
-    mockResolveCommunityModerationReport.mockResolvedValue(undefined)
 
     render(
       <ModQueue
@@ -156,12 +155,7 @@ describe('ModQueue bulk actions', () => {
 
     await waitFor(() => expect(mockUnpublishCommunityPost).toHaveBeenCalledWith(...unpublished))
     await waitFor(() => expect(mockDeletePost).toHaveBeenCalledWith('comment-1'))
-    expect(mockResolveCommunityModerationReport).toHaveBeenCalledWith(
-      'credit-cards',
-      'report-post',
-      'reviewed',
-    )
-    expect(mockResolveCommunityModerationReport).toHaveBeenCalledTimes(1)
+    expect(mockResolveCommunityModerationReport).not.toHaveBeenCalled()
   })
 
   it('dedupes bulk reject for duplicate reports against the same pending post', async () => {
@@ -169,7 +163,6 @@ describe('ModQueue bulk actions', () => {
       makeReport({ id, entity_id: 'post-1', target_label, target_pending_community_review: true })
     mockUsePaginatedList.mockReturnValue(makePaginatedListState(makePostsResponse()))
     mockRejectPost.mockResolvedValue(undefined)
-    mockResolveCommunityModerationReport.mockResolvedValue(undefined)
 
     render(
       <ModQueue
@@ -191,8 +184,8 @@ describe('ModQueue bulk actions', () => {
     toolbar = getBulkToolbar()
     fireEvent.click(within(toolbar).getByRole('button', { name: 'Confirm' }))
 
-    await waitFor(() => expect(mockResolveCommunityModerationReport).toHaveBeenCalledTimes(2))
-    expect(mockRejectPost).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(mockRejectPost).toHaveBeenCalledTimes(1))
+    expect(mockResolveCommunityModerationReport).not.toHaveBeenCalled()
     expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', asModerator(''))
   })
 

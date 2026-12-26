@@ -88,7 +88,7 @@ export async function confirmModQueueBulk({
         id: key,
         run: async () => {
           await rejectPostOnce(postId, postsById.get(postId)?.review_version)
-          dispatch({ type: 'post-resolved', postId })
+          dispatch({ type: 'content-removed', id: postId })
         },
       })
     }
@@ -124,9 +124,8 @@ export async function confirmModQueueBulk({
         id: key,
         run: async () => {
           await rejectPostOnce(report.entity_id, report.target_review_version ?? undefined)
-          dispatch({ type: 'post-resolved', postId: report.entity_id })
-          await resolveCommunityModerationReport(communitySlug, report.id, 'reviewed')
-          dispatch({ type: 'report-resolved', reportId: report.id })
+
+          dispatch({ type: 'content-removed', id: report.entity_id })
         },
       })
     } else if (report.entity_type === 'post') {
@@ -134,8 +133,7 @@ export async function confirmModQueueBulk({
         id: key,
         run: async () => {
           await unpublishPostOnce(report.entity_id)
-          await resolveCommunityModerationReport(communitySlug, report.id, 'reviewed')
-          dispatch({ type: 'report-resolved', reportId: report.id })
+          dispatch({ type: 'content-removed', id: report.entity_id })
         },
       })
     } else if (report.entity_type === 'comment') {
@@ -143,7 +141,7 @@ export async function confirmModQueueBulk({
         id: key,
         run: async () => {
           await deleteCommentOnce(report.entity_id)
-          dispatch({ type: 'report-resolved', reportId: report.id })
+          dispatch({ type: 'content-removed', id: report.entity_id })
         },
       })
     } else {

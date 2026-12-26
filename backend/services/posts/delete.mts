@@ -1,3 +1,6 @@
+import { actionPendingPostReports } from '@services/moderation-reports/close-pending'
+import { createPostRemovedNotification } from '@services/notifications/create-post-removed-notification'
+import { unpublishOnDelete } from '@services/communities/publications/unpublish-on-delete'
 import type { PrivateUser } from '@services/users/types'
 import type { Post } from './types.mts'
 import type { CommunityMemberRole } from '@services/communities/types'
@@ -31,8 +34,11 @@ export const deletePost = async (
   options?: { communityMemberRole?: CommunityMemberRole | null; delegated?: boolean },
 ) => {
   assert(currentUserCanDeletePost(deleter, post, options), 403, 'Forbidden')
+  const moderation = deleter.id !== post.created_by_id
   try {
     await using query = await beginTransaction()
+    let unpublished = false
+    let publicComment = false
     let rowCount: number | null = null
     await runSequentially([
       async () => {
@@ -45,7 +51,11 @@ export const deletePost = async (
         }
       },
       async () => {
-        const result = await query(
+        if (moderation && post.community_id && post.post_type !== 'comment') {
+          unpublished = await unpublishOnDelete(query, deleter.id, post.community_id, post.id)
+          if (unpublished) return
+        }
+        const result = await query<{ public_comment: boolean }>(
           `/* deletePost */
       UPDATE posts
       SET deleted_at = CURRENT_TIMESTAMP, deleted_by_id = $1
@@ -60,9 +70,13 @@ export const deletePost = async (
               )
           )
         )
+      RETURNING CASE WHEN $4 AND post_type='comment' THEN EXISTS (
+        SELECT 1 FROM view_public_post_eligibility WHERE post_id=$2
+      ) ELSE false END AS public_comment
     `,
-          [deleter.id, post.id, options?.delegated ?? false],
+          [deleter.id, post.id, options?.delegated ?? false, moderation],
         )
+        publicComment = result.rows[0]?.public_comment ?? false
         rowCount = result.rowCount
         assert(
           !options?.delegated || rowCount === 1,
@@ -71,6 +85,10 @@ export const deletePost = async (
         )
       },
     ])
+    if (unpublished) {
+      await query.commit()
+      return
+    }
     if ((rowCount ?? 0) > 0) {
       if (post.post_type === 'experience') {
         registerPostCommitAction(query, async () => {
@@ -78,6 +96,21 @@ export const deletePost = async (
         })
       }
       await runSequentially([
+        async () => {
+          if (!moderation) return
+          await actionPendingPostReports(query, post.id, deleter.id)
+          if (publicComment && post.created_by_id)
+            await createPostRemovedNotification(post.created_by_id, post.id, {
+              query,
+              comment: true,
+              communityId: post.community_id ?? null,
+            })
+          await recordModeratorAction(
+            deleter.id,
+            { actionType: 'remove', communityId: post.community_id ?? null, postId: post.id },
+            { query },
+          )
+        },
         () => rearmNextPostBanEvasionEmbedding(query, post.id),
         () => retirePostImagePlacements(post.id, query),
         () =>
@@ -110,20 +143,11 @@ export const deletePost = async (
   }
 
   const admission = awaitReportedEnqueueAdmission(() => enqueueOnPostDeleted(post.id))
-  const isModerationDelete = deleter.id !== post.created_by_id
-  await Promise.all([
-    dismissPendingReportsForDeletedEntity(
+  if (!moderation)
+    await dismissPendingReportsForDeletedEntity(
       post.post_type === 'comment' ? 'comment' : 'post',
       post.id,
-    ),
-    isModerationDelete
-      ? recordModeratorAction(deleter.id, {
-          actionType: 'remove',
-          communityId: post.community_id ?? null,
-          postId: post.id,
-        })
-      : undefined,
-  ])
+    )
   if (post.post_type === 'review') {
     await dismissPendingDisputesForDeletedReview(post.id)
   }

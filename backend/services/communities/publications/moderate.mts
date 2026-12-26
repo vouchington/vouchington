@@ -169,6 +169,7 @@ export async function rejectPublication(
     postId,
     actorUserId: currentUser.id,
     action: removed ? 'unpublish' : 'reject',
+    closeReports: true,
   })
   await recordCommunityPublicationChange(query, communityId, postId)
   await query.commit()

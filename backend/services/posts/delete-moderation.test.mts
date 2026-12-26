@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest'
+import {
+  createTestUser,
+  insertTestCommunity,
+  insertTestCommunityMember,
+  insertTestCommunityPostReview,
+  insertTestPendingCommunityPostReview,
+  insertTestPost,
+  insertTestModerationReport,
+  getModeratorActionRowsForTest,
+  WEB_PROVENANCE,
+} from '@voucha/test-helpers'
+import { deliverModerationAppealForTest } from '@voucha/test-helpers/services/moderation-appeals/resolution.fixtures'
+import {
+  createModerationAppeal,
+  parseCreateModerationAppealInput,
+  resolveModerationAppealAccept,
+} from '@services/moderation-appeals'
+import { listNotifications } from '@services/notifications/list'
+import { getModerationReportById } from '@services/moderation-reports/get-by-id'
+import {
+  listUserRemovedPosts,
+  unpublishPost,
+  getCommunityPostReview,
+} from '@services/communities/publications/index'
+import { searchCommunityModerationQueue } from '@services/communities/publications/moderation-queue'
+import { getVisibleCommentDescendantIdsPage } from '@services/comments/descendant-ids'
+import { getPostByAny } from './get.mts'
+import { deletePost } from './delete.mts'
+
+async function thread(pendingReview = false) {
+  const [author, owner, admin, reporter] = await Promise.all([
+    createTestUser(),
+    createTestUser(),
+    createTestUser({ administrator: true }),
+    createTestUser(),
+  ])
+  const { id: communityId } = await insertTestCommunity({ createdById: owner.id })
+  await insertTestCommunityMember({ communityId, userId: owner.id, role: 'owner' })
+  const rootId = await insertTestPost({
+    communityId,
+    createdById: author.id,
+    title: crypto.randomUUID(),
+    slug: crypto.randomUUID(),
+    markdown: 'Discussion',
+    clearanceStatus: 'approved',
+  })
+  const review = { communityId, postId: rootId, submittedById: author.id }
+  if (pendingReview) await insertTestPendingCommunityPostReview(review)
+  else await insertTestCommunityPostReview(review)
+  const comment = (parentId = rootId, clearanceStatus: 'approved' | 'pending' = 'approved') =>
+    insertTestPost({
+      communityId,
+      createdById: author.id,
+      title: '',
+      slug: crypto.randomUUID(),
+      markdown: 'Reply',
+      postType: 'comment',
+      rootId,
+      parentId,
+      clearanceStatus,
+    })
+  const report = (entityId: string, reporterUserId = reporter.id) =>
+    insertTestModerationReport({
+      entityId,
+      entityType: entityId === rootId ? 'post' : 'comment',
+      reporterUserId,
+      reason: 'spam',
+    })
+  const notices = async (id = author.id) =>
+    Object.values((await listNotifications(id)).notifications)
+  const queue = async () =>
+    (await searchCommunityModerationQueue(communityId, { limit: 10 })).entries
+  return { author, owner, admin, reporter, communityId, rootId, comment, report, notices, queue }
+}
+
+describe('moderator and author deletion', () => {
+  it('keeps replies in place and credits the moderator for every report on a removed comment', async () => {
+    const { author, owner, reporter, communityId, rootId, comment, report, notices, queue } =
+      await thread()
+    const id = await comment()
+    const reply = await comment(id)
+    const first = await report(id)
+    const second = await report(id, owner.id)
+    expect(await queue()).toHaveLength(2)
+    await deletePost(owner, (await getPostByAny(id))!, { communityMemberRole: 'owner' })
+    expect(await queue()).toEqual([])
+    for (const reportId of [first, second])
+      expect(await getModerationReportById(reportId)).toMatchObject({
+        status: 'actioned',
+        resolved_by_id: owner.id,
+      })
+    expect(await notices(reporter.id)).toMatchObject([
+      { kind: 'report_reviewed', moderation_report_id: first },
+    ])
+    expect(await notices()).toMatchObject([
+      {
+        kind: 'post_removed',
+        actor_user_id: null,
+        sent_by_id: null,
+        moderation_report_id: null,
+        community_id: communityId,
+        target_path: null,
+        target_intent: 'notifications_inbox',
+      },
+    ])
+    expect(await getModeratorActionRowsForTest({ communityId })).toMatchObject([
+      { action_type: 'remove', actor_user_id: owner.id, post_id: id },
+    ])
+    expect((await listUserRemovedPosts(author.id, { includePlatform: true })).results).toEqual([])
+    expect(
+      (await getVisibleCommentDescendantIdsPage(null, rootId, rootId, { limit: 10 })).results,
+    ).toEqual([id, reply])
+  })
+
+  it.each(['owner', 'admin'] as const)(
+    'restores the community post after an accepted appeal of a removal by %s',
+    async role => {
+      const { author, owner, admin, communityId, rootId, report, notices, queue } = await thread()
+      const reportId = await report(rootId)
+      const actor = role === 'owner' ? owner : admin
+      if (role === 'owner') await unpublishPost(owner, communityId, rootId)
+      else await deletePost(admin, (await getPostByAny(rootId))!)
+      expect(await queue()).toEqual([])
+      expect(await getModerationReportById(reportId)).toMatchObject({
+        status: 'actioned',
+        resolved_by_id: actor.id,
+      })
+      expect(await getModeratorActionRowsForTest({ communityId })).toMatchObject([
+        { action_type: 'remove', actor_user_id: actor.id, post_id: rootId },
+      ])
+      expect(await notices()).toMatchObject([
+        { kind: 'post_removed', community_id: communityId, target_path: '/my/removed-posts' },
+      ])
+      expect(
+        (await listUserRemovedPosts(author.id, { includePlatform: true })).results,
+      ).toMatchObject([{ post_id: rootId, post_removal_kind: 'community' }])
+      const { appeal } = await createModerationAppeal(
+        author,
+        WEB_PROVENANCE,
+        parseCreateModerationAppealInput({
+          target_type: 'removal',
+          target_id: rootId,
+          appeal_reason: 'This follows the community rules.',
+        }),
+      )
+      await deliverModerationAppealForTest(admin.id, appeal.id)
+      await resolveModerationAppealAccept(admin, appeal.id, 'staff_or_user')
+      expect(await getCommunityPostReview(communityId, rootId)).toMatchObject({
+        approved_at: expect.any(Date),
+        unpublished_at: null,
+      })
+      expect((await listUserRemovedPosts(author.id)).results).toEqual([])
+    },
+  )
+
+  it('deletes a never-published community post without a removal notice or appeal', async () => {
+    const { admin, author, rootId, report, notices } = await thread(true)
+    const id = await report(rootId)
+    await deletePost(admin, (await getPostByAny(rootId))!)
+    expect(await getPostByAny(rootId)).toBeNull()
+    expect(await notices()).toEqual([])
+    expect((await listUserRemovedPosts(author.id, { includePlatform: true })).results).toEqual([])
+    expect(await getModerationReportById(id)).toMatchObject({
+      status: 'actioned',
+      resolved_by_id: admin.id,
+    })
+  })
+
+  it('deletes a pending comment without notifying the author', async () => {
+    const { admin, rootId, comment, notices } = await thread()
+    const id = await comment(rootId, 'pending')
+    await deletePost(admin, (await getPostByAny(id))!)
+    expect(await getPostByAny(id)).toBeNull()
+    expect(await notices()).toEqual([])
+  })
+
+  it.each(['post', 'comment'])(
+    'dismisses reports without a notice when the author deletes their %s',
+    async kind => {
+      const { author, rootId, comment, report, notices } = await thread()
+      const id = kind === 'post' ? rootId : await comment()
+      const reportId = await report(id)
+      await deletePost(author, (await getPostByAny(id))!)
+      expect(await getModerationReportById(reportId)).toMatchObject({ status: 'dismissed' })
+      expect(await notices()).toEqual([])
+      expect(await getPostByAny(id)).toBeNull()
+    },
+  )
+})

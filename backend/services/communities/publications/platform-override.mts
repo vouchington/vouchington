@@ -1,4 +1,4 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { createCodedError } from '@vouchington/sentry'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -39,8 +39,37 @@ export async function overridePublication(
   assert(await getPublicationReview(communityId, postId), 404, 'Community post review not found')
 
   await using query = await beginTransaction()
+  const applied = await applyPublicationOverride(
+    query,
+    currentUser.id,
+    communityId,
+    postId,
+    override,
+    approvedVersion,
+  )
+  await query.commit()
+
+  const actionType =
+    applied === 'reject' ? 'reject' : applied === 'unpublish' ? 'remove' : 'approve'
+  await recordModeratorAction(currentUser.id, {
+    actionType,
+    communityId,
+    postId,
+    reason: override.reasonCode,
+  })
+  void enqueueRefreshTopHashtags()
+}
+
+export async function applyPublicationOverride(
+  query: TransactionQuery,
+  actorId: string,
+  communityId: string,
+  postId: string,
+  override: PlatformPublicationOverride,
+  approvedVersion: string | null,
+) {
   const { rows } = await write<{ already_unpublished: boolean; removed_held: boolean }>(
-    createPlatformOverrideUpdate(communityId, postId, currentUser.id, override, approvedVersion),
+    createPlatformOverrideUpdate(communityId, postId, actorId, override, approvedVersion),
     { query },
   )
   if (!rows[0] && approvedVersion) {
@@ -57,27 +86,17 @@ export async function overridePublication(
   await recordPublicationReviewChange(query, {
     communityId,
     postId,
-    actorUserId: currentUser.id,
+    actorUserId: actorId,
     action: applied,
+    closeReports: true,
     platformOverride: true,
     alreadyUnpublished: rows[0].already_unpublished,
     reasonCode: override.reasonCode,
     privateNote: override.privateNote,
   })
   await recordCommunityPublicationChange(query, communityId, postId)
-  await query.commit()
-
-  const actionType =
-    applied === 'reject' ? 'reject' : applied === 'unpublish' ? 'remove' : 'approve'
-  await recordModeratorAction(currentUser.id, {
-    actionType,
-    communityId,
-    postId,
-    reason: override.reasonCode,
-  })
-  void enqueueRefreshTopHashtags()
+  return applied
 }
-
 function createPlatformOverrideUpdate(
   communityId: string,
   postId: string,

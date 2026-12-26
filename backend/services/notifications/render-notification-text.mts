@@ -71,6 +71,11 @@ export function renderNotificationText(
   const tk = (suffix: string, parameters?: Record<string, string | number>) =>
     t(`${PREFIX}${suffix}`, parameters)
 
+  if (kind === 'post_removed' && notification.target_intent === 'notifications_inbox')
+    return {
+      title: tk('post_removed.comment'),
+      body: simpleBody(t, notification, hydration, owned),
+    }
   if (hasFixedCopy(kind))
     return { title: tk(`${kind}.title`), body: simpleBody(t, notification, hydration, owned) }
 

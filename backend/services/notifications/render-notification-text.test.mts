@@ -4,6 +4,7 @@ import { renderNotificationText } from './render-notification-text.mts'
 import type { Notification, NotificationHydration } from './types.mts'
 
 const none = {
+  target_intent: null,
   post_id: null,
   top_post_id: null,
   rss_feed_item_id: null,
@@ -102,6 +103,9 @@ describe('renderNotificationText', () => {
       notificationTranslator('en')('notifications.kind.fallbackCommunity'),
     )
     expect(render({ kind: 'post_removed' }).body).toBe('')
+    expect(
+      render({ kind: 'post_removed', community_id: 'c1', target_intent: 'notifications_inbox' }),
+    ).toEqual({ title: 'A moderator removed your comment', body: 'Book Club' })
   })
 
   it('names the live author and quotes the live snippet of a new post', () => {

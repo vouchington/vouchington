@@ -52,7 +52,7 @@ export function useModQueueRejection({
         text,
         reviewVersion: posts.find(post => post.id === postId)?.review_version,
       })
-      dispatch({ type: 'post-resolved', postId })
+      dispatch({ type: 'content-removed', id: postId })
       dispatch({ type: 'reject-cancelled' })
       clearSelected(`post:${postId}`)
       startTransition(() => {
