@@ -6,6 +6,7 @@
 // The project's include and exclude globs come from vitest.config.mts, so they stay defined once. Files given on the command line (the CI planner's selection) narrow it to the
 // ones in this project. Only projects listed in `suites` run here; each moves over in its own PR.
 import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -167,4 +168,11 @@ const env = {
   BUN_TEST_PROJECT_ALIASES: JSON.stringify(projectAliases),
 }
 const run = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit', env })
+// Bun reports every file a test loads, even a temporary one outside the repository. The coverage
+// check rejects a whole report that names a path outside its root, so drop those records.
+const lcovFile = coverageDir ? resolve(root, coverageDir, 'lcov.info') : undefined
+if (lcovFile && existsSync(lcovFile)) {
+  const records = readFileSync(lcovFile, 'utf8').split(/(?<=^end_of_record\n)/m)
+  writeFileSync(lcovFile, records.filter(record => !/^SF:(?:\.\.\/|\/)/m.test(record)).join(''))
+}
 process.exit(run.status ?? 1)
