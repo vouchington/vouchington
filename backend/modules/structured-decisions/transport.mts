@@ -6,7 +6,7 @@ import {
   buildOpenAIDecisionRequest,
 } from '@vouchington/ai/structured-decisions'
 import { getLongRunningExternalRequestDispatcher } from '@modules/utils/http'
-import { fetch as undiciFetch, type Response } from 'undici'
+import { fetch as undiciFetch, type Response } from 'undici/index.js'
 import { GEMINI_DECISION_MODEL, openRouterDecision } from './openrouter.mts'
 import type { StructuredDecisionTransport } from './types.mts'
 const OPENAI_DECISIONS_URL = 'https://api.openai.com/v1/decisions'

@@ -63,11 +63,13 @@ const heldClientSource = (
   beforeCalls: string,
 ) => `import { beginTransaction } from '@data-stores/psql'
 import { createJsonProvider } from '@modules/model-providers'
+import { fetch as undiciFetch } from 'undici/index.js'
 import { getAndDelete } from 'valkyries'
 export async function run() {
   await using query = await beginTransaction()
   ${beforeCalls}
   await createJsonProvider()
+  await undiciFetch(url, { dispatcher })
   await getAndDelete('key')
 }
 `
@@ -110,7 +112,7 @@ const heldClientProbes = [
   'backend/services/crawler-rss',
   'backend/test-helpers/entities',
 ].flatMap((dir): Array<[string, string, string[]]> => [
-  [`${dir}/held-client.mts`, heldSource, [held, held]],
+  [`${dir}/held-client.mts`, heldSource, [held, held, held]],
   [`${dir}/committed-client.mts`, committedSource, []],
 ])
 

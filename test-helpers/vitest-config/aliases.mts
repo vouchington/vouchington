@@ -35,7 +35,8 @@ export function backendAliases({
       ),
     },
     {
-      find: /^undici$/,
+      // Runtime code imports `undici/index.js`; tests mock `undici`. Both must be one module.
+      find: /^undici(?:\/index\.js)?$/,
       replacement: resolve(process.cwd(), 'backend/modules/utils/node_modules/undici/index.js'),
     },
     {

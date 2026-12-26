@@ -6,6 +6,12 @@ files:
   - 'backend/**/*.ts'
   - 'backend/**/*.mts'
   - 'backend/**/*.cts'
+utils:
+  undici-import:
+    kind: import_statement
+    has:
+      field: source
+      regex: '^[''"]undici(?:/index\.js)?[''"]$'
 rule:
   any:
     - pattern: globalThis.fetch
@@ -39,9 +45,9 @@ rule:
               kind: program
               stopBy: end
               has:
-                kind: import_statement
+                matches: undici-import
                 regex: >-
-                  import\s*\{\s*fetch\s*\}\s*from .undici.
+                  import\s*\{\s*fetch\s*\}\s*from
                 stopBy: end
     - all:
         - kind: call_expression
@@ -50,10 +56,10 @@ rule:
             kind: program
             stopBy: end
             has:
-              kind: import_statement
+              matches: undici-import
               any:
-                - pattern: import * as $UNDICI from 'undici'
-                - pattern: import $UNDICI from 'undici'
+                - pattern: import * as $UNDICI from $SOURCE
+                - pattern: import $UNDICI from $SOURCE
               stopBy: end
         - not:
             any:
@@ -80,12 +86,12 @@ rule:
             kind: program
             stopBy: end
             has:
-              kind: import_statement
+              matches: undici-import
               any:
-                - pattern: import { fetch as $FETCH } from 'undici'
-                - pattern: import { fetch as $FETCH, $AFTER } from 'undici'
-                - pattern: import { $BEFORE, fetch as $FETCH } from 'undici'
-                - pattern: import { $BEFORE, fetch as $FETCH, $AFTER } from 'undici'
+                - pattern: import { fetch as $FETCH } from $SOURCE
+                - pattern: import { fetch as $FETCH, $AFTER } from $SOURCE
+                - pattern: import { $BEFORE, fetch as $FETCH } from $SOURCE
+                - pattern: import { $BEFORE, fetch as $FETCH, $AFTER } from $SOURCE
               stopBy: end
         - not:
             any:
@@ -106,6 +112,36 @@ rule:
               - pattern: '$FETCH($URL, { $$$BEFORE, dispatcher: apiEgressProxyTransport.getRoutedRequestDispatcher($PROVIDER), $$$AFTER })'
               - pattern: $FETCH($URL, { $$$BEFORE, dispatcher, $$$AFTER })
 examples:
+  - code: |-
+      import undici from 'undici/index.js'
+      await undici.fetch(url)
+    isValid: false
+    file: 'backend/services/urls-domains-blacklist-sync/sync.mts'
+  - code: |-
+      import * as http from "undici/index.js"
+      await http.fetch(url)
+    isValid: false
+    file: 'backend/modules/utils/http.mts'
+  - code: |-
+      import { fetch as undiciFetch, type Response } from 'undici/index.js'
+      await undiciFetch(url)
+    isValid: false
+    file: 'backend/modules/structured-decisions/transport.mts'
+  - code: |-
+      import { fetch } from 'undici/index.js'
+      await fetch(url, { dispatcher: getExternalRequestDispatcher() })
+    isValid: true
+    file: 'backend/modules/utils/http.mts'
+  - code: |-
+      import { fetch as undiciFetch } from 'undici/index.js'
+      await undiciFetch(url, { dispatcher })
+    isValid: true
+    file: 'backend/modules/structured-decisions/transport.mts'
+  - code: |-
+      import * as http from 'other-client'
+      await http.fetch(url)
+    isValid: true
+    file: 'backend/modules/utils/http.mts'
   - code: 'const response = await globalThis.fetch(url)'
     isValid: false
     file: 'backend/services/oauth-apple/index.mts'

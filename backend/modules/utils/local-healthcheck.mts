@@ -1,4 +1,4 @@
-import { fetch } from 'undici'
+import { fetch } from 'undici/index.js'
 import { createHttpDispatchers } from '@vouchington/http-transport/dispatchers'
 
 // ECS gives its probe five seconds. Finish the local HTTP request before that deadline,

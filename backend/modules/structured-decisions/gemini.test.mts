@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Response } from 'undici'
+import { Response } from 'undici/index.js'
 import { createStructuredDecisionClient } from './client.mts'
 
 const request = {

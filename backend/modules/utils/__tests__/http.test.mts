@@ -1,7 +1,7 @@
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { MockAgent } from 'undici'
+import { MockAgent } from 'undici/index.js'
 import { describe, expect, it, vi } from 'vitest'
 import { HttpRateLimitError, HttpServerError } from '@vouchington/sentry'
 import {
