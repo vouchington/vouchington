@@ -132,6 +132,7 @@ web:
   - 'web/**'
 storybook:
   - '.github/ci-path-filters.yml'
+  - 'test-helpers/bun-test/**'
   - 'ci/storybook-pages*.mts'
   - 'cloudflare-worker/package.json'
   - 'cloudflare-worker/src/basic-auth-credentials.mts'
@@ -508,7 +509,7 @@ portability:
 runtime-web:
   - '{.github/ci-path-filters.yml,test-helpers/bun-test/**,backend/test-helpers/aws-emulator*.mts,backend/test-helpers/vitest.setup.aws-emulator*.mts,backend/test-helpers/s3-test-environment.mts,ci/setup-web-integration.mts,ci/run-pnpm-command.mts,ci/timeout-headroom.mts,ci/stale-test-cache-cleanup.mts,api-contracts/**,api-fixtures/**,vitest.config.mts,test-helpers/vitest-config/storybook-browser-project.mts,test-helpers/vitest-config/web-projects.mts,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,backend/types/**,ts-shared/**,localization/catalog/routes.json,web/**}'
 runtime-storybook:
-  - '{.github/ci-path-filters.yml,ci/storybook-pages*.mts,cloudflare-worker/package.json,cloudflare-worker/src/basic-auth-credentials.mts,cloudflare-worker/src/storybook-pages-auth.mts,cloudflare-worker/src/timing-safe-credential-match.mts,localization/catalog/routes.json,web/**,vitest.config.mts,test-helpers/vitest-config/environment.mts,test-helpers/vitest-config/storybook-browser-aliases.mts,test-helpers/vitest-config/storybook-browser-project.mts,test-helpers/vitest-config/storybook-browser-optimize-deps.mts,test-helpers/vitest-config/web-projects.mts,pnpm-lock.yaml}'
+  - '{.github/ci-path-filters.yml,test-helpers/bun-test/**,ci/storybook-pages*.mts,cloudflare-worker/package.json,cloudflare-worker/src/basic-auth-credentials.mts,cloudflare-worker/src/storybook-pages-auth.mts,cloudflare-worker/src/timing-safe-credential-match.mts,localization/catalog/routes.json,web/**,vitest.config.mts,test-helpers/vitest-config/environment.mts,test-helpers/vitest-config/storybook-browser-aliases.mts,test-helpers/vitest-config/storybook-browser-project.mts,test-helpers/vitest-config/storybook-browser-optimize-deps.mts,test-helpers/vitest-config/web-projects.mts,pnpm-lock.yaml}'
   - '!web/.dependency-cruiser.cjs'
   - '!**/*.md'
   - '!**/*.mdx'

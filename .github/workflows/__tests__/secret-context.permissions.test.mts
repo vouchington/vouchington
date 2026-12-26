@@ -137,7 +137,7 @@ describe('secret-backed workflow context gates (permissions and security)', () =
     expect(storybookWorkflow).toContain('workflow_call:')
     expect(storybookWorkflow).toContain('runs-on: ubuntu-latest')
     expect(storybookWorkflow).toContain(
-      'VITEST_COVERAGE_SCOPE=web-storybook run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3',
+      'run_vitest_with_selection bun --no-env-file test-helpers/bun-test/run.mts web-storybook',
     )
     expect(storybookWorkflow).toContain("VITEST_STORYBOOK_BROWSER_MAX_WORKERS: '1'")
     expect(vitestConfig).toContain('VITEST_STORYBOOK_BROWSER_MAX_WORKERS')
