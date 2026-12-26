@@ -20,7 +20,10 @@ export async function processConversationMessageNotification(data: {
   messageId: string
   senderId: string
 }) {
-  const context = await getConversationNotificationContext(data.conversationId, data.senderId)
+  // The first message can create the conversation, which a lagging replica would not have yet.
+  const context = await getConversationNotificationContext(data.conversationId, data.senderId, {
+    readOnly: false,
+  })
   if (!context) return
   // Internal moderator talk has no notification entity type. The recipient read above stays bounded.
   if (context.channel_type === 'mod_internal') {

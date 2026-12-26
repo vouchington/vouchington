@@ -8,10 +8,10 @@ export const processUrlCreated = async (
   { id }: { id: string },
   options: Parameters<typeof getUrlById>[1] = {},
 ) => {
-  // Lookup admission resolves on the primary even if this listener's ordinary URL read lags.
+  // Both reads look up the URL whose insert enqueued this job, so neither may lag.
   await enqueueMissingHackerNewsLookups([id], { readOnly: false })
 
-  const url = await getUrlById(id, options)
+  const url = await getUrlById(id, { readOnly: false, ...options })
   if (!url) return
 
   if (url.hostname.is_blocked || !url.hostname.is_crawlable) return

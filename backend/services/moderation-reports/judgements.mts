@@ -139,7 +139,7 @@ export async function getLatestJudgementForEntity(
   query.append(fkColumn)
   query.append(sql` = ${entityId}::uuid ORDER BY id DESC LIMIT 1`)
 
-  const { rows } = await read<ModerationReportJudgement>(query)
+  const { rows } = await write<ModerationReportJudgement>(query) // A lagging replica could miss a newer one.
   return rows[0] ?? null
 }
 

@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { processAppleMembershipVerification } from './apple/process-verification.mts'
 import { processGooglePlayMembershipVerification } from './google/process-verification.mts'
@@ -7,7 +7,8 @@ import { isStoreBillingEnabled } from './purchase-controls.mts'
 import { rejectUnavailableMembershipProvider } from './provider-unavailable.mts'
 
 export async function processMembershipVerification(verificationId: string): Promise<void> {
-  const { rows } = await read<{
+  // The job runs right after the insert. A lagging replica would drop it as already settled.
+  const { rows } = await write<{
     provider: string
     is_server_initiated: boolean
   }>(sql`/* processMembershipVerification.provider */

@@ -38,7 +38,8 @@ export async function suspendUser(
 
   await accelerateUserSuspensionAfterCommit(userId)
 
-  const updated = await getPrivateUserByAny(userId)
+  // A lagging replica would return the suspension state from before this commit.
+  const updated = await getPrivateUserByAny(userId, { readOnly: false })
   if (!updated) throw createHttpError(404, 'User not found')
   return updated
 }
@@ -146,7 +147,8 @@ export async function unsuspendUser(
   void enqueueRefreshTopHashtags()
   await enqueueRecordedMembershipPauseCollectionBestEffort(userId)
 
-  const updated = await getPrivateUserByAny(userId)
+  // A lagging replica would return the suspension state from before this commit.
+  const updated = await getPrivateUserByAny(userId, { readOnly: false })
   if (!updated) throw createHttpError(404, 'User not found')
   return updated
 }

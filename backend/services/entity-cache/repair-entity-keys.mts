@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { normalizeKey } from '@ts-shared/utils/strings'
 import { addEntityBloomKeys, type EntityBloomFilterType } from './bloom-filter-repair.mts'
@@ -8,7 +8,8 @@ export async function repairEntityBloomKeys(
   id: string,
 ): Promise<void> {
   const query = sql`/* repairEntityBloomKeys */`.append(entityKeysQuery(entityType, id))
-  const { rows } = await read<{ id: string; lookup_key: string | null }>(query)
+  // The repair follows a write, so a lagging replica could miss the key it must add.
+  const { rows } = await write<{ id: string; lookup_key: string | null }>(query)
   const keys = rows.flatMap(row => [
     normalizeKey(row.id),
     ...(row.lookup_key ? [normalizeKey(row.lookup_key)] : []),
@@ -44,7 +45,8 @@ function entityKeysQuery(entityType: EntityBloomFilterType, id: string) {
 }
 
 export async function repairPostSlugBloomKey(postId: string, slug: string): Promise<void> {
-  const { rows } = await read(
+  // Lag-sensitive for the same reason as repairEntityBloomKeys.
+  const { rows } = await write(
     sql`/* repairPostSlugBloomKey */ SELECT slug FROM post_slugs WHERE post_id = ${postId} AND slug = ${slug}`,
   )
   if (rows.length > 0) await addEntityBloomKeys('posts', [normalizeKey(slug)])

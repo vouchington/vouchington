@@ -86,7 +86,7 @@ export const processPostUpdated = async ({
 }) => {
   const post = contentChanged
     ? await getPostModerationInput(id, { readOnly: false })
-    : await getPostByAny(id)
+    : await getPostByAny(id, { readOnly: false })
   if (!post) return
   await repairEntityBloomKeys('posts', id)
 

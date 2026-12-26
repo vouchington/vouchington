@@ -13,6 +13,7 @@ import {
   setPostDeletedForTest,
   readAllQueueJobs,
 } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '@services/communities/types'
 import { isFirstCommunityPost } from '../get.mts'
@@ -30,6 +31,13 @@ describe('isFirstCommunityPost', () => {
     owner = await createTestUser()
     community = await insertTestCommunity({ createdById: owner.id, visibility: 'public' })
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+  })
+
+  it('checks for a first community post on the primary, so lag cannot skip detection', async () => {
+    const { pools } = await observeTestPostgresQueryPools('/* isFirstCommunityPost */', () =>
+      isFirstCommunityPost(randomUUID(), randomUUID(), randomUUID()),
+    )
+    expect(pools).toEqual(['write'])
   })
 
   it('recognizes the first post only while it exists and is active', async () => {

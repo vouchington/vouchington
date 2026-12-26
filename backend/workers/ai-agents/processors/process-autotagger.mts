@@ -19,7 +19,8 @@ export async function processAutotaggerRssFeedItem(
     getAutotaggerPaidLimitsFields()
   if (!enabled) return null
 
-  const item = await getRssFeedItemSourceState(job.data.rss_feed_item_id)
+  // The job follows the item's insert, so a lagging replica would drop it.
+  const item = await getRssFeedItemSourceState(job.data.rss_feed_item_id, { readOnly: false })
   if (!item) return null
 
   await applyCollaborativeTopicRelations(item.id, {
