@@ -26,6 +26,7 @@ const suites: Record<string, Suite> = {
   'static-analysis-tools': { isolate: true, timeoutMs: 5_000 },
   'docker-deploy': { isolate: true, timeoutMs: 5_000 },
   'playwright-helpers': { isolate: true, timeoutMs: 5_000 },
+  'github-actions': { isolate: true, timeoutMs: 5_000 },
 }
 
 const root = resolve(import.meta.dirname, '../..')
