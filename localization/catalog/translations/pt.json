@@ -7387,6 +7387,7 @@
 {"id":"copy.settings.privacy.seeSpending","value":"Quem pode ver seus gastos"},
 {"id":"copy.settings.privacy.seeTrust","value":"Quem pode ver em quem você confia"},
 {"id":"copy.settings.privacy.sendMessages","value":"Quem pode enviar mensagens diretas para você"},
+{"id":"copy.settings.usernameReserved","value":"Este nome de usuário é reservado para a equipe da Vouchington. Escolha outro."},
 {"id":"copy.shared.accountType.aiAgent","value":"Agente de IA"},
 {"id":"copy.shared.accountType.official","value":"Oficial"},
 {"id":"copy.shared.accountType.system","value":"Sistema"},

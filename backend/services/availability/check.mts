@@ -12,6 +12,7 @@ import { getTopicByName, isTopicKeyReserved } from '@services/topics/get-by-name
 import { getCommunityBySlugOnly } from '@services/communities/get'
 import { getPostByAny, postSlugExists } from '@services/posts/get'
 import { getPublicUserByAny } from '@services/users/get'
+import { isReservedUsername } from '@services/users/reserved-usernames'
 import type { Topic } from '@services/topics/types'
 
 export type AvailabilityKind =
@@ -135,6 +136,7 @@ export async function checkAvailability(
     }
     case 'username': {
       if (!isUsername(trimmed)) return { available: true, conflict: null }
+      if (isReservedUsername(trimmed)) return { available: false, conflict: null }
       if (await bloomDefinitelyMisses('users', normalizeKey(trimmed)))
         return { available: true, conflict: null }
       const user = await getPublicUserByAny(trimmed)

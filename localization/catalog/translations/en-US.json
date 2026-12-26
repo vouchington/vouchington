@@ -7393,6 +7393,7 @@
 {"id":"copy.settings.privacy.seeSpending","value":"Who can see your spending"},
 {"id":"copy.settings.privacy.seeTrust","value":"Who can see your trust choices"},
 {"id":"copy.settings.privacy.sendMessages","value":"Who can send you direct messages"},
+{"id":"copy.settings.usernameReserved","value":"This username is reserved for Vouchington staff. Choose a different one."},
 {"id":"copy.shared.accountType.aiAgent","value":"AI Agent"},
 {"id":"copy.shared.accountType.official","value":"Official"},
 {"id":"copy.shared.accountType.system","value":"System"},

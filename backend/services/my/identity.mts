@@ -8,6 +8,7 @@ import { clearRequestCurrentUser } from '@modules/utils/request-context'
 import { validateUsername } from '@modules/utils'
 import onError from '@modules/on-error'
 import { getPrivateUserByAny } from '@services/users'
+import { assertUsernameNotReserved } from '@services/users/reserved-usernames'
 import { commitUserUpdateOperation } from '@services/users/update-username-publication'
 import { ensureDefaultLandingPage } from './landing-pages/index.mts'
 import { enqueueOnUserUpdated } from '@queues/entity-listeners/enqueues'
@@ -16,6 +17,7 @@ import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enq
 
 export async function updateUsername(userId: string, username: string): Promise<void> {
   const validated = validateUsername(username)
+  assertUsernameNotReserved(validated)
   const existing = await getPrivateUserByAny(validated)
   assert(!existing || existing.id === userId, 422, `Username ${username} is already taken`)
   const input = sql`UPDATE users SET username = ${validated}`
