@@ -50,8 +50,9 @@ export const toolingProjectPolicies = {
   'playwright-helpers': {
     environmentPolicy: 'worktree-db',
     runInToolingTest: true,
-    runInToolingWorkflow: true,
-    runInDedicatedToolingWorkflow: false,
+    // CI runs playwright-helpers in its own bun test step (tests-tooling.yml, test-helpers/bun-test/run.mts).
+    runInToolingWorkflow: false,
+    runInDedicatedToolingWorkflow: true,
   },
   'i18n-extract-codemod': {
     environmentPolicy: 'isolated',
