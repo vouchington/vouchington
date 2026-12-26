@@ -122,11 +122,6 @@
       "max": 34
     },
     {
-      "file": "cloudflare-worker/src/request-handler.mts",
-      "symbol": "fetchInner",
-      "max": 46
-    },
-    {
       "file": "cloudflare-worker/src/sitemap-routing.mts",
       "symbol": "getSitemapOriginPath",
       "max": 31
@@ -310,10 +305,6 @@
     {
       "file": "ci/workflow-revision-policy.mts",
       "max": 59
-    },
-    {
-      "file": "cloudflare-worker/src/request-handler.mts",
-      "max": 51
     },
     {
       "file": "dev/fake-vertex-google.mts",
