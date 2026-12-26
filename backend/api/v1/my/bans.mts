@@ -37,6 +37,7 @@ app.route('/api/v1/my/bans').get(async (ctx: Context) => {
     id: ban.id,
     community_id: ban.community_id,
     community_slug: ban.community_slug,
+    community_name: ban.community_name,
     user_id: ban.user_id,
     reason: ban.reason,
     expires_at: ban.expires_at,

@@ -1,4 +1,5 @@
 import {
+  hydratedCommunityName,
   hydratedPublicText,
   type NotificationText,
   type NotificationTextInput,
@@ -64,9 +65,12 @@ export function moderationAppealResolved({
   }
 }
 
-export function communityBan({ t }: NotificationTextInput): NotificationText {
+export function communityBan(input: NotificationTextInput): NotificationText {
+  const { t } = input
   return {
-    title: t('notifications.kind.community_ban.title'),
+    title: t('notifications.kind.community_ban.title', {
+      community: hydratedCommunityName(input),
+    }),
     body: t('notifications.kind.community_ban.body'),
   }
 }

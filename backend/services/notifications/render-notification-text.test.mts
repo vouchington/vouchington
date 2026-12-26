@@ -85,6 +85,15 @@ describe('renderNotificationText', () => {
     expect(render({ kind: 'user_warning', user_warning_id: 'w1' }).body).toContain('Be kind.')
   })
 
+  it('names the community a person was banned from when it is visible', () => {
+    expect(render({ kind: 'community_ban', community_id: 'c1' }).title).toBe(
+      'You have been banned from Book Club',
+    )
+    expect(render({ kind: 'community_ban', community_id: 'hidden' }).title).toBe(
+      'You have been banned from a community',
+    )
+  })
+
   it('renders a localized title for another catalog locale', () => {
     const english = render({ kind: 'community_ban', community_id: 'c1' })
     const spanish = render({ kind: 'community_ban', community_id: 'c1' }, 'es')

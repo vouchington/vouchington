@@ -25,7 +25,6 @@ const FIXED_COPY_KINDS = [
   'review_actioned_note',
   'user_warning',
   'moderation_appeal_resolved',
-  'community_ban',
   'direct_message',
   'modmail',
   'household_invitation',
@@ -113,6 +112,8 @@ export function renderNotificationText(
         body: reason ? tk(`${kind}.bodyWithReason`, { reason }) : tk(`${kind}.body`, { community }),
       }
     }
+    case 'community_ban':
+      return { title: tk(`${kind}.title`, { community }), body: tk(`${kind}.body`) }
     case 'community_role_changed':
       return {
         title: tk(`${kind}.title`, { community }),

@@ -26,6 +26,7 @@ const dataWithBan: MyBansResponse = {
       id: 'ban-1',
       community_id: 'community-1',
       community_slug: 'credit-cards',
+      community_name: 'Credit Cards',
       user_id: 'user-1',
       reason: 'Violation of community rules.',
       expires_at: null,
@@ -62,7 +63,7 @@ describe('MyBansClient', () => {
   it('shows community link when community_slug is set', () => {
     render(<MyBansClient initialData={dataWithBan} />)
 
-    const link = screen.getByRole('link', { name: 'credit-cards' })
+    const link = screen.getByRole('link', { name: 'Credit Cards' })
     expect(link).toBeInTheDocument()
     expect(link).toHaveAttribute('href', '/communities/credit-cards')
   })
@@ -106,6 +107,7 @@ describe('MyBansClient', () => {
       id: 'ban-2',
       community_id: 'community-2',
       community_slug: 'investing',
+      community_name: 'Investing',
       user_id: 'user-1',
       reason: null,
       expires_at: null,

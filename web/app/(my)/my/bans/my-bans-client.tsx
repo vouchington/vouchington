@@ -59,7 +59,7 @@ export function MyBansClient({ initialData }: MyBansClientProps) {
                       className='underline'
                       prefetch={false}
                     >
-                      {ban.community_slug}
+                      {ban.community_name}
                     </Link>
                   </p>
                 ) : (

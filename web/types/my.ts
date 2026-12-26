@@ -16,6 +16,7 @@ export interface MyActiveCommunityBan {
   id: string
   community_id: string
   community_slug: string | null
+  community_name: string | null
   user_id: string
   reason: string | null
   expires_at: string | null
