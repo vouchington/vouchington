@@ -12,7 +12,8 @@ const execFileAsync = promisify(execFile)
 const mergeDriverSetupPath = fileURLToPath(
   new URL('../lib/localization-merge-driver.sh', import.meta.url),
 )
-const driver = 'vouchington-localization git-merge %O %A %B --path %P'
+const driver =
+  'PATH="$PWD/node_modules/.bin:$PATH" vouchington-localization git-merge %O %A %B --path %P'
 
 async function git(cwd: string, args: string[], env: NodeJS.ProcessEnv = {}) {
   return execFileAsync('git', ['-c', 'core.hooksPath=/dev/null', ...args], {
@@ -89,7 +90,7 @@ describe('localization merge driver bootstrap', () => {
     expect(existsSync(worktreeConfig.trim())).toBe(false)
   })
 
-  it('passes the logical catalog path to Git’s configured merge driver', async () => {
+  it('runs the installed driver with the catalog path when it is not on PATH', async () => {
     const { repo, root } = await makeRepository()
     await mkdir(join(repo, 'localization', 'catalog'), { recursive: true })
     await writeFile(
@@ -105,9 +106,9 @@ describe('localization merge driver bootstrap', () => {
     await writeFile(join(repo, 'localization', 'catalog', 'aliases.json'), '[{"alias":"ours"}]\n')
     await commit(repo, 'ours catalog')
 
-    const bin = join(root, 'bin')
+    const bin = join(repo, 'node_modules', '.bin')
     const log = join(root, 'driver.log')
-    await mkdir(bin)
+    await mkdir(bin, { recursive: true })
     const executable = join(bin, 'vouchington-localization')
     await writeFile(executable, '#!/bin/sh\nprintf "%s\\n" "$*" > "$LOCALIZATION_DRIVER_LOG"\n')
     await chmod(executable, 0o755)
@@ -115,7 +116,7 @@ describe('localization merge driver bootstrap', () => {
 
     await git(repo, ['merge', '--no-ff', 'theirs'], {
       LOCALIZATION_DRIVER_LOG: log,
-      PATH: `${bin}:${process.env.PATH ?? ''}`,
+      PATH: '/usr/local/bin:/usr/bin:/bin',
     })
 
     const { stdout } = await execFileAsync('cat', [log])
