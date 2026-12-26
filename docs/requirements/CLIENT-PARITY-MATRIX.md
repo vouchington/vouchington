@@ -104,6 +104,8 @@ the clients repository yet.
 - Show `N+` when `unread_count_capped` is true, refresh on `poll_interval_seconds`, and ignore an
   unread count observed earlier than the one on screen.
 - Handle `LANDING_PAGE_SLUG_TAKEN`.
+- Pass the community's name to the ban notification title, with `fallbackCommunity` when it is not
+  sent, and show `community_name` in the list of a person's bans.
 - Swift: poll pending analytics in the inline admin rows.
 
 ### Staff and MCP
