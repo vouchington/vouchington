@@ -49,8 +49,8 @@ let pendingRead: Promise<Map<string, SavedRow['fields']>> | undefined
 
 /**
  * Supplies saved values for the fields that Valkey lost. A process starts all of its configs at
- * once, so configs that miss together share one read of this small table. A config never starts
- * again after its first load fails, so the read repeats until PostgreSQL answers.
+ * once, so configs that miss together share one read of this small table. A failed first load
+ * rejects `waitForInitialization()`, so the read repeats until PostgreSQL answers.
  */
 export function createSavedFieldsLoader(schema: ConfigSchema, query: QueryExecutor = write) {
   return async (): Promise<Record<string, DynamicConfigField>> => {
