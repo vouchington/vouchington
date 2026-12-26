@@ -47,15 +47,12 @@ export function buildToolingTestArgs(args: string[]): string[] {
     if (!project || toolingWorkflowProjectNames.length !== 1) {
       throw new Error('The watched Bun step needs exactly one tooling project')
     }
-    return [
-      'bun',
-      '--no-env-file',
-      'test-helpers/bun-test/run.mts',
-      project,
-      ...forwardedArgs
-        .filter(arg => arg !== '--workflow-projects')
-        .map(arg => (arg === '--coverage=true' ? '--coverage' : arg)),
-    ]
+    const bunArgs = ['bun', '--no-env-file', 'test-helpers/bun-test/run.mts', project]
+    for (const arg of forwardedArgs) {
+      if (arg !== '--workflow-projects')
+        bunArgs.push(arg === '--coverage=true' ? '--coverage' : arg)
+    }
+    return bunArgs
   }
 
   return [
