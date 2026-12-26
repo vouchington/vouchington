@@ -85,6 +85,8 @@ export function createVouchaPlaywrightConfig({
     timeoutGuard: vouchaTimeoutGuard,
     junitOutputFile,
     ci: CI,
+    // The package default is one retry in CI, which would let a flaky test pass.
+    retries: 0,
     env: process.env,
     // The per-file durations that ci/playwright/timings.mts merges into the shard timings.
     extraReporters: [
