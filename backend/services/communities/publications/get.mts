@@ -52,6 +52,19 @@ export function moderatorReviewVersionSql(
     CASE WHEN ${reviewAlias}.automod_action = 'hold' THEN ':held' ELSE '' END`
 }
 
+/** A community rejection leaves a reason the author can read. A hold is removed instead,
+ * and a platform rejection prevents the author from opening the post. */
+export function rejectionReasonVisibleSql(
+  post: 'rp' | 'target_post',
+  review: 'cpr' | 'cpr_pending',
+): string {
+  return `(${review}.post_id IS NOT NULL
+    AND ${review}.automod_action IS DISTINCT FROM 'hold'
+    AND ${review}.platform_override_at IS NULL
+    AND ${post}.rejected_at IS NULL
+    AND ${post}.created_by_id IS NOT NULL)`
+}
+
 /** Posts waiting for approval, the latest to enter the queue first. */
 export async function searchPendingPosts(
   communityId: string,

@@ -1,0 +1,77 @@
+{
+  "entries": [
+    {
+      "admin_action_path": "/discussion/fixture-post",
+      "author_sees_rejection_reason": true,
+      "automod_hold": null,
+      "community_ban_evasion": null,
+      "created_at": "2026-01-01T00:00:00Z",
+      "entity_id": "00000000-0000-7000-8000-000000000905",
+      "entity_type": "post",
+      "id": "00000000-0000-7000-8000-000000000905",
+      "judgement": null,
+      "link_url": null,
+      "post_moderation_context": null,
+      "queue_source": "community_review",
+      "reason": null,
+      "report_count": 0,
+      "resolved_by_id": null,
+      "resolver_display_name": null,
+      "resolver_username": null,
+      "review_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reviewed_at": null,
+      "status": "pending",
+      "target_available": true,
+      "target_content": {
+        "declared_language": null,
+        "kind": "post",
+        "lingua_rs_detected_language": null,
+        "text": "Fixture post"
+      },
+      "target_label": "Fixture post",
+      "target_path": "/discussion/fixture-post",
+      "target_user_id": "user-1"
+    },
+    {
+      "admin_action_path": "/discussion/held-post",
+      "author_sees_rejection_reason": false,
+      "automod_hold": {
+        "rule_id": "00000000-0000-7000-8000-000000000903",
+        "rule_text": "No referral links"
+      },
+      "community_ban_evasion": null,
+      "created_at": "2026-01-01T00:00:00Z",
+      "entity_id": "00000000-0000-7000-8000-000000000902",
+      "entity_type": "post",
+      "id": "00000000-0000-7000-8000-000000000902",
+      "judgement": null,
+      "link_url": "https://example.com/held-link",
+      "post_moderation_context": null,
+      "queue_source": "community_review",
+      "reason": null,
+      "report_count": 0,
+      "resolved_by_id": null,
+      "resolver_display_name": null,
+      "resolver_username": null,
+      "review_version": "3b0c7a9e5d2f41b8a6c1e4d97f0a28b5c3d6e9f1a4b7c0d2e5f8a1b4c7d0e3f6:00000000-0000-7000-8000-000000000904",
+      "reviewed_at": null,
+      "status": "pending",
+      "target_available": true,
+      "target_content": {
+        "declared_language": null,
+        "kind": "post",
+        "lingua_rs_detected_language": null,
+        "text": "Held post"
+      },
+      "target_label": "Held post",
+      "target_path": "/discussion/held-post",
+      "target_user_id": "user-1"
+    }
+  ],
+  "page_info": {
+    "end_cursor": null,
+    "has_next_page": false,
+    "start_cursor": null
+  },
+  "viewer_tier": "moderator"
+}

@@ -1,12 +1,17 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { moderatorReviewVersionSql } from '@services/communities/publications/get'
+import {
+  moderatorReviewVersionSql,
+  rejectionReasonVisibleSql,
+} from '@services/communities/publications/get'
 
 /** Requires the join from `pendingCommunityReviewJoinSql()`. */
 export function pendingCommunityReviewColumnsSql(): SQLStatement {
   return sql`
       cpr_pending.post_id IS NOT NULL AS target_pending_community_review,
       COALESCE(cpr_pending.automod_action = 'hold', false) AS target_automod_held,
-      CASE WHEN cpr_pending.post_id IS NOT NULL THEN `
+      `
+    .append(rejectionReasonVisibleSql('target_post', 'cpr_pending'))
+    .append(' AS rejection_reason_visible, CASE WHEN cpr_pending.post_id IS NOT NULL THEN ')
     .append(moderatorReviewVersionSql('target_post', 'cpr_pending'))
     .append(' END AS target_review_version')
 }

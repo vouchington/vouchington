@@ -26,6 +26,7 @@ type CommunityQueueEntryFields = {
   automod_hold: CommunityAutomodHold | null
   /** The post version a waiting entry shows, sent back to approve it; null for every other entry. */
   review_version: string | null
+  rejection_reason_visible: boolean
   /** Where a waiting link post points, read with `review_version`; null for every other entry. */
   link_url: string | null
 }

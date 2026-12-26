@@ -115,9 +115,11 @@ app.route('/api/v1/communities/:idOrSlug/reports/pending').get(async (ctx: Conte
         target_is_anonymous,
         post_moderation_context: _pmc,
         proof_deadline_at: _proofDeadline,
+        rejection_reason_visible,
         ...report
       }) => ({
         ...(native ? withNativeProofReason(report) : report),
+        author_sees_rejection_reason: !isStaff && rejection_reason_visible,
         ...(isStaff
           ? {
               reporter_user_id,

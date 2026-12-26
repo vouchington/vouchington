@@ -11221,7 +11221,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-queue": {
       "bodyKind": "content",
-      "hash": "aad1560524d3d33c9cc4373c07fe3624d797630a36caebb0f647e256f396d98b",
+      "hash": "ff008b4a1e765db91eed5f73b574fab74c853da360f23e242559c6329f9efef3",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -11548,6 +11548,12 @@
                     "items": {
                       "additionalProperties": false,
                       "properties": {
+                        "author_sees_rejection_reason": {
+                          "required": true,
+                          "schema": {
+                            "type": "boolean"
+                          }
+                        },
                         "automatic_judgement_enabled": {
                           "required": false,
                           "schema": {
@@ -11882,6 +11888,12 @@
                                     "type": "string"
                                   }
                                 ]
+                              }
+                            },
+                            "author_sees_rejection_reason": {
+                              "required": true,
+                              "schema": {
+                                "type": "boolean"
                               }
                             },
                             "automatic_judgement_enabled": {
@@ -12262,6 +12274,12 @@
                                     "type": "string"
                                   }
                                 ]
+                              }
+                            },
+                            "author_sees_rejection_reason": {
+                              "required": true,
+                              "schema": {
+                                "type": "boolean"
                               }
                             },
                             "automatic_judgement_enabled": {
@@ -12699,6 +12717,12 @@
                                     "type": "string"
                                   }
                                 ]
+                              }
+                            },
+                            "author_sees_rejection_reason": {
+                              "required": true,
+                              "schema": {
+                                "type": "boolean"
                               }
                             },
                             "automatic_judgement_enabled": {
@@ -15570,7 +15594,7 @@
     },
     "GET:/api/v1/communities/:idOrSlug/reports/pending": {
       "bodyKind": "content",
-      "hash": "842690dce5a5aff3350cb8c0460e83a3d397b750efa7c27c18ecc4a758e6f97e",
+      "hash": "10169221eae29f3b6aa1645ab80fbadd4b252a93dc204c3952af630a272373d7",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -15931,6 +15955,12 @@
                             ]
                           }
                         },
+                        "author_sees_rejection_reason": {
+                          "required": true,
+                          "schema": {
+                            "type": "boolean"
+                          }
+                        },
                         "case_id": {
                           "required": true,
                           "schema": {
@@ -16263,6 +16293,12 @@
                                 "type": "string"
                               }
                             ]
+                          }
+                        },
+                        "author_sees_rejection_reason": {
+                          "required": true,
+                          "schema": {
+                            "type": "boolean"
                           }
                         },
                         "automatic_judgement_enabled": {
@@ -105913,8 +105949,36 @@
         "sort": "created_at_desc"
       },
       "responseSchema": {
-        "hash": "e50d0e43b8d7c9b8b1d31a98593248bc1f5754cbf3687ea03ff2729e32825b2f",
+        "hash": "ad1739a14292ad8829a84b75f42db67f1ce8ca0217b26335722cc7917692b0e5",
         "key": "native.community.pending-reports.paginated"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "fixture-community"
+        },
+        "routeTemplate": "/api/v1/communities/:idOrSlug/reports/pending"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-account-pagination-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/communities/:idOrSlug/reports/pending",
+      "bodyFile": "responses/native.community.pending-reports.waiting.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.community.pending-reports.waiting",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/communities/rejection-reason-visibility.test.mts"],
+      "path": "/api/v1/communities/fixture-community/reports/pending",
+      "query": {
+        "limit": "1",
+        "sort": "created_at_desc"
+      },
+      "responseSchema": {
+        "hash": "d32cf006414cb541e8a60c0266c0df5dcf54d0a94738c797c558a1fc0d3a9cd4",
+        "key": "native.community.pending-reports.waiting"
       },
       "route": {
         "pathParams": {
@@ -108235,7 +108299,7 @@
       "migratedFrom": ["backend/api/v1/communities/moderation-queue.mts"],
       "path": "/api/v1/communities/test-community/moderation-queue",
       "responseSchema": {
-        "hash": "a66a5ff79445e9fa037f34d66e77ec8cf76ce8ad46f92a0e3d56dc9e63654580",
+        "hash": "45de8c96359006ab67aad051e7ff24f25aa560ae9eb46d82cb4cd5fd0897ffee",
         "key": "web.communities.moderation-queue.default"
       },
       "route": {
@@ -108263,8 +108327,36 @@
         "source": "community_review"
       },
       "responseSchema": {
-        "hash": "4a472e9f42209479c1588e31483c13dcad64ba00d69d5aa305639e2768afc534",
+        "hash": "7babf1b2c45bbd86148970018073929aa0e8651b94155bd916a5871be66c4b9d",
         "key": "native.communities.moderation-queue.held.default"
+      },
+      "route": {
+        "pathParams": {
+          "communitySlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:communitySlug/moderation-queue"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/moderation-queue",
+      "bodyFile": "responses/native.communities.moderation-queue.waiting.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.communities.moderation-queue.waiting",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/communities/rejection-reason-visibility.test.mts"],
+      "path": "/api/v1/communities/test-community/moderation-queue",
+      "query": {
+        "limit": "2",
+        "source": "community_review"
+      },
+      "responseSchema": {
+        "hash": "d09e579af7135ebd9b9738e5cf96e33fe51ca13a494bf4368a2a49102f3d6e9d",
+        "key": "native.communities.moderation-queue.waiting"
       },
       "route": {
         "pathParams": {

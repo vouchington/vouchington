@@ -32,6 +32,7 @@ import {
 import type { ModerationQueueClaim } from './types.mts'
 
 export type CommunityPendingModerationReport = PendingModerationReport & {
+  rejection_reason_visible: boolean
   escalated_at: Date | null
   escalated_by_id: string | null
   claim: ModerationQueueClaim | null
