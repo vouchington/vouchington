@@ -162,6 +162,8 @@ describe('queue assertion policy', () => {
       writeFileSync(
         join(root, invalid),
         `${imports}
+        import { enqueueWorkBestEffort } from './enqueues.mts'
+        expect(() => enqueueWorkBestEffort()).not.toThrow()
         expect(() => enqueue([])).toThrow()
         expect(() => queues.enqueueBulkSourceSyncs([])).not.toThrow()
         expect(() => enqueueAppealResolutionQueued('id', 'run')).toThrow()
@@ -173,11 +175,9 @@ describe('queue assertion policy', () => {
       writeFileSync(
         join(root, valid),
         `${imports}
-        import { enqueueWorkBestEffort } from './enqueues.mts'
         await expect(enqueue([])).rejects.toThrow()
         expect(await queues.enqueueBulkSourceSyncs([])).toBeUndefined()
         expect(() => enqueueAppealResolution('id', 'run')).not.toThrow()
-        expect(() => enqueueWorkBestEffort()).not.toThrow()
       `,
       )
       return [invalid, valid]
@@ -185,7 +185,7 @@ describe('queue assertion policy', () => {
     const findings = report.diagnostics.filter(
       item => item.code === 'no-mistakes(test-no-async-to-throw)',
     )
-    expect(findings).toHaveLength(4)
+    expect(findings).toHaveLength(5)
     for (const finding of findings) expect(finding.filename).toMatch(/\/invalid\.test\.mts$/u)
   })
 })
