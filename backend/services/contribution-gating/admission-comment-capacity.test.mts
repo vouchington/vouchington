@@ -60,7 +60,7 @@ describe('comment contribution capacity', () => {
 
   it('admits a comment after a discussion has used the shared post window', async () => {
     const user = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
-    const actor = createContributionPolicyActor(user.id, 'plus')
+    const actor = createContributionPolicyActor(user, 'plus')
     const snapshot = Object.fromEntries(
       Object.entries(AUTHORED_CONTRIBUTION_POLICY_DEFAULTS).flatMap(([action, tiers]) =>
         Object.entries(tiers).flatMap(([tier, value]) => [

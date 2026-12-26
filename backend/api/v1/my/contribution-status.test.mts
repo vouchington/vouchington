@@ -210,7 +210,7 @@ async function recordAdmission(user: PrivateUser, source: 'discussion' | 'review
       source,
       policy: resolveContributionPolicy(
         getContributionPolicyConfigSnapshot(),
-        createContributionPolicyActor(user.id, null),
+        createContributionPolicyActor(user, null),
         source,
       ),
       execute: executeTestAdmittedPost,

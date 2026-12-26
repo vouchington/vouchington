@@ -29,7 +29,7 @@ export async function admitImportedTopicRecommendation(
     ? undefined
     : resolveContributionDailyOnlyPolicy(
         getContributionPolicyConfigSnapshot(),
-        createContributionPolicyActor(currentUser.id, membershipPlan),
+        createContributionPolicyActor(currentUser, membershipPlan),
         'topic_recommendation',
       )
   return runContributionAdmission({
