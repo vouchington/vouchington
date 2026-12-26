@@ -54,9 +54,7 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
     anonymous: !currentUser,
   })
   const { shouldReturnEmpty, searchOptions: parsed } = parsedSearchParams
-  const pasted = parsed.semantic_search_query
-    ? undefined
-    : await resolvePastedUrl(query.q, parsed.text_search_query)
+  const pasted = await resolvePastedUrl(query.q, parsed)
   const searchOptions = { ...parsed, ...pasted }
   if (!currentUser) searchOptions.limit = clampAnonLimit(searchOptions.limit)
 

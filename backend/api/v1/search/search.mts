@@ -37,7 +37,7 @@ app.route('/api/v1/search').get(async ctx => {
 
   validateTopicSearchTerms(ctx.query, [], true)
   const hashtagResult = await resolveHashtagTopicSearch(rawQ, { anonymous: !currentUser })
-  const pasted = await resolvePastedUrl(rawQ, hashtagResult.textSearchQuery)
+  const pasted = await resolvePastedUrl(rawQ, { text_search_query: hashtagResult.textSearchQuery })
   const textSearchQuery = pasted ? undefined : hashtagResult.textSearchQuery
   const hashtagTopicIds = hashtagResult.topicIds
   const hashtagAliasIds = hashtagResult.filters.flatMap(filter =>
