@@ -13,7 +13,8 @@ retries without affecting the others.
 - `createPost()` records an `approve` clearance change for admin-created posts
 - Recovery reads the immutable clearance marker written at creation; it never treats a later role
   grant as creation-time bypass.
-- Moderation, spam detection and community moderation are skipped; every other creation job still runs
+- Moderation, spam detection, community moderation and the post classifier's label run are skipped;
+  tagging and the other creation jobs still run
 - Later content edits still reset clearance to `pending` and use the normal update pipeline
   ([which edits reset](../../requirements/moderation/MODERATION-FLOWS.md#editing-a-decided-post))
 

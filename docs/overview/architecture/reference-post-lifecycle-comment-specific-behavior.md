@@ -14,4 +14,5 @@ such as the `politics-averse` label run on comments without a separate comment-o
 `updatePost()` writes the revision in its own transaction and resets clearance only when the content
 changes; see
 [Editing a decided post](../../requirements/moderation/MODERATION-FLOWS.md#editing-a-decided-post). A
-changed text gets a new spam check and, once approved, a community moderation run per content digest.
+changed text gets a new spam check and, if published or waiting in a community, a community moderation
+run per content digest.
