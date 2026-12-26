@@ -90,7 +90,7 @@ export async function runCommunityAutoTaggerCatalogCapacity(): Promise<void> {
   await seedOtherModerators(transaction, noiseUserIds, communityIds[1]!)
   const { slugs, expected, catalogRows, activeModerators, toggleRows } =
     await seedCommunityTaggerToggles(transaction, communityIds)
-  assert.equal(slugs.length, 7)
+  assert.equal(slugs.length, 6)
   assert.deepEqual(
     expected.map(row => row.slug),
     slugs,
