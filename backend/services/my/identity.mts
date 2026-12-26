@@ -17,10 +17,9 @@ import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enq
 
 export async function updateUsername(userId: string, username: string): Promise<void> {
   const validated = validateUsername(username)
+  assertUsernameNotReserved(validated)
   const existing = await getPrivateUserByAny(validated)
-  const holdsName = existing?.id === userId
-  assertUsernameNotReserved(validated, holdsName ? existing.username : null)
-  assert(!existing || holdsName, 422, `Username ${username} is already taken`)
+  assert(!existing || existing.id === userId, 422, `Username ${username} is already taken`)
   const input = sql`UPDATE users SET username = ${validated}`
   input.append(sql` WHERE id = ${userId} AND deleted_at IS NULL`)
   input.append(sql` RETURNING WITH (OLD AS prior) prior.username AS previous_username`)

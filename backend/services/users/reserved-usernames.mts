@@ -29,10 +29,9 @@ export function isReservedUsername(username: string): boolean {
 
 /**
  * Call where a member chooses a name, not in `validateUsername`: lookups use that one, and must
- * still find platform accounts. An account that already holds the name, in any case, keeps it.
+ * still find platform accounts, which are seeded with SQL and never pass through here.
  */
-export function assertUsernameNotReserved(username: string, currentUsername?: string | null): void {
-  if (username.toLowerCase() === currentUsername?.toLowerCase()) return
+export function assertUsernameNotReserved(username: string): void {
   if (isReservedUsername(username)) {
     throw createCodedError(422, 'This username is reserved', USERNAME_RESERVED)
   }

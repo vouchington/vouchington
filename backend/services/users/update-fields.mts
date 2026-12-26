@@ -70,7 +70,7 @@ export async function updateUserFields(
   if (typeof username === 'string' && username !== '') {
     const existingUser = loadedUser ?? (await getPrivateUserByAny(userId))
     assert(existingUser, 404, 'User not found')
-    assertUsernameNotReserved(username, existingUser.username)
+    assertUsernameNotReserved(username)
   }
 
   const query = sql`UPDATE users SET`
