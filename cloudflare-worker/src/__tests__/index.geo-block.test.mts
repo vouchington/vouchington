@@ -26,32 +26,64 @@ describe('geo-blocking', () => {
     vi.restoreAllMocks()
   })
 
-  it.each(['CN', 'HK', 'IR', 'RU', 'KP', 'BY', 'SY', 'VE', 'CU', 'MM', 'SD'])(
-    'returns 403 for %s',
-    async country => {
-      const response = await worker.fetch(
-        new Request('https://voucha.ai/', {
-          headers: { 'cf-ray': 'test-ray', 'cf-ipcountry': country, 'cf-connecting-ip': '1.1.1.1' },
-        }),
-        baseEnv,
-        createContext(baseEnv),
-      )
+  it('returns 403 for a blocked country', async () => {
+    const env: Env = { ...baseEnv, GEO_BLOCKED_COUNTRIES: 'CN,IR,RU' }
 
-      expect(response.status).toBe(403)
-      expect(await response.json()).toMatchObject({
-        message: 'Access denied',
-        code: 'FORBIDDEN',
-      })
-    },
-  )
+    const response = await worker.fetch(
+      new Request('https://voucha.ai/', {
+        headers: { 'cf-ray': 'test-ray', 'cf-ipcountry': 'CN', 'cf-connecting-ip': '1.1.1.1' },
+      }),
+      env,
+      createContext(env),
+    )
+
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({
+      message: 'Access denied',
+      code: 'FORBIDDEN',
+    })
+  })
 
   it('allows requests from unblocked countries', async () => {
+    const env: Env = { ...baseEnv, GEO_BLOCKED_COUNTRIES: 'CN,IR,RU' }
+
     const response = await worker.fetch(
       new Request('https://voucha.ai/', {
         headers: { 'cf-ray': 'test-ray', 'cf-ipcountry': 'US', 'cf-connecting-ip': '1.1.1.1' },
       }),
-      baseEnv,
-      createContext(baseEnv),
+      env,
+      createContext(env),
+    )
+
+    expect(response.status).toBe(200)
+    expect(globalThis.fetch).toHaveBeenCalled()
+  })
+
+  it('allows requests when GEO_BLOCKED_COUNTRIES is empty (blocking disabled)', async () => {
+    const env: Env = { ...baseEnv, GEO_BLOCKED_COUNTRIES: '' }
+
+    const response = await worker.fetch(
+      new Request('https://voucha.ai/', {
+        headers: { 'cf-ray': 'test-ray', 'cf-ipcountry': 'CN', 'cf-connecting-ip': '1.1.1.1' },
+      }),
+      env,
+      createContext(env),
+    )
+
+    expect(response.status).toBe(200)
+    expect(globalThis.fetch).toHaveBeenCalled()
+  })
+
+  it('allows requests when GEO_BLOCKED_COUNTRIES is unset', async () => {
+    const env: Env = { ...baseEnv }
+    // GEO_BLOCKED_COUNTRIES not set
+
+    const response = await worker.fetch(
+      new Request('https://voucha.ai/', {
+        headers: { 'cf-ray': 'test-ray', 'cf-ipcountry': 'CN', 'cf-connecting-ip': '1.1.1.1' },
+      }),
+      env,
+      createContext(env),
     )
 
     expect(response.status).toBe(200)
@@ -59,13 +91,15 @@ describe('geo-blocking', () => {
   })
 
   it('returns 403 when cf-ray is present but cf-ipcountry is absent (regression #3741)', async () => {
+    const env: Env = { ...baseEnv, GEO_BLOCKED_COUNTRIES: 'CN,IR,RU' }
+
     const response = await worker.fetch(
       new Request('https://voucha.ai/', {
         headers: { 'cf-ray': 'test-ray', 'cf-connecting-ip': '1.1.1.1' },
         // cf-ipcountry intentionally omitted with cf-ray present — fail-closed path
       }),
-      baseEnv,
-      createContext(baseEnv),
+      env,
+      createContext(env),
     )
 
     expect(response.status).toBe(403)
@@ -76,13 +110,15 @@ describe('geo-blocking', () => {
   })
 
   it('allows requests when both cf-ray and cf-ipcountry are absent (local dev)', async () => {
+    const env: Env = { ...baseEnv, GEO_BLOCKED_COUNTRIES: 'CN,IR,RU' }
+
     const response = await worker.fetch(
       new Request('https://voucha.ai/', {
         headers: { 'cf-connecting-ip': '1.1.1.1' },
         // neither cf-ray nor cf-ipcountry — local dev / CI scenario
       }),
-      baseEnv,
-      createContext(baseEnv),
+      env,
+      createContext(env),
     )
 
     expect(response.status).toBe(200)
@@ -90,12 +126,14 @@ describe('geo-blocking', () => {
   })
 
   it('security headers are applied to 403 geo-block responses', async () => {
+    const env: Env = { ...baseEnv, GEO_BLOCKED_COUNTRIES: 'CN' }
+
     const response = await worker.fetch(
       new Request('https://voucha.ai/', {
         headers: { 'cf-ray': 'test-ray', 'cf-ipcountry': 'CN', 'cf-connecting-ip': '1.1.1.1' },
       }),
-      baseEnv,
-      createContext(baseEnv),
+      env,
+      createContext(env),
     )
 
     expect(response.status).toBe(403)
@@ -106,6 +144,7 @@ describe('geo-blocking', () => {
     const probe = createRateLimitProbe()
     const env: Env = {
       ...baseEnv,
+      GEO_BLOCKED_COUNTRIES: 'CN',
       RATE_LIMITER_GET_HEAD: probe.binding(true),
     }
 
@@ -126,6 +165,7 @@ describe('geo-blocking', () => {
     const env: Env = {
       ...baseEnv,
       BASIC_AUTH_CREDENTIALS: 'staging:password',
+      GEO_BLOCKED_COUNTRIES: 'CN',
       RATE_LIMITER_GET_HEAD: probe.binding(false),
     }
 

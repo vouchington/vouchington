@@ -382,7 +382,14 @@ export const ENV_VAR_CONTRACT_GROUPS = [
     'cloudflare-worker',
     'internal',
     ['cloudflare-staging-vars'],
-    ['SITE_ORIGIN', 'SITEMAPS_ORIGIN', 'NOINDEX', 'PRODUCTION', 'ENVIRONMENT'],
+    [
+      'SITE_ORIGIN',
+      'SITEMAPS_ORIGIN',
+      'NOINDEX',
+      'PRODUCTION',
+      'ENVIRONMENT',
+      'GEO_BLOCKED_COUNTRIES',
+    ],
   ),
   group(
     'cloudflare-worker',
