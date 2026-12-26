@@ -18,16 +18,14 @@ export async function persistLandingPageDetails({
   title,
   subtitle,
   slug,
-  setPage,
-  router,
+  onSaved,
 }: {
   t: Translator
   page: LandingPageWithItems
   title: string
   subtitle: string
   slug: string
-  setPage: Dispatch<SetStateAction<LandingPageWithItems>>
-  router: { replace: (href: string) => void }
+  onSaved: (saved: Omit<LandingPageWithItems, 'items'>) => void
 }) {
   try {
     const { landing_page } = await updateMyLandingPage(page.id, {
@@ -36,10 +34,11 @@ export async function persistLandingPageDetails({
       slug,
     })
     const previousSlug = page.slug
-    setPage(prev => ({ ...prev, ...landing_page }))
+    onSaved(landing_page)
     onSuccess(t('extracted.actions.pageDetailsSaved_73756f3c'))
     if (landing_page.slug !== previousSlug) {
-      router.replace(myLandingPageHref(landing_page))
+      // Keep the editor mounted so a slug change preserves unsaved items.
+      window.history.replaceState(null, '', myLandingPageHref(landing_page))
     }
   } catch (err) {
     /* c8 ignore next -- error path requires injecting a save page details failure */
@@ -101,18 +100,18 @@ export async function persistDefaultLandingPage({
 export async function deleteLandingPageEditorPage({
   t,
   pageId,
-  router,
+  onDeleted,
   setLoading,
 }: {
   t: Translator
   pageId: string
-  router: { push: (href: string) => void }
+  onDeleted: () => void
   setLoading: (loading: boolean) => void
 }) {
   try {
     await deleteMyLandingPage(pageId)
     onSuccess(t('extracted.actions.landingPageDeleted_7c35be5b'))
-    router.push('/my/landing-pages')
+    onDeleted()
   } catch (err) {
     /* c8 ignore next 2 -- error path requires injecting a delete landing page failure */
     onError(err, { fallback: t('extracted.actions.failedToDeleteLandingPage_efc77121') })

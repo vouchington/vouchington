@@ -14,6 +14,26 @@ const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 test.describe('Landing page content editing', () => {
   test.use({ storageState: AUTH_STATE })
 
+  test('warns before leaving unsaved items after a slug change', async ({ page }) => {
+    const { slug } = await createTestLandingPage(TEST_USER_ID, 'Unsaved links')
+    await navigateTo(page, `/my/landing-page/${slug}`)
+    await page.getByTestId('landing-page-add-link-label').fill('Draft link')
+    await page.getByTestId('landing-page-add-link-url').fill('https://example.com/draft')
+    await page.getByTestId('landing-page-add-item-button').click()
+    const renamed = `edit-${slug.slice(-12)}`
+    await page.getByLabel('Slug', { exact: true }).fill(renamed)
+    await page.getByTestId('page-forms-save-page-details').click()
+    await expect(page).toHaveURL(`/my/landing-page/${renamed}`)
+    await expect(page.getByText('Unsaved changes')).toBeVisible()
+    const back = page.getByTestId('landing-page-editor-back')
+    await back.click()
+    await page.getByRole('button', { name: 'Keep editing' }).click()
+    await expect(page.getByText('Draft link')).toBeVisible()
+    await back.click()
+    await page.getByRole('button', { name: 'Leave', exact: true }).click()
+    await expect(page).toHaveURL('/my/landing-pages')
+  })
+
   test('can add a free-form link and see it on the public page', async ({ page }) => {
     const { slug, landingPageId } = await createTestLandingPage(TEST_USER_ID, 'Link Test Page')
     // seed a profile link item too (to verify curated items still work alongside free-form links)

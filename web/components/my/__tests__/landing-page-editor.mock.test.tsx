@@ -147,9 +147,11 @@ describe('LandingPageEditor', () => {
     fireEvent.click(addButton)
     expect(screen.getByText('My Link')).toBeInTheDocument()
 
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
     fireEvent.click(pw(container, 'landing-page-save-content'))
     await waitFor(() => expect(mockReplace).toHaveBeenCalled())
     expect(toastMock.success).toHaveBeenCalledWith('Landing page content saved')
+    expect(screen.queryByText('Unsaved changes')).toBeNull()
   })
 
   it('keeps the Add button disabled for an invalid (fragment) URL', () => {
@@ -181,7 +183,9 @@ describe('LandingPageEditor', () => {
     })
     fireEvent.submit(container.querySelector('form') as HTMLFormElement)
     await waitFor(() => expect(mockUpdate).toHaveBeenCalled())
-    await waitFor(() => expect(routerMock.replace).toHaveBeenCalledWith('/my/landing-page/renamed'))
+    await waitFor(() => expect(window.location.pathname).toBe('/my/landing-page/renamed'))
+    expect(screen.queryByText('Unsaved changes')).toBeNull()
+    window.history.replaceState(null, '', '/')
   })
 
   it('sets the page as default', async () => {
@@ -204,6 +208,8 @@ describe('LandingPageEditor', () => {
         username='tester'
       />,
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(screen.getByRole('alertdialog', { name: 'Delete this page?' })).toBeInTheDocument()
     expect(mockDelete).not.toHaveBeenCalled()
@@ -211,6 +217,31 @@ describe('LandingPageEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith('page-1'))
     expect(routerMock.push).toHaveBeenCalledWith('/my/landing-pages')
+    expect(screen.queryByText('Unsaved changes')).toBeNull()
+  })
+
+  it('guards reload and same-tab links only while the page has edits', () => {
+    const { container } = render(
+      <LandingPageEditor
+        initialPage={makePage()}
+        candidatesData={candidatesData}
+        username='tester'
+      />,
+    )
+    const canUnload = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    expect(canUnload()).toBe(true)
+    const title = screen.getByLabelText('Title')
+    fireEvent.change(title, { target: { value: 'Edited' } })
+    expect(canUnload()).toBe(false)
+    const back = pw(container, 'landing-page-editor-back')
+    fireEvent.click(back, { ctrlKey: true })
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    fireEvent.click(back)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(routerMock.push).not.toHaveBeenCalled()
+    expect(canUnload()).toBe(false)
+    fireEvent.change(title, { target: { value: 'My Page' } })
+    expect(canUnload()).toBe(true)
   })
 
   it('removes a draft item', () => {
@@ -235,6 +266,8 @@ describe('LandingPageEditor', () => {
         username='tester'
       />,
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
     fireEvent.click(pw(container, 'landing-page-save-content'))
     await waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith('Failed to save landing page content'),

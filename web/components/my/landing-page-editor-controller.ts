@@ -1,5 +1,6 @@
 'use client'
 
+import { useLandingPageDetails } from './use-landing-page-details'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
 import { useCandidatePages } from './landing-pages-manager/use-candidate-pages'
@@ -7,6 +8,7 @@ import type { LandingPageCandidatesResponseBody } from '@/types/api-responses'
 import { useRouter } from 'next/navigation'
 import {
   type LandingPageAddType,
+  toLandingPageItemInput,
   useLandingPageItemOptions,
 } from '@/components/my/landing-pages-manager/options'
 import {
@@ -22,7 +24,6 @@ import {
 import {
   deleteLandingPageEditorPage,
   persistDefaultLandingPage,
-  persistLandingPageDetails,
   persistLandingPageItems,
 } from './landing-page-editor-persistence'
 import type { LandingPageItem, LandingPageWithItems } from '@/types/landing-pages'
@@ -37,10 +38,9 @@ export function useLandingPageEditorController(
   const candidates = candidatePages.data.candidates
   const [page, setPage] = useState(initialPage)
   const [draftItems, setDraftItems] = useState<LandingPageItem[]>(initialPage.items)
+  const [deleted, setDeleted] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [title, setTitle] = useState(initialPage.title)
-  const [subtitle, setSubtitle] = useState(initialPage.subtitle ?? '')
-  const [slug, setSlug] = useState(initialPage.slug)
+  const details = useLandingPageDetails(page, setPage, loading, setLoading)
   const [addType, setAddType] = useState<LandingPageAddType>('link')
   const [selectedCandidateId, setSelectedCandidateId] = useState('')
   const [selectedTopicId, setSelectedTopicId] = useState('')
@@ -102,14 +102,6 @@ export function useLandingPageEditorController(
     })
   }
 
-  async function handleSaveDetails(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (loading) return
-    setLoading(true)
-    await persistLandingPageDetails({ t, page, title, subtitle, slug, setPage, router })
-    setLoading(false)
-  }
-
   async function handleSaveItems() {
     if (loading) return
     setLoading(true)
@@ -134,16 +126,28 @@ export function useLandingPageEditorController(
   async function handleDelete() {
     if (loading) return
     setLoading(true)
-    await deleteLandingPageEditorPage({ t, pageId: page.id, router, setLoading })
+    await deleteLandingPageEditorPage({
+      t,
+      pageId: page.id,
+      onDeleted: () => {
+        setDeleted(true)
+        router.push('/my/landing-pages')
+      },
+      setLoading,
+    })
   }
 
+  const dirty =
+    !deleted &&
+    (details.changed ||
+      JSON.stringify(draftItems.map(toLandingPageItemInput)) !==
+        JSON.stringify(page.items.map(toLandingPageItemInput)))
   return {
+    dirty,
     page,
     draftItems,
     loading,
-    title,
-    subtitle,
-    slug,
+    ...details,
     addType,
     selectedCandidateId,
     selectedTopicId,
@@ -157,9 +161,6 @@ export function useLandingPageEditorController(
     loadingCandidates: candidatePages.loading,
     candidatesError: candidatePages.error,
     handleLoadMoreCandidates: candidatePages.loadMore,
-    setTitle,
-    setSubtitle,
-    setSlug,
     setSelectedCandidateId,
     setSelectedTopicId: handleSetSelectedTopicId,
     setSelectedGroupReviewIds,
@@ -168,7 +169,6 @@ export function useLandingPageEditorController(
     setLinkUrl,
     handleSetAddType,
     handleAddItem: addItem,
-    handleSaveDetails,
     handleSaveItems,
     handleSetDefault,
     handleDelete,
