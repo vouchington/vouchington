@@ -68,6 +68,13 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
 # Delete build-time source maps from the standalone runtime output. Saves ~0.65 MiB.
 RUN find /app/web/.next/standalone /app/web/.next/static -type f -name '*.map' -delete 2>/dev/null || true
 
+# Trivy discovers npm packages by their node_modules paths. Keep only the manifests
+# traced by Next before compilation drops those paths, outside /app so the server
+# cannot resolve them as dependencies.
+WORKDIR /app/web/.next/standalone
+RUN mkdir /npm-inventory && \
+    find . -type f -path '*/node_modules/*/package.json' -exec cp --parents -t /npm-inventory {} +
+
 # Match the Bun version used to compile the backend executables.
 # The pulled runtime image does not inherit these layers; runtime-base snapshots
 # the cleaned filesystem below.
@@ -126,6 +133,7 @@ ENV UV_THREADPOOL_SIZE=4
 
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 
+COPY --link --from=builder /npm-inventory /usr/share/web-sbom
 COPY --link --from=builder /app/web/public ./web/public
 # The AOT stage keeps the monorepo standalone layout the executable was compiled against.
 COPY --link --from=aot-builder --chown=1001:1001 /app ./

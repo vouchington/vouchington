@@ -64,7 +64,7 @@ function fakeTrivy(fixture: ReturnType<typeof createFixture>, exitCode: string):
       'printf \'%s\\n\' "$*" >> "$TRIVY_LOG"',
       'prev=""',
       'for a in "$@"; do',
-      '  if [ "$prev" = --output ]; then printf \'scan table\\n\' > "$a"; fi',
+      '  if [ "$prev" = --output ]; then printf \'%s\\n\' "${SCAN_OUTPUT:-scan table}" > "$a"; fi',
       '  prev=$a',
       'done',
       `exit ${exitCode}`,
@@ -137,19 +137,41 @@ describe('image Trivy and publication shell programs', () => {
     const result = execute(sourceFile(web, 'trivy-scan.sh'), fixture, {})
 
     expect(result.status).toBe(status)
-    expect(readFileSync(fixture.log, 'utf8')).toContain('local/fixture/web:sha-1')
+    const log = readFileSync(fixture.log, 'utf8')
+    expect(log).toContain(
+      '--pkg-types os --skip-db-update --exit-code 10 --severity CRITICAL,HIGH --ignore-unfixed',
+    )
+    expect(log).toContain('local/fixture/web:sha-1')
     expect(result.stdout).toContain(marker)
   })
 
   it('generates the web SBOM without vulnerability filters', () => {
     const fixture = createFixture()
     fakeTrivy(fixture, '0')
-    const result = execute(sourceFile(web, 'trivy-sbom.sh'), fixture, {})
+    const result = execute(sourceFile(web, 'trivy-sbom.sh'), fixture, {
+      SCAN_OUTPUT: JSON.stringify({
+        components: [{ name: 'next', version: '16.5.3', purl: 'pkg:npm/next@16.5.3' }],
+      }),
+    })
 
     expect(result.status).toBe(0)
     expect(readFileSync(fixture.log, 'utf8')).toBe(
       'image --quiet --skip-db-update --exit-code 0 --format cyclonedx --output sbom-web.cdx.json local/fixture/web:sha-1\n',
     )
+  })
+
+  it.each([
+    { name: 'musl', version: '1.2.5', purl: 'pkg:apk/alpine/musl@1.2.5' },
+    { name: 'next', version: '16.5.3', purl: 'pkg:npm/next@16.5.2' },
+  ])('rejects a web SBOM with only $purl', component => {
+    const fixture = createFixture()
+    fakeTrivy(fixture, '0')
+    const result = execute(sourceFile(web, 'trivy-sbom.sh'), fixture, {
+      SCAN_OUTPUT: JSON.stringify({ components: [component] }),
+    })
+
+    expect(result.status).toBe(1)
+    expect(result.stdout).toContain('missing a versioned Next.js npm component')
   })
 
   const publishEnv = {
