@@ -16,8 +16,8 @@ const WORKER_COMMAND = '--dir cloudflare-worker build'
 const STORYBOOK_COMMAND =
   '--dir web exec storybook build --output-dir storybook-static --disable-telemetry'
 
-vi.mock<typeof import('node:fs')>(import('node:fs'), async original => {
-  const actual = await original()
+vi.mock<typeof import('node:fs')>(import('node:fs'), () => {
+  const actual = process.getBuiltinModule('node:fs')
   return {
     ...actual,
     cpSync: vi.fn<typeof actual.cpSync>(),
@@ -33,9 +33,9 @@ vi.mock<typeof import('node:fs')>(import('node:fs'), async original => {
 })
 vi.mock<typeof import('node:child_process')>(
   import('node:child_process'),
-  async original =>
+  () =>
     ({
-      ...(await original()),
+      ...process.getBuiltinModule('node:child_process'),
       spawn: vi.fn<MockSpawn>(),
     }) as unknown as typeof import('node:child_process'),
 )
