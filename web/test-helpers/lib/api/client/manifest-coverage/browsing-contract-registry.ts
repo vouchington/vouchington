@@ -39,6 +39,10 @@ export const browsingContractEndpointRegistry = {
       action: 'reinstate',
     },
   },
+  'native.posts.review-linked-experiences': {
+    method: 'GET',
+    path: '/api/v1/posts/review-with-linked-experiences',
+  },
   'native.posts.author-community-review.automod-held': {
     method: 'GET',
     path: '/api/v1/posts/waiting-community-post',
