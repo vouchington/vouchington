@@ -29,11 +29,10 @@ import {
 } from '@queues/background/enqueues/entity-listeners-jobs'
 import type { BackgroundJobDefinition } from '@queues/background/types'
 import type { EnqueueReturnType } from '@voucha/types'
-import type { JobOptions } from 'glide-mq'
 
 function createEntityEnqueue<TData>(
   job: BackgroundJobDefinition<TData, false>,
-  getOptions?: (data: TData) => Partial<JobOptions> | undefined,
+  getOptions?: (data: TData) => ReturnType<typeof replicaReadJobOptions> | undefined,
 ) {
   const enqueue = createBackgroundEnqueue(job)
   return <TActual extends TData>(
