@@ -3,6 +3,11 @@ name: Static Code Analysis
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      compare_bun_lint:
+        description: Run Bun lint alongside Oxlint on the same shards (#8811)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -136,6 +141,7 @@ jobs:
         run: source "$GITHUB_WORKSPACE/.github/workflows/static-code-analysis-verify-clean-worktree.sh"
 
   static-oxlint:
+    name: static-${{ matrix.linter }} (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -144,6 +150,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [listed, rest]
+        linter: ${{ fromJSON(inputs.compare_bun_lint && '["oxlint","bun-lint"]' || '["oxlint"]') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -178,18 +185,32 @@ jobs:
         env:
           NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA'
           ALLOW_TURNSTILE_TEST_KEY: 'true'
+      - name: Install Bun for lint comparison
+        if: matrix.linter == 'bun-lint'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: 1.5.0
+          no-cache: true
       # `listed` lints these directories and `rest` lints everything else, so a new directory is
       # always linted. Files outside every tsconfig.json (the .cjs configs) must stay together in
       # `rest`: their type-aware findings depend on which files are linted with them.
-      - name: Oxlint
+      - name: Lint shard
         env:
+          LINTER: ${{ matrix.linter }}
           SHARD: ${{ matrix.shard }}
           LISTED_DIRS: backend/services backend/test-helpers backend/api
         shell: bash
         run: |
           read -ra args <<< "$LISTED_DIRS"
           if [[ "$SHARD" == rest ]]; then args=("${args[@]/#/--ignore-pattern=}"); fi
-          pnpm exec oxlint --type-aware --deny-warnings "${args[@]}"
+          if [[ "$LINTER" == bun-lint ]]; then
+            # Without --no-script Bun runs the root lint script, including Oxlint.
+            bun lint --no-script --type-aware --max-warnings=0 "${args[@]}"
+          else
+            pnpm exec oxlint --type-aware --deny-warnings "${args[@]}"
+          fi
         timeout-minutes: 5
       - name: Verify no dependency changes needed
         timeout-minutes: 1
