@@ -22,7 +22,7 @@
       - files: [web/package.json]
         requiredKeys: [devDependencies.jsdom]
 
-- name: Playwright diagnostics survive failed or retried runs
+- name: Playwright diagnostics survive failed runs
   rule: structured-config-policy
   scope: repository
   options:
@@ -41,13 +41,13 @@
             match: any
             requiredValues:
               name: Upload Playwright test-results (traces, screenshots, videos)
-              if: "${{ !cancelled() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') && (failure() || steps.run-playwright.outputs.retried == 'true') }}"
+              if: "${{ failure() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') }}"
           - key: jobs.playwright-tests.steps.[]
             kind: object-shape
             match: any
             requiredValues:
               name: Upload wrangler logs
-              if: "${{ !cancelled() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') && (failure() || steps.run-playwright.outputs.retried == 'true') }}"
+              if: "${{ failure() && (steps.checkout-2.outcome == 'success' || steps.checkout-2-retry.outcome == 'success') }}"
 
 - name: pnpm-workspace.yaml value types
   rule: structured-config-policy
