@@ -1,4 +1,3 @@
-import { pastedNewsFilter } from '@services/urls/pasted-search'
 import { rssMediaFilter } from './media-filter.mts'
 import { areHackerNewsReferencesVisible } from '@services/urls/hacker-news-visibility-config'
 import sql, { type SQLStatement } from 'sql-template-strings'
@@ -15,6 +14,7 @@ import {
 import type { SearchRssFeedItemsOptions } from './search-types.mts'
 import {
   buildCategoryTopicFilter,
+  pastedNewsFilter,
   buildFeedOwnerTopicFilter,
   buildHashtagTopicFilter,
 } from './search-filter-sql.mts'

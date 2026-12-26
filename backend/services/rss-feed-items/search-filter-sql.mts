@@ -1,3 +1,4 @@
+import { matchingUrls } from '@services/urls/pasted-search'
 import { buildRssFeedItemTopicMembershipExists } from '@modules/feed-query-builders'
 import { feedIsEnabledAndDiscoverableSql } from '@modules/feed-query-builders/discoverability-sql'
 import sql, { type SQLStatement } from 'sql-template-strings'
@@ -35,4 +36,8 @@ export function buildCategoryTopicFilter(ids: string[]): SQLStatement {
  */
 export function buildHashtagTopicFilter(topicId: string): SQLStatement {
   return buildRssFeedItemTopicMembershipExists('rss_feed_items.id', topicId)
+}
+
+export function pastedNewsFilter(id: string) {
+  return sql`rss_feed_items.url_id = ANY(ARRAY(`.append(matchingUrls(id)).append(sql`))`)
 }
