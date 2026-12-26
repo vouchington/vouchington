@@ -7682,6 +7682,7 @@
 {"id":"copy.shared.importResult.invalidUrl","value":"Este não é um endereço web válido."},
 {"id":"copy.shared.importResult.newlyFollowed","value":"Agora seguindo: {count}."},
 {"id":"copy.shared.importResult.noFeed","value":"Nenhum feed foi encontrado neste endereço."},
+{"id":"copy.shared.importResult.noFeedsInFile","value":"Nenhum feed foi encontrado neste arquivo."},
 {"id":"copy.shared.importResult.notImported","value":"Não importados, ainda na caixa: {count}."},
 {"id":"copy.shared.importResult.processing","value":"Processando {done} de {total}…"},
 {"id":"copy.shared.importResult.putBack","value":"Colocar de volta na caixa"},

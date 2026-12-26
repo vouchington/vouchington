@@ -106,6 +106,24 @@ describe('ImportExportManager — file import and stream', () => {
     })
   })
 
+  it('says that no feeds were found when the server finds none in the file', async () => {
+    const refusal = new ApiError('No feeds', 400, { code: 'IMPORT_FILE_HAS_NO_FEEDS' })
+    mockImportRssFeeds.mockRejectedValueOnce(refusal)
+    render(<ImportExportManager feedType='article' />)
+    const file = new File(['<opml />'], 'feeds.opml', { type: 'text/xml' })
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    Object.defineProperty(input, 'files', { value: [file] })
+    fireEvent.change(input)
+    await waitFor(() => {
+      expect(mockOnError).toHaveBeenCalledWith(
+        refusal,
+        expect.objectContaining({
+          displayMessageByCode: { IMPORT_FILE_HAS_NO_FEEDS: 'No feeds were found in this file.' },
+        }),
+      )
+    })
+  })
+
   it('does not read a file above the absolute ceiling', async () => {
     const { toast } = await import('sonner')
     render(<ImportExportManager feedType='article' />)

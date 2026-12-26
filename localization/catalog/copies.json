@@ -7688,6 +7688,7 @@
 {"descriptor":null,"id":"copy.shared.importResult.invalidUrl"},
 {"descriptor":null,"id":"copy.shared.importResult.newlyFollowed"},
 {"descriptor":null,"id":"copy.shared.importResult.noFeed"},
+{"descriptor":null,"id":"copy.shared.importResult.noFeedsInFile"},
 {"descriptor":null,"id":"copy.shared.importResult.notImported"},
 {"descriptor":null,"id":"copy.shared.importResult.processing"},
 {"descriptor":null,"id":"copy.shared.importResult.putBack"},

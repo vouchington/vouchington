@@ -163,6 +163,9 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
         fallback: t('extracted.actions.failedToImportFormat_3ffe55e9', {
           format: isCsv ? 'CSV' : 'OPML',
         }),
+        displayMessageByCode: {
+          IMPORT_FILE_HAS_NO_FEEDS: t('shared.importResult.noFeedsInFile'),
+        },
       })
       dispatch({ importingFeeds: false })
     }
