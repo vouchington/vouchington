@@ -165,6 +165,7 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
             metrics={community_metrics ?? undefined}
             membership={membership}
             hasPendingApplication={hasPendingApplication}
+            hasActiveBan={communityData.has_active_ban}
           />
           {navigation}
           {children}

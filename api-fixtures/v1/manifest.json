@@ -8190,7 +8190,7 @@
     },
     "GET:/api/v1/communities/:communitySlug": {
       "bodyKind": "content",
-      "hash": "d18a828564adb9c7e6f64d99c906b4bd0b89c4c56526888cb1f69694e42bb29c",
+      "hash": "5c33991e5811ff6add925f4335a5b345b9e76e7e745265ecf1799febfaf58916",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -9002,6 +9002,12 @@
                         "type": "null"
                       }
                     ]
+                  }
+                },
+                "has_active_ban": {
+                  "required": false,
+                  "schema": {
+                    "type": "boolean"
                   }
                 },
                 "has_pending_application": {

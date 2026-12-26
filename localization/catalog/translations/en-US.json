@@ -7726,6 +7726,7 @@
 {"id":"copy.shared.membership.leaving","value":"Leaving..."},
 {"id":"copy.shared.membership.saveSettings","value":"Save Settings"},
 {"id":"copy.shared.membership.unpublishing","value":"Unpublishing..."},
+{"id":"copy.shared.membership.viewBan","value":"View your ban"},
 {"id":"copy.shared.membershipGrantConflict","value":"This user already has an active membership. Try again when it ends."},
 {"id":"copy.shared.membershipGrantPaidConflict","value":"This user has a paid subscription. Try again when it ends."},
 {"id":"copy.shared.membershipGrantStaffConflict","value":"Wait for grant {id} to expire or revoke it before issuing another grant."},

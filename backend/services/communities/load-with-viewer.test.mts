@@ -8,6 +8,7 @@ import {
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import { createApplication } from './applications/create.mts'
+import { banUserFromCommunity } from './bans/create.mts'
 import { getCommunityMember } from './members/get.mts'
 import { getCommunityWithViewer, loadCommunityWithViewer } from './load-with-viewer.mts'
 
@@ -81,6 +82,24 @@ describe('load-with-viewer', () => {
     expect(asked.hasPendingApplication).toBe(true)
     expect(asked.membership).toBeNull()
     expect(notAsked.hasPendingApplication).toBe(false)
+  })
+
+  it('reports a ban from a public community only when the detail route asks for it', async () => {
+    const inserted = await insertTestCommunity({ createdById: owner.id, visibility: 'public' })
+    await insertTestCommunityMember({ communityId: inserted.id, userId: owner.id, role: 'owner' })
+    const [banned, stranger] = await Promise.all([createTestUser(), createTestUser()])
+    await banUserFromCommunity(owner, inserted.id, banned.id)
+
+    const flags = { includeActiveBan: true, includePublicCommunityBan: true }
+    const [asked, notAsked, other] = await Promise.all([
+      loadCommunityWithViewer(inserted.id, banned.id, undefined, flags),
+      loadCommunityWithViewer(inserted.id, banned.id, undefined, { includeActiveBan: true }),
+      loadCommunityWithViewer(inserted.id, stranger.id, undefined, flags),
+    ])
+
+    expect(asked.hasActiveBan).toBe(true)
+    expect(notAsked.hasActiveBan).toBe(false)
+    expect(other.hasActiveBan).toBe(false)
   })
 
   it('returns null from getCommunityWithViewer and throws 404 from loadCommunityWithViewer when missing', async () => {

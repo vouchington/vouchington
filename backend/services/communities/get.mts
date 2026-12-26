@@ -50,6 +50,7 @@ export async function loadCommunityDetail(
   const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options, {
     includePendingApplication: true,
     includeActiveBan: !!currentUser,
+    includePublicCommunityBan: !!currentUser,
   })
   const { community, membership, hasPendingApplication, hasActiveBan } = loaded
   if (currentUserCanViewCommunity(currentUser, community, membership, hasActiveBan)) {

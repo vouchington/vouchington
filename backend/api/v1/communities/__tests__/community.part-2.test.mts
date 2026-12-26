@@ -4,6 +4,7 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
   insertTestCommunity,
+  insertTestCommunityBan,
   insertTestCommunityMember,
   createRandomString,
 } from '@voucha/test-helpers'
@@ -14,6 +15,25 @@ describe('community', () => {
   })
 
   describe('Community Individual Routes', () => {
+    describe('GET /api/v1/communities/:slug', () => {
+      it('tells a banned viewer about their ban, and an anonymous viewer nothing', async () => {
+        const [owner, banned] = await Promise.all([createTestUser(), createTestUser()])
+        const community = await insertTestCommunity({ createdById: owner.id })
+        await insertTestCommunityBan({
+          communityId: community.id,
+          userId: banned.id,
+          bannedById: owner.id,
+        })
+        const request = createRequest()
+        const anonymous = await request.get(`/api/v1/communities/${community.slug}`).expect(200)
+        await request.authenticateAs(banned)
+        const shown = await request.get(`/api/v1/communities/${community.slug}`).expect(200)
+
+        expect(shown.body.has_active_ban).toBe(true)
+        expect(anonymous.body).not.toHaveProperty('has_active_ban')
+      })
+    })
+
     describe('PATCH /api/v1/communities/:slug', () => {
       it('returns 403 as non-owner', async () => {
         const [owner, other] = await Promise.all([createTestUser(), createTestUser()])

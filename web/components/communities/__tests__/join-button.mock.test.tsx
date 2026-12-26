@@ -130,6 +130,18 @@ describe('JoinButton — signed in', () => {
     mockCurrentUser = baseUser
   })
 
+  it('links a banned viewer to their bans instead of offering Join', () => {
+    render(
+      <JoinButton
+        communitySlug='test-slug'
+        visibility='public'
+        hasActiveBan
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'View your ban' })).toHaveAttribute('href', '/my/bans')
+    expect(screen.queryByRole('button', { name: /^join$/i })).not.toBeInTheDocument()
+  })
+
   it('renders Join button for non-member', () => {
     render(
       <JoinButton

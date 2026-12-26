@@ -60,6 +60,20 @@ export const Member: Story = {
   ),
 }
 
+export const Banned: Story = {
+  args: {
+    communitySlug: communities[0]!.slug,
+    visibility: 'public',
+    membership: null,
+    hasActiveBan: true,
+  },
+  render: args => (
+    <StoryFrame width='max-w-xs'>
+      <JoinButton {...args} />
+    </StoryFrame>
+  ),
+}
+
 export const SignedOut: Story = {
   args: {
     communitySlug: communities[0]!.slug,

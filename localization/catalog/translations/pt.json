@@ -7720,6 +7720,7 @@
 {"id":"copy.shared.membership.leaving","value":"Saindo..."},
 {"id":"copy.shared.membership.saveSettings","value":"Salvar as configurações"},
 {"id":"copy.shared.membership.unpublishing","value":"Retirando..."},
+{"id":"copy.shared.membership.viewBan","value":"Ver seu banimento"},
 {"id":"copy.shared.membershipGrantConflict","value":"Este usuário já tem uma assinatura ativa. Tente novamente quando ela terminar."},
 {"id":"copy.shared.membershipGrantPaidConflict","value":"Este usuário tem uma assinatura paga. Tente novamente quando ela terminar."},
 {"id":"copy.shared.membershipGrantStaffConflict","value":"Aguarde o término da concessão {id} ou revogue-a antes de emitir outra."},

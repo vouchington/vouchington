@@ -17,6 +17,7 @@ interface JoinButtonProps {
   visibility: CommunityVisibility
   membership?: CommunityMember | null
   hasPendingApplication?: boolean
+  hasActiveBan?: boolean
 }
 
 export default function JoinButton({
@@ -24,6 +25,7 @@ export default function JoinButton({
   visibility,
   membership,
   hasPendingApplication,
+  hasActiveBan,
 }: JoinButtonProps) {
   const t = useTranslations()
   const { refresh } = useRouter()
@@ -51,6 +53,24 @@ export default function JoinButton({
           prefetch={false}
         >
           {t('extracted.communities.joinButton.join_fd30fe68')}
+        </Link>
+      </Button>
+    )
+  }
+
+  if (hasActiveBan) {
+    return (
+      <Button
+        asChild
+        size='touchSm'
+        variant='outline'
+      >
+        <Link
+          href='/my/bans'
+          data-pw='join-button-banned'
+          prefetch={false}
+        >
+          {t('shared.membership.viewBan')}
         </Link>
       </Button>
     )
