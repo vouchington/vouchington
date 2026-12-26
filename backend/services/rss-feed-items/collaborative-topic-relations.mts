@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import onError from '@modules/on-error'
 import { getSystemUserForAuthorization } from '@services/users/system-users'
@@ -64,16 +64,21 @@ export async function applyCollaborativeTopicRelations(
   /* v8 ignore stop */
   const { mapper, relation } = ctx
 
+  const feedIds = await getItemFeedIds(rssFeedItemId)
+  if (feedIds.length === 0) return []
+
   // Sequential, not Promise.all: the pro query must exclude the plus pool's topic ids so its own
   // LIMIT is applied to plus-exclusive candidates, not truncated before the exclusion can happen.
   const plusRows = await selectPaidFollowerTopics(
     rssFeedItemId,
+    feedIds,
     mapper.id,
     'plus',
     limits.plusLimit,
   )
   const proRows = await selectPaidFollowerTopics(
     rssFeedItemId,
+    feedIds,
     mapper.id,
     'pro',
     limits.proLimit,
@@ -89,8 +94,17 @@ export async function applyCollaborativeTopicRelations(
   return writeEntityRelations(relation, mapper, pairs, { vote: true })
 }
 
+/** The follower query may lag, but these rows were inserted with the item that enqueued the job. */
+async function getItemFeedIds(rssFeedItemId: string): Promise<string[]> {
+  const { rows } = await write<{ rss_feed_id: string }>(sql`/* getItemFeedIds */
+    SELECT rss_feed_id FROM rss_feed_item_sources WHERE rss_feed_item_id = ${rssFeedItemId}
+  `)
+  return rows.map(row => row.rss_feed_id)
+}
+
 async function selectPaidFollowerTopics(
   rssFeedItemId: string,
+  feedIds: string[],
   collaborativeCategorizerId: string,
   plan: 'plus' | 'pro',
   limit: number,
@@ -98,7 +112,7 @@ async function selectPaidFollowerTopics(
 ): Promise<TopicFollowerRow[]> {
   const { rows } = await read(sql`/* selectPaidFollowerTopics */
     WITH item_feeds AS (
-      SELECT rss_feed_id FROM rss_feed_item_sources WHERE rss_feed_item_id = ${rssFeedItemId}
+      SELECT unnest(${feedIds}::uuid[]) AS rss_feed_id
     ),
     plan_followers AS (
       SELECT DISTINCT uf.subject_id AS user_id

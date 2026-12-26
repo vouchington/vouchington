@@ -224,7 +224,6 @@
 {"key":"580b16d5b256ffb44b86da70f9e19b35#1","file":"backend/services/review-disputes/create-dispute-draft.mts","category":"for-update"}
 {"file":"backend/services/review-disputes/get.mts","key":"584b657698de41557d3a13daa78524f0#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/fediverse-instances/integration-status.mts","key":"58574a7dc6c90e9e13371494384477f4#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/entity-relations/mentioned.mts","key":"58ce8dd2394e0fc12102f83318685bf7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/publications/pinned.mts","key":"58ff617537e295ba8530afc30bf2ad85#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/publications/pinned.mts","key":"58ff617537e295ba8530afc30bf2ad85#2","reason":"executor SQL could not be resolved","count":1}
 {"key":"58ff732d573c7a63c1d1fad9535c3e41#1","file":"backend/services/data-retention/cleanup-import-batches.mts","category":"for-update"}
@@ -679,6 +678,7 @@
 {"file":"backend/services/topic-claims/require-on-topic.mts","key":"ea255384a6f82a243044647012cbf48d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/query.mts","key":"eb106b418327fe3c884cf17e224af05d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/contribution-gating/admission.mts","key":"eb2c1244b8f5ab4271cad6a9c0531b1d#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/entity-relations/mentioned.mts","key":"eb2cd35f7dc78da3f66a054debd2e045#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-reports/judgements.mts","key":"ebc25b5c00a4d4f7093aface6178cafa#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/publications/moderate.mts","key":"ecedb59a29b6be09161e99663f1d6f86#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"ed136303963ed00c32aa57f71028581b#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"for-update"}

@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import { entityRelationEntityTables, entityRelationMetadatum } from './metadata.mts'
 import type { EntityRelationEntityType } from './config.mts'
 
@@ -20,7 +20,8 @@ export async function getExistingMentionedRelations(postId: string) {
 
   const { query, values } = buildMentionedRelationsQuery(relations, postId)
   const statement = `/* getExistingMentionedRelations */${query}`
-  const { rows } = await read<{ subject_type: string; subject_id: string }>(statement, values)
+  // The caller deletes what this returns, so a lagging replica would keep a mention just removed.
+  const { rows } = await write<{ subject_type: string; subject_id: string }>(statement, values)
 
   const users = rows.flatMap(r => (r.subject_type === 'user' ? [r.subject_id] : []))
   const topics = rows.flatMap(r => (r.subject_type === 'topic' ? [r.subject_id] : []))
