@@ -1,4 +1,4 @@
-import { beginTransaction, read } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { findVertexBatch, retrieveVertexBatch } from '../provider.mts'
 import { lifecycleColumnForVertexState } from '../derive-status.mts'
 import { cleanupBatchMembership } from './cleanup.mts'
@@ -6,7 +6,8 @@ import { cleanupBatchMembership } from './cleanup.mts'
 const transitionColumns = ['submitted_at', 'in_progress_at', 'failed_at', 'cancelled_at'] as const
 
 export const processBatch = async (batchId: string): Promise<void> => {
-  const { rows: batchRows } = await read<{
+  // Work state: a lagging replica could reopen a finished batch or miss a new one.
+  const { rows: batchRows } = await write<{
     id: string
     job_name: string | null
     completed_at: Date | null

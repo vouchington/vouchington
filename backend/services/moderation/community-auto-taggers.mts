@@ -126,7 +126,8 @@ async function getCommunityAutoTaggerAgentOrThrow(
   moderatorSlug: string,
   entitlement: CommunityAiAgentEntitlement,
 ): Promise<CommunityAutoTaggerAgent> {
-  const row = (await getCommunityAutoTaggerAgentRows(communityId)).find(
+  // Read after the enable or disable write, which a lagging replica may not have yet.
+  const row = (await getCommunityAutoTaggerAgentRows(communityId, { readOnly: false })).find(
     r => r.slug === moderatorSlug,
   )
   assert(row, 404, 'AI agent not found')

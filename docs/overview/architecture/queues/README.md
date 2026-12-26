@@ -100,6 +100,11 @@ in [worker performance](../../../development/worker-performance.md).
   replica, so the job that follows a committed sync is delayed by a lag safety margin. A later
   commit leaves an already queued rebuild on that delay; steady commits must not keep pushing it
   back. The ready marker is published only when no commit landed after the rebuild's snapshot.
+- **Frequent jobs wait for the replica instead of reading the primary.** The URL-created,
+  post-deleted and content-unchanged post-updated listeners, mentions, language detection, single
+  embeddings, the autotagger and conversation notifications start after a configurable delay and retry while their row is missing. The primary keeps its capacity for
+  payments, sign-in and moderation. If lag outlasts the delay, an edit can be processed with its old
+  text; if it outlasts the retries, the job is dropped.
 - **RSS import row locks use a separate bounded connection pool** so nested vote locks cannot
   exhaust the sessions needed to finish an import. The lock is nonblocking because recovery and
   crawler continuations can overlap; no transaction stays open across feed I/O.

@@ -5,6 +5,7 @@ import {
   insertTestCommunityAgentPrompt,
   createTestMembership,
 } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { archiveCommunities } from '@services/communities/archive'
 import {
   allocateCommunityAgentPromptSlot,
@@ -234,5 +235,22 @@ describe('allocate', () => {
         status: 422,
       })
     })
+  })
+
+  it('reads the state that won a concurrent deallocation from the primary', async () => {
+    const user = await createTestUser()
+    const community = await insertTestCommunity({ createdById: user.id })
+    const prompt = await insertTestCommunityAgentPrompt({
+      communityId: community.id,
+      createdById: user.id,
+    })
+    // The caller loaded the prompt while its slot was still allocated.
+    const stale = { ...prompt, is_slot_allocated: true }
+
+    const { pools } = await observeTestPostgresQueryPools('/* getCommunityAgentPrompt */', () =>
+      deallocateCommunityAgentPromptSlot(user.id, stale),
+    )
+
+    expect(pools).toEqual(['write'])
   })
 })

@@ -95,6 +95,22 @@ describe('crawl-url.redirects', () => {
       expect(updatedOriginal!.canonical_url_id).toBeNull()
     })
 
+    it('should follow a redirect to a new hostname before its URL listener runs', async () => {
+      const random = crypto.randomUUID()
+      const originalUrl = await addUrl(
+        user().id,
+        `https://redirect-from-${random}.example.com/temp`,
+      )
+      const target = `https://redirect-to-${random}.example.com/page`
+      fetchCrawlerHtml.mockResolvedValueOnce(createMockCrawlerResult(302, null, target))
+      fetchCrawlerHtml.mockResolvedValueOnce(createMockCrawlerResult(200, null, null))
+
+      const result = await crawlUrlForTest(originalUrl!.id)
+
+      expect(result?.response_status_code).toBe(200)
+      expect((await getUrlById(result!.url_id))?.url).toBe(target)
+    })
+
     it('should create the redirected hostname crawler before discovery redirects continue', async () => {
       const random = Math.random().toString(36).slice(2, 15)
       const sourceHostname = `redirect-source-${random}.example.com`

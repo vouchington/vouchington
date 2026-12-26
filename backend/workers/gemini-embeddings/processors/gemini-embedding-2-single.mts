@@ -10,6 +10,7 @@ import { getTopicByAny } from '@services/topics/get'
 import { getRssFeedItemSourceState } from '@services/rss-feed-items'
 import { getPostByAny } from '@services/posts/get'
 import type { Job } from 'glide-mq'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import { dispatchStoryClusteringForEmbeddedItems } from '@services/stories/clustering/dispatch'
 import { enqueueBanEvasionDetectionForEmbeddedFirstCommunityPosts } from '@services/posts/ban-evasion-embedding-enqueues'
 
@@ -20,7 +21,7 @@ export async function processGeminiEmbedding2SingleJob(
     case 'gemini-embeddings.post': {
       if (!job.data.id) throw new Error('Post job requires id in job.data')
       const post = await getPostByAny(job.data.id)
-      if (!post) return null
+      if (!post) throw new ReplicaRowMissingError('post', job.data.id)
       await copyExistingPostEmbeddings({ ids: [post.id] })
       await Promise.all([
         enqueueCreatePostEmbeddingsBatch(),
@@ -31,7 +32,7 @@ export async function processGeminiEmbedding2SingleJob(
     case 'gemini-embeddings.topic': {
       if (!job.data.id) throw new Error('Topic job requires id in job.data')
       const topic = await getTopicByAny(job.data.id)
-      if (!topic) return null
+      if (!topic) throw new ReplicaRowMissingError('topic', job.data.id)
       await copyExistingTopicEmbeddings({ ids: [topic.id] })
       await enqueueCreateTopicEmbeddingsBatch()
       return { success: true }
@@ -41,7 +42,9 @@ export async function processGeminiEmbedding2SingleJob(
         throw new Error('rss_feed_item job requires rss_feed_item_id in job.data')
       }
       const rssFeedItem = await getRssFeedItemSourceState(job.data.rss_feed_item_id)
-      if (!rssFeedItem) return null
+      if (!rssFeedItem) {
+        throw new ReplicaRowMissingError('rss_feed_item', job.data.rss_feed_item_id)
+      }
       await copyExistingRssFeedItemEmbeddings({ ids: [rssFeedItem.id] })
       await Promise.all([
         enqueueCreateRssFeedItemEmbeddingsBatch(),

@@ -27,16 +27,17 @@ export async function dispatchUrlCreatedEvents(
   if (insertedIds.length === 0) return
   if (skipCreatedEvents) return
 
+  // A crawl can start as soon as the URL commits, before the delayed listener runs, and it skips a
+  // hostname that has no crawler.
+  await createCrawlersForUrls(insertedIds, viewUrlsById, queryOptions)
   if (ownsTransaction) {
     registerPostCommitAction(queryOptions.query, async () => {
       await enqueueBulkOnUrlCreatedBestEffort(insertedIds)
     })
-    return
   }
-  await processUrlCreatedInline(insertedIds, viewUrlsById, queryOptions)
 }
 
-async function processUrlCreatedInline(
+async function createCrawlersForUrls(
   ids: string[],
   viewUrlsById: Map<string, ViewUrl>,
   options: QueryOptions,

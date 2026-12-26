@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { DELETED_USER_ID } from '@voucha/types/entities/user-constants'
 
@@ -9,7 +9,8 @@ export async function isFirstCommunityPost(
   postId: string,
 ): Promise<boolean> {
   if (userId === DELETED_USER_ID) return false
-  const { rows } = await read<{ is_first: boolean }>(sql`/* isFirstCommunityPost */
+  // Runs for a post just created: a replica without it would answer false and skip detection.
+  const { rows } = await write<{ is_first: boolean }>(sql`/* isFirstCommunityPost */
     SELECT (
       SELECT id
       FROM posts

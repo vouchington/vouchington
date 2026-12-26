@@ -259,10 +259,6 @@ describe('language detection processors', () => {
     )
   })
 
-  it('ignores missing post rows', async () => {
-    await expect(processLanguageDetection('post', randomUUID())).resolves.toBeUndefined()
-  })
-
   it('rejects unknown language detection entity types', () => {
     expect(() =>
       processLanguageDetection('missing' as LanguageDetectionEntityType, randomUUID()),

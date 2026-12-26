@@ -39,9 +39,11 @@ export async function processAutoDispatchJudgement(
     await markJudgementDispatched(judgement_id)
     return
   }
+  // A report that a lagging replica has not received must still supersede this judgement.
   const currentContext = await getReportJudgementContextForEntity(
     judgement.entity_type,
     judgement.entity_id,
+    { readOnly: false },
   )
   if (judgement.context_hash !== currentContext.contextHash) {
     await markJudgementDispatched(judgement_id)

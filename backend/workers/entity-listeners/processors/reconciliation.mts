@@ -3,6 +3,7 @@ import {
   enqueueReportingJob,
   enqueueReportingMaterialization,
 } from '@queues/background/enqueues/reporting'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import { repairReconciledBloomKeys } from '@services/entity-listener-reconciliation/bloom-repair'
 import { getEntityReconciliationLimits } from '@services/entity-listener-reconciliation/work-limits'
 import {
@@ -93,9 +94,24 @@ export async function enqueueReconciledReportingDays(candidates: ReconcileEntity
   )
 }
 
+/**
+ * Replays one entity's listener. A row that is gone, such as a post deleted after its update, must not
+ * stop the sweep. One the replica has not received yet is found again by the next run's lookback.
+ */
 export async function reconcileEntity(
   data: ReconcileEntityData,
   dependencies = RECONCILE_ENTITY_DEPENDENCIES,
+): Promise<void> {
+  try {
+    await replayEntity(data, dependencies)
+  } catch (err) {
+    if (!(err instanceof ReplicaRowMissingError)) throw err
+  }
+}
+
+async function replayEntity(
+  data: ReconcileEntityData,
+  dependencies: ReconcileEntityDependencies,
 ): Promise<void> {
   switch (data.entityType) {
     case 'reporting_growth':

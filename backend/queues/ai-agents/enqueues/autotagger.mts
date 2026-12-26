@@ -1,11 +1,10 @@
 import type { JobOptions } from 'glide-mq'
+import { replicaReadJobOptions } from '@data-stores/valkey-glide-mq/replica-read-jobs'
 import onError from '@modules/on-error'
 import { trackJobEnqueue } from '@services/analytics'
 import { AI_AGENTS_QUEUE_NAME, AI_AGENTS_DEFAULTS, AGENT_PRIORITY } from '../config.mts'
 import { ai_agents } from '../queues.mts'
 import type { AIAgentJobPayloads } from '../types.mts'
-
-const FIVE_SECONDS_MS = 5000
 
 export function enqueueBulkAutotaggerRssFeedItems(
   items: Array<{ rss_feed_item_id: string }>,
@@ -17,12 +16,10 @@ export function enqueueBulkAutotaggerRssFeedItems(
       rss_feed_item_id: item.rss_feed_item_id,
     } satisfies AIAgentJobPayloads['autotagger-rss-feed-item'],
     opts: {
-      attempts: AI_AGENTS_DEFAULTS.attempts,
-      backoff: AI_AGENTS_DEFAULTS.backoff,
+      ...replicaReadJobOptions(),
       removeOnComplete: AI_AGENTS_DEFAULTS.removeOnComplete,
       removeOnFail: AI_AGENTS_DEFAULTS.removeOnFail,
       priority: AGENT_PRIORITY['autotagger-rss-feed-item'],
-      delay: FIVE_SECONDS_MS,
       deduplication: {
         id: `autotagger_rss_feed_item_${item.rss_feed_item_id}`,
         mode: 'debounce' as const,

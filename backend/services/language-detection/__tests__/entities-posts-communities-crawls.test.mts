@@ -24,12 +24,6 @@ describe('entity language detection — posts, communities, crawls', () => {
   })
 
   describe('detectPostLanguage', () => {
-    it('returns early without update when post not found', async () => {
-      await expect(detectPostLanguage('00000000-0000-7000-8000-000000000001')).resolves.toBe(
-        undefined,
-      )
-    })
-
     it('detects the language and writes columns when post has no prior detection', async () => {
       const postId = await insertLanguageDetectionPostForTest({
         createdById: user.id,
@@ -78,12 +72,6 @@ describe('entity language detection — posts, communities, crawls', () => {
   })
 
   describe('detectCommunityLanguage', () => {
-    it('returns early without update when community not found', async () => {
-      await expect(detectCommunityLanguage('00000000-0000-7000-8000-000000000002')).resolves.toBe(
-        undefined,
-      )
-    })
-
     it('detects the language and writes columns for community without prior detection', async () => {
       const random = createRandomString(10)
       const communityId = await insertLanguageDetectionCommunityForTest({
@@ -134,12 +122,6 @@ describe('entity language detection — posts, communities, crawls', () => {
   })
 
   describe('detectCrawlLanguage', () => {
-    it('returns early without update when crawl not found', async () => {
-      await expect(detectCrawlLanguage('00000000-0000-7000-8000-000000000003')).resolves.toBe(
-        undefined,
-      )
-    })
-
     it('detects the language and writes columns for crawl without prior detection', async () => {
       const random = createRandomString(10)
       const crawlId = await insertLanguageDetectionCrawlForTest({

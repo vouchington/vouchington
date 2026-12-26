@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import sql from 'sql-template-strings'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
 import { writeLanguageDetectionResults } from '../write-results.mts'
@@ -18,7 +19,7 @@ export async function detectCrawlLanguage(crawlId: string): Promise<void> {
     LIMIT 1
   `)
   const crawl = rows[0]
-  if (!crawl) return
+  if (!crawl) throw new ReplicaRowMissingError('crawl', crawlId)
 
   const text = [crawl.title, crawl.markdown].filter(Boolean).join('\n\n')
   // Include the <html language> attribute so a newly-set or changed language triggers re-detection

@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import sql from 'sql-template-strings'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
 import { writeLanguageDetectionResults } from '../write-results.mts'
@@ -58,7 +59,7 @@ export async function detectRssFeedItemLanguage(itemId: string): Promise<void> {
     item = fallbackRows[0]
   }
 
-  if (!item) return
+  if (!item) throw new ReplicaRowMissingError('rss_feed_item', itemId)
 
   const data = item.data
   const title = typeof data['title'] === 'string' ? data['title'] : ''

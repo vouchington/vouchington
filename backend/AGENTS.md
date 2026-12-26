@@ -4,6 +4,9 @@
 - Architecture: [overview index](../docs/overview/architecture/README.md).
 - Anonymous list endpoints clamp their limit with `clampAnonLimit`.
 - Store bearer, OAuth/social, TOTP, and OTP secrets through `@modules/token-secrets`, never raw.
+- Read the replica by default. Payments, sign-in and moderation read the primary; other queue jobs,
+  above all frequent ones such as entity listeners, wait out replica lag with `replicaReadJobOptions()`
+  (`voucha-queue-authoring` skill).
 - Report errors through `@modules/on-error`, including a route that catches to change the response
   shape (it ignores 4xx).
 - Use `index.mts` barrels. Development and tests run sources directly; only the image build compiles

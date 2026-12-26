@@ -1,4 +1,5 @@
 import { createBulkEnqueueFunction } from '@data-stores/valkey-glide-mq'
+import { replicaReadJobOptions } from '@data-stores/valkey-glide-mq/replica-read-jobs'
 import type { JobOptions } from 'glide-mq'
 import { PRIORITY_DEFAULT } from './config.mts'
 import { BACKGROUND_CPU_QUEUE_NAME } from '@queues/background-cpu/config'
@@ -32,6 +33,7 @@ const enqueueBulkCreateRssFeedItemEmbeddingJobs = createBulkEnqueueFunction({
       rss_feed_item_id: item.rss_feed_item_id,
     } satisfies BackgroundCpuJobPayloads[typeof RSS_FEED_ITEM_JOB_NAME],
     opts: {
+      ...replicaReadJobOptions(),
       deduplication: {
         id: `gemini-embeddings:single:rss-feed-item:${item.rss_feed_item_id}`,
         mode: 'debounce' as const,
@@ -51,6 +53,7 @@ export const enqueueCreateTopicEmbedding = async (
   try {
     await enqueueCreateTopicEmbeddingJob({ id: topicId }, {
       priority: priority ?? PRIORITY_DEFAULT,
+      ...replicaReadJobOptions(),
       deduplication: {
         id: `gemini-embeddings:single:topic:${topicId}`,
         mode: 'debounce' as const,
@@ -72,6 +75,7 @@ export const enqueueCreatePostEmbedding = async (
   try {
     await enqueueCreatePostEmbeddingJob({ id: postId }, {
       priority: priority ?? PRIORITY_DEFAULT,
+      ...replicaReadJobOptions(),
       deduplication: {
         id: `gemini-embeddings:single:post:${postId}`,
         mode: 'debounce' as const,

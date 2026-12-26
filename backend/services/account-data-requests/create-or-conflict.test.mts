@@ -7,6 +7,7 @@ import {
   TestPostgresDeadlock,
 } from '@voucha/test-helpers/injected-failures'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { createDataRequest } from './create.mts'
 import { createDataRequestOrConflict } from './create-or-conflict.mts'
 import { getLatestDataRequest } from './get.mts'
@@ -18,9 +19,14 @@ describe('createDataRequestOrConflict', () => {
     const existing = await createDataRequest(subject.id, subject.id)
     onTestFinished(answerPostgresReadsForTest('/* getLatestDataRequest */', [[]]))
 
-    const result = await createDataRequestOrConflict(subject.id, subject.id)
+    const { pools, result } = await observeTestPostgresQueryPools(
+      '/* getLatestDataRequest */',
+      () => createDataRequestOrConflict(subject.id, subject.id),
+    )
 
     expect(result).toEqual({ type: 'conflict', existing })
+    // The winner has just committed, so the follow-up read must not use a lagging replica.
+    expect(pools.at(-1)).toBe('write')
   })
 
   it('returns null conflict metadata when the follow-up read is no longer active', async () => {

@@ -32,12 +32,6 @@ describe('entity language detection — users, topics, rss-feed-items', () => {
   })
 
   describe('detectUserLanguage', () => {
-    it('returns early without update when user not found', async () => {
-      await expect(detectUserLanguage('00000000-0000-7000-8000-000000000004')).resolves.toBe(
-        undefined,
-      )
-    })
-
     it('detects the language and writes columns for user with bio', async () => {
       const random = createRandomString(10)
       const userId = await insertLanguageDetectionUserForTest({
@@ -70,12 +64,6 @@ describe('entity language detection — users, topics, rss-feed-items', () => {
   })
 
   describe('detectTopicLanguage', () => {
-    it('returns early without update when topic not found', async () => {
-      await expect(detectTopicLanguage('00000000-0000-7000-8000-000000000005')).resolves.toBe(
-        undefined,
-      )
-    })
-
     it('detects the language and writes columns for topic without prior detection', async () => {
       const random = createRandomString(10)
       const topicId = await insertLanguageDetectionTopicForTest({
@@ -110,12 +98,6 @@ describe('entity language detection — users, topics, rss-feed-items', () => {
   })
 
   describe('detectRssFeedItemLanguage', () => {
-    it('returns early without update when item not found', async () => {
-      await expect(detectRssFeedItemLanguage('00000000-0000-7000-8000-000000000006')).resolves.toBe(
-        undefined,
-      )
-    })
-
     it('detects language from the first visible rss text field and writes columns', async () => {
       const random = createRandomString(10)
       const topic = await createTestTopic()

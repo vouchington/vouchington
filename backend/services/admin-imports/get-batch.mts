@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { isUUID } from '@modules/utils'
 import { adminImportsWorkMaxValues } from '@queues/admin-imports/config'
@@ -82,7 +82,8 @@ export async function getImportRowWithBatch(
 ): Promise<{ batch: BatchForRow; row: ImportRow } | null> {
   if (!isUUID(rowId)) return null
 
-  const { rows } = await read(
+  // Work state for a job enqueued right after the insert: a lagging replica would drop the row.
+  const { rows } = await write(
     sql`/* getImportRowWithBatch */
     SELECT
       r.id, r.batch_id, r.row_index, r.input_data, r.completed_at, r.failed_at,

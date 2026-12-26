@@ -1,10 +1,11 @@
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import { MAX_BATCH_RECORDS } from '@services/embeddings/batch/input-size-limits'
 import { parseGcsPrefix } from './gcs.mts'
 
 /** The uploaded manifest survives entity deletion and preserves full-content hashes after clipping. */
 export async function getBatchManifestSource(batchId: string) {
-  const { rows } = await read<{
+  // Work state: read it where the batch's other state is read.
+  const { rows } = await write<{
     records: number
     data: { manifestGcsUri?: string }
   }>(

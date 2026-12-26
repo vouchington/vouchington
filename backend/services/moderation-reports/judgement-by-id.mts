@@ -1,4 +1,4 @@
-import { read, type QueryOptions } from '@data-stores/psql'
+import { read, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { ModerationReportJudgement } from './judgements.mts'
 import type { ReportJudgementRunStatus } from './rerun-outcomes.mts'
@@ -6,7 +6,8 @@ import type { ReportJudgementRunStatus } from './rerun-outcomes.mts'
 export async function getJudgementById(
   judgementId: string,
 ): Promise<ModerationReportJudgement | null> {
-  const { rows } = await read<ModerationReportJudgement>(sql`/* getJudgementById */
+  // Work state: a lagging replica could miss a new judgement or repeat one already dispatched.
+  const { rows } = await write<ModerationReportJudgement>(sql`/* getJudgementById */
     SELECT
       j.id,
       j.case_id,

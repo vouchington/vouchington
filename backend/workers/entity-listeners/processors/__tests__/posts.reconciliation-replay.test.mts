@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
   createTestUser,
+  deleteTestPost,
   getPostClearanceChanges,
   getTestPostClearanceState,
   insertTestPost,
@@ -11,6 +12,7 @@ import { createPostModerationContent } from '@services/posts/content'
 import { getPostByAny } from '@services/posts/get'
 import type { Post } from '@services/posts/types'
 import { reconcileEntity } from '../reconciliation.mts'
+import { reconcileEntityBatches } from '../reconciliation-batches.mts'
 
 describe('reconciliation replay of a post_updated content edit', () => {
   it('keeps an approved post approved when its content digest is unchanged', async () => {
@@ -41,5 +43,37 @@ describe('reconciliation replay of a post_updated content edit', () => {
       rejected_at: null,
     })
     expect(await getPostClearanceChanges(postId)).toEqual(changesBefore)
+  })
+})
+
+describe('reconciliation replay of an update to a post deleted since', () => {
+  it('passes over the deleted post and reaches the next candidate', async () => {
+    const creator = await createTestUser()
+    const postId = await insertTestPost({
+      title: `Deleted after update ${randomUUID()}`,
+      slug: `deleted-after-update-${randomUUID()}`,
+      createdById: creator.id,
+      markdown: 'Body',
+    })
+    await deleteTestPost(postId)
+    const candidates = ['post_updated', 'post_deleted'] as const
+
+    await expect(
+      reconcileEntityBatches(
+        (async function* () {
+          yield candidates.map(entityType => ({
+            entityType,
+            entityId: postId,
+            changedAtEpochUs: '1',
+          }))
+        })(),
+        reconcileEntity,
+        {
+          hasMore: () => false,
+          onMore: async () => {},
+          enqueueReportingDays: async () => {},
+        },
+      ),
+    ).resolves.toEqual({ reconciled: 2, hasMore: false })
   })
 })

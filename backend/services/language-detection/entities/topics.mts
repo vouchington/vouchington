@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import sql from 'sql-template-strings'
 import { writeLanguageDetectionResults } from '../write-results.mts'
 import { computeDetectionKey, runDetection } from '../detect.mts'
@@ -18,7 +19,7 @@ export async function detectTopicLanguage(topicId: string): Promise<void> {
     LIMIT 1
   `)
   const topic = rows[0]
-  if (!topic) return
+  if (!topic) throw new ReplicaRowMissingError('topic', topicId)
 
   const text = [topic.name, topic.markdown].filter(Boolean).join('\n\n')
   const detectionKey = computeDetectionKey(text, null)

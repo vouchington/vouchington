@@ -1,4 +1,5 @@
 import { clampRateLimitDelayMs, UnrecoverableError } from '@vouchington/queue-errors'
+import { settleMissingReplicaRow } from '@modules/queue-errors/replica-row-missing'
 import { getPauseRecheckMs } from '@queues/background/config'
 import { getBackgroundJob } from '@queues/background/enqueues/registry'
 import type { BackgroundHandler, BackgroundJobDefinition } from '@queues/background/types'
@@ -21,7 +22,7 @@ export function createBackgroundProcessor(handlers: ReadonlyMap<string, Backgrou
     if (await isQueueDomainPaused(handler.job.domain))
       return deferJob(job, handler.job, getPauseRecheckMs())
     try {
-      return await handler.handle(job)
+      return await settleMissingReplicaRow(job, () => handler.handle(job))
     } catch (err) {
       if (!(err instanceof Worker.RateLimitError)) throw err
       return deferJob(

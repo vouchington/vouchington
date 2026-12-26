@@ -126,10 +126,11 @@ export async function deallocateCommunityAgentPromptSlot(
   )
 
   // A concurrent change can leave the guard matching nothing; the audit then records the state
-  // that won, as before, so only that case reads the row back.
+  // that won, as before, so only that case reads the row back, from the primary because the winner
+  // has just committed.
   const afterPrompt = updated[0]
     ? { ...prompt, ...(updated[0] as SlotState) }
-    : await getCommunityAgentPrompt(promptId)
+    : await getCommunityAgentPrompt(promptId, { readOnly: false })
   if (afterPrompt) {
     await recordCommunityAgentPromptChange(
       currentUserId,

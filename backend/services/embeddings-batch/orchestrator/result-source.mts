@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import { listGcsOutputs, parseGcsPrefix } from '../gcs.mts'
 import { resultByteLimit } from './result-limits.mts'
 
@@ -19,7 +19,8 @@ export async function getBatchResultSource(
   batchId: string,
   endpoint = 'https://storage.googleapis.com',
 ): Promise<BatchResultSource> {
-  const { rows } = await read<{
+  // The poll that calls this has just stored the output location on the primary.
+  const { rows } = await write<{
     records: number
     data: { outputGcsUri?: string; outputInfo?: { gcsOutputDirectory?: string } }
   }>('/* getBatchResultSource */ SELECT records,data FROM gemini_embedding_batches WHERE id = $1', [

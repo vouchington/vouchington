@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createTestTopic, createTestUser } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { createImportBatch } from './create-batch.mts'
 import {
   getImportBatch,
@@ -110,5 +111,12 @@ describe('get-batch', () => {
       const result = await getImportRowWithBatch('not-a-uuid')
       expect(result).toBeNull()
     })
+  })
+
+  it('loads a queued import row from the primary, so lag cannot drop it', async () => {
+    const { pools } = await observeTestPostgresQueryPools('/* getImportRowWithBatch */', () =>
+      getImportRowWithBatch('00000000-0000-0000-0000-000000000099'),
+    )
+    expect(pools).toEqual(['write'])
   })
 })

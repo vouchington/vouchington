@@ -1,4 +1,5 @@
 import { clampRateLimitDelayMs, UnrecoverableError } from '@vouchington/queue-errors'
+import { settleMissingReplicaRow } from '@modules/queue-errors/replica-row-missing'
 import { getPauseRecheckMs } from '@queues/background-cpu/config'
 import { getBackgroundCpuJob } from '@queues/background-cpu/enqueues/registry'
 import type { BackgroundCpuHandler, BackgroundCpuJobDefinition } from '@queues/background-cpu/types'
@@ -40,7 +41,7 @@ async function runWithProviderCooldown(job: Job, handler: BackgroundCpuHandler):
   const remainingMs = groupKey ? await getCpuProviderCooldownRemainingMs(groupKey) : null
   if (remainingMs) return job.moveToDelayed(Date.now() + remainingMs)
   try {
-    return await handler.handle(job)
+    return await settleMissingReplicaRow(job, () => handler.handle(job))
   } catch (err) {
     if (!(err instanceof Worker.RateLimitError)) throw err
     return deferProviderRateLimitedJob(

@@ -6,6 +6,7 @@
  */
 
 import { createBackgroundBulkEnqueue, createBackgroundEnqueue } from '@queues/background/enqueues'
+import { replicaReadJobOptions } from '@data-stores/valkey-glide-mq/replica-read-jobs'
 import type {
   HasSensitiveFields,
   NoSensitiveFields,
@@ -29,7 +30,10 @@ import {
 import type { BackgroundJobDefinition } from '@queues/background/types'
 import type { EnqueueReturnType } from '@voucha/types'
 
-function createEntityEnqueue<TData>(job: BackgroundJobDefinition<TData, false>) {
+function createEntityEnqueue<TData>(
+  job: BackgroundJobDefinition<TData, false>,
+  getOptions?: (data: TData) => ReturnType<typeof replicaReadJobOptions> | undefined,
+) {
   const enqueue = createBackgroundEnqueue(job)
   return <TActual extends TData>(
     data: TActual &
@@ -43,7 +47,10 @@ function createEntityEnqueue<TData>(job: BackgroundJobDefinition<TData, false>) 
               NoSensitiveFields<NoInfer<TActual>>),
     priority?: number,
   ): EnqueueReturnType => {
-    return enqueue(data as never, priority === undefined ? undefined : { priority })
+    return enqueue(data as never, {
+      ...getOptions?.(data),
+      ...(priority === undefined ? {} : { priority }),
+    })
   }
 }
 
@@ -57,14 +64,26 @@ export const enqueueProcessTopicCreated = createEntityEnqueue(ENTITY_LISTENERS_T
 export const enqueueProcessTopicDeleted = createEntityEnqueue(ENTITY_LISTENERS_TOPIC_DELETED_JOB)
 export const enqueueProcessTopicUpdated = createEntityEnqueue(ENTITY_LISTENERS_TOPIC_UPDATED_JOB)
 export const enqueueProcessPostCreated = createEntityEnqueue(ENTITY_LISTENERS_POST_CREATED_JOB)
-export const enqueueProcessPostUpdated = createEntityEnqueue(ENTITY_LISTENERS_POST_UPDATED_JOB)
+
+/** An edit that needs moderation starts at once and reads the primary; any other update can wait. */
+const postUpdatedOptions = ({ contentChanged }: { contentChanged?: boolean }) =>
+  contentChanged ? undefined : replicaReadJobOptions()
+
+export const enqueueProcessPostUpdated = createEntityEnqueue(
+  ENTITY_LISTENERS_POST_UPDATED_JOB,
+  postUpdatedOptions,
+)
 export const enqueueBulkProcessPostUpdated = createBackgroundBulkEnqueue(
   ENTITY_LISTENERS_POST_UPDATED_JOB,
   (post: { id: string; contentChanged?: boolean }) => ({
     data: post,
+    opts: postUpdatedOptions(post),
   }),
 )
-export const enqueueProcessPostDeleted = createEntityEnqueue(ENTITY_LISTENERS_POST_DELETED_JOB)
+export const enqueueProcessPostDeleted = createEntityEnqueue(
+  ENTITY_LISTENERS_POST_DELETED_JOB,
+  replicaReadJobOptions,
+)
 export const enqueueProcessImageCreated = createEntityEnqueue(ENTITY_LISTENERS_IMAGE_CREATED_JOB)
 
 export const enqueueBulkProcessUrlCreated = createBackgroundBulkEnqueue(
@@ -72,6 +91,7 @@ export const enqueueBulkProcessUrlCreated = createBackgroundBulkEnqueue(
   (id: string) => ({
     data: { id },
     opts: {
+      ...replicaReadJobOptions(),
       deduplication: {
         id: `processUrlCreated__${id}`,
         mode: 'debounce',

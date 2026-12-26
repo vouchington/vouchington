@@ -1,3 +1,4 @@
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import { getPostByAny } from '@services/posts/get'
 import { parseEntityMentions, resolveEntityMentions } from '@services/entity-links'
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
@@ -32,10 +33,7 @@ export async function processPostMentions(data: ProcessPostMentionsData): Promis
 
   // Get the post
   const post = await getPostByAny(postId)
-  if (!post) {
-    // Post not found, skip processing (may have been deleted)
-    return
-  }
+  if (!post) throw new ReplicaRowMissingError('post', postId)
 
   // Get system user for creating relations
   const systemUser = await getSystemUser()

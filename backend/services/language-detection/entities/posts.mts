@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import sql from 'sql-template-strings'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
 import { writeLanguageDetectionResults } from '../write-results.mts'
@@ -19,7 +20,7 @@ export async function detectPostLanguage(postId: string): Promise<void> {
     LIMIT 1
   `)
   const post = rows[0]
-  if (!post) return
+  if (!post) throw new ReplicaRowMissingError('post', postId)
 
   const text = [post.title, post.markdown].filter(Boolean).join('\n\n')
   const declaredLanguage = normalizeContentLanguageTag(post.declared_language)

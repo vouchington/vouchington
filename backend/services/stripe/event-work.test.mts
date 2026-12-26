@@ -6,6 +6,7 @@ import {
 import { makeStripeEventRecoverableForTest } from '@voucha/test-helpers/entities/stripe-events'
 import { removeTerminalStripeWorkForRetention } from '@voucha/test-helpers/payment-ledger-retention'
 import { cleanupPaymentLedgers } from '../data-retention/cleanup-payment-ledgers.mts'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { insertStripeEvent } from './insert-event.mts'
 import {
   getStripeEventById,
@@ -82,5 +83,13 @@ describe('immutable Stripe events and current worker ownership', () => {
     })
     await markStripeEventCompleted(inserted.id, 'processed', successor)
     expect((await getStripeEventById(inserted.id))?.status).toBe('processed')
+  })
+
+  it('loads a queued event from the primary, so lag cannot drop it as unknown', async () => {
+    const { id } = await insertStripeEvent(createTestStripeDeletionEvent())
+    const { pools } = await observeTestPostgresQueryPools('/* getStripeEventById */', () =>
+      getStripeEventById(id),
+    )
+    expect(pools).toEqual(['write'])
   })
 })
