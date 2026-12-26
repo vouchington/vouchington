@@ -1,4 +1,6 @@
+import { primaryTopicOf } from './primary-topic'
 import { getPostTitle } from '@/lib/post-title'
+import { getTopicDisplayTitle } from '@/lib/topics/display-name'
 import { getPostCollectionLabel } from './post-collection-label'
 import { EntityViewTracker } from '@/components/shared/entity-view-tracker'
 import { Suspense } from 'react'
@@ -78,7 +80,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
       postType === 'review'
         ? (post.review_topic_ratings ?? []).flatMap(r => (r.topic ? [r.topic] : []))
         : []
-    const primaryTopic = post.post_related_topics?.[0]
+    const primaryTopic = primaryTopicOf(post)
     // Community posts use the community crumb as the intent slot. Home stays for anonymous visitors.
     const breadcrumbItems = buildBreadcrumbsForPath(getPostPath(slug, post), {
       intentCrumbOverride: postCommunity
@@ -92,7 +94,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
           : primaryTopic
             ? [
                 {
-                  name: primaryTopic.name,
+                  name: getTopicDisplayTitle(primaryTopic),
                   path: topicHref(primaryTopic),
                 },
               ]
