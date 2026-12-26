@@ -242,7 +242,7 @@
     "@vouchington/oauth-server": "^0.12.0",
     "@vouchington/pagination": "^0.0.5",
     "@vouchington/postgres": "^0.11.0",
-    "@vouchington/rate-limit": "^0.7.0",
+    "@vouchington/rate-limit": "^0.8.0",
     "@vouchington/sentry": "^0.10.0",
     "@vouchington/server-utils": "^0.2.0",
     "@vouchington/session-jwt": "^0.0.3",
