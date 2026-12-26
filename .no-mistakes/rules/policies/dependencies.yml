@@ -283,6 +283,17 @@
         pattern: 'version:\s*(\d+\.\d+\.\d+)'
         label: gitleaks
 
+- name: Bun version pin matches mise
+  rule: version-pin-consistency
+  scope: repository
+  options:
+    sourceFile: .mise.toml
+    sourceKey: tools.bun
+    anchors:
+      - file: .github/workflows/static-code-analysis.yml
+        pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
+        label: bun
+
 # Service tests exercise storage directly. HTTP fixtures belong in API tests.
 - name: Service tests stay below the HTTP layer
   rule: forbidden-dependencies

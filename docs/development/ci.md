@@ -43,6 +43,9 @@ two one-second shutdown intervals and a one-second backoff.
   mise tools) fail whole jobs when Releases is slow, and a merge-group failure ejects an unrelated
   entry. A job that runs only dependency-free scripts on `ubuntu-slim` uses the image's built-in Node
   (above `engines`) and has no `setup-node` step; keep it that way.
+- CI type-checks every TypeScript project with `bun check`, Bun's built-in type checker. Bun
+  installs with `oven-sh/setup-bun`, not pnpm, so its built-in tools add no npm dependency; local
+  runs get the same pin from `.mise.toml`.
 - Image workflows build validation-local images with no remote layer cache (backend, native and web),
   so they stay cheap and reproducible. Every measured variant (GHA cache, registry cache at mode=max
   and mode=min, a cached `deps` stage) cost more merge-group time than it saved pull requests; the

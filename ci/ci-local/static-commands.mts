@@ -52,29 +52,25 @@ export const staticCommands: CiLocalCommand[] = [
     'static-code-analysis.yml',
     '--do-not-follow "^(?!playwright/tests/)" playwright/tests',
   ),
-  workflowCommand(
-    'scripts typecheck',
-    'pnpm exec tsc --noEmit --project tsconfig.json',
-    'static-code-analysis.yml',
-  ),
+  workflowCommand('scripts typecheck', 'bun check -p tsconfig.json', 'static-code-analysis.yml'),
   workflowCommand(
     'ts-shared typecheck',
-    'pnpm exec tsc --noEmit --project ts-shared/tsconfig.json',
+    'bun check -p ts-shared/tsconfig.json',
     'static-code-analysis.yml',
   ),
   workflowCommand(
     'playwright typecheck',
-    'pnpm exec tsc --noEmit --project playwright/tsconfig.json',
+    'bun check -p playwright/tsconfig.json',
     'static-code-analysis.yml',
   ),
   workflowCommand(
     'test-helpers typecheck',
-    'pnpm exec tsc --noEmit --project test-helpers/tsconfig.json',
+    'bun check -p test-helpers/tsconfig.json',
     'static-code-analysis.yml',
   ),
   workflowCommand(
     'integration-tests typecheck',
-    'pnpm exec tsc --noEmit --project integration-tests/tsconfig.json',
+    'bun check -p integration-tests/tsconfig.json',
     'static-code-analysis.yml',
   ),
   workflowCommand(
@@ -86,27 +82,27 @@ export const staticCommands: CiLocalCommand[] = [
   workflowCommand('selene', 'pnpm run selene', 'static-code-analysis.yml'),
   workflowCommand(
     'backend typecheck',
-    'pnpm exec tsc --noEmit --incremental --project backend/tsconfig.json && pnpm exec tsc --noEmit --project email-templates/tsconfig.json',
+    'bun check -p backend/tsconfig.json && bun check -p email-templates/tsconfig.json',
     'static-code-analysis.yml',
-    'pnpm exec tsc --noEmit --incremental --project backend/tsconfig.json && pnpm exec tsc --noEmit --project email-templates/tsconfig.json',
+    'bun check -p backend/tsconfig.json && bun check -p email-templates/tsconfig.json',
   ),
   {
     ...workflowCommand(
       'web typecheck',
-      'cd web && pnpm exec next typegen && pnpm exec tsc --noEmit --incremental',
+      'cd web && pnpm exec next typegen && bun check -p tsconfig.json',
       'static-code-analysis.yml',
-      'pnpm exec next typegen && pnpm exec tsc --noEmit --incremental',
+      'pnpm exec next typegen && bun check -p tsconfig.json',
     ),
     env: WEB_TYPECHECK_ENV,
   },
   workflowCommand(
     'cloudflare-worker typecheck',
-    'pnpm exec tsc --noEmit --project cloudflare-worker/tsconfig.json',
+    'bun check -p cloudflare-worker/tsconfig.json',
     'static-code-analysis.yml',
   ),
   workflowCommand(
     'lambdas typecheck',
-    'pnpm exec tsc --noEmit --project lambdas/tsconfig.json',
+    'bun check -p lambdas/tsconfig.json',
     'static-code-analysis.yml',
   ),
   workflowCommand(

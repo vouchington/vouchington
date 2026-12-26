@@ -24,3 +24,7 @@ zizmor = "1.26.1"
 # (enforced by mise-version-pin-guard).
 # renovate: datasource=github-releases depName=gitleaks/gitleaks extractVersion=^v(?<version>.*)$
 "aqua:gitleaks/gitleaks" = "8.30.1"
+# Bun's built-in tools install outside pnpm. CI passes its own pin as bun-version
+# (oven-sh/setup-bun) in workflows — keep the pins in sync (enforced by version-pin-consistency).
+# renovate: datasource=npm depName=bun
+bun = "1.5.0"
