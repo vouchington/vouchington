@@ -260,7 +260,9 @@ describe('workflow cache and pnpm policies', () => {
       .replace("install-scripts: 'false'", "install-scripts: 'true'")
     expect(
       workflowCachePnpmViolations(changed(`${workflow}plan-completion.yml`, source)),
-    ).toContain('Script-free install callers differ: ')
+    ).toContain(
+      'Script-free install callers differ: .github/workflows/ci-area-coverage.yml#coverage',
+    )
   })
 
   it('rejects Docker build record uploads', () => {

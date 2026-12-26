@@ -48,7 +48,9 @@ jobs:
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
         timeout-minutes: 5
         with:
+          install-filters: '@voucha/ci...'
           deadline-seconds: '270'
+          install-scripts: 'false'
       - name: Download full LCOV artifacts
         timeout-minutes: 5
         uses: ./.github/actions/download-artifact
