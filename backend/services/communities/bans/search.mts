@@ -93,7 +93,8 @@ function isCursorExpiry(value: string): boolean {
   return year > 0 && !Number.isNaN(Date.parse(value)) && day <= monthDays[month - 1]!
 }
 
-export type UserCommunityBanItem = CommunityBan & { community_slug: string | null }
+export type UserCommunityBanItem = CommunityBan &
+  Record<'community_slug' | 'community_name', string | null>
 
 export async function listUserActiveCommunityBans(
   userId: string,
@@ -113,7 +114,7 @@ export async function listUserActiveCommunityBans(
   const query = sql`/* listUserActiveCommunityBans */
     SELECT cb.id, cb.community_id, cb.user_id, cb.banned_by_id, cb.reason, cb.expires_at,
       cb.created_at, cb.updated_at, cb.lifted_at, cb.lifted_by_id, cb.case_id,
-      c.slug AS community_slug
+      c.slug AS community_slug, c.name AS community_name
     FROM community_bans cb
     LEFT JOIN communities c ON c.id = cb.community_id
     WHERE cb.user_id = ${userId}
@@ -132,7 +133,6 @@ export async function listUserActiveCommunityBans(
   `)
 
   const { rows } = await read(query, options)
-
   const hasNextPage = rows.length > limit
   const results = rows.slice(0, limit) as UserCommunityBanItem[]
 

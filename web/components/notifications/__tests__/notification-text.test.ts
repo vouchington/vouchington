@@ -88,6 +88,9 @@ describe('renderNotificationText', () => {
     expect(render('review_actioned_removed').body).toContain('removed your review')
     expect(render('review_actioned_note').body).toContain('contextual note')
     expect(render('community_ban').title).toBe('You have been banned from a community')
+    expect(render('community_ban', { community_id: 'community-1' }).title).toBe(
+      'You have been banned from Makers',
+    )
     expect(render('post_removed', { community_id: 'community-1' }).body).toBe('Makers')
     expect(render('post_removed').title).toBe('Your post has been removed')
     expect(render('post_proof_requested')).toEqual({

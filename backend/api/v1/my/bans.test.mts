@@ -42,6 +42,7 @@ describe('GET /api/v1/my/bans', () => {
     expect(found).toBeDefined()
     expect(found.__entity_type).toBe('community_ban')
     expect(found.community_slug).toBe(community.slug)
+    expect(found.community_name).toBe(community.name)
     expect(found.reason).toBe('API test violation')
   })
 
