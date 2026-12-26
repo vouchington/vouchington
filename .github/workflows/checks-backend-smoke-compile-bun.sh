@@ -5,6 +5,7 @@ bun backend/scripts/build/compile-backend-binaries.mts "$OUT_DIR"
 {
   echo "API_EXECUTABLE=$OUT_DIR/api"
   echo "WORKER_IO_EXECUTABLE=$OUT_DIR/worker-io"
+  echo "WORKER_CPU_EXECUTABLE=$OUT_DIR/worker-cpu"
   echo "LD_LIBRARY_PATH=$OUT_DIR/lib"
   cat .github/actions/build-backend-images/s3-test-buckets.env
 } >> "$GITHUB_ENV"
