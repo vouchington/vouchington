@@ -33,7 +33,7 @@
     "@ts-shared/deploy-environment": "workspace:^",
     "@ts-shared/session-jwt": "workspace:^",
     "@ts-shared/utils": "workspace:^",
-    "@vouchington/rate-limit": "^0.7.0",
+    "@vouchington/rate-limit": "^0.8.0",
     "valkyries": "^0.21.0"
   },
   "devDependencies": {
