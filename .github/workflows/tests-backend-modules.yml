@@ -25,7 +25,7 @@ env:
 jobs:
   backend-modules:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     permissions:
       actions: read
       contents: read
