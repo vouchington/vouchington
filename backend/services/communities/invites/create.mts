@@ -95,14 +95,7 @@ export async function createInvite(
 
   const invite = { ...(rows[0] as CommunityInvite), code }
   const notifications = invitedUserId
-    ? await createCommunityInviteNotification(
-        invite.id,
-        invitedUserId,
-        currentUserId,
-        community.name,
-        inviterName,
-        options,
-      )
+    ? await createCommunityInviteNotification(invite.id, invitedUserId, currentUserId, options)
     : []
   await transaction.commit()
   await enqueueCommunityLifecycleNotificationPush(notifications)

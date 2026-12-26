@@ -1,3 +1,4 @@
+import { updateCommunity } from '@services/communities/update'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -6,6 +7,7 @@ import {
   insertTestCommunityMember,
   blockUser,
   muteUser,
+  updateUserUsername,
 } from '@voucha/test-helpers'
 import { listNotifications } from '@services/notifications/list'
 import { getCommunityMember } from '@services/communities/members/get'
@@ -60,6 +62,16 @@ describe('community invitation recipient', () => {
       .expect(200, { community_id: community.id })
     expect(await getCommunityMember(community.id, recipient.id)).toMatchObject({ role: 'member' })
     expect(await notices()).toEqual([])
+  })
+
+  it('reads the current names for pending invitations', async () => {
+    const { owner, community, send, notices } = await setup()
+    await send()
+    const username = `owner-${owner.id.slice(-12)}`
+    const membership = await getCommunityMember(community.id, owner.id)
+    await updateCommunity(owner, community.id, { name: 'Renamed group' }, membership)
+    await updateUserUsername(owner.id, username)
+    expect(await notices()).toMatchObject([{ params: { username, community: 'Renamed group' } }])
   })
 
   it('replaces a pending notice and removes it on decline or revocation', async () => {

@@ -384,6 +384,16 @@ ALTER TABLE notifications VALIDATE CONSTRAINT fk_notifications__community_invite
 CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications__community_invite_id
   ON notifications (user_id, community_invite_id) WHERE community_invite_id IS NOT NULL;
 
+CREATE OR REPLACE FUNCTION fn_community_invitation_names(recipient UUID, invitation UUID)
+RETURNS jsonb LANGUAGE sql STABLE STRICT AS $$
+  SELECT jsonb_build_object('community', c.name, 'username', u.username)
+  FROM community_invites i
+  JOIN communities c ON c.id = i.community_id AND c.deleted_at IS NULL
+  JOIN users u ON u.id = i.invited_by_id AND u.deleted_at IS NULL
+  WHERE i.id = invitation AND i.invited_user_id = recipient
+    AND i.revoked_at IS NULL AND i.accepted_at IS NULL AND i.declined_at IS NULL
+$$;
+
 CREATE OR REPLACE FUNCTION fn_update_community_invite_notification() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN

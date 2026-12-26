@@ -103,7 +103,9 @@ async function getEligibleNotification(
 ): Promise<NotificationPushRow | undefined> {
   const cap = getNotificationsWorkLimit('unread_count_cap')
   const query = sql`/* getEligibleNotificationPushIntent */
-    SELECT n.id, n.user_id, n.entity_type, n.kind, n.params, n.post_id, n.top_post_id,
+    SELECT n.id, n.user_id, n.entity_type, n.kind,
+      COALESCE(fn_community_invitation_names(n.user_id, n.community_invite_id), n.params) AS params,
+      n.post_id, n.top_post_id,
       n.rss_feed_item_id, n.actor_user_id, n.sent_by_id, n.community_id, n.community_application_id,
       n.review_dispute_id, n.moderation_appeal_id, n.user_warning_id, n.copyright_notice_id,
       n.copyright_notice_delivery_work_item_id, n.target_path,

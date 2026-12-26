@@ -78,6 +78,11 @@ export function renderNotificationText(
 
   switch (kind) {
     case 'community_invitation':
+      if (!notification.params.username)
+        return {
+          title: t('extracted.communities.inviteRedemption.youVeBeenInvited_ac8e57b9'),
+          body: '',
+        }
       return {
         title: tk('community_invitation.title', {
           community: String(notification.params.community),
