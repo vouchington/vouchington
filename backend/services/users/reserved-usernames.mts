@@ -1,7 +1,7 @@
 import { createCodedError } from '@vouchington/sentry'
 import { USERNAME_RESERVED } from '@modules/on-error/error-codes'
 
-const RESERVED_WORDS: ReadonlySet<string> = new Set([
+const RESERVED_WORDS = [
   'admin',
   'administrator',
   'help',
@@ -15,16 +15,17 @@ const RESERVED_WORDS: ReadonlySet<string> = new Set([
   'system',
   'voucha',
   'vouchington',
-])
+]
+
+const ONLY_RESERVED_WORDS = new RegExp(`^(?:${RESERVED_WORDS.join('|')})+$`, 'i')
 
 /**
- * True when a name reads as Vouchington staff: a reserved word, one split by separators
- * (`ad-min`), or only reserved words (`voucha-support`). A name that adds any other word, such as
+ * True when a name reads as Vouchington staff: nothing but reserved words once separators are
+ * removed (`ad-min`, `voucha-support`, `vouchasupport`). A name that adds any other word, such as
  * `admin-jane`, is allowed.
  */
 export function isReservedUsername(username: string): boolean {
-  const words = username.toLowerCase().split(/[-_]+/)
-  return RESERVED_WORDS.has(words.join('')) || words.every(word => RESERVED_WORDS.has(word))
+  return ONLY_RESERVED_WORDS.test(username.replaceAll(/[-_]/g, ''))
 }
 
 /**

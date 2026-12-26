@@ -14,7 +14,7 @@ current cap.
 ## Identity
 
 - `username` - allow the user to select a username. Cannot select a used username, or one that
-  reads as Vouchington staff (`admin`, `ad-min`, `voucha-support`); `admin-jane` is allowed. Seeded
+  reads as Vouchington staff (`admin`, `ad-min`, `vouchasupport`); `admin-jane` is allowed. Seeded
   platform accounts are exempt.
 - `user_display_name_sources` - allows the user to use a display name from one of their connected accounts, e.g. their facebook name, twitter handle, or their Vouchington username
 - `profile_image_id` - allow the user to add or remove their profile avatar

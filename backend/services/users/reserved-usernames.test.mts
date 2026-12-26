@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isReservedUsername } from './reserved-usernames.mts'
 
 describe('isReservedUsername', () => {
-  it.each(['admin', 'Admin', 'ad-min', 'a_d_m_i_n', 'voucha-support', 'Official_Vouchington'])(
+  it.each(['admin', 'Admin', 'a_d_m_i_n', 'Voucha-Support', 'vouchasupport', 'voucha-ad-min'])(
     'reserves %s',
     username => {
       expect(isReservedUsername(username)).toBe(true)
