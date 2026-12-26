@@ -1,5 +1,6 @@
 playwright:
   configs: playwright.config.mts
+  testIdAttribute: data-pw
   navigationHelpers: [navigateTo]
   ignoreRoutes:
     - /landing/:idOrUsername

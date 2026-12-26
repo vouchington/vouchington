@@ -174,6 +174,7 @@ export const backendDataProjects: TestProjectConfiguration[] = [
     ...backendMocksProject,
     test: {
       ...backendMocksProject.test,
+      retry: 0,
       name: 'backend-migration-initializers',
       sequence: { setupFiles: 'list' },
       include: ['backend/data-stores/psql/migrate.mock.test.mts'],
