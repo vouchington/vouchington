@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import type { Socket } from 'node:net'
-import { Agent, fetch as undiciFetch } from 'undici'
+import { Agent, fetch as undiciFetch } from 'undici/index.js'
 import type { getExternalFetch } from '@modules/utils'
 
 /** Return real response headers before terminating an owned HTTP socket during body consumption. */

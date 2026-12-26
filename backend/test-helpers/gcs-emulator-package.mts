@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { promisify } from 'node:util'
-import { type Dispatcher, EnvHttpProxyAgent, fetch as undiciFetch } from 'undici'
+import { type Dispatcher, EnvHttpProxyAgent, fetch as undiciFetch } from 'undici/index.js'
 
 const execFileAsync = promisify(execFile)
 

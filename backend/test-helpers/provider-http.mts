@@ -1,4 +1,4 @@
-import undici, { fetch as undiciFetch, MockAgent, Agent } from 'undici'
+import undici, { fetch as undiciFetch, MockAgent, Agent } from 'undici/index.js'
 import { vi } from 'vitest'
 import type { getExternalFetch } from '@modules/utils'
 import * as transport from '@vouchington/http-transport/fetch'
