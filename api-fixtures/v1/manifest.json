@@ -11221,7 +11221,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-queue": {
       "bodyKind": "content",
-      "hash": "ff008b4a1e765db91eed5f73b574fab74c853da360f23e242559c6329f9efef3",
+      "hash": "d76be8b85cfd455f2536faccf42d3ca743ea718062582a517adc1f87edf5a6a1",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -11731,6 +11731,10 @@
                               },
                               {
                                 "type": "literal",
+                                "value": "proof"
+                              },
+                              {
+                                "type": "literal",
                                 "value": "spam"
                               },
                               {
@@ -12070,6 +12074,10 @@
                                   {
                                     "type": "literal",
                                     "value": "other"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "proof"
                                   },
                                   {
                                     "type": "literal",
@@ -12479,6 +12487,10 @@
                                   {
                                     "type": "literal",
                                     "value": "other"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "proof"
                                   },
                                   {
                                     "type": "literal",
@@ -15594,7 +15606,7 @@
     },
     "GET:/api/v1/communities/:idOrSlug/reports/pending": {
       "bodyKind": "content",
-      "hash": "10169221eae29f3b6aa1645ab80fbadd4b252a93dc204c3952af630a272373d7",
+      "hash": "adddc64d43ca32ae62681421370f72681982bc3b9e9d44a50e3a6600b9125992",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -16114,6 +16126,10 @@
                               },
                               {
                                 "type": "literal",
+                                "value": "proof"
+                              },
+                              {
+                                "type": "literal",
                                 "value": "spam"
                               },
                               {
@@ -16466,6 +16482,10 @@
                               {
                                 "type": "literal",
                                 "value": "other"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "proof"
                               },
                               {
                                 "type": "literal",
@@ -49979,7 +49999,7 @@
     },
     "GET:/api/v1/reports#clustered": {
       "bodyKind": "content",
-      "hash": "a6fad3f7592687cee5a999ffef1e94b221a0a114c8d8ae883d2247ae355c3a5d",
+      "hash": "bfe7b811fa4d415223977af60637b43108847aa7e4cbfca708ab234fa4be7b5e",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -50361,6 +50381,10 @@
                             },
                             {
                               "type": "literal",
+                              "value": "proof"
+                            },
+                            {
+                              "type": "literal",
                               "value": "spam"
                             },
                             {
@@ -50573,6 +50597,10 @@
                     {
                       "type": "literal",
                       "value": "other"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "proof"
                     },
                     {
                       "type": "literal",
@@ -50991,6 +51019,10 @@
                                                   },
                                                   {
                                                     "type": "literal",
+                                                    "value": "proof"
+                                                  },
+                                                  {
+                                                    "type": "literal",
                                                     "value": "spam"
                                                   },
                                                   {
@@ -51258,6 +51290,10 @@
                                       },
                                       {
                                         "type": "literal",
+                                        "value": "proof"
+                                      },
+                                      {
+                                        "type": "literal",
                                         "value": "spam"
                                       },
                                       {
@@ -51402,7 +51438,7 @@
     },
     "GET:/api/v1/reports#member": {
       "bodyKind": "content",
-      "hash": "f3958b2235b491dc472d3c009c383afbc8917880f4048b812188351c022cf1b7",
+      "hash": "b1ca8036ac34fc2bd5d2845aecb75ba1f5d40d760f89027418029924e2b7345b",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -51650,6 +51686,10 @@
                     },
                     {
                       "type": "literal",
+                      "value": "proof"
+                    },
+                    {
+                      "type": "literal",
                       "value": "spam"
                     },
                     {
@@ -51844,7 +51884,7 @@
     },
     "GET:/api/v1/reports#staff": {
       "bodyKind": "content",
-      "hash": "020e036ccef72022c569a296b549599534dab149ff70901caca09cb17c484f3a",
+      "hash": "184ef2a7e9befd5fbd8876450a1781296142c46f4e15d616981a755c185ec2da",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -52309,6 +52349,10 @@
                     {
                       "type": "literal",
                       "value": "other"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "proof"
                     },
                     {
                       "type": "literal",
@@ -83513,7 +83557,7 @@
     },
     "PATCH:/api/v1/reports/:id": {
       "bodyKind": "content",
-      "hash": "338db8afaf566d56e06d1dd7988899066439f7c197300e158e105356e4dd0a6d",
+      "hash": "e1a2445e9851bc75214868dd149bd10f98e551b067b7a4da84ae76d53ccc2c61",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "PATCH",
@@ -83615,6 +83659,10 @@
                     {
                       "type": "literal",
                       "value": "other"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "proof"
                     },
                     {
                       "type": "literal",
