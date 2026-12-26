@@ -1,13 +1,13 @@
 // Files the compiled executables read at run time: embedded data files and the shared
 // libraries the image installs beside them.
-import { copyFileSync, globSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, globSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { REPO_ROOT } from './compile-source-rewrites.mts'
 
-// Files read at run time through `import.meta`-relative paths. TypeScript modules among them
-// are imported by path (fixed and config-driven migrations), so each is bundled on its own.
+// Files read at run time through `import.meta`-relative paths. The migration runners list the
+// fixed and config-driven folders by name, but run their `.mts` files from modules compiled into
+// the program (`FIXED_MIGRATION_MODULES`, `config-driven-generators.mts`), never by path.
 const RUNTIME_FILE_GLOBS = [
   'backend/**/scripts/*.lua',
   'backend/data-stores/psql/migrations/*.{sql,mts}',
@@ -18,25 +18,13 @@ const RUNTIME_FILE_GLOBS = [
 ]
 const RUNTIME_FILE_EXCLUDES = ['**/node_modules/**/backend/**', '**/*.test.mts', '**/*.d.mts']
 
-type BundleModule = (entry: string, outdir: string) => Promise<string>
-
-export async function stageRuntimeFiles(stagingRoot: string, bundle: BundleModule): Promise<void> {
+export function stageRuntimeFiles(stagingRoot: string): void {
   const files = globSync(RUNTIME_FILE_GLOBS, { cwd: REPO_ROOT, exclude: RUNTIME_FILE_EXCLUDES })
   if (files.length === 0) throw new Error('No runtime files matched; is the workspace installed?')
   for (const file of files) {
     const target = join(stagingRoot, file)
     mkdirSync(dirname(target), { recursive: true })
-    if (!file.endsWith('.mts')) {
-      copyFileSync(join(REPO_ROOT, file), target)
-      continue
-    }
-    // Imported by path at run time, outside the bundle's module graph: ship it self-contained.
-    const outdir = mkdtempSync(join(tmpdir(), 'voucha-runtime-module-'))
-    try {
-      copyFileSync(await bundle(join(REPO_ROOT, file), outdir), target)
-    } finally {
-      rmSync(outdir, { recursive: true, force: true })
-    }
+    copyFileSync(join(REPO_ROOT, file), target)
   }
 }
 
