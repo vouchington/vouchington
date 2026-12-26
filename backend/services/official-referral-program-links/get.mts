@@ -1,4 +1,6 @@
 import { read } from '@data-stores/psql'
+import { buildPageInfo, decodeScopedUuidCursor } from '@modules/pagination'
+import { clampLimit } from '@services/pagination'
 import sql from 'sql-template-strings'
 import type { OfficialReferralLink } from './types.mts'
 import { officialReferralLinkColumns } from './columns.mts'
@@ -26,8 +28,13 @@ export async function getOfficialReferralLink(
 
 export async function getOfficialReferralLinks(
   referralProgramId: string,
-): Promise<OfficialReferralLink[]> {
-  // no-mistakes-disable-next-line postgres-bounded-statements -- Only staff create official links, but nothing caps them per program yet (#10166).
+  page: { limit: number; after?: string },
+) {
+  const limit = clampLimit(page.limit, 50)
+  const scope = `official-links:${referralProgramId}`
+  const after = page.after
+    ? decodeScopedUuidCursor(page.after, scope, 'Invalid official link cursor').id
+    : null
   const { rows } = await read<OfficialReferralLink>(
     sql`/* getOfficialReferralLinks */
     SELECT `
@@ -42,9 +49,18 @@ export async function getOfficialReferralLinks(
       AND l.activated_at IS NOT NULL
       AND l.deactivated_at IS NULL
       AND usr.username = 'voucha'
+      AND (${after}::uuid IS NULL OR l.id < ${after}::uuid)
     ORDER BY l.id DESC
+    LIMIT ${limit + 1}
   `,
       ),
   )
-  return rows
+  const links = rows.slice(0, limit)
+  return {
+    official_referral_links: links,
+    page_info: buildPageInfo(links, {
+      hasNextPage: rows.length > limit,
+      getCursor: link => ({ id: link.id, scope }),
+    }),
+  }
 }

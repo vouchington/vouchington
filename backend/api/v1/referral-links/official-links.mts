@@ -1,3 +1,6 @@
+import { simplePaginationParser } from '@modules/pagination'
+import { apiQuery } from '../../api-query-contract.mts'
+import { parseAndValidatePaginatedRequest } from '../../validate-paginated-query.mts'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
@@ -16,17 +19,20 @@ import { getRequestContentProvenance } from '@modules/request-client-info/conten
 
 // GET /api/v1/referral-programs/:id/official-referral-links
 app.route('/api/v1/referral-programs/:id/official-referral-links').get(async (ctx: Context) => {
+  apiQuery('GET:/api/v1/referral-programs/:id/official-referral-links', simplePaginationParser)
   await requireAuthAndRateLimit(
     ctx,
     currentUserCanManageOfficialReferralLink,
     'GET:/api/v1/referral-programs/:id/official-referral-links',
   )
-  validateRequestContract(ctx, 'GET:/api/v1/referral-programs/:id/official-referral-links', {
-    path: ctx.params,
-  })
-  const referral_program_id = validateUUIDParam(ctx, 'id')
-  const links = await getOfficialReferralLinks(referral_program_id)
-  ctx.json({ official_referral_links: links })
+  const page = parseAndValidatePaginatedRequest(
+    ctx,
+    'GET:/api/v1/referral-programs/:id/official-referral-links',
+    simplePaginationParser,
+    { path: true },
+  )
+  const referralProgramId = validateUUIDParam(ctx, 'id')
+  ctx.json(await getOfficialReferralLinks(referralProgramId, page))
 })
 
 // POST /api/v1/referral-programs/:id/official-referral-links

@@ -4,6 +4,7 @@ import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   PrioritizedReferralLinksResponse,
   ListResponse,
+  PageInfo,
   UserReferralLinkSummary,
   UserReferralLinkWithDetails,
 } from '@/types/api-responses'
@@ -59,9 +60,14 @@ export interface OfficialReferralLink {
   activated_at: string | null
 }
 
+export interface OfficialReferralLinkPage {
+  official_referral_links: OfficialReferralLink[]
+  page_info: PageInfo
+}
+
 export const getOfficialReferralLinks = cache(
-  (referralProgramId: string): Promise<{ official_referral_links: OfficialReferralLink[] }> => {
-    return serverApi.get<{ official_referral_links: OfficialReferralLink[] }>(
+  (referralProgramId: string): Promise<OfficialReferralLinkPage> => {
+    return serverApi.get<OfficialReferralLinkPage>(
       `/api/v1/referral-programs/${referralProgramId}/official-referral-links`,
     )
   },

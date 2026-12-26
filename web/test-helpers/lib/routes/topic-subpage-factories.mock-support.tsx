@@ -24,6 +24,14 @@ vi.mock(
     }) as unknown as typeof import('next/navigation'),
 )
 
+vi.mock(import('@/lib/auth/get-current-user'), () => ({
+  getCurrentUser: vi.fn<VitestLooseMock>(() => Promise.resolve(null)),
+}))
+
+vi.mock(import('@/components/admin/official-referral-links/official-referral-link-form'), () => ({
+  OfficialReferralLinkForm: vi.fn<VitestLooseMock>(() => <div data-pw='official-form' />),
+}))
+
 vi.mock(import('@/lib/api/server'), () => ({
   getTopic: mockGetTopic,
   getPosts: vi.fn<typeof import('@/lib/api/server').getPosts>(),
@@ -31,7 +39,10 @@ vi.mock(import('@/lib/api/server'), () => ({
   getMyReferralLinks: vi.fn<VitestLooseMock>(() => Promise.resolve(null)),
   getReferralProgramValidationInfo: vi.fn<VitestLooseMock>(() => Promise.resolve(null)),
   getOfficialReferralLinks: vi.fn<VitestLooseMock>(() =>
-    Promise.resolve({ official_referral_links: [] }),
+    Promise.resolve({
+      official_referral_links: [],
+      page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+    }),
   ),
 }))
 

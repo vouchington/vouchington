@@ -10,34 +10,47 @@ import {
   deleteOfficialReferralLink,
 } from '@/lib/api/client/official-referral-links'
 import onError, { onSuccess } from '@/lib/on-error'
-import type { OfficialReferralLink } from '@/lib/api/server/referral-links'
+import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
+import { usePaginatedList } from '@/hooks/use-paginated-list'
+import type {
+  OfficialReferralLink,
+  OfficialReferralLinkPage,
+} from '@/lib/api/server/referral-links'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { OfficialReferralLinksTable } from './official-referral-links-table'
 
 interface OfficialReferralLinkFormProps {
   referralProgramId: string
-  links: OfficialReferralLink[]
+  initialData: OfficialReferralLinkPage
   validationInfo?: { user_help_text: string; example_urls: string[] } | null
 }
 
 export function OfficialReferralLinkForm({
   referralProgramId,
-  links: initialLinks,
+  initialData,
   validationInfo,
 }: OfficialReferralLinkFormProps) {
   const t = useTranslations()
   const router = useRouter()
   const [url, setUrl] = useState('')
   const [label, setLabel] = useState('')
-  const [links, setLinks] = useState(initialLinks)
-  const [previousLinks, setPreviousLinks] = useState(initialLinks)
+  const pagination = usePaginatedList(
+    initialData,
+    `/api/v1/referral-programs/${referralProgramId}/official-referral-links`,
+    {},
+  )
+  const [createdLinks, setCreatedLinks] = useState<OfficialReferralLink[]>([])
+  const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set())
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
-  if (initialLinks !== previousLinks) {
-    setPreviousLinks(initialLinks)
-    setLinks(initialLinks)
+  const byId = new Map<string, OfficialReferralLink>()
+  for (const page of pagination.pages) {
+    for (const link of page.official_referral_links) byId.set(link.id, link)
   }
+  const pendingLinks = createdLinks.filter(link => !byId.has(link.id) && !deletedIds.has(link.id))
+  if (pendingLinks.length !== createdLinks.length) setCreatedLinks(pendingLinks)
+  const links = [...pendingLinks, ...byId.values()].filter(link => !deletedIds.has(link.id))
 
   function handleSubmit(e: { preventDefault(): void }) {
     e.preventDefault()
@@ -51,14 +64,14 @@ export function OfficialReferralLinkForm({
           url: nextUrl,
           label: nextLabel,
         })
-        setLinks(current => [
-          ...current,
+        setCreatedLinks(current => [
           {
             id: created.official_referral_link.id,
             url: nextUrl,
             label: nextLabel,
             activated_at: null,
           },
+          ...current,
         ])
         onSuccess(
           t(
@@ -83,7 +96,7 @@ export function OfficialReferralLinkForm({
     startTransition(async () => {
       try {
         await deleteOfficialReferralLink(linkId)
-        setLinks(current => current.filter(link => link.id !== linkId))
+        setDeletedIds(current => new Set(current).add(linkId))
         onSuccess(
           t(
             'extracted.officialReferralLinks.officialReferralLinkForm.officialLinkDeleted_afed9064',
@@ -163,6 +176,15 @@ export function OfficialReferralLinkForm({
         deletingId={deletingId}
         isPending={isPending}
         onDelete={handleDelete}
+      />
+      <PaginatedListFooter
+        fetchError={pagination.fetchError}
+        canLoadMore={pagination.hasNextPage}
+        loadingMore={pagination.loadingMore}
+        clearError={pagination.clearError}
+        loadMore={() => {
+          void pagination.loadMore()
+        }}
       />
     </div>
   )

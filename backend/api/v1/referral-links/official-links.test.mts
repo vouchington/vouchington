@@ -119,6 +119,38 @@ describe('official-links', () => {
         .expect(409)
     })
 
+    it('pages newest first and continues after a deleted boundary link', async () => {
+      const request = createRequest()
+      await request.authenticateAsMfa(adminUser!)
+      const { referralProgramId: program, hostname } = await createReferralProgramFixture({
+        createdById: regularUser!.id,
+      })
+      const path = `/api/v1/referral-programs/${program}/official-referral-links`
+      const older = await request
+        .post(path)
+        .send({ url: `https://${hostname}/ref/older` })
+        .expect(201)
+      const newer = await request
+        .post(path)
+        .send({ url: `https://${hostname}/ref/newer` })
+        .expect(201)
+      const first = await request.get(path).query({ limit: 1 }).expect(200)
+      expect(first.body.official_referral_links).toEqual([newer.body.official_referral_link])
+      expect(first.body.page_info.has_next_page).toBe(true)
+      const after = first.body.page_info.end_cursor
+      expect(after).toEqual(expect.any(String))
+      await request
+        .get(`/api/v1/referral-programs/${referralProgramId}/official-referral-links`)
+        .query({ after })
+        .expect(400)
+      await request
+        .delete(`/api/v1/official-referral-links/${newer.body.official_referral_link.id}`)
+        .expect(204)
+      const last = await request.get(path).query({ limit: 1, after }).expect(200)
+      expect(last.body.official_referral_links).toEqual([older.body.official_referral_link])
+      expect(last.body.page_info.has_next_page).toBe(false)
+    })
+
     it('DELETE /api/v1/official-referral-links/:linkId returns 403 for regular user', async () => {
       const request = createRequest()
       await request.authenticateAs(regularUser!)

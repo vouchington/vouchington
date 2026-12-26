@@ -5,6 +5,9 @@ import { configure, fireEvent, render, screen, waitFor } from '@testing-library/
 configure({ testIdAttribute: 'data-pw' })
 import { OfficialReferralLinkForm } from '../official-referral-link-form'
 
+const { getPage } = vi.hoisted(() => ({ getPage: vi.fn<VitestLooseMock>() }))
+vi.mock(import('@/lib/api/client'), () => ({ getPaginatedPage: getPage }))
+
 vi.mock(import('next/navigation'), () => ({
   useRouter: vi.fn<VitestLooseMock>(() => ({
     refresh: vi.fn<VitestLooseMock>(),
@@ -34,7 +37,10 @@ describe('OfficialReferralLinkForm', () => {
     render(
       <OfficialReferralLinkForm
         referralProgramId='prog-1'
-        links={[]}
+        initialData={{
+          official_referral_links: [],
+          page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+        }}
       />,
     )
     expect(screen.getByTestId('official-referral-link-form')).toBeInTheDocument()
@@ -42,6 +48,32 @@ describe('OfficialReferralLinkForm', () => {
     expect(screen.getByTestId('official-referral-link-label-input')).toBeInTheDocument()
     expect(screen.getByTestId('official-referral-link-submit')).toBeInTheDocument()
     expect(screen.getByTestId('official-referral-links-table')).toBeInTheDocument()
+  })
+
+  it('keeps the first page and appends older official links by cursor', async () => {
+    const first = { id: 'first', url: 'https://example.com/first', label: null, activated_at: null }
+    const older = { ...first, id: 'older', url: 'https://example.com/older' }
+    getPage.mockResolvedValueOnce({
+      official_referral_links: [older],
+      page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+    })
+    render(
+      <OfficialReferralLinkForm
+        referralProgramId='prog-1'
+        initialData={{
+          official_referral_links: [first],
+          page_info: { has_next_page: true, end_cursor: 'next', start_cursor: null },
+        }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(await screen.findByText(older.url)).toBeInTheDocument()
+    expect(screen.getByText(first.url)).toBeInTheDocument()
+    expect(getPage).toHaveBeenCalledWith(
+      '/api/v1/referral-programs/prog-1/official-referral-links',
+      { after: 'next' },
+    )
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
   })
 
   it('renders delete buttons for each existing link', () => {
@@ -52,19 +84,25 @@ describe('OfficialReferralLinkForm', () => {
     render(
       <OfficialReferralLinkForm
         referralProgramId='prog-1'
-        links={links}
+        initialData={{
+          official_referral_links: links,
+          page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+        }}
       />,
     )
     expect(screen.getAllByTestId('official-referral-link-delete')).toHaveLength(2)
   })
 
-  it('submit handler calls createOfficialReferralLink and refreshes', async () => {
+  it('retires the local creation once confirmed so a later refresh can remove it', async () => {
     mockCreate.mockResolvedValue({ official_referral_link: { id: 'new-link' } })
 
-    render(
+    const { rerender } = render(
       <OfficialReferralLinkForm
         referralProgramId='prog-1'
-        links={[]}
+        initialData={{
+          official_referral_links: [],
+          page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+        }}
       />,
     )
 
@@ -81,7 +119,31 @@ describe('OfficialReferralLinkForm', () => {
       })
     })
     // The new row is added after the awaited create resolves, so it lands after the call is observed.
-    expect(await screen.findByText('https://example.com/ref/new')).toBeInTheDocument()
+    const url = 'https://example.com/ref/new'
+    expect(await screen.findByText(url)).toBeInTheDocument()
+    const page_info = { has_next_page: false, end_cursor: null, start_cursor: null }
+    rerender(
+      <OfficialReferralLinkForm
+        referralProgramId='prog-1'
+        initialData={{
+          page_info,
+          official_referral_links: [
+            { id: 'new-link', url, label: 'Confirmed', activated_at: null },
+          ],
+        }}
+      />,
+    )
+    expect(screen.getByText('Confirmed')).toBeInTheDocument()
+    rerender(
+      <OfficialReferralLinkForm
+        referralProgramId='prog-1'
+        initialData={{
+          page_info,
+          official_referral_links: [],
+        }}
+      />,
+    )
+    expect(screen.queryByText(url)).not.toBeInTheDocument()
   })
 
   it('delete handler calls deleteOfficialReferralLink', async () => {
@@ -93,7 +155,10 @@ describe('OfficialReferralLinkForm', () => {
     render(
       <OfficialReferralLinkForm
         referralProgramId='prog-1'
-        links={links}
+        initialData={{
+          official_referral_links: links,
+          page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+        }}
       />,
     )
 
