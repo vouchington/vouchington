@@ -196,3 +196,48 @@ describe.each(['api-smoke.sh', 'worker-cpu-smoke.sh', 'worker-io-smoke.sh'])('%s
     expect(result.stdout).not.toContain('terminated before finishing')
   })
 })
+
+describe('worker-cpu startup logs', () => {
+  afterEach(removeFixtures)
+
+  const scheduledFailure = [
+    'job failed: reconcileStripeMembershipCatalog {',
+    '  queue: "memberships",',
+    '} (17ms) Error',
+    '  errors[0]: Error: connect ECONNREFUSED ::1:5432',
+    '  errors[1]: Error: connect ECONNREFUSED 127.0.0.1:5432',
+  ].join('\n')
+
+  function boot(log: string) {
+    const root = createFixture()
+    fakeSmokeTools(root)
+    return spawnSync('/bin/bash', [join(backend, 'worker-cpu-smoke.sh')], {
+      encoding: 'utf8',
+      env: smokeEnvironment(root, { WORKER_STARTUP_LOG: log }),
+    })
+  }
+
+  it('still checks the heartbeat when the Stripe job reaches the absent database before readiness', () => {
+    const result = boot(scheduledFailure)
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('Heartbeat job completed')
+  })
+
+  it('tolerates consecutive Stripe job failures before readiness', () => {
+    const result = boot(`${scheduledFailure}\n${scheduledFailure}`)
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('Heartbeat job completed')
+  })
+
+  it.each([
+    'Error: Cannot find module foo',
+    'Error: connect ECONNREFUSED 127.0.0.1:6379',
+    '  errors[0]: Error: connect ECONNREFUSED ::1:5432',
+  ])('reports startup failure alongside a scheduled job failure: %s', message => {
+    const result = boot(
+      `${scheduledFailure}\njob completed: refreshGooglePlayOidcTrust (43ms)\n${message}`,
+    )
+    expect(result.status).toBe(1)
+    expect(result.stdout).toContain(message)
+  })
+})
