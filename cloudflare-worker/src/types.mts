@@ -110,6 +110,8 @@ export interface Env {
   CSP_ASSET_ORIGIN?: string
   /** Infrastructure-injected JSON array of exact S3 HTTPS origins accepted for browser uploads. */
   CSP_BROWSER_UPLOAD_ORIGINS?: string
+  /** Comma-separated ISO 3166-1 Alpha-2 country codes to block. Empty/unset disables blocking. */
+  GEO_BLOCKED_COUNTRIES?: string
   /** Git commit SHA for Sentry release tracking. Set at deploy time (e.g. wrangler deploy --var GIT_COMMIT:$(git rev-parse HEAD)). */
   GIT_COMMIT?: string
   /** Set to 'true' to add X-Robots-Tag: noindex to every response. Use for staging. */

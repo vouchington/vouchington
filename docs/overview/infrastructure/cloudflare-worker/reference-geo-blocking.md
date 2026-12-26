@@ -2,8 +2,9 @@
 
 [Back to Cloudflare Worker](README.md#geo-blocking)
 
-The blocked countries are a constant, `GEO_BLOCKED_COUNTRIES` in
-`cloudflare-worker/src/inline-responses.mts`. They apply in every environment behind Cloudflare.
+The blocked countries are a Worker environment variable, `GEO_BLOCKED_COUNTRIES`: comma-separated
+ISO 3166-1 alpha-2 codes, set per environment. When it is empty or unset, no country is blocked and
+the rules below do not apply.
 
 - `CF-Ray` absent (local dev / CI, no Cloudflare in front) → request allowed regardless of `CF-IPCountry`
 - `CF-Ray` present + `CF-IPCountry` missing → `403 Access denied` (fail-closed: anomalous edge request)

@@ -170,6 +170,6 @@ function getPreAuthResponse(request: Request, url: URL, env: Env): Response | nu
   return (
     getMaintenanceResponse(request, env) ??
     rejectRemovedSideloadRoute(url.pathname) ??
-    getGeoBlockedResponse(request)
+    getGeoBlockedResponse(request, env)
   )
 }
