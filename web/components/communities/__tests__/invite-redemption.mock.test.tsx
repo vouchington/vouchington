@@ -44,6 +44,7 @@ describe('InviteRedemption', () => {
       fireEvent.click(screen.getByRole('button', { name: label }))
       await waitFor(() => expect(push).toHaveBeenCalledWith(destination))
       expect(decide).toHaveBeenCalledWith('invitation', decision)
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
     },
   )
 

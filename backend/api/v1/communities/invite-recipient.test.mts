@@ -9,7 +9,7 @@ import {
   muteUser,
   updateUserUsername,
 } from '@voucha/test-helpers'
-import { listNotifications } from '@services/notifications/list'
+import { getUnreadNotificationsSummary, listNotifications } from '@services/notifications/list'
 import { getCommunityMember } from '@services/communities/members/get'
 
 async function setup() {
@@ -89,6 +89,15 @@ describe('community invitation recipient', () => {
     const third = await send()
     await sender.delete(`/api/v1/communities/${community.id}/invites/${third.id}`).expect(204)
     expect(await notices()).toEqual([])
+  })
+
+  it('hides a pending notice when the recipient later mutes the sender', async () => {
+    const { recipient, owner, send, notices } = await setup()
+    await send()
+    expect(await notices()).toHaveLength(1)
+    await muteUser(recipient, owner)
+    expect(await notices()).toEqual([])
+    expect((await getUnreadNotificationsSummary(recipient.id)).unread_count).toBe(0)
   })
 
   it.each([blockUser, muteUser])('suppresses notifications for %s', async relation => {

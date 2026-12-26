@@ -56,6 +56,7 @@ export async function listNotifications(
     FROM notifications
     WHERE user_id = ${userId}
       AND deleted_at IS NULL
+      AND (community_invite_id IS NULL OR fn_community_invitation_names(user_id, community_invite_id) IS NOT NULL)
   `
 
   if (afterId) {
@@ -112,6 +113,7 @@ export async function getUnreadNotificationsSummary(
       FROM (
         SELECT 1 FROM notifications
         WHERE user_id = ${userId} AND deleted_at IS NULL AND read_at IS NULL
+          AND (community_invite_id IS NULL OR fn_community_invitation_names(user_id, community_invite_id) IS NOT NULL)
         LIMIT ${cap + 1}
       ) AS bounded_unread
     ) counts
@@ -150,6 +152,7 @@ export async function getUnreadNotificationsSummary(
       WHERE user_id = ${userId}
         AND deleted_at IS NULL
         AND read_at IS NULL
+        AND (community_invite_id IS NULL OR fn_community_invitation_names(user_id, community_invite_id) IS NOT NULL)
       ORDER BY id DESC
       LIMIT ${safeLimit}
     ) preview ON true

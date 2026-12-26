@@ -115,6 +115,7 @@ async function getEligibleNotification(
       (SELECT COUNT(*)::int FROM (
         SELECT 1 FROM notifications
         WHERE user_id = ${intent.user_id} AND deleted_at IS NULL AND read_at IS NULL
+          AND (community_invite_id IS NULL OR fn_community_invitation_names(user_id, community_invite_id) IS NOT NULL)
         LIMIT ${cap + 1}
       ) AS bounded_unread) AS unread_count,
       (SELECT c.slug FROM communities c WHERE c.id = n.community_id AND c.deleted_at IS NULL
@@ -127,6 +128,7 @@ async function getEligibleNotification(
     LEFT JOIN posts candidate_post ON candidate_post.id = n.publication_post_id
     LEFT JOIN posts root_post ON root_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
     WHERE n.user_id = ${intent.user_id} AND n.id = ${intent.notification_id} AND n.deleted_at IS NULL
+      AND (n.community_invite_id IS NULL OR fn_community_invitation_names(n.user_id, n.community_invite_id) IS NOT NULL)
       AND (n.entity_type <> 'post'
         OR n.kind = 'post_removed'
         OR (candidate_post.id IS NOT NULL AND (

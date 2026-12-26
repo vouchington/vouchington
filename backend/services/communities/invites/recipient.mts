@@ -1,6 +1,6 @@
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
-import { read, write } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import { validateUUID } from '@modules/utils/ids'
 import { hashCommunityInviteCode } from './code.mts'
 import { redeemInviteCode } from './redeem.mts'
@@ -9,7 +9,7 @@ export async function previewCommunityInvite(userId: string, token: string) {
   const id = token.startsWith('id-') ? token.slice(3) : null
   if (id !== null) validateUUID(id)
   const hash = id === null ? hashCommunityInviteCode(token) : null
-  const { rows } = await read<{ name: string }>(
+  const { rows } = await write<{ name: string }>(
     sql`/* previewCommunityInvite */
     SELECT c.name FROM community_invites i
     JOIN communities c ON c.id = i.community_id

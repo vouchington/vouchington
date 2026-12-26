@@ -385,13 +385,28 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications__community_invite_id
   ON notifications (user_id, community_invite_id) WHERE community_invite_id IS NOT NULL;
 
 CREATE OR REPLACE FUNCTION fn_community_invitation_names(recipient UUID, invitation UUID)
-RETURNS jsonb LANGUAGE sql STABLE STRICT AS $$
-  SELECT jsonb_build_object('community', c.name, 'username', u.username)
+RETURNS jsonb LANGUAGE plpgsql STABLE STRICT AS $$
+BEGIN
+  RETURN (
+  SELECT jsonb_strip_nulls(jsonb_build_object('community', c.name, 'username', u.username))
   FROM community_invites i
   JOIN communities c ON c.id = i.community_id AND c.deleted_at IS NULL
   JOIN users u ON u.id = i.invited_by_id AND u.deleted_at IS NULL
   WHERE i.id = invitation AND i.invited_user_id = recipient
+    AND c.archived_at IS NULL
     AND i.revoked_at IS NULL AND i.accepted_at IS NULL AND i.declined_at IS NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM relation__user__block__user b WHERE b.deleted_at IS NULL
+        AND ((b.subject_id = recipient AND b.object_id = i.invited_by_id)
+          OR (b.subject_id = i.invited_by_id AND b.object_id = recipient))
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM relation__user__mute__user m WHERE m.deleted_at IS NULL
+        AND ((m.subject_id = recipient AND m.object_id = i.invited_by_id)
+          OR (m.subject_id = i.invited_by_id AND m.object_id = recipient))
+    )
+  );
+END;
 $$;
 
 CREATE OR REPLACE FUNCTION fn_update_community_invite_notification() RETURNS trigger

@@ -1,6 +1,6 @@
 'use client'
 
-import { toast } from 'sonner'
+import onError, { onSuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -16,9 +16,9 @@ export function InviteCodeNotice({ code, onDismiss }: InviteCodeNoticeProps) {
     if (!link) return
     try {
       await navigator.clipboard.writeText(link)
-      toast.success(t('extracted.actions.linkCopied_d12860c2'))
-    } catch {
-      toast.error(t('extracted.my.apiKeysManager.failedToCopyToClipboard_978a1dc5'))
+      onSuccess(t('extracted.actions.linkCopied_d12860c2'))
+    } catch (err) {
+      onError(err, { fallback: t('extracted.my.apiKeysManager.failedToCopyToClipboard_978a1dc5') })
     }
   }
   return (

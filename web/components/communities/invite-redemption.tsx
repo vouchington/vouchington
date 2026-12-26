@@ -18,7 +18,7 @@ export function InviteRedemption({ code, communityName }: InviteRedemptionProps)
   const t = useTranslations()
   const { push } = useRouter()
   const [loading, setLoading] = useState(false)
-  const [redeemed, setRedeemed] = useState(false)
+  const [completed, setCompleted] = useState<'accept' | 'decline' | null>(null)
 
   async function handleRedeem(decision: 'accept' | 'decline') {
     setLoading(true)
@@ -26,7 +26,7 @@ export function InviteRedemption({ code, communityName }: InviteRedemptionProps)
       const communityId = invitationId
         ? (await decideCommunityInvite(invitationId, decision)).community_id
         : (await redeemInviteCode(code)).community_invite.community_id
-      if (communityId) setRedeemed(true)
+      setCompleted(decision)
       push(communityId ? createCommunityPathname(communityId) : '/my/notifications')
     } catch (err: unknown) {
       onError(err, { fallback: t('extracted.actions.failedToRedeemInvitePleaseTry_64a0e808') })
@@ -35,11 +35,13 @@ export function InviteRedemption({ code, communityName }: InviteRedemptionProps)
     }
   }
 
-  if (redeemed) {
+  if (completed) {
     return (
       <div className='rounded-md border bg-card p-4 text-center'>
         <h1 className='text-xl font-semibold'>
-          {t('extracted.communities.inviteRedemption.joiningCommunity_dfab6534')}
+          {completed === 'decline'
+            ? t('extracted.communities.inviteItem.declined_dce083a2')
+            : t('extracted.communities.inviteRedemption.joiningCommunity_dfab6534')}
         </h1>
       </div>
     )
