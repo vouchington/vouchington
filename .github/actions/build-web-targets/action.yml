@@ -17,7 +17,7 @@ runs:
       shell: bash
       env:
         SHARED_BUILD_CACHE_MODE: ${{ inputs.shared-build-cache-mode }}
-      run: bash "$GITHUB_WORKSPACE/ci/build-infra/validate-shared-build-cache-mode.sh"
+      run: bash ci/build-infra/validate-shared-build-cache-mode.sh
     - name: Clear shared web build runtime paths
       if: ${{ inputs.shared-build-cache-mode == 'consumer' }}
       shell: bash
@@ -46,7 +46,7 @@ runs:
     - name: Validate restored web build runtime paths
       if: ${{ inputs.shared-build-cache-mode == 'consumer' }}
       shell: bash
-      run: bash "$GITHUB_WORKSPACE/ci/build-infra/validate-restored-web-targets.sh"
+      run: bash ci/build-infra/validate-restored-web-targets.sh
     - name: Locate compiler cache on main
       if: inputs.shared-build-cache-mode == 'producer'
       id: compiler
@@ -83,7 +83,7 @@ runs:
       env:
         VOUCHINGTON_SETUP_WEB_TIMINGS_JSON: ${{ runner.temp }}/web-build-timings.json
         WEB_BUILD_FS_CACHE_ENABLED: 'true'
-      run: bash "$GITHUB_WORKSPACE/ci/build-infra/build-web-targets.sh"
+      run: bash ci/build-infra/build-web-targets.sh
     - name: Stamp shared web build manifest
       if: ${{ inputs.shared-build-cache-mode == 'producer' && success() }}
       shell: bash
