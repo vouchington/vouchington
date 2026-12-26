@@ -75,9 +75,9 @@ export const targets = {
       ),
       workflowCommand(
         'postgres schema tests',
-        'bash -c \'if [ -f .env ]; then set -a; source .env; set +a; fi; export READ_DATABASE_URL="$DATABASE_URL"; VITEST_CI_REPORTERS=run VITEST_JUNIT_OUTPUT_FILE=postgres-schema-test-report.junit.xml VITEST_MAX_WORKERS=1 pnpm exec ./ci/with-node-test-options vitest run --bail=3 --no-file-parallelism --project backend-postgres-schema\'',
+        'bash -c \'if [ -f .env ]; then set -a; source .env; set +a; fi; export READ_DATABASE_URL="$DATABASE_URL"; VITEST_JUNIT_OUTPUT_FILE=postgres-schema-test-report.junit.xml VITEST_MAX_WORKERS=1 bun --no-env-file test-helpers/bun-test/run.mts backend-postgres-schema\'',
         'tests-postgres-schema.yml',
-        'VITEST_MAX_WORKERS=1 python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 120 pnpm exec ./ci/with-node-test-options vitest run --bail=3 --no-file-parallelism --project backend-postgres-schema',
+        'VITEST_MAX_WORKERS=1 python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 120 bun --no-env-file test-helpers/bun-test/run.mts backend-postgres-schema',
       ),
     ],
   },

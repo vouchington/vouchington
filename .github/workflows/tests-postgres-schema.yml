@@ -136,6 +136,14 @@ jobs:
       - name: Clear stale PostgreSQL schema JUnit report
         timeout-minutes: 1
         run: rm -f postgres-schema-test-report.junit.xml
+      - name: Install Bun
+        if: inputs.test_selection != '[]'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: 1.5.0
+          no-cache: true
       - name: Run PostgreSQL schema tests
         if: inputs.test_selection != '[]'
         # Leave a minute for run-bounded to reap the process group and flush diagnostics.
@@ -143,12 +151,10 @@ jobs:
         shell: bash
         env:
           CI_TEST_SELECTION: ${{ inputs.test_selection }}
-          VITEST_CI_REPORTERS: run
-          VITEST_DIAGNOSTICS: '1'
           VITEST_JUNIT_OUTPUT_FILE: postgres-schema-test-report.junit.xml
         run: |
           source ci/test-plan/vitest-args.sh
-          run_vitest_with_selection env VITEST_MAX_WORKERS=1 python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 120 pnpm exec ./ci/with-node-test-options vitest run --bail=3 --no-file-parallelism --project backend-postgres-schema
+          run_vitest_with_selection env VITEST_MAX_WORKERS=1 python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 120 bun --no-env-file test-helpers/bun-test/run.mts backend-postgres-schema
       - name: Upload PostgreSQL schema JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1

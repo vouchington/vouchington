@@ -16,7 +16,7 @@ describe('retained-user audit foreign keys', () => {
   afterAll(() => onGracefulShutdown('SIGTERM'))
 
   it.each(retainedUserAuditReferences)(
-    '$table.$column restricts deletes of an indexed, validated retained user root',
+    '$column on $table restricts deletes of an indexed, validated retained user root',
     async ({ table, column, constraint }) => {
       const rows = await readForeignKeyWithLeadingIndex(table, constraint)
       expect(rows).toEqual([
@@ -31,7 +31,7 @@ describe('retained-user audit foreign keys', () => {
   )
 
   it.each(retainedUserAuditReferences.filter(({ table }) => table !== 'post_clearance_changes'))(
-    'rejects $table.$column naming a user with no retained identity',
+    'rejects $column on $table naming a user with no retained identity',
     async ({ table, constraint }) => {
       const post = await createTestPost()
       await expect(

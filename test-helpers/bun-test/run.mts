@@ -14,6 +14,7 @@ type Suite = {
   // Vitest's `isolate: false` keeps one module registry per worker; `--no-isolate` is the same.
   isolate: boolean
   timeoutMs: number
+  bail?: number
   // Resolve the `browser` exports of packages. Always on when the project's environment is a DOM.
   browserExports?: boolean
 }
@@ -21,6 +22,7 @@ type Suite = {
 const suites: Record<string, Suite> = {
   'backend-modules': { isolate: false, timeoutMs: 5_000 },
   'backend/services/analytics': { isolate: true, timeoutMs: 5_000 },
+  'backend-postgres-schema': { isolate: true, timeoutMs: 5_000, bail: 3 },
   'ts-shared': { isolate: false, timeoutMs: 5_000 },
   'backend-email-templates': { isolate: false, timeoutMs: 5_000 },
   'backend-contract-artifacts': { isolate: false, timeoutMs: 5_000 },
@@ -151,6 +153,7 @@ const args = [
   // `bun` exports (such as @sentry/nextjs's, which needs the uninstalled @sentry/bun).
   ...(environment !== 'node' || suite.browserExports ? ['--conditions=browser'] : []),
   `--timeout=${suite.timeoutMs}`,
+  ...(suite.bail ? [`--bail=${suite.bail}`] : []),
   ...(process.env.VITEST_MAX_WORKERS
     ? [`--parallel=${process.env.VITEST_MAX_WORKERS}`]
     : ['--parallel']),
