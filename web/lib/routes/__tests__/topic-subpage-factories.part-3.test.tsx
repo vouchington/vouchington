@@ -9,7 +9,9 @@ import { createTopicDiscussionsPage } from '../topic-navigation-factories'
 
 import { createTopicReferralLinksPage } from '../topic-referral-factories'
 
-import { getTopic } from '@/lib/api/server'
+import { getOfficialReferralLinks, getTopic } from '@/lib/api/server'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { OfficialReferralLinkForm } from '@/components/admin/official-referral-links/official-referral-link-form'
 
 const baseTopic = {
   __entity_type: 'topic' as const,
@@ -77,6 +79,41 @@ describe('topic factory functions', () => {
       const result = await ReferralLinksPage({ params: Promise.resolve({ id: 'topic-1' }) })
       render(result)
       expect(screen.getByText('Referral Links')).toBeInTheDocument()
+      expect(getOfficialReferralLinks).not.toHaveBeenCalled()
+      expect(OfficialReferralLinkForm).not.toHaveBeenCalled()
+    })
+
+    it('passes the program cursor and only the displayed link fields to the admin form', async () => {
+      vi.mocked(getCurrentUser).mockResolvedValueOnce({
+        id: 'admin',
+        roles: ['administrator'],
+      } as never)
+      vi.mocked(getTopic).mockResolvedValueOnce({
+        ...baseTopicData,
+        topic: { ...baseTopic, referral_program_id: 'program-1' },
+      } as never)
+      const link = {
+        id: 'link-1',
+        url: 'https://example.com/ref',
+        label: 'Link',
+        activated_at: '2026-01-01',
+      }
+      const serverLink = { ...link, created_by_id: 'admin', url_id: 'url-1' }
+      const page_info = { has_next_page: true, start_cursor: 'first', end_cursor: 'next' }
+      vi.mocked(getOfficialReferralLinks).mockResolvedValueOnce({
+        official_referral_links: [serverLink],
+        page_info,
+      })
+
+      render(await ReferralLinksPage({ params: Promise.resolve({ id: 'topic-1' }) }))
+
+      expect(getOfficialReferralLinks).toHaveBeenCalledWith('program-1')
+      expect(screen.getByTestId('official-form')).toBeInTheDocument()
+      expect(vi.mocked(OfficialReferralLinkForm).mock.calls[0]?.[0]).toEqual({
+        referralProgramId: 'program-1',
+        initialData: { official_referral_links: [link], page_info },
+        validationInfo: null,
+      })
     })
   })
 
