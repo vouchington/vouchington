@@ -27,9 +27,10 @@ See also:
   without reporter identity, reporter notes, or note-derived AI judgements.
 - When authors delete their own posts or comments, the system dismisses pending reports without
   sending the author a removal notice.
-- When a moderator removes a post or comment, all pending reports on it leave the queue together.
+- When a moderator removes a post or comment, pending reports on it close together.
   Each is marked `actioned` by that moderator. The modlog records one removal and reporters still
   get the report-reviewed notice. The author sees neither the reporter nor the moderator's identity.
+  Site proof requests stay open across community removal and restoration.
 
 ## Automod feedback and staff decisions
 

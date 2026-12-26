@@ -11,6 +11,7 @@ export async function actionPendingPostReports(
   query: TransactionQuery,
   postId: string,
   moderatorId: string,
+  scope: 'community' | 'deletion',
 ) {
   const { notifications } = await closePendingReports(
     query,
@@ -18,6 +19,7 @@ export async function actionPendingPostReports(
     postId,
     moderatorId,
     'actioned',
+    scope,
   )
   if (notifications.length)
     registerPostCommitAction(query, async () => {
@@ -31,7 +33,10 @@ export async function closePendingReports(
   entityId: string,
   resolverId: string,
   status: 'actioned' | 'dismissed',
+  scope: 'community' | 'deletion',
 ) {
+  // An appeal can restore the publication. Only site staff decide outstanding proof requests.
+  const includeProof = scope === 'deletion'
   const fkColumn = reportEntityFkColumn(entityType)
   const caseQuery = sql`/* dismissPendingReportsForDeletedEntity:cases */
       SELECT moderation_case.id FROM moderation_cases moderation_case WHERE `
@@ -39,6 +44,7 @@ export async function closePendingReports(
   caseQuery.append(sql` = ${entityId}::uuid AND EXISTS (
       SELECT 1 FROM moderation_reports report
       WHERE report.case_id = moderation_case.id AND report.reviewed_at IS NULL
+        AND (${includeProof} OR report.reason <> 'proof')
     ) ORDER BY moderation_case.id`)
   const { rows: candidates } = await write<{ id: string }>(caseQuery, { query })
   const caseIds = candidates.map(row => row.id)
@@ -53,6 +59,7 @@ export async function closePendingReports(
         WHERE `
   updateQuery.append(fkColumn)
   updateQuery.append(sql` = ${entityId}::uuid AND reviewed_at IS NULL
+          AND (${includeProof} OR reason <> 'proof')
           AND case_id = ANY(${caseIds}::uuid[])
         RETURNING id, case_id, post_id
       )

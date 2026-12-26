@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   createTestUser,
+  suspendTestUser,
+  softDeleteUser,
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestCommunityPostReview,
@@ -26,6 +28,9 @@ import {
 import { searchCommunityModerationQueue } from '@services/communities/publications/moderation-queue'
 import { getVisibleCommentDescendantIdsPage } from '@services/comments/descendant-ids'
 import { getPostByAny } from './get.mts'
+import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
+import { requestPostProof } from './proof-requests.mts'
+import { getPostProofState } from './proof-access.mts'
 import { deletePost } from './delete.mts'
 
 async function thread(pendingReview = false) {
@@ -89,6 +94,7 @@ describe('moderator and author deletion', () => {
       expect(await getModerationReportById(reportId)).toMatchObject({
         status: 'actioned',
         resolved_by_id: owner.id,
+        entity_type: 'comment',
       })
     expect(await notices(reporter.id)).toMatchObject([
       { kind: 'report_reviewed', moderation_report_id: first },
@@ -113,15 +119,46 @@ describe('moderator and author deletion', () => {
     ).toEqual([id, reply])
   })
 
+  it.each(['suspended', 'deleted'])(
+    'refuses delegated unpublish if the administrator is %s at write time',
+    async state => {
+      const { admin, communityId, rootId, report, notices } = await thread()
+      const reportId = await report(rootId)
+      const post = await getPostByAny(rootId)
+      if (!post) throw new Error('Expected published post')
+      onTestFinished(
+        runBeforePostgresStatementForTest('/* overridePublication */', () =>
+          state === 'suspended' ? suspendTestUser(admin.id) : softDeleteUser(admin.id),
+        ),
+      )
+      await expect(deletePost(admin, post, { delegated: true })).rejects.toMatchObject({
+        status: 401,
+      })
+      expect(await getCommunityPostReview(communityId, rootId)).toMatchObject({
+        unpublished_at: null,
+      })
+      expect(await getModerationReportById(reportId)).toMatchObject({ status: 'pending' })
+      expect(await notices()).toEqual([])
+    },
+  )
+
   it.each(['owner', 'admin'] as const)(
     'restores the community post after an accepted appeal of a removal by %s',
     async role => {
       const { author, owner, admin, communityId, rootId, report, notices, queue } = await thread()
       const reportId = await report(rootId)
+      const proofId = await insertTestModerationReport({
+        entityType: 'post',
+        entityId: rootId,
+        reporterUserId: owner.id,
+        reason: 'proof',
+      })
+      const deadline = new Date(Date.now() + 8 * 86400000)
+      await requestPostProof(admin, proofId, deadline)
       const actor = role === 'owner' ? owner : admin
       if (role === 'owner') await unpublishPost(owner, communityId, rootId)
       else await deletePost(admin, (await getPostByAny(rootId))!)
-      expect(await queue()).toEqual([])
+      expect((await queue()).map(row => row.id)).not.toContain(reportId)
       expect(await getModerationReportById(reportId)).toMatchObject({
         status: 'actioned',
         resolved_by_id: actor.id,
@@ -129,7 +166,7 @@ describe('moderator and author deletion', () => {
       expect(await getModeratorActionRowsForTest({ communityId })).toMatchObject([
         { action_type: 'remove', actor_user_id: actor.id, post_id: rootId },
       ])
-      expect(await notices()).toMatchObject([
+      expect((await notices()).filter(row => row.kind === 'post_removed')).toMatchObject([
         { kind: 'post_removed', community_id: communityId, target_path: '/my/removed-posts' },
       ])
       expect(
@@ -151,6 +188,11 @@ describe('moderator and author deletion', () => {
         unpublished_at: null,
       })
       expect((await listUserRemovedPosts(author.id)).results).toEqual([])
+      expect(await getModerationReportById(proofId)).toMatchObject({
+        status: 'pending',
+        reviewed_at: null,
+      })
+      expect((await getPostProofState(author, rootId)).proofRequestedUntil).toEqual(deadline)
     },
   )
 

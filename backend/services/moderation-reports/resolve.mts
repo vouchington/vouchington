@@ -135,7 +135,14 @@ export async function dismissPendingReportsForDeletedEntity(
     getModerationSystemUserId(),
   ])
   const run = (query: TransactionQuery) =>
-    closePendingReports(query, entityType, entityId, moderationSystemUserId, 'dismissed')
+    closePendingReports(
+      query,
+      entityType,
+      entityId,
+      moderationSystemUserId,
+      'dismissed',
+      'deletion',
+    )
   const { count, notifications } =
     queryOptions?.query || queryOptions?.client
       ? await withTransactionOptions(queryOptions, run)

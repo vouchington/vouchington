@@ -67,11 +67,20 @@ export async function applyPublicationOverride(
   postId: string,
   override: PlatformPublicationOverride,
   approvedVersion: string | null,
+  delegated = false,
 ) {
   const { rows } = await write<{ already_unpublished: boolean; removed_held: boolean }>(
-    createPlatformOverrideUpdate(communityId, postId, actorId, override, approvedVersion),
+    createPlatformOverrideUpdate(
+      communityId,
+      postId,
+      actorId,
+      override,
+      approvedVersion,
+      delegated,
+    ),
     { query },
   )
+  assert(!delegated || rows[0], 401, 'Delegated post removal was not applied')
   if (!rows[0] && approvedVersion) {
     throw await createReviewConflictError(query, postId, approvedVersion, 'approve')
   }
@@ -103,6 +112,7 @@ function createPlatformOverrideUpdate(
   actorUserId: string,
   override: PlatformPublicationOverride,
   approvedVersion: string | null,
+  delegated = false,
 ) {
   const action = override.action
   const isApprove = action === 'approve' || action === 'restore'
@@ -150,6 +160,14 @@ function createPlatformOverrideUpdate(
         platform_override_private_note = ${override.privateNote ?? null}
     WHERE community_id = ${communityId}
       AND post_id = ${postId}
+      AND (NOT ${delegated} OR EXISTS (
+        SELECT 1 FROM users actor
+        WHERE actor.id = ${actorUserId} AND actor.deleted_at IS NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM user_suspensions suspension
+            WHERE suspension.user_id = actor.id AND suspension.lifted_at IS NULL
+          )
+      ))
       AND (NOT ${isReject} OR (approved_at IS NULL AND unpublished_at IS NULL))
       AND (NOT ${action === 'approve'}
         OR (approved_at IS NULL AND rejected_at IS NULL AND unpublished_at IS NULL))

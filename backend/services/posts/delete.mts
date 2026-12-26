@@ -52,7 +52,13 @@ export const deletePost = async (
       },
       async () => {
         if (moderation && post.community_id && post.post_type !== 'comment') {
-          unpublished = await unpublishOnDelete(query, deleter.id, post.community_id, post.id)
+          unpublished = await unpublishOnDelete(
+            query,
+            deleter.id,
+            post.community_id,
+            post.id,
+            options?.delegated ?? false,
+          )
           if (unpublished) return
         }
         const result = await query<{ public_comment: boolean }>(
@@ -98,7 +104,7 @@ export const deletePost = async (
       await runSequentially([
         async () => {
           if (!moderation) return
-          await actionPendingPostReports(query, post.id, deleter.id)
+          await actionPendingPostReports(query, post.id, deleter.id, 'deletion')
           if (publicComment && post.created_by_id)
             await createPostRemovedNotification(post.created_by_id, post.id, {
               query,

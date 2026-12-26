@@ -29,7 +29,7 @@ export async function recordPublicationReviewChange(
     { query },
   )
   if (input.closeReports && (input.action === 'reject' || input.action === 'unpublish')) {
-    await actionPendingPostReports(query, input.postId, input.actorUserId)
+    await actionPendingPostReports(query, input.postId, input.actorUserId, 'community')
   }
   const change = rows[0]
   const authorId = change?.post_author_user_id

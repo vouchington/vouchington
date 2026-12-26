@@ -10,6 +10,7 @@ export async function unpublishOnDelete(
   actorId: string,
   communityId: string,
   postId: string,
+  delegated: boolean,
 ) {
   // lock-reason: prevents: deleting a publication while its review changes; writer: community publication moderation.
   const { rows } = await query<{
@@ -22,7 +23,7 @@ export async function unpublishOnDelete(
       review.approved_at IS NOT NULL AND post.approved_at IS NOT NULL AS published
     FROM posts post JOIN community_post_reviews review ON review.post_id = post.id
     WHERE post.id = ${postId} AND post.deleted_at IS NULL AND review.community_id = ${communityId}
-    FOR UPDATE OF post, review`)
+    FOR NO KEY UPDATE OF post, review`)
   const state = rows[0]
   if (state?.removed) return true
   if (!state?.published && !state?.held) return false
@@ -34,6 +35,7 @@ export async function unpublishOnDelete(
     postId,
     { action: state.held ? 'reject' : 'unpublish', reasonCode },
     null,
+    delegated,
   )
   await recordModeratorAction(
     actorId,
