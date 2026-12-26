@@ -11,7 +11,7 @@ import {
   type DynamicConfigRegistryEntry,
 } from '@vouchington/dynamic-config'
 import { DynamicConfigValidationError, validateDynamicConfigUpdate } from 'valkyries/dynamic-config'
-import { DynamicConfigNotApplied, publishSavedFields } from './publish.mts'
+import { DynamicConfigNotApplied, pickSavedFields, publishSavedFields } from './publish.mts'
 
 const MAX_SAVE_ATTEMPTS = 3
 
@@ -40,15 +40,12 @@ export async function applyDynamicConfigUpdate(
   if (options.expected) assertExpectedMatchesChanges(entry, changes, options.expected)
   const update = await saveChanges(userId, entry, changes, options, MAX_SAVE_ATTEMPTS)
   try {
-    // An unchanged value is copied too, in case an earlier save did not reach Valkey.
+    // An unchanged saved value is copied too, in case an earlier save did not reach Valkey.
     const names = new Set([...Object.keys(changes), ...Object.keys(update.changes)])
     if (entry.namespace === 'copyright' && names.has('automaticProvisionalWithholding')) {
       names.add('automaticProvisionalWithholdingSince')
     }
-    await publishSavedFields(
-      entry,
-      Object.fromEntries([...names].map(name => [name, update.next[name]!])),
-    )
+    await publishSavedFields(entry, pickSavedFields(entry, update.saved, names))
   } catch (err) {
     throw new DynamicConfigNotApplied(err)
   }
@@ -61,7 +58,7 @@ async function saveChanges(
   changes: Record<string, unknown>,
   options: UpdateOptions,
   attemptsLeft: number,
-): Promise<ReturnType<typeof prepareUpdate>> {
+): Promise<ReturnType<typeof prepareUpdate> & { saved: Record<string, unknown> }> {
   const { expected, historyFields } = options
   const savedBefore = await readSavedDynamicConfigFields(entry.config.key)
   const previous = normalizeFields(entry, pickDeclaredFields(entry.config, savedBefore))
@@ -70,16 +67,19 @@ async function saveChanges(
     throw new DynamicConfigConflict(getComparedFields(entry, previous, changes))
   }
   const update = prepareUpdate(entry, previous, changes)
-  if (!update.changed) return update
-  const saved = await saveDynamicConfigChange({
+  if (!update.changed) return { ...update, saved: savedBefore }
+  const savedAfter = { ...savedBefore, ...update.changes }
+  const stored = await saveDynamicConfigChange({
     userId,
     namespace: entry.namespace,
     key: savedDynamicConfigKey(entry.config.key),
-    saved: { before: savedBefore, after: { ...savedBefore, ...update.changes } },
+    saved: { before: savedBefore, after: savedAfter },
     history: { before: previous, after: { ...update.next, ...historyFields } },
   })
   // Another save came first, perhaps to a different field. Check this one against its result.
-  return saved ? update : saveChanges(userId, entry, changes, options, attemptsLeft - 1)
+  return stored
+    ? { ...update, saved: savedAfter }
+    : saveChanges(userId, entry, changes, options, attemptsLeft - 1)
 }
 
 function assertExpectedMatchesChanges(
