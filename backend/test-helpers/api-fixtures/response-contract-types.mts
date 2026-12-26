@@ -1,4 +1,4 @@
-import type { ContractSchema } from './contract-schema-types.mts'
+import type { ContractSchema } from './contract-schema.mts'
 
 export type BackendResponseContract = {
   source: string
@@ -24,7 +24,12 @@ export function routeKeyForResponseContract(contractKey: string): string {
   return variant < 0 ? contractKey : contractKey.slice(0, variant)
 }
 
-export function responseStatusCodesForContract(contract: BackendResponseContract): number[] {
+export function responseStatusCodesForContract(
+  contract: Pick<
+    BackendResponseContract,
+    'schema' | 'statusCodes' | 'statusKnowledge' | 'bodyKind'
+  >,
+): number[] {
   if (contract.statusKnowledge === 'unknown') return []
   if (contract.statusCodes) return [...new Set(contract.statusCodes)].toSorted((a, b) => a - b)
   const bodyKind = contract.bodyKind ?? (contract.schema.root.type === 'null' ? 'none' : 'content')

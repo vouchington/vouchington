@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
-import { validateResponseContract } from '../../../test-helpers/api-fixtures/contract-schema.mts'
-import type { ContractSchema } from '../../../test-helpers/api-fixtures/contract-schema-types.mts'
+import {
+  type ContractSchema,
+  validateResponseContract,
+} from '../../../test-helpers/api-fixtures/contract-schema.mts'
 import type { ApiFixtureManifest } from '../../../test-helpers/api-fixtures/types.mts'
 
 const manifest = JSON.parse(

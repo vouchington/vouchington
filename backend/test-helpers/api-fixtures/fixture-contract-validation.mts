@@ -16,20 +16,15 @@ export function validateFixtureContracts(
   fixtureCases: readonly FixtureContractValidationCase[],
   contracts: Record<string, BackendResponseContract>,
 ): void {
-  // Raw binary operations have no JSON fixture case. The local schema adds `format: binary`, while
-  // the shared fixture validator only receives and validates JSON-backed operations.
+  // Raw binary operations have no JSON fixture case.
   const jsonFixtureContracts = Object.fromEntries(
     Object.entries(contracts).filter(([, contract]) => {
       const root = contract.schema.root
       return root.type !== 'string' || root.format !== 'binary'
     }),
   )
-  const toolingContracts = jsonFixtureContracts as unknown as Parameters<
-    typeof validateFixtureContractsFromTooling
-  >[1]
-  validateFixtureContractsFromTooling(fixtureCases, toolingContracts, {
+  validateFixtureContractsFromTooling(fixtureCases, jsonFixtureContracts, {
     routeShape,
-    statusCodesForContract: contract =>
-      responseStatusCodesForContract(contract as BackendResponseContract),
+    statusCodesForContract: responseStatusCodesForContract,
   })
 }
