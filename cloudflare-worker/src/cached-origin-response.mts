@@ -13,7 +13,7 @@ import {
   INTERNAL_CACHE_VARY_HEADER,
   VOUCHA_SAFE_SHARED_CACHE_VARY_TOKENS,
 } from './cache-headers.mts'
-import { getWorkerRequestConfig } from './request-config.mts'
+import { WORKER_REQUEST_CONFIG } from './request-config.mts'
 import { RSS_ROUTE_RE, type RouteTarget } from './routing.mts'
 import type { Env } from './types.mts'
 import { isInvalidWebDocumentResponse } from './web-document-response.mts'
@@ -31,12 +31,15 @@ export const finalizeCachedOriginResponse = (
   if (isInvalidWebDocumentResponse(originResponse, input.target, input.pathname)) {
     return edgeErrorResponse(502, 'Bad Gateway', 'BAD_GATEWAY')
   }
-  const workerConfig = getWorkerRequestConfig(input.env)
-  const ttlSeconds = getCacheTtlSecondsForAudience(input.audience, input.pathname, workerConfig)
+  const ttlSeconds = getCacheTtlSecondsForAudience(
+    input.audience,
+    input.pathname,
+    WORKER_REQUEST_CONFIG,
+  )
   const tagContext: CacheTagRouteContext = {
     isSitemap: input.target === 'sitemaps',
     isRss: RSS_ROUTE_RE.test(input.pathname),
-    isStatic: workerConfig.staticCachedPaths.has(input.pathname),
+    isStatic: WORKER_REQUEST_CONFIG.staticCachedPaths.has(input.pathname),
   }
   const tags = input.cacheTagOverride
     ? [input.cacheTagOverride]

@@ -11,7 +11,6 @@ describe('config inventory classification regressions', () => {
     const ctx = await makeRepoFixture({
       'backend/config/reviewed.mts': [
         'process.env.HSTS_PRELOAD',
-        'process.env.RSS_CACHE_TTL_SECONDS',
         'process.env.QUEUES',
         'process.env.WORKER_QUEUE_CLASS',
         'process.env.ANALYTICS_BACKEND',

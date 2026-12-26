@@ -52,12 +52,7 @@ describe('worker-owned inline response rate-limit exemptions', () => {
   it.each([
     ['maintenance', { MAINTENANCE_MODE: 'true' }, {}, 503],
     ['staging Basic Auth', { BASIC_AUTH_CREDENTIALS: 'staging:password' }, {}, 401],
-    [
-      'geo block',
-      { GEO_BLOCKED_COUNTRIES: 'CN' },
-      { 'cf-ipcountry': 'CN', 'cf-ray': 'test-ray' },
-      403,
-    ],
+    ['geo block', {}, { 'cf-ipcountry': 'CN', 'cf-ray': 'test-ray' }, 403],
   ])('%s wins before the inline response', async (_label, env, headers, expectedStatus) => {
     const response = await worker.fetch(
       new Request('https://voucha.ai/robots.txt', { headers }),

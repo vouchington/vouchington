@@ -46,7 +46,6 @@ export interface EdgeExecutionContext {
 }
 
 export interface Env {
-  CACHE_DIAGNOSTICS?: string
   SITEMAPS_ORIGIN?: string
   BACKEND_ORIGIN?: string
   WEB_ORIGIN?: string
@@ -93,12 +92,6 @@ export interface Env {
    * load-bearing: never log it.
    */
   CACHE_PLACEHOLDER_NONCE?: string
-  SITEMAP_CACHE_TTL_SECONDS?: string
-  STATIC_CACHE_TTL_SECONDS?: string
-  BOT_CACHE_TTL_SECONDS?: string
-  ANON_CACHE_TTL_SECONDS?: string
-  RSS_CACHE_TTL_SECONDS?: string
-  CACHED_STATIC_PATHS?: string
   SITE_ORIGIN?: string
   RATE_LIMITER_GET_HEAD?: RateLimiterBinding
   RATE_LIMITER_MUTATING?: RateLimiterBinding
@@ -117,8 +110,6 @@ export interface Env {
   CSP_ASSET_ORIGIN?: string
   /** Infrastructure-injected JSON array of exact S3 HTTPS origins accepted for browser uploads. */
   CSP_BROWSER_UPLOAD_ORIGINS?: string
-  /** Comma-separated ISO 3166-1 Alpha-2 country codes to block. Empty/unset disables blocking. */
-  GEO_BLOCKED_COUNTRIES?: string
   /** Git commit SHA for Sentry release tracking. Set at deploy time (e.g. wrangler deploy --var GIT_COMMIT:$(git rev-parse HEAD)). */
   GIT_COMMIT?: string
   /** Set to 'true' to add X-Robots-Tag: noindex to every response. Use for staging. */

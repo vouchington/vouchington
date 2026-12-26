@@ -28,7 +28,7 @@ describe('staging edge cache canary', () => {
   })
 
   it('dispatches through CachedOrigin, remains non-discoverable, and adds a fresh request ID', async () => {
-    const env = stagingEnv({ ANON_CACHE_TTL_SECONDS: '30' })
+    const env = stagingEnv({})
     const first = await worker.fetch(
       new Request(`https://voucha.ai${EDGE_CACHE_CANARY_PATH}`, {
         headers: { authorization: BASIC },

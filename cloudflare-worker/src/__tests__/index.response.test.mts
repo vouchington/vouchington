@@ -49,9 +49,6 @@ describe('worker fetch handler — response headers and edge behaviors', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      BOT_CACHE_TTL_SECONDS: '86400',
-      ANON_CACHE_TTL_SECONDS: '30',
-      SITEMAP_CACHE_TTL_SECONDS: '86400',
     }
 
     const response = await worker.fetch(

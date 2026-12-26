@@ -215,7 +215,6 @@ describe('worker fetch handler — bot headers, rate limiting, noindex, and cach
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
     }
 
     const did = mintUUIDv7()

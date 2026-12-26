@@ -1,9 +1,5 @@
 export const PRIVATE_INFRA_ENV_REVIEW_REASONS = [
   [
-    'CACHED_STATIC_PATHS',
-    'Private infrastructure injects cache paths; local config has a safe default.',
-  ],
-  [
     'CSP_BROWSER_UPLOAD_ORIGINS',
     'Private infrastructure injects exact origins; local config uses synthetic origins.',
   ],

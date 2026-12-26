@@ -199,7 +199,6 @@ describe('worker unexpected-error boundary', () => {
     const worker = createWorker()
     const env = {
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
       CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars',
     } as Env
     const context = createContext(env)

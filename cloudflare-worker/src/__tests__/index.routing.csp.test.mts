@@ -144,7 +144,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
     }
 
     const request = new Request('https://voucha.ai/api/v1/posts')
@@ -175,7 +174,6 @@ describe('worker fetch handler — routing and caching', () => {
       SITEMAPS_ORIGIN: 'https://sitemaps.example.com',
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      SITEMAP_CACHE_TTL_SECONDS: '86400',
     }
 
     const request = new Request('https://voucha.ai/sitemap.xml')
@@ -222,7 +220,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
     }
 
     const request = new Request('https://voucha.ai/api/v1/posts')
@@ -249,7 +246,6 @@ describe('worker fetch handler — routing and caching', () => {
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      ANON_CACHE_TTL_SECONDS: '30',
     }
 
     const request = new Request('https://voucha.ai/api/v1/posts')

@@ -9,6 +9,6 @@ interface CacheDiagnostic {
 }
 
 export function logCacheDiagnostic(env: Env, diagnostic: CacheDiagnostic): void {
-  if (env.CACHE_DIAGNOSTICS?.toLowerCase() !== 'true') return
+  if (env.ENVIRONMENT !== 'staging') return
   console.info('cloudflare_worker_cache', diagnostic)
 }
