@@ -17,6 +17,7 @@ import sql from 'sql-template-strings'
 import { appendSet, appendVisibilityFields } from './update-fields-visibility.mts'
 import { appendCountryField, appendUiLocaleField } from './update-fields-locale.mts'
 import { appendUserPreferenceFields, hasUserFieldUpdates } from './update-fields-preferences.mts'
+import { assertUsernameNotReserved } from './reserved-usernames.mts'
 import { commitUserUpdateOperation } from './update-username-publication.mts'
 
 const userMetricsVisibilityFields = [
@@ -69,6 +70,7 @@ export async function updateUserFields(
   if (typeof username === 'string' && username !== '') {
     const existingUser = loadedUser ?? (await getPrivateUserByAny(userId))
     assert(existingUser, 404, 'User not found')
+    assertUsernameNotReserved(username, existingUser.username)
   }
 
   const query = sql`UPDATE users SET`

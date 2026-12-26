@@ -1,4 +1,4 @@
-import { navigateTo } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { TEST_PNG, requireTestValue } from '@vouchington/playwright'
@@ -88,6 +88,28 @@ test.describe('My Identity Page', () => {
       'Session signed out',
     )
     await expect(sessionRow).toBeHidden()
+  })
+})
+
+test.describe('My Identity Page — reserved username', () => {
+  test.use({ allowErrorToasts: 'Asserts the reserved-username error toast' })
+
+  test('explains a reserved username and keeps the old one', async ({ page }) => {
+    const user = requireTestValue(await createTestUserDirect(), 'Failed to create test user')
+    await loginAsUser(page, user.id)
+    await navigateTo(page, '/my/identity')
+
+    const input = page.getByTestId('identity-username-input')
+    await input.fill('Ad-Min')
+    await input.blur()
+    await expect(page.getByTestId('availability-indicator-taken')).toBeVisible()
+    await page.getByTestId('identity-save-username-button').click()
+    await expect(page.locator('[data-sonner-toast][data-type="error"]')).toContainText(
+      'This username is reserved for Vouchington staff',
+    )
+
+    await reloadPage(page)
+    await expect(input).toHaveValue(requireTestValue(user.username, 'Expected a username'))
   })
 })
 

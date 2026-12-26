@@ -7393,6 +7393,7 @@
 {"descriptor":null,"id":"copy.settings.privacy.seeSpending"},
 {"descriptor":null,"id":"copy.settings.privacy.seeTrust"},
 {"descriptor":null,"id":"copy.settings.privacy.sendMessages"},
+{"descriptor":null,"id":"copy.settings.usernameReserved"},
 {"descriptor":null,"id":"copy.shared.accountType.aiAgent"},
 {"descriptor":null,"id":"copy.shared.accountType.official"},
 {"descriptor":null,"id":"copy.shared.accountType.system"},
