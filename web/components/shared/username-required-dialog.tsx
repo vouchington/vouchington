@@ -81,6 +81,7 @@ export function UsernameRequiredDialog({
     } catch (err) {
       onError(err, {
         fallback: t('extracted.shared.usernameRequiredDialog.failedToCreateUsername_8854373c'),
+        displayMessageByCode: { USERNAME_RESERVED: t('settings.usernameReserved') },
       })
     } finally {
       setLoading(false)

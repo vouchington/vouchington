@@ -136,6 +136,25 @@ describe('UsernameRequiredDialog', () => {
     expect(onUsernameSet).not.toHaveBeenCalled()
   })
 
+  it('explains that a username is reserved', async () => {
+    mockUpdateMyIdentity.mockRejectedValueOnce(
+      new ApiError('This username is reserved', 422, { code: 'USERNAME_RESERVED' }),
+    )
+    renderDialog()
+
+    const input = getInput()
+    fireEvent.change(input, { target: { value: 'admin' } })
+    fireEvent.submit(input.closest('form')!)
+
+    await act(async () => {
+      await mockUpdateMyIdentity.mock.results.at(-1)!.value.catch(() => undefined)
+    })
+    expect(mockToastError).toHaveBeenCalledWith(
+      'This username is reserved for Vouchington staff. Choose a different one.',
+    )
+    expect(onUsernameSet).not.toHaveBeenCalled()
+  })
+
   it('shows fallback error toast on unknown error', async () => {
     mockUpdateMyIdentity.mockRejectedValueOnce(new Error('network error'))
     renderDialog()

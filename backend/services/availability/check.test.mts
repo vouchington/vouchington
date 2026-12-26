@@ -194,6 +194,11 @@ describe('checkAvailability', () => {
       expect(result.conflict).toBeNull()
     })
 
+    it('returns taken for a reserved username that no account holds', async () => {
+      const result = await checkAvailability('username', 'Sup-Port')
+      expect(result).toEqual({ available: false, conflict: null })
+    })
+
     it('treats a malformed username as available without a DB lookup', async () => {
       const result = await checkAvailability('username', 'not a valid username!!')
       expect(result.available).toBe(true)

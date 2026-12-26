@@ -131,6 +131,22 @@ describe('IdentityForm error handling', () => {
     })
   })
 
+  it('explains that a username is reserved', async () => {
+    mockUpdateMyIdentity.mockRejectedValueOnce(
+      new ApiError('This username is reserved', 422, { code: 'USERNAME_RESERVED' }),
+    )
+
+    render(<IdentityForm {...baseProps} />)
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'admin' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save username' }))
+
+    await waitFor(() => {
+      expect(toastMock.error).toHaveBeenCalledWith(
+        'This username is reserved for Vouchington staff. Choose a different one.',
+      )
+    })
+  })
+
   it('reports remove-image failures via onError fallback', async () => {
     mockUpdateMyIdentity.mockRejectedValueOnce(new Error('Remove failed'))
 

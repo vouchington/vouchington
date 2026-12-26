@@ -100,6 +100,21 @@ describe('PATCH /api/v1/my/identity', () => {
     await request.patch('/api/v1/my/identity').send({ username: other!.username }).expect(422)
   })
 
+  it('rejects a reserved username and keeps the old one', async () => {
+    const member = await createTestUser()
+    const request = createRequest()
+    await request.authenticateAs(member)
+
+    const response = await request
+      .patch('/api/v1/my/identity')
+      .send({ username: 'Ad-Min' })
+      .expect(422)
+
+    expect(response.body.code).toBe('USERNAME_RESERVED')
+    const next = await request.get('/api/v1/my/identity').expect(200)
+    expect(next.body.identity.username).toBe(member.username)
+  })
+
   it('updates profile_image_id to null', async () => {
     const request = createRequest()
     await request.authenticateAs(user)

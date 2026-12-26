@@ -65,6 +65,7 @@ export function IdentityForm({
     } catch (err) {
       onError(err, {
         fallback: t('extracted.my.identityForm.failedToUpdateUsername_3e743bd6'),
+        displayMessageByCode: { USERNAME_RESERVED: t('settings.usernameReserved') },
         tags: { form: 'my-identity' },
       })
     } finally {

@@ -43,6 +43,7 @@ the clients repository yet.
 - Add a passkey or authenticator app
   ([clients #1045](https://github.com/vouchington/vouchington-clients/issues/1045)). Staff without a
   second factor have to add one on the web.
+- Handle `USERNAME_RESERVED` when a member chooses a username.
 - Handle `PASSKEY_VERIFICATION_FAILED` at the second sign-in step by saying to try again.
 - Reuse an unused fresh-authentication proof for `proof_ttl_seconds` instead of prompting again.
 - Offer the fediverse opt-in with the member's `@username@domain` address, and show a server's
