@@ -149,7 +149,7 @@
           # One count per static user bookmark table sizes the shared filter before streaming.
           file: backend/services/bookmarks/bloom-filter.mts,
           callee: 'getUserBookmarkRelationCount',
-          line: 101,
+          line: 99,
         }
       # Each static bookmark relation has its own table and Bloom candidate IDs. Skip empty sets and query each remaining subset once.
       - { file: backend/services/bookmarks/get.mts, callee: 'queryBookmarksForRelation', line: 81 }

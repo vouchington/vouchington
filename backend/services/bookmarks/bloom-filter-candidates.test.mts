@@ -1,9 +1,9 @@
 import { createTestUser } from '@voucha/test-helpers'
 import { bloomValkeyClient } from '@data-stores/valkey'
-import { getBookmarkBloomFilter } from './bloom-filter-utils.mts'
+import { getBookmarkBloomFilter, getBookmarkBloomRebuildTokenKey } from './bloom-filter-utils.mts'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   getUserBookmarkRelationsForEntityType,
   backfillUserBookmarkBloomFilter,
@@ -106,6 +106,24 @@ describe('bookmark candidate errors in an owned filter', () => {
         deleteUserBookmarkBloomFilter(user.id),
         deleteUserBookmarkBloomFilter(other.id),
       ])
+    }
+  })
+})
+
+describe('bookmark backfill ready markers', () => {
+  // The publish defaults to the cache client, which is a different Valkey in production.
+  it('publishes them on the Bloom client', async () => {
+    const user = await createTestUser()
+    const script = vi.spyOn(bloomValkeyClient, 'invokeScript')
+    try {
+      await backfillUserBookmarkBloomFilter(user.id)
+
+      expect(script.mock.calls.map(([, options]) => options?.keys?.[0])).toContain(
+        getBookmarkBloomRebuildTokenKey(user.id),
+      )
+    } finally {
+      script.mockRestore()
+      await deleteUserBookmarkBloomFilter(user.id)
     }
   })
 })

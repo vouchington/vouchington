@@ -8,11 +8,8 @@ import {
   enqueueCoveringBloomRebuild,
   enqueueRebuildBloomFilter,
 } from '@queues/bloom-filters/enqueues'
-import {
-  bloomRebuildTokenKey,
-  invalidateBloomReadyAfterFailedAdd,
-  publishBloomReadyAfterRebuild,
-} from '@data-stores/valkey/bloom-ready-guard'
+import { unlinkBloomReadyThenRebuild } from '@data-stores/valkey/bloom-invalidation-retry'
+import { bloomRebuildTokenKey, publishBloomReadyAfterRebuild } from 'valkyries/bloom-filter'
 
 function getApiKeyBloomFilter() {
   return new ValkeyBloomFilter({
@@ -63,7 +60,7 @@ export async function addKeyHashToBloomFilter(keyHash: Buffer): Promise<void> {
     await getApiKeyBloomFilter().addOrThrow([keyHash.toString('hex')])
   } catch (err) {
     onError(err instanceof Error ? err : new Error(String(err)))
-    await invalidateBloomReadyAfterFailedAdd({
+    await unlinkBloomReadyThenRebuild({
       readyKey: BLOOM_READY_KEY,
       tokenKey: bloomRebuildTokenKey(BLOOM_READY_KEY),
       enqueueCoveringRebuild,
@@ -105,11 +102,12 @@ async function* apiKeyHashBatchesFromDb(): AsyncGenerator<string[]> {
  */
 export async function rebuildApiKeyBloomFilter(): Promise<void> {
   await publishBloomReadyAfterRebuild({
+    client: bloomValkeyClient,
     tokenKey: bloomRebuildTokenKey(BLOOM_READY_KEY),
     readyKeys: [BLOOM_READY_KEY],
     value: '1',
     rebuild: () => getApiKeyBloomFilter().rebuildFromStream(apiKeyHashBatchesFromDb()),
-    enqueueCoveringRebuild,
+    requestRebuild: enqueueCoveringRebuild,
   })
 }
 

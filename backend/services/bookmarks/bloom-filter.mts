@@ -1,9 +1,7 @@
 import { getBookmarksWorkLimit } from './work-limits.mts'
 import { bloomValkeyClient } from '@data-stores/valkey'
-import {
-  invalidateBloomReadyAfterFailedAdd,
-  publishBloomReadyAfterRebuild,
-} from '@data-stores/valkey/bloom-ready-guard'
+import { unlinkBloomReadyThenRebuild } from '@data-stores/valkey/bloom-invalidation-retry'
+import { publishBloomReadyAfterRebuild } from 'valkyries/bloom-filter'
 import { enqueueCoveringBookmarkBloomBackfill } from '@queues/bloom-filters/enqueues'
 import {
   entityRelationMetadatum,
@@ -69,7 +67,7 @@ export async function addBookmarkBloomEntries(
   } catch (err) {
     onError(err instanceof Error ? err : new Error(String(err)))
     // A ready marker left up would show the bookmarked item as not bookmarked.
-    await invalidateBloomReadyAfterFailedAdd({
+    await unlinkBloomReadyThenRebuild({
       readyKey: getBookmarkBloomReadyKey(userId, relationTableName),
       tokenKey: getBookmarkBloomRebuildTokenKey(userId),
       enqueueCoveringRebuild: () => enqueueCoveringBookmarkBloomBackfill({ userId }),
@@ -78,9 +76,9 @@ export async function addBookmarkBloomEntries(
   }
 }
 
-// Idempotent: rebuildFromStream deletes any pre-existing `:building` key before streaming a fresh
-// one, then atomically RENAMEs it over the live key -- concurrent or retried backfills for the
-// same user converge on one consistent result rather than corrupting a partial filter.
+// Idempotent: rebuildFromStream replaces any pre-existing `:building` key before streaming a fresh
+// one, then atomically RENAMEs it over the live key, so a retried backfill converges. Backfills of
+// one user must not overlap, since they share that key: the queue's ordering key serializes them.
 export async function backfillUserBookmarkBloomFilter(userId: string): Promise<void> {
   const BOOKMARK_BLOOM_BATCH_SIZE = getBookmarksWorkLimit('bloom_batch_size')
   // A backfill enqueued after finishUserDeletion's enqueue outranks the delete job under the
@@ -118,11 +116,12 @@ export async function backfillUserBookmarkBloomFilter(userId: string): Promise<v
     getBookmarkBloomReadyKey(userId, relation.table_name),
   )
   await publishBloomReadyAfterRebuild({
+    client: bloomValkeyClient,
     tokenKey: getBookmarkBloomRebuildTokenKey(userId),
     readyKeys,
     value: '1',
     ttlSeconds: BOOKMARK_BLOOM_READY_TTL_SECONDS,
-    enqueueCoveringRebuild: () => enqueueCoveringBookmarkBloomBackfill({ userId }),
+    requestRebuild: () => enqueueCoveringBookmarkBloomBackfill({ userId }),
     rebuild: async () => {
       await filter.rebuildFromStream(allRelationsStream(), capacity)
       // Refresh the live filter key's TTL on every successful backfill so an actively-maintained

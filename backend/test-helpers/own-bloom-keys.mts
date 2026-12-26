@@ -25,25 +25,25 @@ export function useOwnBloomKeys() {
   }
 
   const client = bloomValkeyClient
-  const { invokeScript, customCommand, rename, unlink, set, get, expire } = client
+  const { invokeScript, customCommand, unlink, set, get, expire } = client
   const spies = [
     vi.spyOn(client, 'invokeScript').mockImplementation(async (script, options) => {
       const keys = options?.keys?.map(own)
-      // Only the add script writes a live filter and its building key together.
+      // Only the add script takes a live filter and then its building key.
       if (failAdd && keys?.length === 2 && String(keys[1]).endsWith(':building')) {
         failAdd = false
         throw suppressedError('failed Bloom add')
+      }
+      // Only the swap script takes a building key and then its live key.
+      if (keys?.length === 2 && String(keys[0]).endsWith(':building')) {
+        const hold = holds.shift()
+        hold?.reached()
+        await hold?.released
       }
       return Reflect.apply(invokeScript, client, [script, { ...options, keys }])
     }),
     vi.spyOn(client, 'customCommand').mockImplementation(async (args, options) => {
       return Reflect.apply(customCommand, client, [args.map(own), options])
-    }),
-    vi.spyOn(client, 'rename').mockImplementation(async (key, newKey) => {
-      const hold = holds.shift()
-      hold?.reached()
-      await hold?.released
-      return Reflect.apply(rename, client, [own(key), own(newKey)])
     }),
     vi.spyOn(client, 'unlink').mockImplementation(async keys => {
       if (unlinkDown) throw suppressedError('Valkey unreachable')

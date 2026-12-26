@@ -10,6 +10,7 @@ import {
 import { invalidateEmailBlocklistReadyMarker } from './email-bloom-filter.mts'
 import { invalidateUrlBlocklistReadyMarker } from './bloom-filter.mts'
 import {
+  blocklistBloomGenerationKey,
   blocklistBloomVisibilityRetriesKey,
   bumpBlocklistBloomGeneration,
   generationVisibleThrough,
@@ -151,6 +152,26 @@ describe('blocklist bloom rebuild generation', () => {
     const older = await bumpBlocklistBloomGeneration(emailBlocklist, '1')
     expect(generationVisibleThrough(older)).toBe(generationVisibleThrough(newer))
     expect(Number.parseInt(older, 10)).toBeGreaterThan(Number.parseInt(newer, 10))
+  })
+
+  // The publish defaults to the cache client, which is a different Valkey in production.
+  it('publishes the ready marker on the Bloom client', async () => {
+    const readyKey = `bloom-filter:email-blocklist:ready:client-${crypto.randomUUID()}`
+    const script = vi.spyOn(bloomValkeyClient, 'invokeScript')
+    try {
+      await bumpBlocklistBloomGeneration(emailBlocklist)
+      await rebuildCurrentBlocklistBloomFilter({
+        filter: emailBlocklist,
+        readyKey,
+        stream: async () => undefined,
+      })
+      expect(script.mock.calls.map(([, options]) => options?.keys)).toContainEqual([
+        blocklistBloomGenerationKey(emailBlocklist),
+        readyKey,
+      ])
+    } finally {
+      await bloomValkeyClient.unlink([readyKey])
+    }
   })
 
   it('streams the blocklist on the replica transaction that checked visibility', async () => {

@@ -138,7 +138,7 @@
     "@voucha/config": "workspace:^",
     "@vouchington/dynamic-config": "^0.6.0",
     "sql-template-strings": "^2.2.2",
-    "valkyries": "^0.20.0"
+    "valkyries": "^0.21.0"
   },
   "devDependencies": {
     "@voucha/test-helpers": "workspace:^"

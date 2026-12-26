@@ -1,10 +1,12 @@
 import type { Buffer } from 'node:buffer'
 import { vi } from 'vitest'
 import { read } from '@data-stores/psql'
-import { bloomRebuildTokenKey, bloomValkeyClient } from '@data-stores/valkey'
+import { bloomValkeyClient } from '@data-stores/valkey'
+import { bloomRebuildTokenKey } from 'valkyries/bloom-filter'
 import { withTrackedPostgresCheckouts } from './postgres-checkouts.mts'
 
 export type BloomRebuildStep = {
+  /** `rename` is the script that swaps the building filter in as the live one. */
   command: 'reserve' | 'add' | 'rename' | 'discard' | 'ready'
   /** PostgreSQL connections the rebuild held when it issued the command. */
   held: number
@@ -16,13 +18,15 @@ export type BloomRebuildStep = {
 /**
  * Record what one Bloom filter rebuild sends to Valkey, and keep those commands off the server:
  * the entity, API key and embedding filters are shared by every test process, so a real rebuild
- * here would race the others. Commands for other keys run for real.
+ * here would race the others. Commands for other keys run for real. A command for the building key
+ * that is not recognized throws, so it cannot reach the shared filter.
  */
 export async function withRecordedBloomRebuild<T>(
   target: { name: string; readyKey: string },
   operation: (steps: BloomRebuildStep[]) => Promise<T>,
 ): Promise<T> {
-  const buildingKey = `bloom-filter:${target.name}:building`
+  const liveKey = `bloom-filter:${target.name}`
+  const buildingKey = `${liveKey}:building`
   return withTrackedPostgresCheckouts(async checkouts => {
     const steps: BloomRebuildStep[] = []
     const record = (command: BloomRebuildStep['command'], keys: string[] = []) => {
@@ -30,10 +34,14 @@ export async function withRecordedBloomRebuild<T>(
       return 'OK' as const
     }
     const client = bloomValkeyClient
-    const { invokeScript, customCommand, rename, unlink, set } = client
+    const { invokeScript, customCommand, unlink, set } = client
     const spies = [
       vi.spyOn(client, 'invokeScript').mockImplementation(async (script, options) => {
-        if (options?.keys?.[0] === buildingKey) return record('reserve')
+        if (options?.keys?.[0] === buildingKey) {
+          if (options.keys.length === 1) return record('reserve')
+          if (options.keys[1] === liveKey) return record('rename')
+          throw new Error(`unrecorded Bloom rebuild script for ${buildingKey}`)
+        }
         // The publish script's keys are the rebuild token and then the ready marker.
         if (options?.keys?.[1] === target.readyKey) {
           record('ready')
@@ -42,13 +50,13 @@ export async function withRecordedBloomRebuild<T>(
         return Reflect.apply(invokeScript, client, [script, options])
       }),
       vi.spyOn(client, 'customCommand').mockImplementation(async (args, options) => {
-        const [command, key, ...items] = args as Array<string | Buffer>
-        if (command === 'BF.MADD' && key === buildingKey) return record('add', items.map(String))
+        const [command, key, ...rest] = args as Array<string | Buffer>
+        if (key === buildingKey) {
+          // BF.INSERT <key> NOCREATE ITEMS <item>...
+          if (command === 'BF.INSERT') return record('add', rest.slice(2).map(String))
+          throw new Error(`unrecorded Bloom rebuild command ${String(command)} for ${buildingKey}`)
+        }
         return Reflect.apply(customCommand, client, [args, options])
-      }),
-      vi.spyOn(client, 'rename').mockImplementation(async (key, newKey) => {
-        if (key === buildingKey) return record('rename')
-        return Reflect.apply(rename, client, [key, newKey])
       }),
       vi.spyOn(client, 'unlink').mockImplementation(async keys => {
         if (keys.includes(buildingKey)) {

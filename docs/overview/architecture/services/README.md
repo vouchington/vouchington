@@ -78,8 +78,10 @@ pages.
   to read the bytes to validate format anyway.
 - **Referral card catalogs are curated seeds, not scraped,** because the provider's page cannot be
   enumerated reliably by a headless browser.
-- **Bloom filters can be rebuilt and lost.** Startup hygiene gives orphaned build keys a TTL so a
-  crashed rebuild cannot sit on a no-eviction Valkey forever.
+- **Bloom filters can be rebuilt and lost.** A rebuild's build key expires on its own, so a crashed
+  rebuild cannot sit on a no-eviction Valkey forever. A rebuild that outlives that expiry (one day)
+  fails rather than publishing a partial filter. Two rebuilds of one filter must not overlap, because
+  they share the build key: the queue's ordering key per filter serializes them.
 - **A rebuild marks a filter ready only if no add failed while it ran.** The blocklist filters
   compare a generation that also tells a replica how current it must be. The other filters store a
   token before reading their source, and a failed add unlinks it with the ready marker: `UNLINK`

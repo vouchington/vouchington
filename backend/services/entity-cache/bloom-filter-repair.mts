@@ -1,7 +1,5 @@
-import {
-  bloomRebuildTokenKey,
-  invalidateBloomReadyAfterFailedAdd,
-} from '@data-stores/valkey/bloom-ready-guard'
+import { unlinkBloomReadyThenRebuild } from '@data-stores/valkey/bloom-invalidation-retry'
+import { bloomRebuildTokenKey } from 'valkyries/bloom-filter'
 import {
   enqueueBackfillBloomFilter,
   enqueueCoveringBloomBackfill,
@@ -47,7 +45,7 @@ export async function addEntityBloomKeys(
     await target.filter.addOrThrow(keys)
   } catch (err) {
     onError(err instanceof Error ? err : new Error(String(err)))
-    await invalidateBloomReadyAfterFailedAdd({
+    await unlinkBloomReadyThenRebuild({
       readyKey: target.readyKey,
       tokenKey: bloomRebuildTokenKey(target.readyKey),
       enqueueCoveringRebuild: target.enqueueCoveringRebuild,
