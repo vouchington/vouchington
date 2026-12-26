@@ -27,9 +27,6 @@ export function usePasskeyPagination(initialData: ListResponse<Passkey>) {
   return {
     passkeys: [...passkeysById.values()],
     pagination,
-    // Net change vs. the server-reported mfaStatus.passkeys_count snapshot, from
-    // passkeys added or removed locally this session (see use-passkey-manager.ts).
-    netPasskeyCountDelta: createdPasskeys.length - removedIds.size,
     addPasskey: (passkey: Passkey) => setCreatedPasskeys(prev => [passkey, ...prev]),
     renamePasskeyLocally: (id: string, name: string) =>
       setRenamedById(prev => new Map(prev).set(id, name)),

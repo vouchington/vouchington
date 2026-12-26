@@ -6,6 +6,13 @@ import {
   mfaReauthStatus as mfaStatus,
 } from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
 
+const { refresh } = vi.hoisted(() => ({ refresh: vi.fn<() => void>() }))
+
+vi.mock(
+  import('next/navigation'),
+  () => ({ useRouter: () => ({ refresh }) }) as unknown as typeof import('next/navigation'),
+)
+
 vi.mock(import('@simplewebauthn/browser'), () => ({
   startRegistration: vi.fn<VitestLooseMock>(),
 }))
@@ -63,6 +70,7 @@ function page(
 
 describe('PasskeyManager reauthentication', () => {
   beforeEach(() => {
+    refresh.mockClear()
     mockDelete.mockReset()
     mockDelete.mockResolvedValue(undefined as never)
   })
@@ -82,6 +90,7 @@ describe('PasskeyManager reauthentication', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verify MFA' }))
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith('pk-1', 'reauth-token'))
     expect(mockDelete).toHaveBeenCalledOnce()
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('requires fresh authentication before adding a passkey', async () => {
@@ -104,6 +113,7 @@ describe('PasskeyManager reauthentication', () => {
     expect(verifyPasskeyRegistration).toHaveBeenCalledWith(
       expect.objectContaining({ re_auth_token: 'reauth-token' }),
     )
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('leaves the factor intact when fresh authentication is cancelled', async () => {
@@ -119,5 +129,6 @@ describe('PasskeyManager reauthentication', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verify MFA' }))
     expect(mockDelete).not.toHaveBeenCalled()
     expect(screen.getByTestId('mfa-reauth-dialog')).toHaveAttribute('data-open', 'false')
+    expect(refresh).not.toHaveBeenCalled()
   })
 })

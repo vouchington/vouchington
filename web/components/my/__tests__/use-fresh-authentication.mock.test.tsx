@@ -40,6 +40,14 @@ describe('fresh authentication request ownership', () => {
     )
   })
 
+  it('offers the methods of the latest page status', () => {
+    const { result, rerender } = renderHook(props => useFreshAuthentication(props.status), {
+      initialProps: { status },
+    })
+    rerender({ status: { has_mfa: true, passkeys_count: 0, totp_count: 1 } })
+    expect(result.current.dialogProps.mfaStatus.totp_count).toBe(1)
+  })
+
   it('cancels an open confirmation when its settings component unmounts', async () => {
     const { result, unmount } = renderHook(() => useFreshAuthentication(status))
     let pending!: Promise<string | null>

@@ -7,13 +7,15 @@ import { getMfaStatusClient } from '@/lib/api/client'
 import type { MfaStatus } from '@/types/user'
 import { useFreshProofStore } from './fresh-proof-provider'
 
-export function useFreshAuthentication(initialStatus?: MfaStatus) {
+export function useFreshAuthentication(pageStatus?: MfaStatus) {
   const t = useTranslations()
   const proofStore = useFreshProofStore()
   const [requestId, setRequestId] = useState<number | null>(null)
-  const [status, setStatus] = useState<MfaStatus>(
-    initialStatus ?? { has_mfa: false, passkeys_count: 0, totp_count: 0 },
-  )
+  const [fetchedStatus, setFetchedStatus] = useState<MfaStatus>({
+    has_mfa: false,
+    passkeys_count: 0,
+    totp_count: 0,
+  })
   const nextRequestId = useRef(0)
   const mounted = useRef(false)
   const pending = useRef<{
@@ -33,11 +35,11 @@ export function useFreshAuthentication(initialStatus?: MfaStatus) {
     if (!mounted.current) return null
     const unused = proofStore?.take()
     if (unused) return unused
-    if (!initialStatus) {
+    if (!pageStatus) {
       try {
         const currentStatus = await getMfaStatusClient<MfaStatus>()
         if (!mounted.current) return null
-        setStatus(currentStatus)
+        setFetchedStatus(currentStatus)
       } catch (err) {
         if (mounted.current)
           onError(err, {
@@ -74,7 +76,7 @@ export function useFreshAuthentication(initialStatus?: MfaStatus) {
     requestAuthentication,
     dialogProps: {
       open: requestId !== null,
-      mfaStatus: status,
+      mfaStatus: pageStatus ?? fetchedStatus,
       onClose: close,
       onVerified: verified,
     },
