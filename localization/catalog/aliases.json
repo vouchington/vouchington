@@ -11120,6 +11120,7 @@
 {"alias":"shared.importResult.invalidUrl","consumer":"web","copyId":"copy.shared.importResult.invalidUrl"},
 {"alias":"shared.importResult.newlyFollowed","consumer":"web","copyId":"copy.shared.importResult.newlyFollowed"},
 {"alias":"shared.importResult.noFeed","consumer":"web","copyId":"copy.shared.importResult.noFeed"},
+{"alias":"shared.importResult.noFeedsInFile","consumer":"web","copyId":"copy.shared.importResult.noFeedsInFile"},
 {"alias":"shared.importResult.notImported","consumer":"web","copyId":"copy.shared.importResult.notImported"},
 {"alias":"shared.importResult.processing","consumer":"web","copyId":"copy.shared.importResult.processing"},
 {"alias":"shared.importResult.putBack","consumer":"web","copyId":"copy.shared.importResult.putBack"},

@@ -104,6 +104,7 @@ the clients repository yet.
 - Show `N+` when `unread_count_capped` is true, refresh on `poll_interval_seconds`, and ignore an
   unread count observed earlier than the one on screen.
 - Handle `LANDING_PAGE_SLUG_TAKEN`.
+- Handle `IMPORT_FILE_HAS_NO_FEEDS` when an uploaded feed list is empty.
 - Swift: poll pending analytics in the inline admin rows.
 
 ### Staff and MCP

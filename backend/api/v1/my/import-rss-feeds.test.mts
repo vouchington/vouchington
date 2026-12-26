@@ -81,13 +81,27 @@ describe('RSS feed import status and line-list parsing', () => {
   })
 
   it.each([
-    ['a tab-separated list without a url column', 'title\tnotes\nFeed\tNotes'],
-    ['a tab-separated list with only empty urls', 'title\turl\nFeed\t'],
-    ['blank lines', ' \n\t\n'],
-  ])('returns 400 for %s', async (_label, csv) => {
+    ['a tab-separated list without a url column', { csv: 'title\tnotes\nFeed\tNotes' }],
+    ['a tab-separated list with only empty urls', { csv: 'title\turl\nFeed\t' }],
+    ['a CSV file with blank lines', { csv: ' \n\t\n' }],
+    ['an OPML file with no outlines', { opml: '<opml version="2.0"><body></body></opml>' }],
+    ['a file that is not OPML', { opml: 'not a feed list' }],
+  ])('says that no feeds were found for %s', async (_label, body) => {
     const request = createRequest()
     await request.authenticateAs(user)
-    await request.post('/api/v1/my/import/rss-feeds').send({ csv }).expect(400)
+    const refused = await request.post('/api/v1/my/import/rss-feeds').send(body).expect(400)
+    expect(refused.body).toMatchObject({ code: 'IMPORT_FILE_HAS_NO_FEEDS' })
+  })
+
+  it('asks for a URL when a pasted list is blank', async () => {
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const refused = await request
+      .post('/api/v1/my/import/rss-feeds')
+      .send({ urls: [' '] })
+      .expect(400)
+    expect(refused.body).toMatchObject({ message: 'At least one URL is required' })
+    expect(refused.body).not.toHaveProperty('code', 'IMPORT_FILE_HAS_NO_FEEDS')
   })
 
   it('bounds a URL list at the item cap and 2083 characters, starting one dispatcher', async () => {
