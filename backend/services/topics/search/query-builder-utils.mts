@@ -43,6 +43,9 @@ export function escapeLikePattern(s: string): string {
 // Slugifying symbols can broaden literal searches such as C++ to just "c".
 export function normalizedSlugMatch(text: string, mode: 'prefix' | 'contains'): SQLStatement {
   if (!/^[\p{L}\p{M}\p{N}\s-]+$/u.test(text)) return sql``
+  // Slugs drop letters they cannot transliterate, which would reduce 東京 tower to just "tower".
+  const characters = text.normalize('NFC').match(/[\p{L}\p{N}]/gu) ?? []
+  if (characters.some(character => !normalizeSlugFromTitle(character))) return sql``
   const slug = normalizeSlugFromTitle(text)
   if (!slug || slug === text.toLowerCase()) return sql``
   const pattern = mode === 'prefix' ? `${slug}%` : `%${slug}%`

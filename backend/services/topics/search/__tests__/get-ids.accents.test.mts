@@ -43,4 +43,24 @@ describe('topic text search', () => {
       )
     }
   })
+
+  it('does not search for the remaining words when some letters have no slug form', async () => {
+    const { id: createdById } = await createTestUser()
+    const slug = `hi-tower-${randomUUID()}`
+    const id = await insertTestTopic({ name: `Hi Tower ${randomUUID()}`, slug, createdById })
+    for (const [text_search_query, expected] of [
+      ['東京 tower', []],
+      ['ソニー a', []],
+      ['Hǎi', []],
+      ['tówer', [id]],
+    ] as const) {
+      const { results } = await getTopicIds({ text_search_query, slugs: [slug] })
+      expect
+        .soft(
+          results.map(row => row.id),
+          text_search_query,
+        )
+        .toEqual(expected)
+    }
+  })
 })
