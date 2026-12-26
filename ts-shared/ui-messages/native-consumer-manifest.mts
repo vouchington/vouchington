@@ -83,6 +83,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_78_AUTHOR_REJECTED_POST } from './nativ
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_78_MEMBERSHIP_NOTICES } from './native-consumer-manifest/claims-78-membership-notices.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_79_REINSTATE_RETURNED_TO_QUEUE } from './native-consumer-manifest/claims-79-reinstate-returned-to-queue.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_80_CHANGED_POST_REJECTION } from './native-consumer-manifest/claims-80-changed-post-rejection.mts'
+import { NATIVE_CONSUMER_MANIFEST_CLAIMS_81_COMMENT_PENDING_REVIEW } from './native-consumer-manifest/claims-81-comment-pending-review.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
 export type {
@@ -177,6 +178,7 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_78_MEMBERSHIP_NOTICES,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_79_REINSTATE_RETURNED_TO_QUEUE,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_80_CHANGED_POST_REJECTION,
+  NATIVE_CONSUMER_MANIFEST_CLAIMS_81_COMMENT_PENDING_REVIEW,
 ]
 
 export const NATIVE_CONSUMER_MANIFEST =

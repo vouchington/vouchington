@@ -1,3 +1,4 @@
+import { timestamp } from './data.mts'
 import { completeNativePost, completePostMetrics } from './native-post-data.mts'
 import { nestedComment, rootPost, topLevelComment } from './native-comment-thread-posts.mts'
 import { predecessorIssue } from './predecessor-issue.mts'
@@ -8,9 +9,13 @@ const boundedAncestorRoot = completeNativePost({
   markdown: 'Bounded ancestor root',
   title: 'Bounded ancestor thread',
 })
-const boundedAncestorComments = Array.from({ length: 8 }, (_, index) =>
+// Keep pending ancestors and put the selected comment in review.
+const targetIndex = 7
+const boundedAncestorComments = Array.from({ length: targetIndex + 1 }, (_, index) =>
   completeNativePost({
     id: `bounded-ancestor-comment-${index}`,
+    clearance_status: index === targetIndex ? 'in_review' : 'pending',
+    in_review_at: index === targetIndex ? timestamp : null,
     markdown: `Bounded ancestor comment ${index}`,
     parent_post_id: index === 0 ? boundedAncestorRoot.id : `bounded-ancestor-comment-${index - 1}`,
     post_type: 'comment',
