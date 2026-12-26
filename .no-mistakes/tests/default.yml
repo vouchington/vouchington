@@ -37,6 +37,11 @@ playwright:
       include:
         - playwright/tests/**/*.spec.mts
         - playwright/credentialed/**/*.spec.mts
+      exclude:
+        - playwright/tests/my/reauth-dialog.spec.mts
+    reauth-dialog:
+      include:
+        - playwright/tests/my/reauth-dialog.spec.mts
     support-tests:
       include:
         - ci/playwright/**/*.test.mts

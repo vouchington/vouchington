@@ -36,6 +36,16 @@ describe('test-plan triggers', () => {
     expect(trigger?.targets).toEqual(expect.arrayContaining(['route-sweep', 'route-a11y']))
   })
 
+  it.each([
+    'backend/services/users/authentication.mts',
+    'backend/services/users/email-auth-rate-limits.mts',
+    'backend/services/users/email-reauth.mts',
+  ])('runs the reauthentication dialog when only %s changes', file => {
+    const trigger = loadTriggers('playwright').find(({ paths }) => paths.includes(file))
+
+    expect(trigger?.targets).toEqual(['reauth-dialog'])
+  })
+
   it('matches every tracked Vitest config file with a trigger', () => {
     const files = trackedFiles(process.cwd(), [configDirectory])
     expect(files.length).toBeGreaterThan(0)

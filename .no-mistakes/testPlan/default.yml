@@ -4,6 +4,15 @@ playwright:
     ignoreChangedTests:
       - vitest
     triggers:
+      # The browser calls these services over HTTP. The test imports none of them directly.
+      # Follow the email verification path without selecting every page that mounts the dialog.
+      - name: reauth-dialog
+        paths:
+          - backend/services/users/authentication.mts
+          - backend/services/users/email-auth-rate-limits.mts
+          - backend/services/users/email-reauth.mts
+          - backend/api/v1/sessions-authentication/auth-mfa-routes/auth-mfa-re-auth-email-*.mts
+        targets: [reauth-dialog]
       - name: route-sweep
         paths:
           - web/components/**
