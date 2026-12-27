@@ -118,6 +118,7 @@ export const nativeMessageApiFixtureCases: ApiFixtureCase[] = [
   {
     ...shared,
     id: 'native.messages.participant-add.default',
+    pending: true,
     method: 'POST',
     path: `/api/v1/my/messages/${conversationId}/participants`,
     route: {

@@ -24,7 +24,11 @@ describe('conversation participant profile placements', () => {
       memberUserIds: [member.id],
     })
 
-    const added = await addConversationParticipant(owner.id, conversationId, newUser.id)
+    const { participant: added } = await addConversationParticipant(
+      owner.id,
+      conversationId,
+      newUser.id,
+    )
     const roster = await getConversationParticipants(conversationId)
     const listed = roster.find(participant => participant.user_id === newUser.id)
     const [placement] = await getTestImageSurfacePlacements({ userId: newUser.id, imageId })

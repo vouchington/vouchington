@@ -52,7 +52,11 @@ describe('conversation participant admission', () => {
       addConversationParticipant(owner.id, conversation.id, outsider.id),
     ).rejects.toMatchObject({ status: 400 })
 
-    const restored = await addConversationParticipant(owner.id, conversation.id, member.id)
+    const { participant: restored } = await addConversationParticipant(
+      owner.id,
+      conversation.id,
+      member.id,
+    )
     expect(restored.id).toBe(originalId)
     expect(restored.user_id).toBe(member.id)
     expect(restored.removed_at).toBeNull()
@@ -108,7 +112,11 @@ describe('conversation participant admission', () => {
     )
 
     await removeConversationParticipant(owner.id, conversation.id, second.id)
-    const restored = await addConversationParticipant(owner.id, conversation.id, second.id)
+    const { participant: restored } = await addConversationParticipant(
+      owner.id,
+      conversation.id,
+      second.id,
+    )
     expect(restored.removed_at).toBeNull()
     expect(await countTestConversationParticipantRows(conversation.id)).toBe(3)
   })

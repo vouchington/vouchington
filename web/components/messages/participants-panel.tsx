@@ -50,7 +50,7 @@ export function ParticipantsPanel({
   async function handleAddParticipant(user: UserSearchResult) {
     try {
       const result = await addConversationParticipant(conversationId, user.id)
-      const updated = [...participants, result.participant]
+      const updated = result.participants
       setParticipants(updated)
       onParticipantsChange?.(updated)
     } catch (err) {
