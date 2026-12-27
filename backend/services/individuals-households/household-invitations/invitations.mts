@@ -2,7 +2,9 @@ import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { beginTransaction, read, write } from '@data-stores/psql'
 import { decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
+import { HOUSEHOLD_INVITATION_NOT_PENDING } from '@modules/on-error/error-codes'
 import { validateUUID } from '@modules/utils/ids'
+import { createCodedError } from '@vouchington/sentry'
 import { assertNotSuspended } from '@services/users'
 import { getPublicUserByAny } from '@services/users/get'
 import type { PrivateUser } from '@services/users/types'
@@ -183,5 +185,5 @@ export async function revokeHouseholdInvitation(
     options,
   )
   assert(existing[0], 404, 'Invitation not found')
-  assert(false, 409, 'Invitation is no longer pending')
+  throw createCodedError(409, 'Invitation is no longer pending', HOUSEHOLD_INVITATION_NOT_PENDING)
 }
