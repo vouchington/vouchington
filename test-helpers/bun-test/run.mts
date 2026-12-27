@@ -1,10 +1,6 @@
 #!/usr/bin/env -S bun --no-env-file
-// Runs one Vitest project's test files under `bun test`, the way vitest.config.mts runs them:
-//
-//   bun --no-env-file test-helpers/bun-test/run.mts <project> [--junit <file>] [--bail <count>] [--coverage] [--coverage-dir <dir>] [file ...]
-//
-// The project's include and exclude globs come from vitest.config.mts, so they stay defined once. Files given on the command line (the CI planner's selection) narrow it to the
-// ones in this project. Only projects listed in `suites` run here; each moves over in its own PR.
+// Run one registered suite under bun test. The CI planner's file selection can only narrow
+// the project's include and exclude globs from vitest.config.mts.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
@@ -15,6 +11,7 @@ type Suite = {
   isolate: boolean
   timeoutMs: number
   bail?: number
+  awsEmulator?: boolean
   // Resolve the `browser` exports of packages. Always on when the project's environment is a DOM.
   browserExports?: boolean
 }
@@ -39,6 +36,7 @@ const suites: Record<string, Suite> = {
   'i18n-route-bounds': { isolate: true, timeoutMs: 5_000 },
   'cloudflare-worker-mocks': { isolate: true, timeoutMs: 5_000 },
   'cloudflare-worker': { isolate: false, timeoutMs: 5_000 },
+  lambdas: { isolate: false, timeoutMs: 5_000, bail: 3, awsEmulator: true },
   'lambdas-mocks': { isolate: true, timeoutMs: 5_000 },
   web: { isolate: true, timeoutMs: 5_000 },
   // A Node project whose files render client components, some under a per-file jsdom comment.
@@ -66,9 +64,7 @@ if (!project || !suite) {
   process.exit(2)
 }
 
-// Match the project's include and exclude globs from vitest.config.mts directly: spawning
-// `vitest list` costs ~2 s per run, more than a small suite's tests. Importing the config also
-// compiles the localization catalog once and exports its path, so parallel workers reuse it.
+// Reading Vitest globs here avoids a second config load and shares the compiled catalog.
 type BunGlob = {
   match(path: string): boolean
   scan(options: { cwd: string; dot: boolean }): AsyncIterable<string>
@@ -96,15 +92,14 @@ const projectEntry = config.test?.projects?.find(
   (entry): entry is ProjectEntry => typeof entry !== 'string' && entry.test?.name === project,
 )
 const projectTest = projectEntry?.test
-if (!projectTest?.include || projectTest.dir || projectTest.globalSetup) {
-  // bun test has no globalSetup/provide(); a project that uses them needs its own design first.
-  console.error(
-    `${project}: no include list, or a dir or globalSetup run.mts does not handle, in vitest.config.mts`,
-  )
+// The Node wrapper runs this exact global setup. Reject any unhandled change in either direction.
+const awsSetup = './backend/test-helpers/vitest.setup.aws-emulator-server.mts'
+const globalSetup = suite.awsEmulator ? awsSetup : undefined
+if (!projectTest?.include || projectTest.dir || projectTest.globalSetup !== globalSetup) {
+  console.error(`${project}: unsupported include, dir or globalSetup in vitest.config.mts`)
   process.exit(2)
 }
-// The project's setupFiles run as preloads after the shared one, in the config's order. The
-// root setupFiles (the fake-timer guard) are already in preload.mts.
+// Preload the project's setupFiles in order after the shared fake-timer guard.
 const setupFiles = (projectTest.setupFiles ?? []).map(
   file => `./${relative(root, resolve(root, file))}`,
 )
@@ -175,7 +170,11 @@ const env = {
   ...projectTest.env,
   BUN_TEST_PROJECT_ALIASES: JSON.stringify(projectAliases),
 }
-const run = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit', env })
+const options = { cwd: root, stdio: 'inherit', env } as const
+const wrapper = 'backend/test-helpers/run-with-aws-emulator.mts'
+const run = globalSetup
+  ? spawnSync('node', [wrapper, process.execPath, ...args], options)
+  : spawnSync(process.execPath, args, options)
 // Bun reports every file a test loads, even a temporary one outside the repository. The coverage
 // check rejects a whole report that names a path outside its root, so drop those records.
 const lcovFile = coverageDir ? resolve(root, coverageDir, 'lcov.info') : undefined
