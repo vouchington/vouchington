@@ -44,7 +44,7 @@ export async function renderPostDiscussion(
     : undefined
   return (
     <DiscussionTabs
-      audience={{ privacy: post.privacy, broadcast: post.broadcast }}
+      audience={{ privacy: post.privacy, broadcast: post.broadcast, archived_at: post.archived_at }}
       snapshot={{ count: commentCount, updatedAt: metrics?.updated_at }}
       postType={slug}
       postId={post.slug || post.id}

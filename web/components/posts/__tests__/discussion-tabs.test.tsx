@@ -8,16 +8,18 @@ function PublishedReply({
   id,
   action = 'deleted',
   createdAt = '2026-01-01',
+  archivedAt = null,
 }: {
   id: string
   action?: 'added' | 'deleted'
   createdAt?: string
+  archivedAt?: string | null
 }) {
   const recordChange = use(PublishedCommentChange)
   return (
     <button
       type='button'
-      onClick={() => recordChange?.(action, { id, created_at: createdAt })}
+      onClick={() => recordChange?.(action, { id, created_at: createdAt, archived_at: archivedAt })}
     >
       {action === 'added' ? 'add ' : ''}
       {id}
@@ -30,6 +32,7 @@ function discussion(
   audience: React.ComponentProps<typeof DiscussionTabs>['audience'] = {
     privacy: 'public',
     broadcast: 'everyone',
+    archived_at: null,
   },
 ) {
   return (
@@ -41,6 +44,10 @@ function discussion(
       isAuthenticated
     >
       <PublishedReply id='first' />
+      <PublishedReply
+        id='archived'
+        archivedAt='2026-01-15'
+      />
       <PublishedReply id='second' />
       <PublishedReply
         id='later'
@@ -83,6 +90,18 @@ describe('DiscussionTabs', () => {
     expect(screen.getByText('Comments (1)')).toBeVisible()
   })
 
+  it('does not subtract an archived reply from a published sibling total', () => {
+    render(discussion(1))
+    fireEvent.click(screen.getByText('archived'))
+    expect(screen.getByText('Comments (1)')).toBeVisible()
+  })
+
+  it('ignores approved replies under an archived discussion', () => {
+    render(discussion(0, { privacy: 'public', broadcast: 'everyone', archived_at: '2026-01-15' }))
+    fireEvent.click(screen.getByText('add admin'))
+    expect(screen.getByText('Comments (0)')).toBeVisible()
+  })
+
   it.each([
     { privacy: 'private', broadcast: 'users' },
     { privacy: 'private', broadcast: 'everyone' },
@@ -90,7 +109,7 @@ describe('DiscussionTabs', () => {
   ] as const)(
     'keeps public totals unchanged for $privacy roots broadcast to $broadcast',
     audience => {
-      render(discussion(0, audience))
+      render(discussion(0, { ...audience, archived_at: null }))
       fireEvent.click(screen.getByText('add admin'))
       expect(screen.getByText('Comments (0)')).toBeVisible()
       fireEvent.click(screen.getByText('admin'))
