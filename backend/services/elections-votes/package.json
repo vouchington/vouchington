@@ -86,10 +86,10 @@
     "@services/users": "workspace:^",
     "@ts-shared/utils": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/sentry": "^0.10.0",
+    "@vouchington/sentry": "^0.11.0",
     "http-errors": "^2.0.1",
     "sql-template-strings": "^2.2.2",
-    "valkyries": "^1.0.0"
+    "valkyries": "^1.0.1"
   },
   "devDependencies": {
     "@types/http-errors": "^2.0.5",
