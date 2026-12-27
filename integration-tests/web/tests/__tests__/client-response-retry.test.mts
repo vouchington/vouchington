@@ -84,4 +84,23 @@ describe('WebIntegrationClient response retry', () => {
       await Promise.all([closeServer(server), closeServer(other)])
     }
   })
+
+  it('limits a Worker redirect loop to twenty hops', async () => {
+    let visits = 0
+    const server = http.createServer((_request, response) => {
+      visits++
+      response.writeHead(307, { 'x-request-id': 'request-loop', location: '/loop' })
+      response.end()
+    })
+    const origin = await listenOnFetchSafeLoopback(server)
+    try {
+      const client = new WebIntegrationClient(origin, 'https://trace.example', '')
+      await expect(client.request('/loop', { method: 'HEAD' })).rejects.toThrow(
+        'Too many Worker redirects',
+      )
+      expect(visits).toBe(21)
+    } finally {
+      await closeServer(server)
+    }
+  })
 })

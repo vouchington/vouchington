@@ -1,3 +1,4 @@
+import { followWorkerRedirects } from './worker-redirects.mts'
 import { randomUUID } from 'node:crypto'
 import { discoverOwnedAssets, type DiscoveredAsset } from './html-assets.mts'
 import { TEST_USER_EMAIL } from './constants.mts'
@@ -100,43 +101,35 @@ export class WebIntegrationClient {
     }
 
     const method = options.method ?? 'GET'
-    // Bun's network guard requires an explicit lookup for every redirect destination.
-    // Keep the same headers for local GET and HEAD hops, never forwarding them off the worker.
-    const follow =
-      (method === 'GET' || method === 'HEAD') && (options.redirect ?? 'follow') === 'follow'
-    const fetchPage = async (target: URL, remaining: number): Promise<Response> => {
-      const response = await fetchWithTransportRetry(
-        target,
-        {
-          method,
-          credentials: 'include',
-          headers,
-          body:
-            options.body === undefined
-              ? undefined
-              : headers.get('Content-Type') === 'application/json'
-                ? JSON.stringify(options.body)
-                : stringFromUnknown(options.body),
-          redirect: follow ? 'manual' : options.redirect,
-        },
-        {
-          method,
-          idempotent: options.idempotent,
-          timeoutMs: options.timeoutMs,
-          label: path,
-          acceptResponse: candidate => candidate.headers.has('x-request-id'),
-        },
-      )
-      const location = response.headers.get('location')
-      if (!follow || location === null || ![301, 302, 303, 307, 308].includes(response.status))
-        return response
-      await response.body?.cancel()
-      if (remaining === 0) throw new Error('Too many Worker redirects')
-      const next = new URL(location, target)
-      if (next.origin !== this.workerOrigin) throw new Error('Redirect outside the Worker origin')
-      return fetchPage(next, remaining - 1)
-    }
-    const response = await fetchPage(url, 20)
+    const response = await followWorkerRedirects(
+      this.workerOrigin,
+      url,
+      method,
+      options.redirect,
+      (target, redirect) =>
+        fetchWithTransportRetry(
+          target,
+          {
+            method,
+            credentials: 'include',
+            headers,
+            body:
+              options.body === undefined
+                ? undefined
+                : headers.get('Content-Type') === 'application/json'
+                  ? JSON.stringify(options.body)
+                  : stringFromUnknown(options.body),
+            redirect,
+          },
+          {
+            method,
+            idempotent: options.idempotent,
+            timeoutMs: options.timeoutMs,
+            label: path,
+            acceptResponse: candidate => candidate.headers.has('x-request-id'),
+          },
+        ),
+    )
 
     this.cookies.captureSetCookies(response)
     return response
