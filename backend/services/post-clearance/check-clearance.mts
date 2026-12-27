@@ -4,7 +4,7 @@ import { enqueueBulkClassifierRunDispatchers } from '@queues/ai-agents/enqueues/
 import { requestClassifierRuns } from '@services/classifier-runs'
 import { invalidate } from '@services/entity-cache/invalidate'
 import { recordModeratorAction } from '@services/moderator-actions'
-import { recordPostPublicationChange } from '@services/post-publication'
+import { recordPostClearancePublicationChange } from './publication-change.mts'
 import { getModerationSystemUserId } from '@services/users/system-users'
 import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/post-classifier'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
@@ -56,6 +56,7 @@ async function applyClearanceDecision(
   const { rows: updatedRows } = await query<{
     clearance_status: 'approved' | 'rejected' | 'in_review'
     community_id: string | null
+    root_post_id: string | null
     input_sha256: Buffer
   }>(
     `/* checkPostClearance */
@@ -164,7 +165,7 @@ async function applyClearanceDecision(
           THEN inserted_change.created_at ELSE NULL END
       FROM inserted_change
       WHERE posts.id = inserted_change.post_id
-      RETURNING posts.community_id, posts.llm_moderation_content_sha256 AS input_sha256,
+      RETURNING posts.community_id, posts.root_post_id, posts.llm_moderation_content_sha256 AS input_sha256,
         CASE
           WHEN inserted_change.change_type = 'approve' THEN 'approved'
           WHEN inserted_change.change_type = 'reject' THEN 'rejected'
@@ -189,12 +190,6 @@ async function applyClearanceDecision(
       classifierSlugs: APPROVAL_CLASSIFIER_SLUGS,
     })
   }
-  if (updated) {
-    await recordPostPublicationChange(query, {
-      scope: { type: 'post', postId },
-      reason: 'post_clearance_changed',
-      footprint: { priorCommunityId: updated.community_id ?? undefined },
-    })
-  }
+  if (updated) await recordPostClearancePublicationChange(query, postId, updated)
   return updatedRows
 }

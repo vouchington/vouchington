@@ -1,3 +1,4 @@
+import { validateCrawlerPriority } from './update-crawler-validation.mts'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
 import { updateCrawler } from './update-crawler.mts'
@@ -12,6 +13,8 @@ export async function updateCrawlerForUser(
 ) {
   assert(currentUserCanEditCrawler(currentUser), 403, 'Admin access required')
   if (!crawlerId) throw createError(422, `Invalid crawler ID: ${crawlerId}`)
+  validateCrawlerPriority(updates.priority)
+
   try {
     return await updateCrawler(currentUser!, crawlerId, updates)
   } catch (err) {

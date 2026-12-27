@@ -1,6 +1,3 @@
-import { CRAWLER_PRIORITY_MIN, CRAWLER_PRIORITY_MAX } from '@ts-shared/utils/validation-core'
-import { createCodedError } from '@vouchington/sentry'
-import { INVALID_INPUT } from '@modules/on-error/error-codes'
 import { clampLimit } from '@services/pagination'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
@@ -132,16 +129,6 @@ app
 
     const body = (await parseJsonBody(ctx, '1mb')) as UpdateCrawlerUpdates
     validateRequestContract(ctx, 'PATCH:/api/v1/crawlers/:id', { body, path: ctx.params })
-
-    const { priority } = body
-    if (
-      priority !== undefined &&
-      (!Number.isInteger(priority) ||
-        priority < CRAWLER_PRIORITY_MIN ||
-        priority > CRAWLER_PRIORITY_MAX)
-    ) {
-      throw createCodedError(422, 'Invalid crawler priority', INVALID_INPUT)
-    }
 
     const updatedCrawler = await updateCrawlerForUser(currentUser, ctx.params.id!, body)
 

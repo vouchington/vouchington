@@ -1,9 +1,20 @@
+import { CRAWLER_PRIORITY_MIN, CRAWLER_PRIORITY_MAX } from '@ts-shared/utils/validation-core'
+import { createCodedError } from '@vouchington/sentry'
+import { INVALID_INPUT } from '@modules/on-error/error-codes'
 import { isUUID } from '@modules/utils'
 import assert from 'http-assert'
 import createError from 'http-errors'
 import sql from 'sql-template-strings'
 import type { TransactionQuery } from '@data-stores/psql'
 import type { UpdateCrawlerUpdates } from './types.mts'
+
+export function validateCrawlerPriority(priority: number | undefined): void {
+  if (priority === undefined) return
+  const inRange = priority >= CRAWLER_PRIORITY_MIN && priority <= CRAWLER_PRIORITY_MAX
+  if (!Number.isInteger(priority) || !inRange) {
+    throw createCodedError(422, 'Invalid crawler priority', INVALID_INPUT)
+  }
+}
 
 export async function validateCrawlerUpdates(
   updates: UpdateCrawlerUpdates,

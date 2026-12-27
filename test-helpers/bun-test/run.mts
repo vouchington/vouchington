@@ -128,6 +128,7 @@ const coverageDir =
   values['coverage-dir'] ??
   (values.coverage || process.env.VITEST_COVERAGE_ENABLED === 'true' ? 'coverage' : undefined)
 
+const maxWorkers = suite.maxWorkers ?? process.env.VITEST_MAX_WORKERS
 const args = [
   // Bun loads .env on its own; Vitest doesn't, and its ENVIRONMENT=development changes behaviour.
   '--no-env-file',
@@ -141,9 +142,7 @@ const args = [
   ...(environment !== 'node' || suite.browserExports ? ['--conditions=browser'] : []),
   `--timeout=${suite.timeoutMs}`,
   ...(suite.bail ? [`--bail=${suite.bail}`] : []),
-  ...(process.env.VITEST_MAX_WORKERS
-    ? [`--parallel=${process.env.VITEST_MAX_WORKERS}`]
-    : ['--parallel']),
+  ...(maxWorkers ? [`--parallel=${maxWorkers}`] : ['--parallel']),
   ...(suite.isolate ? [] : ['--no-isolate']),
   ...(values.bail ? [`--bail=${values.bail}`] : []),
   ...(values.shard ? [`--shard=${values.shard}`] : []),

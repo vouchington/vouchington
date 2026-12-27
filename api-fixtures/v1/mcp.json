@@ -24824,7 +24824,9 @@
                       "enum": ["fetch", "automation"]
                     },
                     "priority": {
-                      "type": "integer"
+                      "type": "integer",
+                      "minimum": -2147483648,
+                      "maximum": 2147483647
                     },
                     "css_selectors_to_remove": {
                       "$ref": "#/$defs/S1"
