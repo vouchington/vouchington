@@ -6,20 +6,11 @@ import { PostComments } from '@/components/posts/post-comments'
 import { PostContentText } from '@/components/posts/post-content-text'
 import { CommentAncestorTrail } from './comment-ancestor-trail'
 import { CommentPendingReviewLabel } from './comment-pending-review-label'
+import { getPermalinkAuthorLabel } from './permalink-author-label'
 import type { PostsResponseBody } from '@/types/api-responses'
 import type { Post } from '@/types/posts'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
 import type { getTranslations } from '@/lib/i18n/get-translations'
-
-function getCommentAuthor(post: Post, t: Awaited<ReturnType<typeof getTranslations>>) {
-  if (post.placeholder_state === 'unmoderated')
-    return t('extracted.comments.commentPermalink.pendingReview_f1c45f3f')
-  if (post.deleted_at) return t('extracted.comments.commentPermalink.deleted_dd5f43ed')
-  const authorLabel = post.created_by?.display_account?.name || post.created_by?.username
-  if (authorLabel) return authorLabel
-  if (post.is_anonymous) return t('extracted.comments.commentPermalink.anonymous_e7a8aa2d')
-  return t('extracted.comments.commentPermalink.deleted_dd5f43ed')
-}
 
 interface CommentPermalinkProps {
   readerId?: string | null
@@ -105,11 +96,13 @@ export function CommentPermalink({
             >
               <div className='mb-2 text-xs text-muted-foreground'>
                 <span className='font-medium text-foreground'>
-                  {getCommentAuthor(targetPost, t)}
+                  {getPermalinkAuthorLabel(targetPost, t)}
                 </span>
               </div>
               {targetPost.deleted_at || targetPost.placeholder_state ? (
-                <p className='italic text-muted-foreground'>{getCommentAuthor(targetPost, t)}</p>
+                <p className='italic text-muted-foreground'>
+                  {getPermalinkAuthorLabel(targetPost, t)}
+                </p>
               ) : (
                 <>
                   <CommentPendingReviewLabel post={targetPost} />
