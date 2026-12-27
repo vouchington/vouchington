@@ -2,6 +2,8 @@ import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
+import { apiHeaders } from '@vouchington/utils/api-response-contract'
+import { parseIdempotencyKeyHeader } from '@services/contribution-gating/admit-route-contribution'
 import { apiQuery } from '../../api-query-contract.mts'
 import type { ApiUuidContract } from '../../request-contract-types.mts'
 import { createPaginationParser } from '@modules/pagination'
@@ -50,11 +52,27 @@ app.route('/api/v1/my/spending-categories').get(async (ctx: Context) => {
 
 // POST /api/v1/my/spending-categories
 app.route('/api/v1/my/spending-categories').post(async (ctx: Context) => {
+  apiHeaders('POST:/api/v1/my/spending-categories', {
+    request: { 'Idempotency-Key': { type: 'string', format: 'uuid' } },
+    responses: {
+      409: {
+        errors: [
+          {
+            code: 'IDEMPOTENCY_KEY_REUSED',
+            message: 'This Idempotency-Key was already used for a different request.',
+          },
+        ],
+      },
+    },
+  })
   const currentUser = await requireAuth(ctx, 'POST:/api/v1/my/spending-categories')
   assertNotSuspended(currentUser)
 
   const body = (await parseJsonBody(ctx, '10kb')) as CreateSpendingCategoryRequest
-  validateRequestContract(ctx, 'POST:/api/v1/my/spending-categories', { body })
+  validateRequestContract(ctx, 'POST:/api/v1/my/spending-categories', {
+    header: ctx.req.headers,
+    body,
+  })
 
   const spendingCategory = await createHouseholdSpendingCategory(
     currentUser,
@@ -62,6 +80,7 @@ app.route('/api/v1/my/spending-categories').post(async (ctx: Context) => {
     body.spending_category_topic_id,
     { amount: body.amount, spending_frequency: body.spending_frequency, note: body.note },
     body.household_id,
+    { idempotencyKey: parseIdempotencyKeyHeader(ctx.req.headers['idempotency-key']) },
   )
 
   ctx.setStatus(201)

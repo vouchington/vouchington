@@ -29,10 +29,13 @@ describe('spending category client helpers', () => {
     { amount: 100, currency: 'nzd' },
   ])('rejects invalid create money before sending a request', amount => {
     expect(() =>
-      createMySpendingCategory({
-        spending_category_topic_id: spendingCategoryId,
-        amount: amount as Money,
-      }),
+      createMySpendingCategory(
+        {
+          spending_category_topic_id: spendingCategoryId,
+          amount: amount as Money,
+        },
+        crypto.randomUUID(),
+      ),
     ).toThrow('amount must be valid money')
     expect(mockedClientApi.post).not.toHaveBeenCalled()
   })

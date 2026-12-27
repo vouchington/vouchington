@@ -107704,6 +107704,9 @@
         "spending_category_topic_id": "00000000-0000-7000-8000-000000000741",
         "spending_frequency": "monthly"
       },
+      "requestHeaders": {
+        "Idempotency-Key": "70000000-0000-7000-8000-000000010741"
+      },
       "responseSchema": {
         "hash": "8c73a9b1d44517ff09bc3889c1921a19435b5a4498607ada7b479c0345c3833d",
         "key": "native.spending-categories.create.default"
@@ -107902,6 +107905,9 @@
       "path": "/api/v1/my/rewards-program-statuses",
       "requestBody": {
         "rewards_program_status_topic_id": "00000000-0000-7000-8000-000000000751"
+      },
+      "requestHeaders": {
+        "Idempotency-Key": "70000000-0000-7000-8000-000000010740"
       },
       "responseSchema": {
         "hash": "662015745db785a319ee2832d3d48b33611e0d6b195fc3ea2775c542e56c2789",
@@ -108370,6 +108376,9 @@
       "path": "/api/v1/my/cards",
       "requestBody": {
         "card_topic_id": "00000000-0000-7000-8000-000000000713"
+      },
+      "requestHeaders": {
+        "Idempotency-Key": "70000000-0000-7000-8000-000000010713"
       },
       "responseSchema": {
         "hash": "2418c2a99a32af2ecd8d71dcaeeb5abf22705b9b913cb735dde60f19dd8e878e",

@@ -170,11 +170,12 @@ export async function getHouseholdSpendingCategoriesByUserId(
 export async function getSpendingEntryOwnership(
   id: string,
 ): Promise<{ individual_id: string | null; household_id: string | null } | undefined> {
+  // Primary: on a lagging replica an entry added a moment ago looks already removed.
   const { rows } = await query(
     sql`/* getSpendingEntryOwnership */
     SELECT individual_id, household_id FROM spending_entries WHERE id = ${id} LIMIT 1
   `,
-    { readOnly: true },
+    { readOnly: false },
   )
   return rows[0] as { individual_id: string | null; household_id: string | null } | undefined
 }

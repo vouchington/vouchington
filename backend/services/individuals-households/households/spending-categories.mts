@@ -1,24 +1,20 @@
-import { isForeignKeyViolation } from '@vouchington/postgres'
 import {
   currentUserCanEditUsersSpendingCategories,
   currentUserCanUpdateHousehold,
 } from '../authorization.mts'
+import type { IdempotentAddOptions } from '../idempotent-add.mts'
 import { spendingFrequencyTypes } from '../types.mts'
 import { getOrCreateIndividual } from '../individuals/individuals.mts'
 import {
   getHouseholdSpendingCategoryById,
   getSpendingEntryOwnership,
 } from './spending-categories-get.mts'
-import { beginTransaction, write } from '@data-stores/psql'
+import { createSpendingEntryRow, type SpendingCategoryData } from './create-spending-entry-row.mts'
+import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
 import { isMoney, type Money } from '@ts-shared/money'
 import { assertUserReferenceTopicExists } from '@services/topics/user-reference-topic-validation'
-type SpendingCategoryData = {
-  amount: Money
-  spending_frequency?: 'monthly' | 'annually'
-  note?: string
-}
 type UpdateSpendingCategoryData = {
   amount?: Money
   spending_frequency?: 'monthly' | 'annually'
@@ -30,6 +26,7 @@ export async function createHouseholdSpendingCategory(
   spendingCategoryId: string,
   data: SpendingCategoryData,
   householdId?: string,
+  { idempotencyKey = null }: IdempotentAddOptions = {},
 ) {
   assert(currentUser, 401)
   assert(isMoney(data.amount), 422, 'amount is required and must be valid money')
@@ -53,43 +50,14 @@ export async function createHouseholdSpendingCategory(
         .join(', ')}`,
     )
   }
-  let rows: { id: string }[]
-  try {
-    await using query = await beginTransaction()
-    ;({ rows } = await write<{ id: string }>(
-      `/* createHouseholdSpendingCategory */
-      INSERT INTO spending_entries (
-        household_id, individual_id, spending_category_topic_id, amount_minor_units,
-        currency_code, spending_frequency, note
-      )
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
-      RETURNING id
-    `,
-      [
-        householdId || null,
-        individualId,
-        spendingCategoryId,
-        data.amount.amount,
-        data.amount.currency,
-        data.spending_frequency ?? 'monthly',
-        data.note ?? null,
-      ],
-      { query },
-    ))
-    await query.commit()
-  } catch (err) {
-    if (isForeignKeyViolation(err)) {
-      if (err.constraint?.includes('household_id')) {
-        assert(false, 422, 'Invalid household_id')
-      }
-      if (err.constraint === 'spending_entries_spending_category_topic_id_fkey') {
-        assert(false, 404, 'Topic not found')
-      }
-      assert(false, 422, 'Invalid spending_category_topic_id')
-    }
-    throw err
-  }
-  return getHouseholdSpendingCategoryById(currentUser, user, rows[0].id, {
+  const entryId = await createSpendingEntryRow({
+    householdId: householdId || null,
+    individualId,
+    spendingCategoryId,
+    data,
+    idempotencyKey,
+  })
+  return getHouseholdSpendingCategoryById(currentUser, user, entryId, {
     readOnly: false,
     ...(individualId ? { individual_id: individualId } : {}),
   })

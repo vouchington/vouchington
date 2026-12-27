@@ -52,9 +52,12 @@ export const REWARDS_STATUSES_DECLARATIONS = [
     'native.rewards-statuses.create.default',
     nativeRewardsStatusesCreateDefault,
     context =>
-      context.client.my.createMyRewardsProgramStatus({
-        rewards_program_status_topic_id: '00000000-0000-7000-8000-000000000751',
-      }),
+      context.client.my.createMyRewardsProgramStatus(
+        {
+          rewards_program_status_topic_id: '00000000-0000-7000-8000-000000000751',
+        },
+        '70000000-0000-7000-8000-000000010740',
+      ),
   ),
   defineWebApiFixture<RewardsProgramStatusResponseBody>()(
     'native.rewards-statuses.update.full',

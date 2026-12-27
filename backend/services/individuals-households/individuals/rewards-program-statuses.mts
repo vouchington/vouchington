@@ -1,3 +1,4 @@
+import { assertReplayedTopic, type IdempotentAddOptions } from '../idempotent-add.mts'
 import { isCheckViolation, isForeignKeyViolation } from '@vouchington/postgres'
 import { getOrCreateIndividual } from './individuals.mts'
 import {
@@ -45,6 +46,7 @@ export async function createIndividualRewardsProgramStatus(
   currentUser: PrivateUser | null,
   user: PrivateUser,
   rewardsProgramStatusId: string,
+  { idempotencyKey = null }: IdempotentAddOptions = {},
 ) {
   assert(currentUser, 401, 'User not logged in')
   assert(currentUserCanAccessUser(currentUser, user.id), 403, 'Forbidden')
@@ -59,7 +61,13 @@ export async function createIndividualRewardsProgramStatus(
   try {
     await using query = await beginTransaction()
     ;({ rows } = await write<{ id: string }>(
-      sql`/* createIndividualRewardsProgramStatus */ INSERT INTO individual_rewards_program_statuses (individual_id, rewards_program_status_topic_id) VALUES (${individual.id}, ${rewardsProgramStatusId}) RETURNING id`,
+      sql`/* createIndividualRewardsProgramStatus */
+      INSERT INTO individual_rewards_program_statuses
+        (individual_id, rewards_program_status_topic_id, idempotency_key)
+      VALUES (${individual.id}, ${rewardsProgramStatusId}, ${idempotencyKey})
+      ON CONFLICT (individual_id, idempotency_key)
+        WHERE idempotency_key IS NOT NULL DO NOTHING
+      RETURNING id`,
       { query },
     ))
     await query.commit()
@@ -71,10 +79,25 @@ export async function createIndividualRewardsProgramStatus(
     if (isForeignKeyViolation(err)) assert(false, 422, 'Invalid rewards_program_status_topic_id')
     throw err
   }
+  let statusId = rows.at(0)?.id
+  if (!statusId) {
+    // Primary: a lagging replica would miss the status this key already stored.
+    const { rows: addedRows } = await write<{
+      id: string
+      rewards_program_status_topic_id: string
+    }>(sql`/* createIndividualRewardsProgramStatus:replay */
+      SELECT id, rewards_program_status_topic_id FROM individual_rewards_program_statuses
+      WHERE individual_id = ${individual.id} AND idempotency_key = ${idempotencyKey}
+      LIMIT 1`)
+    const added = addedRows.at(0)
+    assert(added, 404, 'Not found')
+    assertReplayedTopic(added.rewards_program_status_topic_id, rewardsProgramStatusId)
+    statusId = added.id
+  }
   const status = await getIndividualRewardsProgramStatusById(
     currentUser,
     user,
-    rows[0].id,
+    statusId,
     { readOnly: false },
     individual,
   )

@@ -18,17 +18,11 @@ vi.mock(import('@/lib/i18n/get-translations'), () => ({
   getTranslations: async () => (key: string) => key,
 }))
 vi.mock(import('@/components/my/spending-categories-manager'), () => ({
-  SpendingCategoriesManager: ({
-    initialData,
-    initialSpendingCategories,
-  }: SpendingCategoriesManagerProps) => {
-    const results = initialData?.results ?? initialSpendingCategories ?? []
-    return (
-      <div data-testid='spending-categories-page-data'>
-        {`${results[0]?.spending_category.name}|${initialData?.page_info?.end_cursor ?? ''}`}
-      </div>
-    )
-  },
+  SpendingCategoriesManager: ({ initialData }: SpendingCategoriesManagerProps) => (
+    <div data-testid='spending-categories-page-data'>
+      {`${initialData.results[0]?.spending_category.name}|${initialData.page_info.end_cursor}`}
+    </div>
+  ),
 }))
 
 import SpendingCategoriesPage from './page'

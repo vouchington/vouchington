@@ -133,9 +133,9 @@ export const initialCategories: SpendingCategory[] = [
   },
 ]
 
-export function makeInitialData() {
+export function makeInitialData(results: SpendingCategory[] = initialCategories) {
   return {
-    results: initialCategories,
+    results,
     page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
   }
 }

@@ -2,6 +2,8 @@ import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
+import { apiHeaders } from '@vouchington/utils/api-response-contract'
+import { parseIdempotencyKeyHeader } from '@services/contribution-gating/admit-route-contribution'
 import { apiQuery } from '../../api-query-contract.mts'
 import { createPaginationParser } from '@modules/pagination'
 import {
@@ -39,16 +41,33 @@ app.route('/api/v1/my/rewards-program-statuses').get(async (ctx: Context) => {
 
 // POST /api/v1/my/rewards-program-statuses
 app.route('/api/v1/my/rewards-program-statuses').post(async (ctx: Context) => {
+  apiHeaders('POST:/api/v1/my/rewards-program-statuses', {
+    request: { 'Idempotency-Key': { type: 'string', format: 'uuid' } },
+    responses: {
+      409: {
+        errors: [
+          {
+            code: 'IDEMPOTENCY_KEY_REUSED',
+            message: 'This Idempotency-Key was already used for a different request.',
+          },
+        ],
+      },
+    },
+  })
   const currentUser = await requireAuth(ctx, 'POST:/api/v1/my/rewards-program-statuses')
   assertNotSuspended(currentUser)
 
   const body = (await parseJsonBody(ctx, '10kb')) as CreateRewardsProgramStatusRequest
-  validateRequestContract(ctx, 'POST:/api/v1/my/rewards-program-statuses', { body })
+  validateRequestContract(ctx, 'POST:/api/v1/my/rewards-program-statuses', {
+    header: ctx.req.headers,
+    body,
+  })
 
   const status = await createIndividualRewardsProgramStatus(
     currentUser,
     currentUser,
     body.rewards_program_status_topic_id,
+    { idempotencyKey: parseIdempotencyKeyHeader(ctx.req.headers['idempotency-key']) },
   )
 
   ctx.setStatus(201)

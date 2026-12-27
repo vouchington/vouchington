@@ -52897,6 +52897,15 @@
     "POST:/api/v1/my/cards": {
       "body": {
         "$ref": "#/components/schemas/CreateCardRequest"
+      },
+      "header": {
+        "properties": {
+          "idempotency-key": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     },
     "POST:/api/v1/my/checkout-confirmation": {
@@ -53060,11 +53069,29 @@
     "POST:/api/v1/my/rewards-program-statuses": {
       "body": {
         "$ref": "#/components/schemas/CreateRewardsProgramStatusRequest"
+      },
+      "header": {
+        "properties": {
+          "idempotency-key": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     },
     "POST:/api/v1/my/spending-categories": {
       "body": {
         "$ref": "#/components/schemas/CreateSpendingCategoryRequest"
+      },
+      "header": {
+        "properties": {
+          "idempotency-key": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     },
     "POST:/api/v1/oauth/authorization-requests/:id/decisions": {

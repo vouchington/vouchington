@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useAddOnce } from '@/hooks/use-add-once'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import {
   createMySpendingCategory,
@@ -34,6 +35,7 @@ export function useSpendingCategoryManagement({
   const t = useTranslations()
   const uiLocale = useUiLocale()
   const { loadingIds, runWithLoadingId } = useLoadingIds()
+  const addOnce = useAddOnce(createMySpendingCategory)
   const activeMutationsRef = useRef(new Set<string>())
   // ast-grep-ignore: web-row-swap-needs-focus -- SpendingCategoriesManager calls useRowFocus with this id
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -73,7 +75,7 @@ export function useSpendingCategoryManagement({
     try {
       activeMutationsRef.current.add('add')
       await runWithLoadingId('add', async () => {
-        const { spending_category: category } = await createMySpendingCategory({
+        const { spending_category: category } = await addOnce({
           spending_category_topic_id: newCategoryId,
           amount,
           spending_frequency: newFrequency,

@@ -1,28 +1,19 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useRowFocus } from '@vouchington/react-focus'
 import { AddCategoryForm } from './spending-categories-manager/add-category-form'
 import { CategoryListPagination } from './spending-categories-manager/category-list-pagination'
 import {
   mergeSpendingCategoryPages,
-  normalizeSpendingCategoryPage,
   type SpendingCategoriesManagerProps,
 } from './spending-categories-manager/categories-state'
 import { useSpendingCategoryManagement } from './spending-categories-manager/use-spending-category-management'
 import { useSpendingCategoryPagination } from './spending-categories-manager/use-spending-category-pagination'
 import type { SpendingCategory } from '@/types/my'
 
-export function SpendingCategoriesManager({
-  initialData,
-  initialSpendingCategories,
-}: SpendingCategoriesManagerProps) {
-  const normalizedInitialData = useMemo(
-    () =>
-      normalizeSpendingCategoryPage(initialData ?? { results: initialSpendingCategories ?? [] }),
-    [initialData, initialSpendingCategories],
-  )
-  const pagination = useSpendingCategoryPagination(normalizedInitialData)
+export function SpendingCategoriesManager({ initialData }: SpendingCategoriesManagerProps) {
+  const pagination = useSpendingCategoryPagination(initialData)
   const [upserts, setUpserts] = useState(new Map<string, SpendingCategory>())
   const [deletedIds, setDeletedIds] = useState(new Set<string>())
   const categories = mergeSpendingCategoryPages(pagination.pages, { upserts, deletedIds })

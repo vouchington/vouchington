@@ -48,7 +48,10 @@ export const CARDS_DECLARATIONS = [
     'native.cards.create.default',
     nativeCardsCreateDefault,
     context =>
-      context.client.my.createMyCard({ card_topic_id: '00000000-0000-7000-8000-000000000713' }),
+      context.client.my.createMyCard(
+        { card_topic_id: '00000000-0000-7000-8000-000000000713' },
+        '70000000-0000-7000-8000-000000010713',
+      ),
   ),
   defineWebApiFixture<IndividualCardResponseBody>()(
     'native.cards.update.full',

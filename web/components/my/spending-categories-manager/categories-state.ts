@@ -2,30 +2,13 @@ import type { ListResponse } from '@/types/api-responses'
 import type { SpendingCategory, SpendingFrequency, UpdateMySpendingCategoryBody } from '@/types/my'
 import type { Money } from '@ts-shared/money'
 
-export type SpendingCategoryPageInput =
-  | ListResponse<SpendingCategory>
-  | { results: SpendingCategory[]; page_info?: undefined }
-
-export function normalizeSpendingCategoryPage(
-  page: SpendingCategoryPageInput,
-): ListResponse<SpendingCategory> {
-  return page.page_info
-    ? page
-    : {
-        results: page.results,
-        page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
-      }
-}
-
 export interface SpendingCategoryListOverlay {
   upserts: Map<string, SpendingCategory>
   deletedIds: Set<string>
 }
 
 export interface SpendingCategoriesManagerProps {
-  initialData?: SpendingCategoryPageInput
-  /** Kept for already-deployed server component payloads during the API expansion. */
-  initialSpendingCategories?: SpendingCategory[]
+  initialData: ListResponse<SpendingCategory>
 }
 
 export function mergeSpendingCategoryPages(

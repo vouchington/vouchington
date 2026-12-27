@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useAddOnce } from '@/hooks/use-add-once'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { useRowFocus } from '@vouchington/react-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -36,6 +37,7 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
   const rowFocus = useRowFocus({ editingId, confirmingId: confirmingDeleteId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
+  const addOnce = useAddOnce(createMyRewardsProgramStatus)
 
   const [newStatusId, setNewStatusId] = useState<string | null>(null)
   const [newStatusLabel, setNewStatusLabel] = useState('')
@@ -52,7 +54,7 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
     activeMutationIds.current.add('add')
     try {
       await runWithLoadingId('add', async () => {
-        const { rewards_program_status: status } = await createMyRewardsProgramStatus({
+        const { rewards_program_status: status } = await addOnce({
           rewards_program_status_topic_id: statusId,
         })
         setUpserts(previous => new Map(previous).set(status.id, status))

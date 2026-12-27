@@ -91,7 +91,7 @@ describe('SpendingCategoriesManager Integration Flow', () => {
     }
     render(
       <SpendingCategoriesManager
-        initialSpendingCategories={[category, shared, { ...category, id: 'last' }]}
+        initialData={makeInitialData([category, shared, { ...category, id: 'last' }])}
       />,
     )
     fireEvent.click(screen.getAllByRole('button', { name: /Remove/i })[0]!)
