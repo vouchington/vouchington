@@ -36,6 +36,7 @@ describe('post length limits', () => {
         postType: 'discussion',
         reviewContentValid: true,
         reviewTopics: [],
+        discussionCategories: [],
       }),
     ).toBe(false)
   })
