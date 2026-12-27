@@ -59,7 +59,6 @@ export function usePostFormSubmit({
     try {
       const saved = await submitPost(submitInput(), t)
       shouldResetSubmitting = false
-      setIsSaved(true)
       let proofUploadFailed = false
       if (!isEdit && proofFile) {
         try {
@@ -93,6 +92,7 @@ export function usePostFormSubmit({
           ? pendingRedirectPath
           : getCanonicalPostPath(saved.post)
       onSubmitted?.(href)
+      setIsSaved(true)
       router.push(href)
     } catch (err) {
       shouldResetSubmitting = handleSubmitError(err, router)

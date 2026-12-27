@@ -3,12 +3,19 @@ import {
   mockRouterPush,
 } from '@/test-helpers/components/posts/post-form.mock-support'
 import { askedBeforeLeaving, renderWithSiteLink } from '@/test-helpers/unsaved-changes'
+import { uploadPostProof } from '@/lib/api/client/post-proof'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PostForm } from '../../post-form'
 
 function typePost(value: string) {
   fireEvent.input(screen.getByPlaceholderText('Write your post...'), { target: { value } })
+}
+
+function fillRequiredFields() {
+  fireEvent.change(screen.getByLabelText('Attempt'), { target: { value: 'apply' } })
+  fireEvent.change(screen.getByLabelText('Outcome'), { target: { value: 'approved' } })
+  fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-10-01' } })
 }
 
 describe('PostForm unsaved text', () => {
@@ -45,6 +52,34 @@ describe('PostForm unsaved text', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
     resolve({ post: { id: 'post-1', post_type: 'discussion', slug: 'my-title' } } as never)
     await waitFor(() => expect(mockRouterPush).toHaveBeenCalled())
+    expect(askedBeforeLeaving()).toBe(false)
+  })
+
+  it('asks until the proof of a saved experience is uploaded', async () => {
+    mockCreatePost.mockResolvedValueOnce({
+      post: { id: 'experience-1', post_type: 'experience' },
+    } as never)
+    const { promise, resolve } = Promise.withResolvers<never>()
+    vi.mocked(uploadPostProof).mockReturnValueOnce(promise)
+    renderWithSiteLink(
+      <PostForm
+        postType='experience'
+        initialExperienceTopic={{ id: 'card-1', name: 'Test Card', vertical: 'credit_card' }}
+        currentUserId='author-1'
+      />,
+    )
+    fireEvent.change(screen.getByLabelText(/optional proof/i), {
+      target: { files: [new File(['proof'], 'approval.pdf', { type: 'application/pdf' })] },
+    })
+    typePost('Applied last week')
+    fillRequiredFields()
+    await waitFor(() => expect(screen.getByText('Post')).toBeEnabled())
+    fireEvent.click(screen.getByText('Post'))
+    await waitFor(() => expect(uploadPostProof).toHaveBeenCalled())
+    expect(askedBeforeLeaving()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    resolve(undefined as never)
+    await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith('/experience/experience-1'))
     expect(askedBeforeLeaving()).toBe(false)
   })
 })

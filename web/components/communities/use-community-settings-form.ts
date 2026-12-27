@@ -45,7 +45,7 @@ export function useCommunitySettingsForm(
   // Navigation starts only after a save, while `community` still holds the old values.
   const dirty =
     !isNavigating &&
-    (name !== community.name ||
+    (name.trim() !== community.name ||
       slug !== community.slug ||
       markdown !== (community.markdown ?? '') ||
       visibility !== community.visibility ||

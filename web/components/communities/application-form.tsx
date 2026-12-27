@@ -58,9 +58,11 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
     }
   }
 
-  const guard = (
-    <UnsavedChangesGuard dirty={(message !== '' || Object.keys(answers).length > 0) && !isSent} />
+  // A cleared answer stays in `answers` as an empty value.
+  const hasAnswer = Object.values(answers).some(answer =>
+    Array.isArray(answer) ? answer.length > 0 : answer !== '' && answer !== false,
   )
+  const guard = <UnsavedChangesGuard dirty={(message !== '' || hasAnswer) && !isSent} />
 
   if (questions.length === 0) {
     return (

@@ -249,7 +249,8 @@ describe('CommunitySettingsForm', () => {
     fireEvent.change(name, { target: { value: 'Another name' } })
     expect(askedBeforeLeaving()).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
-    fireEvent.change(name, { target: { value: community.name } })
+    // Saving trims the name, so the spaces are not an unsaved change.
+    fireEvent.change(name, { target: { value: `${community.name} ` } })
     expect(askedBeforeLeaving()).toBe(false)
   })
 })
