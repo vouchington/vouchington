@@ -88,8 +88,8 @@ export async function handleRssFeedRedirect(params: {
       throw err
     },
   )
-  if (!targetUrl || visitedUrls.has(targetUrl.url)) {
-    // Blocked host or normalized redirect cycle: record redirect status without following
+  if (!targetUrl) {
+    // Blocked host: record redirect status without following
     await persistFetchResult({
       responseCode: data.responseCode,
       headers: data.headers,
@@ -110,11 +110,14 @@ export async function handleRssFeedRedirect(params: {
     // Permanent redirect: canonicalize + disable source + enqueue canonical fetch
     const rssFeedUrlId = await getRssFeedUrlId(rssFeedId)
 
-    try {
-      await setCanonicalUrl(rssFeedUrlId, targetUrl.id)
-    } catch (err) {
-      if (!(err instanceof CircularCanonicalReferenceError)) {
-        onError(err instanceof Error ? err : new Error(String(err)))
+    // A redirect that differs only by tracking params normalizes to one row, so there is nothing to link.
+    if (rssFeedUrlId !== targetUrl.id) {
+      try {
+        await setCanonicalUrl(rssFeedUrlId, targetUrl.id)
+      } catch (err) {
+        if (!(err instanceof CircularCanonicalReferenceError)) {
+          onError(err instanceof Error ? err : new Error(String(err)))
+        }
       }
     }
 

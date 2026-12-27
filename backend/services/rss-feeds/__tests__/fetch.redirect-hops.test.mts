@@ -210,4 +210,37 @@ describe('fetch.redirect-hops', () => {
     expect(mockCrawlerRss).not.toHaveBeenCalled()
     expect(mockCheckRssFeedCrawlable).not.toHaveBeenCalled()
   })
+
+  it('follows temporary redirect to a tracking-param variant and stores items', async () => {
+    const feed = await makeFeed('utm-tmp')
+    const redirectUrl = `${feed.feedUrl}?utm_source=x`
+
+    mockCrawlerRss
+      .mockResolvedValueOnce(redirectResult(302, redirectUrl, false))
+      .mockResolvedValueOnce(okFeedResult())
+
+    const items = await fetchRssFeedForTest(feed.id)
+
+    expect(items).toHaveLength(1)
+    expect(mockCrawlerRss.mock.calls.map(call => call[0])).toEqual([feed.feedUrl, redirectUrl])
+    const updatedFeed = await getRssFeedById(feed.id)
+    expect(updatedFeed?.rss_feed_url.url).toBe(feed.feedUrl)
+  })
+
+  it('follows permanent redirect to a tracking-param variant without self-canonicalizing', async () => {
+    const feed = await makeFeed('utm-perm')
+    const redirectUrl = `${feed.feedUrl}?utm_source=x`
+
+    mockCrawlerRss
+      .mockResolvedValueOnce(redirectResult(301, redirectUrl, true))
+      .mockResolvedValueOnce(okFeedResult())
+
+    const items = await fetchRssFeedForTest(feed.id)
+
+    expect(items).toHaveLength(1)
+    expect(mockCrawlerRss.mock.calls.map(call => call[0])).toEqual([feed.feedUrl, redirectUrl])
+    const updatedFeed = await getRssFeedById(feed.id)
+    expect(updatedFeed?.rss_feed_url.url).toBe(feed.feedUrl)
+    expect(sentryCaptureExceptionMock).not.toHaveBeenCalled()
+  })
 })
