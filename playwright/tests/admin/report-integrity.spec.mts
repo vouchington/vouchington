@@ -1,6 +1,6 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { requireTestValue } from '@vouchington/playwright'
+import { requireTestValue, scrollToLoadMore } from '@vouchington/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { selectIntegrityPenaltyStatus } from '../../helpers/integrity-penalties.mts'
 import {
@@ -146,9 +146,9 @@ test.describe('Admin Report Integrity — pagination failure', () => {
     await expect(page.getByRole('combobox', { name: 'Filter penalties by status' })).toContainText(
       'Revoked',
     )
-    const continuation = page.getByTestId('paginated-list-continuation')
-    await expect(continuation).toBeVisible()
-    await continuation.getByRole('button').click()
+    await expect(page.getByTestId('paginated-list-continuation')).toBeVisible()
+    // Clicking the button would race the load that starts when it scrolls into view.
+    await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
     await expect(page.getByTestId('integrity-penalties-client-retry')).toBeVisible()
   })
 })

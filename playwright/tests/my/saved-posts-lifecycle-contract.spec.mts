@@ -1,7 +1,7 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { randomSuffix } from '@vouchington/playwright'
+import { randomSuffix, scrollToLoadMore } from '@vouchington/playwright'
 import {
   createTestUser,
   insertTestSavedPostCollection,
@@ -84,7 +84,8 @@ async function loadAllRows(page: Page, pageSize?: number): Promise<string[]> {
   if (pageSize) await expect(rows).toHaveCount(pageSize)
   const continuation = page.getByTestId('paginated-list-continuation')
   await expect(continuation).toBeVisible()
-  await continuation.getByRole('button').click()
+  // Clicking the button would race the load that starts when it scrolls into view.
+  await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
   await expect(continuation).toBeHidden()
   return rowIds(rows)
 }

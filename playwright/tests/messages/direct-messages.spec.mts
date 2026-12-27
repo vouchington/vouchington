@@ -137,7 +137,9 @@ test.describe('Direct Messages inbox pagination', () => {
     const continuation = inbox.getByTestId('paginated-list-continuation')
     const loadMore = continuation.getByRole('button', { name: 'Load more' })
     await expect(loadMore).toBeVisible()
-    await loadMore.click()
+    // Clicking the button would race the load that starts when it scrolls into view.
+    await inbox.getByTestId('messages-inbox-item').last().hover()
+    await page.mouse.wheel(0, 2000)
     await expect(inbox.getByTestId('messages-inbox-item')).toHaveCount(51)
     await expect(continuation).toBeHidden()
   })

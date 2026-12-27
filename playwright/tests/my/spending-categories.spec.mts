@@ -1,7 +1,7 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { randomSuffix, requireTestValue } from '@vouchington/playwright'
+import { randomSuffix, requireTestValue, scrollToLoadMore } from '@vouchington/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import {
   clearManagerInputWithSelectAll,
@@ -119,7 +119,8 @@ test.describe('My Spending Categories pagination', () => {
     await loginAsUser(page, user.id)
     await navigateTo(page, '/my/spending-categories')
     await expect(page.getByTestId('spending-category-name')).toHaveCount(25)
-    await page.getByTestId('paginated-list-continuation').getByRole('button').click()
+    // Clicking the button would race the load that starts when it scrolls into view.
+    await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
     await expect(page.getByTestId('spending-category-name')).toHaveCount(26)
     expect(cursors).toHaveLength(1)
   })
