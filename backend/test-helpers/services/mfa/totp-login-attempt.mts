@@ -1,3 +1,5 @@
+import { write } from '@data-stores/psql'
+import sql from 'sql-template-strings'
 import { v7 } from 'uuid'
 import { createTestUser } from '../../entities/users.mts'
 import { insertTestTotpAuthenticator } from '../../entities/totp.mts'
@@ -24,4 +26,10 @@ export async function createTotpMfaLoginAttempt(
     ...loginAttemptOverrides,
   })
   return { mfaUser, attemptId }
+}
+
+export async function expireTestLoginAttempt(attemptId: string): Promise<void> {
+  await write(sql`/* expireTestLoginAttempt */
+    UPDATE authentication_challenges SET expires_at = clock_timestamp() - INTERVAL '1 second'
+    WHERE challenge_key = ${`mfa-login-attempt:${attemptId}`}`)
 }

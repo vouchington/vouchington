@@ -1,7 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { RateLimiter } from '@data-stores/valkey-rate-limiter'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTotpMfaLoginAttempt } from '@voucha/test-helpers/services/mfa/totp-login-attempt'
-import { createTestUser, insertTestTotpAuthenticator } from '@voucha/test-helpers'
+import {
+  createTotpMfaLoginAttempt,
+  expireTestLoginAttempt,
+} from '@voucha/test-helpers/services/mfa/totp-login-attempt'
+import {
+  createTestUser,
+  generateTestTotpCode,
+  insertTestTotpAuthenticator,
+} from '@voucha/test-helpers'
 import { countMfaLoginAttempt, createLoginAttempt } from '@services/mfa/login-attempt'
 import { v7 } from 'uuid'
 
@@ -37,6 +45,29 @@ describe('MFA login verification - request contract validation', () => {
 
     expect((await verify(attemptId)).body.code).toBe('MFA_CODE_INVALID')
     expect((await verify(v7())).body.code).toBe('LOGIN_ATTEMPT_EXPIRED')
+  })
+
+  it('names an attempt that expired while the code was checked', async () => {
+    const { attemptId } = await createTotpMfaLoginAttempt('expired-meanwhile')
+    const originalCheck = RateLimiter.prototype.addAndCheck
+    const spy = vi.spyOn(RateLimiter.prototype, 'addAndCheck').mockImplementation(async function (
+      this: RateLimiter,
+      ...args
+    ) {
+      if (this.prefix === 'mfa-login-attempt-failures') {
+        await expireTestLoginAttempt(attemptId)
+      }
+      return originalCheck.apply(this, args)
+    })
+    try {
+      const response = await createRequest()
+        .post('/api/v1/auth/mfa/totp/verification')
+        .send({ login_attempt_id: attemptId, code: generateTestTotpCode() })
+        .expect(401)
+      expect(response.body.code).toBe('LOGIN_ATTEMPT_EXPIRED')
+    } finally {
+      spy.mockRestore()
+    }
   })
 
   it.each([
