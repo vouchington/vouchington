@@ -97894,7 +97894,7 @@
     },
     "POST:/api/v1/my/messages/:conversationId/participants": {
       "bodyKind": "content",
-      "hash": "291c7bb63b86c403bb8478fd3ee2a7dd7499a6add8610125397d64953f17d3b1",
+      "hash": "b47e832022dbe28859b7305fefc270b1baad00c8ab0a81bd4d39bf26beaff242",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -98049,6 +98049,16 @@
               "schema": {
                 "name": "ConversationParticipant",
                 "type": "ref"
+              }
+            },
+            "participants": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "name": "ConversationParticipant",
+                  "type": "ref"
+                },
+                "type": "array"
               }
             }
           },
@@ -114163,11 +114173,12 @@
       "method": "POST",
       "migratedFrom": ["predecessor-issue#6575"],
       "path": "/api/v1/my/messages/00000000-0000-7000-8000-000000000101/participants",
+      "pending": true,
       "requestBody": {
         "user_id": "00000000-0000-7000-8000-000000000003"
       },
       "responseSchema": {
-        "hash": "ebf1651154ecb86c978f987939958a6e15cfad2953acee7b665d952a52afabf2",
+        "hash": "004ce2d2923bc871791dcdce25411c64cb345416769e4d0aaeb8017a988801ac",
         "key": "native.messages.participant-add.default"
       },
       "route": {

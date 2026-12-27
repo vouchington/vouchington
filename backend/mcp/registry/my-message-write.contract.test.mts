@@ -144,6 +144,8 @@ describe('manage_my_messages REST twins — real DB', () => {
       conversation_id: toolConversation.id,
       user_id: toolNew.id,
     })
+    expect(tool.participants).toContainEqual(tool.participant)
+    expect(tool.participants).toHaveLength(rest.body.participants.length)
     expect(tool.participant).toMatchObject({
       role: rest.body.participant.role,
       user_id: toolNew.id,

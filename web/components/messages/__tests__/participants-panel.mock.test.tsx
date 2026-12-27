@@ -231,18 +231,18 @@ describe('ParticipantsPanel', () => {
   })
 
   it('add participant submits via EntityAutocomplete', async () => {
-    mockAddParticipant.mockResolvedValueOnce({
-      participant: makeParticipant('p-new', 'new-u', 'newuser'),
-    })
-    const { container } = renderOwner()
-    fireEvent.click(
-      container.querySelector('[data-pw="add-participant-button"]') as HTMLButtonElement,
-    )
-    fireEvent.click(
-      container.querySelector('[data-pw="add-participant-item"]') as HTMLButtonElement,
-    )
+    const participant = makeParticipant('p-new', 'new-u', 'newuser')
+    const participants = [OWNER, participant]
+    mockAddParticipant.mockResolvedValueOnce({ participant, participants })
+    const onParticipantsChange = vi.fn<(participants: DirectMessageParticipant[]) => void>()
+    const { container } = renderOwner({ onParticipantsChange })
+    fireEvent.click(container.querySelector('[data-pw="add-participant-button"]')!)
+    fireEvent.click(container.querySelector('[data-pw="add-participant-item"]')!)
     await waitFor(() => {
       expect(mockAddParticipant).toHaveBeenCalledWith('conv-1', 'new-u')
+      expect(onParticipantsChange).toHaveBeenCalledWith(participants)
+      expect(container.textContent).not.toContain('memberuser')
+      expect(container.textContent).toContain('newuser')
     })
   })
 
