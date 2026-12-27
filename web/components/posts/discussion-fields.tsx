@@ -95,6 +95,7 @@ export function DiscussionFields({
               value={entry.topicId || null}
               label={entry.topicName}
               onChange={(id, name) => onCategoryChange(index, id, name)}
+              reportUnchosenText
               excludeIds={categories.flatMap((c, i) =>
                 i !== index && c.topicId ? [c.topicId] : [],
               )}

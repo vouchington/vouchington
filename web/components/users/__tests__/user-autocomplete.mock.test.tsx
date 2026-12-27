@@ -225,14 +225,13 @@ describe('UserAutocomplete', () => {
     expect(input).toHaveValue('Visible person')
   })
 
-  it('clears the stored id when text is edited and clearOnTextEdit + a value are set', () => {
+  it('clears the stored id when the text of a chosen value is edited', () => {
     const onUserSelect = vi.fn<VitestLooseMock>()
     render(
       <UserAutocomplete
         value='user-1'
         label='alice'
         onChange={onUserSelect}
-        clearOnTextEdit
       />,
     )
     const input = screen.getByPlaceholderText('Search users...')
@@ -247,25 +246,10 @@ describe('UserAutocomplete', () => {
         value={null}
         label=''
         onChange={onUserSelect}
-        clearOnTextEdit
       />,
     )
     const input = screen.getByPlaceholderText('Search users...')
     fireEvent.change(input, { target: { value: 'ali' } })
-    expect(onUserSelect).not.toHaveBeenCalled()
-  })
-
-  it('does not clear on text edit when clearOnTextEdit is off', () => {
-    const onUserSelect = vi.fn<VitestLooseMock>()
-    render(
-      <UserAutocomplete
-        value='user-1'
-        label='alice'
-        onChange={onUserSelect}
-      />,
-    )
-    const input = screen.getByPlaceholderText('Search users...')
-    fireEvent.change(input, { target: { value: 'alic' } })
     expect(onUserSelect).not.toHaveBeenCalled()
   })
 })
