@@ -11,6 +11,7 @@ type Suite = {
 
 export const suites: Record<string, Suite> = {
   'backend-no-data-mocks': { isolate: true, timeoutMs: 5_000, bail: 3, emulators: 'aws-gcs' },
+  'backend-real-glide-mq': { isolate: true, timeoutMs: 5_000, bail: 3, emulators: 'aws' },
   'backend-modules': { isolate: false, timeoutMs: 5_000 },
   'backend-script-units': { isolate: true, timeoutMs: 5_000, bail: 3 },
   'backend/services/analytics': { isolate: true, timeoutMs: 5_000 },

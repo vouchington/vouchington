@@ -1,5 +1,10 @@
 import type { TestProjectConfiguration } from 'vitest/config'
 import { backendNoDataUnitTestFiles } from './backend-no-data-unit-tests.mts'
+export const backendRealGlideTestFiles = [
+  'backend/**/*.real-glide.mock.test.mts',
+  'backend/**/*.real-glide.test.mts',
+]
+
 export const backendDataStoreTestDefaults = {
   pool: 'forks' as const,
   isolate: false,

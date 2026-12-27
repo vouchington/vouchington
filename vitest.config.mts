@@ -13,7 +13,10 @@ import {
 } from './test-helpers/vitest-config/aliases.mts'
 import { backendCoreProjects } from './test-helpers/vitest-config/backend-core-projects.mts'
 import { backendCredentialedTestProjects } from './test-helpers/vitest-config/backend-credentialed-projects.mts'
-import { backendDataProjects } from './test-helpers/vitest-config/backend-data-projects.mts'
+import {
+  backendDataProjects,
+  backendRealGlideTestFiles,
+} from './test-helpers/vitest-config/backend-data-projects.mts'
 import {
   coverageConfig,
   resolveVitestMaxWorkers,
@@ -112,7 +115,7 @@ export default defineConfig({
             './test-helpers/vitest.setup.backend-keys.mts',
             './backend/test-helpers/vitest.setup.aws-emulator.mts',
           ],
-          include: ['backend/**/*.real-glide.mock.test.mts', 'backend/**/*.real-glide.test.mts'],
+          include: backendRealGlideTestFiles,
           exclude: ['**/node_modules/**', '**/.git/**'],
           testTimeout: 5_000,
           hookTimeout: 5_000,
