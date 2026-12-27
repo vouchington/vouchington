@@ -127,7 +127,7 @@ export const backendDataProjects: TestProjectConfiguration[] = [
         'backend/services/browser-crawl/crawl.integration.test.mts',
         'backend/{data-stores,services}/analytics/**/*.test.mts',
         'backend/services/crawler-rss/index.redirect.test.mts',
-        'backend/services/users/email-preferences.test.mts',
+        'backend/services/users/mail-links.test.mts',
         'backend/services/landing-page-analytics/{record-visit,record-click,get-analytics}.test.mts',
         'backend/services/jwt-session/{create,flows}.test.mts',
         'backend/data-stores/psql/__tests__/schema-*.test.mts',
