@@ -67,8 +67,14 @@ if (projectTest?.runner !== undefined || projectTest?.browser !== undefined) {
 // The Node wrapper runs this exact global setup. Reject any unhandled change in either direction.
 const awsSetup = './backend/test-helpers/vitest.setup.aws-emulator-server.mts'
 const gcsSetup = './backend/test-helpers/vitest.setup.gcs-emulator-server.mts'
-const globalSetup =
-  suite.emulators === 'aws-gcs' ? [awsSetup, gcsSetup] : suite.emulators ? awsSetup : undefined
+const webIntegration = project === 'web-integration'
+const globalSetup = webIntegration
+  ? './integration-tests/web/helpers/global-setup.mts'
+  : suite.emulators === 'aws-gcs'
+    ? [awsSetup, gcsSetup]
+    : suite.emulators
+      ? awsSetup
+      : undefined
 if (
   !projectTest?.include ||
   projectTest.dir ||
@@ -81,7 +87,10 @@ if (
 const setupFiles = (projectTest.setupFiles ?? []).map(
   file => `./${relative(root, resolve(root, file))}`,
 )
-if (globalSetup && !setupFiles.includes('./backend/test-helpers/vitest.setup.aws-emulator.mts')) {
+if (
+  suite.emulators &&
+  !setupFiles.includes('./backend/test-helpers/vitest.setup.aws-emulator.mts')
+) {
   throw new Error('AWS Emulator projects must install the worker endpoint and credentials')
 }
 const environment = projectTest.environment ?? 'node'
@@ -150,10 +159,20 @@ const env = {
   BUN_TEST_PROJECT_ALIASES: JSON.stringify(projectAliases),
 }
 const options = { cwd: root, stdio: 'inherit', env } as const
-const wrapper = 'test-helpers/bun-test/run-with-aws-emulator.mts'
-const run = suite.emulators
-  ? spawnSync('node', [wrapper, suite.emulators, process.execPath, ...args], options)
-  : spawnSync(process.execPath, args, options)
+let run: { status: number | null }
+if (webIntegration) {
+  const { runWebChild } = await import('./web-child.mts')
+  run = await runWebChild(
+    'node',
+    ['integration-tests/web/helpers/run-bun.mts', process.execPath, ...args],
+    options,
+  )
+} else if (suite.emulators) {
+  const wrapper = 'test-helpers/bun-test/run-with-aws-emulator.mts'
+  run = spawnSync('node', [wrapper, suite.emulators, process.execPath, ...args], options)
+} else {
+  run = spawnSync(process.execPath, args, options)
+}
 // Bun reports every file a test loads, even a temporary one outside the repository. The coverage
 // check rejects a whole report that names a path outside its root, so drop those records.
 const lcovFile = coverageDir ? resolve(root, coverageDir, 'lcov.info') : undefined
