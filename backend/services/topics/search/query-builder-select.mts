@@ -1,6 +1,10 @@
 import type { TopicSearchOptions, TopicSearchSort } from './types.mts'
 import type { TopicSearchState, TopicSimilarityAnchorCte } from './query-builder-state.mts'
-import { buildTopicSemanticRankingScoreSql, escapeLikePattern } from './query-builder-utils.mts'
+import {
+  buildTopicSemanticRankingScoreSql,
+  escapeLikePattern,
+  normalizedSlugMatch,
+} from './query-builder-utils.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 const SECONDARY_EMBEDDING_JOIN_SQL: Readonly<Record<TopicSimilarityAnchorCte, () => SQLStatement>> =
@@ -65,7 +69,8 @@ export function appendTopicSearchJoins(
   if (sort === 'relevance' && state.hasTextSearch) {
     const trimmedTextSearchQuery = options.text_search_query!.trim()
     const escaped = escapeLikePattern(trimmedTextSearchQuery)
-    query.append(sql`
+    query
+      .append(sql`
     CROSS JOIN LATERAL (
       SELECT
         CASE
@@ -73,6 +78,8 @@ export function appendTopicSearchJoins(
           WHEN (
             t.name ILIKE ${escaped} || '%' ESCAPE '\\'
             OR t.slug ILIKE ${escaped} || '%' ESCAPE '\\'
+            `)
+      .append(normalizedSlugMatch(trimmedTextSearchQuery, 'prefix')).append(sql`
           ) THEN 1
           ELSE 2
         END AS relevance_tier

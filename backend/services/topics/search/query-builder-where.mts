@@ -1,7 +1,11 @@
 import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import type { TopicSearchOptions, TopicSearchSort } from './types.mts'
 import type { TopicSearchState, TopicSimilarityAnchorCte } from './query-builder-state.mts'
-import { buildTopicSemanticRankingScoreSql, escapeLikePattern } from './query-builder-utils.mts'
+import {
+  buildTopicSemanticRankingScoreSql,
+  escapeLikePattern,
+  normalizedSlugMatch,
+} from './query-builder-utils.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 const SECONDARY_DISTANCE_THRESHOLD_SQL: Readonly<
@@ -31,7 +35,9 @@ export function buildTopicSearchBaseWhereClauses(
           sql`(
       t.name ILIKE ${searchPattern} ESCAPE '\\' OR
       t.slug ILIKE ${searchPattern} ESCAPE '\\'
-    )`,
+    `
+            .append(normalizedSlugMatch(options.text_search_query!.trim(), 'contains'))
+            .append(sql`)`),
         ]),
     ...(options.hashtag_topic_ids && options.hashtag_topic_ids.length > 0
       ? [sql`t.id = ANY(${options.hashtag_topic_ids})`]
