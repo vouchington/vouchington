@@ -16,14 +16,15 @@ export function DiscussionTabs({
   ...props
 }: {
   snapshot: { count: number | null; updatedAt?: string | undefined }
-  audience: Pick<Post, 'privacy' | 'broadcast'>
+  audience: Pick<Post, 'privacy' | 'broadcast' | 'archived_at'>
   postType: string
   postId: string
   isAuthenticated: boolean
   children: ReactNode
 }) {
-  // Public descendant metrics exclude roots with a restricted audience.
-  const isPublic = audience.privacy === 'public' && audience.broadcast === 'everyone'
+  // Public descendant metrics exclude archived roots and archived replies.
+  const isPublic =
+    !audience.archived_at && audience.privacy === 'public' && audience.broadcast === 'everyone'
   // Each server render replaces the baseline, which may still be cached.
   const [changes, setChanges] = useState({
     snapshot,
@@ -34,6 +35,7 @@ export function DiscussionTabs({
     isPublic && changes.snapshot === snapshot ? changes.added.size - changes.deleted.size : 0
   const recordChange = useCallback<PublishedChange>(
     (action, post) => {
+      if (post.archived_at) return
       setChanges(previous => {
         const current = previous.snapshot === snapshot ? previous : undefined
         const added = new Set(current?.added)
