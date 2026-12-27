@@ -144,7 +144,6 @@ describe('pipeImportProgressToSSE', () => {
     abortController.abort()
     await promise
 
-    // No events written on disconnect
     expect(writes).toHaveLength(0)
   })
 

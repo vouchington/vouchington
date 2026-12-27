@@ -51,7 +51,6 @@ describe('GET /api/v1/feeds/posts/:feed_type - hot sort and post type filtering'
     expect(response.status).toBe(200)
     expect(Array.isArray(response.body.results)).toBe(true)
 
-    // Verify every post in the response is not an article
     const postTypes = Object.values(
       response.body.posts as Record<string, { post_type: string }>,
     ).map(p => p.post_type)

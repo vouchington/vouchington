@@ -228,13 +228,11 @@ describe('PUT /api/v1/my/financial-profile', () => {
     const request = createRequest()
     await request.authenticateAs(user)
 
-    // Set a value first
     await request
       .put('/api/v1/my/financial-profile')
       .send({ credit_score_range: '670-739' })
       .expect(200)
 
-    // Clear it
     const response = await request
       .put('/api/v1/my/financial-profile')
       .send({ credit_score_range: null })

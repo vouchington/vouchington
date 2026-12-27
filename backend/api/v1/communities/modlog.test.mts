@@ -93,14 +93,12 @@ describe('GET /api/v1/communities/:idOrSlug/modlog', () => {
       role: 'owner',
     })
 
-    // Insert an action for the main community
     const { id: actionId } = await insertTestModeratorAction({
       actorId: owner.id,
       actionType: 'warn',
       communityId: community.id,
       targetUserId: member.id,
     })
-    // Insert an action for the other community
     await insertTestModeratorAction({
       actorId: otherOwner.id,
       actionType: 'ban',
@@ -114,7 +112,6 @@ describe('GET /api/v1/communities/:idOrSlug/modlog', () => {
 
     const ids = response.body.results.map((r: { id: string }) => r.id)
     expect(ids).toContain(actionId)
-    // All returned actions belong to the community
     for (const id of ids) {
       expect(response.body.moderator_actions[id].community_id).toBe(community.id)
     }

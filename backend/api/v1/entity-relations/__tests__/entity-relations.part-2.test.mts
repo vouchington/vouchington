@@ -65,7 +65,6 @@ describe('entity-relations', () => {
         expect(objectData).toHaveProperty('id')
         expect(objectData).toHaveProperty('username')
 
-        // Sensitive columns must NOT be exposed
         expect(objectData).not.toHaveProperty('vote_weight')
         expect(objectData).not.toHaveProperty('suspended_reason')
         expect(objectData).not.toHaveProperty('suspended_by_id')

@@ -108,7 +108,6 @@ describe('GET /api/v1/disputes', () => {
       declared_language: null,
       lingua_rs_detected_language: null,
     })
-    // staff sees private fields
     expect(Object.hasOwn(staffDispute, 'disputant_user_id')).toBe(true)
     // staff list rows are summaries; claim text and context load from the detail route
     expect(staffDispute.claim_text).toBeUndefined()
@@ -130,7 +129,6 @@ describe('GET /api/v1/disputes', () => {
       (d: { id: string }) => d.id === dispute.id,
     )
     expect(memberDispute).toBeDefined()
-    // non-staff must not see private fields
     expect(memberDispute.disputant_user_id).toBeUndefined()
     expect(memberDispute.claim_text).toBeUndefined()
     expect(memberDispute.staff_context).toBeUndefined()

@@ -54,7 +54,6 @@ describe('DELETE /api/v1/my/email-addresses/:email', () => {
     const suffix = randomSuffix()
     const secondEmail = `${TEST_EMAIL_BASE}-remove-${suffix}@voucha.ai`
 
-    // Add second email via service
     const { token } = await createEmailVerificationToken(user.id, secondEmail)
     const request = createRequest()
     await request.authenticateAs(user)
@@ -65,7 +64,6 @@ describe('DELETE /api/v1/my/email-addresses/:email', () => {
       .send({ token, re_auth_token: verifyProof })
       .expect(200)
 
-    // Remove it
     const deleteProof = await createTestAccountChangeProof(user.id, request)
     await request
       .delete(`/api/v1/my/email-addresses/${encodeURIComponent(secondEmail)}`)

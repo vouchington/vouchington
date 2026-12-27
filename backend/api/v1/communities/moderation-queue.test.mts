@@ -102,7 +102,6 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue', () => {
 
     expect(response.body.viewer_tier).toBe('member')
     expect(Array.isArray(response.body.entries)).toBe(true)
-    // Member tier should not see reporter identity fields
     for (const entry of response.body.entries) {
       expect(entry).not.toHaveProperty('reporter_user_id')
       expect(entry).not.toHaveProperty('reporter_username')
@@ -244,7 +243,6 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue', () => {
       slug: `mod-queue-route-cursor-${crypto.randomUUID().slice(0, 8)}`,
     })
 
-    // Seed 3 reports
     for (let i = 0; i < 3; i++) {
       const pid = await insertTestPost({
         createdById: author.id,
