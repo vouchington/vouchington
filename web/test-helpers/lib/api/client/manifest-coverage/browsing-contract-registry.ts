@@ -45,6 +45,7 @@ export const browsingContractEndpointRegistry = {
     path: '/api/v1/my/experience-profile-records/70000000-0000-7000-8000-000000005613',
     requestBody: {},
   },
+  'native.search.combined': { method: 'GET', path: '/api/v1/search', query: { q: 'typed' } },
   'native.topics.experiences.list': {
     method: 'GET',
     path: '/api/v1/posts',
