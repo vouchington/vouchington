@@ -34,6 +34,37 @@ describe('Bun web integration coordinator', () => {
     expect(cleaned).toBe(true)
   })
 
+  it('forwards termination to a running child before stack teardown', () => {
+    // Only the coordinator receives the original signal. Bound the child lifetime even
+    // if forwarding regresses, so the fixture cannot outlive the test indefinitely.
+    const child = `
+      const timer = setTimeout(() => console.log('expired'), 2000)
+      process.once('SIGTERM', () => {
+        clearTimeout(timer)
+        console.log('stopped')
+      })
+      console.log('started')
+      process.kill(Number(process.argv[1]), 'SIGTERM')
+    `
+    const runner = spawnSync(
+      'node',
+      [
+        '--input-type=module',
+        '-e',
+        `
+        import { runWebChild } from './test-helpers/bun-test/web-child.mts'
+        const result = await runWebChild('node', ['-e', ${JSON.stringify(child)}, String(process.pid)], {
+          setup: async () => async () => console.log('cleaned')
+        })
+        process.exitCode = result.status
+      `,
+      ],
+      { encoding: 'utf8' },
+    )
+    expect(runner.stdout.trim().split(/\r?\n/)).toEqual(['started', 'stopped', 'cleaned'])
+    expect(runner.status).toBe(1)
+  })
+
   it('handles termination in a dedicated process without starting tests after interruption', () => {
     const runner = spawnSync(
       'node',
