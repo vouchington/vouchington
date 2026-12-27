@@ -1,0 +1,41 @@
+{
+  "communities": [],
+  "domains": [],
+  "lists": [
+    {
+      "id": "70000000-0000-7000-8000-000000001102",
+      "name": "Typed lists"
+    }
+  ],
+  "news": [],
+  "people": [
+    {
+      "id": "70000000-0000-7000-8000-000000001101",
+      "username": "typed_ada"
+    }
+  ],
+  "posts": [],
+  "posts_page_info": {
+    "end_cursor": null,
+    "has_next_page": false,
+    "start_cursor": null
+  },
+  "sources": [
+    {
+      "feed_type": "article",
+      "home_page_url": null,
+      "id": "70000000-0000-7000-8000-000000001103",
+      "rss_feed_url": {
+        "url": "https://news.example.com/feed.xml"
+      },
+      "title": "Typed News",
+      "topic": {
+        "id": "70000000-0000-7000-8000-000000001104",
+        "name": "Typed News",
+        "slug": "typed-news",
+        "topic_type": "rss_feed"
+      }
+    }
+  ],
+  "topics": []
+}
