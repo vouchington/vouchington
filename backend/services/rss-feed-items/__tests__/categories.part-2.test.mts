@@ -48,7 +48,6 @@ describe('categories', () => {
       slug: `bank-of-america-${random}`,
     })
 
-    // Category arrives in mixed case from RSS feed and retains its source spelling.
     await upsertRssFeedItemCategories([
       {
         rss_feed_item_id: testRssFeedItemId,
@@ -66,14 +65,12 @@ describe('categories', () => {
     const user = await createTestUser({ administrator: true })
     const sharedText = `shared-label-${random}`
 
-    // Topic A has sharedText as an alias
     const topicA = await createTopic(user!, WEB_PROVENANCE, {
       name: `Topic A ${random}`,
       slug: `topic-a-${random}`,
     })
     await createTopicAliases(topicA.id, [sharedText])
 
-    // Topic B has sharedText as its name
     const topicB = await createTopic(user!, WEB_PROVENANCE, {
       name: sharedText,
       slug: `topic-b-${random}`,
@@ -98,7 +95,6 @@ describe('categories', () => {
     const user = await createTestUser({ administrator: true })
     const topicName = `Health Care ${random}`
 
-    // Insert categories with no topic match
     await upsertRssFeedItemCategories([
       {
         rss_feed_item_id: testRssFeedItemId,
@@ -110,7 +106,6 @@ describe('categories', () => {
     const before = allCategories.find(c => c.category_text === topicName)
     expect(before?.topic_id).toBeNull()
 
-    // Create the topic after categories already exist
     const topic = await createTopic(user!, WEB_PROVENANCE, {
       name: topicName,
       slug: `health-care-${random}`,
