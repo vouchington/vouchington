@@ -158,7 +158,16 @@ printf 200`,
     },
     {
       html: '<html><main>ready</main></html>',
-      config: '<html>fallback page</html>',
+      config:
+        '<html><script>window.dispatchEvent(new Event("voucha:runtime-public-config-ready"))</script></html>',
+      configType: 'text/html; charset=utf-8',
+      status: 1,
+      message: '/runtime-sentry-config.js returned HTTP 200 without application/javascript',
+      loopbackChecked: false,
+    },
+    {
+      html: '<html><main>ready</main></html>',
+      config: '',
       status: 1,
       message: '/runtime-sentry-config.js returned 200 without the expected content',
       loopbackChecked: false,
@@ -171,7 +180,7 @@ printf 200`,
     },
   ])(
     'checks the smoke response and cleans up the container: $message',
-    ({ html, health, robotsStatus, config, status, message, loopbackChecked }) => {
+    ({ html, health, robotsStatus, config, configType, status, message, loopbackChecked }) => {
       const { root, bin } = createFixture()
       const dockerLog = join(root, 'docker.log')
       executable(bin, 'python3', 'printf "4171 4172\\n"')
@@ -190,15 +199,16 @@ printf 200`,
         'curl',
         `if [[ " $* " == *" -w "* ]]; then
   status=200
+  type='text/html'
   case "$*" in
     */healthz) body=$SMOKE_HEALTH ;;
     */robots.txt) body='User-Agent: *'; status=$SMOKE_ROBOTS_STATUS ;;
-    */runtime-sentry-config.js) body=$SMOKE_CONFIG ;;
+    */runtime-sentry-config.js) body=$SMOKE_CONFIG; type=$SMOKE_CONFIG_TYPE ;;
     *) body=$SMOKE_HTML ;;
   esac
   while [[ "$1" != "-o" ]]; do shift || exit 1; done
   printf '%s' "$body" > "$2"
-  printf '%s' "$status"
+  printf '%s %s' "$status" "$type"
 fi`,
       )
 
@@ -209,6 +219,7 @@ fi`,
         DOCKER_LOG: dockerLog,
         SMOKE_HTML: html,
         SMOKE_ROBOTS_STATUS: robotsStatus ?? '200',
+        SMOKE_CONFIG_TYPE: configType ?? 'application/javascript; charset=utf-8',
         SMOKE_CONFIG:
           config ?? 'window.dispatchEvent(new Event("voucha:runtime-public-config-ready"))',
         SMOKE_HEALTH: health ?? '<html><span>ok</span></html>',

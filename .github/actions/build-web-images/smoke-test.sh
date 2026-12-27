@@ -52,10 +52,17 @@ done
 # A missing AOT page bundle can return an empty 200 (#8988). Read status and
 # body from the same request. A healthy home page does not prove /healthz rendered.
 check_response() {
-  local path=$1 output=$2 marker=$3 status
-  status=$(curl --max-time 10 -sS -o "$output" -w "%{http_code}" "http://localhost:$PORT$path")
+  local path=$1 output=$2 marker=$3 expected_type=${4:-} metadata status content_type
+  metadata=$(curl --max-time 10 -sS -o "$output" -w "%{http_code} %{content_type}" "http://localhost:$PORT$path")
+  status=${metadata%% *}
+  content_type=${metadata#* }
   if [ "$status" != "200" ]; then
     echo "✗ $path returned HTTP $status"
+    docker logs "$CONTAINER"
+    exit 1
+  fi
+  if [[ -n "$expected_type" && "${content_type%%;*}" != "$expected_type" ]]; then
+    echo "✗ $path returned HTTP 200 without $expected_type"
     docker logs "$CONTAINER"
     exit 1
   fi
@@ -73,7 +80,8 @@ check_response /healthz "$SMOKE_TMP_DIR/health.html" '<span>ok</span>'
 # Next loads route handlers separately from pages. A missing AOT handler can
 # return 500 while both pages above render successfully (#8988).
 check_response /robots.txt "$SMOKE_TMP_DIR/robots.txt" 'User-Agent: *'
-check_response /runtime-sentry-config.js "$SMOKE_TMP_DIR/config.js" 'voucha:runtime-public-config-ready'
+# The layout embeds the same event in HTML. Require the handler's JavaScript media type.
+check_response /runtime-sentry-config.js "$SMOKE_TMP_DIR/config.js" 'voucha:runtime-public-config-ready' 'application/javascript'
 
 # Mirror the ECS container health check: probe loopback *inside* the container.
 # This catches HOSTNAME bind mismatches — the ECS health check runs inside the
