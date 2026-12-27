@@ -1,3 +1,4 @@
+import { askedBeforeLeaving, renderWithSiteLink } from '@/test-helpers/unsaved-changes'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeCommunity, makeCommunityResponse } from '@/test-helpers/api-responses'
@@ -280,5 +281,12 @@ describe('CreateCommunityForm', () => {
     render(<CreateCommunityForm />)
     fireEvent.blur(screen.getByPlaceholderText('my-awesome-community'))
     expect(mockCheckAvailability).not.toHaveBeenCalled()
+  })
+
+  it('asks before leaving only once something is typed', () => {
+    renderWithSiteLink(<CreateCommunityForm />)
+    expect(askedBeforeLeaving()).toBe(false)
+    fireEvent.change(screen.getByLabelText('Community Name'), { target: { value: 'My' } })
+    expect(askedBeforeLeaving()).toBe(true)
   })
 })

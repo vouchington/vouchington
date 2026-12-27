@@ -49,6 +49,7 @@ export function usePostFormSubmit({
   const t = useTranslations()
   const uiLocale = useUiLocale()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSaved, setIsSaved] = useState(false)
   const [usernameDialogOpen, setUsernameDialogOpen] = useState(false)
   const emailRecovery = useEmailVerificationRecovery()
 
@@ -91,6 +92,7 @@ export function usePostFormSubmit({
           ? pendingRedirectPath
           : getCanonicalPostPath(saved.post)
       onSubmitted?.(href)
+      setIsSaved(true)
       router.push(href)
     } catch (err) {
       shouldResetSubmitting = handleSubmitError(err, router)
@@ -117,6 +119,7 @@ export function usePostFormSubmit({
         tags: { form: 'post-submit' },
         skipSentry: true,
       })
+      setIsSaved(true)
       route.push(getCanonicalPostPath(err.saved))
       return false
     }
@@ -161,6 +164,7 @@ export function usePostFormSubmit({
     handleSubmitPost,
     handleUsernameClose,
     handleUsernameSet,
+    isSaved,
     isSubmitting,
     usernameDialogOpen,
   }

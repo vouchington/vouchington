@@ -1,3 +1,4 @@
+import { askedBeforeLeaving, renderWithSiteLink } from '@/test-helpers/unsaved-changes'
 import { toast } from 'sonner'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -272,5 +273,17 @@ describe('CommunitySettingsForm', () => {
       expect(mockUnarchiveCommunity).toHaveBeenCalledWith('my-community')
       expect(mockRouterRefresh).toHaveBeenCalled()
     })
+  })
+
+  it('asks before leaving only while a setting differs from the saved one', () => {
+    renderWithSiteLink(<CommunitySettingsForm community={community} />)
+    expect(askedBeforeLeaving()).toBe(false)
+    const name = screen.getByLabelText('Community Name')
+    fireEvent.change(name, { target: { value: 'Another name' } })
+    expect(askedBeforeLeaving()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    // Saving trims the name, so the spaces are not an unsaved change.
+    fireEvent.change(name, { target: { value: `${community.name} ` } })
+    expect(askedBeforeLeaving()).toBe(false)
   })
 })

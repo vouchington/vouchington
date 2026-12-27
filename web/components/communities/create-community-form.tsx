@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import onError from '@/lib/on-error'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -26,6 +27,7 @@ export function CreateCommunityForm() {
   const uiLocale = useUiLocale()
   const { push } = useRouter()
   const [loading, setLoading] = useState(false)
+  const [isCreated, setIsCreated] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   const [usernameDialogOpen, setUsernameDialogOpen] = useState(false)
@@ -51,6 +53,7 @@ export function CreateCommunityForm() {
         member_invites_allowed_at: allowMemberInvites,
         cf_turnstile_response: turnstile.token ?? undefined,
       })
+      setIsCreated(true)
       window.dispatchEvent(new CustomEvent('communities:created', { detail: result.community }))
       push(communityHref(result.community))
     } catch (err) {
@@ -128,6 +131,7 @@ export function CreateCommunityForm() {
         {t('extracted.communities.createCommunityForm.newCommunitiesCanHostMemberPosts_43645b9d')}
       </p>
 
+      <UnsavedChangesGuard dirty={(name !== '' || slug !== '' || markdown !== '') && !isCreated} />
       <TurnstileField turnstile={turnstile} />
 
       <Button

@@ -1,3 +1,4 @@
+import { askedBeforeLeaving, renderWithSiteLink } from '@/test-helpers/unsaved-changes'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@vouchington/api-client'
@@ -155,5 +156,23 @@ describe('SubmitLinkForm', () => {
       'You have reached the posting limit. You can try again in 29 minutes.',
     )
     expect(screen.queryByRole('link', { name: 'View plans' })).toBeNull()
+  })
+
+  it('asks before leaving only while a typed link is not submitted', async () => {
+    const { promise, resolve } = Promise.withResolvers<never>()
+    mockCreateLinkPost.mockReturnValue(promise)
+    renderWithSiteLink(<SubmitLinkForm />)
+    expect(askedBeforeLeaving()).toBe(false)
+    fireEvent.change(screen.getByRole('textbox', { name: /url/i }), {
+      target: { value: 'https://example.com/article' },
+    })
+    expect(askedBeforeLeaving()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    fireEvent.submit(document.querySelector('[data-pw="submit-link-form"]')!)
+    expect(askedBeforeLeaving()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    resolve({ post: { id: 'post-1', post_type: 'link', slug: 'my-link' } } as never)
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/link/my-link'))
+    expect(askedBeforeLeaving()).toBe(false)
   })
 })

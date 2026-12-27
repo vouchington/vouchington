@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
   const t = useTranslations()
   const { push } = useRouter()
   const [loading, setLoading] = useState(false)
+  const [isSent, setIsSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const [message, setMessage] = useState('')
@@ -38,6 +40,7 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
     setLoading(true)
     try {
       await applyToCommunity(communitySlug, communityId, answers, message || undefined)
+      setIsSent(true)
       push(createCommunityPathname(communitySlug))
     } catch (err) {
       setError(
@@ -55,12 +58,19 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
     }
   }
 
+  // A cleared answer stays in `answers` as an empty value.
+  const hasAnswer = Object.values(answers).some(answer =>
+    Array.isArray(answer) ? answer.length > 0 : answer !== '' && answer !== false,
+  )
+  const guard = <UnsavedChangesGuard dirty={(message !== '' || hasAnswer) && !isSent} />
+
   if (questions.length === 0) {
     return (
       <form
         onSubmit={handleSubmit}
         className='space-y-4'
       >
+        {guard}
         <div className='space-y-2'>
           <Label htmlFor='application-message'>
             {t('extracted.communities.applicationForm.messageOptional_0a411b50')}
@@ -96,6 +106,7 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
       onSubmit={handleSubmit}
       className='space-y-6'
     >
+      {guard}
       {error && (
         <div className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'>{error}</div>
       )}

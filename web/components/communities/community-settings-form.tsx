@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Button } from '@/components/ui/button'
 import type { Community } from '@/types/api-responses'
 import { CommunityDangerZone } from './community-danger-zone'
@@ -27,6 +28,7 @@ export function CommunitySettingsForm({
         onSubmit={form.handleSubmit}
         className='space-y-4'
       >
+        <UnsavedChangesGuard dirty={form.dirty} />
         <CommunitySettingsFields {...form} />
 
         <Button

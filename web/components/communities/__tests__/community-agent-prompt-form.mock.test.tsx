@@ -1,3 +1,4 @@
+import { askedBeforeLeaving, renderWithSiteLink } from '@/test-helpers/unsaved-changes'
 import { fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
@@ -130,5 +131,12 @@ describe('CommunityAgentPromptForm', () => {
     expect(mockNav.refresh).toHaveBeenCalled()
     expect(document.querySelector('[role="alert"]')).toBeNull()
     expect(document.querySelector('textarea')!.hasAttribute('aria-invalid')).toBe(false)
+  })
+
+  it('asks before leaving only once something is typed', () => {
+    renderWithSiteLink(<CommunityAgentPromptForm communitySlug={COMMUNITY_SLUG} />)
+    expect(askedBeforeLeaving()).toBe(false)
+    fireEvent.change(document.querySelector('textarea')!, { target: { value: 'Test prompt' } })
+    expect(askedBeforeLeaving()).toBe(true)
   })
 })

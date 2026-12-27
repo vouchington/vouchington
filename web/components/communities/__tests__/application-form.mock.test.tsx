@@ -1,4 +1,5 @@
 import { ApiError } from '@vouchington/api-client'
+import { askedBeforeLeaving, renderWithSiteLink } from '@/test-helpers/unsaved-changes'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CommunityApplicationQuestion } from '@/types/api-responses'
@@ -243,5 +244,44 @@ describe('ApplicationForm', () => {
     const onSubmit = vi.fn<VitestLooseMock>()
     textarea.form!.addEventListener('submit', onSubmit)
     expectTextareaCmdEnterSubmits({ textarea, onSubmit })
+  })
+
+  it('asks before leaving only once something is typed', () => {
+    renderWithSiteLink(
+      <ApplicationForm
+        communityId='original'
+        communitySlug='test-community'
+        questions={[]}
+      />,
+    )
+    expect(askedBeforeLeaving()).toBe(false)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Hello' } })
+    expect(askedBeforeLeaving()).toBe(true)
+  })
+
+  it.each([
+    { field_type: 'short_text', role: 'textbox' },
+    { field_type: 'multi_select', role: 'checkbox' },
+    { field_type: 'checkbox', role: 'checkbox' },
+  ] as const)('stops asking once a $field_type answer is cleared', ({ field_type, role }) => {
+    renderWithSiteLink(
+      <ApplicationForm
+        communitySlug='test-community'
+        communityId='community-1'
+        questions={
+          [
+            { id: 'q1', field_type, question: 'Why?', options: ['Coffee'], is_required: false },
+          ] as unknown as CommunityApplicationQuestion[]
+        }
+      />,
+    )
+    const field = screen.getAllByRole(role)[0]!
+    const toggle = (value: string) =>
+      role === 'checkbox' ? fireEvent.click(field) : fireEvent.change(field, { target: { value } })
+    toggle('Hello')
+    expect(askedBeforeLeaving()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+    toggle('')
+    expect(askedBeforeLeaving()).toBe(false)
   })
 })
