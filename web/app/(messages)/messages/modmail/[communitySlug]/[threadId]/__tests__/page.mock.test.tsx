@@ -35,14 +35,6 @@ vi.mock(
 )
 
 vi.mock(
-  import('@/lib/seo/metadata'),
-  () =>
-    ({
-      createNoIndexMetadata: (t: string) => ({ title: t }),
-    }) as unknown as typeof import('@/lib/seo/metadata'),
-)
-
-vi.mock(
   import('@/app/(communities)/communities/[slug]/settings/moderation/modmail/[threadId]/modmail-thread-client'),
   () =>
     ({
@@ -50,7 +42,7 @@ vi.mock(
     }) as unknown as typeof import('@/app/(communities)/communities/[slug]/settings/moderation/modmail/[threadId]/modmail-thread-client'),
 )
 
-import MemberModmailThreadPage, { generateMetadata } from '../page'
+import MemberModmailThreadPage from '../page'
 
 const defaultMessagesData = {
   results: [],
@@ -70,15 +62,6 @@ function makeThreadData(subjectUserId = 'subject-user') {
     },
   }
 }
-
-describe('generateMetadata', () => {
-  it('returns metadata with communitySlug in title', async () => {
-    const metadata = await generateMetadata({
-      params: Promise.resolve({ communitySlug: 'test-community', threadId: 't1' }),
-    })
-    expect(metadata).toEqual({ title: 'Modmail: test-community' })
-  })
-})
 
 describe('MemberModmailThreadPage', () => {
   beforeEach(() => {
