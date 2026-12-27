@@ -101,7 +101,7 @@ export function ContentEditor({
           </div>
         </TabsContent>
       </Tabs>
-      {markdownLimit.max !== undefined && (
+      {!contentLocked && markdownLimit.max !== undefined && (
         <CharacterLimitError
           id='post-markdown-limit'
           value={markdown}
