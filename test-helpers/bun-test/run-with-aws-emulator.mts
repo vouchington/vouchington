@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { setup, teardown } from './vitest.setup.aws-emulator-server.mts'
+import { setup, teardown } from '../../backend/test-helpers/vitest.setup.aws-emulator-server.mts'
 
 // Keep emulator provisioning in Node. Bun's test workers share the same private emulator and
 // install its CA and credentials in vitest.setup.aws-emulator.mts before test modules load.

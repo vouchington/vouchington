@@ -20,13 +20,15 @@ function parseSource(source: string) {
   return parsed(new Map([['source.yml', source]]), 'source.yml')
 }
 
-function restoresBeforeVitest(source: string) {
+const lambdaCommand = 'bun --no-env-file test-helpers/bun-test/run.mts lambdas'
+
+function restoresBeforeLambdaTests(source: string) {
   const steps = parseSource(source).jobs?.['lambdas-tests']?.steps ?? []
   const restoreIndex = steps.findIndex(
     step => step.uses === './.github/actions/restore-aws-emulator',
   )
-  const vitestIndex = steps.findIndex(step => /\bvitest\s+run\b/.test(step.run ?? ''))
-  return restoreIndex >= 0 && restoreIndex < vitestIndex
+  const testIndex = steps.findIndex(step => step.run?.trim() === lambdaCommand)
+  return restoreIndex >= 0 && restoreIndex < testIndex
 }
 
 function emulatorKey(source: string, operation: 'restore' | 'save') {
@@ -42,21 +44,27 @@ function emulatorKey(source: string, operation: 'restore' | 'save') {
 }
 
 describe('Lambda AWS emulator cache', () => {
-  it('restores the shared binary before running Vitest', () => {
-    expect(restoresBeforeVitest(workflow)).toBe(true)
+  it('restores the shared binary before running the emulator-backed Bun suite', () => {
+    expect(restoresBeforeLambdaTests(workflow)).toBe(true)
   })
 
   it.each(['', '      - uses: ./.github/actions/restore-aws-emulator'])(
-    'rejects a job with no restore before Vitest (later step: %s)',
+    'rejects a job with no restore before the Lambda tests (later step: %s)',
     laterStep => {
       const fixture = `jobs:
   lambdas-tests:
     steps:
-      - run: pnpm exec vitest run
+      - run: ${lambdaCommand}
 ${laterStep}`
-      expect(restoresBeforeVitest(fixture)).toBe(false)
+      expect(restoresBeforeLambdaTests(fixture)).toBe(false)
     },
   )
+
+  it('does not count the isolated mock suite as the emulator-backed run', () => {
+    expect(
+      restoresBeforeLambdaTests(workflow.replace(lambdaCommand, `${lambdaCommand}-mocks`)),
+    ).toBe(false)
+  })
 
   it('restores the key saved by setup-backend', () => {
     expect(emulatorKey(restore, 'restore')).toBe(emulatorKey(backend, 'save'))

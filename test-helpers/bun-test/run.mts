@@ -103,9 +103,11 @@ if (!projectTest?.include || projectTest.dir || projectTest.globalSetup !== glob
 const setupFiles = (projectTest.setupFiles ?? []).map(
   file => `./${relative(root, resolve(root, file))}`,
 )
+if (globalSetup && !setupFiles.includes('./backend/test-helpers/vitest.setup.aws-emulator.mts')) {
+  throw new Error('AWS Emulator projects must install the worker endpoint and credentials')
+}
 const environment = projectTest.environment ?? 'node'
-// The project's resolve.alias, for preload.mts: a string key matches itself or `key/...`, as in
-// Vite; a RegExp travels as its source and flags.
+// Pass Vite prefixes and serialized regular expressions to the shared preload.
 const aliasConfig = projectEntry?.resolve?.alias ?? []
 const projectAliases = (
   Array.isArray(aliasConfig)
@@ -164,14 +166,13 @@ const args = [
     : []),
   ...files.map(file => `./${file}`),
 ]
-// The project's `test.env`, which Vitest sets in every worker.
 const env = {
   ...process.env,
   ...projectTest.env,
   BUN_TEST_PROJECT_ALIASES: JSON.stringify(projectAliases),
 }
 const options = { cwd: root, stdio: 'inherit', env } as const
-const wrapper = 'backend/test-helpers/run-with-aws-emulator.mts'
+const wrapper = 'test-helpers/bun-test/run-with-aws-emulator.mts'
 const run = globalSetup
   ? spawnSync('node', [wrapper, process.execPath, ...args], options)
   : spawnSync(process.execPath, args, options)
