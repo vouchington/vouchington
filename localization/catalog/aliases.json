@@ -10455,6 +10455,7 @@
 {"alias":"settings.householdInvitations.loadFailed","consumer":"web","copyId":"copy.settings.householdInvitations.loadFailed"},
 {"alias":"settings.householdInvitations.loadMore","consumer":"web","copyId":"copy.settings.householdInvitations.loadMore"},
 {"alias":"settings.householdInvitations.memberFallback","consumer":"web","copyId":"copy.settings.householdInvitations.memberFallback"},
+{"alias":"settings.householdInvitations.noLongerPending","consumer":"web","copyId":"copy.settings.householdInvitations.noLongerPending"},
 {"alias":"settings.householdInvitations.noPendingInvitations","consumer":"web","copyId":"copy.settings.householdInvitations.noPendingInvitations"},
 {"alias":"settings.householdInvitations.receivedFromOther","consumer":"web","copyId":"copy.settings.householdInvitations.receivedFromOther"},
 {"alias":"settings.householdInvitations.receivedFromOwner","consumer":"web","copyId":"copy.settings.householdInvitations.receivedFromOwner"},

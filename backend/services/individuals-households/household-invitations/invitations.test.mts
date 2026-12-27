@@ -218,15 +218,16 @@ describe('household invitations', () => {
     })
     await decideHouseholdInvitation(declinedInvitee, declined.invitation.id, 'decline')
     await revokeHouseholdInvitation(owner, household.id, revoked.invitation.id)
+    const notPending = { status: 409, code: 'HOUSEHOLD_INVITATION_NOT_PENDING' }
     await expect(
       decideHouseholdInvitation(declinedInvitee, declined.invitation.id, 'accept'),
-    ).rejects.toMatchObject({ status: 409 })
+    ).rejects.toMatchObject(notPending)
     await expect(
       decideHouseholdInvitation(revokedInvitee, revoked.invitation.id, 'accept'),
-    ).rejects.toMatchObject({ status: 409 })
+    ).rejects.toMatchObject(notPending)
     await expect(
       revokeHouseholdInvitation(owner, household.id, revoked.invitation.id),
-    ).rejects.toMatchObject({ status: 409 })
+    ).rejects.toMatchObject(notPending)
   })
 
   it('hides invitees who blocked or muted the inviter', async () => {

@@ -1,7 +1,9 @@
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { beginTransaction, write } from '@data-stores/psql'
+import { HOUSEHOLD_INVITATION_NOT_PENDING } from '@modules/on-error/error-codes'
 import { validateUUID } from '@modules/utils/ids'
+import { createCodedError } from '@vouchington/sentry'
 import { assertNotSuspended } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
 import { getUserIdsBlockedOrMutedEitherWay } from '@services/entity-relations/check-block-mute'
@@ -61,7 +63,9 @@ export async function decideHouseholdInvitation(
     update,
     options,
   )
-  assert(changed[0], 409, 'Invitation is no longer pending')
+  if (!changed[0]) {
+    throw createCodedError(409, 'Invitation is no longer pending', HOUSEHOLD_INVITATION_NOT_PENDING)
+  }
   if (decision === 'decline') {
     await transaction.commit()
     return

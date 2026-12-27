@@ -41884,6 +41884,7 @@
 {"alias":"settings.householdInvitations.loadFailed","consumer":"web","pattern":"/my/household"},
 {"alias":"settings.householdInvitations.loadMore","consumer":"web","pattern":"/my/household"},
 {"alias":"settings.householdInvitations.memberFallback","consumer":"web","pattern":"/my/household"},
+{"alias":"settings.householdInvitations.noLongerPending","consumer":"web","pattern":"/my/household"},
 {"alias":"settings.householdInvitations.noPendingInvitations","consumer":"web","pattern":"/my/household"},
 {"alias":"settings.householdInvitations.receivedFromOther","consumer":"web","pattern":"/my/household"},
 {"alias":"settings.householdInvitations.receivedFromOwner","consumer":"web","pattern":"/my/household"},
