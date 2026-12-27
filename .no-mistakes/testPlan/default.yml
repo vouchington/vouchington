@@ -85,8 +85,10 @@ vitest:
       - name: bun-runner
         paths:
           - test-helpers/bun-test/run.mts
+          - test-helpers/bun-test/suites.mts
           - test-helpers/bun-test/preload.mts
         targets:
+          - backend-no-data-mocks
           - backend-modules
           - backend-script-units
           - backend-test-helpers
@@ -101,6 +103,7 @@ vitest:
         paths:
           - test-helpers/bun-test/run-with-aws-emulator.mts
         targets:
+          - backend-no-data-mocks
           - backend/data-stores/analytics
       - name: vitest-config-backend-no-data
         paths:
