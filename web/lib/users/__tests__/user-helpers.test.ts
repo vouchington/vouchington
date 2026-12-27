@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import type { Translator } from '@ts-shared/ui-messages'
 import { getUserLabel, isProfileOwner } from '../user-helpers'
+
+const t = ((key: string) => key) as Translator
 
 describe('getUserLabel', () => {
   it('prefers display_account.name', () => {
-    expect(
-      getUserLabel({ display_account: { name: 'Alice Smith' }, username: 'alice' }, 'Deleted user'),
-    ).toBe('Alice Smith')
+    expect(getUserLabel({ display_account: { name: 'Alice Smith' }, username: 'alice' }, t)).toBe(
+      'Alice Smith',
+    )
   })
 
   it.each([
@@ -14,7 +17,13 @@ describe('getUserLabel', () => {
     { display_account: { name: null }, username: 'alice' },
     { display_account: { name: '' }, username: 'alice' },
   ])('falls back to username when no display name remains: %j', user => {
-    expect(getUserLabel(user, 'Deleted user')).toBe('alice')
+    expect(getUserLabel(user, t)).toBe('alice')
+  })
+
+  it('does not call an existing account without a username deleted', () => {
+    expect(getUserLabel({ id: 'u1', username: null, display_account: null }, t)).toBe(
+      'shared.user.unnamedUser',
+    )
   })
 
   it.each([
@@ -23,8 +32,8 @@ describe('getUserLabel', () => {
     { display_account: { name: '' }, username: '' },
     null,
     undefined,
-  ])('uses the caller-translated label when no name remains: %j', user => {
-    expect(getUserLabel(user, 'Usuario eliminado')).toBe('Usuario eliminado')
+  ])('uses the deleted label when no account remains: %j', user => {
+    expect(getUserLabel(user, t)).toBe('shared.user.deletedUser')
   })
 })
 

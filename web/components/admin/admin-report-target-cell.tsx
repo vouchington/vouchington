@@ -25,14 +25,13 @@ export function AdminReportTargetCell({
 }) {
   const t = useTranslations()
   const banEvasionTitleId = useId()
-  const deletedUserLabel = t('shared.user.deletedUser')
   const sourceLabel = report.community_ban_evasion
     ? getUserLabel(
         {
           username: report.community_ban_evasion.source_username,
           display_account: { name: report.community_ban_evasion.source_display_name },
         },
-        deletedUserLabel,
+        t,
       )
     : null
 

@@ -7936,6 +7936,7 @@
 {"id":"copy.shared.user.profilePosts.blocked","value":"Você bloqueou esta pessoa"},
 {"id":"copy.shared.user.profilePosts.hidden","value":"As publicações dela estão ocultas para você."},
 {"id":"copy.shared.user.profilePosts.unblock","value":"Desbloquear"},
+{"id":"copy.shared.user.unnamedUser","value":"Usuário sem nome"},
 {"id":"copy.topics.merge.checkStatus","value":"Consultar status"},
 {"id":"copy.topics.merge.completed","value":"Mesclagem de tópicos concluída."},
 {"id":"copy.topics.merge.experienceTemplate","value":"Modelo de experiência a manter"},

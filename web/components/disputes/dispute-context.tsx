@@ -47,7 +47,7 @@ export function DisputeContext({ dispute }: { dispute: ReviewDisputeSummary }) {
               username: dispute.disputant.username,
               display_account: { name: dispute.disputant.verified_display_name },
             },
-            t('shared.user.deletedUser'),
+            t,
           )}
         </p>
       ) : null}

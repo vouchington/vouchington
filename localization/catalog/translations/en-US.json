@@ -7942,6 +7942,7 @@
 {"id":"copy.shared.user.profilePosts.blocked","value":"You blocked this person"},
 {"id":"copy.shared.user.profilePosts.hidden","value":"Their posts are hidden from you."},
 {"id":"copy.shared.user.profilePosts.unblock","value":"Unblock"},
+{"id":"copy.shared.user.unnamedUser","value":"Unnamed user"},
 {"id":"copy.topics.merge.checkStatus","value":"Check status"},
 {"id":"copy.topics.merge.completed","value":"Topic merge completed."},
 {"id":"copy.topics.merge.experienceTemplate","value":"Experience template to keep"},

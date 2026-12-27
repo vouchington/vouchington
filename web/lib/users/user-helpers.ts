@@ -1,15 +1,18 @@
+import type { Translator } from '@ts-shared/ui-messages'
 import type { User } from '@/types/user'
 
 type LabelledUser = {
+  /** Set only when the account is known to exist; the public user views leave out deleted ones. */
+  id?: string
   display_account?: { name?: string | null } | null
   username?: string | null
 }
 
-export function getUserLabel(
-  user: LabelledUser | null | undefined,
-  deletedUserLabel: string,
-): string {
-  return user?.display_account?.name || user?.username || deletedUserLabel
+/** New accounts have no username, so a missing name alone does not mean the account was deleted. */
+export function getUserLabel(user: LabelledUser | null | undefined, t: Translator): string {
+  const name = user?.display_account?.name || user?.username
+  if (name) return name
+  return user?.id ? t('shared.user.unnamedUser') : t('shared.user.deletedUser')
 }
 
 export function isProfileOwner(

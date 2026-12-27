@@ -95,7 +95,7 @@ describe('UserRouteLayout', () => {
     expect(screen.getByTestId('user-detail-layout')).toHaveTextContent('content')
   })
 
-  it('uses the translated deleted-user label for the profile and breadcrumb', async () => {
+  it('names an account without a username in the breadcrumb', async () => {
     mockGetUserProfile.mockResolvedValue({
       user: { id: 'u1', username: null, display_account: null },
       profile_links: [],
@@ -104,8 +104,7 @@ describe('UserRouteLayout', () => {
     render(await UserRouteLayout({ idOrUsername: 'u1', children: <div>content</div> }))
 
     expect(mockUserDetailLayout.mock.lastCall?.[0]).toMatchObject({
-      deletedUserLabel: 'Deleted user',
-      breadcrumbItems: expect.arrayContaining([expect.objectContaining({ name: 'Deleted user' })]),
+      breadcrumbItems: expect.arrayContaining([expect.objectContaining({ name: 'Unnamed user' })]),
     })
   })
 

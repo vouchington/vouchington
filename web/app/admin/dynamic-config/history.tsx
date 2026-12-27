@@ -12,7 +12,6 @@ const DATE_TIME_FORMAT = new Intl.DateTimeFormat(undefined, {
 
 export function DynamicConfigHistory({ history }: { history: DynamicConfigHistoryEntry[] }) {
   const t = useTranslations()
-  const deletedUserLabel = t('shared.user.deletedUser')
   return (
     <Card
       className='min-w-0'
@@ -36,7 +35,7 @@ export function DynamicConfigHistory({ history }: { history: DynamicConfigHistor
               >
                 <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
                   <span className='min-w-0 break-words font-medium'>
-                    {getUserLabel(entry.changed_by, deletedUserLabel)}
+                    {getUserLabel(entry.changed_by, t)}
                   </span>
                   <time
                     className='text-muted-foreground'
