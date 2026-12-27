@@ -15,7 +15,8 @@ export async function getPurchaseIntent(
       intent.provider_checkout_url, intent.launched_at, intent.failed_at, intent.failure_code,
       intent.expires_at, intent.expired_at,
       mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id,
-      mapping.sku_id, product.plan
+      mapping.sku_id, product.plan,
+      product.retired_at IS NULL AND mapping.retired_at IS NULL AS on_sale
     FROM membership_purchase_intents intent
     INNER JOIN membership_provider_products mapping ON mapping.id = intent.membership_provider_product_id
     INNER JOIN membership_provider_contexts context ON context.id = intent.membership_provider_context_id

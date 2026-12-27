@@ -58,6 +58,15 @@ not refused:
 | A different product | The Checkout they left is expired at Stripe, then a new one opens               |
 | Either, once paid   | Refused with 409; Stripe is asked first, because it knows before our records do |
 
+A start for a product or checkout price taken off sale returns 400, even if the member
+already has an open intent or Stripe failed to create the Checkout.
+
+Only the key that created an intent identifies a replay. A different key that resumes that
+Checkout gets 200 but is not saved. Retrying it counts as a new choice. For example, if a
+member resumes Pro with key B and then switches to Plus, a delayed retry of B for Pro within
+the window can close the unpaid Plus Checkout and open a new Pro Checkout. After the window,
+the retry can open a new Checkout while the earlier one is still payable, just like any fresh start.
+
 A Checkout whose creation failed is retried for the same product; a different one is refused until
 the window ends, because Stripe may hold a session we have no id for. Store purchases keep one start
 per window.

@@ -74,7 +74,10 @@ async function startPurchase(
   const existing = await getPurchaseIntent(options.userId, options.idempotencyKey)
   if (existing) {
     assertMatchingPurchaseIntent(existing, fingerprint)
-    if (existing.launched_at !== null) return toPurchaseIntent(existing, true)
+    if (existing.launched_at !== null) {
+      assertCheckoutOnSale(existing)
+      return toPurchaseIntent(existing, true)
+    }
   } else if (!isMembershipPurchaseEnabled(options.provider))
     throw createCodedError(
       503,
@@ -115,6 +118,8 @@ async function admitPurchaseIntent(
   // Read by key after the last conflict check, so a commit of this request's own intent is seen.
   const row =
     open ?? insertedRow ?? (await getPurchaseIntent(options.userId, options.idempotencyKey, query))
+  if (row && !open) assertMatchingPurchaseIntent(row, fingerprint)
+  if (row?.request_fingerprint === fingerprint) assertCheckoutOnSale(row)
   const plan =
     open && open.request_fingerprint !== fingerprint
       ? await getPurchasableMembershipPlan(options, providerContext, query)
@@ -125,10 +130,15 @@ async function admitPurchaseIntent(
       'No active provider mapping exists for this product.',
       INVALID_INPUT,
     )
-  if (!open) assertMatchingPurchaseIntent(row, fingerprint)
   await assertPurchaseAdmitted(options, plan, query)
   await query.commit()
   return { row, inserted: insertedRow !== undefined, open: open !== null }
+}
+
+// A replacement price can be on sale while the price bound to this checkout is retired.
+function assertCheckoutOnSale(row: PurchaseIntentRow): void {
+  if (row.provider === 'stripe' && !row.on_sale)
+    throw createCodedError(400, 'This checkout is no longer on sale.', INVALID_INPUT)
 }
 
 async function assertPurchaseAdmitted(
