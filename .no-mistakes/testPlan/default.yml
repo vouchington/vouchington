@@ -157,10 +157,12 @@ vitest:
         paths:
           - ci/vitest/backend-queue.mts
           - .github/workflows/backend-unit/merge.py
+          - .github/workflows/tests-backend-unit-run-backend-tests.sh
         targets:
           - backend-real-glide-mq
           - backend-data-stores
           - backend-mocks
+          - backend-platform-stats-cache
           - backend-migration-initializers
           - backend/analytics-integration
       - name: vitest-config-backend-data

@@ -5,6 +5,8 @@ backend:
   - 'ci/backend-unit-pg-waits.sql'
   - 'ci/backend-unit-unfinished-files.mts'
   - 'ci/vitest/backend-queue.mts'
+  - '.github/workflows/backend-unit/merge.py'
+  - '.github/workflows/tests-backend-unit-run-backend-tests.sh'
   - 'ci/timeout-headroom.mts'
   - 'ci/check-live-mcp-catalog.mjs'
   - 'ci/mcp-tool-file-registration.mts'
