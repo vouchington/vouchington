@@ -17,13 +17,19 @@ const READ = ['topic-claims:read'] as const
 const WRITE = ['topic-claims:read', 'topic-claims:write'] as const
 const caller = (user: PrivateUser): McpContractCaller => ({ ...user, membership_plan: null })
 
-function markedClaim(claim: { topic_name: string; claimant_username: string | null }) {
+function markedClaim(claim: {
+  topic_name: string
+  claimant_username: string | null
+  claimant_display_name: string | null
+}) {
   const marked = (value: string) =>
     expect.stringMatching(new RegExp(`^<external-content[^>]*>\\s*${RegExp.escape(value)}`))
   return {
     ...claim,
     topic_name: marked(claim.topic_name),
     claimant_username: claim.claimant_username === null ? null : marked(claim.claimant_username),
+    claimant_display_name:
+      claim.claimant_display_name === null ? null : marked(claim.claimant_display_name),
   }
 }
 

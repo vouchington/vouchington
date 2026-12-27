@@ -23450,10 +23450,10 @@
                     "claimant_display_name": {
                       "anyOf": [
                         {
-                          "type": "null"
+                          "type": "string"
                         },
                         {
-                          "type": "string"
+                          "type": "null"
                         }
                       ]
                     },
@@ -23855,10 +23855,10 @@
                     "claimant_display_name": {
                       "anyOf": [
                         {
-                          "type": "null"
+                          "type": "string"
                         },
                         {
-                          "type": "string"
+                          "type": "null"
                         }
                       ]
                     },
