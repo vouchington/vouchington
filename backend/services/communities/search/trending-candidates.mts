@@ -1,9 +1,9 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 /**
- * The candidate query for sort=trending: the materialized 30-day score joined to communities,
+ * The candidate query for sort=trending without q: the materialized 30-day score joined to communities,
  * before the shared filters, hydration and keyset tail. Only the filters that exist for it apply:
- * q, member_id and has_list_items. The shared tail orders by (rank_score, id) with a keyset
+ * member_id and has_list_items. The shared tail orders by (rank_score, id) with a keyset
  * cursor inside this CTE, so the ranking index on mv_trending_communities serves the page.
  */
 export function startTrendingCommunityCandidates(memberUserId?: string): SQLStatement {
