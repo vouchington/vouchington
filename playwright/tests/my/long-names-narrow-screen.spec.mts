@@ -21,7 +21,9 @@ test.describe('Long names on a narrow phone', () => {
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(320)
 
-    await active.getByTestId('api-key-revoke-start').click()
+    const revoke = active.getByTestId('api-key-revoke-start')
+    await expect(revoke).toBeEnabled()
+    await revoke.click()
     await active.getByTestId('api-key-revoke-confirm').click()
     await expect(page.getByTestId('api-key-revoked-row')).toContainText(label)
     await expect
@@ -45,6 +47,7 @@ test.describe('Long names on a narrow phone', () => {
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(320)
 
+    await expect(conversation).toBeEnabled()
     await conversation.click()
     const remove = page
       .getByTestId('participant-item')
