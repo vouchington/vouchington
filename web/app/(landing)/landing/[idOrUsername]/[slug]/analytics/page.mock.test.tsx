@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
-import AdminLandingPageAnalyticsPage from './page'
+import AdminLandingPageAnalyticsPage, { generateMetadata } from './page'
 
 const {
+  mockGetCurrentUser,
   mockRequireAdmin,
   mockGetAdminLandingPageAnalytics,
   mockGetAdminLandingPageCanonicalIdentity,
@@ -11,6 +12,7 @@ const {
   mockNotFound,
   mockPermanentRedirect,
 } = vi.hoisted(() => ({
+  mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockRequireAdmin: vi.fn<VitestLooseMock>(),
   mockGetAdminLandingPageAnalytics: vi.fn<VitestLooseMock>(),
   mockGetAdminLandingPageCanonicalIdentity: vi.fn<VitestLooseMock>(),
@@ -32,6 +34,7 @@ vi.mock(
       permanentRedirect: mockPermanentRedirect,
     }) as unknown as typeof import('next/navigation'),
 )
+vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetCurrentUser }))
 vi.mock(import('@/lib/auth/require-admin'), () => ({ requireAdmin: mockRequireAdmin }))
 vi.mock(import('@/lib/api/server/admin-landing-pages'), () => ({
   getAdminLandingPageAnalytics: mockGetAdminLandingPageAnalytics,
@@ -44,7 +47,10 @@ vi.mock(import('@/components/page-with-aside'), () => ({
   ),
 }))
 vi.mock(import('@/lib/seo/metadata'), () => ({
-  createNoIndexMetadata: vi.fn<VitestLooseMock>(() => ({})),
+  createNoIndexMetadata: vi.fn<VitestLooseMock>((title?: string) => ({
+    title,
+    robots: { index: false },
+  })),
 }))
 vi.mock(import('@/components/my/landing-page-analytics-dashboard'), () => ({
   LandingPageAnalyticsDashboard: ({
@@ -66,6 +72,7 @@ describe('AdminLandingPageAnalyticsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     nav.reset()
+    mockGetCurrentUser.mockResolvedValue({ id: 'admin-1', roles: ['administrator'] })
     mockRequireAdmin.mockResolvedValue(undefined)
     mockGetAdminLandingPageAnalytics.mockResolvedValue({
       landing_page: { items: [{ id: 'item-1' }] },
@@ -153,5 +160,33 @@ describe('AdminLandingPageAnalyticsPage', () => {
     ).rejects.toThrow('permanentRedirect')
     expect(mockGetAdminLandingPageAnalytics).toHaveBeenCalledWith('alice', 'bonus')
     expect(mockPermanentRedirect).toHaveBeenCalledWith('/landing/alice/bonus/analytics')
+  })
+
+  describe('generateMetadata', () => {
+    it('returns empty metadata for non-administrators', async () => {
+      mockGetCurrentUser.mockResolvedValue({ id: 'user-1', roles: [] })
+
+      await expect(
+        generateMetadata({ params: Promise.resolve({ idOrUsername: 'alice', slug: 'bonus' }) }),
+      ).resolves.toEqual({})
+      expect(mockGetAdminLandingPageAnalytics).not.toHaveBeenCalled()
+    })
+
+    it('returns empty metadata when analytics are missing', async () => {
+      mockGetAdminLandingPageAnalytics.mockResolvedValue(null)
+
+      await expect(
+        generateMetadata({ params: Promise.resolve({ idOrUsername: 'alice', slug: 'bonus' }) }),
+      ).resolves.toEqual({})
+    })
+
+    it('returns titled noindex metadata when analytics are accessible', async () => {
+      await expect(
+        generateMetadata({ params: Promise.resolve({ idOrUsername: 'alice', slug: 'bonus' }) }),
+      ).resolves.toEqual({
+        title: 'Landing Page Analytics | Admin',
+        robots: { index: false },
+      })
+    })
   })
 })

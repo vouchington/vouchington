@@ -2,7 +2,7 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { isValidElement } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import UserAdminPage from './page'
+import UserAdminPage, { generateMetadata } from './page'
 
 const {
   mockGetCurrentUser,
@@ -170,5 +170,44 @@ describe('UserAdminPage', () => {
     await expect(UserAdminPage({ params: Promise.resolve({ idOrUsername }) })).rejects.toThrow(
       'notFound',
     )
+  })
+
+  describe('generateMetadata', () => {
+    it('returns empty metadata for non-administrators', async () => {
+      mockGetCurrentUser.mockResolvedValue({ ...adminUser, roles: [] })
+
+      await expect(
+        generateMetadata({ params: Promise.resolve({ idOrUsername: 'alice' }) }),
+      ).resolves.toEqual({})
+      expect(mockGetUserProfile).not.toHaveBeenCalled()
+    })
+
+    it('returns empty metadata when target user is missing', async () => {
+      mockGetUserProfile.mockResolvedValue(null)
+      mockGetUserPreservationHoldState.mockResolvedValue(null)
+
+      await expect(
+        generateMetadata({ params: Promise.resolve({ idOrUsername: 'missing-user' }) }),
+      ).resolves.toEqual({})
+    })
+
+    it('returns noindex title metadata for administrators viewing an existing user', async () => {
+      await expect(
+        generateMetadata({ params: Promise.resolve({ idOrUsername: 'alice' }) }),
+      ).resolves.toEqual({ robots: { index: false } })
+    })
+
+    it('returns noindex title metadata for a soft-deleted UUID with a preservation hold', async () => {
+      const userId = '018f47a0-25cb-7a45-8b54-304f77ce64c0'
+      mockGetUserProfile.mockResolvedValue(null)
+      mockGetUserPreservationHoldState.mockResolvedValue({
+        account_deleted_at: '2026-01-02T03:04:05.000Z',
+        holds: [],
+      })
+
+      await expect(
+        generateMetadata({ params: Promise.resolve({ idOrUsername: userId }) }),
+      ).resolves.toEqual({ robots: { index: false } })
+    })
   })
 })
