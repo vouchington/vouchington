@@ -1,5 +1,8 @@
 'use client'
 
+import { useContext } from 'react'
+import { useRouter } from 'next/navigation'
+import { ProfileBlockContext } from './profile-block-context'
 import { EntityBookmarkButton } from '@/components/shared/entity-bookmark-button'
 import { ReportInlineButton } from '@/components/shared/report-menu-item'
 import { ButtonGroup } from '@/components/ui/button-group'
@@ -11,6 +14,8 @@ interface UserActionsAsideProps {
   userId: string
 }
 export function UserActionsAside({ userId }: UserActionsAsideProps) {
+  const profile = useContext(ProfileBlockContext)
+  const router = useRouter()
   const t = useTranslations()
   const { currentUser, isAuthenticated } = useAuth()
   if (currentUser?.id === userId) return null
@@ -43,6 +48,11 @@ export function UserActionsAside({ userId }: UserActionsAsideProps) {
           entityType='user'
           entityId={userId}
           preset='block'
+          onResolved={profile?.setBlocked}
+          onChange={active => {
+            profile?.setBlocked(active)
+            if (!active) router.refresh()
+          }}
           size='touchSm'
           tooltip={t('extracted.users.userActionsAside.blockThisUserFromInteractingWith_0b211783')}
           data-pw='user-block-button'

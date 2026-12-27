@@ -4,7 +4,7 @@ import {
   IntegrityFlagResolvedActor,
   IntegrityFlagUnresolvedActions,
 } from '@/components/admin/integrity-flag-action-row'
-import type { useActionFocus } from '@/hooks/use-action-focus'
+import type { useActionFocus } from '@vouchington/react-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import type { FlagResolution, ReportIntegrityFlag } from '@/types/report-integrity'

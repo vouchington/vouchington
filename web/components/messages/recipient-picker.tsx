@@ -18,7 +18,6 @@ interface Props {
 
 export function RecipientPicker({ recipients, onAdd, onRemove, excludeIds, disabled }: Props) {
   const t = useTranslations()
-  const deletedUserLabel = t('shared.user.deletedUser')
   const selectedIds = new Set(recipients.map(r => r.id))
 
   async function search(query: string, signal: AbortSignal) {
@@ -39,14 +38,14 @@ export function RecipientPicker({ recipients, onAdd, onRemove, excludeIds, disab
               data-pw='recipient-chip'
               className='flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-sm'
             >
-              <span>{getUserLabel(recipient, deletedUserLabel)}</span>
+              <span>{getUserLabel(recipient, t)}</span>
               <Button
                 type='button'
                 variant='ghost'
                 size='icon'
                 data-pw='remove-recipient-button'
                 aria-label={t('extracted.messages.recipientPicker.removeName_e6a3c4a1', {
-                  name: getUserLabel(recipient, deletedUserLabel),
+                  name: getUserLabel(recipient, t),
                 })}
                 onClick={() => onRemove(recipient.id)}
                 disabled={disabled}
@@ -61,7 +60,7 @@ export function RecipientPicker({ recipients, onAdd, onRemove, excludeIds, disab
       <EntityAutocomplete<UserSearchResult>
         search={search}
         getKey={user => user.id}
-        renderItem={user => <span>{getUserLabel(user, deletedUserLabel)}</span>}
+        renderItem={user => <span>{getUserLabel(user, t)}</span>}
         onSelect={(user, { setQuery }) => {
           onAdd(user)
           setQuery('')

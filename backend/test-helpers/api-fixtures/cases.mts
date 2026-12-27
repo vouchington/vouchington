@@ -50,9 +50,10 @@ import { nativeUserAccountDataApiFixtureCases } from './native-user-account-data
 import { nativeUserProfileApiFixtureCases } from './native-user-profile-cases.mts'
 import { nativeOAuthBrokerApiFixtureCases } from './native-oauth-broker-cases.mts'
 import { nativeSessionMcpApiFixtureCases } from './native-session-mcp-cases.mts'
+import { nativeSignInMethodCases } from './native-sign-in-method-cases.mts'
 import { nativeReAuthApiFixtureCases } from './native-reauth-cases.mts'
 import { oauthAppApiFixtureCases } from './oauth-app-cases.mts'
-import { oauthClientVerificationApiFixtureCases } from './oauth-client-verification-cases.mts'
+import { oauthClientVerificationApiFixtureCases as oauthVerificationCases } from './oauth-client-verification-cases.mts'
 import { oauthManagementApiFixtureCases } from './oauth-management-cases.mts'
 import { referralApiFixtureCases } from './referral-cases.mts'
 import { fromCaseFile } from './resolve-case-file.mts'
@@ -87,13 +88,11 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
   ...fromCaseFile(`${caseRoot}classifier-threshold-cases.mts`, classifierCases),
   ...fromCaseFile(`${caseRoot}native-oauth-broker-cases.mts`, nativeOAuthBrokerApiFixtureCases),
   ...fromCaseFile(`${caseRoot}native-session-mcp-cases.mts`, nativeSessionMcpApiFixtureCases),
+  ...fromCaseFile(`${caseRoot}native-sign-in-method-cases.mts`, nativeSignInMethodCases),
   ...fromCaseFile(`${caseRoot}native-reauth-cases.mts`, nativeReAuthApiFixtureCases),
   ...fromCaseFile(`${caseRoot}oauth-management-cases.mts`, oauthManagementApiFixtureCases),
   ...fromCaseFile('backend/test-helpers/api-fixtures/oauth-app-cases.mts', oauthAppApiFixtureCases),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/oauth-client-verification-cases.mts',
-    oauthClientVerificationApiFixtureCases,
-  ),
+  ...fromCaseFile(`${caseRoot}oauth-client-verification-cases.mts`, oauthVerificationCases),
   ...fromCaseFile(
     'backend/test-helpers/api-fixtures/native-spending-category-cases.mts',
     nativeSpendingCategoryApiFixtureCases,

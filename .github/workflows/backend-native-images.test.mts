@@ -40,8 +40,8 @@ describe('backend native image validation', () => {
     'backend/entrypoints/api/executable.mts',
     'backend/entrypoints/worker-cpu/executable.mts',
     'backend/entrypoints/worker-io/executable.mts',
-    'backend/scripts/build/compile-backend-binaries.mts',
-    'backend/scripts/build/compile-runtime-files.mts',
+    'backend/scripts/bun-compiler/compile-backend-binaries.mts',
+    'backend/scripts/bun-compiler/compile-runtime-files.mts',
   ])('selects credential-free image validation for %s', path => {
     expect(
       primaryPathFilters['build-backend-infra']?.some(glob =>

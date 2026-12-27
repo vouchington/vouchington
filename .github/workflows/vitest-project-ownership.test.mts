@@ -92,6 +92,33 @@ function requireOrchestratorJob(orchestratorJob: string): (typeof VITEST_OWNERSH
 describe('Vitest project ownership <-> workflow --project commands', () => {
   const literalJobs = VITEST_OWNERSHIP.filter(job => job.invocation === 'literal')
 
+  it('selects every planned Bun project when its shared runner or preload changes', () => {
+    const planned = new Set<string>()
+    for (const { workflow } of VITEST_OWNERSHIP) {
+      for (const script of workflowRunScripts(workflow)) {
+        for (const line of shellLogicalLines(script)) {
+          const command = line.trim()
+          const project = bunCommands.get(command)
+          if (project && command.startsWith('run_vitest_with_selection ')) planned.add(project)
+        }
+      }
+    }
+    const config = load(readFileSync('.no-mistakes/testPlan/default.yml', 'utf8')) as {
+      vitest: { fullSuiteTriggers: { triggers: { paths: string[]; targets?: string[] }[] } }
+    }
+    expect(planned.size).toBeGreaterThan(0)
+    for (const file of [
+      bunRunner,
+      'test-helpers/bun-test/preload.mts',
+      'test-helpers/bun-test/suites.mts',
+    ]) {
+      const trigger = config.vitest.fullSuiteTriggers.triggers.find(({ paths }) =>
+        paths.includes(file),
+      )
+      expect(trigger?.targets?.toSorted()).toEqual([...planned].toSorted())
+    }
+  })
+
   it.each(literalJobs.map(job => [job.orchestratorJob, job] as const))(
     '%s: workflow --project tokens match the model exactly',
     (_orchestratorJob, job) => {

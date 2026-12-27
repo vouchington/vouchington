@@ -2,11 +2,6 @@
   "version": 1,
   "entries": [
     {
-      "file": "backend/api/app.mts",
-      "symbol": "arrow#2",
-      "max": 35
-    },
-    {
       "file": "backend/mcp/community-moderation-contract.mts",
       "symbol": "communityModerationInput",
       "max": 36

@@ -54,6 +54,15 @@ export function openModmailThreadForReport(
   )
 }
 
+export function getModmailThreadClient(
+  communitySlug: string,
+  conversationId: string,
+): Promise<{ thread: ModmailThread }> {
+  return clientApi.get<{ thread: ModmailThread }>(
+    `/api/v1/communities/${encodeURIComponent(communitySlug)}/modmail/${conversationId}`,
+  )
+}
+
 export function getModmailMessagesClient(
   communitySlug: string,
   conversationId: string,

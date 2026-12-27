@@ -135,13 +135,17 @@ export function CommunityHeader({
               variant='default'
             />
           )}
-          <JoinButton
-            communitySlug={community.slug}
-            visibility={community.visibility}
-            membership={membership}
-            hasPendingApplication={hasPendingApplication}
-            hasActiveBan={hasActiveBan}
-          />
+          {community.archived_at ? (
+            <p className='text-sm text-muted-foreground'>{t('shared.communityArchive.readOnly')}</p>
+          ) : (
+            <JoinButton
+              communitySlug={community.slug}
+              visibility={community.visibility}
+              membership={membership}
+              hasPendingApplication={hasPendingApplication}
+              hasActiveBan={hasActiveBan}
+            />
+          )}
           {isMember && !isMod && <MessageModsButton communitySlug={community.slug} />}
         </div>
       </div>

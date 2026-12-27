@@ -37,7 +37,6 @@
   scope: repository
   include:
     # Explicit directory names include tracked tests in normally skipped folders.
-    - '**/build/**'
     - '**/fixtures/**'
     - '**/*.{test,spec}.{ts,mts,cts,tsx}'
     - '**/__tests__/**/*.{ts,mts,cts,tsx}'

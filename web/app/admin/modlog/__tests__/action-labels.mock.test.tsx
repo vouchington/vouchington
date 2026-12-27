@@ -33,7 +33,7 @@ vi.mock(import('@/components/admin/admin-pagination'), () => ({
   AdminPagination: () => null,
 }))
 vi.mock(import('@/components/admin/modlog-filters'), () => ({
-  ModlogFilters: () => <div />,
+  ModlogFilters: ({ actorLabel }: { actorLabel?: string }) => <div>{actorLabel}</div>,
 }))
 
 const baseAction = {
@@ -55,6 +55,19 @@ describe('AdminModlogPage action labels', () => {
   beforeEach(() => {
     requireAdminMock.mockReset().mockResolvedValue(undefined)
     serverApiGetMock.mockReset()
+  })
+
+  it('does not call a live account without a username deleted in the user filter', async () => {
+    const actorId = '019f0000-0000-7000-8000-000000000001'
+    serverApiGetMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === '/api/v1/admin/modlog'
+          ? { results: [], page_info: {}, moderator_actions: {}, users: {} }
+          : { user: { id: actorId, username: null } },
+      ),
+    )
+    render(await AdminModlogPage({ searchParams: Promise.resolve({ actor_user_id: actorId }) }))
+    expect(screen.getByText('Unnamed user')).toBeVisible()
   })
 
   it('renders human-readable action labels instead of raw codes', async () => {

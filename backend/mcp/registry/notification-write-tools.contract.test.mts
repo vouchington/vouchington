@@ -28,7 +28,7 @@ async function createCaller() {
 // A follow notification for the recipient, from a fresh actor.
 async function createNotificationFor(recipientId: string): Promise<string> {
   const actor = await createTestUser()
-  const [created] = await createFollowNotification(recipientId, actor.id, actor.username)
+  const [created] = await createFollowNotification(recipientId, actor.id)
   return created!.id
 }
 

@@ -86,7 +86,6 @@ describe('fetch.redirect', () => {
 
     await fetchRssFeedForTest(feed.id, 0)
 
-    // Feed URL should be updated to the redirect target
     const updatedFeed = await getRssFeedById(feed.id)
     expect(updatedFeed?.rss_feed_url.url).toContain('redir-perm-target')
   })
@@ -114,11 +113,9 @@ describe('fetch.redirect', () => {
 
     await fetchRssFeedForTest(feed.id, 0)
 
-    // Feed URL should NOT be changed for a temporary redirect
     const updatedFeed = await getRssFeedById(feed.id)
     expect(updatedFeed?.rss_feed_url.url).toBe(originalUrl)
 
-    // Feed should remain enabled (not disabled for temporary redirects)
     expect(updatedFeed?.is_enabled).toBe(true)
   })
 
@@ -133,9 +130,7 @@ describe('fetch.redirect', () => {
       redirect: { location: feed.feedUrl, isPermanent: true },
     })
 
-    // Should complete without throwing or looping
     await expect(fetchRssFeedForTest(feed.id, 0)).resolves.toEqual([])
-    // CrawlerRss should only be called once (self-redirect detected and aborted)
     expect(mockCrawlerRss).toHaveBeenCalledTimes(1)
   })
 
@@ -185,7 +180,6 @@ describe('fetch.redirect', () => {
     const sourceFeed = await makeFeed('perm-src')
     const canonicalFeed = await makeFeed('perm-can')
 
-    // The canonical feed already has its own URL stored in the DB
     const canonicalFeedData = await getRssFeedById(canonicalFeed.id)
     const canonicalUrl = canonicalFeedData!.rss_feed_url.url
 
@@ -207,11 +201,9 @@ describe('fetch.redirect', () => {
     await fetchRssFeedForTest(sourceFeed.id, 0)
 
     const updatedSource = await getRssFeedById(sourceFeed.id)
-    // Source feed should be disabled
     expect(updatedSource?.is_enabled).toBe(false)
     expect(updatedSource?.is_discoverable).toBe(false)
 
-    // canonical_rss_feed_id should be set (view exposes it)
     expect(updatedSource?.canonical_rss_feed_id).toBe(canonicalFeed.id)
 
     // The canonical feed's immediate re-fetch is a requested fetch, not a dispatcher backlog job.

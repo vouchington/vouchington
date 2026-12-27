@@ -52,6 +52,7 @@ export const routeRateLimitConfig = new DynamicConfig({
     anon_oauth_callback_ttl: 'number',
     // Attested device multiplier
     attested_multiplier: 'number',
+    signed_in_ip_multiplier: 'number',
     // ActivityPub inbox attempts per source IP, before signature verification
     activitypub_inbox_attempt_max_requests: 'number',
     activitypub_inbox_attempt_window_seconds: 'number',
@@ -73,6 +74,7 @@ export const routeRateLimitConfig = new DynamicConfig({
     anon_sensitive_ttl: ANON_ROUTE_RATE_LIMIT_DEFAULTS.ttlSeconds,
     anon_beacon_ttl: ANON_ROUTE_RATE_LIMIT_DEFAULTS.ttlSeconds,
     anon_oauth_callback_ttl: ANON_ROUTE_RATE_LIMIT_DEFAULTS.ttlSeconds,
+    signed_in_ip_multiplier: 10,
     attested_multiplier: ANON_ROUTE_RATE_LIMIT_DEFAULTS.attestedMultiplier,
     activitypub_inbox_attempt_max_requests: 300,
     activitypub_inbox_attempt_window_seconds: 60,
@@ -184,4 +186,9 @@ export function getFollowerDistributionMaxRequests(): number {
 export function getFollowerDistributionWindowSeconds(): number {
   const value = routeRateLimitConfig.getFields().follower_distribution_window_seconds
   return isSafeIntegerInRange(value, FOLLOWER_DISTRIBUTION_LIMITS.windowSeconds) ? value : 60
+}
+
+export function getSignedInIpMultiplier(): number {
+  const value = routeRateLimitConfig.getFields().signed_in_ip_multiplier
+  return isSafeIntegerInRange(value, { min: 1, max: 100 }) ? value : 10
 }

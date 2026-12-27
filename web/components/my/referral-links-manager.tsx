@@ -14,7 +14,7 @@ import {
   getMyReferralLinksClient,
 } from '@/lib/api/client/referral-links'
 import onError, { onSuccess } from '@/lib/on-error'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRowFocus } from '@vouchington/react-focus'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import type { UserReferralLinkWithDetails, PageInfo } from '@/types/api-responses'
 import { topicHref } from '@/lib/links/entity-href'

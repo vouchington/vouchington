@@ -43,7 +43,6 @@ describe('categories', () => {
   let testCategories: string[]
 
   beforeEach(async () => {
-    // Create a test user and topic with aliases
     const random = Math.random().toString(36).slice(2, 15)
     const topic = await createTestTopic({
       name: `Test Topic ${random}`,
@@ -51,14 +50,11 @@ describe('categories', () => {
       hostname: `categories-${random}.example.com`,
     })
     testTopicId = topic.id
-    // Use unique aliases per test to avoid conflicts
     testAliases = [`technology-${random}`, `tech-${random}`, `computers-${random}`]
     await createTopicAliases(testTopicId, testAliases)
 
-    // Use unique category names per test to avoid conflicts
     testCategories = [`science-${random}`, `politics-${random}`]
 
-    // Create a test RSS feed and item
     const feed = await insertTestRssFeedDirect({
       rssFeedUrl: `https://categories-${random}.example.com/feed-${random}.xml`,
       topicId: testTopicId,
@@ -85,10 +81,8 @@ describe('categories', () => {
     const beforeCategory = before?.categories?.find(c => c.category_text === testCategories[0])
     expect(beforeCategory?.topic).toBeNull()
 
-    // Add an alias that matches the category so the next upsert will set topic_id
     await createTopicAliases(testTopicId, [testCategories[0]])
 
-    // Upsert again — should update topic_id and evict the cache
     await upsertRssFeedItemCategories([
       { rss_feed_item_id: testRssFeedItemId, categories: [testCategories[0]] },
     ])
@@ -98,7 +92,6 @@ describe('categories', () => {
     const projected = await getRssFeedItemById(testRssFeedItemId)
     expect(projected?.categories?.some(c => c.topic?.id === testTopicId)).toBe(true)
 
-    // The cached getter observes the same freshly projected category.
     const after = await getRssFeedItemByIdCached(testRssFeedItemId)
     // After resolution the category moves to the topic-backed section (category_text = topic.name),
     // so find by topic.id rather than the original alias string.
@@ -145,7 +138,6 @@ describe('categories', () => {
     const random = Math.random().toString(36).slice(2, 15)
     const uniqueCategory = `backfill-cache-${random}`
 
-    // Insert a category row with no topic
     await upsertRssFeedItemCategories([
       { rss_feed_item_id: testRssFeedItemId, categories: [uniqueCategory] },
     ])
@@ -155,7 +147,6 @@ describe('categories', () => {
     const beforeCategory = before?.categories?.find(c => c.category_text === uniqueCategory)
     expect(beforeCategory?.topic).toBeNull()
 
-    // Add the alias so the backfill can match it
     const user = await createTestUser({ administrator: true })
     const backfillTopic = await createTopic(user!, WEB_PROVENANCE, {
       name: `Backfill Topic ${random}`,
@@ -163,13 +154,11 @@ describe('categories', () => {
     })
     await createTopicAliases(backfillTopic.id, [uniqueCategory])
 
-    // Backfill — should set topic_id and evict the cache
     await backfillCategoriesForTopicAliases(backfillTopic.id)
 
     const projected = await getRssFeedItemById(testRssFeedItemId)
     expect(projected?.categories?.some(c => c.topic?.id === backfillTopic.id)).toBe(true)
 
-    // The cached getter observes the same freshly projected category.
     const after = await getRssFeedItemByIdCached(testRssFeedItemId)
     // After backfill the category moves to the topic-backed section (category_text = topic.name),
     // so find by topic.id rather than the original alias string.

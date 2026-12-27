@@ -91,7 +91,6 @@ describe('add', () => {
         entityId: topicId,
       })
 
-      // Duplicate insert should throw a unique constraint violation
       await expect(addCommunityListItem(owner.id, community.id, 'topic', topicId)).rejects.toThrow(
         Error,
       )

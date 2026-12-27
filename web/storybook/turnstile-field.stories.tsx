@@ -14,12 +14,24 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
   args: {
-    turnstile: { containerRef: noopRef, isError: false },
+    turnstile: {
+      alwaysApprove: false,
+      token: null,
+      reset: () => {},
+      containerRef: noopRef,
+      isError: false,
+    },
   },
 }
 
 export const ScriptLoadError: Story = {
   args: {
-    turnstile: { containerRef: noopRef, isError: true },
+    turnstile: {
+      alwaysApprove: false,
+      token: null,
+      reset: () => {},
+      containerRef: noopRef,
+      isError: true,
+    },
   },
 }

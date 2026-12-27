@@ -116,7 +116,6 @@ describe('upsert.generated', () => {
     const random = Math.random().toString(36).slice(2, 15)
     const guid = `revert-guard-${random}`
 
-    // Seed the DB with the "new" version.
     const seeded = await upsertRssFeedItems(feed.id, [
       {
         link: `https://example.com/new-${random}`,

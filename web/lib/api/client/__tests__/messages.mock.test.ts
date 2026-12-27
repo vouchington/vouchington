@@ -49,14 +49,14 @@ describe('messages client api helpers', () => {
   describe('addConversationParticipant', () => {
     it('POSTs to /api/v1/my/messages/:id/participants with user_id', async () => {
       const participant = { id: 'part-1', user_id: 'user-456', role: 'member' }
-      mockPost.mockResolvedValueOnce({ participant })
+      mockPost.mockResolvedValueOnce({ participant, participants: [participant] })
 
       const result = await addConversationParticipant('conv-abc', 'user-456')
 
       expect(mockPost).toHaveBeenCalledWith('/api/v1/my/messages/conv-abc/participants', {
         user_id: 'user-456',
       })
-      expect(result).toEqual({ participant })
+      expect(result).toEqual({ participant, participants: [participant] })
     })
   })
 

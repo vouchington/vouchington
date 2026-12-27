@@ -1,3 +1,4 @@
+import { SITEMAP_CONFIG } from '../../backend/config/sitemaps.mts'
 import { createTestUser } from '../../backend/test-helpers/entities/users.mts'
 import { insertTestPost } from '../../backend/test-helpers/entities/posts.mts'
 import { insertTestImage } from '../../backend/test-helpers/entities/images-insert.mts'
@@ -16,9 +17,10 @@ export async function createCopyrightCaseFixture() {
     await createTestUser({ administrator: true }),
     'Copyright reviewer missing',
   )
+  const slug = `copyright-material-${suffix}`
   const postId = await insertTestPost({
     title: `Copyright material ${suffix}`,
-    slug: `copyright-material-${suffix}`,
+    slug,
     createdById: poster.id,
     markdown: 'Owned hosted image.',
   })
@@ -66,7 +68,7 @@ export async function createCopyrightCaseFixture() {
     publicClaimantName: requireTestValue(claimant.username, 'Claimant username missing'),
     noticeId: intake.copyright_notice_id,
     targetId: target.id,
-    hostedUseUrl,
+    hostedUseUrl: new URL(`/discussion/${slug}`, SITEMAP_CONFIG.BASE_URL).href,
   }
 }
 

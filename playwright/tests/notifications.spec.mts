@@ -1,8 +1,15 @@
-import { navigateTo } from '../helpers/hydration.mts'
+import { navigateTo, waitForHydrated } from '../helpers/hydration.mts'
 import { expect, test } from '../helpers/test.mts'
 import { withCleanUser } from '../helpers/auth.mts'
-import { createTestUser } from '../../backend/test-helpers/index.mts'
+import {
+  createTestModmailThread,
+  createTestUser,
+  insertTestCommunity,
+  insertTestCommunityMember,
+} from '../../backend/test-helpers/index.mts'
+import { updateCommunity } from '../../backend/services/communities/update.mts'
 import { createFollowNotification } from '../../backend/services/notifications/create-follow-notification.mts'
+import { createModmailNotifications } from '../../backend/services/notifications/create-modmail-notification.mts'
 import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 
 test.describe('/my/notifications page', () => {
@@ -15,7 +22,7 @@ test.describe('/my/notifications page', () => {
       'Failed to create follower',
     )
     const followerUsername = requireTestValue(follower.username, 'Follower username missing')
-    await createFollowNotification(viewer.id, follower.id, followerUsername)
+    await createFollowNotification(viewer.id, follower.id)
 
     await navigateTo(page, '/my/notifications')
 
@@ -31,11 +38,11 @@ test.describe('/my/notifications page', () => {
         response.url().includes('/api/v1/my/notifications/unread') &&
         response.request().method() === 'GET' &&
         response.status() === 200 &&
-        (response.request().headers().referer ?? '').includes(`/user/${followerUsername}`),
+        (response.request().headers().referer ?? '').includes(`/user/${follower.id}`),
     )
     await openButton.click()
 
-    await expect(page).toHaveURL(`/user/${followerUsername}`)
+    await expect(page).toHaveURL(`/user/${follower.id}`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await inboxReadyPromise
 
@@ -64,8 +71,7 @@ test.describe('/my/notifications page', () => {
       await createTestUser({ username: `pw-inbox-follower-${randomSuffix()}` }),
       'Failed to create follower',
     )
-    const followerUsername = requireTestValue(follower.username, 'Follower username missing')
-    await createFollowNotification(viewer.id, follower.id, followerUsername)
+    await createFollowNotification(viewer.id, follower.id)
 
     await navigateTo(page, '/topics')
     await page.getByTestId('inbox-open-button').press('Enter')
@@ -73,8 +79,43 @@ test.describe('/my/notifications page', () => {
     await expect(inbox).toBeVisible()
     await inbox.getByTestId('notification-row-open-compact').press('Enter')
 
-    await expect(page).toHaveURL(`/user/${followerUsername}`)
+    await expect(page).toHaveURL(`/user/${follower.id}`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(inbox).toHaveCount(0)
+  })
+
+  test('opens a modmail notification after the community changes its address', async ({ page }) => {
+    const viewer = await withCleanUser(page)
+    const suffix = randomSuffix()
+    const owner = requireTestValue(await createTestUser(), 'Failed to create community owner')
+    const community = await insertTestCommunity({
+      createdById: owner.id,
+      slug: `pw-modmail-notice-${suffix}`,
+      name: `Garden Club ${suffix}`,
+    })
+    const member = await insertTestCommunityMember({
+      communityId: community.id,
+      userId: owner.id,
+      role: 'owner',
+    })
+    const thread = await createTestModmailThread({
+      communityId: community.id,
+      subjectUserId: viewer.id,
+      modUserId: owner.id,
+    })
+    await createModmailNotifications([viewer.id], thread.id, community.id)
+    await updateCommunity(owner, community.id, { slug: `pw-modmail-renamed-${suffix}` }, member)
+
+    await navigateTo(page, '/my/notifications')
+    await page.getByTestId('notification-row-open-full').click()
+
+    await expect(page.getByTestId('modmail-thread-view')).toBeVisible()
+    await expect(page).toHaveTitle(new RegExp(`Garden Club ${suffix}`))
+    await waitForHydrated(page)
+    await page.getByTestId('modmail-compose-input').fill('Thanks, I will be there on Saturday.')
+    await page.getByTestId('modmail-send-button').click()
+    await expect(page.getByTestId('modmail-thread-messages')).toContainText(
+      'Thanks, I will be there on Saturday.',
+    )
   })
 })

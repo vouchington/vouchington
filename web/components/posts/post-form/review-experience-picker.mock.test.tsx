@@ -15,6 +15,7 @@ vi.mock(import('@/hooks/use-content-limits'), () => ({
   useContentLimits: () => ({
     review_experience_links_max_items: 1,
     post_images_max: 20,
+    post_markdown_max_length: 40_000,
     copyright_claimant_targets_max: 20,
     follower_distribution_recipients_max: 100,
   }),

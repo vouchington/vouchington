@@ -1,6 +1,8 @@
 // These script tests use local fixtures and need neither cloud emulator.
 export const backendScriptUnitTestFiles = [
-  'backend/scripts/build/compile-undici.test.mts',
+  'backend/scripts/bun-compiler/compile-backend-binaries.test.mts',
+  'backend/scripts/bun-compiler/compile-runtime-files.test.mts',
+  'backend/scripts/bun-compiler/compile-undici.test.mts',
   'backend/scripts/prepare-husky-worktree.test.mts',
   'backend/scripts/stripe-listen/env.test.mts',
   'backend/scripts/stripe-listen/listener.test.mts',

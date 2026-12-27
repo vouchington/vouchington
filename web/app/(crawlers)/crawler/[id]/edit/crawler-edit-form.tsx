@@ -1,5 +1,6 @@
 'use client'
 
+import { CRAWLER_PRIORITY_MIN, CRAWLER_PRIORITY_MAX } from '@ts-shared/utils/validation-core'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -150,6 +151,8 @@ function CrawlerBasicFields({
         <Label htmlFor='priority'>{t('extracted.edit.crawlerEditForm.priority_d60dbba0')}</Label>
         <Input
           type='number'
+          min={CRAWLER_PRIORITY_MIN}
+          max={CRAWLER_PRIORITY_MAX}
           id='priority'
           name='priority'
           data-pw='crawler-priority-input'

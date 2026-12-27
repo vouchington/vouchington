@@ -154,14 +154,14 @@ describe('POST /api/v1/my/api-keys', () => {
       .post('/api/v1/my/api-keys')
       .set('Content-Type', 'application/json')
       .send({
-        label: 'My RSS Reader',
+        label: 'x'.repeat(100),
         permissions: ['rss:read'],
         re_auth_token: await createTestAccountChangeProof(user.id, request),
       })
       .expect(201)
 
     expect(response.body.api_key).toBeDefined()
-    expect(response.body.api_key.label).toBe('My RSS Reader')
+    expect(response.body.api_key.label).toBe('x'.repeat(100))
     expect(response.body.api_key.permissions).toEqual(['rss:read'])
     expect(response.body.raw_key).toBeDefined()
     expect(typeof response.body.raw_key).toBe('string')

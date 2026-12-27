@@ -203,8 +203,6 @@ export const ENV_VAR_CONTRACT_GROUPS = [
     ['ecs-backend-environment', 'ecs-worker-environment'],
     ['MICROSOFT_STORE_TENANT_ID', 'MICROSOFT_STORE_CLIENT_ID'],
   ),
-  // API only: a request should fail fast, while worker jobs keep the package's 30-second default.
-  group('vouchington-infra', 'internal', ['ecs-backend-environment'], ['PG_STATEMENT_TIMEOUT_MS']),
   group(
     'vouchington-infra',
     'internal',

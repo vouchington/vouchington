@@ -96,7 +96,6 @@ describe('callMcpTool', () => {
   })
 
   it('throws McpError when tool scope is absent', async () => {
-    // find a write-only tool (readOnlyHint !== true)
     const { listToolsForAudience, isToolMcpEligible } = await import('@voucha/mcp/registry/select')
     const writeTool = listToolsForAudience('user', ALL_TOOLS).find(
       t => isToolMcpEligible(t) && t.meta?.annotations?.readOnlyHint !== true,
@@ -164,7 +163,6 @@ describe('callMcpTool', () => {
   })
 
   it('returns CallToolResult on successful tool call', async () => {
-    // discover_topics is a read-only MCP tool
     const result = await callMcpTool(
       'discover_topics',
       optionArgs('search', { text_search_query: 'test' }),

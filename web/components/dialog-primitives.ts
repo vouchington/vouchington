@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { useReturnFocus } from '@/hooks/use-return-focus'
+import { useReturnFocus } from '@vouchington/react-focus'
 import { cn } from '@/lib/utils'
 
 const DialogBase = DialogPrimitive.Root

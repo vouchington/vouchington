@@ -109,7 +109,11 @@ describe('POST /api/v1/rss-feeds', () => {
     const request = createRequest()
     await request.authenticateAs(user)
 
-    await request.post('/api/v1/rss-feeds').send({ rss_feed_url: 'not-a-url' }).expect(422)
+    const response = await request
+      .post('/api/v1/rss-feeds')
+      .send({ rss_feed_url: 'not-a-url' })
+      .expect(422)
+    expect(response.body).toMatchObject({ code: 'INVALID_URL' })
   })
 
   it('should accept follow: false in body', async () => {

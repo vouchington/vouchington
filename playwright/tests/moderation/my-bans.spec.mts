@@ -58,7 +58,10 @@ test.describe('My Bans — /my/bans page', () => {
 
     const reasonInput = page.getByTestId('community-ban-reason')
     await expect(reasonInput).toBeVisible()
+    const audience = 'The banned member and moderators can see this reason.'
+    await expect(reasonInput).toHaveAccessibleDescription(audience)
     await reasonInput.pressSequentially(banReason)
+    await expect(page.getByText(audience, { exact: true })).toBeVisible()
 
     await page.getByTestId('community-ban-duration').click()
     await page.getByRole('listbox').getByRole('option', { name: '7 days' }).click()

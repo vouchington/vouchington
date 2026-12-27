@@ -51,7 +51,6 @@ describe('getRssFeedItemFeedIds enabled-feed filtering', () => {
 
     const item = await createTestRssFeedItemWithUrl(feedId)
 
-    // Disable then re-enable
     await setRssFeedEnablementAsSystem({
       rssFeedId: feedId,
       is_enabled: false,

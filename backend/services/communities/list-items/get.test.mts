@@ -120,7 +120,6 @@ describe('get', () => {
       })
       expect(page2.results.length).toBeGreaterThanOrEqual(1)
 
-      // No overlap between pages
       const page1Ids = new Set(page1.results.map(r => r.id))
       for (const item of page2.results) {
         expect(page1Ids.has(item.id)).toBe(false)

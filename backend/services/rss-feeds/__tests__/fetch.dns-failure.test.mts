@@ -69,7 +69,6 @@ async function makeFeed(label: string) {
   })
   await updateRssFeedById(feed.id, { is_enabled: true })
 
-  // Resolve the hostname_id for later inspection
   const hostnamesMap = await upsertUrlHostnames(null, [hostname])
   const hostnameId = [...hostnamesMap.values()][0]!
 

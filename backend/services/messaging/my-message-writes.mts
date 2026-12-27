@@ -126,8 +126,7 @@ export async function addMyConversationParticipant(
   const newUserId = body.user_id.toLowerCase()
   assert(newUserId !== currentUser.id, 400, 'Cannot add yourself — you are already a participant')
 
-  const participant = await addConversationParticipant(currentUser.id, conversationId, newUserId)
-  return { participant }
+  return addConversationParticipant(currentUser.id, conversationId, newUserId)
 }
 
 export async function removeMyConversationParticipant(

@@ -100,7 +100,6 @@ describe('create.generated', () => {
   })
 
   it('createPost creates review post with topic and rating', async () => {
-    // Create a topic first
     const random = Math.random().toString(36).slice(2, 15)
     const topicId = await insertTestTopic({
       name: `Test Topic ${random}`,

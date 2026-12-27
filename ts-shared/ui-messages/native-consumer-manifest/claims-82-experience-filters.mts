@@ -9,5 +9,4 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_82_EXPERIENCE_FILTERS = [
 ].map(key => ({
   key,
   consumers: ['dotnet', 'swift'] as const,
-  pending: true,
 })) satisfies readonly NativeConsumerManifestEntry[]

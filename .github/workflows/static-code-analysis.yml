@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # No job here runs language detection, and its types ship in the package. A stalled download of
+  # the native binary would use up the install deadline.
+  LINGUA_RS_SKIP_DOWNLOAD: '1'
+
 jobs:
   static-types-backend:
     runs-on: ubuntu-latest

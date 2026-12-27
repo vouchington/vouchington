@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
-import { useRowFocus, type RowTarget } from '@/hooks/use-row-focus'
+import { useRowFocus, type RowTarget } from '@vouchington/react-focus'
 import {
   createMyProfileLink,
   deleteMyProfileLink,
@@ -24,6 +24,9 @@ export function ProfileLinks({ initialLinks }: Props) {
   const [loading, setLoading] = useState(false)
   const [acting, setActing] = useState<RowTarget | null>(null)
   const rowFocus = useRowFocus({ editingId, confirmingId: null, acting })
+  const displayMessageByCode = {
+    PROFILE_LINK_HANDLE_INVALID: t('settings.profileLinks.invalidHandle'),
+  }
   const addFocus = useRowFocus({ editingId: showAddForm ? 'new' : null, confirmingId: null })
   async function handleCreate(data: ProfileLinkFormData) {
     setLoading(true)
@@ -35,6 +38,7 @@ export function ProfileLinks({ initialLinks }: Props) {
     } catch (err) {
       onError(err, {
         fallback: t('extracted.my.profileLinks.failedToAddLink_eb8d49b3'),
+        displayMessageByCode,
         tags: { form: 'my-profile-links' },
       })
     } finally {
@@ -55,6 +59,7 @@ export function ProfileLinks({ initialLinks }: Props) {
     } catch (err) {
       onError(err, {
         fallback: t('extracted.my.profileLinks.failedToUpdateLink_9a4cc50c'),
+        displayMessageByCode,
         tags: { form: 'my-profile-links' },
       })
     } finally {

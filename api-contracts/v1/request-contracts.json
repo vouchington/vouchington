@@ -45653,6 +45653,15 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/email-unsubscribe": {
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "token": { "type": "string" }
+        },
+        "type": "object"
+      }
+    },
     "GET:/api/v1/embedding-calibration": {
       "query": {
         "additionalProperties": false,
@@ -52067,6 +52076,16 @@
         "type": "object"
       }
     },
+    "POST:/api/v1/email-unsubscribe/preview": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "token": { "type": "string" }
+        },
+        "required": ["token"],
+        "type": "object"
+      }
+    },
     "POST:/api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType": {
       "body": {
         "additionalProperties": false,
@@ -55322,9 +55341,15 @@
       "properties": {
         "participant": {
           "$ref": "#/components/schemas/ConversationParticipant"
+        },
+        "participants": {
+          "items": {
+            "$ref": "#/components/schemas/ConversationParticipant"
+          },
+          "type": "array"
         }
       },
-      "required": ["participant"],
+      "required": ["participant", "participants"],
       "type": "object"
     },
     "POST:/api/v1/report-integrity/penalties/:id/reviews": {

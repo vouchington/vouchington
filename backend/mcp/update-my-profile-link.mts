@@ -17,7 +17,7 @@ const tool: MergedToolSource<
 > = {
   schema: {
     description:
-      "Change the url, handle or name of one of the current user's profile links. Only the fields sent change; send null to clear one. The link's kind and position stay the same, and another user's link cannot be changed.",
+      "Change the url, handle or name of one of the current user's profile links. Only the fields sent change; send null to clear a name, or the url of a platform link. The link's kind and position stay the same, and another user's link cannot be changed.",
     parameters: {
       type: 'object',
       properties: { link_id: PROFILE_LINK_ID_PARAMETER, ...PROFILE_LINK_FIELD_PARAMETERS },

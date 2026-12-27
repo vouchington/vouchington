@@ -50,7 +50,6 @@ describe('moderation case chain (report resolution)', () => {
     const openCase = await findOpenCaseForEntity({ entityType: 'user', entityId: localTarget.id })
     expect(openCase?.id).toBe(localCaseId)
 
-    // Resolve the second report — case should now close
     await resolveModerationReport(reportId2, {
       trainingEvidence: 'staff_or_user',
       resolvedById: staff.id,
@@ -76,11 +75,9 @@ describe('moderation case chain (report resolution)', () => {
       status: 'reviewed',
     })
 
-    // First case should now be closed
     const firstCase = await getTestModerationCaseById(firstCaseId)
     expect(firstCase?.resolved_at).not.toBeNull()
 
-    // Opening a new case should create a fresh one
     const secondCaseId = await openOrGetOpenCase({ entityType: 'user', entityId: localTarget.id })
     expect(secondCaseId).not.toBe(firstCaseId)
   })

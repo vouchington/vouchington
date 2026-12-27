@@ -71,7 +71,7 @@ jobs:
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: |
           source ci/test-plan/vitest-args.sh
-          run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --passWithNoTests --project backend-no-data-mocks
+          run_vitest_with_selection bun --no-env-file test-helpers/bun-test/run.mts backend-no-data-mocks
         timeout-minutes: 4
       - name: Upload backend-modules JUnit report
         if: ${{ !cancelled() }}

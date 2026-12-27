@@ -1,6 +1,35 @@
-import { navigateTo } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
+import { withCleanUser } from '../../helpers/auth.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
+
+test('keeps an invalid card date draft and saves the corrected closing date', async ({ page }) => {
+  await withCleanUser(page)
+  await navigateTo(page, '/my/cards')
+  await page.getByTestId('topic-autocomplete-input').fill('Chase Sapphire Preferred')
+  await page
+    .getByTestId('topic-autocomplete-item')
+    .filter({ hasText: 'Chase Sapphire Preferred' })
+    .click()
+  await page.getByTestId('cards-row-edit-button').click()
+  const opened = page.getByLabel('Opened on', { exact: true })
+  const closed = page.getByLabel('Closed on', { exact: true })
+  const save = page.getByTestId('cards-edit-save-button')
+  await opened.fill('2025-03-01')
+  await closed.fill('2024-03-01')
+  await save.click()
+  await expect(closed).toBeFocused()
+  await expect(closed).toHaveAttribute('min', '2025-03-01')
+  await expect(opened).toHaveValue('2025-03-01')
+  await expect(closed).toHaveValue('2024-03-01')
+
+  await closed.fill('2025-03-02')
+  await save.click()
+  await expect(page.getByText('Closed: 2025-03-02')).toBeVisible()
+  await reloadPage(page)
+  await expect(page.getByText('Opened: 2025-03-01')).toBeVisible()
+  await expect(page.getByText('Closed: 2025-03-02')).toBeVisible()
+})
 
 test.describe('My Cards', () => {
   test.use({ storageState: AUTH_STATE })

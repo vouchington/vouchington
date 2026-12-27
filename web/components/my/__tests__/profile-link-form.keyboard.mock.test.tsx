@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { expectInputEnterSubmits } from '@/test-helpers/form-keyboard'
 import { ApiError } from '@vouchington/api-client'
+import type { ProfileLink } from '@/types/user'
 import { ProfileLinkForm } from '../profile-link-form'
 
 const mockToastError = vi.hoisted(() => vi.fn<VitestLooseMock>())
@@ -105,5 +106,18 @@ describe('ProfileLinkForm keyboard submit', () => {
     )
 
     expect(screen.getByLabelText('URL')).toBeRequired()
+  })
+
+  it('does not let a platform link be saved without its handle', () => {
+    render(
+      <ProfileLinkForm
+        link={{ link_type: 'github', handle: 'octocat' } as ProfileLink}
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+        loading={false}
+      />,
+    )
+
+    expect(screen.getByLabelText('Handle / Username')).toBeRequired()
   })
 })

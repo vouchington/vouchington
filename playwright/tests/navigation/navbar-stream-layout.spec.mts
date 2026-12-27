@@ -1,7 +1,7 @@
+import { expectStableLayout } from '@vouchington/playwright'
 import { expect, test, type Page } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
-import { expectStableLayout } from '../../helpers/layout-shift.mts'
 
 // A slow connection can end a chunk anywhere in the served HTML. This writes a real document in
 // parts, split right after the search button, and paints in between. It returns the position of the
@@ -85,7 +85,7 @@ for (const { width, height, signedInTitle, signedOutTitle, loginTitle } of [
     await expect(page.getByTestId('navbar-write-button')).toBeVisible()
     const final = await page.getByTestId('navbar-search-button').boundingBox()
     expect([null, final?.x]).toContain(painted)
-    await expectStableLayout(page)
+    await expectStableLayout(page, test.info())
   })
 
   test(signedOutTitle, async ({ page }) => {
@@ -94,7 +94,7 @@ for (const { width, height, signedInTitle, signedOutTitle, loginTitle } of [
     await expect(page.getByTestId('navbar-signin-link')).toBeVisible()
     const final = await page.getByTestId('navbar-search-button').boundingBox()
     expect([null, final?.x]).toContain(painted)
-    await expectStableLayout(page)
+    await expectStableLayout(page, test.info())
   })
 
   // The sign-in link is not rendered on /login, so nothing follows search. The row must still show.

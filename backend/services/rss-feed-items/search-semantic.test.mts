@@ -128,7 +128,6 @@ describe('searchRssFeedItemsBySemantic', () => {
     })
     const storyIds = result.results.flatMap(r => (r.story_id !== null ? [r.story_id] : []))
     const uniqueStoryIds = new Set(storyIds)
-    // No story_id should appear more than once in results
     expect(storyIds.length).toBe(uniqueStoryIds.size)
     expect(result.results).toHaveLength(2)
     expect(storyIds).toEqual([storyId])

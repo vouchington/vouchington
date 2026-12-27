@@ -109,10 +109,11 @@ describe('ModlogFilters user selection', () => {
       <ModlogFilters
         communityId='019f0000-0000-7000-8000-000000000002'
         actorId='019f0000-0000-7000-8000-000000000001'
+        actorLabel='Unnamed user'
       />,
     )
     expect(screen.getByLabelText('Filter by community')).toHaveValue('Deleted community')
-    expect(screen.getByLabelText('Filter by user')).toHaveValue('Deleted user')
+    expect(screen.getByLabelText('Filter by user')).toHaveValue('Unnamed user')
     fireEvent.click(screen.getByRole('button', { name: 'Clear user' }))
     expect(nav.push).toHaveBeenLastCalledWith(
       '/admin/modlog?community_id=019f0000-0000-7000-8000-000000000002',

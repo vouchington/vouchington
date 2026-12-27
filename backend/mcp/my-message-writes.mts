@@ -136,7 +136,10 @@ export const manageMyMessagesGroup = {
             async () => readMessageBody({ user_id: await entityIdOrMissing('user', args.user_id) }),
             validated,
           )
-          return { participant: await messageParticipantOutput(result.participant) }
+          return {
+            participant: await messageParticipantOutput(result.participant),
+            participants: await Promise.all(result.participants.map(messageParticipantOutput)),
+          }
         },
         true,
       ),

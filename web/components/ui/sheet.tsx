@@ -6,7 +6,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { X } from 'lucide-react'
 
 import { keepOpenForToasts } from '@/components/dialog-primitives'
-import { useReturnFocus } from '@/hooks/use-return-focus'
+import { useReturnFocus } from '@vouchington/react-focus'
 import { cn } from '@/lib/utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
 

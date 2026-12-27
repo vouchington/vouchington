@@ -171,7 +171,7 @@ describe('user profile subpage metadata', () => {
     expect(metadata.title).toBeUndefined()
   })
 
-  it('falls back to username and then deleted-user copy when display name is absent', async () => {
+  it('falls back to username and then unnamed-user copy when display name is absent', async () => {
     mockGetUserProfile.mockResolvedValue({
       user: { id: 'user-tests', username: 'tests', display_account: null },
     })
@@ -183,12 +183,12 @@ describe('user profile subpage metadata', () => {
     })
 
     mockGetUserProfile.mockResolvedValue({
-      user: { id: 'user-deleted', username: null, display_account: null },
+      user: { id: 'user-unnamed', username: null, display_account: null },
     })
     expect(
-      await generateCommentsMetadata({ params: Promise.resolve({ idOrUsername: 'user-deleted' }) }),
+      await generateCommentsMetadata({ params: Promise.resolve({ idOrUsername: 'user-unnamed' }) }),
     ).toMatchObject({
-      title: 'Comments: Deleted user',
+      title: 'Comments: Unnamed user',
       robots: { index: false, follow: false },
     })
   })

@@ -11,8 +11,6 @@ import {
 } from './media-classify.mts'
 
 describe('media-classify', () => {
-  // --- classifyItemMediaType ---
-
   it('classifyItemMediaType: audio/mpeg enclosure → audio', () => {
     const item = {
       link: 'https://example.com/ep1',
@@ -97,8 +95,6 @@ describe('media-classify', () => {
     expect(classifyItemMediaType(item)).toBe('article')
   })
 
-  // --- extractEnclosure ---
-
   it('extractEnclosure: returns first audio enclosure', () => {
     const item = {
       enclosures: [
@@ -119,8 +115,6 @@ describe('media-classify', () => {
     expect(extractEnclosure({ link: 'https://example.com' })).toBeNull()
   })
 
-  // --- extractVideoId ---
-
   it('extractVideoId: gets id from yt.videoId', () => {
     const item = { yt: { videoId: 'abc123' } }
     expect(extractVideoId(item)).toBe('abc123')
@@ -135,8 +129,6 @@ describe('media-classify', () => {
     const item = { link: 'https://vimeo.com/12345' }
     expect(extractVideoId(item)).toBeNull()
   })
-
-  // --- parseDuration ---
 
   it('parseDuration: HH:MM:SS format', () => {
     expect(parseDuration('1:23:45')).toBe(5025) // 3600 + 23*60 + 45
@@ -170,8 +162,6 @@ describe('media-classify', () => {
     expect(parseDuration('not-a-duration')).toBeNull()
   })
 
-  // --- extractDuration ---
-
   it('extractDuration: gets duration from itunes namespace', () => {
     const item = { itunes: { duration: '30:00' } }
     expect(extractDuration(item)).toBe(1800)
@@ -180,8 +170,6 @@ describe('media-classify', () => {
   it('extractDuration: returns null with no itunes', () => {
     expect(extractDuration({ link: 'https://example.com' })).toBeNull()
   })
-
-  // --- extractThumbnail ---
 
   it('extractThumbnail: gets url from itunes.image', () => {
     const item = { itunes: { image: 'https://example.com/art.jpg' } }
@@ -217,8 +205,6 @@ describe('media-classify', () => {
     expect(extractThumbnail({ title: 'No thumbnail' })).toBeNull()
   })
 
-  // --- classifyFeedType ---
-
   it('classifyFeedType: all articles → article', () => {
     const items = [
       { media_type: 'article' as const },
@@ -250,8 +236,6 @@ describe('media-classify', () => {
   it('classifyFeedType: empty items → article', () => {
     expect(classifyFeedType([])).toBe('article')
   })
-
-  // --- extractFirstImageSrc ---
 
   it('extractFirstImageSrc: returns src from first img with double-quoted src', () => {
     const html = '<p><img src="https://example.com/photo.jpg" alt="photo"></p>'

@@ -106,7 +106,6 @@ describe('listUserActiveCommunityBans', () => {
       after: firstPage.page_info.end_cursor!,
     })
     expect(secondPage.results.length).toBeGreaterThanOrEqual(1)
-    // No overlap between pages
     const firstIds = new Set(firstPage.results.map(b => b.id))
     for (const ban of secondPage.results) {
       expect(firstIds.has(ban.id)).toBe(false)

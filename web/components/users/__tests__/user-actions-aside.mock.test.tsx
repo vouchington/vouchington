@@ -1,9 +1,15 @@
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import { UserActionsAside } from '../user-actions-aside'
 
 const mockEntityBookmarkButton = vi.hoisted(() => vi.fn<VitestLooseMock>())
 let mockCurrentUserId = 'viewer-1'
+
+vi.mock(import('next/navigation'), async original => ({
+  ...(await original()),
+  useRouter: navMockModule.useRouter,
+}))
 
 vi.mock(
   import('@/components/shared/entity-bookmark-button'),

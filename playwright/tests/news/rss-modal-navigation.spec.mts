@@ -1,4 +1,4 @@
-import { randomSuffix } from '@vouchington/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 import {
   createTestStoryMembers,
@@ -25,7 +25,9 @@ test('failed RSS navigation keeps the article open and close works offline', asy
   await expect(dialog).toBeHidden()
   await expect(page).not.toHaveURL(/rss_item=/)
   await page.unroute('**/news*')
-  await page.getByTestId('news-item-show-more-link').first().click()
+  // Other tests add news, so the first article can differ by now.
+  const item = requireTestValue(new URL(original).searchParams.get('rss_item'), 'No open article')
+  await page.locator(`[data-pw="news-item-show-more-link"][href*="${item}"]`).click()
   await expect(page).toHaveURL(original)
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('alert')).toHaveCount(0)

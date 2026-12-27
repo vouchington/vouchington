@@ -49,7 +49,6 @@ describe('getUsedSlotsForUser', () => {
         createdById: user.id,
         slotAllocated: true,
       }),
-      // Unallocated prompt — should not count
       insertTestCommunityAgentPrompt({ communityId: community1.id, createdById: user.id }),
     ])
 

@@ -13,7 +13,7 @@ import { ProfileLinkTypeSelect } from './profile-link-type-select'
 export interface ProfileLinkFormData {
   link_type: ProfileLinkType
   url?: string
-  /** Null removes the text. A field left out keeps its old value. */
+  /** A platform link needs a handle, so the server refuses null. */
   handle?: string | null
   name: string | null
 }
@@ -90,6 +90,7 @@ function ProfileLinkFormUI({
           <Input
             id='link-handle'
             name='handle'
+            required
             maxLength={PROFILE_LINK_TEXT_MAX_LENGTH}
             value={handle}
             onChange={e => setHandle(e.target.value)}

@@ -36,8 +36,7 @@ export async function UserRouteLayout({
   const isOwner = isProfileOwner(currentUser, user)
   const viewerIsAdmin = isAdmin(currentUser)
 
-  const deletedUserLabel = t('shared.user.deletedUser')
-  const displayName = getUserLabel(user, deletedUserLabel)
+  const displayName = getUserLabel(user, t)
   const canonicalPath = createUserPathname(user)
   const breadcrumbItems = buildBreadcrumbsForPath(canonicalPath, {
     isAuthenticated: !!currentUser,
@@ -50,9 +49,9 @@ export async function UserRouteLayout({
         <AnonymousStructuredDataScript data={createBreadcrumbSchema(breadcrumbItems, t)} />
       )}
       <UserDetailLayout
+        key={currentUser?.id}
         t={t}
         user={user}
-        deletedUserLabel={deletedUserLabel}
         metrics={profileData.user_metrics}
         profileLinks={profileData.profile_links ?? []}
         blueskyAccount={profileData.bluesky_account ?? null}

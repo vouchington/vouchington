@@ -71,6 +71,15 @@ describe('edit.keyboard', () => {
     })
   })
 
+  it.each([-2_147_483_648, 2_147_483_647])('limits priority at %i', async priority => {
+    render(await EditCrawlerPage({ params: Promise.resolve({ id: 'crawler-1' }) }))
+    const input = screen.getByRole('spinbutton')
+    fireEvent.change(input, { target: { value: String(priority) } })
+    expect(input).toBeValid()
+    fireEvent.change(input, { target: { value: String(priority + Math.sign(priority)) } })
+    expect(input).toBeInvalid()
+  })
+
   describe('EditCrawlerPage — keyboard submit', () => {
     it('resets the edit form when navigating between crawler ids', async () => {
       mockGetCrawler.mockImplementation((id: string) =>

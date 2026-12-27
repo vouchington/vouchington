@@ -1,3 +1,5 @@
+import { ProfileBlockContext } from '../profile-block-context'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { RequestSection } from '@/components/shared/request-section'
 import '@/test-helpers/i18n/mock-json-messages'
 import { getPosts } from '@/lib/api/server'
@@ -8,6 +10,11 @@ import { UserDetailLayout } from '../user-detail-layout'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+
+vi.mock(import('next/navigation'), async original => ({
+  ...(await original()),
+  useRouter: navMockModule.useRouter,
+}))
 
 vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
 vi.mock(import('../render-user-asides'), () => ({ renderUserAsides: () => <div /> }))
@@ -47,6 +54,8 @@ vi.mock(import('@/components/posts/post-time-range-select'), () => ({
 }))
 
 import { renderUserPostsPage } from '../user-posts-page'
+
+const blocked = { userId: 'alice', blocked: true, setBlocked: vi.fn<(active: boolean) => void>() }
 
 describe('renderUserPostsPage', () => {
   it('renders PostList with all post types when postTypes is undefined (All posts)', async () => {
@@ -102,7 +111,6 @@ describe('renderUserPostsPage', () => {
             typeof UserDetailLayout
           >['user']
         }
-        deletedUserLabel='Deleted'
         profileLinks={[]}
         blueskyAccount={null}
         breadcrumbItems={[]}
@@ -142,4 +150,15 @@ describe('renderUserPostsPage', () => {
       tags: { context: 'profile-posts' },
     })
   })
+  it.each([undefined, 'discussion', 'review', 'comment'] as const)(
+    'replaces the %s list with an unblock action for the blocker',
+    async postTypes => {
+      const page = await renderUserPostsPage({ idOrUsername: 'alice', postTypes })
+      render(<ProfileBlockContext.Provider value={blocked}>{page}</ProfileBlockContext.Provider>)
+      expect(screen.getByRole('heading', { name: 'You blocked this person' })).toBeVisible()
+      expect(screen.getByText('Their posts are hidden from you.')).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Unblock' })).toBeVisible()
+      expect(screen.queryByTestId('post-list')).toBeNull()
+    },
+  )
 })

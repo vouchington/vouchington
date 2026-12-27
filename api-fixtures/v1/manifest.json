@@ -32,6 +32,104 @@
       "statusCodes": [204],
       "statusKnowledge": "explicit"
     },
+    "DELETE:/api/v1/auth/passkeys/:id": {
+      "bodyKind": "none",
+      "hash": "4088de9fb3560826dcfb7fea014b55c235e18ed712559ee5ae3f7bd3862942f0",
+      "mediaTypeKnowledge": "none",
+      "method": "DELETE",
+      "routeTemplate": "/api/v1/auth/passkeys/:id",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "type": "null"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-passkeys.mts",
+      "statusCodes": [204],
+      "statusKnowledge": "explicit"
+    },
+    "DELETE:/api/v1/auth/totp/:id": {
+      "bodyKind": "none",
+      "hash": "4088de9fb3560826dcfb7fea014b55c235e18ed712559ee5ae3f7bd3862942f0",
+      "mediaTypeKnowledge": "none",
+      "method": "DELETE",
+      "routeTemplate": "/api/v1/auth/totp/:id",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "type": "null"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-totp.mts",
+      "statusCodes": [204],
+      "statusKnowledge": "explicit"
+    },
+    "DELETE:/api/v1/auth/totp/:id#refused": {
+      "bodyKind": "content",
+      "hash": "aae80967a78ed3bc37b4a14f3a4f80cad1ef3e16a6d2235b8624c06b3ed8408e",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "DELETE",
+      "routeTemplate": "/api/v1/auth/totp/:id",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": "MFA_REAUTH_REQUIRED"
+              }
+            },
+            "message": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-totp.mts",
+      "statusCodes": [403],
+      "statusKnowledge": "explicit"
+    },
+    "DELETE:/api/v1/auth/totp/:id#staff": {
+      "bodyKind": "content",
+      "hash": "51dc09330840a35735291343538a7789fab356750cee52535bf30b5e2118d353",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "DELETE",
+      "routeTemplate": "/api/v1/auth/totp/:id",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": "STAFF_MFA_REQUIRED"
+              }
+            },
+            "message": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-totp.mts",
+      "statusCodes": [403],
+      "statusKnowledge": "explicit"
+    },
     "DELETE:/api/v1/communities/:communitySlug/classifier-slot": {
       "bodyKind": "content",
       "hash": "cc56a21397f0933eb68b3e0472c6b2cbe75acbb739e7c75301fb76273c9f2edf",
@@ -7943,6 +8041,140 @@
       "source": "backend/api/v1/sessions-authentication/auth-oauth-broker.mts",
       "statusKnowledge": "default"
     },
+    "GET:/api/v1/auth/passkeys": {
+      "bodyKind": "content",
+      "hash": "2e6bed216c16d16acc07849ef7abcce03654b963f6bef7c49ec91e6e9eb930b9",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/auth/passkeys",
+      "schema": {
+        "definitions": {
+          "PageInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "end_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "has_next_page": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "start_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "page_info": {
+              "required": true,
+              "schema": {
+                "name": "PageInfo",
+                "type": "ref"
+              }
+            },
+            "results": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "created_at": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "device_type": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "literal",
+                            "value": "singleDevice"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "multiDevice"
+                          }
+                        ]
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "is_backed_up": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "last_used_at": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "name": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-passkeys.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "default"
+    },
     "GET:/api/v1/auth/re-auth/methods": {
       "bodyKind": "content",
       "hash": "14f136262ac9ba27c31f8059c2e7640ce2941759baf1a3830cdfe813b10ce13b",
@@ -8166,6 +8398,104 @@
         }
       },
       "source": "backend/api/v1/sessions-authentication/auth-sessions.mts",
+      "statusKnowledge": "default"
+    },
+    "GET:/api/v1/auth/totp": {
+      "bodyKind": "content",
+      "hash": "c4ca6e43f17c7035b34f3ba03743c885ee63042bf113e9a6f6f8877b38c2e299",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/auth/totp",
+      "schema": {
+        "definitions": {
+          "PageInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "end_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "has_next_page": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "start_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "page_info": {
+              "required": true,
+              "schema": {
+                "name": "PageInfo",
+                "type": "ref"
+              }
+            },
+            "results": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "created_at": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "name": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-totp.mts",
+      "statusCodes": [200],
       "statusKnowledge": "default"
     },
     "GET:/api/v1/captcha-config": {
@@ -16728,7 +17058,7 @@
     },
     "GET:/api/v1/content-limits": {
       "bodyKind": "content",
-      "hash": "47a15f6c46ec0ac72ddf294316804deeb588c7e64b1ea976214715612a2255f5",
+      "hash": "b32bca2c9f4f17d8cdb6a61ba0369dc9e68686af43939d8de41e354bd18676f7",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -16751,6 +17081,12 @@
                 }
               },
               "post_images_max": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "post_markdown_max_length": {
                 "required": true,
                 "schema": {
                   "type": "number"
@@ -32404,7 +32740,7 @@
     },
     "GET:/api/v1/memberships/me": {
       "bodyKind": "content",
-      "hash": "db261a165ca4b147d82c7f95a30cf082d6f60cbe1cdadfd398af2ef83bb331f5",
+      "hash": "44ce794b59291abf83f9ddee2c04ed35a39e2a64850d57c01ad0c4c10b3c2a07",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -32788,6 +33124,10 @@
                                 "schema": {
                                   "type": "union",
                                   "variants": [
+                                    {
+                                      "type": "literal",
+                                      "value": "administrator_refund"
+                                    },
                                     {
                                       "type": "literal",
                                       "value": "automatic_refund"
@@ -33293,6 +33633,10 @@
                                 "schema": {
                                   "type": "union",
                                   "variants": [
+                                    {
+                                      "type": "literal",
+                                      "value": "administrator_refund"
+                                    },
                                     {
                                       "type": "literal",
                                       "value": "automatic_refund"
@@ -90514,6 +90858,112 @@
       "statusCodes": [200],
       "statusKnowledge": "explicit"
     },
+    "POST:/api/v1/auth/totp": {
+      "bodyKind": "content",
+      "hash": "dd95723f03b55dd1b5742f3cadde93f8e6499b2b33b37af68172b004a1d8e71e",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/auth/totp",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "authenticator": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "created_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "name": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "secret": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "uri": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-totp.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "default"
+    },
+    "POST:/api/v1/auth/totp/setup/verification": {
+      "bodyKind": "content",
+      "hash": "bbe8d2151c42741f2da683090a3873e880242d20f9056d2820bc868bcb0b1106",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/auth/totp/setup/verification",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "authenticator": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "created_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "name": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-totp.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "default"
+    },
     "POST:/api/v1/communities/:communitySlug/automod/recent-actions/feedback": {
       "bodyKind": "content",
       "hash": "804a8739c8918d07abd3cf227a4e11bf48c4766e5ee36403d95001d2032c1170",
@@ -97450,7 +97900,7 @@
     },
     "POST:/api/v1/my/messages/:conversationId/participants": {
       "bodyKind": "content",
-      "hash": "291c7bb63b86c403bb8478fd3ee2a7dd7499a6add8610125397d64953f17d3b1",
+      "hash": "b47e832022dbe28859b7305fefc270b1baad00c8ab0a81bd4d39bf26beaff242",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -97605,6 +98055,16 @@
               "schema": {
                 "name": "ConversationParticipant",
                 "type": "ref"
+              }
+            },
+            "participants": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "name": "ConversationParticipant",
+                  "type": "ref"
+                },
+                "type": "array"
               }
             }
           },
@@ -105919,6 +106379,223 @@
     },
     {
       "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/auth/totp",
+      "bodyFile": "responses/native.auth.totp.list.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.totp.list",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/sessions-authentication/auth-totp.test.mts"],
+      "path": "/api/v1/auth/totp",
+      "pending": true,
+      "responseSchema": {
+        "hash": "9369d40df8f9715558fc9bce896ff6c7100c7517af9fb139849f64fc7e44a650",
+        "key": "native.auth.totp.list"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/auth/totp"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-sign-in-method-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/auth/passkeys",
+      "bodyFile": "responses/native.auth.passkeys.list.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.passkeys.list",
+      "method": "GET",
+      "migratedFrom": [
+        "backend/api/v1/sessions-authentication/__tests__/auth-passkeys-pagination.test.mts"
+      ],
+      "path": "/api/v1/auth/passkeys",
+      "pending": true,
+      "responseSchema": {
+        "hash": "00b5dc808254dcd4e49232e604e3ad4a2864f663e36fe7b9972d2406db6ffab2",
+        "key": "native.auth.passkeys.list"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/auth/passkeys"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-sign-in-method-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/auth/totp",
+      "bodyFile": "responses/native.auth.totp.setup.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.totp.setup",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/sessions-authentication/auth-totp.test.mts"],
+      "path": "/api/v1/auth/totp",
+      "pending": true,
+      "requestBody": {
+        "name": "Fixture",
+        "re_auth_token": "fixture-setup-proof"
+      },
+      "responseSchema": {
+        "hash": "c4159b4457634f0d7ac379e16d6e17f03d02817487a838085f21bd5feb3dd8b4",
+        "key": "native.auth.totp.setup"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/auth/totp"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-sign-in-method-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/auth/totp/setup/verification",
+      "bodyFile": "responses/native.auth.totp.verify.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.totp.verify",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/sessions-authentication/auth-totp.test.mts"],
+      "path": "/api/v1/auth/totp/setup/verification",
+      "pending": true,
+      "requestBody": {
+        "authenticator_id": "70000000-0000-7000-8000-000000001045",
+        "code": "123456",
+        "re_auth_token": "fixture-verification-proof"
+      },
+      "responseSchema": {
+        "hash": "5e9df2e5f65348f9e87bfc681e82e6e2414d158c0d888d5564b8f2ef0271f6bd",
+        "key": "native.auth.totp.verify"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/auth/totp/setup/verification"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-sign-in-method-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "DELETE:/api/v1/auth/totp/:id",
+      "bodyFile": "responses/native.auth.totp.remove.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.totp.remove",
+      "method": "DELETE",
+      "migratedFrom": [
+        "backend/api/v1/sessions-authentication/__tests__/account-change-error-codes.test.mts"
+      ],
+      "path": "/api/v1/auth/totp/70000000-0000-7000-8000-000000001045",
+      "pending": true,
+      "requestBody": {
+        "re_auth_token": "fixture-removal-proof"
+      },
+      "responseSchema": {
+        "hash": "bcde375ebd4cbacf651311181173836b169d5a360c6ac158c6a2cdaf49be3f61",
+        "key": "native.auth.totp.remove"
+      },
+      "route": {
+        "pathParams": {
+          "id": "70000000-0000-7000-8000-000000001045"
+        },
+        "routeTemplate": "/api/v1/auth/totp/:id"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-sign-in-method-cases.mts"
+      },
+      "status": 204
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "DELETE:/api/v1/auth/passkeys/:id",
+      "bodyFile": "responses/native.auth.passkeys.remove.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.passkeys.remove",
+      "method": "DELETE",
+      "migratedFrom": ["backend/api/v1/sessions-authentication/__tests__/auth-passkeys.test.mts"],
+      "path": "/api/v1/auth/passkeys/70000000-0000-7000-8000-000000001046",
+      "pending": true,
+      "requestBody": {
+        "re_auth_token": "fixture-removal-proof"
+      },
+      "responseSchema": {
+        "hash": "bcde375ebd4cbacf651311181173836b169d5a360c6ac158c6a2cdaf49be3f61",
+        "key": "native.auth.passkeys.remove"
+      },
+      "route": {
+        "pathParams": {
+          "id": "70000000-0000-7000-8000-000000001046"
+        },
+        "routeTemplate": "/api/v1/auth/passkeys/:id"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-sign-in-method-cases.mts"
+      },
+      "status": 204
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "DELETE:/api/v1/auth/totp/:id#staff",
+      "bodyFile": "responses/native.auth.totp.remove.staff.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.totp.remove.staff",
+      "method": "DELETE",
+      "migratedFrom": [
+        "backend/api/v1/sessions-authentication/__tests__/account-change-error-codes.test.mts"
+      ],
+      "path": "/api/v1/auth/totp/70000000-0000-7000-8000-000000001045",
+      "pending": true,
+      "requestBody": {
+        "re_auth_token": "fixture-removal-proof"
+      },
+      "responseSchema": {
+        "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
+        "key": "native.auth.totp.remove.staff"
+      },
+      "route": {
+        "pathParams": {
+          "id": "70000000-0000-7000-8000-000000001045"
+        },
+        "routeTemplate": "/api/v1/auth/totp/:id"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-sign-in-method-cases.mts"
+      },
+      "status": 403
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "DELETE:/api/v1/auth/totp/:id#refused",
+      "bodyFile": "responses/native.auth.totp.remove.refused.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.totp.remove.refused",
+      "method": "DELETE",
+      "migratedFrom": [
+        "backend/api/v1/sessions-authentication/__tests__/account-change-error-codes.test.mts"
+      ],
+      "path": "/api/v1/auth/totp/70000000-0000-7000-8000-000000001045",
+      "pending": true,
+      "requestBody": {
+        "re_auth_token": "fixture-removal-proof"
+      },
+      "responseSchema": {
+        "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
+        "key": "native.auth.totp.remove.refused"
+      },
+      "route": {
+        "pathParams": {
+          "id": "70000000-0000-7000-8000-000000001045"
+        },
+        "routeTemplate": "/api/v1/auth/totp/:id"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-sign-in-method-cases.mts"
+      },
+      "status": 403
+    },
+    {
+      "auth": "fixture-user",
       "backendResponseContractKey": "POST:/api/v1/rss-feed-items/:rssFeedItemId/shares#bot-challenge",
       "bodyFile": "responses/native.bot-challenge.required.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
@@ -108149,7 +108826,7 @@
       "migratedFrom": ["backend/api/v1/content-limits/content-limits.mts"],
       "path": "/api/v1/content-limits",
       "responseSchema": {
-        "hash": "e548367c2aa5c52b47affce1413c38e2c48c1425d9c69976beeb153794a551c2",
+        "hash": "3a5013c7bddef9f9653db35de137f00cbf5f791bbb3f324239048f07f9aacc26",
         "key": "native.content-limits.default"
       },
       "route": {
@@ -108260,7 +108937,7 @@
       "migratedFrom": ["backend/api/v1/dynamic-config/dynamic-config.mts"],
       "path": "/api/v1/dynamic-config/namespaces/post-content-limits-config",
       "responseSchema": {
-        "hash": "ff626ab4df8ee0d3f740c491f76ad7180571e39e39ddadbb5a7e3f34d1d3d686",
+        "hash": "3a63cdc0530a06c5313242c0db878068a46655d3020e45b3b45fbcdacf572ebc",
         "key": "native.dynamic-config.namespace.integer"
       },
       "route": {
@@ -113504,11 +114181,12 @@
       "method": "POST",
       "migratedFrom": ["predecessor-issue#6575"],
       "path": "/api/v1/my/messages/00000000-0000-7000-8000-000000000101/participants",
+      "pending": true,
       "requestBody": {
         "user_id": "00000000-0000-7000-8000-000000000003"
       },
       "responseSchema": {
-        "hash": "ebf1651154ecb86c978f987939958a6e15cfad2953acee7b665d952a52afabf2",
+        "hash": "004ce2d2923bc871791dcdce25411c64cb345416769e4d0aaeb8017a988801ac",
         "key": "native.messages.participant-add.default"
       },
       "route": {
