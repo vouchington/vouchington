@@ -96,7 +96,7 @@ importers:
         version: 18.9.1
       eslint-plugin-no-mistakes:
         specifier: ^0.118.0
-        version: 0.118.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@6.0.3))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
+        version: 0.118.0(@typescript-eslint/parser@8.76.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-playwright:
         specifier: ^2.12.3
         version: 2.12.3(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
@@ -120,7 +120,7 @@ importers:
         version: 31.3.0(@noble/hashes@2.4.0)
       knip:
         specifier: ^6
-        version: 6.56.2
+        version: 6.57.0
       no-mistakes:
         specifier: ^0.118.0
         version: 0.118.0(vitest@5.1.2)
@@ -150,7 +150,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@typescript/typescript6@6.0.2)(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1458,7 +1458,7 @@ importers:
         version: 0.83.0
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@typescript/typescript6@6.0.2)(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
 
   backend/data-stores/valkey:
     dependencies:
@@ -13675,7 +13675,7 @@ importers:
         version: 1.0.0
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@typescript/typescript6@6.0.2)(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
     devDependencies:
       '@apple/app-store-server-library':
         specifier: ^4.0.0
@@ -15928,7 +15928,7 @@ importers:
         version: 11.0.5
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@typescript/typescript6@6.0.2)(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
     devDependencies:
       '@types/picomatch':
         specifier: ^4.0.3
@@ -16127,7 +16127,7 @@ importers:
         version: 3.1194.0
       '@sentry/aws-serverless':
         specifier: ^11.28.0
-        version: 11.28.0
+        version: 11.28.0(rollup@4.63.4)
       '@ts-shared/deploy-environment':
         specifier: workspace:^
         version: link:../../ts-shared/deploy-environment
@@ -16204,7 +16204,7 @@ importers:
         version: 0.118.0(vitest@5.1.2)
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@typescript/typescript6@6.0.2)(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -22821,8 +22821,8 @@ packages:
     resolution: {integrity: sha512-cezEd/DTyyht9cvSSURyygXPfy04GtWO/5e6ZPvH7fCtjKz9PYOmuawphw1Ctd1f6C+5JypXfGD7ahNMXvevBA==}
     engines: {node: '>=18'}
 
-  globster@1.0.1:
-    resolution: {integrity: sha512-vQKXkjX2W/gG5tm4ONpQTQe/7kDnij4Zb7M+QD7px80jVo9xZLwep2jz3UuYvY18WrsJkzKPGafp1nvwshe/0w==}
+  globster@1.0.2:
+    resolution: {integrity: sha512-v8H9jN8c5LfRsefPOHfLctPjjH1+HpsdF+p0GrhuCC7Nnk/Ha51m1+xto9oB172tWyVyQB/1AzucWwVXW7FTwA==}
     engines: {node: ^20.19.0 || >=22.12.0}
 
   google-auth-library@11.4.1:
@@ -23244,8 +23244,8 @@ packages:
     resolution: {integrity: sha512-o+NO+8WrRiQEE4/7nwRJhN1HWpVmJm511pBHUxPLtp0BUISzlBplORYSmTclCnJvQq2tKu/sgl3xVpkc7ZWuQQ==}
     engines: {node: '>=6'}
 
-  knip@6.56.2:
-    resolution: {integrity: sha512-N20BDG8LLMj8x6KdNuEmzvXvYyJO/iEeCjNwcbt4SZ4Elx3ziWPrwqwtVpoXCssAi5sqdoM+8GD3FRZyPqLjJw==}
+  knip@6.57.0:
+    resolution: {integrity: sha512-F/cqjUy10RKqdWN241Qx4CGNmifNr+Evk7NKp9fO8dLfTOjVqjfkpzZdzMdvkObHD+wtc1kvjP/HXCT6WLzXog==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
@@ -28812,7 +28812,7 @@ snapshots:
       domhandler: 5.0.3
       selderee: 0.12.0
 
-  '@sentry/aws-serverless@11.28.0':
+  '@sentry/aws-serverless@11.28.0(rollup@4.63.4)':
     dependencies:
       '@sentry/conventions': 0.38.0
       '@sentry/core': 11.28.0
@@ -29556,21 +29556,6 @@ snapshots:
       - supports-color
       - tsrs
 
-  '@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@6.0.3)':
-    dependencies:
-      '@typescript-eslint/scope-manager': 8.76.0
-      '@typescript-eslint/types': 8.76.0
-      '@typescript-eslint/typescript-estree': 8.76.0(supports-color@10.2.2)(tsrs@7.1.0)(typescript@6.0.3)
-      '@typescript-eslint/visitor-keys': 8.76.0
-      debug: 4.4.3(supports-color@10.2.2)
-      eslint: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
-      typescript: 6.0.3
-    transitivePeerDependencies:
-      - '@typescript/native'
-      - supports-color
-      - tsrs
-    optional: true
-
   '@typescript-eslint/project-service@8.76.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)':
     dependencies:
       '@typescript-eslint/tsconfig-utils': 8.76.0(@typescript/typescript6@6.0.2)
@@ -29580,16 +29565,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@typescript-eslint/project-service@8.76.0(supports-color@10.2.2)(typescript@6.0.3)':
-    dependencies:
-      '@typescript-eslint/tsconfig-utils': 8.76.0(typescript@6.0.3)
-      '@typescript-eslint/types': 8.76.0
-      debug: 4.4.3(supports-color@10.2.2)
-      typescript: 6.0.3
-    transitivePeerDependencies:
-      - supports-color
-    optional: true
-
   '@typescript-eslint/scope-manager@8.76.0':
     dependencies:
       '@typescript-eslint/types': 8.76.0
@@ -29598,11 +29573,6 @@ snapshots:
   '@typescript-eslint/tsconfig-utils@8.76.0(@typescript/typescript6@6.0.2)':
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
-
-  '@typescript-eslint/tsconfig-utils@8.76.0(typescript@6.0.3)':
-    dependencies:
-      typescript: 6.0.3
-    optional: true
 
   '@typescript-eslint/types@8.76.0': {}
 
@@ -29622,24 +29592,6 @@ snapshots:
       tsrs: 7.1.0
     transitivePeerDependencies:
       - supports-color
-
-  '@typescript-eslint/typescript-estree@8.76.0(supports-color@10.2.2)(tsrs@7.1.0)(typescript@6.0.3)':
-    dependencies:
-      '@typescript-eslint/project-service': 8.76.0(supports-color@10.2.2)(typescript@6.0.3)
-      '@typescript-eslint/tsconfig-utils': 8.76.0(typescript@6.0.3)
-      '@typescript-eslint/types': 8.76.0
-      '@typescript-eslint/visitor-keys': 8.76.0
-      debug: 4.4.3(supports-color@10.2.2)
-      minimatch: 11.0.13
-      semver: 7.8.6
-      tinyglobby: 0.2.17
-      ts-api-utils: 2.5.0(typescript@6.0.3)
-      typescript: 6.0.3
-    optionalDependencies:
-      tsrs: 7.1.0
-    transitivePeerDependencies:
-      - supports-color
-    optional: true
 
   '@typescript-eslint/visitor-keys@8.76.0':
     dependencies:
@@ -30772,13 +30724,13 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-plugin-no-mistakes@0.118.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@6.0.3))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)):
+  eslint-plugin-no-mistakes@0.118.0(@typescript-eslint/parser@8.76.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)):
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
       eslint: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
       shell-quote: 1.12.0
     optionalDependencies:
-      '@typescript-eslint/parser': 8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@6.0.3)
+      '@typescript-eslint/parser': 8.76.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0)
       typescript: '@typescript/typescript6@6.0.2'
 
   eslint-plugin-playwright@2.12.3(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)):
@@ -31147,7 +31099,7 @@ snapshots:
 
   globals@17.12.0: {}
 
-  globster@1.0.1:
+  globster@1.0.2:
     dependencies:
       picomatch: 4.0.7
 
@@ -31547,11 +31499,11 @@ snapshots:
 
   kleur@4.1.5: {}
 
-  knip@6.56.2:
+  knip@6.57.0:
     dependencies:
       formatly: 0.12.3
       get-tsconfig: 4.14.7
-      globster: 1.0.1
+      globster: 1.0.2
       jiti: 2.7.0
       oxc-parser: 0.162.0
       oxc-resolver: 11.25.0
@@ -33433,11 +33385,6 @@ snapshots:
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
 
-  ts-api-utils@2.5.0(typescript@6.0.3):
-    dependencies:
-      typescript: 6.0.3
-    optional: true
-
   ts-dedent@2.3.0: {}
 
   tsconfig-paths-webpack-plugin@4.2.0:
@@ -33704,7 +33651,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vouchington-tooling@9.0.0(@typescript/typescript6@6.0.2)(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2):
+  vouchington-tooling@9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2):
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
@@ -33714,6 +33661,7 @@ snapshots:
       picomatch: 4.0.7
       remark: 15.0.1(supports-color@10.2.2)
       remark-gfm: 4.0.1(supports-color@10.2.2)
+      typescript: '@typescript/typescript6@6.0.2'
       yaml: 2.9.1
     optionalDependencies:
       '@libpg-query/parser': 18.0.0
@@ -33721,7 +33669,6 @@ snapshots:
       '@vouchington/postgres': 0.11.0
       '@vouchington/worker-runtime': 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       no-mistakes: 0.118.0(vitest@5.1.2)
-      typescript: '@typescript/typescript6@6.0.2'
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
     transitivePeerDependencies:
       - '@typescript/native'
