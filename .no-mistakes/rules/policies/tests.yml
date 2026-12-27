@@ -181,6 +181,7 @@
       backend-real-glide-mq: [backend]
       backend-embedding-creation-capacity: [backend]
       backend-no-data-mocks: [backend]
+      backend-script-units: [backend]
       backend-modules: [backend]
       backend-test-helpers: [backend]
       backend-contract-artifacts: [backend]
