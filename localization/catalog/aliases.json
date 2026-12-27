@@ -10542,6 +10542,7 @@
 {"alias":"settings.privacy.seeSpending","consumer":"web","copyId":"copy.settings.privacy.seeSpending"},
 {"alias":"settings.privacy.seeTrust","consumer":"web","copyId":"copy.settings.privacy.seeTrust"},
 {"alias":"settings.privacy.sendMessages","consumer":"web","copyId":"copy.settings.privacy.sendMessages"},
+{"alias":"settings.profileLinks.invalidHandle","consumer":"web","copyId":"copy.settings.profileLinks.invalidHandle"},
 {"alias":"settings.topics.merge.checkStatus","consumer":"web","copyId":"copy.topics.merge.checkStatus"},
 {"alias":"settings.topics.merge.completed","consumer":"web","copyId":"copy.topics.merge.completed"},
 {"alias":"settings.topics.merge.experienceTemplate","consumer":"web","copyId":"copy.topics.merge.experienceTemplate"},

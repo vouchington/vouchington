@@ -49741,6 +49741,7 @@
 {"alias":"extracted.users.profileLinks.website_b5a229ac","consumer":"web","pattern":"/my/profile"},
 {"alias":"extracted.users.profileLinks.xTwitter_d364b13a","consumer":"web","pattern":"/my/profile"},
 {"alias":"extracted.users.profileLinks.youtube_fb7accff","consumer":"web","pattern":"/my/profile"},
+{"alias":"settings.profileLinks.invalidHandle","consumer":"web","pattern":"/my/profile"},
 {"alias":"extracted.asides.aboutVouchaAside.aboutVoucha_693dc277","consumer":"web","pattern":"/my/referral-links"},
 {"alias":"extracted.asides.aboutVouchaAside.realDataFromRealPeopleBrowse_94b6ed2c","consumer":"web","pattern":"/my/referral-links"},
 {"alias":"extracted.asides.connectSocialAsideContent.connectAccounts_a7223ac1","consumer":"web","pattern":"/my/referral-links"},
