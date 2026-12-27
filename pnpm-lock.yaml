@@ -2614,18 +2614,12 @@ importers:
 
   backend/modules/search-utils:
     dependencies:
-      '@data-stores/valkey':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
-      valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
 
   backend/modules/sse-lifecycle: {}
 
@@ -5261,6 +5255,9 @@ importers:
       '@services/post-publication':
         specifier: workspace:^
         version: link:../post-publication
+      '@services/search-config':
+        specifier: workspace:^
+        version: link:../search-config
       '@services/users':
         specifier: workspace:^
         version: link:../users
@@ -8348,6 +8345,9 @@ importers:
       '@services/pagination':
         specifier: workspace:^
         version: link:../pagination
+      '@services/search-config':
+        specifier: workspace:^
+        version: link:../search-config
       '@ts-shared/utils':
         specifier: workspace:^
         version: link:../../../ts-shared/utils
@@ -11586,6 +11586,9 @@ importers:
       '@services/rss-feed-items':
         specifier: workspace:^
         version: link:../rss-feed-items
+      '@services/search-config':
+        specifier: workspace:^
+        version: link:../search-config
       '@services/topic-revisions':
         specifier: workspace:^
         version: link:../topic-revisions
@@ -11778,6 +11781,15 @@ importers:
         specifier: workspace:^
         version: link:../../types
 
+  backend/services/search-config:
+    dependencies:
+      '@data-stores/valkey':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey
+      valkyries:
+        specifier: ^1.0.0
+        version: 1.0.0
+
   backend/services/search-params:
     dependencies:
       '@data-stores/psql':
@@ -11786,9 +11798,6 @@ importers:
       '@modules/pagination':
         specifier: workspace:^
         version: link:../../modules/pagination
-      '@modules/search-utils':
-        specifier: workspace:^
-        version: link:../../modules/search-utils
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -11804,6 +11813,9 @@ importers:
       '@services/pagination':
         specifier: workspace:^
         version: link:../pagination
+      '@services/search-config':
+        specifier: workspace:^
+        version: link:../search-config
       '@services/urls-hostnames':
         specifier: workspace:^
         version: link:../urls-hostnames
@@ -12378,6 +12390,9 @@ importers:
       '@services/post-publication':
         specifier: workspace:^
         version: link:../post-publication
+      '@services/search-config':
+        specifier: workspace:^
+        version: link:../search-config
       '@services/topic-revisions':
         specifier: workspace:^
         version: link:../topic-revisions

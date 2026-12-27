@@ -51,6 +51,7 @@
     "@services/memberships": "workspace:^",
     "@services/post-publication": "workspace:^",
     "@services/rss-feed-items": "workspace:^",
+    "@services/search-config": "workspace:^",
     "@services/topic-revisions": "workspace:^",
     "@services/topics": "workspace:^",
     "@services/urls": "workspace:^",

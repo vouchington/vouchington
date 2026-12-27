@@ -1,9 +1,10 @@
+import { getNameWordLimit } from '@services/search-config'
 import { nameMatches, nameRank } from '@modules/search-utils/name'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { CommunitySortMode } from '../search-types.mts'
 
 function textMatch(search: string): SQLStatement {
-  return nameMatches('c.name', search, {
+  return nameMatches('c.name', search, getNameWordLimit(), {
     description: sql`c.search_vector @@ websearch_to_tsquery('voucha_english', ${search})`,
   })
 }

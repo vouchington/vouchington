@@ -15,3 +15,10 @@ export function getTopicSearchTermLimit(): number {
     maxValue: searchParamsMaxValues.max_topic_search_terms,
   })
 }
+
+export function getNameWordLimit(): number {
+  return getBoundedPositiveIntegerField(searchParamsConfig, 'max_name_words', {
+    defaultValue: searchParamsMaxValues.max_name_words,
+    maxValue: searchParamsMaxValues.max_name_words,
+  })
+}

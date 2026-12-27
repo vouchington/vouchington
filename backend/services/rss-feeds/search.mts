@@ -1,3 +1,4 @@
+import { getNameWordLimit } from '@services/search-config'
 import { withFeedTitle } from '@ts-shared/utils/source-topic-name'
 import { nameMatches, nameRank } from '@modules/search-utils/name'
 import { read } from '@data-stores/psql'
@@ -89,7 +90,7 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
   query.append(sql`rss_feed_ids AS MATERIALIZED (SELECT id`)
   if (hasTextSearch) {
     filters.push(
-      nameMatches('rss_feeds.title', text_search_query, {
+      nameMatches('rss_feeds.title', text_search_query, getNameWordLimit(), {
         keyed: topics.topicIds.length > 0 && !topics.includesDescendants,
       }),
     )

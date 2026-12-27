@@ -58,6 +58,7 @@
     "@services/moderator-actions": "workspace:^",
     "@services/notifications": "workspace:^",
     "@services/post-publication": "workspace:^",
+    "@services/search-config": "workspace:^",
     "@services/users": "workspace:^",
     "@ts-shared/languages": "workspace:^",
     "@ts-shared/utils": "workspace:^",

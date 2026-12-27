@@ -42,6 +42,7 @@
     "@services/media-delivery-safety": "workspace:^",
     "@services/pagination": "workspace:^",
     "@services/post-publication": "workspace:^",
+    "@services/search-config": "workspace:^",
     "@services/topic-revisions": "workspace:^",
     "@services/urls": "workspace:^",
     "@services/urls-hostnames": "workspace:^",

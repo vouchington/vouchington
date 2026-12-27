@@ -1,3 +1,4 @@
+import { getNameWordLimit } from '@services/search-config'
 import { nameMatches } from '@modules/search-utils/name'
 import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import type { TopicSearchOptions, TopicSearchSort } from './types.mts'
@@ -27,9 +28,9 @@ export function buildTopicSearchBaseWhereClauses(
     ...(text
       ? [
           sql`(`
-            .append(nameMatches('t.name', text))
+            .append(nameMatches('t.name', text, getNameWordLimit()))
             .append(' OR ')
-            .append(nameMatches('t.slug', text))
+            .append(nameMatches('t.slug', text, getNameWordLimit()))
             .append(')'),
         ]
       : []),

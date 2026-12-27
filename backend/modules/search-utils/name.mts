@@ -1,5 +1,3 @@
-import { searchParamsConfig, searchParamsMaxValues } from './config.mts'
-import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { escapeLikePattern } from './like.mts'
 
@@ -14,13 +12,10 @@ function folded(column: NameColumn): SQLStatement {
 export function nameMatches(
   column: NameColumn,
   query: string,
+  limit: number,
   options: { keyed?: boolean; description?: SQLStatement } = {},
 ): SQLStatement {
   const words = query.trim().normalize('NFC').split(/\s+/u)
-  const limit = getBoundedPositiveIntegerField(searchParamsConfig, 'max_name_words', {
-    defaultValue: searchParamsMaxValues.max_name_words,
-    maxValue: searchParamsMaxValues.max_name_words,
-  })
   if (words.length > limit || !query.trim() || (!options.keyed && !/[\p{L}\p{N}]/u.test(query)))
     return sql`FALSE`
   const condition = sql`(`

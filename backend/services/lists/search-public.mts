@@ -1,3 +1,4 @@
+import { getNameWordLimit } from '@services/search-config'
 import { read, type QueryOptions } from '@data-stores/psql'
 import { nameMatches, nameRank } from '@modules/search-utils/name'
 import assert from 'http-assert'
@@ -28,7 +29,7 @@ export async function searchPublicLists(
     WHERE user_lists.visibility = 'public'
       AND user_lists.removed_at IS NULL
       AND `
-      .append(nameMatches('user_lists.name', query))
+      .append(nameMatches('user_lists.name', query, getNameWordLimit()))
       .append(sql`
       AND NOT EXISTS (
         SELECT 1 FROM user_suspensions
