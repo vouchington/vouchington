@@ -2,6 +2,7 @@ import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
+import { apiRequest } from '../../helpers/api-request.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import {
   createTestUserWithAge,
@@ -50,6 +51,48 @@ test.describe('Review topic retyped after choosing one', () => {
     await topicOption(page, second).click()
     await page.getByTestId('post-form-submit').click()
     await expect(page).toHaveURL(/\/review\//)
+    await expect(page.getByRole('main')).toContainText(second)
+    await expect(page.getByRole('main')).not.toContainText(first)
+  })
+})
+
+test.describe('Discussion topic retyped without choosing another', () => {
+  test.use({ allowErrorToasts: 'Saves a discussion whose retyped topic was never chosen' })
+
+  test('is not dropped from the saved discussion', async ({ page }) => {
+    const suffix = randomSuffix()
+    const first = `Harbor Lounge ${suffix}`
+    const second = `Garden Lounge ${suffix}`
+    const { id: topicId } = await insertTestTopic(first, `harbor-lounge-${suffix}`)
+    await insertTestTopic(second, `garden-lounge-${suffix}`)
+    const author = requireTestValue(
+      await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+      'Expected a discussion author',
+    )
+    await loginAsUser(page, author.id)
+    const created = await apiRequest(page, 'POST', '/api/v1/posts', {
+      post_type: 'discussion',
+      title: `Quiet lounges ${suffix}`,
+      markdown: REVIEW,
+      categories: [{ type: 'topic', topic_id: topicId }],
+    })
+    expect(created.status()).toBe(201)
+    const { post } = (await created.json()) as { post: { id: string } }
+    await navigateTo(page, `/discussion/${post.id}/edit`)
+
+    const topicInput = page.getByTestId('topic-autocomplete-input')
+    await expect(topicInput).toHaveValue(first)
+    await topicInput.fill(second)
+    await expect(topicOption(page, second)).toBeVisible()
+    await topicInput.press('Escape')
+    await page.getByTestId('post-form-submit').click()
+    await expect(page.getByText('Choose a topic from the list for each category')).toBeVisible()
+    await expect(page).toHaveURL(/\/edit$/)
+
+    await topicInput.fill(`${second} `)
+    await topicOption(page, second).click()
+    await page.getByTestId('post-form-submit').click()
+    await expect(page).not.toHaveURL(/\/edit$/)
     await expect(page.getByRole('main')).toContainText(second)
     await expect(page.getByRole('main')).not.toContainText(first)
   })

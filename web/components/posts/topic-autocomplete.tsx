@@ -11,6 +11,8 @@ interface Props {
   label: string
   /** Editing the text of a chosen topic clears the choice: `id` is empty and `name` is the text. */
   onChange: (id: string, name: string, topic?: Topic) => void
+  /** Also report text typed when no topic is chosen, so the form can refuse to drop it. */
+  reportUnchosenText?: boolean
   /** Filter by topic type(s). Do not combine with spendingCategory. */
   topicTypes?: TopicTypes[]
   /** Filter to spending-category topics only. Do not combine with topicTypes. */
@@ -31,6 +33,7 @@ export function TopicAutocomplete({
   value,
   label,
   onChange,
+  reportUnchosenText,
   topicTypes,
   spendingCategory,
   placeholder,
@@ -78,7 +81,7 @@ export function TopicAutocomplete({
         item: 'topic-autocomplete-item',
       }}
       onQueryChange={query => {
-        if (value) onChange('', query)
+        if (value || reportUnchosenText) onChange('', query)
       }}
       onSelect={(topic: Topic, { setQuery }: { setQuery: (query: string) => void }) => {
         onChange(topic.id, topic.name, topic)

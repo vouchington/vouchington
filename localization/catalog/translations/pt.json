@@ -7477,6 +7477,7 @@
 {"id":"copy.shared.dialogLoadError.description","value":"Recarregue a página para tentar novamente. As alterações não salvas serão perdidas."},
 {"id":"copy.shared.dialogLoadError.reload","value":"Recarregar página"},
 {"id":"copy.shared.dialogLoadError.title","value":"Não foi possível abrir esta caixa de diálogo"},
+{"id":"copy.shared.discussionTopicNotChosen","value":"Escolha um tópico da lista para cada categoria ou apague o texto."},
 {"id":"copy.shared.emailList.empty","value":"Ainda não há endereços de e-mail"},
 {"id":"copy.shared.emailNeeded.body","value":"Adicione e verifique um endereço de e-mail e tente de novo."},
 {"id":"copy.shared.emailNeeded.title","value":"Verifique seu e-mail"},

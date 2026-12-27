@@ -7483,6 +7483,7 @@
 {"id":"copy.shared.dialogLoadError.description","value":"Reload the page to try again. You’ll lose any unsaved changes."},
 {"id":"copy.shared.dialogLoadError.reload","value":"Reload page"},
 {"id":"copy.shared.dialogLoadError.title","value":"Couldn’t open this dialog"},
+{"id":"copy.shared.discussionTopicNotChosen","value":"Choose a topic from the list for each category, or clear its text."},
 {"id":"copy.shared.emailList.empty","value":"No email addresses yet"},
 {"id":"copy.shared.emailNeeded.body","value":"Add and verify an email address, then try your action again."},
 {"id":"copy.shared.emailNeeded.title","value":"Verify your email"},
