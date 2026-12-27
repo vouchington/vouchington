@@ -43,7 +43,15 @@ export function TopicClaimFlow({ topicIdOrSlug, existingClaim }: TopicClaimFlowP
           className='space-y-2'
         >
           <h2 className='font-semibold'>{t(TOPIC_CLAIM_STATE_LABEL_KEYS[state])}</h2>
-          {reason && <p className='whitespace-pre-wrap wrap-anywhere'>{reason}</p>}
+          {reason && (
+            <p
+              lang=''
+              dir='auto'
+              className='whitespace-pre-wrap wrap-anywhere'
+            >
+              {reason}
+            </p>
+          )}
         </div>
         {state !== 'verified' && form}
       </>
@@ -81,7 +89,13 @@ export function TopicClaimFlow({ topicIdOrSlug, existingClaim }: TopicClaimFlowP
               timeZone: 'UTC',
             })}
           </time>
-          <p className='whitespace-pre-wrap wrap-anywhere'>{existingClaim.evidence}</p>
+          <p
+            lang=''
+            dir='auto'
+            className='whitespace-pre-wrap wrap-anywhere'
+          >
+            {existingClaim.evidence}
+          </p>
         </div>
       )}
       {(!existingClaim.submitted_at || existingClaim.verification_hostname_id) && panel}

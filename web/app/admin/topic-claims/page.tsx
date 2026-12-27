@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { isModerationStaff } from '@/lib/auth/account-type'
 import { getStaffTopicClaims } from '@/lib/api/server/topic-claims'
-import { TopicClaimReview } from '@/components/admin/topic-claim-review'
+import { TopicClaimList } from '@/components/admin/topic-claim-list'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
@@ -70,22 +70,14 @@ export default async function AdminTopicClaimsPage({
             {t('extracted.auth.mfaStep.verified_4f783840')}
           </Link>
         </div>
-        {data.claims.length === 0 ? (
-          <p className='text-sm text-muted-foreground'>
-            {verified
+        <TopicClaimList
+          claims={data.claims}
+          emptyMessage={
+            verified
               ? t('extracted.components.commandSearch.noResultsFound_7ecdbfee')
-              : t('extracted.topicClaims.page.noPendingClaims_4471eb3b')}
-          </p>
-        ) : (
-          <div className='space-y-3'>
-            {data.claims.map(claim => (
-              <TopicClaimReview
-                key={claim.id}
-                claim={claim}
-              />
-            ))}
-          </div>
-        )}
+              : t('extracted.topicClaims.page.noPendingClaims_4471eb3b')
+          }
+        />
         {data.page_info.has_next_page && data.page_info.end_cursor && (
           <Link
             className='underline'

@@ -18,10 +18,11 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { getUserLabel } from '@/lib/users/user-helpers'
 
 interface TopicClaimReviewProps {
+  onDecision?: (id: string) => void
   claim: TopicClaim
 }
 
-export function TopicClaimReview({ claim }: TopicClaimReviewProps) {
+export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
   const t = useTranslations()
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
@@ -36,9 +37,8 @@ export function TopicClaimReview({ claim }: TopicClaimReviewProps) {
     setError(null)
     try {
       await adminVerifyTopicClaim(claim.id)
-      startTransition(() => {
-        router.refresh()
-      })
+      onDecision?.(claim.id)
+      startTransition(() => router.refresh())
     } catch (err) {
       setError(
         onError(err, {
@@ -57,9 +57,8 @@ export function TopicClaimReview({ claim }: TopicClaimReviewProps) {
     setError(null)
     try {
       await adminRejectTopicClaim(claim.id, rejectionReason)
-      startTransition(() => {
-        router.refresh()
-      })
+      onDecision?.(claim.id)
+      startTransition(() => router.refresh())
     } catch (err) {
       setError(
         onError(err, {
@@ -78,9 +77,8 @@ export function TopicClaimReview({ claim }: TopicClaimReviewProps) {
     setError(null)
     try {
       await adminRevokeTopicClaim(claim.id, revocationReason)
-      startTransition(() => {
-        router.refresh()
-      })
+      onDecision?.(claim.id)
+      startTransition(() => router.refresh())
     } catch (err) {
       setError(
         onError(err, {
@@ -96,6 +94,9 @@ export function TopicClaimReview({ claim }: TopicClaimReviewProps) {
   return (
     <div
       className='space-y-3 rounded-md border p-4'
+      data-focus-row={claim.id}
+      data-focus-return
+      tabIndex={-1}
       data-pw='topic-claim-review'
     >
       <div className='flex items-start justify-between'>
@@ -128,7 +129,13 @@ export function TopicClaimReview({ claim }: TopicClaimReviewProps) {
           <p className='mb-1 text-xs font-medium'>
             {t('extracted.admin.topicClaimReview.evidence_e56d5168')}
           </p>
-          <p className='whitespace-pre-wrap text-sm'>{claim.evidence}</p>
+          <p
+            lang=''
+            dir='auto'
+            className='whitespace-pre-wrap text-sm'
+          >
+            {claim.evidence}
+          </p>
         </div>
       ) : null}
       {error ? <p className='text-sm text-destructive'>{error}</p> : null}
