@@ -54,7 +54,8 @@ export function postFromView<T extends PostViewRow>(row: T) {
             }).filter(([, value]) => value !== null),
           ),
         }
-  return { ...post, structured_data }
+  // Object rest above already made a fresh post. Reuse it without copying every column again.
+  return Object.assign(post, { structured_data })
 }
 
 // node-postgres reads DATE at local midnight; JSON row projections already carry a date string.
