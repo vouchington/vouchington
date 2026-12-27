@@ -27,6 +27,17 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
   const rerunEnqueuesRef = useRef(new Map<string, ReturnType<typeof enqueueAppealAIDraftRerun>>())
 
   const detail = useRef<AbortController | null>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
+
+  function handleDialogCloseAutoFocus(event: Event) {
+    const opener = openerRef.current
+    openerRef.current = null
+    if (!opener?.isConnected || (opener instanceof HTMLButtonElement && opener.disabled)) {
+      return
+    }
+    event.preventDefault()
+    opener.focus({ preventScroll: true })
+  }
   async function run(
     id: string,
     tag: string,
@@ -43,6 +54,11 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
   }
 
   async function handleOpen(id: string) {
+    // Capture before runWithLoadingId disables the focused button and the browser moves focus to body.
+    openerRef.current =
+      document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+        ? document.activeElement
+        : null
     await runWithLoadingId(id, async () => {
       try {
         dispatch({ type: 'open_appeal', appeal: await getModerationAppealClient(id) })
@@ -153,5 +169,6 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
     handleResolve,
     handleRerunAI,
     handleSaveAndApprove,
+    handleDialogCloseAutoFocus,
   }
 }

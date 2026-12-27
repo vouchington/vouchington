@@ -96,8 +96,10 @@ test.describe('Appeals — staff view', () => {
     await expect(smokeRow).toBeVisible()
     await expect(smokeRow.getByTestId('appeal-context')).toBeVisible()
 
-    // Drafts and actions load from the detail route when the row is opened
-    await smokeRow.getByTestId('appeal-open').click()
+    // Drafts and actions load from the detail route when the row is opened via keyboard
+    const opener = smokeRow.getByTestId('appeal-open')
+    await opener.focus()
+    await opener.press('Enter')
     const smokeDialog = page.getByTestId('appeal-detail-dialog')
     await expect(smokeDialog.getByTestId('appeal-detail')).toBeVisible()
     await expect(smokeDialog.getByTestId('appeal-public-response')).toBeVisible()
@@ -107,6 +109,9 @@ test.describe('Appeals — staff view', () => {
     await expect(smokeDialog.getByTestId('appeal-accept')).toBeVisible()
     await expect(smokeDialog.getByTestId('appeal-reduce')).toBeVisible()
     await expect(smokeDialog.getByTestId('appeal-deny')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(smokeDialog).toBeHidden()
+    await expect(opener).toBeFocused()
   })
 
   test('staff can run the full approve→send→accept lifecycle', async ({ page }) => {

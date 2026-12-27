@@ -1,6 +1,6 @@
 'use client'
 
-import type { Dispatch } from 'react'
+import { useRef, type Dispatch } from 'react'
 import onError from '@/lib/on-error/on-error'
 import {
   approveDispute,
@@ -21,6 +21,17 @@ export function useDisputeActions(
   dispatch: Dispatch<DisputesClientAction>,
 ) {
   const t = useTranslations()
+  const openerRef = useRef<HTMLElement | null>(null)
+
+  function handleDialogCloseAutoFocus(event: Event) {
+    const opener = openerRef.current
+    openerRef.current = null
+    if (!opener?.isConnected || (opener instanceof HTMLButtonElement && opener.disabled)) {
+      return
+    }
+    event.preventDefault()
+    opener.focus({ preventScroll: true })
+  }
 
   async function run(
     id: string,
@@ -40,6 +51,11 @@ export function useDisputeActions(
   }
 
   async function handleOpen(id: string) {
+    // Capture before loading disables the focused button and the browser moves focus to body.
+    openerRef.current =
+      document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+        ? document.activeElement
+        : null
     dispatch({ type: 'set_loading', id })
     try {
       dispatch({ type: 'open_dispute', dispute: await getReviewDisputeClient(id) })
@@ -107,5 +123,6 @@ export function useDisputeActions(
     handleResolve,
     handleAnnotate,
     handleSaveAndApprove,
+    handleDialogCloseAutoFocus,
   }
 }

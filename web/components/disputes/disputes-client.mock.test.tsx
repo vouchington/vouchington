@@ -115,6 +115,35 @@ describe('DisputesClient — rendering and staff actions', () => {
     expect(container.querySelector('[data-pw="disputes-list"]')).not.toBeNull()
   })
 
+  it('returns focus to the Review button on Escape after async open disabled it', async () => {
+    const dispute = makeDispute()
+    const deferred = Promise.withResolvers<ReviewDispute>()
+    h.mockGetReviewDispute.mockReturnValueOnce(deferred.promise)
+
+    render(
+      <DisputesClient
+        viewerTier='staff'
+        data={makeDisputesData([dispute])}
+      />,
+    )
+
+    const opener = screen.getByRole('button', { name: 'Review' })
+    opener.focus()
+    expect(opener).toHaveFocus()
+
+    fireEvent.click(opener)
+    expect(opener).toBeDisabled()
+    opener.blur()
+
+    deferred.resolve(dispute)
+
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+
   it('calls approveDispute when Approve is clicked', async () => {
     h.mockApproveDispute.mockResolvedValueOnce({ dispute: makeDispute({ approved_at: 'x' }) })
     h.mockUpdateDisputeDraft.mockResolvedValueOnce({ dispute: makeDispute() })
