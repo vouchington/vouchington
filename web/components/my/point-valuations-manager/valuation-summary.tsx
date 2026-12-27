@@ -29,7 +29,7 @@ export function ValuationSummary({
   const uiLocale = useUiLocale()
   return (
     <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
-      <div>
+      <div className='min-w-0'>
         <p
           className='font-medium'
           data-pw='point-valuation-program-name'
@@ -44,7 +44,9 @@ export function ValuationSummary({
             value: formatMoney(valuation.value_per_point, uiLocale),
           })}
         </p>
-        {valuation.note && <p className='mt-1 text-sm text-muted-foreground'>{valuation.note}</p>}
+        {valuation.note && (
+          <p className='mt-1 text-sm wrap-anywhere text-muted-foreground'>{valuation.note}</p>
+        )}
       </div>
       <div className='flex gap-2'>
         {confirmingDeleteId === valuation.id ? (
