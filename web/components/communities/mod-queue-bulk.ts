@@ -18,12 +18,14 @@ import type { ModQueueAction, ModQueueSelectionKey } from './mod-queue-state'
 
 export async function confirmModQueueBulk({
   action,
+  canRemoveReportedComments = true,
   changedMessage,
   communitySlug,
   queue,
   selection,
 }: {
   action: ModerationBulkAction
+  canRemoveReportedComments?: boolean
   /** Shown when a rejection is refused because its post changed. */
   changedMessage: string
   communitySlug: string
@@ -136,7 +138,7 @@ export async function confirmModQueueBulk({
           dispatch({ type: 'content-removed', id: report.entity_id })
         },
       })
-    } else if (report.entity_type === 'comment') {
+    } else if (report.entity_type === 'comment' && canRemoveReportedComments) {
       operations.push({
         id: key,
         run: async () => {

@@ -83,6 +83,7 @@ export function CommunityModerationPanels({
             communitySlug={community.slug}
             currentUserId={currentUserId}
             isStaff={isStaff}
+            canRemoveReportedComments={canManageCommunitySettings}
             reportSort={reportSort}
             activeTab={activeTab}
             activeTabIsExplicit={activeTabIsExplicit}

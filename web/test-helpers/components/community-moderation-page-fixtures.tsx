@@ -114,11 +114,13 @@ vi.mock(
         reportSort,
         activeTab,
         activeTabIsExplicit,
+        canRemoveReportedComments,
       }: Record<string, string | boolean>) => (
         <div data-pw='mod-queue'>
           <span>mod-queue</span>
           <span>sort:{reportSort}</span>
           <span>{`tab:${activeTab};explicit:${String(activeTabIsExplicit)}`}</span>
+          <span>{`removeComments:${String(canRemoveReportedComments)}`}</span>
         </div>
       ),
     }) as unknown as typeof import('@/components/communities/mod-queue'),

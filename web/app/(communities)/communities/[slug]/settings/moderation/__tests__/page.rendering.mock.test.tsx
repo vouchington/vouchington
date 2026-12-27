@@ -164,6 +164,7 @@ describe('CommunityModerationPage rendering', () => {
     render(jsx)
 
     expect(screen.getByText('mod-queue')).toBeInTheDocument()
+    expect(screen.getByTestId('mod-queue')).toHaveTextContent('removeComments:true')
     expect(screen.getByText('post-type-settings')).toBeInTheDocument()
     expect(screen.getByText('ai-agents-panel')).toBeInTheDocument()
     expect(screen.getByText('bans-panel')).toBeInTheDocument()
@@ -183,6 +184,7 @@ describe('CommunityModerationPage rendering', () => {
     render(jsx)
 
     expect(screen.getByText('mod-queue')).toBeInTheDocument()
+    expect(screen.getByTestId('mod-queue')).toHaveTextContent('removeComments:false')
     expect(screen.getByTestId('modmail-inbox')).toHaveTextContent('modmail-inbox:1')
     expect(screen.getByText('moderator-stats-panel')).toBeInTheDocument()
     expect(mockGetCommunityClassifierSlot).not.toHaveBeenCalled()
