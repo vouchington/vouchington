@@ -57,7 +57,7 @@ export function nameMatches(
 }
 
 function wordMatch(column: NameColumn, word: string): SQLStatement {
-  const initial = /^[\p{L}\p{N}]{1,2}(?:[^\p{L}\p{N}]|$)/u.test(word)
+  const initial = /^(?:[\p{L}\p{N}]\p{M}*){1,2}(?:[^\p{L}\p{N}\p{M}]|$)/u.test(word)
   const pattern = sql`fn_fold_name(${escapeLikePattern(word)})`
   return folded(column)
     .append(" LIKE '%' || ")
