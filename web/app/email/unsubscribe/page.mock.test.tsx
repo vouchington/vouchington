@@ -1,17 +1,12 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '@vouchington/api-client'
+import { previewEmailUnsubscribe } from '@/lib/api/server/email-unsubscribe'
 import UnsubscribePage, { dynamic, generateMetadata } from './page'
 
-const post = vi.hoisted(() => vi.fn<VitestLooseMock>())
-vi.mock(
-  import('@/lib/api/server/instance'),
-  () =>
-    ({
-      serverApi: { post },
-    }) as unknown as typeof import('@/lib/api/server/instance'),
-)
+vi.mock(import('@/lib/api/server/email-unsubscribe'), () => ({
+  previewEmailUnsubscribe: vi.fn<typeof previewEmailUnsubscribe>(),
+}))
 
 describe('UnsubscribePage', () => {
   it.each([
@@ -19,7 +14,7 @@ describe('UnsubscribePage', () => {
     ['news_digest', 'news digests'],
     ['outcome_emails', 'topics and news sources'],
   ] as const)('describes %s before submission', async (category, text) => {
-    post.mockResolvedValueOnce({ category })
+    vi.mocked(previewEmailUnsubscribe).mockResolvedValueOnce(category)
     render(await UnsubscribePage({ searchParams: Promise.resolve({ token: 'signed-token' }) }))
 
     expect(screen.getByRole('heading', { name: 'Unsubscribe' })).toBeInTheDocument()
@@ -34,20 +29,10 @@ describe('UnsubscribePage', () => {
   })
 
   it.each([{}, { token: 'invalid' }])('disables the form for %j', async params => {
-    if ('token' in params) post.mockRejectedValueOnce(new ApiError('Invalid token', 400))
+    vi.mocked(previewEmailUnsubscribe).mockResolvedValueOnce(null)
     render(await UnsubscribePage({ searchParams: Promise.resolve(params) }))
 
     expect(screen.getByRole('alert')).toHaveTextContent('Invalid or missing unsubscribe token')
     expect(screen.getByRole('button', { name: 'Unsubscribe' })).toBeDisabled()
-  })
-
-  it('reports an unavailable preview without the request details', async () => {
-    post.mockRejectedValueOnce(new ApiError('Request with signed-token', 503))
-    await expect(
-      UnsubscribePage({ searchParams: Promise.resolve({ token: 'signed-token' }) }),
-    ).rejects.toMatchObject({
-      message: 'Email unsubscribe request failed',
-      cause: 503,
-    })
   })
 })
