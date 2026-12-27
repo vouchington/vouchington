@@ -49,31 +49,26 @@ for i in $(seq 1 60); do
   sleep 0.5
 done
 
-HTML_OUTPUT=$(curl -sS "http://localhost:$PORT/")
-HTTP_CODE=$(curl -sS -o /dev/null -w "%{http_code}" "http://localhost:$PORT/")
+# A missing AOT page bundle can return an empty 200 (#8988). Read status and
+# body from the same request. A healthy home page does not prove /healthz rendered.
+check_page() {
+  local path=$1 output=$2 marker=$3 status
+  status=$(curl --max-time 10 -sS -o "$output" -w "%{http_code}" "http://localhost:$PORT$path")
+  if [ "$status" != "200" ]; then
+    echo "✗ $path returned HTTP $status"
+    docker logs "$CONTAINER"
+    exit 1
+  fi
+  if ! grep -Fq "$marker" "$output"; then
+    echo "✗ $path returned 200 without a rendered page ($(wc -c < "$output") bytes)"
+    docker logs "$CONTAINER"
+    exit 1
+  fi
+  echo "✓ $path rendered successfully"
+}
 
-if [ "$HTTP_CODE" != "200" ]; then
-  echo "✗ / returned HTTP $HTTP_CODE"
-  docker logs "$CONTAINER"
-  exit 1
-fi
-echo "✓ / returned 200"
-
-# An AOT executable missing a page's server bundle answers 200 with an empty body (#8988).
-if ! echo "$HTML_OUTPUT" | grep -q '</html>'; then
-  echo "✗ / returned 200 without a rendered page (${#HTML_OUTPUT} bytes)"
-  docker logs "$CONTAINER"
-  exit 1
-fi
-echo "✓ / rendered a full page"
-
-HEALTH_HTTP_CODE=$(curl -sS -o /dev/null -w "%{http_code}" "http://localhost:$PORT/healthz")
-if [ "$HEALTH_HTTP_CODE" != "200" ]; then
-  echo "✗ /healthz returned HTTP $HEALTH_HTTP_CODE"
-  docker logs "$CONTAINER"
-  exit 1
-fi
-echo "✓ /healthz returned 200"
+check_page / "$SMOKE_TMP_DIR/home.html" '</html>'
+check_page /healthz "$SMOKE_TMP_DIR/health.html" '<span>ok</span>'
 
 # Mirror the ECS container health check: probe loopback *inside* the container.
 # This catches HOSTNAME bind mismatches — the ECS health check runs inside the
@@ -82,7 +77,7 @@ docker exec "$CONTAINER" node -e "fetch('http://127.0.0.1:3000/healthz').then(r=
 echo "✓ /healthz loopback (ECS health-check path) returned 200"
 
 # Assert that test attributes are successfully stripped in production builds
-if echo "$HTML_OUTPUT" | grep -qE 'data-(pw|testid)='; then
+if grep -qE 'data-(pw|testid)=' "$SMOKE_TMP_DIR/home.html"; then
   echo "✗ HTML output contains unstripped test attributes (data-pw or data-testid) in production build"
   exit 1
 fi
