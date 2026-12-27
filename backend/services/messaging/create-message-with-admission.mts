@@ -1,7 +1,7 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import type { DirectMessage } from './types.mts'
-import { conversationMessageInsert } from './conversation-message-insert.mts'
+import { insertConversationMessage } from './conversation-message-insert.mts'
 
 /** A new participant is durable only when their first message commits. */
 export async function createMessageWithAdmission(
@@ -26,8 +26,5 @@ export async function createMessageWithAdmission(
     return message
   }
   await beforeInsert(query)
-  const { rows } = await query<DirectMessage>(
-    conversationMessageInsert(currentUserId, provenance, conversationId, bodyText),
-  )
-  return rows[0]
+  return insertConversationMessage(currentUserId, provenance, conversationId, bodyText, query)
 }

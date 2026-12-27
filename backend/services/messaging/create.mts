@@ -1,6 +1,5 @@
 import {
   read,
-  write,
   beginTransaction,
   registerPostCommitAction,
   type TransactionQuery,
@@ -12,7 +11,7 @@ import type { DirectConversation, DirectMessage } from './types.mts'
 import createHttpError from 'http-errors'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import { admitConversationParticipants } from './participant-admission.mts'
-import { conversationMessageInsert } from './conversation-message-insert.mts'
+import { insertConversationMessage } from './conversation-message-insert.mts'
 import { createModInternalMessageForLiveStaff } from './create-mod-internal-message.mts'
 import { createMessageWithAdmission } from './create-message-with-admission.mts'
 
@@ -172,24 +171,10 @@ async function createMessageWithExistingParticipant(
   bodyText: string,
   observedTime?: Date | null,
   query?: TransactionQuery,
-): Promise<DirectMessage | undefined> {
-  // Direct messages use the single-statement participant check. Mod-internal messages
-  // retain their existing live-staff fallback.
-  const { rows } = await (query ?? write)<DirectMessage>(
-    conversationMessageInsert(currentUserId, provenance, conversationId, bodyText),
-  )
-  return (
-    rows[0] ??
-    (await createModInternalMessageForLiveStaff(
-      currentUserId,
-      provenance,
-      conversationId,
-      bodyText,
-      observedTime,
-      query,
-    )) ??
-    undefined
-  )
+): Promise<DirectMessage | null> {
+  const message = [currentUserId, provenance, conversationId, bodyText] as const
+  const inserted = await insertConversationMessage(...message, query)
+  return inserted ?? createModInternalMessageForLiveStaff(...message, observedTime, query)
 }
 
 function assertObservedTime(observedTime: Date | null | undefined): void {
