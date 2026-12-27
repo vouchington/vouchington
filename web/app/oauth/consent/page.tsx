@@ -12,7 +12,17 @@ import { ConsentScopeSections } from './consent-scope-sections'
 
 export const dynamic = 'force-dynamic'
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ request_id?: string }>
+}): Promise<Metadata> {
+  const { request_id: requestId } = await searchParams
+  if (!requestId) return {}
+  const currentUser = await getCurrentUser()
+  if (!currentUser) return {}
+  const response = await getOAuthAuthorizationRequest(requestId)
+  if (!response) return {}
   const t = await getTranslations()
   return createNoIndexMetadata(t('shared.oauth.consent.metadataTitle'))
 }

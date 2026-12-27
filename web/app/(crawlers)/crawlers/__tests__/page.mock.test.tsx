@@ -4,8 +4,9 @@ import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockGetCrawlers, mockNotFound, mockRequireAdmin } = vi.hoisted(() => ({
+const { mockGetCrawlers, mockGetCurrentUser, mockNotFound, mockRequireAdmin } = vi.hoisted(() => ({
   mockGetCrawlers: vi.fn<VitestLooseMock>(),
+  mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockNotFound: vi.fn<VitestLooseMock>(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
@@ -13,11 +14,18 @@ const { mockGetCrawlers, mockNotFound, mockRequireAdmin } = vi.hoisted(() => ({
 }))
 
 vi.mock(import('@/lib/api/server'), () => ({ getCrawlers: mockGetCrawlers }))
+vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetCurrentUser }))
 vi.mock(
   import('next/navigation'),
   () => ({ notFound: mockNotFound }) as unknown as typeof import('next/navigation'),
 )
 vi.mock(import('@/lib/auth/require-admin'), () => ({ requireAdmin: mockRequireAdmin }))
+vi.mock(import('@/lib/seo/metadata'), () => ({
+  createNoIndexMetadata: vi.fn<VitestLooseMock>((title?: string) => ({
+    title,
+    robots: { index: false },
+  })),
+}))
 vi.mock(
   import('next/link'),
   () =>
@@ -28,7 +36,7 @@ vi.mock(
     }) as unknown as typeof import('next/link'),
 )
 
-import CrawlersListPage from '../page'
+import CrawlersListPage, { generateMetadata } from '../page'
 
 const baseCrawler = {
   id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
@@ -43,6 +51,7 @@ const baseCrawler = {
 describe('CrawlersListPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockGetCurrentUser.mockResolvedValue({ id: 'admin', roles: ['administrator'] })
     mockRequireAdmin.mockResolvedValue({ id: 'admin', roles: ['administrator'] })
   })
 
@@ -73,6 +82,20 @@ describe('CrawlersListPage', () => {
   it('propagates error when getCrawlers throws', async () => {
     mockGetCrawlers.mockRejectedValue(new Error('network error'))
     await expect(CrawlersListPage()).rejects.toThrow('network error')
+  })
+
+  describe('generateMetadata', () => {
+    it('returns empty metadata for non-administrators', async () => {
+      mockGetCurrentUser.mockResolvedValue({ id: 'user-1', roles: [] })
+      await expect(generateMetadata()).resolves.toEqual({})
+    })
+
+    it('returns titled noindex metadata for administrators', async () => {
+      await expect(generateMetadata()).resolves.toEqual({
+        title: 'Crawlers',
+        robots: { index: false },
+      })
+    })
   })
 })
 

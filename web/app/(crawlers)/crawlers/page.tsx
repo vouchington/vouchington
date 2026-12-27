@@ -1,15 +1,25 @@
+import type { Metadata } from 'next'
 import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminTableShell } from '@/components/admin/admin-table-shell'
 import { PageWithAside } from '@/components/page-with-aside'
 import { getCrawlers } from '@/lib/api/server'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { requireAdmin } from '@/lib/auth/require-admin'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { CRAWLER_TYPE_LABEL_KEYS } from '@/lib/i18n/code-labels/crawler-type'
 import { createCrawlerPathname } from '@/lib/links/entity-href'
+import { createNoIndexMetadata } from '@/lib/seo/metadata'
 
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const currentUser = await getCurrentUser()
+  if (!currentUser || !currentUser.roles.includes('administrator')) return {}
+  const t = await getTranslations()
+  return createNoIndexMetadata(t('extracted.crawlers.page.crawlers_9bb7d6d4'))
+}
 
 export default async function CrawlersListPage() {
   await requireAdmin()

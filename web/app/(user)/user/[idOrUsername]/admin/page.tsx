@@ -19,7 +19,23 @@ interface PageProps {
 }
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('User Admin')
+
+async function canRenderUserAdmin(idOrUsername: string): Promise<boolean> {
+  const currentUser = await getCurrentUser()
+  const isAdmin = currentUser?.roles.includes('administrator') ?? false
+  if (!currentUser || !isAdmin) return false
+  const profileData = await getUserProfile(idOrUsername, GET_USER_PROFILE_WITH_BIO)
+  if (profileData) return true
+  if (!isUUID(idOrUsername)) return false
+  const holdState = await getUserPreservationHoldState(idOrUsername)
+  return Boolean(holdState?.account_deleted_at)
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { idOrUsername } = await params
+  if (!(await canRenderUserAdmin(idOrUsername))) return {}
+  return createNoIndexMetadata('User Admin')
+}
 
 export default async function UserAdminPage({ params }: PageProps) {
   const currentUser = await getCurrentUser()

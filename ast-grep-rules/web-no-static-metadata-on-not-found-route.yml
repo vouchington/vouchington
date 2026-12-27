@@ -1,0 +1,100 @@
+id: web-no-static-metadata-on-not-found-route
+language: Tsx
+severity: error
+message: Gated pages that call notFound() must not export static metadata with a title. Use generateMetadata() and return {} when unauthorized or missing, or use bare createNoIndexMetadata().
+files:
+  - web/app/**/page.tsx
+rule:
+  kind: export_statement
+  has:
+    kind: lexical_declaration
+    has:
+      kind: variable_declarator
+      all:
+        - has:
+            field: name
+            regex: '^metadata$'
+        - has:
+            field: value
+            any:
+              - pattern: createNoIndexMetadata($TITLE)
+              - all:
+                  - kind: call_expression
+                  - has:
+                      field: function
+                      regex: '^create(Page|UnlistedPage)Metadata$'
+                  - has:
+                      field: arguments
+                      has:
+                        kind: object
+                        has:
+                          kind: pair
+                          has:
+                            field: key
+                            regex: '^title$'
+              - all:
+                  - kind: object
+                  - has:
+                      kind: pair
+                      has:
+                        field: key
+                        regex: '^title$'
+  inside:
+    stopBy: end
+    kind: program
+    has:
+      stopBy: end
+      kind: call_expression
+      has:
+        field: function
+        regex: '^notFound$'
+examples:
+  - file: web/app/admin/example/page.tsx
+    code: |
+      import { notFound } from 'next/navigation'
+      export const metadata = createNoIndexMetadata('Secret Admin')
+      export default function Page() {
+        notFound()
+      }
+    isValid: false
+  - file: web/app/admin/example/page.tsx
+    code: |
+      import { notFound } from 'next/navigation'
+      export const metadata = { title: 'Secret Admin' }
+      export default function Page() {
+        notFound()
+      }
+    isValid: false
+  - file: web/app/admin/example/page.tsx
+    code: |
+      import { notFound } from 'next/navigation'
+      export const metadata = createPageMetadata({ title: 'Secret Admin' })
+      export default function Page() {
+        notFound()
+      }
+    isValid: false
+  - file: web/app/admin/example/page.tsx
+    code: |
+      import { notFound } from 'next/navigation'
+      export const metadata = createNoIndexMetadata()
+      export default function Page() {
+        notFound()
+      }
+    isValid: true
+  - file: web/app/admin/example/page.tsx
+    code: |
+      import { notFound } from 'next/navigation'
+      export async function generateMetadata() {
+        return {}
+      }
+      export default function Page() {
+        notFound()
+      }
+    isValid: true
+  - file: web/app/admin/example/page.tsx
+    code: |
+      export const metadata = createNoIndexMetadata('Static Admin')
+      export default function Page() {
+        return <div />
+      }
+    isValid: true

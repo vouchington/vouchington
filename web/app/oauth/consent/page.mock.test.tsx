@@ -37,7 +37,10 @@ vi.mock(import('@/lib/api/server/oauth-authorization'), () => ({
 }))
 
 vi.mock(import('@/lib/seo/metadata'), () => ({
-  createNoIndexMetadata: vi.fn<VitestLooseMock>(() => ({})),
+  createNoIndexMetadata: vi.fn<VitestLooseMock>((title?: string) => ({
+    title,
+    robots: { index: false },
+  })),
 }))
 
 vi.mock(import('@/components/page-with-aside'), () => ({
@@ -55,7 +58,7 @@ vi.mock(import('@/lib/api/server/scopes'), () => ({
     scopeCatalogFixture as ScopeCatalogResponse,
 }))
 
-import OAuthConsentPage from './page'
+import OAuthConsentPage, { generateMetadata } from './page'
 
 const authorizationRequest: OAuthAuthorizationRequestResponse = {
   authorization_request: {
@@ -188,5 +191,37 @@ describe('OAuthConsentPage', () => {
     expect(screen.getByText('Reviewed app wants access to Vouchington')).toBeInTheDocument()
     expect(screen.getByText('client.example')).toBeInTheDocument()
     expect(screen.queryByText('Unverified app')).not.toBeInTheDocument()
+  })
+
+  describe('generateMetadata', () => {
+    it('returns empty metadata without a request id', async () => {
+      await expect(generateMetadata({ searchParams: Promise.resolve({}) })).resolves.toEqual({})
+      expect(mockGetCurrentUser).not.toHaveBeenCalled()
+    })
+
+    it('returns empty metadata when signed out', async () => {
+      mockGetCurrentUser.mockResolvedValue(null)
+
+      await expect(
+        generateMetadata({ searchParams: Promise.resolve({ request_id: 'request-1' }) }),
+      ).resolves.toEqual({})
+      expect(mockGetAuthorizationRequest).not.toHaveBeenCalled()
+    })
+
+    it('returns empty metadata when the authorization request is missing', async () => {
+      mockGetAuthorizationRequest.mockResolvedValue(null)
+
+      await expect(
+        generateMetadata({ searchParams: Promise.resolve({ request_id: 'missing' }) }),
+      ).resolves.toEqual({})
+    })
+
+    it('returns titled noindex metadata when the request is accessible', async () => {
+      const metadata = await generateMetadata({
+        searchParams: Promise.resolve({ request_id: 'request-1' }),
+      })
+
+      expect(metadata).toEqual({ title: 'Authorize access', robots: { index: false } })
+    })
   })
 })
