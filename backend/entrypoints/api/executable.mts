@@ -2,6 +2,7 @@
 // entrypoint (`serve.mts` is the image's default command); anything else fails instead of serving,
 // so a command written for Node, such as `--eval`, cannot silently start a server.
 import { selectExecutableEntrypoint } from '@modules/utils/executable-entrypoint'
+import { applyApiStatementTimeout } from './statement-timeout.mts'
 
 /* v8 ignore start -- process entrypoint exercised by the compiled image smoke tests. */
 const ENTRYPOINTS: Record<string, () => Promise<unknown>> = {
@@ -23,5 +24,7 @@ const ENTRYPOINTS: Record<string, () => Promise<unknown>> = {
 
 const { entrypoint, argv } = selectExecutableEntrypoint(process.argv, Object.keys(ENTRYPOINTS))
 process.argv = argv
+// Before the server's imports, which create the database pools.
+if (entrypoint === 'serve.mts') applyApiStatementTimeout()
 await ENTRYPOINTS[entrypoint]!()
 /* v8 ignore stop */
