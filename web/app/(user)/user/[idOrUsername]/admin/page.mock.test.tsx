@@ -34,7 +34,10 @@ vi.mock(import('@/lib/api/server/admin-landing-pages'), () => ({
 }))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetCurrentUser }))
 vi.mock(import('@/lib/seo/metadata'), () => ({
-  createNoIndexMetadata: vi.fn<VitestLooseMock>(() => ({ robots: { index: false } })),
+  createNoIndexMetadata: vi.fn<VitestLooseMock>((title: string) => ({
+    title,
+    robots: { index: false },
+  })),
 }))
 vi.mock(import('./user-admin-panel'), () => ({
   UserAdminPanel: () => <div>User admin panel</div>,
@@ -194,7 +197,7 @@ describe('UserAdminPage', () => {
     it('returns noindex title metadata for administrators viewing an existing user', async () => {
       await expect(
         generateMetadata({ params: Promise.resolve({ idOrUsername: 'alice' }) }),
-      ).resolves.toEqual({ robots: { index: false } })
+      ).resolves.toEqual({ title: 'User Admin', robots: { index: false } })
     })
 
     it('returns noindex title metadata for a soft-deleted UUID with a preservation hold', async () => {
@@ -207,7 +210,7 @@ describe('UserAdminPage', () => {
 
       await expect(
         generateMetadata({ params: Promise.resolve({ idOrUsername: userId }) }),
-      ).resolves.toEqual({ robots: { index: false } })
+      ).resolves.toEqual({ title: 'User Admin', robots: { index: false } })
     })
   })
 })
