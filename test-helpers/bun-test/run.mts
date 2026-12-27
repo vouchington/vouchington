@@ -19,6 +19,7 @@ type Suite = {
 const suites: Record<string, Suite> = {
   'backend-modules': { isolate: false, timeoutMs: 5_000 },
   'backend/services/analytics': { isolate: true, timeoutMs: 5_000 },
+  'backend/data-stores/analytics': { isolate: true, timeoutMs: 5_000, bail: 3, awsEmulator: true },
   'backend-postgres-schema': { isolate: true, timeoutMs: 5_000, bail: 3 },
   'ts-shared': { isolate: false, timeoutMs: 5_000 },
   'backend-email-templates': { isolate: false, timeoutMs: 5_000 },

@@ -71,7 +71,7 @@ jobs:
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: |
           source ci/test-plan/vitest-args.sh
-          run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --passWithNoTests --project backend/data-stores/analytics --project backend-no-data-mocks
+          run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --passWithNoTests --project backend-no-data-mocks
         timeout-minutes: 4
       - name: Upload backend-modules JUnit report
         if: ${{ !cancelled() }}
@@ -126,6 +126,18 @@ jobs:
           source ci/test-plan/vitest-args.sh
           run_vitest_with_selection bun --no-env-file test-helpers/bun-test/run.mts backend-test-helpers --junit backend-test-helpers-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
         timeout-minutes: 2
+      - name: Run analytics data store tests under bun test
+        if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
+        shell: bash
+        env:
+          CI_TEST_SELECTION: ${{ inputs.test_selection }}
+          GIT_COMMIT: ${{ github.sha }}
+          IMAGE_ORIGIN: http://127.0.0.1:3100
+          COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/backend-data-stores-analytics' || '' }}
+        run: |
+          source ci/test-plan/vitest-args.sh
+          run_vitest_with_selection bun --no-env-file test-helpers/bun-test/run.mts backend/data-stores/analytics --junit backend-data-stores-analytics-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
+        timeout-minutes: 2
       - name: Run analytics service tests under bun test
         if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
         shell: bash
@@ -151,6 +163,7 @@ jobs:
             backend-email-templates-bun-test-report.junit.xml
             backend-contract-artifacts-bun-test-report.junit.xml
             backend-test-helpers-bun-test-report.junit.xml
+            backend-data-stores-analytics-bun-test-report.junit.xml
             backend-services-analytics-bun-test-report.junit.xml
           retention-days: 7
           if-no-files-found: warn
