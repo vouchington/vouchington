@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { beginTransaction } from '@data-stores/psql'
 import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
 import {
+  beginTransaction,
   createTestUserDirect,
   insertTestCommunity,
   insertTestCommunityMember,
