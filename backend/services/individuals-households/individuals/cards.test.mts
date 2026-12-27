@@ -4,6 +4,7 @@ import {
   deleteCardTopicDuringInsertForTest,
   deleteIndividualDuringInsertForTest,
 } from '@voucha/test-helpers/postgres-fk-target-race'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { withPostgresQueryFailureForTest } from '@voucha/test-helpers/postgres-query-failure'
 import { createIndividualCard, updateIndividualCardById } from './cards.mts'
 import { getIndividualCards } from './cards-get.mts'
@@ -84,5 +85,26 @@ describe('individual card storage errors', () => {
       card_topic_id: cardId,
     })
     expect((await getIndividualCards(user, user)).results).toHaveLength(1)
+  })
+})
+
+describe('linking an authorized user card', () => {
+  it('checks both cards on the primary', async () => {
+    const user = await createTestUser()
+    const topic = await createTestTopic({ user, topic_type: 'card' })
+    const primaryCard = await createIndividualCard(user, user, topic.id)
+    const card = await createIndividualCard(user, user, topic.id)
+    await updateIndividualCardById(user, user, card.id, { is_authorized_user: true })
+
+    const { result, pools } = await observeTestPostgresQueryPools(
+      '/* assertAuthorizedUserOfCard */',
+      () =>
+        updateIndividualCardById(user, user, card.id, {
+          authorized_user_of_card_id: primaryCard.id,
+        }),
+    )
+
+    expect(result).toMatchObject({ authorized_user_of_card_id: primaryCard.id })
+    expect(pools).toEqual(['write'])
   })
 })
