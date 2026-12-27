@@ -38,7 +38,7 @@ interface CommentNodeHeaderProps {
 const stopCommentHeaderLinkClickPropagation = (e: MouseEvent<HTMLAnchorElement>) =>
   e.stopPropagation()
 
-export function CommentNodeHeader(props: CommentNodeHeaderProps) {
+export function CommentNodeHeader({ toggleRef, ...props }: CommentNodeHeaderProps) {
   const t = useTranslations()
   const { election, post } = props.node
   const toggleComment = () => props.onToggleCollapse(post.id)
@@ -59,7 +59,7 @@ export function CommentNodeHeader(props: CommentNodeHeaderProps) {
       <Button
         type='button'
         variant='ghost'
-        ref={props.toggleRef}
+        ref={toggleRef}
         aria-expanded={!props.isCollapsed}
         aria-label={
           props.isCollapsed
