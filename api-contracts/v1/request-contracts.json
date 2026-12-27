@@ -26288,6 +26288,7 @@
             "referral_signup",
             "review_dispute",
             "rss_feed_item",
+            "topic_claim",
             "user_warning"
           ],
           "type": "string"
@@ -26483,6 +26484,9 @@
             "review_dispute_resolved",
             "rss_item_manual_send",
             "rss_item_new",
+            "topic_claim_rejected",
+            "topic_claim_revoked",
+            "topic_claim_verified",
             "user_warning"
           ],
           "type": "string"

@@ -26,6 +26,7 @@
     "@modules/topic-labels": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/moderator-actions": "workspace:^",
+    "@services/notifications": "workspace:^",
     "@services/pagination": "workspace:^",
     "@services/topics": "workspace:^",
     "@services/users": "workspace:^",
