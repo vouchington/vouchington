@@ -175,7 +175,6 @@ describe('index', () => {
         expect(response.body.page_info.has_next_page).toBe(true)
         expect(response.body.page_info.end_cursor).toBeTypeOf('string')
 
-        // Fetch next page
         const page2 = await request
           .get(
             `/api/v1/hostnames?query=${prefix}&limit=2&after=${response.body.page_info.end_cursor}`,
@@ -186,7 +185,6 @@ describe('index', () => {
         expect(page2.body.results.length).toBe(1)
         expect(page2.body.page_info.has_next_page).toBe(false)
 
-        // Verify all 3 IDs appear across both pages
         const allIds = [...response.body.results, ...page2.body.results].map(
           (r: { id: string }) => r.id,
         )

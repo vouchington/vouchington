@@ -69,7 +69,6 @@ describe('entity-relations', () => {
   describe('Entity Relations API', () => {
     describe('GET /api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType', () => {
       it('should return relations with vote counts', async () => {
-        // Create a post and topic to relate
         const postId = await insertTestPost({
           title: 'Test Post',
           slug: randomSlug('test-post-relations'),
@@ -82,13 +81,11 @@ describe('entity-relations', () => {
           topicType: 'card',
           createdById: user!.id,
         })
-        // Create entity relation (post -> category -> topic)
         const metadata = entityRelationMetadatum.find(
           m => m.subject_type === 'post' && m.object_type === 'topic' && m.predicate === 'category',
         )!
         await upsertEntityRelation(user!, metadata, { id: postId }, [{ id: topicId }])
 
-        // Test as unauthenticated user
         const unauthRequest = createRequest()
         const unauthResponse = await unauthRequest
           .get(`/api/v1/entity-relations/post/${postId}/category/topic`)
@@ -104,17 +101,13 @@ describe('entity-relations', () => {
         expect(firstRelation).toHaveProperty('votes_count_up')
         expect(firstRelation).toHaveProperty('votes_count_down')
 
-        // entity_relation_elections should be returned for all users (unauthenticated included)
         expect(typeof unauthResponse.body.entity_relation_elections).toBe('object')
         expect(Array.isArray(unauthResponse.body.entity_relation_elections)).toBe(false)
 
-        // Should not return election_votes for unauthenticated users
         expect(unauthResponse.body.election_votes).toBeUndefined()
 
-        // Should set Cache-Control for unauthenticated users
         expect(unauthResponse.headers['cache-control']).toBe('public')
 
-        // Test as authenticated user
         const authRequest = createRequest()
         await authRequest.authenticateAs(user!)
         const authResponse = await authRequest
@@ -125,11 +118,9 @@ describe('entity-relations', () => {
         expect(authResponse.body).toHaveProperty('election_votes')
         expect(authResponse.body.results.length).toBeGreaterThan(0)
 
-        // entity_relation_elections should be returned for authenticated users too
         expect(typeof authResponse.body.entity_relation_elections).toBe('object')
         expect(Array.isArray(authResponse.body.entity_relation_elections)).toBe(false)
 
-        // The relation we created must appear in results and have an election entry
         const relation = unauthResponse.body.entity_relations[firstRef.id]
         expect(unauthResponse.body.entity_relation_elections[relation.id]).toBeDefined()
         expect(unauthResponse.body.entity_relation_elections[relation.id]).toHaveProperty(
@@ -139,7 +130,6 @@ describe('entity-relations', () => {
       })
 
       it('should return user election votes when authenticated', async () => {
-        // Create a post and topic to relate
         const postId = await insertTestPost({
           title: 'Test Post 2',
           slug: randomSlug('test-post-votes'),
@@ -152,7 +142,6 @@ describe('entity-relations', () => {
           topicType: 'card',
           createdById: user!.id,
         })
-        // Create entity relation
         const metadata = entityRelationMetadatum.find(
           m => m.subject_type === 'post' && m.object_type === 'topic' && m.predicate === 'category',
         )!
@@ -161,7 +150,6 @@ describe('entity-relations', () => {
         ])
         const relation = relations[0]
 
-        // Vote on the relation
         const voteRequest = createRequest()
         await voteRequest.authenticateAs(user!)
         await voteRequest
@@ -169,14 +157,12 @@ describe('entity-relations', () => {
           .send({ choice: 'confirm' })
           .expect(204)
 
-        // Get relations as authenticated user
         const request = createRequest()
         await request.authenticateAs(user!)
         const response = await request
           .get(`/api/v1/entity-relations/post/${postId}/category/topic`)
           .expect(200)
 
-        // Should return election_votes with user's vote
         expect(response.body).toHaveProperty('election_votes')
         expect(response.body.election_votes).toBeDefined()
         expect(response.body.election_votes[relation.id!]).toBeDefined()
@@ -189,7 +175,6 @@ describe('entity-relations', () => {
           'filter',
         )
 
-        // Downvote one relation
         const voteRequest = createRequest()
         await voteRequest.authenticateAs(user!)
         await voteRequest

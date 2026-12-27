@@ -119,7 +119,6 @@ describe('communities', () => {
 
         expect(response.body).toHaveProperty('users')
         expect(typeof response.body.users).toBe('object')
-        // The creating user should appear in the users map
         const ownerEntry = response.body.users[user.id]
         expect(ownerEntry).toBeDefined()
         expect(ownerEntry).toHaveProperty('id', user.id)

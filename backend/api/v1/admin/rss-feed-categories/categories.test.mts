@@ -184,13 +184,11 @@ describe('rss-feed-categories', () => {
       const request = createRequest()
       await request.authenticateAs(admin)
 
-      // First reject it
       await request
         .post('/api/v1/rss-feed-categories/rejections')
         .send({ category_text: categoryText })
         .expect(201)
 
-      // Then un-reject it
       await request
         .delete('/api/v1/rss-feed-categories/rejections')
         .send({ category_text: categoryText })

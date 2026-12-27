@@ -124,7 +124,6 @@ describe('admin warnings routes', () => {
         entityId: postId,
       })
 
-      // Use a random community UUID that the post does not belong to
       const unrelatedCommunityId = crypto.randomUUID()
 
       const request = createRequest()

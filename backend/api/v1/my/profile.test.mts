@@ -115,7 +115,6 @@ describe('Profile links CRUD', () => {
     const request = createRequest()
     await request.authenticateAs(user)
 
-    // Create a link first
     const createResponse = await request
       .post('/api/v1/my/profile/links')
       .send({ link_type: 'url', url: 'https://before.com', name: 'Before' })
@@ -163,7 +162,6 @@ describe('Profile links CRUD', () => {
     const request = createRequest()
     await request.authenticateAs(user)
 
-    // Create two new links
     const link1 = await request
       .post('/api/v1/my/profile/links')
       .send({ link_type: 'github', handle: 'user1' })
@@ -183,7 +181,6 @@ describe('Profile links CRUD', () => {
     )
 
     const expectReplicaReads = observeReplicaStatements('listProfileLinks')
-    // Reorder: put link2 first, link1 second, then the rest
     const reordered = await request
       .put('/api/v1/my/profile/links/order')
       .send({ ids: [id2, id1, ...otherIds] })
@@ -197,7 +194,6 @@ describe('Profile links CRUD', () => {
 
     const listResponse = await request.get('/api/v1/my/profile/links').expect(200)
     const ids = listResponse.body.results.map((l: { id: string }) => l.id)
-    // id2 should appear before id1
     expect(ids.indexOf(id2)).toBeLessThan(ids.indexOf(id1))
   })
 })

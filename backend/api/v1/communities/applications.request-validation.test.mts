@@ -8,9 +8,6 @@ import {
   createRandomString,
 } from '@voucha/test-helpers'
 
-// Covers the post-auth runtime request-contract validation added for issue #295. Split out of
-// applications.test.mts, which is at the file's 300-line lint ceiling. See
-// backend/api/v1/communities/reference-request-validation.md.
 describe('Community Applications - request contract validation', () => {
   describe('POST /api/v1/communities/:slug/applications', () => {
     it('returns 422 for a non-object JSON body before running the answers/message checks', async () => {

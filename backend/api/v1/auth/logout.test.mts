@@ -165,14 +165,12 @@ describe('POST /api/v1/auth/logout', () => {
   it('should clear authentication cookies', async () => {
     const { dtCookie, stCookie } = await createTestSessionCookies()
 
-    // Now logout
     const logoutResponse = await createRequest()
       .post('/api/v1/auth/logout')
       .set('Cookie', [dtCookie, stCookie])
       .set('Sec-Fetch-Site', 'same-origin')
       .expect(204)
 
-    // Check that cookies are cleared (set to empty with maxAge=0)
     const logoutCookies = logoutResponse.headers['set-cookie'] as unknown as string[] | undefined
     expect(
       logoutCookies?.some(
@@ -246,7 +244,6 @@ describe('POST /api/v1/auth/logout', () => {
   })
 
   it('should work even without cookies', async () => {
-    // Logout without being logged in should not error
     await createRequest().post('/api/v1/auth/logout').expect(204)
   })
 

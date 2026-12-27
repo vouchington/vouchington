@@ -117,7 +117,6 @@ describe('GET /api/v1/feeds/rss_feed_items/:feed_type', () => {
       .query({ limit: '5' })
       .expect(200)
 
-    // Streaming pattern: rss_feed_items should be an object
     expect(typeof response.body.rss_feed_items).toBe('object')
     expect(Array.isArray(response.body.rss_feed_items)).toBe(false)
   })
@@ -128,7 +127,6 @@ describe('GET /api/v1/feeds/rss_feed_items/:feed_type', () => {
     const feedId = await createTestRssFeedWithTiming(topic.id)
     await followRssFeed(user, feedId)
 
-    // Create multiple items
     for (let i = 0; i < 3; i++) {
       await createTestRssFeedItemWithUrl(feedId)
     }
@@ -138,12 +136,10 @@ describe('GET /api/v1/feeds/rss_feed_items/:feed_type', () => {
 
     const response = await request.get('/api/v1/feeds/rss_feed_items/follow_rss_feeds').expect(200)
 
-    // Verify streaming pattern structure
     expect(typeof response.body.rss_feed_items).toBe('object')
     expect(Array.isArray(response.body.rss_feed_items)).toBe(false)
     expect(Array.isArray(response.body.results)).toBe(true)
 
-    // Verify each result has corresponding item
     expect(response.body.results.length).toBeGreaterThan(0)
     response.body.results.forEach((result: { id: string }) => {
       expect(response.body.rss_feed_items[result.id]).toBeDefined()
@@ -166,7 +162,6 @@ describe('GET /api/v1/feeds/rss_feed_items/:feed_type', () => {
     expect(typeof response.body.rss_feed_item_elections).toBe('object')
     expect(Array.isArray(response.body.rss_feed_item_elections)).toBe(false)
 
-    // If our item appears in the results, verify its election entry has vote fields
     const foundResult = response.body.results.find((r: { id: string }) => r.id === rssFeedItem.id)
     expect(foundResult).toBeDefined()
     expect(response.body.rss_feed_item_elections[rssFeedItem.id]).toHaveProperty('votes_score_net')
@@ -240,7 +235,6 @@ describe('GET /api/v1/feeds/rss_feed_items/:feed_type', () => {
     const request = createRequest()
     await request.authenticateAs(user)
 
-    // audio filter returns only audio items
     const audioResponse = await request
       .get('/api/v1/feeds/rss_feed_items/follow_rss_feeds?media_type=audio')
       .expect(200)

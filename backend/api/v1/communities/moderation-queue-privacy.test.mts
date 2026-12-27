@@ -72,7 +72,6 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
       reason: 'harassment',
     })
 
-    // --- Member view ---
     const memberRequest = createRequest()
     await memberRequest.authenticateAs(memberUser)
     const memberResponse = await memberRequest
@@ -82,13 +81,11 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
     expect(memberResponse.body.viewer_tier).toBe('member')
     const memberEntries = memberResponse.body.entries as Array<Record<string, unknown>>
 
-    // Restricted entry: label and path masked, admin_action_path stripped
     const restrictedEntry = memberEntries.find(e => e.entity_id === restrictedPostId)
     expect(restrictedEntry!.target_label).toBe('[Private content]')
     expect(restrictedEntry!.target_path).toBeNull()
     expect(restrictedEntry).not.toHaveProperty('admin_action_path')
 
-    // Public entry: NOT masked, admin_action_path also stripped for member tier
     const publicEntry = memberEntries.find(e => e.entity_id === publicPostId)
     expect(publicEntry!.target_label).not.toBe('[Private content]')
     expect(publicEntry!.target_path).not.toBeNull()
@@ -99,7 +96,6 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
     expect(publicEntry).not.toHaveProperty('resolver_username')
     expect(publicEntry).not.toHaveProperty('resolver_display_name')
 
-    // --- Moderator view ---
     const modRequest = createRequest()
     await modRequest.authenticateAs(communityMod)
     const modResponse = await modRequest
@@ -109,7 +105,6 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
     expect(modResponse.body.viewer_tier).toBe('moderator')
     const modEntries = modResponse.body.entries as Array<Record<string, unknown>>
 
-    // Moderator sees the real label/path and admin_action_path for restricted post
     const modRestrictedEntry = modEntries.find(e => e.entity_id === restrictedPostId)
     expect(modRestrictedEntry!.target_label).not.toBe('[Private content]')
     expect(modRestrictedEntry!.target_path).not.toBeNull()
@@ -157,9 +152,7 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
       communityId: community.id,
       broadcast: 'everyone',
     })
-    // Insert a pending (not approved) community_post_review row
     await insertTestPendingCommunityPostReview({ communityId: community.id, postId: pendingPostId })
-    // Report the pending post
     await insertTestModerationReport({
       reporterUserId: reporter.id,
       entityType: 'post',
@@ -167,7 +160,6 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
       reason: 'spam',
     })
 
-    // --- Member view ---
     const memberRequest = createRequest()
     await memberRequest.authenticateAs(memberUser)
     const memberResponse = await memberRequest
@@ -177,12 +169,10 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
     expect(memberResponse.body.viewer_tier).toBe('member')
     const memberEntries = memberResponse.body.entries as Array<Record<string, unknown>>
 
-    // Pending-review post: label and path masked for member-tier viewer
     const pendingEntry = memberEntries.find(e => e.entity_id === pendingPostId)
     expect(pendingEntry!.target_label).toBe('[Private content]')
     expect(pendingEntry!.target_path).toBeNull()
 
-    // --- Moderator view ---
     const modRequest = createRequest()
     await modRequest.authenticateAs(communityMod)
     const modResponse = await modRequest
@@ -192,7 +182,6 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
     expect(modResponse.body.viewer_tier).toBe('moderator')
     const modEntries = modResponse.body.entries as Array<Record<string, unknown>>
 
-    // Moderator sees the real label/path for pending post
     const modPendingEntry = modEntries.find(e => e.entity_id === pendingPostId)
     expect(modPendingEntry!.target_label).not.toBe('[Private content]')
     expect(modPendingEntry!.target_path).not.toBeNull()

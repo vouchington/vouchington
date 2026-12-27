@@ -62,7 +62,6 @@ describe('GET /api/v1/appeals — list behavior', () => {
     const response = await request.get('/api/v1/appeals').expect(200)
     expect(response.body.appeals).toBeDefined()
     expect(Array.isArray(response.body.appeals)).toBe(true)
-    // Staff should see appeals from multiple users
     const appellantIds = new Set(
       response.body.appeals.map((a: { appellant_user_id: string }) => a.appellant_user_id),
     )
@@ -114,7 +113,6 @@ describe('GET /api/v1/appeals — list behavior', () => {
     for (const id of appellantAppealIds) {
       expect(returnedIds).toContain(id)
     }
-    // Confirm appellant_user_id is not exposed in redacted response
     for (const appeal of response.body.appeals) {
       expect(appeal.appellant_user_id).toBeUndefined()
       expect(appeal.staff_context).toBeUndefined()
@@ -169,7 +167,6 @@ describe('GET /api/v1/appeals — list behavior', () => {
   })
 
   it('staff with mine=true only sees own appeals', async () => {
-    // Create a staff appeal to have something to check
     const staffWarning = await insertTestUserWarning({
       userId: staff.id,
       issuedById: staff.id,
@@ -187,7 +184,6 @@ describe('GET /api/v1/appeals — list behavior', () => {
     const response = await request.get('/api/v1/appeals?mine=true').expect(200)
     const returnedIds = response.body.appeals.map((a: { id: string }) => a.id)
     expect(returnedIds).toContain(staffAppeal.id)
-    // All returned appeals must belong to staff
     for (const appeal of response.body.appeals) {
       expect(appeal.appellant_user_id).toBe(staff.id)
     }
@@ -229,7 +225,6 @@ describe('GET /api/v1/appeals — list behavior', () => {
     const paginationRequest = createRequest()
     await paginationRequest.authenticateAs(paginationUser)
 
-    // Fetch first page with limit=2 — fresh user with 3 appeals guarantees has_next_page
     const page1 = await paginationRequest.get('/api/v1/appeals?limit=2').expect(200)
     const page1Ids: string[] = page1.body.appeals.map((a: { id: string }) => a.id)
     const endCursor: string = page1.body.page_info.end_cursor
@@ -248,15 +243,12 @@ describe('GET /api/v1/appeals — list behavior', () => {
       .get(`/api/v1/appeals?limit=2&after=${encodeURIComponent(endCursor)}`)
       .expect(400)
 
-    // Fetch the second page using the opaque continuation cursor.
     const page2 = await paginationRequest
       .get(`/api/v1/appeals?limit=2&after=${encodeURIComponent(endCursor)}`)
       .expect(200)
     const page2Ids: string[] = page2.body.appeals.map((a: { id: string }) => a.id)
 
-    // Pages must not overlap
     expect(page2Ids.some(id => page1Ids.includes(id))).toBe(false)
-    // Combined pages must include all created appeals
     const combined = [...page1Ids, ...page2Ids]
     for (const id of allCreatedIds) {
       expect(combined).toContain(id)
