@@ -73,7 +73,6 @@ describe('createPost — manual tag-add cap (#8246)', () => {
         }),
       ).rejects.toMatchObject({ status: 403, code: TAG_LIMIT_REACHED })
 
-      // The pre-transaction rejection must leave no post row committed under this slug.
       expect(await getPostByAny(slug)).toBeNull()
     } finally {
       restore()

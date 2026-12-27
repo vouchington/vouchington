@@ -98,12 +98,10 @@ describe('create', () => {
       sessionId: v7(),
       deviceId: v7(),
     })
-    // Re-fetch to confirm the facebook account is connected
     const fetched = await getPrivateUserByAny(user1.id)
     expect(fetched).not.toBeNull()
     expect(fetched!.facebook_account).not.toBeNull()
 
-    // Second login with the same facebook account returns the same user
     const user2 = await upsertUser({
       oauthAccount: { provider: 'facebook', account },
       sessionId: v7(),
@@ -193,20 +191,16 @@ describe('create', () => {
   it('existing user logging in does not have referrer_user_id overwritten', async () => {
     const referrerUser = await createTestUserDirect()
 
-    // Create a new user with a referrer
     const sessionId = v7()
     await insertSessionReferralAttribution(sessionId, referrerUser!.id)
     const emailAddress = createRandomEmailAddress()
     const existingUser = await upsertUser({ emailAddress, sessionId, deviceId: v7() })
-    // Verify referrer_user_id is set
     expect(await getUserReferrerId(existingUser.id)).toBe(referrerUser!.id)
 
-    // Login again with a different session that has a different referrer
     const anotherReferrer = await createTestUserDirect()
     const newSessionId = v7()
     await insertSessionReferralAttribution(newSessionId, anotherReferrer!.id)
 
-    // This should return the existing user without overwriting referrer_user_id
     await upsertUser({ emailAddress, sessionId: newSessionId, deviceId: v7() })
 
     expect(await getUserReferrerId(existingUser.id)).toBe(referrerUser!.id)
@@ -216,7 +210,6 @@ describe('create', () => {
     const emailAddress = createRandomEmailAddress()
     const user = await upsertUser({ emailAddress, sessionId: v7(), deviceId: v7() })
 
-    // Overwrite consents with old versions
     await grantConsent(user.id, 'privacy_policy', '2000-01-01')
     await grantConsent(user.id, 'terms_of_service', '2000-01-01')
 

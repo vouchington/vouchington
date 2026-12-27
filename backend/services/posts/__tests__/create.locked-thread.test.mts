@@ -68,7 +68,6 @@ describe('create: locked thread enforcement', () => {
 
     await lockPost(root.id, creator.id)
 
-    // trying to reply to the comment when the root is locked should fail
     await expect(
       createPost(commenter, WEB_PROVENANCE, {
         markdown: 'nested blocked reply',
@@ -151,7 +150,6 @@ describe('create: locked thread enforcement', () => {
 
     await lockPost(lockedCommentId, creator.id)
 
-    // Replying directly to the locked comment is rejected
     await expect(
       createPost(commenter, WEB_PROVENANCE, {
         markdown: 'blocked direct reply',

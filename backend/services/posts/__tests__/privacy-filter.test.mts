@@ -75,7 +75,6 @@ describe('buildPrivacyFilter — suspended user exclusion', () => {
   it('shows posts from suspended users to admins (null filter)', async () => {
     const filter = buildPrivacyFilter('posts', admin as BasicUser)
 
-    // Admins get null filter — no restriction
     expect(filter).toBeNull()
     const ids = await getPostIdsByPrivacyFilter(admin as BasicUser)
     expect(ids).toContain(suspendedPostId)

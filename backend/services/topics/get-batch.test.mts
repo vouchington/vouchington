@@ -32,7 +32,6 @@ describe('get-batch', () => {
       topic_type: 'card',
       name: createUniqueTopicName('Test Topic 3'),
     })
-    // Fetch in specific order
     const results = await getTopicsByAnyBatch([topic2.id, topic1.id, topic3.id])
 
     expect(results).toHaveLength(3)
@@ -56,7 +55,6 @@ describe('get-batch', () => {
       topic_type: 'card',
       name: createUniqueTopicName('Test Topic Mixed 2'),
     })
-    // Mix IDs and slugs
     const results = await getTopicsByAnyBatch([topic1.id, slug2, topic2.id, slug1])
 
     expect(results).toHaveLength(4)
@@ -91,7 +89,6 @@ describe('get-batch', () => {
       topic_type: 'card',
       name: createUniqueTopicName('Test Topic Case'),
     })
-    // Test with uppercase slug
     const results = await getTopicsByAnyBatch([slug.toUpperCase(), slug.toLowerCase()])
 
     expect(results).toHaveLength(2)

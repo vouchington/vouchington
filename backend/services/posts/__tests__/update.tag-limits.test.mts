@@ -82,7 +82,6 @@ describe('updatePost — manual tag-add cap (#8246)', () => {
         }),
       ).rejects.toMatchObject({ status: 403, code: TAG_LIMIT_REACHED })
 
-      // The rejected update must leave the post's topic_ids unchanged.
       const unchanged = await getPostByAny(post.id)
       expect((unchanged!.structured_data as { topic_ids: string[] }).topic_ids).toEqual(topicIds)
     } finally {

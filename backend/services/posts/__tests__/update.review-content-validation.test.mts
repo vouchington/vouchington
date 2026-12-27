@@ -30,7 +30,6 @@ describe('update.review-content-validation', () => {
       createdById: admin.id,
     })
 
-    // Regular user creates a review with valid content.
     userReview = await createPost(user, WEB_PROVENANCE, {
       post_type: 'review',
       markdown: VALID_REVIEW_MARKDOWN,

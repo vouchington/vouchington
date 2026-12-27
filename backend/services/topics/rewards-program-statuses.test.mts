@@ -18,7 +18,6 @@ describe('rewards-program-statuses', () => {
 
     const randomSuffix = Math.random().toString(36).slice(7)
 
-    // Create a rewards program first
     rewardsProgramId = await insertTestTopic({
       name: `Test Rewards Program ${randomSuffix}`,
       slug: `test-rewards-program-${randomSuffix}`,
