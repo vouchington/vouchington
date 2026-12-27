@@ -5,13 +5,14 @@ import type { EnqueueReturnType } from '@voucha/types'
 import {
   backfillBloomFilterJobOptions,
   backfillUserBookmarkBloomFilterJobOptions,
-  BLOOM_FILTER_DEFAULTS,
   bloomFilterRebuildFollowUpJobId,
   bloomFilterRebuildJobId,
   coveringUserBookmarkBloomBackfillJobOptions,
   deleteUserBookmarkBloomFilterJobOptions,
   QUEUE_NAME,
+  isBlocklistRebuild,
   rebuildBloomFilterJobOptions,
+  type BlocklistRebuildData,
   rebuildEmbeddingBloomFilterJobOptions,
 } from './config.mts'
 import { bloomFilters } from './queues.mts'
@@ -103,19 +104,10 @@ export const enqueueRebuildBloomFilter = (
   return enqueueBlocklistRebuildCoveringLatestCommit(data, priority)
 }
 
-type BlocklistRebuildData = RebuildBloomFilterData & {
-  filter: 'url-blocklist' | 'email-blocklist'
-}
-
-function isBlocklistRebuild(data: RebuildBloomFilterData): data is BlocklistRebuildData {
-  return data.filter === 'url-blocklist' || data.filter === 'email-blocklist'
-}
-
 function enqueueBlocklistRebuildCoveringLatestCommit(
   data: BlocklistRebuildData,
   priority?: number,
 ): Promise<null> {
-  const delay = BLOOM_FILTER_DEFAULTS.replicaLagSafetyMarginMs
   return enqueueCovering(
     `Blocklist bloom rebuild for ${data.filter}`,
     bloomFilterRebuildJobId(data.filter),
@@ -123,7 +115,6 @@ function enqueueBlocklistRebuildCoveringLatestCommit(
       enqueueRebuildBloomFilterJob(data, {
         ...rebuildBloomFilterJobOptions(data, priority),
         jobId,
-        delay,
       }),
   )
 }
@@ -156,7 +147,8 @@ export function enqueueCoveringBookmarkBloomBackfill(
 
 /**
  * A queued rebuild has not read its source yet, so it still covers this change. Leave it alone.
- * Only a rebuild that is already active needs the other id.
+ * Only a rebuild that is already active needs the other id. A blocklist rebuild that starts too soon
+ * after the change for the replica to have it queues itself again.
  */
 async function enqueueCovering(
   label: string,

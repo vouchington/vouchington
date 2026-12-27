@@ -2,6 +2,8 @@ import type { Job, Worker } from 'glide-mq'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { bloomValkeyClient } from '@data-stores/valkey/clients'
 import { createBatchWorker } from '@data-stores/valkey-glide-mq'
+import { replicaReadJobsConfig } from '@data-stores/valkey-glide-mq/replica-read-jobs'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   BLOOM_FILTER_LOCK_DURATION_MS,
   bloomFilterRebuildFollowUpJobId,
@@ -40,8 +42,11 @@ let rebuildGate: Promise<void> | undefined
 
 describe('sync bloom lag on real GlideMQ', () => {
   let rebuildLock: TestPostgresAdvisoryLock | undefined
+  let restoreReplicaDelay: (() => void) | undefined
 
   beforeAll(async () => {
+    // These tests run a rebuild right after a commit, so no commit may count as too recent.
+    restoreReplicaDelay = overrideDynamicConfigFieldsForTest(replicaReadJobsConfig, { delay_ms: 1 })
     rebuildLock = await acquireTestPostgresAdvisoryLock({
       ...URL_BLOCKLIST_REBUILD_LOCK,
       timeout: '4s',
@@ -71,6 +76,7 @@ describe('sync bloom lag on real GlideMQ', () => {
 
   afterAll(async () => {
     await worker?.close(true)
+    restoreReplicaDelay?.()
     await rebuildLock?.release()
     await bloomQueue.close()
   })
@@ -124,7 +130,6 @@ describe('sync bloom lag on real GlideMQ', () => {
       expect(await bloomValkeyClient.get(readyKey)).toBeNull()
       const followUp = await bloomQueue.getJob(URL_BLOCKLIST_REBUILD_FOLLOW_UP_JOB_ID)
       expect(await followUp?.getState()).toBe('group-waiting')
-      await bumpBlocklistBloomGeneration('url-blocklist', '999999999999999')
       await (await bloomQueue.getJob(URL_BLOCKLIST_REBUILD_FOLLOW_UP_JOB_ID))?.remove()
       await held.release()
       await onceTerminal(requireWorker(), URL_BLOCKLIST_REBUILD_JOB_ID, 'completed')

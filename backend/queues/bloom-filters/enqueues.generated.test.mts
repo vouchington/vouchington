@@ -1,8 +1,8 @@
 import type { Job } from 'glide-mq'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { guardedProcessors } from '@data-stores/valkey-glide-mq/guarded-worker-processors'
+import { replicaReadJobOptions } from '@data-stores/valkey-glide-mq/replica-read-jobs'
 import {
-  BLOOM_FILTER_DEFAULTS,
   backfillBloomFilterJobOptions,
   backfillUserBookmarkBloomFilterJobOptions,
   bloomFilterRebuildFollowUpJobId,
@@ -47,14 +47,10 @@ describe('enqueues.generated', () => {
     })
   })
 
-  it('delays blocklist rebuilds by the replica-lag safety margin', () => {
-    expect(BLOOM_FILTER_DEFAULTS.replicaLagSafetyMarginMs).toBe(1_000)
-    expect(rebuildBloomFilterJobOptions({ filter: 'url-blocklist' }).delay).toBe(
-      BLOOM_FILTER_DEFAULTS.replicaLagSafetyMarginMs,
-    )
-    expect(rebuildBloomFilterJobOptions({ filter: 'email-blocklist' }).delay).toBe(
-      BLOOM_FILTER_DEFAULTS.replicaLagSafetyMarginMs,
-    )
+  it('delays blocklist rebuilds by the configured replica delay', () => {
+    const replicaRead = replicaReadJobOptions()
+    expect(rebuildBloomFilterJobOptions({ filter: 'url-blocklist' })).toMatchObject(replicaRead)
+    expect(rebuildBloomFilterJobOptions({ filter: 'email-blocklist' })).toMatchObject(replicaRead)
     expect(rebuildBloomFilterJobOptions({ filter: 'embedding' })).not.toHaveProperty('delay')
     expect(rebuildBloomFilterJobOptions({ filter: 'api-keys' })).not.toHaveProperty('delay')
   })

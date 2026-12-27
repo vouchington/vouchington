@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { insertTestUrlHostname } from '@voucha/test-helpers'
+import { insertTestUrlHostname, observeTestPostgresClientQueries } from '@voucha/test-helpers'
 import {
   createTestBlacklistSource,
   insertTestDomainBlacklist,
@@ -8,6 +8,16 @@ import {
 import { urlBlocklistBatchesFromDb } from './bloom-filter-batches.mts'
 
 describe('hostname Bloom batches', () => {
+  it('reads only the replica', async () => {
+    const { queries } = await observeTestPostgresClientQueries(async () => {
+      for await (const batch of urlBlocklistBatchesFromDb()) expect(batch).not.toHaveLength(0)
+    })
+    const pools = queries
+      .filter(query => query.text.includes('urlBlocklistBatchesFromDb'))
+      .map(query => query.pool)
+    expect(pools).toEqual(['read', 'read'])
+  })
+
   it('emits each owned blocked or uncrawlable hostname exactly once, including overlap', async () => {
     const suffix = randomUUID()
     const flags = [
