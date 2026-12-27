@@ -23,7 +23,7 @@
     "@modules/utils": "workspace:^",
     "@services/entity-cache": "workspace:^",
     "@ts-shared/languages": "workspace:^",
-    "@vouchington/postgres": "^0.12.0",
+    "@vouchington/postgres": "^0.13.0",
     "lingua-rs": "^0.2.4",
     "sql-template-strings": "^2.2.2",
     "valkyries": "^1.0.1"

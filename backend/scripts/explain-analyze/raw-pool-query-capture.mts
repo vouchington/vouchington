@@ -1,6 +1,6 @@
 import { writePool, type PoolClient } from '@data-stores/psql'
 import { extractQueryName } from '@voucha/test-helpers/explain-analyze'
-import { maybeCaptureQuery } from '@data-stores/psql/query-capture'
+import { captureQuery } from '@data-stores/psql/query-capture'
 
 /** Capture only named raw client queries during one native scenario callback. */
 export function captureNamedRawPoolQueries(names: readonly string[]): () => void {
@@ -15,7 +15,7 @@ export function captureNamedRawPoolQueries(names: readonly string[]): () => void
         const [input, values] = args
         const text = queryText(input)
         const boundValues = queryValues(input, values)
-        if (text && selected.has(extractQueryName(text) ?? '')) maybeCaptureQuery(text, boundValues)
+        if (text && selected.has(extractQueryName(text) ?? '')) captureQuery(text, boundValues)
         return Reflect.apply(target, client, args) as unknown
       },
     }) as typeof client.query

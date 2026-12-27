@@ -2468,13 +2468,6 @@
       }
     },
     {
-      "files": ["**/backend/data-stores/psql/query-capture*.test.mts"],
-      "rules": {
-        // Snapshot isolation test. Change the caller input before completion to prove diagnostics retain the original values.
-        "no-mistakes/no-object-mutation": ["error", { "allow": ["callerValues"] }]
-      }
-    },
-    {
       "files": ["**/backend/data-stores/psql/views/__tests__/rss-feed-*.test.mts"],
       "rules": {
         // Feed fixture cleanup. Helpers register created feeds for one retirement and view refresh even on failure.
