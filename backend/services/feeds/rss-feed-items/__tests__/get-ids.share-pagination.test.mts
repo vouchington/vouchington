@@ -26,7 +26,6 @@ describe('RSS direct and share pagination', () => {
     await followRssFeed(follower, feedId)
     await followUser(follower, sharer)
 
-    // Create 2 direct items + 1 shared item
     const item1 = await createTestRssFeedItemWithUrl(feedId)
     const item2 = await createTestRssFeedItemWithUrl(feedId)
     const sharedItem = await createTestRssFeedItemWithUrl(feedId)
@@ -46,9 +45,7 @@ describe('RSS direct and share pagination', () => {
     expect(page2.results.length).toBeGreaterThanOrEqual(1)
 
     const allIds = [...page1.results, ...page2.results].map(r => r.id)
-    // No duplicate result IDs across pages
     expect(new Set(allIds).size).toBe(allIds.length)
-    // All item UUIDs appear somewhere
     const allEntityIds = [...page1.results, ...page2.results].map(r => r.entity_id)
     expect(allEntityIds).toContain(item1.id)
     expect(allEntityIds).toContain(item2.id)

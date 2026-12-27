@@ -160,7 +160,6 @@ describe('searchCommunityModerationQueue', () => {
       slug: `mod-queue-limit-comm-${crypto.randomUUID().slice(0, 8)}`,
     })
 
-    // Create 3 posts with reports
     for (let i = 0; i < 3; i++) {
       const pid = await insertTestPost({
         createdById: author.id,
@@ -222,7 +221,6 @@ describe('searchCommunityModerationQueue', () => {
       after: cursor,
     })
 
-    // Ensure no overlap between pages
     const page1Ids = new Set(page1.entries.map(e => e.id))
     const page2Ids = page2.entries.map(e => e.id)
     for (const id of page2Ids) {

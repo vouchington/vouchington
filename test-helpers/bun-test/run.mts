@@ -4,46 +4,8 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
-import { parseArgs } from 'node:util'
-
-type Suite = {
-  // Vitest's `isolate: false` keeps one module registry per worker; `--no-isolate` is the same.
-  isolate: boolean
-  timeoutMs: number
-  bail?: number
-  awsEmulator?: boolean
-  // Resolve the `browser` exports of packages. Always on when the project's environment is a DOM.
-  browserExports?: boolean
-}
-
-const suites: Record<string, Suite> = {
-  'backend-modules': { isolate: false, timeoutMs: 5_000 },
-  'backend-script-units': { isolate: true, timeoutMs: 5_000, bail: 3 },
-  'backend/services/analytics': { isolate: true, timeoutMs: 5_000 },
-  'backend/data-stores/analytics': { isolate: true, timeoutMs: 5_000, bail: 3, awsEmulator: true },
-  'backend-postgres-schema': { isolate: true, timeoutMs: 5_000, bail: 3 },
-  'ts-shared': { isolate: false, timeoutMs: 5_000 },
-  'backend-email-templates': { isolate: false, timeoutMs: 5_000 },
-  'backend-contract-artifacts': { isolate: false, timeoutMs: 5_000 },
-  'backend-test-helpers': { isolate: false, timeoutMs: 5_000 },
-  'git-hooks': { isolate: true, timeoutMs: 5_000 },
-  'i18n-extract-codemod': { isolate: true, timeoutMs: 5_000 },
-  'static-analysis-tools': { isolate: true, timeoutMs: 5_000 },
-  'static-analysis-ast-grep': { isolate: true, timeoutMs: 5_000 },
-  'docker-deploy': { isolate: true, timeoutMs: 5_000 },
-  'playwright-helpers': { isolate: true, timeoutMs: 5_000 },
-  'github-actions': { isolate: true, timeoutMs: 5_000 },
-  'ci-tools': { isolate: true, timeoutMs: 5_000 },
-  'dev-tools': { isolate: true, timeoutMs: 5_000 },
-  'i18n-route-bounds': { isolate: true, timeoutMs: 5_000 },
-  'cloudflare-worker-mocks': { isolate: true, timeoutMs: 5_000 },
-  'cloudflare-worker': { isolate: false, timeoutMs: 5_000 },
-  lambdas: { isolate: false, timeoutMs: 5_000, bail: 3, awsEmulator: true },
-  'lambdas-mocks': { isolate: true, timeoutMs: 5_000 },
-  web: { isolate: true, timeoutMs: 5_000 },
-  // A Node project whose files render client components, some under a per-file jsdom comment.
-  'web-storybook': { isolate: true, timeoutMs: 5_000, browserExports: true },
-}
+import { isDeepStrictEqual, parseArgs } from 'node:util'
+import { suites } from './suites.mts'
 
 const root = resolve(import.meta.dirname, '../..')
 const { values, positionals } = parseArgs({
@@ -79,6 +41,8 @@ type ProjectTest = {
   dir?: string
   setupFiles?: string[]
   globalSetup?: string | string[]
+  runner?: string
+  browser?: unknown
   environment?: string
   env?: Record<string, string>
 }
@@ -94,10 +58,22 @@ const projectEntry = config.test?.projects?.find(
   (entry): entry is ProjectEntry => typeof entry !== 'string' && entry.test?.name === project,
 )
 const projectTest = projectEntry?.test
+// Preloads cannot run Vitest's file-level DB checks or transform stories into browser tests.
+// Browser mode can be disabled locally and enabled by CI for the same project.
+if (projectTest?.runner !== undefined || projectTest?.browser !== undefined) {
+  console.error(`${project}: unsupported Vitest runner or browser in vitest.config.mts`)
+  process.exit(2)
+}
 // The Node wrapper runs this exact global setup. Reject any unhandled change in either direction.
 const awsSetup = './backend/test-helpers/vitest.setup.aws-emulator-server.mts'
-const globalSetup = suite.awsEmulator ? awsSetup : undefined
-if (!projectTest?.include || projectTest.dir || projectTest.globalSetup !== globalSetup) {
+const gcsSetup = './backend/test-helpers/vitest.setup.gcs-emulator-server.mts'
+const globalSetup =
+  suite.emulators === 'aws-gcs' ? [awsSetup, gcsSetup] : suite.emulators ? awsSetup : undefined
+if (
+  !projectTest?.include ||
+  projectTest.dir ||
+  !isDeepStrictEqual(projectTest.globalSetup, globalSetup)
+) {
   console.error(`${project}: unsupported include, dir or globalSetup in vitest.config.mts`)
   process.exit(2)
 }
@@ -175,8 +151,8 @@ const env = {
 }
 const options = { cwd: root, stdio: 'inherit', env } as const
 const wrapper = 'test-helpers/bun-test/run-with-aws-emulator.mts'
-const run = globalSetup
-  ? spawnSync('node', [wrapper, process.execPath, ...args], options)
+const run = suite.emulators
+  ? spawnSync('node', [wrapper, suite.emulators, process.execPath, ...args], options)
   : spawnSync(process.execPath, args, options)
 // Bun reports every file a test loads, even a temporary one outside the repository. The coverage
 // check rejects a whole report that names a path outside its root, so drop those records.

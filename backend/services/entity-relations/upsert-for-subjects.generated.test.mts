@@ -72,7 +72,6 @@ describe('upsert-for-subjects.generated', () => {
     expect(relations.every(r => r.created_by_id === user!.id)).toBe(true)
     expect(relations.every(r => r.deleted_at === null)).toBe(true)
 
-    // Verify in database
     for (const subjectId of [subject1.id, subject2.id]) {
       const rows = await getEntityRelation(
         'relation__topic__related__topic',
@@ -125,10 +124,8 @@ describe('upsert-for-subjects.generated', () => {
       predicate: 'related',
     })
 
-    // Create relation
     await upsertEntityRelationsForSubjects(user!, metadata, [subject], objectTopic)
 
-    // Soft-delete it
     await softDeleteEntityRelationTest(
       'relation__topic__related__topic',
       subject.id,
@@ -136,7 +133,6 @@ describe('upsert-for-subjects.generated', () => {
       user!.id,
     )
 
-    // Verify it's deleted
     const deletedRows = (await getEntityRelation(
       'relation__topic__related__topic',
       subject.id,
@@ -144,7 +140,6 @@ describe('upsert-for-subjects.generated', () => {
     )) as Array<{ deleted_at: Date | null }>
     expect(deletedRows[0].deleted_at).not.toBeNull()
 
-    // Upsert again — should undelete
     const relations = await upsertEntityRelationsForSubjects(
       user!,
       metadata,

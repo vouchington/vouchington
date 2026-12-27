@@ -29,7 +29,6 @@ describe('bookmarkBloomBatchesFromDb', () => {
     )
 
     expect(result).toEqual([first.id, second.id].toSorted().map(id => [`mute:${id}`]))
-    // The distinct pools the pages used.
     expect(pools).toEqual(['write'])
   })
 })

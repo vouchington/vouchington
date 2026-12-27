@@ -110,10 +110,8 @@ describe('getReferralLinksFeed', () => {
     const oneWay = await createTestUser()
     const mutual = await createTestUser()
 
-    // viewer follows oneWay, but oneWay does NOT follow back
     await followUser(viewer, oneWay)
 
-    // viewer and mutual follow each other
     await followUser(viewer, mutual)
     await followUser(mutual, viewer)
 

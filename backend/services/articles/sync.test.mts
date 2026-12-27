@@ -143,7 +143,6 @@ describe('syncArticles', () => {
   })
 
   it('does not update post timestamps for skipped (unchanged) articles', async () => {
-    // Ensure the about article exists
     await syncFixtureArticles()
 
     const postBefore = await getPostByAny(aboutSlug)
@@ -152,7 +151,6 @@ describe('syncArticles', () => {
     await seedArticleSyncTimestamp(postBefore!.id, updatedAtBefore)
     expect((await getPostByAny(postBefore!.id))!.updated_at).toEqual(updatedAtBefore)
 
-    // Second sync: should skip all unchanged articles
     const result = await syncFixtureArticles()
 
     const skipped = result.results.filter(r => r.action === 'skipped')

@@ -38,12 +38,10 @@ describe('set-canonical.generated', () => {
     const url1 = await addUrl(user.id, `https://example.com/${runId}/url1`)
     const url2 = await addUrl(user.id, `https://example.com/${runId}/url2`)
     const url3 = await addUrl(user.id, `https://example.com/${runId}/url3`)
-    // Set url1 -> url2
     await setCanonicalUrl(url1!.id, url2!.id)
     let updatedUrl = await getUrlById(url1!.id)
     expect(updatedUrl!.canonical_url_id).toBe(url2!.id)
 
-    // Update to url1 -> url3
     await setCanonicalUrl(url1!.id, url3!.id)
     updatedUrl = await getUrlById(url1!.id)
     expect(updatedUrl!.canonical_url_id).toBe(url3!.id)
@@ -53,7 +51,6 @@ describe('set-canonical.generated', () => {
     const canonical = await addUrl(user.id, `https://example.com/${runId}/canonical-b`)
     const variant1 = await addUrl(user.id, `https://example.com/${runId}/variant1`)
     const variant2 = await addUrl(user.id, `https://example.com/${runId}/variant2`)
-    // Both variants point to the same canonical
     await setCanonicalUrl(variant1!.id, canonical!.id)
     await setCanonicalUrl(variant2!.id, canonical!.id)
 
@@ -69,7 +66,6 @@ describe('set-canonical.generated', () => {
     const urlB = await addUrl(user.id, `https://example.com/${runId}/b3`)
     const urlC = await addUrl(user.id, `https://example.com/${runId}/c3`)
     const urlD = await addUrl(user.id, `https://example.com/${runId}/d3`)
-    // Create chain: A -> B -> C -> D
     await setCanonicalUrl(urlA!.id, urlB!.id)
     await setCanonicalUrl(urlB!.id, urlC!.id)
     await setCanonicalUrl(urlC!.id, urlD!.id)

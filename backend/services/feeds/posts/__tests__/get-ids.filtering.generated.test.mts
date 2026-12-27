@@ -88,7 +88,6 @@ describe('getPostFeedIds (filtering)', () => {
 
     const foundAllowed = result.results.find(r => r.id === allowedPost.id)
     expect(foundAllowed).toBeDefined()
-    // Muted user's posts should not appear (we don't verify this directly but the count should be correct)
     expect(result.results.filter(r => r.id !== allowedPost.id)).toHaveLength(0)
   })
 

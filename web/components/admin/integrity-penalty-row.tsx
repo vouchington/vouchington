@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { useActionFocus } from '@/hooks/use-action-focus'
+import type { useActionFocus } from '@vouchington/react-focus'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { createUserPathname } from '@/lib/links/entity-href'

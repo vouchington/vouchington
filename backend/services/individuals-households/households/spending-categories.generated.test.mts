@@ -144,8 +144,6 @@ describe('spending-categories.generated', () => {
     expect(retrieved).toBeUndefined()
   })
 
-  // Household-level spending category tests
-
   it('createHouseholdSpendingCategory - creates a household-level spending entry', async () => {
     const topicId = await insertTestSpendingCategory({ createdById: user.id })
     const spendingCategory = await createHouseholdSpendingCategory(

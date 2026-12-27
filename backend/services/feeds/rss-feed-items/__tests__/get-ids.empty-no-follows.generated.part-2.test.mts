@@ -106,7 +106,6 @@ describe('getRssFeedItemFeedIds', () => {
       return itemId
     }
 
-    // Create 3 items with different timestamps (oldest to newest offsets)
     const item1 = await createItemWithDate(-3000) // Oldest
     const item2 = await createItemWithDate(-2000)
     const item3 = await createItemWithDate(-1000) // Newest
@@ -114,7 +113,6 @@ describe('getRssFeedItemFeedIds', () => {
     const result = await getRssFeedItemFeedIds(user, { feed_type: 'follow_rss_feeds' })
 
     expect(result.results.length).toBe(3)
-    // Should be sorted DESC (newest first)
     expect(result.results[0].id).toBe(item3)
     expect(result.results[1].id).toBe(item2)
     expect(result.results[2].id).toBe(item1)

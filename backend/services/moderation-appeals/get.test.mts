@@ -227,7 +227,6 @@ describe('listModerationAppeals', () => {
   })
 
   it('returns hasNextPage=true when there are more results', async () => {
-    // Create 3 appeals for a unique appellant
     const uniqueAppellant = await createTestUser()
     for (let i = 0; i < 3; i++) {
       const warning = await insertTestUserWarning({

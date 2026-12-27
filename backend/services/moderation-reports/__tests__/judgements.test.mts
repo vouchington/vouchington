@@ -112,7 +112,6 @@ describe('moderation-reports/judgements', () => {
         markdown: 'body',
       })
 
-      // Insert two judgements
       await insertReportJudgement({
         entityType: 'post',
         entityId: postId,

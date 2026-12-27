@@ -249,7 +249,6 @@ describe('listReviewDisputes', () => {
   })
 
   it('respects limit and returns hasNextPage=true when more exist', async () => {
-    // Create two disputes to test pagination
     await makeDisputeFixture(staff.id)
     await makeDisputeFixture(staff.id)
 

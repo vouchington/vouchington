@@ -69,7 +69,6 @@ describe('fetch.generated', () => {
     })
     await updateRssFeedTiming(feed.id, new Date())
 
-    // Should skip fetching before attempting to reach the network
     await expect(fetchRssFeed(feed.id)).resolves.toEqual([])
   })
 

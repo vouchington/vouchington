@@ -120,6 +120,8 @@
         reason: First-party GlideMQ retry-classification runtime published by the repo author.
       - name: '@vouchington/rate-limit'
         reason: First-party policy-injected route and edge rate-limit runtime published by the repo author.
+      - name: '@vouchington/react-focus'
+        reason: First-party React keyboard-focus hooks for lists and dialogs published by the repo author.
       - name: '@vouchington/request-contract-validation'
         reason: First-party request-contract carrier compiler published by the repo author.
       - name: '@vouchington/rss-crawler'

@@ -13,8 +13,6 @@ describe('declared_language field — create and update', () => {
     user = await createTestUser()
   })
 
-  // ── create path ────────────────────────────────────────────────────────────
-
   it('createPost stores a valid declared language tag', async () => {
     const post = await createPost(user, WEB_PROVENANCE, {
       title: 'Language field test — en',
@@ -55,8 +53,6 @@ describe('declared_language field — create and update', () => {
       }),
     ).rejects.toMatchObject({ status: 422 })
   })
-
-  // ── update path ────────────────────────────────────────────────────────────
 
   it('updatePost sets declared_language on an existing post', async () => {
     const post = await createPost(user, WEB_PROVENANCE, {

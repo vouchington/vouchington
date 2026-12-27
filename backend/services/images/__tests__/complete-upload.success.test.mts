@@ -110,10 +110,8 @@ describe('completeImageUpload - success path', () => {
   it('returns processing image and enqueues metadata extraction', async () => {
     const { imageId, bytes, digest } = await stageUpload(user, 'fake image data')
 
-    // Complete the upload — synchronous part of the flow
     const result = await completeImageUpload(user, imageId)
 
-    // Verify the result reflects the processing handoff
     expect(result.id).toBe(imageId)
     expect(deriveUploadStatus(result)).toBe('processing')
     expect(result.sha_256).toEqual(digest)
@@ -141,7 +139,6 @@ describe('completeImageUpload - success path', () => {
     })
     expect(queuedJob?.opts.jobId).toBeUndefined()
 
-    // Verify database row reflects processing + persisted hash
     const updatedImage = await getImageById(imageId)
     expect(updatedImage && deriveUploadStatus(updatedImage)).toBe('processing')
     expect(updatedImage?.sha_256).toEqual(digest)
@@ -152,27 +149,22 @@ describe('completeImageUpload - success path', () => {
     const first = await stageUpload(user, 'fake image data')
     const firstResult = await completeImageUpload(user, first.imageId)
 
-    // First upload is now in processing state with the persisted hash
     expect(deriveUploadStatus(firstResult)).toBe('processing')
 
-    // Stage a second upload with the same content
     const { image_id: secondImageId } = await createImageUploadUrl(user, {
       contentType: 'image/jpeg',
       contentLength: 1024,
     })
     await putS3Object({ Bucket: S3Buckets.imageUploads, Key: secondImageId, Body: first.bytes })
 
-    // Complete second upload - should return first image
     const secondResult = await completeImageUpload(user, secondImageId)
 
-    // Should return the first image because hash matched
     expect(secondResult.id).toBe(firstResult.id)
 
     // The duplicate's staged source is gone and it never gained a delivery alias
     await expect(s3ObjectExists(S3Buckets.imageUploads, secondImageId)).resolves.toBe(false)
     await expect(s3ObjectExists(S3Buckets.images, secondImageId)).resolves.toBe(false)
 
-    // Verify second image was deleted from database
     const deletedImage = await getImageById(secondImageId)
     expect(deletedImage).toBeNull()
   })

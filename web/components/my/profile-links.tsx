@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
-import { useRowFocus, type RowTarget } from '@/hooks/use-row-focus'
+import { useRowFocus, type RowTarget } from '@vouchington/react-focus'
 import {
   createMyProfileLink,
   deleteMyProfileLink,

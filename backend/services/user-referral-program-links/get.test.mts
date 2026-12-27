@@ -124,7 +124,6 @@ describe('get', () => {
         createdIds.add(link.id)
       }
 
-      // Walk all pages with limit 1, collecting IDs
       const seenIds = new Set<string>()
       let cursor: string | undefined
       let pages = 0
@@ -145,13 +144,11 @@ describe('get', () => {
         cursor = page.page_info.end_cursor!
       }
 
-      // All 3 created links must appear
       expect(pages).toBeGreaterThanOrEqual(3)
       for (const id of createdIds) {
         expect(seenIds.has(id)).toBe(true)
       }
 
-      // Invalid cursor -> 400
       await expect(
         getUserReferralLinks(regularUser, regularUser!.id, { after: 'not-valid' }),
       ).rejects.toMatchObject({ status: 400 })

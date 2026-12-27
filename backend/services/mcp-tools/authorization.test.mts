@@ -36,7 +36,6 @@ describe('isToolAllowedForUser', () => {
   })
 
   it('falls through to user role check when no role matches directly', () => {
-    // Tool restricts to staff only — but also has user: true
     const tool = makeMinimalTool({ staff: true, user: true })
     const user = { id: 'user-1', roles: [] as const }
     // No role matches, but tool.roles.user === true

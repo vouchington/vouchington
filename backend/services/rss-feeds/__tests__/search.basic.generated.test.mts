@@ -42,7 +42,6 @@ describe('search.generated (basic)', () => {
     const results = await getRssFeedItemByIdCachedBatch(itemIds)
     const feedItems = results.filter((r): r is NonNullable<typeof r> => r != null)
     expect(feedItems.length).toBeGreaterThanOrEqual(2)
-    // Article 2 (newer, published 2025-01-02) should come before Article 1 (older, published 2025-01-01)
     expect(feedItems[0]!.published_at.getTime()).toBeGreaterThanOrEqual(
       feedItems[1]!.published_at.getTime(),
     )

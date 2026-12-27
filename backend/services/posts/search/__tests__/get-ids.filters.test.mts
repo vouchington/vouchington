@@ -171,7 +171,6 @@ describe('get-ids (filters)', () => {
     await createTestPost({ user })
     await createTestPost({ user })
 
-    // Request with limit 2
     const result = await getPostIds(undefined, { user_id: user!.id, limit: 2 })
 
     expect(result.page_info).toBeDefined()

@@ -1,6 +1,3 @@
-/**
- * Tests for topic ratings update with read-replica pattern
- */
 import {
   createTestUser,
   insertTestTopic,
@@ -121,7 +118,6 @@ describe('ratings.generated', () => {
       const sentinel = new Date('2000-01-01T00:00:00.000Z')
       await setTestTopicRatingsUpdatedAt(topicId, sentinel)
 
-      // Call update again without changing reviews
       await updateTopicRatingStats(topicId)
 
       // A rewrite cannot pass by sharing the same clock millisecond as the initial write.
@@ -154,7 +150,6 @@ describe('ratings.generated', () => {
       expect(firstStats!.ratings__count__5).toBe(1)
       expect(firstStats!.ratings__score__5).toBe(1)
 
-      // New user adds a different review
       await insertTestReview({ userId: user2!.id, topicRatings: [{ topicId, rating: 4 }] })
       await updateTopicRatingStats(topicId)
 
@@ -162,7 +157,6 @@ describe('ratings.generated', () => {
       const secondTimestamp = await getTopicRatingsUpdatedAt(topicId)
       expect(secondTimestamp).not.toEqual(sentinel)
 
-      // Stats should be updated
       const secondStats = await getTopicRatingStats(topicId)
       expect(secondStats).toBeTruthy()
       expect(secondStats!.ratings__count__5).toBe(1)

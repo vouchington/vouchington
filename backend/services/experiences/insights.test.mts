@@ -276,7 +276,6 @@ describe('getTopicExperienceInsights', () => {
   })
 
   it('filters by vertical when provided', async () => {
-    // Add a bank_account experience to the same topic
     await insertTestExperience({
       title: `Insights BA ${suffix}`,
       slug: `ins-ba-${suffix}`,
@@ -289,9 +288,7 @@ describe('getTopicExperienceInsights', () => {
     const ccInsights = await getTopicExperienceInsights(topicId, { vertical: 'credit_card' })
     const baInsights = await getTopicExperienceInsights(topicId, { vertical: 'bank_account' })
 
-    // CC insights should not include bank_account entry
     expect(baInsights.total_count).toBeGreaterThanOrEqual(1)
-    // Bank account count should be less than total
     expect(baInsights.total_count).toBeLessThan(ccInsights.total_count)
   })
 })

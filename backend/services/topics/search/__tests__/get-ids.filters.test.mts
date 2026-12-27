@@ -18,7 +18,6 @@ describe('get-ids (filters)', () => {
   })
 
   it('filters by spending_category', async () => {
-    // Create topics - one with spending category, one without
     const topicWithSpending = await insertTestTopic({
       name: `Topic with Spending ${Math.random()}`,
       slug: `topic-spending-${Date.now()}-${Math.random()}`,
@@ -32,7 +31,6 @@ describe('get-ids (filters)', () => {
       createdById: user.id,
     })
 
-    // Filter for topics with spending category
     const results = await getTopicIds({ spending_category: true })
     expect(results.results.some(r => r.id === topicWithSpending)).toBe(true)
     expect(results.results.some(r => r.id === topicWithoutSpending)).toBe(false)
@@ -41,7 +39,6 @@ describe('get-ids (filters)', () => {
   it('filters by rss_feed', async () => {
     const marker = `RssFeedFilter${Date.now()}${Math.random().toString(36).slice(2)}`
 
-    // Create topics - one with RSS feed, one without, both share the unique marker
     const topicWithRss = await insertTestTopic({
       name: `${marker} With RSS`,
       slug: `topic-rss-${Date.now()}-${Math.random()}`,
@@ -66,7 +63,6 @@ describe('get-ids (filters)', () => {
   })
 
   it('combines spending_category and topic_types filters', async () => {
-    // Create a card topic with spending category
     const cardWithSpending = await insertTestTopic({
       name: `Card with Spending ${Math.random()}`,
       slug: `card-spending-${Date.now()}-${Math.random()}`,
@@ -75,7 +71,6 @@ describe('get-ids (filters)', () => {
     })
     await addSpendingCategoryToTopic(cardWithSpending)
 
-    // Create a card topic without spending category
     const cardWithoutSpending = await insertTestTopic({
       name: `Card without Spending ${Math.random()}`,
       slug: `card-no-spending-${Date.now()}-${Math.random()}`,
@@ -83,7 +78,6 @@ describe('get-ids (filters)', () => {
       topicType: 'card',
     })
 
-    // Create a regular topic with spending category
     const topicWithSpending = await insertTestTopic({
       name: `Topic with Spending ${Math.random()}`,
       slug: `topic-spending2-${Date.now()}-${Math.random()}`,
@@ -92,7 +86,6 @@ describe('get-ids (filters)', () => {
     })
     await addSpendingCategoryToTopic(topicWithSpending)
 
-    // Filter for card topics with spending category
     const results = await getTopicIds({
       topic_types: ['card'],
       spending_category: true,
@@ -105,7 +98,6 @@ describe('get-ids (filters)', () => {
   it('combines rss_feed and text_search filters', async () => {
     const uniqueText = `TestSearchRSS${Math.random()}`
 
-    // Create a topic with RSS feed and matching name
     const topicWithRssAndName = await insertTestTopic({
       name: `${uniqueText} Topic`,
       slug: `rss-search-${Date.now()}-${Math.random()}`,
@@ -116,7 +108,6 @@ describe('get-ids (filters)', () => {
       title: 'Test RSS Feed 1',
     })
 
-    // Create a topic with RSS feed but no matching name
     const topicWithRssOnly = await insertTestTopic({
       name: `Different Topic ${Math.random()}`,
       slug: `rss-only-${Date.now()}-${Math.random()}`,
@@ -127,14 +118,12 @@ describe('get-ids (filters)', () => {
       title: 'Test RSS Feed 2',
     })
 
-    // Create a topic with matching name but no RSS feed
     const topicWithNameOnly = await insertTestTopic({
       name: `${uniqueText} NoRSS`,
       slug: `name-only-${Date.now()}-${Math.random()}`,
       createdById: user.id,
     })
 
-    // Filter for topics with RSS feed and matching text
     const results = await getTopicIds({
       rss_feed: true,
       text_search_query: uniqueText,
@@ -162,10 +151,8 @@ describe('get-ids (filters)', () => {
     // rss-feed topics doesn't push ours beyond the page limit
     const results = await getTopicIds({ rss_feed: true, text_search_query: marker, limit: 100 })
 
-    // Count how many times this topic appears in results
     const occurrences = results.results.filter(r => r.id === topicWithMultipleFeeds).length
 
-    // Topic should still appear exactly once when joined through the rss_feed filter.
     expect(occurrences).toBe(1)
   })
 

@@ -73,7 +73,6 @@ describe('openModmailThread', () => {
     const subject = await createTestUser()
     const community = await createTestCommunity(owner.id)
 
-    // Create the thread as the subject first
     const thread = await openModmailThread(subject.id, community.id, subject.id)
 
     // Live staff can inspect this thread without spending a participant slot.

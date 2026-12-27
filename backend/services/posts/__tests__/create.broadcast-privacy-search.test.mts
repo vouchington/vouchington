@@ -21,10 +21,8 @@ describe('create.broadcast-privacy-search', () => {
     stranger = await createTestUser()
     admin = await createTestUser({ administrator: true })
 
-    // follower follows creator (one-way)
     await followUser(follower, creator)
 
-    // mutual follow between mutualFollower and creator
     await followUser(mutualFollower, creator)
     await followUser(creator, mutualFollower)
   })

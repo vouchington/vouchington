@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { useRemovalFocus } from '@/hooks/use-removal-focus'
+import { useRemovalFocus } from '@vouchington/react-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { ApiError } from '@vouchington/api-client'
 import { getOAuthGrants, revokeOAuthGrant } from '@/lib/api/client/oauth-grants'

@@ -52,7 +52,6 @@ describe('get-facets', () => {
       after: 'base64-cursor-string',
     })
 
-    // Total count should be the same regardless of pagination
     expect(facetsWithoutPagination.total_count).toBe(facetsWithPagination.total_count)
   })
 

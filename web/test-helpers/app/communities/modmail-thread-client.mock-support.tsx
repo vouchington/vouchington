@@ -3,11 +3,13 @@ import { vi } from 'vitest'
 import type { ModmailMessage, ModmailThread } from '@/lib/api/client/modmail'
 
 const {
+  mockGetModmailThreadClient,
   mockGetModmailMessagesClient,
   mockSendModmailMessage,
   mockResolveModmailThread,
   mockOnError,
 } = vi.hoisted(() => ({
+  mockGetModmailThreadClient: vi.fn<VitestLooseMock>(),
   mockGetModmailMessagesClient: vi.fn<VitestLooseMock>(),
   mockSendModmailMessage: vi.fn<VitestLooseMock>(),
   mockResolveModmailThread: vi.fn<VitestLooseMock>(),
@@ -15,6 +17,7 @@ const {
 }))
 
 vi.mock(import('@/lib/api/client/modmail'), () => ({
+  getModmailThreadClient: mockGetModmailThreadClient,
   getModmailMessagesClient: mockGetModmailMessagesClient,
   sendModmailMessage: mockSendModmailMessage,
   resolveModmailThread: mockResolveModmailThread,
@@ -72,6 +75,7 @@ function makeMessage(id: string): ModmailMessage {
 export {
   makeMessage,
   makeThread,
+  mockGetModmailThreadClient,
   mockGetModmailMessagesClient,
   mockOnError,
   mockResolveModmailThread,

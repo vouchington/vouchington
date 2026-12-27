@@ -10,7 +10,6 @@ import {
   insertEmailAddressLoginToken,
 } from '@voucha/test-helpers'
 
-// Tests for format validation - no DNS, no cache needed
 describe('format validation', () => {
   it('fails for email without domain', async () => {
     await expect(validateEmailAddress('user@')).rejects.toThrow(EmailFormatInvalidError)
@@ -37,7 +36,6 @@ describe('format validation', () => {
   })
 })
 
-// Tests for normalization using gmail.com (shares DNS cache)
 describe('email normalization', () => {
   installEmailDomainDnsMock()
   it('succeeds for valid email with valid domain', async () => {
@@ -70,7 +68,6 @@ describe('email normalization', () => {
   })
 })
 
-// Tests for domain validation - uses a single invalid domain
 describe('domain validation', () => {
   installEmailDomainDnsMock()
 
@@ -83,7 +80,6 @@ describe('domain validation', () => {
   })
 })
 
-// Tests requiring database setup - isolated with fresh cache
 describe('database integration', () => {
   installEmailDomainDnsMock()
   it('skips domain validation for an address associated with a user', async () => {

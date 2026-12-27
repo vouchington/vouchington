@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { DiscussionTabs } from '@/components/posts/discussion-tabs'
 import { CommentTree } from '@/components/comments/comment-tree'
 import {
   clearStoryMutationFixture,
@@ -23,17 +24,32 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-function TreePreview({ empty }: { empty?: boolean }) {
+function TreePreview({ empty, signedOut }: { empty?: boolean; signedOut?: boolean }) {
+  const tree = (
+    <CommentTree
+      data={empty ? emptyCommentTreeData : commentTreeData}
+      rootPostId={discussionPost.id}
+      rootPostType='discussion'
+      rootLockedAt={null}
+      isAdmin={false}
+      hideDownCount={false}
+    />
+  )
   return (
     <StoryFrame>
-      <CommentTree
-        data={empty ? emptyCommentTreeData : commentTreeData}
-        rootPostId={discussionPost.id}
-        rootPostType='discussion'
-        rootLockedAt={null}
-        isAdmin={false}
-        hideDownCount={false}
-      />
+      {signedOut ? (
+        tree
+      ) : (
+        <DiscussionTabs
+          audience={discussionPost}
+          snapshot={{ count: empty ? 0 : 1 }}
+          postType='discussion'
+          postId={discussionPost.id}
+          isAuthenticated
+        >
+          {tree}
+        </DiscussionTabs>
+      )}
     </StoryFrame>
   )
 }
@@ -50,5 +66,5 @@ export const Empty: Story = {
 
 export const SignedOut: Story = {
   parameters: { auth: { currentUser: null } },
-  render: () => <TreePreview />,
+  render: () => <TreePreview signedOut />,
 }

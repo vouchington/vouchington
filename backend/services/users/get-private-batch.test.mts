@@ -13,7 +13,6 @@ describe('get-private-batch', () => {
     const user1 = (await createTestUser({})) as PrivateUser
     const user2 = (await createTestUser({})) as PrivateUser
     const user3 = (await createTestUser({})) as PrivateUser
-    // Fetch in specific order
     const results = await getPrivateUsersByAnyBatch([user2.id, user1.id, user3.id])
 
     expect(results).toHaveLength(3)
@@ -30,7 +29,6 @@ describe('get-private-batch', () => {
     await createTestUser({ username: username1 })
     await createTestUser({ username: username2 })
     await createTestUser({ username: username3 })
-    // Fetch by usernames in specific order
     const results = await getPrivateUsersByAnyBatch([username2, username1, username3])
 
     expect(results).toHaveLength(3)
@@ -44,7 +42,6 @@ describe('get-private-batch', () => {
 
     const user1 = (await createTestUser({})) as PrivateUser
     await createTestUser({ username })
-    // Mix IDs and usernames
     const results = await getPrivateUsersByAnyBatch([user1.id, username])
 
     expect(results).toHaveLength(2)
@@ -92,7 +89,6 @@ describe('get-private-batch', () => {
     const username = `TestUserCase-${Date.now()}-${Math.floor(Math.random() * 1000000)}`
 
     await createTestUser({ username: username.toLowerCase() })
-    // Query with different case
     const results = await getPrivateUsersByAnyBatch([username.toUpperCase()])
 
     expect(results).toHaveLength(1)

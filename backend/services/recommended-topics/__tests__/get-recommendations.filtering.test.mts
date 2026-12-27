@@ -20,7 +20,6 @@ describe('get-recommendations.filtering', () => {
     user = await createTestUser({ administrator: true })
   })
   it('filters by topic_types', async () => {
-    // Create topics with different types
     const topicTopic = await insertTestTopic({
       name: `Topic Type ${Math.random()}`,
       slug: `topic-type-${Date.now()}-${Math.random()}`,
@@ -42,7 +41,6 @@ describe('get-recommendations.filtering', () => {
       topicType: 'rewards_program',
     })
 
-    // Create posts and link them
     const posts = []
     for (const topicId of [topicTopic, cardTopic, rewardsProgramTopic]) {
       const postId = await insertTestPost({
@@ -57,13 +55,11 @@ describe('get-recommendations.filtering', () => {
 
     await markPostsAsViewed(user.id, posts)
 
-    // Filter by card type only
     const cardResults = await getRecommendedTopics(user, { topic_types: ['card'] })
     expect(cardResults.results.some(r => r.id === cardTopic)).toBe(true)
     expect(cardResults.results.some(r => r.id === topicTopic)).toBe(false)
     expect(cardResults.results.some(r => r.id === rewardsProgramTopic)).toBe(false)
 
-    // Filter by multiple types
     const multiResults = await getRecommendedTopics(user, {
       topic_types: ['card', 'rewards_program'],
     })
@@ -73,7 +69,6 @@ describe('get-recommendations.filtering', () => {
   })
 
   it('filters by spending_category', async () => {
-    // Create topics - one with spending category, one without
     const topicWithSpending = await insertTestTopic({
       name: `Topic with Spending ${Math.random()}`,
       slug: `topic-spending-${Date.now()}-${Math.random()}`,
@@ -87,7 +82,6 @@ describe('get-recommendations.filtering', () => {
       createdById: user.id,
     })
 
-    // Create posts and link them
     const posts = []
     for (const topicId of [topicWithSpending, topicWithoutSpending]) {
       const postId = await insertTestPost({
@@ -102,14 +96,12 @@ describe('get-recommendations.filtering', () => {
 
     await markPostsAsViewed(user.id, posts)
 
-    // Filter for topics with spending category
     const results = await getRecommendedTopics(user, { spending_category: true })
     expect(results.results.some(r => r.id === topicWithSpending)).toBe(true)
     expect(results.results.some(r => r.id === topicWithoutSpending)).toBe(false)
   })
 
   it('filters by rss_feed', async () => {
-    // Create topics - one with RSS feed, one without
     const topicWithRss = await insertTestTopic({
       name: `Topic with RSS ${Math.random()}`,
       slug: `topic-rss-${Date.now()}-${Math.random()}`,
@@ -126,7 +118,6 @@ describe('get-recommendations.filtering', () => {
       createdById: user.id,
     })
 
-    // Create posts and link them
     const posts = []
     for (const topicId of [topicWithRss, topicWithoutRss]) {
       const postId = await insertTestPost({
@@ -141,7 +132,6 @@ describe('get-recommendations.filtering', () => {
 
     await markPostsAsViewed(user.id, posts)
 
-    // Filter for topics with RSS feed
     const results = await getRecommendedTopics(user, { rss_feed: true })
     expect(results.results.some(r => r.id === topicWithRss)).toBe(true)
     expect(results.results.some(r => r.id === topicWithoutRss)).toBe(false)
@@ -179,7 +169,6 @@ describe('get-recommendations.filtering', () => {
   })
 
   it('combines multiple filters', async () => {
-    // Create a card topic with RSS feed
     const cardWithRss = await insertTestTopic({
       name: `Card with RSS ${Math.random()}`,
       slug: `card-rss-${Date.now()}-${Math.random()}`,
@@ -191,7 +180,6 @@ describe('get-recommendations.filtering', () => {
       title: 'Card RSS Feed',
     })
 
-    // Create a card topic without RSS feed
     const cardWithoutRss = await insertTestTopic({
       name: `Card without RSS ${Math.random()}`,
       slug: `card-no-rss-${Date.now()}-${Math.random()}`,
@@ -199,7 +187,6 @@ describe('get-recommendations.filtering', () => {
       topicType: 'card',
     })
 
-    // Create a regular topic with RSS feed
     const topicWithRss = await insertTestTopic({
       name: `Topic with RSS ${Math.random()}`,
       slug: `topic-rss2-${Date.now()}-${Math.random()}`,
@@ -211,7 +198,6 @@ describe('get-recommendations.filtering', () => {
       title: 'Topic RSS Feed',
     })
 
-    // Create posts and link them
     const posts = []
     for (const topicId of [cardWithRss, cardWithoutRss, topicWithRss]) {
       const postId = await insertTestPost({
@@ -226,7 +212,6 @@ describe('get-recommendations.filtering', () => {
 
     await markPostsAsViewed(user.id, posts)
 
-    // Filter for card topics with RSS feed
     const results = await getRecommendedTopics(user, {
       topic_types: ['card'],
       rss_feed: true,
