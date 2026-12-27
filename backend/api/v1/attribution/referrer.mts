@@ -66,7 +66,6 @@ app.route('/api/v1/attribution/referrer').post(async (ctx: Context) => {
   if (utmCampaign) ctx.assert(utmCampaign.length <= MAX_UTM_LENGTH, 400, 'utm_campaign is too long')
   if (utmContent) ctx.assert(utmContent.length <= MAX_UTM_LENGTH, 400, 'utm_content is too long')
 
-  // Sanitize: lowercase and trim
   const sanitizedUtm = {
     utmSource: utmSource ? resolveUtmSource(utmSource) : null,
     utmMedium: utmMedium ? utmMedium.toLowerCase().trim() : null,

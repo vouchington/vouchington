@@ -84,7 +84,6 @@ describe('CardsManager adding and removing cards', () => {
     // Confirm prompt should be visible
     expect(screen.getByText('Remove card?')).toBeInTheDocument()
 
-    // Cancel deletion
     const cancelButton = screen.getByRole('button', { name: /Cancel/i })
     fireEvent.click(cancelButton)
     expect(screen.queryByText('Remove card?')).not.toBeInTheDocument()

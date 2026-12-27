@@ -4,7 +4,6 @@ import type { TimeRange } from '../feed.mts'
 
 export type PostSearchSort = 'new' | 'best' | 'hot' | 'trending' | 'relevance' | 'following_new'
 
-// Result type for post search responses
 export type PostSearchResult = PaginatedResult<'post'> & {
   post_type: string
   trending_score?: number

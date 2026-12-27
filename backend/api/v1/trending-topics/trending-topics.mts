@@ -27,7 +27,6 @@ app.route('/api/v1/trending-topics').get(async ctx => {
   apiQuery('GET:/api/v1/trending-topics', trendingTopicsPaginationParser, trendingTopicsFilters)
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/trending-topics')
 
-  // Parse pagination options
   const paginationOptions = parseRuntimePagination(trendingTopicsPaginationParser, ctx.query)
 
   // Parse trending topics specific parameters

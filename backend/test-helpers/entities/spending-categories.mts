@@ -21,7 +21,6 @@ export async function insertTestSpendingCategory(data: {
     createdById: data.createdById,
   })
 
-  // Insert into spending_category_topics table
   await write(
     sql`/* insertTestSpendingCategory */
     INSERT INTO spending_category_topics (topic_id)

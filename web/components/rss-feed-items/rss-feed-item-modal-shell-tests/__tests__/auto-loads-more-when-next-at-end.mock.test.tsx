@@ -158,7 +158,6 @@ describe('RssFeedItemModalShell auto-load-more on Next', () => {
       </RssFeedItemModalShell>,
     )
 
-    // Trigger load
     fireEvent.keyDown(window, { key: 'ArrowRight' })
     expect(mockLoadMore).toHaveBeenCalledTimes(1)
 

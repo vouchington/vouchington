@@ -1,4 +1,3 @@
-// Re-export shared types
 export type { ElectionVoteScore } from '../shared/index.mts'
 
 export type ViewEntityRelationElection = {

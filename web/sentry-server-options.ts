@@ -19,7 +19,6 @@ export function createSentryServerInitOptions(
       filter: { isExpected: isExpectedApiError },
     }),
 
-    // Enable debug mode in development
     debug: false,
 
     // @sentry/nextjs registers its own global TracerProvider by default. With OTEL_ENABLED=1 the

@@ -32,7 +32,6 @@ export const createTestBatch = async (
     ],
   )
 
-  // Insert batch entities if provided
   if (entityIds.length > 0) {
     // Materialize IDs after the batch write, before the entity query waits for a connection.
     const values = [...entityIds]

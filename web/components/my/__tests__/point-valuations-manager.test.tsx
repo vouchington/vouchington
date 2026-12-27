@@ -63,7 +63,6 @@ describe('PointValuationsManager Integration Flow', () => {
     // Form should always be visible
     expect(screen.getByText('Add a point valuation')).toBeInTheDocument()
 
-    // The add button should be disabled until a program is selected
     const submitAddButton = screen.getByRole('button', { name: /^Add$/ })
     expect(submitAddButton).toBeDisabled()
 
@@ -71,14 +70,12 @@ describe('PointValuationsManager Integration Flow', () => {
     const autocompleteInput = screen.getByTestId('mock-topic-autocomplete-input')
     fireEvent.change(autocompleteInput, { target: { value: 'prog-2' } })
 
-    // Click add (validation error for an empty or invalid value per point)
     fireEvent.click(submitAddButton)
     expect(mockPointValuationOnError).toHaveBeenCalledWith(
       expect.any(Error),
       expect.objectContaining({ fallback: 'Please enter a valid value per point' }),
     )
 
-    // Fill in invalid negative value per point
     const cppInput = screen.getByLabelText('Value per point')
     fireEvent.change(cppInput, { target: { value: '-1.5' } })
     fireEvent.click(submitAddButton)
@@ -111,15 +108,12 @@ describe('PointValuationsManager Integration Flow', () => {
   it('successfully creates a new point valuation', async () => {
     render(<PointValuationsManager initialData={initialPointValuationData} />)
 
-    // Fill in program
     const autocompleteInput = screen.getByTestId('mock-topic-autocomplete-input')
     fireEvent.change(autocompleteInput, { target: { value: 'prog-2' } })
 
-    // Fill in value per point
     const cppInput = screen.getByLabelText('Value per point')
     fireEvent.change(cppInput, { target: { value: '0.02' } })
 
-    // Fill in note
     const noteInput = screen.getByLabelText('Note (optional)')
     fireEvent.change(noteInput, { target: { value: 'New program note' } })
 
@@ -150,7 +144,6 @@ describe('PointValuationsManager Integration Flow', () => {
     const cppInput = screen.getAllByLabelText('Value per point')[0]!
     expect(cppInput).toHaveValue('0.015')
 
-    // Edit cpp to invalid value and save
     fireEvent.change(cppInput, { target: { value: '' } })
     const saveButton = screen.getByRole('button', { name: /Save/i })
     fireEvent.click(saveButton)
@@ -159,7 +152,6 @@ describe('PointValuationsManager Integration Flow', () => {
       expect.objectContaining({ fallback: 'Please enter a valid value per point' }),
     )
 
-    // Edit cpp to positive value and note
     fireEvent.change(cppInput, { target: { value: '0.018' } })
     const noteInput = screen.getByLabelText('Note')
     fireEvent.change(noteInput, { target: { value: 'Updated Chase Note' } })

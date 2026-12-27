@@ -50,7 +50,6 @@ export async function buildNewsFeed(options: NewsFeedOptions): Promise<string> {
     }
   }
 
-  // Look up category topics if categoryTopicSlugs provided
   const categoryTopicIds: string[] = []
   if (categoryTopicSlugs && categoryTopicSlugs.length > 0) {
     const categoryTopicLookups = await getTopicByAnyCachedBatch(categoryTopicSlugs)
@@ -62,7 +61,6 @@ export async function buildNewsFeed(options: NewsFeedOptions): Promise<string> {
     }
   }
 
-  // Look up RSS feed IDs from source topic slugs
   const rssFeedIds: string[] = []
   if (sourceTopicSlugs && sourceTopicSlugs.length > 0) {
     const sourceTopicLookups = await getTopicByAnyCachedBatch(sourceTopicSlugs)
@@ -72,7 +70,6 @@ export async function buildNewsFeed(options: NewsFeedOptions): Promise<string> {
     }
   }
 
-  // Search for RSS feed items
   const { results } = await searchRssFeedItemsCached({
     topic_ids: topicIds.length > 0 ? topicIds : undefined,
     category_topic_ids: categoryTopicIds.length > 0 ? categoryTopicIds : undefined,

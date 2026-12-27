@@ -14,7 +14,6 @@ export const buildSitemapUrl = (path: string): string => {
 }
 
 export const buildPostSitemapUrl = (post: SitemapPost): SitemapUrl => {
-  // Use max of post.updated_at and review.updated_at
   const postUpdated = new Date(post.updated_at)
   const reviewUpdated = post.review_updated_at ? new Date(post.review_updated_at) : null
 

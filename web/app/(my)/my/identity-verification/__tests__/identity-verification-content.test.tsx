@@ -22,7 +22,6 @@ describe('IdentityVerificationContent', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockOnError.mockReturnValue('Failed to update display preferences.')
-    // Mock window.location.href assignment
     Object.defineProperty(window, 'location', {
       configurable: true,
       writable: true,

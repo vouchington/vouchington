@@ -13,7 +13,6 @@ export const getPostsByAnyBatch = async (
     return []
   }
 
-  // Normalize and validate inputs
   const normalizedInputs = idsOrSlugs.map((input, index) => {
     const trimmed = input.trim()
     const normalized = trimmed.toLowerCase()
@@ -68,7 +67,6 @@ export const getPostsByAnyBatch = async (
     options,
   )
 
-  // Build result array with nulls for missing entries
   const results: Array<Post | null | undefined> = new Array(idsOrSlugs.length).fill(null)
 
   for (const row of rows) {

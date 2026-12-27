@@ -25,7 +25,6 @@ describe('CardsManager editing cards', () => {
     const limitInput = screen.getByLabelText('Credit limit')
     expect(limitInput).toHaveValue('10000')
 
-    // Test negative credit limit validation
     fireEvent.change(limitInput, { target: { value: '-500' } })
     const saveButton = screen.getByRole('button', { name: /Save/i })
     fireEvent.click(saveButton)
@@ -91,14 +90,12 @@ describe('CardsManager editing cards', () => {
     // Select input for "authorized user of" should be visible
     expect(screen.getByLabelText('Authorized user of')).toBeInTheDocument()
 
-    // Uncheck authorized user checkbox
     fireEvent.click(authCheckbox)
     expect(authCheckbox).not.toBeChecked()
     expect(screen.queryByLabelText('Authorized user of')).not.toBeInTheDocument()
 
     const saveButton = screen.getByRole('button', { name: /Save/i })
 
-    // Save updated mock values
     mockUpdate.mockResolvedValueOnce({
       card: {
         ...initialCards[1]!,

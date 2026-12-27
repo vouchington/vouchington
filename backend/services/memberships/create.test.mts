@@ -253,7 +253,6 @@ describe('create', () => {
     it('records correct from/to plan in change history when replacing', async () => {
       const historyUser = await createTestUser()
 
-      // Grant initial plus membership
       const plusSku = await createTestSku({ plan: 'plus' })
       const first = await createTestAdminGrantMembership({
         grantedById: admin.id,

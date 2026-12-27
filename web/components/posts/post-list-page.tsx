@@ -48,7 +48,6 @@ export async function PostListPage({
 }: PostListPageProps) {
   const params = await searchParams
 
-  // Extract search params
   const q = typeof params.q === 'string' ? params.q : undefined
   const topics = joinSearchParamValues(params.topics)
   const sort = typeof params.sort === 'string' ? params.sort : 'hot'

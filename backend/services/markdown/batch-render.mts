@@ -32,7 +32,6 @@ export async function renderMarkdownBatch(
   let htmlValues: string[]
 
   if (adminUserIds && adminUserIds.size > 0) {
-    // Partition entities into admin vs non-admin
     const adminEntities: Array<{ index: number; markdown: string }> = []
     const nonAdminEntities: Array<{ index: number; markdown: string }> = []
 
@@ -46,7 +45,6 @@ export async function renderMarkdownBatch(
       }
     }
 
-    // Render both batches in parallel
     const [adminHtmlValues, nonAdminHtmlValues] = await Promise.all([
       adminEntities.length > 0
         ? renderMarkdownToHtmlBatch(

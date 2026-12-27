@@ -52,7 +52,6 @@ export async function getRecommendedTopics(
     }
   }
 
-  // Build the recommendation query
   const query = await buildRecommendationQuery(currentUser.id, {
     ...options,
     score_lt,
@@ -64,11 +63,9 @@ export async function getRecommendedTopics(
   const { rows } = await read(query)
   const typedRows = rows as RecommendedTopicRow[]
 
-  // Detect if there's a next page
   const hasNextPage = typedRows.length > limit
   const resultRows = typedRows.slice(0, limit)
 
-  // Map results with proper __entity_type
   const results: Array<RecommendedTopicResult> = resultRows.map(row => ({
     __entity_type: 'topic' as const,
     id: row.topic_id,
@@ -76,7 +73,6 @@ export async function getRecommendedTopics(
     reason: row.reason,
   }))
 
-  // Build cursors
   let endCursor: string | null = null
   let startCursor: string | null = null
 

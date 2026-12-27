@@ -133,7 +133,6 @@ describe('RewardsProgramStatusesManager Integration Flow', () => {
     // Confirm prompt should be visible
     expect(screen.getByText('Remove?')).toBeInTheDocument()
 
-    // Cancel deletion
     const cancelButton = screen.getByRole('button', { name: /Cancel/i })
     fireEvent.click(cancelButton)
     expect(screen.queryByText('Remove?')).not.toBeInTheDocument()
