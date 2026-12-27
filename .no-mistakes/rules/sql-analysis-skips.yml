@@ -193,7 +193,6 @@
     importSpecifier: '@data-stores/psql'
     executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
-    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
     include: ['backend/**/*.{ts,mts,js}']
     exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**', 'backend/scripts/**']
 
