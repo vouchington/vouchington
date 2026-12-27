@@ -18,6 +18,7 @@ const row: PurchaseIntentRow = {
   launched_at: new Date('2025-01-01T00:00:00Z'),
   membership_product_id: 'product-a',
   offer_id: null,
+  on_sale: true,
   plan: 'plus',
   provider: 'apple_app_store',
   provider_checkout_id: null,

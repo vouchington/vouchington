@@ -48,6 +48,7 @@ export type PurchaseIntentRow = {
   launched_at: Date | null
   failed_at: Date | null
   failure_code: string | null
+  on_sale: boolean
   expires_at: Date
   expired_at: Date | null
 }

@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as membershipProviders from '@voucha/config/membership-providers'
 import { membershipBillingControls } from '@services/memberships/purchase-controls'
-import { createTestMembership, lapseTestMembershipPurchaseIntent } from '@voucha/test-helpers'
+import {
+  createTestMembership,
+  lapseTestMembershipPurchaseIntent,
+  retireTestMembershipProviderProduct,
+} from '@voucha/test-helpers'
 import { setupCheckoutMember } from '@voucha/test-helpers/checkout-member'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -29,6 +34,50 @@ describe('subscribing again after leaving Stripe checkout', () => {
     expect(member.createCheckoutSession).toHaveBeenCalledOnce()
     expect(member.expireCheckoutSession).not.toHaveBeenCalled()
   })
+
+  it('treats a delayed retry of a resume key as a new plan choice', async () => {
+    const member = await setupCheckoutMember()
+    const first = await member.startCheckout(randomUUID()).expect(201)
+    const resumeKey = randomUUID()
+    const resumed = await member.startCheckout(resumeKey).expect(200)
+    expect(resumed.body.purchase_intent.id).toBe(first.body.purchase_intent.id)
+    const plusKey = randomUUID()
+    await member.startCheckout(plusKey, member.plus.id).expect(201)
+
+    const retry = await member.startCheckout(resumeKey).expect(201)
+
+    expect(retry.body.purchase_intent.product_id).toBe(member.pro.id)
+    expect(retry.body.purchase_intent.id).not.toBe(first.body.purchase_intent.id)
+    await member.startCheckout(plusKey, member.plus.id).expect(409)
+    expect(member.payableCheckouts()).toHaveLength(1)
+  })
+
+  it.each(['open', 'failed'])(
+    'rejects a retired price when the first checkout was %s',
+    async state => {
+      // The newest price wins within a product and application. Keep this price private
+      // so a parallel checkout cannot bind it before we retire it.
+      const applicationId = `voucha-web-test-${randomUUID()}`
+      const { getMembershipProviderContext } = membershipProviders
+      vi.spyOn(membershipProviders, 'getMembershipProviderContext').mockImplementation(provider => {
+        const context = getMembershipProviderContext(provider)
+        return provider === 'stripe' ? { ...context, applicationId } : context
+      })
+      const member = await setupCheckoutMember()
+      const firstKey = randomUUID()
+      if (state === 'failed')
+        member.createCheckoutSession.mockRejectedValueOnce(new Error('Stripe is unavailable'))
+      await member.startCheckout(firstKey).expect(state === 'failed' ? 500 : 201)
+      await retireTestMembershipProviderProduct(member.pro.membership_provider_product_id)
+
+      await member.startCheckout(randomUUID()).expect(400)
+      await member.startCheckout(firstKey).expect(400)
+
+      expect(member.retrieveCheckoutSession).not.toHaveBeenCalled()
+      expect(member.expireCheckoutSession).not.toHaveBeenCalled()
+      expect(member.createCheckoutSession).toHaveBeenCalledOnce()
+    },
+  )
 
   it('closes the open checkout and starts a new one for a different plan', async () => {
     const member = await setupCheckoutMember()

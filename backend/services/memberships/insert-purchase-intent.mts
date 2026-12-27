@@ -46,7 +46,7 @@ export async function insertPurchaseIntent(
       inserted.provider_checkout_url, inserted.launched_at, inserted.failed_at,
       inserted.failure_code, inserted.expires_at, inserted.expired_at,
       mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id,
-      mapping.sku_id, product.plan
+      mapping.sku_id, product.plan, TRUE AS on_sale
     FROM inserted
     INNER JOIN membership_provider_products mapping ON mapping.id = inserted.membership_provider_product_id
     INNER JOIN membership_provider_contexts context ON context.id = inserted.membership_provider_context_id
