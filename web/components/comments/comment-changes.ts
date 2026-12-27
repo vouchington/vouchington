@@ -74,6 +74,18 @@ export function applyCommentChange(
   return { post, html }
 }
 
+/** A later save may replace the edit while its preview is in flight. */
+export function applyEditPreview(
+  held: Record<string, HeldCommentChange>,
+  id: string,
+  post: Post,
+  html: string,
+) {
+  const edit = held[id]?.edit
+  if (edit?.post !== post) return held
+  return { ...held, [id]: { ...held[id], edit: { ...edit, html } } }
+}
+
 export function applyHeldSaves(
   bookmarks: Record<string, Record<string, boolean>>,
   held: Record<string, HeldCommentChange>,

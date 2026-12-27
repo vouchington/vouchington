@@ -9,12 +9,18 @@ import { useCommentCollapse } from './use-comment-collapse'
 import { sortCommentTree } from './sort-comment-tree'
 import {
   applyCommentChange,
+  applyEditPreview,
   applyHeldSaves,
   holdCommentChange,
   type CommentChange,
   type HeldCommentChange,
 } from './comment-changes'
-import { addLoadedComments, newestCommentCopy, type LoadedComment } from './comment-copies'
+import {
+  addLoadedComments,
+  applyReplyPreview,
+  newestCommentCopy,
+  type LoadedComment,
+} from './comment-copies'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import type { CommentTreeViewModel } from './comment-tree-view-model'
 import { EMPTY_SIDECARS, mergeCommentSidecars, type Sidecars } from './comment-tree-sidecars'
@@ -130,10 +136,7 @@ export function useCommentTreeState({
     if (renderedHtml === undefined && comment.markdown) {
       previewMarkdown(comment.markdown)
         .then(({ html }) => {
-          // A reply list that arrived first already brought the server's own render.
-          setLoadedComments(prev =>
-            prev.map(c => (c.post.id === comment.id && c.html === undefined ? { ...c, html } : c)),
-          )
+          setLoadedComments(prev => applyReplyPreview(prev, comment.id, html))
         })
         .catch(Sentry.captureException)
     }
@@ -148,12 +151,7 @@ export function useCommentTreeState({
     if (change.kind !== 'edited') return
     previewMarkdown(change.post.markdown ?? '')
       .then(({ html }) => {
-        setHeld(prev => {
-          const edit = prev[id]?.edit
-          // A later save replaced this one while its preview was on the way.
-          if (edit?.post !== change.post) return prev
-          return { ...prev, [id]: { ...prev[id], edit: { ...edit, html } } }
-        })
+        setHeld(prev => applyEditPreview(prev, id, change.post, html))
       })
       .catch(Sentry.captureException)
   }
