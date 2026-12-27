@@ -51,6 +51,16 @@ describe('renderNotificationText', () => {
   beforeAll(async () => {
     t = createTranslator('en', await loadJsonMessages('en')) as NotificationT
   })
+  it.each(['verified', 'rejected', 'revoked'] as const)(
+    'shows only the topic claim outcome for %s',
+    decision => {
+      expect(render(`topic_claim_${decision}`)).toEqual({
+        title: `Your topic claim was ${decision}`,
+        body: '',
+      })
+    },
+  )
+
   it('names the inviter and community when both are available', () => {
     const params = { username: 'ada', community: 'Makers' }
     expect(render('community_invitation', { params }).title).toBe('ada invited you to join Makers')

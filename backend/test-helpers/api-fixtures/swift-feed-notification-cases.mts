@@ -6,6 +6,19 @@ import { nativeFediverseApiFixtureCases } from './native-fediverse-cases.mts'
 import { nativeBlueskyApiFixtureCases } from './native-bluesky-cases.mts'
 import type { ApiFixtureCase } from './types.mts'
 
+const claimNotices = ['topic_claim_verified', 'topic_claim_rejected', 'topic_claim_revoked'].map(
+  (kind, index) => ({
+    ...swiftNotification,
+    id: `00000000-0000-7000-8000-00000000011${index}`,
+    entity_type: 'topic_claim',
+    kind,
+    event_key: `${kind}:00000000-0000-7000-8000-000000000401`,
+    post_id: null,
+    actor_user_id: null,
+    target_path: '/topic-claims/00000000-0000-7000-8000-000000000301',
+  }),
+)
+
 export const swiftFeedNotificationApiFixtureCases: ApiFixtureCase[] = [
   ...nativeFediverseApiFixtureCases,
   ...nativeBlueskyApiFixtureCases,
@@ -34,6 +47,28 @@ export const swiftFeedNotificationApiFixtureCases: ApiFixtureCase[] = [
     migratedFrom: [
       'https://github.com/vouchington/vouchington-clients/blob/main/swift-clients/ui/Tests/VouchaUITests/VouchaUITests.swift',
     ],
+  },
+  {
+    id: 'native.notifications.topic-claims',
+    pending: true,
+    method: 'GET',
+    path: '/api/v1/my/notifications',
+    route: { routeTemplate: '/api/v1/my/notifications' },
+    auth: 'fixture-user',
+    status: 200,
+    body: {
+      results: claimNotices.map(({ id }) => ({ __entity_type: 'notification', id, read_at: null })),
+      notifications: Object.fromEntries(claimNotices.map(row => [row.id, row])),
+      page_info: pageInfo,
+      communities: {},
+      actors: {},
+      posts: {},
+      rss_feed_items: {},
+      copyright_notices: {},
+      public_texts: {},
+    },
+    consumers: ['swift-ui', 'dotnet-core'],
+    migratedFrom: ['backend/services/notifications/create-topic-claim-notification.mts'],
   },
   {
     id: 'swift.notifications.default',

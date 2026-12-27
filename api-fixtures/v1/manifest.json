@@ -41013,7 +41013,7 @@
     },
     "GET:/api/v1/my/notifications": {
       "bodyKind": "content",
-      "hash": "e6d2a9ee077e258d010962bd43e435fa733beaa202ae819f47d08aa4dc17b741",
+      "hash": "bd62a5d2de73d119f7708b95cd47124c31d2c533d6f6df1b0e72f185c39029b4",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -41204,6 +41204,10 @@
                     {
                       "type": "literal",
                       "value": "rss_feed_item"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "topic_claim"
                     },
                     {
                       "type": "literal",
@@ -41398,6 +41402,18 @@
                     {
                       "type": "literal",
                       "value": "rss_item_new"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "topic_claim_rejected"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "topic_claim_revoked"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "topic_claim_verified"
                     },
                     {
                       "type": "literal",
@@ -112668,6 +112684,28 @@
           "feed_type": "any"
         },
         "routeTemplate": "/api/v1/feeds/posts/:feed_type"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/swift-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/my/notifications",
+      "bodyFile": "responses/native.notifications.topic-claims.json",
+      "consumers": ["swift-ui", "dotnet-core"],
+      "id": "native.notifications.topic-claims",
+      "method": "GET",
+      "migratedFrom": ["backend/services/notifications/create-topic-claim-notification.mts"],
+      "path": "/api/v1/my/notifications",
+      "pending": true,
+      "responseSchema": {
+        "hash": "016492db17a4f5c525d5df71b4063482d17eba92511dec6b5254f1ab60eb1d65",
+        "key": "native.notifications.topic-claims"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/my/notifications"
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/swift-cases.mts"

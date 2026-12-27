@@ -90,6 +90,15 @@ describe('TopicActionsAside', () => {
     mockUseAuth.mockReturnValue({ currentUser: mockUser })
   })
 
+  it.each([
+    [mockUser, '/topic-claims/trade-platform'],
+    [null, '/login?next=%2Ftopic-claims%2Ftrade-platform'],
+  ] as const)('links to the claim flow for %j', (currentUser, href) => {
+    mockUseAuth.mockReturnValue({ currentUser })
+    render(<TopicActionsAside {...baseProps} />)
+    expect(screen.getByRole('link', { name: 'Claim this topic' })).toHaveAttribute('href', href)
+  })
+
   describe('authenticated', () => {
     it('renders the RSS feed link with a slug-based href', () => {
       render(<TopicActionsAside {...baseProps} />)
