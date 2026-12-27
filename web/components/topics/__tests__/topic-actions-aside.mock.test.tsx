@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TopicActionsAside } from '@/components/topics/topic-actions-aside'
 import type { TopicTypes } from '@/types/topics'
@@ -96,7 +96,12 @@ describe('TopicActionsAside', () => {
   ] as const)('links to the claim flow for %j', (currentUser, href) => {
     mockUseAuth.mockReturnValue({ currentUser })
     render(<TopicActionsAside {...baseProps} />)
-    expect(screen.getByRole('link', { name: 'Claim this topic' })).toHaveAttribute('href', href)
+    const link = screen.getByRole('link', { name: 'Claim this topic' })
+    expect(link).toHaveAttribute('href', href)
+    act(() => link.focus())
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'Verify your relationship to this topic to get standing to dispute reviews.',
+    )
   })
 
   describe('authenticated', () => {

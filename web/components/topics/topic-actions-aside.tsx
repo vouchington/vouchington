@@ -6,6 +6,7 @@ import { EntityBookmarkButton } from '@/components/shared/entity-bookmark-button
 import { RssFeedLink } from '@/components/shared/rss-feed-link'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Card } from '@/components/ui/card'
 import { topicClaimHref } from '@/lib/links/entity-href'
 import { useAuth } from '@/lib/auth/context'
@@ -85,20 +86,28 @@ export function TopicActionsAside({
           </Button>
         )}
       </ButtonGroup>
-      <Button
-        variant='ghost'
-        size='sm'
-        className='mt-2'
-        asChild
-      >
-        <Link
-          href={currentUser ? claimHref : buildLoginHref({ next: claimHref })}
-          prefetch={false}
-          title={t('extracted.topicid.page.verifyYourRelationshipToThisTopic_2c72fbba')}
-        >
-          {t('extracted.topicid.page.claimThisTopic_513ea018')}
-        </Link>
-      </Button>
+      <TooltipProvider delayDuration={0}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant='ghost'
+              size='sm'
+              className='mt-2'
+              asChild
+            >
+              <Link
+                href={currentUser ? claimHref : buildLoginHref({ next: claimHref })}
+                prefetch={false}
+              >
+                {t('extracted.topicid.page.claimThisTopic_513ea018')}
+              </Link>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {t('extracted.topicid.page.verifyYourRelationshipToThisTopic_2c72fbba')}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
       <div className='border-t mt-3 pt-3'>
         <p className='mb-2 text-xs text-muted-foreground'>
           {t('extracted.topics.topicActionsAside.contribute_97b0c61b')}
