@@ -5,27 +5,31 @@ const RESERVED_WORDS = [
   'admin',
   'administrator',
   'help',
+  'helpdesk',
   'mod',
   'moderator',
   'official',
   'root',
   'security',
   'staff',
+  'superadmin',
   'support',
+  'sysadmin',
   'system',
+  'team',
   'voucha',
   'vouchington',
 ]
 
-const ONLY_RESERVED_WORDS = new RegExp(`^(?:${RESERVED_WORDS.join('|')})+$`, 'i')
+const ONLY_RESERVED_WORDS = new RegExp(`^(?:(?:${RESERVED_WORDS.join('|')})s?)+$`, 'i')
 
 /**
- * True when a name reads as Vouchington staff: nothing but reserved words once separators are
- * removed (`ad-min`, `voucha-support`, `vouchasupport`). A name that adds any other word, such as
- * `admin-jane`, is allowed.
+ * True when a name reads as Vouchington staff: nothing but reserved words, singular or plural, once
+ * separators and digits are removed (`ad-min`, `admin1`, `mods`, `voucha-support`). A name that adds
+ * any other word, such as `admin-jane`, is allowed.
  */
 export function isReservedUsername(username: string): boolean {
-  return ONLY_RESERVED_WORDS.test(username.replaceAll(/[-_]/g, ''))
+  return ONLY_RESERVED_WORDS.test(username.replaceAll(/[-_\d]/g, ''))
 }
 
 /**
