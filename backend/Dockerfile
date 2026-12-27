@@ -118,7 +118,7 @@ RUN node email-templates/build.mjs && \
 
 # Compile api, worker-io, and worker-cpu into /out with the migration, view, Lua, and schema
 # files they read embedded, plus the shared libraries their native addons load in /out/lib.
-RUN bun backend/scripts/build/compile-backend-binaries.mts /out
+RUN bun backend/scripts/bun-compiler/compile-backend-binaries.mts /out
 
 # Stage 2a: Production runtime — API server.
 # Distroless: no shell, no apt, no package managers. The executable also runs the operational

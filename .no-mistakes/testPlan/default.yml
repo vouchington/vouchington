@@ -80,6 +80,28 @@ vitest:
           - test-helpers/vitest-config/coverage-config.mts
           - test-helpers/vitest-config/coverage-scope.mts
           - test-helpers/vitest-config/vitest-project-names.mts
+      # CI passes Vitest project paths to bun test. The test modules never import their runner.
+      # Only jobs that consume a file selection need a trigger here.
+      - name: bun-runner
+        paths:
+          - test-helpers/bun-test/run.mts
+          - test-helpers/bun-test/preload.mts
+        targets:
+          - backend-modules
+          - backend-script-units
+          - backend-test-helpers
+          - backend-contract-artifacts
+          - backend-email-templates
+          - backend/data-stores/analytics
+          - backend/services/analytics
+          - backend-postgres-schema
+          - web
+          - web-storybook
+      - name: bun-emulators
+        paths:
+          - test-helpers/bun-test/run-with-aws-emulator.mts
+        targets:
+          - backend/data-stores/analytics
       - name: vitest-config-backend-no-data
         paths:
           - test-helpers/vitest-config/backend-no-data-unit-tests.mts
