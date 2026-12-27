@@ -60,7 +60,6 @@ describe('update_my_financial_profile tool — real DB', () => {
     expect(result.profile.credit_score_range).toBe('670-739')
     expect(result.profile.currency).toBe('usd')
 
-    // Verify persisted to DB
     const persisted = await getUserFinancialProfile(freshUser.id)
     expect(persisted?.credit_score_range).toBe('670-739')
   })
@@ -68,10 +67,8 @@ describe('update_my_financial_profile tool — real DB', () => {
   it('updates an existing profile', async () => {
     const execute = updateMyFinancialProfileTool.function(user)
 
-    // Create initial profile
     await execute({ currency: 'usd', credit_score_range: '580-669' })
 
-    // Update it
     const result = await execute({
       credit_score_range: '740-799',
       stated_income_range: {
@@ -99,10 +96,8 @@ describe('update_my_financial_profile tool — real DB', () => {
     const clearUser = await createTestUser()
     const execute = updateMyFinancialProfileTool.function(clearUser)
 
-    // Set a value first
     await execute({ currency: 'usd', credit_score_range: '670-739' })
 
-    // Clear it
     const result = await execute({ credit_score_range: null })
 
     expect(result.success).toBe(true)
@@ -145,7 +140,6 @@ describe('update_my_financial_profile tool — real DB', () => {
     const stableUser = await createTestUser()
     const execute = updateMyFinancialProfileTool.function(stableUser)
 
-    // Set initial values
     await execute({
       currency: 'usd',
       credit_score_range: '670-739',
@@ -155,11 +149,9 @@ describe('update_my_financial_profile tool — real DB', () => {
       },
     })
 
-    // Update only credit_score_range
     const result = await execute({ credit_score_range: '740-799' })
 
     expect(result.success).toBe(true)
-    // stated_income_range should be preserved
     expect(result.profile.stated_income_range).toEqual({
       minimum: { amount: 7_500_000, currency: 'usd' },
       maximum: { amount: 10_000_000, currency: 'usd' },

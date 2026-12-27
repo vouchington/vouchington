@@ -27,7 +27,6 @@ describe('bloom-filter.generated (multi-relation)', () => {
     await bookmarkEntity(fixture.user, 'topic', { id: topicId }, 'follow')
     await backfillUserBookmarkBloomFilter(fixture.user.id)
 
-    // Verify ready before delete
     const before = await checkBookmarkBloomCandidatesByRelations(
       fixture.user.id,
       [fixture.topicFollowRelationTableName, fixture.rssFeedItemSaveRelationTableName],
@@ -55,7 +54,6 @@ describe('bloom-filter.generated (multi-relation)', () => {
       slug: `bloom-mixed-ready-topic-${random}`,
       createdById: fixture.user.id,
     })
-    // Before backfill, all relations are unready
     const beforeBackfill = await checkBookmarkBloomCandidatesByRelations(
       fixture.user.id,
       [fixture.topicFollowRelationTableName, fixture.rssFeedItemSaveRelationTableName],
@@ -64,7 +62,6 @@ describe('bloom-filter.generated (multi-relation)', () => {
     expect(beforeBackfill[fixture.topicFollowRelationTableName]?.ready).toBe(false)
     expect(beforeBackfill[fixture.rssFeedItemSaveRelationTableName]?.ready).toBe(false)
 
-    // Backfill sets all relations ready simultaneously
     await bookmarkEntity(fixture.user, 'topic', { id: topicId }, 'follow')
     await backfillUserBookmarkBloomFilter(fixture.user.id)
 
@@ -74,7 +71,6 @@ describe('bloom-filter.generated (multi-relation)', () => {
       [topicId],
     )
     expect(afterBackfill[fixture.topicFollowRelationTableName]?.ready).toBe(true)
-    // Topic is bookmarked — bloom filter should report it as a candidate
     expect(afterBackfill[fixture.topicFollowRelationTableName]?.results[0]).toBe(true)
     // RSS feed item is not bookmarked — ready state is set via backfill
     // (actual bloom filter result can be false or true due to false positives)

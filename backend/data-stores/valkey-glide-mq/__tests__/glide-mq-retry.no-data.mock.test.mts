@@ -58,7 +58,6 @@ describe('retryOnInflightSaturation', () => {
 
     expect(result).toBe('ok')
     expect(fn).toHaveBeenCalledTimes(2)
-    // breadcrumb should be recorded on the retry attempt (attempt=1)
     expect(addBreadcrumb).toHaveBeenCalledOnce()
     expect(addBreadcrumb).toHaveBeenCalledWith({
       category: 'valkey',

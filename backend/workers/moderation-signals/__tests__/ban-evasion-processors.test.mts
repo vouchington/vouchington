@@ -33,7 +33,6 @@ describe('detectBanEvasionForMember (worker)', () => {
 
   it('handles a non-existent member gracefully (member removed)', async () => {
     const nonMember = await createTestUser()
-    // Not a member — should return without error
     await expect(detectBanEvasionForMember(community.id, nonMember.id)).resolves.toMatchObject({
       flagged: false,
     })

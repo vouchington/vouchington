@@ -53,7 +53,6 @@ describe('upsert-bookmark-bloom', () => {
     // Backfill marks bloom READY but with no entries (feed was created after backfill runs)
     await backfillUserBookmarkBloomFilter(user.id)
 
-    // This is the path that was broken: upsertEntityRelation bypassed bloom maintenance
     await upsertEntityRelation(user, followRssFeedRelation, { id: user.id }, [{ id: feed.id }])
 
     // getBookmarksForEntities uses the ready bloom filter — pre-fix it would filter feed out
@@ -70,10 +69,8 @@ describe('upsert-bookmark-bloom', () => {
     // Backfill marks bloom READY with no mute entries
     await backfillUserBookmarkBloomFilter(user.id)
 
-    // This is the path that was broken: upsertUserMuteRelations bypassed bloom maintenance
     await upsertUserMuteRelations(user.id, [other.id])
 
-    // Verify the mute is visible through the bloom-gated read
     const bookmarks = await getBookmarksForEntities(user, 'user', [other.id])
     expect(bookmarks[other.id]?.mute).toBe(true)
 
