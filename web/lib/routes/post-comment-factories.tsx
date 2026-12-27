@@ -169,6 +169,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
         <Breadcrumbs items={breadcrumbItems} />
 
         <CommentPermalink
+          readerId={currentUser?.id ?? null}
           targetCommentId={commentId}
           rootPostId={rootPost.id}
           rootPostType={slug}

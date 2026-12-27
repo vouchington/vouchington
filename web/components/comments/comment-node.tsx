@@ -32,6 +32,7 @@ export function CommentNode(props: CommentNodeProps) {
   })
 
   const revealButton = useRef<HTMLButtonElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
   const expanding = useRef(false)
   const { reason, show } = useCommentFold(post)
   const requested = useRef(false)
@@ -41,8 +42,11 @@ export function CommentNode(props: CommentNodeProps) {
   }, [reason, rowFocus])
   const isCollapsed = props.collapsedIds.has(post.id)
   useLayoutEffect(() => {
-    if (expanding.current) revealButton.current?.focus()
-    expanding.current = false
+    if (!expanding.current) return
+    if (!isCollapsed) {
+      revealButton.current?.focus()
+      expanding.current = !!revealButton.current
+    } else if (document.activeElement === document.body) toggleRef.current?.focus()
   }, [isCollapsed])
   const isDeleted = !!post.deleted_at || post.placeholder_state === 'deleted'
   const isUnmoderated = post.placeholder_state === 'unmoderated'
@@ -74,6 +78,7 @@ export function CommentNode(props: CommentNodeProps) {
           />
         ) : (
           <CommentNodeHeader
+            toggleRef={toggleRef}
             childrenCount={node.childrenCount ?? children.length}
             hideDownCount={hideDownCount}
             isAnonymous={isAnonymous}

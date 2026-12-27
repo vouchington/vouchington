@@ -22,6 +22,7 @@ function getCommentAuthor(post: Post, t: Awaited<ReturnType<typeof getTranslatio
 }
 
 interface CommentPermalinkProps {
+  readerId?: string | null
   targetCommentId: string
   rootPostId: string
   rootPostType: string
@@ -35,6 +36,7 @@ interface CommentPermalinkProps {
 }
 
 export function CommentPermalink({
+  readerId,
   targetCommentId,
   rootPostId,
   rootPostType,
@@ -55,7 +57,7 @@ export function CommentPermalink({
     rootPostTitleText || t('extracted.comments.commentPermalink.untitledPost_2e2fc1fc')
 
   return (
-    <CommentReveals key={targetCommentId}>
+    <CommentReveals key={JSON.stringify([readerId, targetCommentId])}>
       <div className='space-y-4'>
         <h1 className='text-2xl font-bold'>
           {t('extracted.comments.commentPermalink.commentOnTitle_02b6af38', {
