@@ -85,6 +85,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_79_REINSTATE_RETURNED_TO_QUEUE } from '
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_80_CHANGED_POST_REJECTION } from './native-consumer-manifest/claims-80-changed-post-rejection.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_81_COMMENT_PENDING_REVIEW } from './native-consumer-manifest/claims-81-comment-pending-review.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_81_RESERVED_USERNAME } from './native-consumer-manifest/claims-81-reserved-username.mts'
+import { NATIVE_CONSUMER_MANIFEST_CLAIMS_82_EXPERIENCE_FILTERS } from './native-consumer-manifest/claims-82-experience-filters.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_82_LOGIN_ATTEMPT_EXPIRED } from './native-consumer-manifest/claims-82-login-attempt-expired.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
@@ -182,6 +183,7 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_80_CHANGED_POST_REJECTION,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_81_COMMENT_PENDING_REVIEW,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_81_RESERVED_USERNAME,
+  NATIVE_CONSUMER_MANIFEST_CLAIMS_82_EXPERIENCE_FILTERS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_82_LOGIN_ATTEMPT_EXPIRED,
 ]
 
