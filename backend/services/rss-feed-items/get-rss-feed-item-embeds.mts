@@ -1,6 +1,7 @@
 import { displayCrawlSql } from './display-crawl-sql.mts'
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
+import { primarySourceSql } from '@modules/feed-query-builders/primary-source-sql'
 import {
   buildEmbed,
   type RawEmbedRow,
@@ -8,7 +9,10 @@ import {
   type UrlEmbedAccess,
 } from './url-embed-types.mts'
 
-/** Resolves every RSS item independently, including when multiple items share one URL. */
+/**
+ * Resolves every RSS item independently, including when multiple items share one URL. An item that
+ * `view_rss_feed_items` hides gets no embed.
+ */
 export async function getRssFeedItemEmbedsByItems(
   items: Array<{ id: string; url: { id: string } | null }>,
   options: QueryOptions = {},
@@ -30,17 +34,12 @@ export async function getRssFeedItemEmbedsByItems(
       FROM rss_feed_items rfi
       LEFT JOIN media_types mt ON mt.id = rfi.enclosure_media_type_id
       -- Match view_rss_feed_items' primary source without serializing all sources and URLs.
-      JOIN LATERAL (
-        SELECT rf.id
-        FROM rss_feed_item_sources src
-        JOIN rss_feeds rf ON rf.id = src.rss_feed_id
-        JOIN topics t ON t.id = rf.topic_id AND t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL
-        WHERE src.rss_feed_item_id = rfi.id AND rf.deleted_at IS NULL
-        ORDER BY rf.is_enabled DESC, rf.is_discoverable DESC, t.votes_score_sort DESC, src.created_at
-        LIMIT 1
-      ) best ON TRUE
-      JOIN view_rss_feeds feed ON feed.id = best.id
+      CROSS JOIN LATERAL (${primarySourceSql('rfi.id')}
+      ) primary_source
+      JOIN view_rss_feeds feed ON feed.id = primary_source.rss_feed_id
       WHERE rfi.id = ANY($1::uuid[]) AND rfi.deleted_at IS NULL
+        AND primary_source.topic_deleted_at IS NULL
+        AND primary_source.merged_into_topic_id IS NULL
     ),
     canonical_urls AS (
       SELECT

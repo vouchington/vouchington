@@ -211,6 +211,7 @@
 {"key":"51e89abbdce31126e91223a82c2c1cd1#1","file":"backend/services/bluesky-accounts/link-authorization.mts","category":"for-update"}
 {"file":"backend/services/users/get.mts","key":"51fc24cecbf9f378543e0cd20f55c427#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/classifier-runs/health-unrequested.mts","key":"522c09ffd477481e1499e77500d0ad54#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/rss-feed-items/get-rss-feed-item-embeds.mts","key":"52700d13f51bbac754ea5bff8b330a77#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/merge-priority-preflight.mts","key":"52a7f24e8beba722309feb6ca4809e30#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"52ecc52da32159cccb22e75b63467fdb#1","file":"backend/services/copyright-notices/trusted-flaggers.mts","category":"for-no-key-update"}
 {"key":"53834e91ea3dbe20757ad844bb1ac596#1","file":"backend/services/data-retention/cleanup-retained-media-bindings.mts","category":"for-update"}

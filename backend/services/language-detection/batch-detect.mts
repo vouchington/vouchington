@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { primarySourceSql } from '@modules/feed-query-builders/primary-source-sql'
 import sql from 'sql-template-strings'
 import { runBatch } from './batch-helpers.mts'
 import { rssItemText } from '@modules/utils/rss-text-fields'
@@ -35,30 +36,21 @@ export async function detectRssFeedItemLanguageBatch(ids: string[]): Promise<{ u
     data: Record<string, unknown>
     lingua_rs_input_sha256: Buffer | null
     declared_language: string | null
-  }>(sql`/* detectRssFeedItemLanguageBatch */
+  }>(
+    // The language of the feed the view ranks first, even while a deleted topic hides the item, so
+    // that it is already right if the topic is restored.
+    sql`/* detectRssFeedItemLanguageBatch */
     SELECT rfi.id,
            rfi.data,
            rfi.lingua_rs_input_sha256,
-           (
-             SELECT rf.declared_language
-             FROM rss_feed_item_sources rfis
-             JOIN rss_feeds rf ON rf.id = rfis.rss_feed_id
-             JOIN topics t ON t.id = rf.topic_id
-             WHERE rfis.rss_feed_item_id = rfi.id
-               AND rf.deleted_at IS NULL
-               AND t.deleted_at IS NULL
-               AND t.merged_into_topic_id IS NULL
-             ORDER BY
-               rf.is_enabled DESC,
-               rf.is_discoverable DESC,
-               t.votes_score_sort DESC,
-               rfis.created_at ASC
-             LIMIT 1
-           ) AS declared_language
+           primary_source.declared_language
     FROM rss_feed_items rfi
+    LEFT JOIN LATERAL (`.append(primarySourceSql('rfi.id')).append(sql`
+    ) primary_source ON TRUE
     WHERE rfi.id = ANY(${ids}::uuid[])
       AND rfi.deleted_at IS NULL
-  `)
+  `),
+  )
   return runBatch({
     table: 'rss_feed_items',
     rows: rows.map(r => {

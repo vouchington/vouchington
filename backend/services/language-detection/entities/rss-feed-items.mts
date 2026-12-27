@@ -1,5 +1,6 @@
 import { read } from '@data-stores/psql'
 import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
+import { primarySourceSql } from '@modules/feed-query-builders/primary-source-sql'
 import sql from 'sql-template-strings'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
 import { writeLanguageDetectionResults } from '../write-results.mts'
@@ -12,33 +13,23 @@ export async function detectRssFeedItemLanguage(itemId: string): Promise<void> {
     data: Record<string, unknown>
     declared_language: string | null
     lingua_rs_input_sha256: Buffer | null
-  }>(sql`/* detectRssFeedItemLanguage */
+  }>(
+    // The language of the feed the view ranks first, even while a deleted topic hides the item, so
+    // that it is already right if the topic is restored.
+    sql`/* detectRssFeedItemLanguage */
     SELECT
       rfi.id,
       rfi.data,
-      rf.declared_language,
+      primary_source.declared_language,
       rfi.lingua_rs_input_sha256
     FROM rss_feed_items rfi
-    JOIN rss_feeds rf ON rf.id = (
-      SELECT rfis.rss_feed_id
-      FROM rss_feed_item_sources rfis
-      JOIN rss_feeds rf2 ON rf2.id = rfis.rss_feed_id
-      JOIN topics t ON t.id = rf2.topic_id
-      WHERE rfis.rss_feed_item_id = rfi.id
-        AND rf2.deleted_at IS NULL
-        AND t.deleted_at IS NULL
-        AND t.merged_into_topic_id IS NULL
-      ORDER BY
-        rf2.is_enabled DESC,
-        rf2.is_discoverable DESC,
-        t.votes_score_sort DESC,
-        rfis.created_at ASC
-      LIMIT 1
-    )
+    CROSS JOIN LATERAL (`.append(primarySourceSql('rfi.id')).append(sql`
+    ) primary_source
     WHERE rfi.id = ${itemId}
       AND rfi.deleted_at IS NULL
     LIMIT 1
-  `)
+  `),
+  )
 
   let item = rows[0]
 
