@@ -37,8 +37,6 @@ const validLinkTypes: ProfileLinkType[] = [
 // The handle becomes a path segment, so one made only of dots would point somewhere else.
 const validHandlePattern = /^(?!\.+$)[a-zA-Z0-9_.-]+$/
 
-export const HANDLE_REQUIRED_MESSAGE = 'handle is required for a platform link'
-
 export function assertProfileLinkType(linkType: ProfileLinkType): void {
   assert(validLinkTypes.includes(linkType), 400, 'Invalid link_type')
 }
@@ -52,9 +50,21 @@ export function validateProfileLinkFields(
     assert(typeof url === 'string' && url.length > 0, 400, 'url is required for link_type url')
     validateProfileUrl(url)
   } else {
-    assert(handle, 400, HANDLE_REQUIRED_MESSAGE)
+    requireProfileLinkHandle(handle)
     validateProfileLinkHandle(handle)
   }
+}
+
+/** A platform link without a handle has no address, so the public profile would hide it. */
+export function requireProfileLinkHandle(
+  handle: string | null | undefined,
+): asserts handle is string {
+  if (!handle)
+    throw createCodedError(
+      400,
+      'handle is required for a platform link',
+      PROFILE_LINK_HANDLE_INVALID,
+    )
 }
 
 export function validateProfileLinkHandle(handle: string): void {

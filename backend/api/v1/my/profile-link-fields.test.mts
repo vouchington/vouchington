@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
+import { insertTestProfileLink } from '@voucha/test-helpers/entities/profile-links'
 import type { PrivateUser } from '@services/users/types'
 
 describe('profile link fields', () => {
@@ -75,12 +76,15 @@ describe('profile link fields', () => {
   it('refuses a platform link without a handle on create and update', async () => {
     const request = createRequest()
     await request.authenticateAs(user)
-    const message = 'handle is required for a platform link'
+    const refusal = {
+      message: 'handle is required for a platform link',
+      code: 'PROFILE_LINK_HANDLE_INVALID',
+    }
     const missing = await request
       .post('/api/v1/my/profile/links')
       .send({ link_type: 'github', name: 'My code' })
       .expect(400)
-    expect(missing.body.message).toBe(message)
+    expect(missing.body).toMatchObject(refusal)
 
     const created = await request
       .post('/api/v1/my/profile/links')
@@ -88,9 +92,22 @@ describe('profile link fields', () => {
       .expect(201)
     const path = `/api/v1/my/profile/links/${created.body.profile_link.id}`
     const cleared = await request.patch(path).send({ handle: '@', name: 'Changed' }).expect(400)
-    expect(cleared.body.message).toBe(message)
+    expect(cleared.body).toMatchObject(refusal)
     const kept = await request.patch(path).send({}).expect(200)
     expect(kept.body.profile_link).toMatchObject({ handle: 'octocat', name: null })
+  })
+
+  it('refuses another change to a platform link that has no handle until it gets one', async () => {
+    const request = createRequest()
+    await request.authenticateAs(user)
+    // The API no longer creates a platform link without a handle, so insert one.
+    const linkId = await insertTestProfileLink(user.id, { name: 'My code', linkType: 'github' })
+    const path = `/api/v1/my/profile/links/${linkId}`
+
+    const refused = await request.patch(path).send({ name: 'Changed' }).expect(400)
+    expect(refused.body.code).toBe('PROFILE_LINK_HANDLE_INVALID')
+    const fixed = await request.patch(path).send({ name: 'Changed', handle: 'octocat' }).expect(200)
+    expect(fixed.body.profile_link).toMatchObject({ handle: 'octocat', name: 'Changed' })
   })
 
   it('refuses to remove the address of a url link, but not of a platform link', async () => {

@@ -13,7 +13,7 @@ import { ProfileLinkTypeSelect } from './profile-link-type-select'
 export interface ProfileLinkFormData {
   link_type: ProfileLinkType
   url?: string
-  /** Null removes the text. A field left out keeps its old value. */
+  /** A platform link needs a handle, so the server refuses null. */
   handle?: string | null
   name: string | null
 }
