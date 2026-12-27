@@ -1,6 +1,7 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { PublishedCommentDeleted } from './published-comment-deleted'
+import { use, useRef, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { buildCommentNodeData, combineCommentResults } from './comment-tree-utils'
 import { fetchPostDescendants } from '@/lib/api/client/posts'
@@ -34,6 +35,7 @@ export function useCommentTreeState({
   isAdmin,
   rootPostId,
 }: UseCommentTreeStateOptions) {
+  const recordDeletion = use(PublishedCommentDeleted)
   const postsMap = data.posts ?? EMPTY_POSTS_MAP
   const [loadedComments, setLoadedComments] = useState<LoadedComment[]>([])
   const [held, setHeld] = useState<Record<string, HeldCommentChange>>({})
@@ -140,6 +142,7 @@ export function useCommentTreeState({
   function handleCommentChanged(id: string, change: CommentChange) {
     const server = serverPosts.get(id)!
     setHeld(prev => ({ ...prev, [id]: holdCommentChange(prev[id] ?? {}, change, server) }))
+    if (change.kind === 'deleted' && server.clearance_status === 'approved') recordDeletion?.(id)
     if (change.kind !== 'edited') return
     previewMarkdown(change.post.markdown ?? '')
       .then(({ html }) => {
