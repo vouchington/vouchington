@@ -7060,6 +7060,8 @@
 {"descriptor":null,"id":"copy.notifications.kind.community_activity_digest.top"},
 {"descriptor":null,"id":"copy.notifications.kind.community_application_approved.body"},
 {"descriptor":null,"id":"copy.notifications.kind.community_application_approved.title"},
+{"descriptor":null,"id":"copy.notifications.kind.community_application_received.body"},
+{"descriptor":null,"id":"copy.notifications.kind.community_application_received.title"},
 {"descriptor":null,"id":"copy.notifications.kind.community_application_rejected.body"},
 {"descriptor":null,"id":"copy.notifications.kind.community_application_rejected.bodyWithReason"},
 {"descriptor":null,"id":"copy.notifications.kind.community_application_rejected.title"},

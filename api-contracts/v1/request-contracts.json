@@ -26280,6 +26280,7 @@
           "enum": [
             "community_activity_digest",
             "community_application_decision",
+            "community_application_received",
             "community_ban",
             "community_invitation",
             "community_ownership_transfer",
@@ -26458,6 +26459,7 @@
           "enum": [
             "community_activity_digest",
             "community_application_approved",
+            "community_application_received",
             "community_application_rejected",
             "community_ban",
             "community_invitation",

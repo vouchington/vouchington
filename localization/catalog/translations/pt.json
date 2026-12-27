@@ -7054,6 +7054,8 @@
 {"id":"copy.notifications.kind.community_activity_digest.top","value":"{community}: {title} ({replies} respostas)"},
 {"id":"copy.notifications.kind.community_application_approved.body","value":"Agora é membro de {community}."},
 {"id":"copy.notifications.kind.community_application_approved.title","value":"O seu pedido para {community} foi aprovado"},
+{"id":"copy.notifications.kind.community_application_received.body","value":"Confira os pedidos para entrar em {community}."},
+{"id":"copy.notifications.kind.community_application_received.title","value":"Novo pedido para entrar em {community}"},
 {"id":"copy.notifications.kind.community_application_rejected.body","value":"O seu pedido para {community} não foi aprovado."},
 {"id":"copy.notifications.kind.community_application_rejected.bodyWithReason","value":"Motivo: {reason}"},
 {"id":"copy.notifications.kind.community_application_rejected.title","value":"O seu pedido para {community} não foi aprovado"},

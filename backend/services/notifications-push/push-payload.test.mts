@@ -60,6 +60,30 @@ describe('buildNotificationPushPayload', () => {
     })
   })
 
+  it('routes application pushes to the review queue', () => {
+    const payload = buildNotificationPushPayload(
+      {
+        id: crypto.randomUUID(),
+        user_id: crypto.randomUUID(),
+        unread_count: 1,
+        unread_count_observed_at_us: 123,
+        unread_count_capped: false,
+        entity_type: 'community_application_received',
+        title: 'Application',
+        body: 'Review',
+        target_path: null,
+        target_entity: { __entity_type: 'community', id: crypto.randomUUID() },
+        target_intent: null,
+        community_slug: 'makers',
+      },
+      { endpoint: 'https://push.example.test/subscription', id: crypto.randomUUID() },
+    )
+    expect(JSON.parse(payload)).toMatchObject({
+      target_intent: 'community_applications',
+      url: '/communities/makers/settings/applications',
+    })
+  })
+
   it('opens the household page for household invitation targets', () => {
     const householdId = crypto.randomUUID()
     const userId = crypto.randomUUID()

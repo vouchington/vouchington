@@ -93571,6 +93571,8 @@
 {"alias":"notifications.kind.community_activity_digest.top","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.community_application_approved.body","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.community_application_approved.title","consumer":"web","pattern":"web.chrome"},
+{"alias":"notifications.kind.community_application_received.body","consumer":"web","pattern":"web.chrome"},
+{"alias":"notifications.kind.community_application_received.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.community_application_rejected.body","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.community_application_rejected.bodyWithReason","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.community_application_rejected.title","consumer":"web","pattern":"web.chrome"},

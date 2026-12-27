@@ -10267,6 +10267,8 @@
 {"alias":"notifications.kind.community_activity_digest.top","consumer":"web","copyId":"copy.notifications.kind.community_activity_digest.top"},
 {"alias":"notifications.kind.community_application_approved.body","consumer":"web","copyId":"copy.notifications.kind.community_application_approved.body"},
 {"alias":"notifications.kind.community_application_approved.title","consumer":"web","copyId":"copy.notifications.kind.community_application_approved.title"},
+{"alias":"notifications.kind.community_application_received.body","consumer":"web","copyId":"copy.notifications.kind.community_application_received.body"},
+{"alias":"notifications.kind.community_application_received.title","consumer":"web","copyId":"copy.notifications.kind.community_application_received.title"},
 {"alias":"notifications.kind.community_application_rejected.body","consumer":"web","copyId":"copy.notifications.kind.community_application_rejected.body"},
 {"alias":"notifications.kind.community_application_rejected.bodyWithReason","consumer":"web","copyId":"copy.notifications.kind.community_application_rejected.bodyWithReason"},
 {"alias":"notifications.kind.community_application_rejected.title","consumer":"web","copyId":"copy.notifications.kind.community_application_rejected.title"},

@@ -22,6 +22,7 @@ function getSafeNotificationTarget(targetPath: string): string | null {
 
 export function resolveNotificationTarget(
   notification: {
+    kind?: Notification['kind']
     target_entity?: Notification['target_entity']
     target_intent?: Notification['target_intent']
     target_path: string | null
@@ -31,7 +32,12 @@ export function resolveNotificationTarget(
   if (notification.target_entity?.__entity_type === 'household') return '/my/household'
   if (notification.target_entity?.__entity_type === 'community') {
     const community = communities[notification.target_entity.id]
-    if (community) return communityHref(community)
+    if (community) {
+      const href = communityHref(community)
+      return notification.kind === 'community_application_received'
+        ? `${href}/settings/applications`
+        : href
+    }
     if (!notification.target_intent && !notification.target_path) return '/my/notifications'
   }
   if (notification.target_intent === 'notifications_inbox') return '/my/notifications'

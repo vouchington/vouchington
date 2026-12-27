@@ -2993,6 +2993,7 @@
     "notifications.idx_notifications__sent_by_user_id",
     "notifications.idx_notifications__system_pruned_retention",
     "notifications.idx_notifications__top_post_id",
+    "notifications.idx_notifications__unread_community_application",
     "notifications.idx_notifications__user_conversation_type",
     "notifications.idx_notifications__user_deleted_retention",
     "notifications.idx_notifications__user_id__actor_follow",

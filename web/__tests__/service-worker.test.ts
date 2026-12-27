@@ -15,10 +15,8 @@ describe('service-worker offline handler', () => {
   it('takes control when the installed worker activates', async () => {
     const self = loadSW()
     const event = makeInstallEvent()
-
     self.fire('activate', event)
     await Promise.all(event._promises)
-
     expect(self.clients.claim).toHaveBeenCalledOnce()
   })
 
@@ -29,10 +27,8 @@ describe('service-worker offline handler', () => {
     const self = loadSW('https://example.com', { caches, Request: recorder.Request })
     ;(self as unknown as { caches: typeof caches }).caches = caches
     const event = makeInstallEvent()
-
     self.fire('install', event)
     await Promise.all(event._promises)
-
     expect(caches.open).toHaveBeenCalledWith('voucha-offline-v1')
     expect(add).toHaveBeenCalledTimes(1)
     const request = add.mock.calls[0]?.[0] as Request
@@ -53,9 +49,7 @@ describe('service-worker offline handler', () => {
     const request = new Request('https://example.com/page')
     Object.defineProperty(request, 'mode', { configurable: true, value: 'navigate' })
     const event = makeFetchEvent(request)
-
     self.fire('fetch', event)
-
     await expect(event.responsePromise).resolves.toBe(offlineResponse)
     expect(caches.match).toHaveBeenCalledWith('/offline')
   })
@@ -129,11 +123,15 @@ describe('service-worker push handler', () => {
     })
   })
 
-  it('maps a structured community target to its safe slug route', async () => {
+  it.each([
+    [null, '/communities/safe%20slug'],
+    ['community_applications', '/communities/safe%20slug/settings/applications'],
+  ])('routes community pushes with intent %s', async (intent, url) => {
     const self = loadSW()
     const binding = await bindPush(self)
     const event = makePushEvent({
       title: 'Role changed',
+      target_intent: intent,
       target_entity: { __entity_type: 'community', id: 'community-1', slug: 'safe slug' },
       ...binding,
     })
@@ -141,7 +139,7 @@ describe('service-worker push handler', () => {
     await Promise.all(event._promises)
     expect(self.registration.showNotification).toHaveBeenCalledWith('Role changed', {
       body: '',
-      data: expect.objectContaining({ url: '/communities/safe%20slug' }),
+      data: expect.objectContaining({ url }),
     })
   })
 
