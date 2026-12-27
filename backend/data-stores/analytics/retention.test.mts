@@ -186,9 +186,8 @@ describe('analytics retention', () => {
   }
 
   async function expectFileExists(table: string, date: string) {
-    await expect(
-      fs.promises.access(path.join(testDir, table, `${date}.jsonl`)),
-    ).resolves.toBeUndefined()
+    const stat = await fs.promises.stat(path.join(testDir, table, `${date}.jsonl`))
+    expect(stat.isFile()).toBe(true)
   }
 
   async function expectFileMissing(table: string, date: string) {
