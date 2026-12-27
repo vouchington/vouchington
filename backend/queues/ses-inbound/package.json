@@ -19,9 +19,9 @@
     "@queues/background": "workspace:^",
     "@ts-shared/ses-inbound-contract": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/worker-runtime": "^0.4.0",
+    "@vouchington/worker-runtime": "^0.5.0",
     "glide-mq": "^0.20.0",
-    "valkyries": "^1.0.0"
+    "valkyries": "^1.0.1"
   },
   "devDependencies": {
     "@data-stores/valkey-core": "workspace:^",
