@@ -15,10 +15,16 @@ import { AppealDetail, type AppealDetailActions } from './appeal-detail'
 interface AppealDetailDialogProps extends AppealDetailActions {
   appeal: ModerationAppeal | null
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
 }
 
 /** Staff review one appeal here: the reason, the original decision, the AI draft and every action. */
-export function AppealDetailDialog({ appeal, onClose, ...actions }: AppealDetailDialogProps) {
+export function AppealDetailDialog({
+  appeal,
+  onClose,
+  onCloseAutoFocus,
+  ...actions
+}: AppealDetailDialogProps) {
   const t = useTranslations()
   return (
     <Dialog
@@ -27,7 +33,10 @@ export function AppealDetailDialog({ appeal, onClose, ...actions }: AppealDetail
         if (!open) onClose()
       }}
     >
-      <DialogContent data-pw='appeal-detail-dialog'>
+      <DialogContent
+        data-pw='appeal-detail-dialog'
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>{t('extracted.appeals.appealRow.review_aff0766a')}</DialogTitle>
           <DialogDescription>

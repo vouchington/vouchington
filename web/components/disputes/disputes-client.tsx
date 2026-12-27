@@ -94,6 +94,7 @@ export function DisputesClient({
               : null
           }
           onClose={() => dispatch({ type: 'close_dispute' })}
+          onCloseAutoFocus={actions.handleDialogCloseAutoFocus}
           disabled={state.loadingId !== null || Boolean(open && pendingRerunIds.has(open.id))}
           onEdit={(id, text) => dispatch({ type: 'edit_draft', id, text })}
           onApprove={actions.handleSaveAndApprove}
