@@ -177,11 +177,7 @@ describe('durable notification push regressions', () => {
   it('terminalizes an intent completed by a direct notification claim', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     await createSubscription(recipient.id, 'direct-retry')
     await markTestNotificationPushed(notification!.id)
 
@@ -203,11 +199,7 @@ describe('durable notification push regressions', () => {
   it('terminalizes a pending intent after its notification is soft-deleted', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     await deleteNotification(recipient.id, notification!.id)
 
     await expect(

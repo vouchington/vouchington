@@ -31,7 +31,7 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
       pool: 'forks',
       isolate: false,
       name: 'backend-modules',
-      include: ['backend/modules/**/*.test.mts'],
+      include: ['backend/modules/**/*.test.mts', 'backend/services/users/mail-links.test.mts'],
       exclude: [
         '**/node_modules/**',
         '**/.git/**',

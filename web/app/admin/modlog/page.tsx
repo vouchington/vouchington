@@ -106,6 +106,7 @@ export default async function AdminModlogPage({
         actor={filters.actor}
         communityId={filters.community_id}
         actorId={filters.actor_user_id}
+        actorLabel={filters.actor_user_id && getUserLabel(actor?.user, t)}
       />
       <AdminTableShell aria-label={t('extracted.modlog.page.modLog_7d4b507b')}>
         <table className='min-w-full divide-y divide-border'>
@@ -155,7 +156,7 @@ export default async function AdminModlogPage({
                   </td>
                   <td className='px-4 py-3 text-sm'>
                     {action.actor_user_id
-                      ? getUserLabel(actionActor, t('shared.user.deletedUser'))
+                      ? getUserLabel(actionActor, t)
                       : t('extracted.modlog.page.system_7a4d2e63')}
                   </td>
                   <td className='px-4 py-3 text-sm'>{moderatorActionEntryLabel(action, t)}</td>

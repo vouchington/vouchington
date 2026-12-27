@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,6 +10,41 @@ import { areaCoverageRules } from '../coverage-area-rules.mts'
 const report = 'SF:web/page.tsx\nDA:1,1\nDA:2,0\nend_of_record\n'
 
 describe('coverage-artifacts area-check', () => {
+  const source = 'SF:web/page.tsx\n'
+  const covered = `${source}DA:1,1\nDA:2,1\nBRF:0\nBRH:0\nend_of_record\n`
+  const missed = covered.replace('DA:2,1', 'DA:2,0')
+  const imported = `${source}DA:1,0\nDA:2,0\nDA:3,0\nLF:3\nLH:0\nend_of_record\n`
+  const shared = `${source}DA:1,0\nDA:2,0\nLF:2\nLH:0\nend_of_record\n`
+
+  it.each([
+    { name: 'ignores extra Bun lines', shard: covered, modules: imported, expected: shared },
+    { name: 'retains a shared miss', shard: missed, modules: imported, expected: shared },
+    { name: 'retains a Bun-only miss', shard: '', modules: imported, expected: imported },
+    {
+      name: 'keeps a shared Bun hit and updates totals in a mixed report',
+      shard: '',
+      modules: `${source}DA:2,1\nDA:3,1\nLF:2\nLH:2\nend_of_record\n${missed}`,
+      expected: `${source}DA:2,1\nLF:1\nLH:1\nend_of_record\n${missed}`,
+    },
+  ])('$name', ({ shard, modules, expected }) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'coverage-area-'))
+    onTestFinished(() => rmSync(cwd, { recursive: true, force: true }))
+    for (const [producer, data] of Object.entries({ modules, shard })) {
+      if (!data) continue
+      const dir = join(cwd, 'coverage-artifacts', producer)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'lcov.info'), data)
+    }
+    execFileSync(
+      'node',
+      [join(import.meta.dirname, '../coverage-area-rules.mts'), 'web', 'base', 'head'],
+      { cwd },
+    )
+    const shardPath = join(cwd, 'coverage-artifacts/shard/lcov.info')
+    expect(shard && readFileSync(shardPath, 'utf8')).toBe(shard)
+    expect(readFileSync(join(cwd, 'coverage-artifacts/modules/lcov.info'), 'utf8')).toBe(expected)
+  })
+
   it.each([
     { producer: 'web', allowEmpty: false, lcov: report, status: 17 },
     { producer: 'web', allowEmpty: false, lcov: report, status: 0 },

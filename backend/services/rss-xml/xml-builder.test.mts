@@ -1,39 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { buildRssXml, type RssChannel, type RssItem } from './xml-builder.mts'
 
-// Pins the full buildRssXml() output byte-for-byte. This is deliberately not a `toContain`
-// fragment test: the feed -> feedsmith migration
-// changes element ordering, CDATA formatting, and dropped metadata tags, and nothing else in
-// this package's test suite would catch a structural regression in the generated document.
-//
-// feedsmith's output differs from the prior `feed`-package output in several deliberate,
-// content-preserving ways (verified via a side-by-side differential run of both libraries):
-// - 2-space indentation instead of 4-space.
-// - CDATA wrapping is conditional (only when the value contains `<`, `>`, `&`, or `]]>`)
-//   instead of unconditional, so plain values like the second item's title/description/
-//   category render as plain text, and a link containing `&` in its query string gets
-//   CDATA-wrapped (feedsmith applies the same escaping rule to every string field, including
-//   `<guid>` and `<link>`).
-// - When format:true wraps a value in CDATA, fast-xml-parser puts it on its own indented line
-//   (`<title>\n  <![CDATA[...]]>\n</title>`) rather than inline. For most fields that's cosmetic,
-//   but `<guid>` and `<link>` can legitimately hold external URLs with `&` in the query string
-//   (news-feed items), and reading back a value with injected whitespace/newlines would not
-//   match the original URL — a real identity change for subscribers, not merely a formatting
-//   difference. `buildRssXmlImpl` post-processes the generated XML with a regex
-//   (`CDATA_WHITESPACE_REGEX`) to collapse CDATA sections back to inline, so every wrapped value
-//   round-trips to exactly its original string, matching `feed`'s inline format.
-// - The channel `<link>` is no longer run through URL normalization, so a bare-origin URL
-//   keeps its original form instead of gaining a trailing slash.
-// - `<docs>` and `<generator>` are no longer emitted, since feedsmith only writes them when
-//   explicitly set and this builder does not set them.
-// - The redundant `<content:encoded>` element (and its `xmlns:dc`/`xmlns:content` namespace
-//   attributes) is dropped: the old implementation set both `description` and `content` to
-//   the exact same value, so nothing is lost — the content still appears once, in
-//   `<description>`. Nothing in this repo re-parses `buildRssXml()`'s own output (every
-//   `content:encoded` consumer parses feeds crawled from *other* sites), so this is safe.
-// - Per-item element order follows feedsmith's `Rss.Item` field order (title, link,
-//   description, categories, guid, pubDate) instead of the old order.
-// - The document now ends with a trailing newline after `</rss>`.
+// Pins the full buildRssXml() output byte-for-byte rather than with `toContain` fragments: element
+// order, CDATA wrapping and which metadata tags appear are part of the contract, and no other test
+// in this package would catch a structural regression in the generated document.
 const channel: RssChannel = {
   title: 'Latest Posts',
   link: 'https://example.com',

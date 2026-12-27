@@ -1,4 +1,4 @@
-import { randomSuffix } from '@vouchington/playwright'
+import { expectStableLayout, randomSuffix } from '@vouchington/playwright'
 import {
   insertTestCommunity,
   insertTestCommunityMember,
@@ -8,7 +8,6 @@ import {
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
-import { expectStableLayout } from '../../helpers/layout-shift.mts'
 import { expect, test, type Page } from '../../helpers/test.mts'
 
 async function openCommunity(page: Page, scenario: 'posts' | 'empty' | 'moderator') {
@@ -48,13 +47,13 @@ async function openCommunity(page: Page, scenario: 'posts' | 'empty' | 'moderato
 test('signed-in community layout shift with posts', async ({ page }) => {
   await openCommunity(page, 'posts')
   await expect(page.getByTestId('post-card-root')).toBeVisible()
-  await expectStableLayout(page)
+  await expectStableLayout(page, test.info())
 })
 
 test('signed-in community layout shift without posts', async ({ page }) => {
   await openCommunity(page, 'empty')
   await expect(page.getByTestId('empty-state')).toBeVisible()
-  await expectStableLayout(page)
+  await expectStableLayout(page, test.info())
 })
 
 test('community layout shift for a moderator', async ({ page }) => {
@@ -62,5 +61,5 @@ test('community layout shift for a moderator', async ({ page }) => {
   await expect(page.getByTestId('community-nav-moderation')).toBeVisible()
   await expect(page.getByTestId('community-feed-start-discussion')).toBeVisible()
   await expect(page.getByTestId('post-card-root')).toBeVisible()
-  await expectStableLayout(page)
+  await expectStableLayout(page, test.info())
 })

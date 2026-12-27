@@ -39,7 +39,6 @@ describe('upsert.generated (basic)', () => {
     expect(relations[0].created_at).toBeInstanceOf(Date)
     expect(relations[0].deleted_at).toBeNull()
 
-    // Verify in database
     const rows = (await getEntityRelation(
       'relation__topic__related__topic',
       subjectTopic.id,
@@ -65,7 +64,6 @@ describe('upsert.generated (basic)', () => {
     expect(relations[0].object_id).toBe(topic.id)
     expect(relations[0].created_by_id).toBe(user!.id)
 
-    // Verify in database
     const rows = await getEntityRelation('relation__post__category__topic', post.id, topic.id)
     expect(rows.length).toBe(1)
   })
@@ -86,7 +84,6 @@ describe('upsert.generated (basic)', () => {
     expect(relations[0].object_id).toBe(post.id)
     expect(relations[0].created_by_id).toBe(user!.id)
 
-    // Verify in database
     const rows = await getEntityRelation('relation__topic__related__post', topic.id, post.id)
     expect(rows.length).toBe(1)
   })
@@ -106,7 +103,6 @@ describe('upsert.generated (basic)', () => {
     expect(relations[0].subject_id).toBe(subjectPost.id)
     expect(relations[0].object_id).toBe(objectPost.id)
 
-    // Verify in database
     const rows = await getEntityRelation(
       'relation__post__related__post',
       subjectPost.id,
@@ -142,11 +138,9 @@ describe('upsert.generated (basic)', () => {
       m => m.subject_type === 'topic' && m.object_type === 'topic' && m.predicate === 'related',
     )!
 
-    // Create relation
     const relations1 = await upsertEntityRelation(user!, metadata, topic1, [topic2])
     expect(relations1.length).toBe(1)
 
-    // Delete the relation
     await softDeleteEntityRelationTest(
       'relation__topic__related__topic',
       topic1.id,
@@ -154,7 +148,6 @@ describe('upsert.generated (basic)', () => {
       user!.id,
     )
 
-    // Verify it's deleted
     const deletedRows = (await getEntityRelation(
       'relation__topic__related__topic',
       topic1.id,
@@ -162,13 +155,11 @@ describe('upsert.generated (basic)', () => {
     )) as Array<{ deleted_at: Date | null }>
     expect(deletedRows[0].deleted_at).not.toBeNull()
 
-    // Upsert again - should undelete
     const relations2 = await upsertEntityRelation(user!, metadata, topic1, [topic2])
     expect(relations2.length).toBe(1)
     expect(relations2[0].deleted_at).toBeNull()
     expect(relations2[0].deleted_by_id).toBeNull()
 
-    // Verify in database
     const rows = (await getEntityRelation(
       'relation__topic__related__topic',
       topic1.id,

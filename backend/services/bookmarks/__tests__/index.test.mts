@@ -32,20 +32,16 @@ describe('index', () => {
           slug: `test-topic-${random}`,
           createdById: user!.id,
         })
-        // Bookmark the topic
         const relation = await bookmarkEntity(user!, 'topic', { id: topicId }, 'follow')
         expect(relation).toBeDefined()
         expect(relation.subject_id).toBe(user!.id)
         expect(relation.object_id).toBe(topicId)
 
-        // Check bookmark exists
         const bookmarks = await getBookmarksForEntity(user!, 'topic', { id: topicId })
         expect(bookmarks.follow).toBe(true)
 
-        // Unbookmark the topic
         await unbookmarkEntity(user!, 'topic', { id: topicId }, 'follow')
 
-        // Check bookmark is gone
         const bookmarksAfter = await getBookmarksForEntity(user!, 'topic', { id: topicId })
         expect(bookmarksAfter.follow).toBeUndefined()
       })
@@ -63,20 +59,16 @@ describe('index', () => {
           title: `Test Post ${random}`,
           markdown: 'Test body',
         })
-        // Bookmark the post
         const relation = await bookmarkEntity(user!, 'post', { id: postId }, 'save')
         expect(relation).toBeDefined()
         expect(relation.subject_id).toBe(user!.id)
         expect(relation.object_id).toBe(postId)
 
-        // Check bookmark exists
         const bookmarks = await getBookmarksForEntity(user!, 'post', { id: postId })
         expect(bookmarks.save).toBe(true)
 
-        // Unbookmark the post
         await unbookmarkEntity(user!, 'post', { id: postId }, 'save')
 
-        // Check bookmark is gone
         const bookmarksAfter = await getBookmarksForEntity(user!, 'post', { id: postId })
         expect(bookmarksAfter.save).toBeUndefined()
       })
@@ -88,7 +80,6 @@ describe('index', () => {
           slug: `test-topic-${random}`,
           createdById: user!.id,
         })
-        // Try to use a non-bookmark predicate
         await expect(
           bookmarkEntity(
             user!,
@@ -115,10 +106,8 @@ describe('index', () => {
           slug: `test-topic-2-${random}`,
           createdById: freshUser.id,
         })
-        // Bookmark first topic
         await bookmarkEntity(freshUser, 'topic', { id: topicId1 }, 'follow')
 
-        // Get bookmarks for both topics
         const bookmarks = await getBookmarksForEntities(freshUser, 'topic', [
           { id: topicId1 },
           { id: topicId2 },
@@ -164,7 +153,6 @@ describe('index', () => {
           title: `Test Post ${random}`,
           markdown: 'Test body',
         })
-        // Bookmark the topic
         await bookmarkEntity(user!, 'topic', { id: topicId }, 'follow')
         await bookmarkEntity(user!, 'post', { id: postId }, 'save')
 

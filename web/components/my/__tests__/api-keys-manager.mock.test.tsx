@@ -147,7 +147,7 @@ describe('ApiKeysManager Integration Flow', () => {
     const createButton = await findCreateApiKeyButton()
     fireEvent.click(createButton)
 
-    // Form should be visible
+    expect(screen.getByLabelText('Label')).toHaveAttribute('maxlength', '100')
     expect(screen.getByText('Create API key')).toBeInTheDocument()
 
     const submitButton = screen.getByRole('button', { name: /^Create$/ })

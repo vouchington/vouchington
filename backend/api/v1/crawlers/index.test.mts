@@ -59,6 +59,27 @@ describe('index', () => {
     })
 
     describe('PATCH /api/v1/crawlers/:id', () => {
+      it.each([-2_147_483_648, 2_147_483_647])(
+        'accepts priority %i and rejects one beyond it',
+        async priority => {
+          const hostnameId = await insertTestUrlHostname({
+            hostname: `${crypto.randomUUID()}.example.com`,
+          })
+          const id = await insertTestCrawler({ hostnameId, description: 'Priority boundary' })
+          const request = createRequest()
+          await request.authenticateAs(admin)
+          const path = `/api/v1/crawlers/${id}`
+          const updated = await request.patch(path).send({ priority }).expect(200)
+          expect(updated.body.crawler.priority).toBe(priority)
+
+          const invalid = await request
+            .patch(path)
+            .send({ priority: priority + Math.sign(priority) })
+            .expect(422)
+          expect(invalid.body.code).toBe('INVALID_INPUT')
+        },
+      )
+
       it('should update crawler for admin users', async () => {
         const random = Math.random().toString(36).slice(2, 8)
         const hostnameId = await insertTestUrlHostname({

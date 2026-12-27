@@ -107,11 +107,9 @@ describe('getRssFeedItemFeedIds hostname filtering', () => {
 
   it('subdomain matching: blocking parent domain also blocks subdomain items', async () => {
     const random = Math.random().toString(36).slice(2, 10)
-    // Create parent hostname
     const parentHostnameId = await insertTestUrlHostname({
       hostname: `parent-rss-${random}.com`,
     })
-    // Create subdomain hostname
     const subHostname = `api.parent-rss-${random}.com`
     const subHostnameId = await insertTestUrlHostname({ hostname: subHostname })
     const urlId = await insertTestUrl({
@@ -127,7 +125,6 @@ describe('getRssFeedItemFeedIds hostname filtering', () => {
       contentSha256: createHash('sha256').update(`sub-${random}`).digest(),
     })
 
-    // Block only the parent hostname
     await blockUrlHostname(viewer, parentHostnameId)
 
     const result = await getRssFeedItemFeedIds(viewer, {

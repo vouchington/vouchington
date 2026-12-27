@@ -41,10 +41,7 @@ export function CopyrightStaffStaydownMatches({
       <h3 className='font-medium'>Possible re-uploads</h3>
       {notice.staydown_matches.map(match => {
         const target = notice.targets.find(candidate => candidate.id === match.target_id)
-        const uploaderLabel = getUserLabel(
-          { username: match.uploaded_by_username },
-          t('shared.user.deletedUser'),
-        )
+        const uploaderLabel = getUserLabel({ username: match.uploaded_by_username }, t)
         return (
           <div
             className='flex flex-wrap items-center justify-between gap-2 text-sm'

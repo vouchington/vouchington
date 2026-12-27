@@ -111,6 +111,8 @@ export const ROUTE_REGISTRY: Record<string, RouteRateLimitEntry> = {
   'DELETE:/api/v1/my/oauth-grants/:id': { category: 'sensitive' },
   'PUT:/api/v1/admin/oauth-clients/:id/verification': { category: 'sensitive' },
   'DELETE:/api/v1/admin/oauth-clients/:id/verification': { category: 'sensitive' },
+  'GET:/api/v1/email-unsubscribe': { category: 'read' },
+  'POST:/api/v1/email-unsubscribe/preview': { category: 'read' },
   'POST:/api/v1/email-unsubscribe': { category: 'write', multiplier: 1000 },
 
   // Write operations with lower multiplier (vote-like actions)

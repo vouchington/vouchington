@@ -28,6 +28,8 @@
 - Web, Swift, and .NET resolve structured `target_entity` references before the legacy nullable
   `target_path`. Community targets use the response's minimal `{ id, slug, name }` community
   sidecar; inaccessible/missing targets fall back to `/my/notifications`.
+- A stored `target_path` names a user or community by id, never by username or slug: both can change
+  after the notification is sent, and a user may have no username.
 - `target_intent: notifications_inbox` routes directly to `/my/notifications`.
 - Native clients must resolve `/notification-redirect?notification_id=...` placeholders through
   `GET /api/v1/my/notifications/:id/redirect-target` before routing; RSS item notifications use

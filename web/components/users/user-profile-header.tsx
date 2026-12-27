@@ -64,7 +64,7 @@ export function UserProfileHeader({
   const router = useRouter()
   const { currentUser } = useAuth()
   const currentUserId = currentUser?.id
-  const displayName = getUserLabel(user, t('shared.user.deletedUser'))
+  const displayName = getUserLabel(user, t)
   const canFollow = currentUserId !== user.id
   const profileCountLabel = (
     key: 'reviews' | 'discussions' | 'comments',

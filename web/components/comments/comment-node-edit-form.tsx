@@ -4,6 +4,9 @@ import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { CharacterLimitError } from '@/components/shared/character-limit-error'
+import { usePostMarkdownLimit } from '@/hooks/use-post-markdown-limit'
+import { getPostMarkdownLimitDisplayMessages } from '@/lib/api/post-markdown-limit-message'
 import { updatePost } from '@/lib/api/client/post-mutations'
 import onError, { onSuccess } from '@/lib/on-error'
 import type { Post } from '@/types/posts'
@@ -22,10 +25,11 @@ export function CommentNodeEditForm({
   const [markdown, setMarkdown] = useState(post.markdown ?? '')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const textareaId = useId()
+  const markdownLimit = usePostMarkdownLimit(markdown.trim(), post.markdown)
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!markdown.trim() || isSubmitting) return
+    if (!markdown.trim() || markdownLimit.isTooLong || isSubmitting) return
     setIsSubmitting(true)
     try {
       const { post: updatedPost } = await updatePost(post.id, { markdown: markdown.trim() })
@@ -34,6 +38,7 @@ export function CommentNodeEditForm({
     } catch (err) {
       onError(err, {
         fallback: t('extracted.comments.commentNodeEditForm.failedToSaveComment_78443791'),
+        displayMessageByCode: getPostMarkdownLimitDisplayMessages(t, err),
         tags: { form: 'comment-edit' },
       })
     } finally {
@@ -62,14 +67,23 @@ export function CommentNodeEditForm({
         disabled={isSubmitting}
         className='w-full'
         dir='auto'
+        aria-invalid={markdownLimit.isTooLong}
+        aria-describedby={`${textareaId}-limit`}
         data-pw='comment-edit-textarea'
       />
+      {markdownLimit.max !== undefined && (
+        <CharacterLimitError
+          id={`${textareaId}-limit`}
+          value={markdown.trim()}
+          max={markdownLimit.max}
+        />
+      )}
       <div className='flex items-center gap-2'>
         <Button
           type='submit'
           size='sm'
           loading={isSubmitting}
-          disabled={!markdown.trim() || isSubmitting}
+          disabled={!markdown.trim() || markdownLimit.isTooLong || isSubmitting}
           data-pw='comment-edit-save-button'
         >
           {isSubmitting

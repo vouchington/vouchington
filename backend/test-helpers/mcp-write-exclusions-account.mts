@@ -2,7 +2,6 @@ import { exclusions } from './mcp-write-exclusions-builder.mts'
 
 const profile = (reason: string, routes: string[]) =>
   exclusions('sensitive-account', reason, routes)
-
 const noTool = (reason: string, routes: string[]) => exclusions('recorded-no-tool', reason, routes)
 
 export const accountExclusions = [
@@ -151,6 +150,7 @@ export const accountExclusions = [
       'POST /mcp',
       'DELETE /mcp',
       'POST /email-unsubscribe',
+      'POST /email-unsubscribe/preview',
     ],
   ),
   ...exclusions('webhook-or-infra', 'ActivityPub federation inbox', ['POST /inbox'], '/ap'),

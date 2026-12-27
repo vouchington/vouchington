@@ -48,7 +48,7 @@ export function TopicDescriptionAside({
             user={contentUpdate.updated_by}
             className='font-medium text-foreground hover:underline'
           >
-            {getUserLabel(contentUpdate.updated_by, t('shared.user.deletedUser'))}
+            {getUserLabel(contentUpdate.updated_by, t)}
           </UserLink>
         </p>
       )}

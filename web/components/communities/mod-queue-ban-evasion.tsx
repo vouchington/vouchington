@@ -37,7 +37,7 @@ export function ModQueueBanEvasionInfo({ banEvasion }: { banEvasion: CommunityBa
       username: banEvasion.source_username,
       display_account: { name: banEvasion.source_display_name },
     },
-    t('shared.user.deletedUser'),
+    t,
   )
   return (
     <div className='flex flex-col gap-0.5 text-xs text-muted-foreground'>

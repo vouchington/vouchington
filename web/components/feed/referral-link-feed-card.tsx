@@ -39,7 +39,7 @@ export function ReferralLinkFeedCard({ item, user }: ReferralLinkFeedCardProps) 
               >
                 {user.username
                   ? `@${user.username}`
-                  : user.display_name || t('shared.user.deletedUser')}
+                  : user.display_name || t('shared.user.unnamedUser')}
               </UserLink>
             </div>
           )}

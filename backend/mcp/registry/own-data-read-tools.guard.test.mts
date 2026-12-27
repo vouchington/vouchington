@@ -24,7 +24,7 @@ const OWN_DATA_TOOLS = [
 
 async function callerWithNotification() {
   const [user, actor] = await Promise.all([createTestUser(), createTestUser()])
-  const [notification] = await createFollowNotification(user.id, actor.id, actor.username)
+  const [notification] = await createFollowNotification(user.id, actor.id)
   const caller: McpContractCaller = { ...user, membership_plan: null }
   return { user, actor, caller, notificationId: notification!.id }
 }

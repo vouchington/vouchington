@@ -17,11 +17,10 @@ export function FollowerSendSelectedBadges({
   onToggleFollowerSelection,
 }: FollowerSendSelectedBadgesProps) {
   const t = useTranslations()
-  const deletedUserLabel = t('shared.user.deletedUser')
   return (
     <div className='flex flex-wrap gap-2'>
       {followers.map(follower => {
-        const name = getUserLabel(follower, deletedUserLabel)
+        const name = getUserLabel(follower, t)
         return (
           <Badge
             key={follower.id}

@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import type { UiErrorMonitorOptions } from '@vouchington/playwright'
 import { describe, expect, it, vi } from 'vitest'
 import {
   withMonitoredPageFixture,
@@ -6,7 +7,6 @@ import {
   type BrowserContext,
   type TestInfo,
 } from '../test.mts'
-import { monitorUiErrors, type UiErrorMonitorOptions } from '../ui-error-monitor.mts'
 
 type Binding = (source: unknown, record: unknown) => void
 
@@ -38,58 +38,8 @@ function createFakeContext() {
   }
 }
 
-async function failuresFor(
-  options: UiErrorMonitorOptions,
-  act: (fake: ReturnType<typeof createFakeContext>) => void,
-) {
-  const fake = createFakeContext()
-  const monitor = await monitorUiErrors(fake.context, options)
-  act(fake)
-  return monitor.failures()
-}
-
-describe('monitorUiErrors', () => {
-  it('reports same-origin 5xx responses with status and resource type', async () => {
-    const failures = await failuresFor({}, fake => {
-      fake.respond(503, 'http://localhost:2900/api/things')
-    })
-    expect(failures).toStrictEqual([
-      'Same-origin 5xx response: 503 fetch http://localhost:2900/api/things',
-    ])
-  })
-
-  it('ignores 404s, external 5xx responses and expected server errors', async () => {
-    const failures = await failuresFor(
-      { expectedServerErrors: [{ pattern: /\/api\/flaky/, reason: 'asserts the 500 path' }] },
-      fake => {
-        fake.respond(404, 'http://localhost:3000/missing')
-        fake.respond(500, 'https://example.com/thing')
-        fake.respond(500, 'http://localhost:2900/api/flaky')
-      },
-    )
-    expect(failures).toStrictEqual([])
-  })
-
-  it('reports error toasts and error pages until a reasoned opt-out allows them', async () => {
-    const record = (fake: ReturnType<typeof createFakeContext>) => {
-      fake.record('error-toast', 'Could not save')
-      fake.record('error-page', 'Something went wrong')
-    }
-    expect(await failuresFor({}, record)).toHaveLength(2)
-    expect(await failuresFor({ allowErrorToasts: 'asserts failure toast' }, record)).toStrictEqual([
-      'Error boundary page rendered at http://localhost:3000/x: Something went wrong',
-    ])
-    expect(
-      await failuresFor(
-        { allowErrorPage: 'renders the page', allowErrorToasts: 'asserts failure toast' },
-        record,
-      ),
-    ).toStrictEqual([])
-  })
-})
-
 async function showErrorsInSecondaryContext(
-  options: UiErrorMonitorOptions,
+  options: Omit<UiErrorMonitorOptions, 'errorPageSelector'>,
   rejection?: { error: Error; attach: TestInfo['attach'] },
 ) {
   const fake = createFakeContext()
@@ -102,7 +52,7 @@ async function showErrorsInSecondaryContext(
       browser,
       allowErrorPage: options.allowErrorPage,
       allowErrorToasts: options.allowErrorToasts,
-      expectedServerErrors: options.expectedServerErrors ?? [],
+      expectedServerErrors: [...(options.expectedServerErrors ?? [])],
     },
     async withMonitoredPage => {
       await withMonitoredPage(() => {
@@ -120,7 +70,7 @@ async function showErrorsInSecondaryContext(
 describe('withMonitoredPage', () => {
   it('reports app errors from the secondary context', async () => {
     await expect(showErrorsInSecondaryContext({})).rejects.toThrow(
-      /Same-origin 5xx response[\s\S]+Error boundary page rendered[\s\S]+Error toast shown/,
+      /503 fetch[\s\S]+Something went wrong[\s\S]+Could not save/,
     )
   })
 

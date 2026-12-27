@@ -27,12 +27,11 @@ function posterBranch(purpose: PosterPurpose, targetIds: readonly string[]): SQL
   const branch = sql`(
     SELECT DISTINCT target.id AS target_id, party.user_id,
       ${purpose === 'inform' ? 'informed_owner' : 'poster'}::text AS recipient_role,
-      CASE WHEN ${purpose === 'inform'} THEN '/communities/' || COALESCE(community.slug, community.id::text)
+      CASE WHEN ${purpose === 'inform'} THEN '/communities/' || surface.community_id::text
         ELSE NULL END AS target_path,
       ${purpose}::text AS purpose
     FROM copyright_notice_targets target
     LEFT JOIN image_surface_placements surface ON surface.placement_id = target.placement_id
-    LEFT JOIN communities community ON community.id = surface.community_id
     CROSS JOIN LATERAL `
   branch.append(copyrightPlacementPartiesSql(purpose))
   branch.append(sql` party

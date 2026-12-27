@@ -1,7 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import type { useActionFocus } from '@/hooks/use-action-focus'
+import type { useActionFocus } from '@vouchington/react-focus'
 import type { ReportIntegrityFlag } from '@/types/report-integrity'
 import type { ReportIntegrityFlagsState } from './use-report-integrity-flags'
 import { useTranslations } from '@/lib/i18n/use-translations'

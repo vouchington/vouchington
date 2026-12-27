@@ -23,8 +23,7 @@ export function UserSearchListItemContent({
   showAdminAffordances?: boolean
 }) {
   const t = useTranslations()
-  const deletedUserLabel = t('shared.user.deletedUser')
-  const userLabel = getUserLabel(user, deletedUserLabel)
+  const userLabel = getUserLabel(user, t)
   const isSuspended = Boolean(user.suspended_at)
   const showMuteButton =
     !showAdminAffordances && currentUserId !== undefined && currentUserId !== user.id

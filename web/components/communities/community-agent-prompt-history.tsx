@@ -106,9 +106,7 @@ export function CommunityAgentPromptHistory({
                     >
                       {codeLabel(ACTION_LABEL_KEYS, entry.action, t)}
                     </span>
-                    <span className='font-medium'>
-                      {getUserLabel(entry.changed_by, t('shared.user.deletedUser'))}
-                    </span>
+                    <span className='font-medium'>{getUserLabel(entry.changed_by, t)}</span>
                   </span>
                   <time className='text-muted-foreground'>
                     {formatUtcDateTime(entry.created_at, uiLocale)}

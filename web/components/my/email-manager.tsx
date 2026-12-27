@@ -14,8 +14,7 @@ import { useEmailAddressPagination } from './email-manager/use-email-address-pag
 import { AddEmailForm } from './email-manager/add-email-form'
 import { EmailList } from './email-manager/email-list'
 import { VerifyEmailForm } from './email-manager/verify-email-form'
-import { useRemovalFocus } from '@/hooks/use-removal-focus'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRemovalFocus, useRowFocus } from '@vouchington/react-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {

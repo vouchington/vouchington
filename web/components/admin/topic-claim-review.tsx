@@ -112,7 +112,7 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
                 username: claim.claimant_username,
                 display_account: { name: claim.claimant_display_name },
               },
-              t('shared.user.deletedUser'),
+              t,
             )}{' '}
             <TimeAgo date={claim.created_at} />
           </p>

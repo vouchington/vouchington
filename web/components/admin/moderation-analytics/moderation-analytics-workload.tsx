@@ -63,10 +63,11 @@ export function ModerationAnalyticsWorkload({ metrics }: { metrics: ModerationAn
                     <td className='py-3 pr-4 font-medium'>
                       {getUserLabel(
                         {
+                          id: user ? moderator.actor_user_id : undefined,
                           username: user?.username,
                           display_account: { name: user?.verified_display_name },
                         },
-                        t('shared.user.deletedUser'),
+                        t,
                       )}
                     </td>
                     <td className='py-3 pr-4'>{formatNumber(moderator.total, uiLocale)}</td>

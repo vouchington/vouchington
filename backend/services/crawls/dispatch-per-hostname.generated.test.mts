@@ -178,20 +178,17 @@ describe('dispatch-per-hostname.generated', () => {
   })
 
   it('crawlable hostname filter excludes blocked and non-crawlable hostnames', async () => {
-    // Create crawlable hostname
     const random1 = Math.random().toString(36).slice(2, 15)
     const crawlableHostname = `dispatch-query-crawlable-${random1}.localhost`
     const url1 = await addUrl(user.id, `https://${crawlableHostname}/test`)
     await updateUrlHostname(url1!.hostname.id, { is_crawlable: true })
 
-    // Create blocked hostname
     const random2 = Math.random().toString(36).slice(2, 15)
     const blockedHostname = `dispatch-query-blocked-${random2}.localhost`
     const url2 = await addUrl(user.id, `https://${blockedHostname}/test`)
     await updateUrlHostname(url2!.hostname.id, { is_crawlable: true })
     await updateUrlHostnameBlocked(url2!.hostname.id, true)
 
-    // Create non-crawlable hostname
     const random3 = Math.random().toString(36).slice(2, 15)
     const nonCrawlableHostname = `dispatch-query-non-crawlable-${random3}.localhost`
     const url3 = await addUrl(user.id, `https://${nonCrawlableHostname}/test`)

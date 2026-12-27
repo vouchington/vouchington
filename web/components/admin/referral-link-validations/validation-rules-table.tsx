@@ -17,7 +17,7 @@ import {
   deleteReferralLinkValidationRule,
   type ReferralLinkValidationRule,
 } from '@/lib/api/client/referral-link-validations'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRowFocus } from '@vouchington/react-focus'
 import onError, { onSuccess } from '@/lib/on-error'
 import { ValidationRuleForm } from './validation-rule-form'
 import { ValidationRuleRow } from './validation-rule-row'
