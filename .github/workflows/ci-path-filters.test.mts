@@ -64,9 +64,10 @@ describe('detect-changes path filters', () => {
     expect(filterMatches(primaryPathFilters[suite], path)).toBe(true)
   })
 
-  it('routes moved shared CI action bodies through the original action selector', () => {
+  it('routes shared CI scripts through the workflow action selector', () => {
     const shared = loadDetectChangesFilters()['workflow-action-changes']
     for (const path of [
+      'ci/filter-bun-coverage.mts',
       'ci/build-infra/validate-shared-build-cache-mode.sh',
       'ci/build-infra/validate-restored-web-targets.sh',
       'ci/build-infra/build-web-targets.sh',
