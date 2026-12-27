@@ -116,7 +116,7 @@ describe('ModQueue report actions', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove', hidden: false }))
 
     await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Content removed'))
-    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+    expect(await screen.findByText('No posts or reports pending review.')).toBeVisible()
     expect(mockUnpublishCommunityPost).toHaveBeenCalledWith('credit-cards', 'post-1')
     expect(mockResolveCommunityModerationReport).not.toHaveBeenCalled()
     rerender(
@@ -128,7 +128,8 @@ describe('ModQueue report actions', () => {
         communitySlug='credit-cards'
       />,
     )
-    expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(1)
+    // Translations suspend, so a slow render can still be unfinished when rerender returns.
+    expect(await screen.findAllByRole('button', { name: 'Remove' })).toHaveLength(1)
   })
 
   it('sends a staff reason code when staff remove a pending-review post', async () => {
