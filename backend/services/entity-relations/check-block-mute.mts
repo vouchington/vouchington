@@ -105,14 +105,12 @@ export async function anyPairAmongUsersBlockedOrMuted(userIds: string[]): Promis
 export async function getCommentFoldReasons(currentUserId: string, authorIds: string[]) {
   const reasons = new Map<string, 'blocked' | 'muted'>()
   if (!authorIds.length) return reasons
-  const query = sql`/* getCommentFoldReasons */ SELECT object_id, 'blocked' AS reason FROM `
-  query.append(blockTable)
-  query.append(sql` WHERE subject_id = ${currentUserId} AND object_id = ANY(${authorIds}::uuid[]) AND deleted_at IS NULL
-    UNION ALL SELECT object_id, 'muted' AS reason FROM `)
-  query.append(muteTable)
-  query.append(
-    sql` WHERE subject_id = ${currentUserId} AND object_id = ANY(${authorIds}::uuid[]) AND deleted_at IS NULL`,
-  )
+  const query = sql`/* getCommentFoldReasons */
+    SELECT object_id, 'blocked' AS reason FROM relation__user__block__user
+    WHERE subject_id = ${currentUserId} AND object_id = ANY(${authorIds}::uuid[]) AND deleted_at IS NULL
+    UNION ALL
+    SELECT object_id, 'muted' AS reason FROM relation__user__mute__user
+    WHERE subject_id = ${currentUserId} AND object_id = ANY(${authorIds}::uuid[]) AND deleted_at IS NULL`
   const { rows } = await read<{ object_id: string; reason: 'blocked' | 'muted' }>(query)
   for (const row of rows) {
     if (reasons.get(row.object_id) !== 'blocked') reasons.set(row.object_id, row.reason)

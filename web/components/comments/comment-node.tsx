@@ -9,7 +9,7 @@ import { CommentNodeActions } from './comment-node-actions'
 import { CommentNodeReplyForm } from './comment-node-reply'
 import { CommentNodeEditForm } from './comment-node-edit-form'
 import type { CommentNodeProps } from './comment-node-types'
-import { useAuth } from '@/lib/auth/context'
+import { useCommentAuthor } from './use-comment-author'
 import { Button } from '@/components/ui/button'
 import { useRowFocus } from '@/hooks/use-row-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -19,8 +19,6 @@ const MAX_DEPTH = 5
 export function CommentNode(props: CommentNodeProps) {
   const { node, depth, rootPostId, replyToId, onCommentChanged, hideDownCount = false } = props
   const t = useTranslations()
-  const { currentUser, isAuthenticated } = useAuth()
-  const currentUserId = currentUser?.id ?? null
   const { children, post } = node
   const [isEditing, setIsEditing] = useState(false)
   const isReplying = replyToId === post.id
@@ -36,29 +34,18 @@ export function CommentNode(props: CommentNodeProps) {
     if (shown) rowFocus.current?.focus()
   }, [shown, rowFocus])
   const isCollapsed = props.collapsedIds.has(post.id)
-  const fold =
-    !isCollapsed && isAuthenticated && !post.is_anonymous && !shown && post.comment_fold_reason
   const isDeleted = !!post.deleted_at || post.placeholder_state === 'deleted'
   const isUnmoderated = post.placeholder_state === 'unmoderated'
   const isPlaceholder = isDeleted || isUnmoderated
   const isReplyLocked = props.isThreadLocked || post.locked_at != null
   const permalink = `/${props.rootPostType}/${props.rootPostSlug || rootPostId}/comment/${post.id}`
-  const reportEntityId =
-    isAuthenticated &&
-    !isPlaceholder &&
-    currentUserId &&
-    post.created_by &&
-    currentUserId !== post.created_by.id
-      ? post.id
-      : undefined
+  const { isAuthenticated, username, isAnonymous, reportEntityId } = useCommentAuthor(
+    post,
+    isPlaceholder,
+  )
 
-  const username =
-    post.created_by?.display_account?.name ||
-    post.created_by?.username ||
-    (post.is_anonymous
-      ? t('extracted.comments.commentPermalink.anonymous_e7a8aa2d')
-      : t('shared.user.deletedUser'))
-  const isAnonymous = post.is_anonymous && !post.created_by
+  const fold =
+    !isCollapsed && isAuthenticated && !post.is_anonymous && !shown && post.comment_fold_reason
 
   return (
     <div
