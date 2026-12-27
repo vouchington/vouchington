@@ -4,9 +4,42 @@ import {
   countCapturedQueriesByAnnotation,
   withCapturedTestQueries,
 } from '@voucha/test-helpers/query-capture'
+import { INVALID_INPUT } from '@modules/on-error/error-codes'
+import { getCrawlerById } from './get.mts'
 import { updateCrawlerForUser } from './update-for-user.mts'
 
 describe('updateCrawlerForUser', () => {
+  async function createPriorityFixture() {
+    const admin = await createTestUser({ administrator: true })
+    const hostnameId = await insertTestUrlHostname({
+      hostname: `crawler-priority-${crypto.randomUUID()}.example.com`,
+    })
+    const crawlerId = await insertTestCrawler({ hostnameId, description: 'Priority', priority: 7 })
+    return { admin, crawlerId }
+  }
+
+  it.each([-2_147_483_648, 2_147_483_647])('saves priority %i', async priority => {
+    const { admin, crawlerId } = await createPriorityFixture()
+
+    const updated = await updateCrawlerForUser(admin, crawlerId, { priority })
+
+    expect(updated.priority).toBe(priority)
+    await expect(getCrawlerById(crawlerId)).resolves.toMatchObject({ priority })
+  })
+
+  it.each([-2_147_483_649, 2_147_483_648, 1.5])(
+    'rejects priority %s without changing the stored value',
+    async priority => {
+      const { admin, crawlerId } = await createPriorityFixture()
+
+      await expect(updateCrawlerForUser(admin, crawlerId, { priority })).rejects.toMatchObject({
+        status: 422,
+        code: INVALID_INPUT,
+      })
+      await expect(getCrawlerById(crawlerId)).resolves.toMatchObject({ priority: 7 })
+    },
+  )
+
   it('reads the crawler once for an update and a no-op', async () => {
     const admin = await createTestUser({ administrator: true })
     const hostnameId = await insertTestUrlHostname({

@@ -86,3 +86,25 @@ describe('update_crawler topic references', () => {
     await expect(mcp).rejects.toMatchObject({ status: 409 })
   })
 })
+
+describe('update_crawler priority', () => {
+  it('saves the maximum crawler priority and rejects overflow before writing', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const hostnameId = await insertTestUrlHostname({
+      hostname: `crawler-priority-${crypto.randomUUID()}.example.com`,
+    })
+    const id = await insertTestCrawler({ hostnameId, description: 'Priority boundary' })
+    const tool = getRegisteredToolByName('update_crawler')!
+    const update = (priority: number) =>
+      runWithCredentialRequestContext(MCP_ORIGIN, () =>
+        tool.function(admin)({ id, updates: { priority } }),
+      )
+
+    await expect(update(2_147_483_647)).resolves.toMatchObject({
+      crawler: { priority: 2_147_483_647 },
+    })
+    await expect(update(2_147_483_648)).rejects.toMatchObject({
+      status: 422,
+    })
+  })
+})
