@@ -1,8 +1,7 @@
 import { expect, type Page, type Response } from '@playwright/test'
-import { requireTestValue } from '@vouchington/playwright'
+import { findDuplicateApiRequests, requireTestValue } from '@vouchington/playwright'
 import { navigateTo, waitForBelowFoldHydration } from '../hydration.mts'
 import type { RouteSweepPersona } from './catalog.mts'
-import { findDuplicateApiRequests } from './duplicate-api-requests.mts'
 import { observeNavigation } from './navigation-diagnostics.mts'
 import { ServerApiRequests } from './server-api-requests.mts'
 
