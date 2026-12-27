@@ -9522,7 +9522,7 @@
                               "maxLength": 255
                             }
                           ],
-                          "description": "The account handle on a platform link: letters, numbers, underscores and hyphens only. Null clears it."
+                          "description": "The username a platform link needs: letters, numbers, dots, underscores and hyphens only."
                         },
                         "name": {
                           "anyOf": [
@@ -13740,7 +13740,7 @@
                       "maxLength": 255
                     }
                   ],
-                  "description": "The account handle on a platform link: letters, numbers, underscores and hyphens only. Null clears it."
+                  "description": "The username a platform link needs: letters, numbers, dots, underscores and hyphens only."
                 },
                 "name": {
                   "anyOf": [

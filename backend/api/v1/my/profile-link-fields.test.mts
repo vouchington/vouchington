@@ -54,6 +54,45 @@ describe('profile link fields', () => {
     expect(blank.body.profile_link).toMatchObject({ handle: 'hubot', name: null })
   })
 
+  it('accepts a handle with dots, drops its leading @, and refuses one that is not a username', async () => {
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const created = await request
+      .post('/api/v1/my/profile/links')
+      .send({ link_type: 'instagram', handle: '@ana.gomez' })
+      .expect(201)
+    expect(created.body.profile_link.handle).toBe('ana.gomez')
+    const path = `/api/v1/my/profile/links/${created.body.profile_link.id}`
+
+    for (const handle of ['instagram.com/ana', 'ana gomez', '..', '@@ana']) {
+      const refused = await request.patch(path).send({ handle }).expect(400)
+      expect(refused.body.code).toBe('PROFILE_LINK_HANDLE_INVALID')
+    }
+    const kept = await request.patch(path).send({}).expect(200)
+    expect(kept.body.profile_link.handle).toBe('ana.gomez')
+  })
+
+  it('refuses a platform link without a handle on create and update', async () => {
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const message = 'handle is required for a platform link'
+    const missing = await request
+      .post('/api/v1/my/profile/links')
+      .send({ link_type: 'github', name: 'My code' })
+      .expect(400)
+    expect(missing.body.message).toBe(message)
+
+    const created = await request
+      .post('/api/v1/my/profile/links')
+      .send({ link_type: 'github', handle: 'octocat' })
+      .expect(201)
+    const path = `/api/v1/my/profile/links/${created.body.profile_link.id}`
+    const cleared = await request.patch(path).send({ handle: '@', name: 'Changed' }).expect(400)
+    expect(cleared.body.message).toBe(message)
+    const kept = await request.patch(path).send({}).expect(200)
+    expect(kept.body.profile_link).toMatchObject({ handle: 'octocat', name: null })
+  })
+
   it('refuses to remove the address of a url link, but not of a platform link', async () => {
     const request = createRequest()
     await request.authenticateAs(user)

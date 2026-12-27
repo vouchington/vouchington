@@ -90,6 +90,7 @@ function ProfileLinkFormUI({
           <Input
             id='link-handle'
             name='handle'
+            required
             maxLength={PROFILE_LINK_TEXT_MAX_LENGTH}
             value={handle}
             onChange={e => setHandle(e.target.value)}
