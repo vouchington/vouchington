@@ -106,7 +106,10 @@ export function CommentReplyForm({
       if (quota) setQuotaError(quota)
       onError(err, {
         fallback: t('extracted.comments.commentReplyForm.failedToPostComment_791ab06b'),
-        displayMessageByCode: getContributionLimitDisplayMessages(t, uiLocale, err, 'comment'),
+        displayMessageByCode: {
+          USER_REPLY_BLOCKED: t('shared.relationBlocked.reply'),
+          ...getContributionLimitDisplayMessages(t, uiLocale, err, 'comment'),
+        },
         tags: { form: 'comment-reply' },
       })
     } finally {

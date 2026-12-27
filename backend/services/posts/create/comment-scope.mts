@@ -4,7 +4,7 @@ import type { CreatePostInput, Post } from '../types.mts'
 import type { PostScope } from './community-scope-types.mts'
 import { isUUID } from '@modules/utils'
 import { createCodedError } from '@vouchington/sentry'
-import { POST_THREAD_LOCKED } from '@modules/on-error/error-codes'
+import { POST_THREAD_LOCKED, USER_REPLY_BLOCKED } from '@modules/on-error/error-codes'
 import { getPostByAny } from '../get.mts'
 import { getCommunityMember } from '@services/communities/members/get'
 import { assertNotBanned } from '@services/communities/bans/get'
@@ -44,6 +44,17 @@ export async function resolveCommentScope({
     if (root?.locked_at) {
       throw createCodedError(403, 'This thread is locked', POST_THREAD_LOCKED)
     }
+  }
+  // Refusing a reply to an anonymous parent would identify its author.
+  if (!parent.is_anonymous && parent.created_by_id) {
+    const { rows } = await options.query(sql`/* resolveCommentScope:authorBlock */
+      SELECT 1 FROM relation__user__block__user
+      WHERE subject_id = ${parent.created_by_id} AND object_id = ${creator.id}
+        AND deleted_at IS NULL
+      LIMIT 1
+    `)
+    if (rows.length)
+      throw createCodedError(403, 'You cannot reply to this person.', USER_REPLY_BLOCKED)
   }
   const communityId = parent.community_id ?? null
   if (communityId) {

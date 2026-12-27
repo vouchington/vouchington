@@ -4,13 +4,18 @@ import sql from 'sql-template-strings'
 export async function lockActiveUserSubjectsForMutation(
   query: TransactionQuery,
   userIds: readonly string[],
+  blockedUserIds: readonly string[] = [],
 ): Promise<void> {
-  const distinctUserIds = [...new Set(userIds)].toSorted((left, right) => left.localeCompare(right))
+  const distinctUserIds = [...new Set([...userIds, ...blockedUserIds])].toSorted((left, right) =>
+    left.localeCompare(right),
+  )
   if (distinctUserIds.length === 0) return
 
   // lock-reason: prevents: new user-owned writes after deletion scans the subject; writer: account deletion.
   await query(sql`/* lockActiveUserSubjectsForMutation */
-    SELECT fn_lock_active_user_for_mutation(ordered.user_id)
+    -- A block must wait for concurrent follows before deleting them. Follow writers
+    -- take the shared mode on the follower before checking for a committed block.
+    SELECT fn_lock_active_user_for_mutation(ordered.user_id, ordered.user_id = ANY(${blockedUserIds}::uuid[]))
     FROM (
       SELECT unnest(${distinctUserIds}::uuid[]) AS user_id
       ORDER BY user_id

@@ -11,6 +11,7 @@ import {
 import { getEntityRelationUrlTables } from './url-tables.mts'
 import { evictOwnerMetricsAfterCommit } from './owner-metrics-eviction.mts'
 import { evictTopicHierarchyAfterWrite } from './topic-hierarchy-eviction.mts'
+import { removeBlockedFollowers } from './user-block.mts'
 import assert from 'http-assert'
 import { lockHostnameOwnershipForUrls } from '@services/urls-hostnames/ownership-lock'
 
@@ -43,10 +44,12 @@ export async function runRelationPublicationMutation<
         'URL hostname is blocked',
       )
     }
-    await lockActiveUserSubjectsForMutation(query, activeUserSubjectIds)
+    const blocking = mutationKind === 'activate' && relationTable === 'relation__user__block__user'
+    await lockActiveUserSubjectsForMutation(query, activeUserSubjectIds, blocking ? objectIds : [])
     const capturePublication = options?.capturePublication !== false
     await options?.postMutationGuard?.assertAllowed(query)
     const changes = await mutation(query)
+    if (blocking) await removeBlockedFollowers(query, changes)
     evictOwnerMetricsAfterCommit(query, relationTable, changes)
     await evictTopicHierarchyAfterWrite(
       query,
