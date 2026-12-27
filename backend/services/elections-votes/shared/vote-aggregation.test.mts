@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeAll } from 'vitest'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { randomBytes } from 'node:crypto'
 import { createTestUserDirect, insertTestPost, insertTestPostVote } from '@voucha/test-helpers'
 import {
@@ -77,6 +78,14 @@ describe('vote-aggregation', () => {
       expect(stats.votes_count_up).toBe(1)
       expect(stats.votes_count_down).toBe(1)
       expect(stats.votes_count_none).toBe(0)
+    })
+
+    it('reads only the replica', async () => {
+      const { pools } = await observeTestPostgresQueryPools('', () =>
+        aggregateElectionVoteStatsFromReplica(POST_ELECTION_CONFIG, SAMPLE_UUID),
+      )
+
+      expect(pools).toEqual(['read'])
     })
 
     it('counts Neutral once across repeated votes', async () => {
