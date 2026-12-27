@@ -15,12 +15,11 @@ export function communityCandidateSortTail(
   const { cursorName, cursorId, cursorScore } = cursor
   const query = sql``
   if (cursorId !== undefined) {
-    query.append(' AND (')
-    if (ranked)
-      query.append(sql`relevance.tier > ${cursor.tier} OR (relevance.tier = ${cursor.tier} AND `)
-    query.append(cursorCondition(sort, cursorId, cursorName, cursorScore, visibility))
-    if (ranked) query.append(')')
-    query.append(')')
+    const boundary = cursorCondition(sort, cursorId, cursorName, cursorScore, visibility)
+    query
+      .append(' AND (')
+      .append(ranked ? rankedBoundary(cursor.tier, boundary) : boundary)
+      .append(')')
   }
   query.append(' ORDER BY ')
   if (ranked) query.append('relevance.tier, ')
@@ -46,6 +45,14 @@ export function communityCandidateSortTail(
   return query.append(
     listedVirtual ? sql` LIMIT search_input.page_limit` : sql` LIMIT ${limit + 1}`,
   )
+}
+
+function rankedBoundary(tier: number | undefined, boundary: SQLStatement): SQLStatement {
+  // No later tier exists after substring matches. Filter earlier tiers before probing scores.
+  if (tier === 2) return sql`relevance.tier = 2 AND `.append(boundary)
+  return sql`relevance.tier > ${tier} OR (relevance.tier = ${tier} AND `
+    .append(boundary)
+    .append(')')
 }
 
 function cursorCondition(
