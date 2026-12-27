@@ -83,7 +83,7 @@ pages.
   fails rather than publishing a partial filter. Two rebuilds of one filter must not overlap, because
   they share the build key: the queue's ordering key per filter serializes them.
 - **A rebuild marks a filter ready only if no add failed while it ran.** The blocklist filters
-  compare a generation that also tells a replica how current it must be. The other filters store a
+  compare a generation, which also records when the blocklist last changed. The other filters store a
   token before reading their source, and a failed add unlinks it with the ready marker: `UNLINK`
   still works when Valkey is out of memory, which is when adds fail. They read their source from the
   primary. An add that cannot reach Valkey at all leaves no record there, so the process that

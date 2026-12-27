@@ -40,6 +40,9 @@ describe('email blocklist rebuild', () => {
       await insertTestDomainBlacklist(emailDomain, emailSource)
       await insertTestDomainBlacklist(urlDomain, urlSource)
 
+      // Another test process may have just changed the blocklist, which would make the rebuild wait.
+      const later = Date.now() + 60 * 60 * 1000
+      vi.spyOn(Date, 'now').mockReturnValue(later)
       const { queries } = await observeTestPostgresClientQueries(() =>
         expect(rebuildEmailBloomFilter()).rejects.toBe(refused),
       )

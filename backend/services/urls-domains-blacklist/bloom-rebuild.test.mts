@@ -15,14 +15,41 @@ async function removeQueuedRebuild(existing: unknown): Promise<void> {
   if (!existing) await (await bloomFilters.getJob(emailPrimaryJobId))?.remove()
 }
 
+/** Moves the clock past any delay, so the last change counts as old enough to read. */
+function passReplicaDelay(): void {
+  const later = Date.now() + 60 * 60 * 1000
+  vi.spyOn(Date, 'now').mockReturnValue(later)
+}
+
 describe('blocklist bloom rebuild generation', () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
+  it('waits another delay when a change joined the queued rebuild just before it ran', async () => {
+    const existing = await bloomFilters.getJob(emailPrimaryJobId)
+    const readyKey = `bloom-filter:email-blocklist:ready:joined-${crypto.randomUUID()}`
+    const stream = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
+    try {
+      await bumpBlocklistBloomGeneration(emailBlocklist)
+      await rebuildCurrentBlocklistBloomFilter({ filter: emailBlocklist, readyKey, stream })
+      expect(stream).not.toHaveBeenCalled()
+      await expect(bloomValkeyClient.get(readyKey)).resolves.toBeNull()
+      expect(await bloomFilters.getJob(emailPrimaryJobId)).toBeTruthy()
+
+      passReplicaDelay()
+      await rebuildCurrentBlocklistBloomFilter({ filter: emailBlocklist, readyKey, stream })
+      expect(stream).toHaveBeenCalledOnce()
+    } finally {
+      await bloomValkeyClient.unlink([readyKey])
+      await removeQueuedRebuild(existing)
+    }
+  })
+
   it('withholds ready and queues another rebuild when the blocklist changes while streaming', async () => {
     const existing = await bloomFilters.getJob(emailPrimaryJobId)
     const readyKey = `bloom-filter:email-blocklist:ready:changed-${crypto.randomUUID()}`
+    passReplicaDelay()
     try {
       await rebuildCurrentBlocklistBloomFilter({
         filter: emailBlocklist,
@@ -43,6 +70,7 @@ describe('blocklist bloom rebuild generation', () => {
     const script = vi.spyOn(bloomValkeyClient, 'invokeScript')
     try {
       await bumpBlocklistBloomGeneration(emailBlocklist)
+      passReplicaDelay()
       await rebuildCurrentBlocklistBloomFilter({
         filter: emailBlocklist,
         readyKey,

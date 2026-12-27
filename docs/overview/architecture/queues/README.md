@@ -99,8 +99,9 @@ in [worker performance](../../../development/worker-performance.md).
 - **Blocklist membership rebuilds rely on the replica delay.** URL and email blocklist rebuilds read
   the replica after `replica-read-jobs-work-config.delay_ms`, and nothing checks how far behind the
   replica is. If lag outlasts the delay, the filter misses the newest domains until the next
-  rebuild. A later commit leaves an already queued rebuild on that delay; steady commits must not
-  keep pushing it back. The ready marker is published only when no commit landed during the rebuild.
+  rebuild. A later commit leaves an already queued rebuild on that delay; a rebuild that starts
+  sooner than the delay after the last commit queues itself again instead of reading. The ready
+  marker is published only when no commit landed during the rebuild.
 - **Frequent jobs wait for the replica instead of reading the primary.** The URL-created,
   post-deleted and content-unchanged post-updated listeners, mentions, language detection, single
   embeddings, the autotagger and conversation notifications start after a configurable delay and retry while their row is missing. The primary keeps its capacity for

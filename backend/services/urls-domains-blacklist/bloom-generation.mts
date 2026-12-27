@@ -9,11 +9,14 @@ export function blocklistBloomGenerationKey(filter: BlocklistBloomFilterName): s
   return `bloom-filter:${filter}:generation`
 }
 
-/** A new random value, so a rebuild that started before this change cannot publish. */
+/**
+ * Record a change: its time, and a random value so that a rebuild which started before it cannot
+ * publish.
+ */
 export async function bumpBlocklistBloomGeneration(
   filter: BlocklistBloomFilterName,
 ): Promise<void> {
-  await bloomValkeyClient.set(blocklistBloomGenerationKey(filter), randomUUID())
+  await bloomValkeyClient.set(blocklistBloomGenerationKey(filter), `${Date.now()}:${randomUUID()}`)
 }
 
 /** Unlink the ready marker after the bump, including when the bump throws. */
@@ -35,4 +38,9 @@ export async function readBlocklistBloomGeneration(
 ): Promise<string> {
   const value = await bloomValkeyClient.get(blocklistBloomGenerationKey(filter))
   return value === null ? absentGeneration : value.toString()
+}
+
+/** Milliseconds since the change that this generation records. */
+export function blocklistBloomGenerationAge(generation: string): number {
+  return Date.now() - Number.parseInt(generation, 10)
 }

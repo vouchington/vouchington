@@ -147,7 +147,8 @@ export function enqueueCoveringBookmarkBloomBackfill(
 
 /**
  * A queued rebuild has not read its source yet, so it still covers this change. Leave it alone.
- * Only a rebuild that is already active needs the other id.
+ * Only a rebuild that is already active needs the other id. A blocklist rebuild that starts too soon
+ * after the change for the replica to have it queues itself again.
  */
 async function enqueueCovering(
   label: string,

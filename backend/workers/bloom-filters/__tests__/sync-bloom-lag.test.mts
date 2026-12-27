@@ -28,7 +28,7 @@ import { processRebuildBloomFilter } from '../processors.mts'
 import { bloomFilters as bloomWorker } from '../workers.mts'
 
 // Shorter than the default, so the delayed rebuild finishes within the test.
-const replicaDelayMs = 250
+const replicaDelayMs = 1_000
 
 // One url-blocklist filter and one rebuild job id are shared by every fork.
 const URL_BLOCKLIST_REBUILD_LOCK = { namespace: 0x424c4f4d, key: 3517 } as const
@@ -100,14 +100,17 @@ describe('sync bloom lag', () => {
       url: 'https://example.com/sync-bloom-lag-follow.txt',
     })
     let committedSecond = false
+    let restoreSecondDelay: (() => void) | undefined
     await settleExistingUrlBlocklistRebuild()
     const followUp = watchRebuild(URL_BLOCKLIST_REBUILD_FOLLOW_UP_JOB_ID)
     try {
       await syncDomainsWithDatabase(firstSourceId, new Response(`${first}\n`))
       await (await bloomQueue.getJob(URL_BLOCKLIST_REBUILD_JOB_ID))?.remove()
+      const restoreDelay = countEveryCommitAsOldEnough()
       pauseAfterBlocklistBloomSnapshot(async () => {
         if (committedSecond) return
         committedSecond = true
+        restoreDelay()
         await syncDomainsWithDatabase(secondSourceId, new Response(`${second}\n`))
       })
       const run = guardedProcessors.wrapSingleProcessor(
@@ -121,9 +124,11 @@ describe('sync bloom lag', () => {
       // The snapshot predates the second commit, so ready must stay withheld until the follow-up.
       expect(await bloomValkeyClient.get(blocklistBloomReadyKey('url-blocklist'))).toBeNull()
       expect(await bloomQueue.getJob(URL_BLOCKLIST_REBUILD_FOLLOW_UP_JOB_ID)).toBeTruthy()
+      restoreSecondDelay = countEveryCommitAsOldEnough()
       await followUp.done
       expect(await checkBloomFilters([second])).toEqual([true])
     } finally {
+      restoreSecondDelay?.()
       clearBlocklistBloomSnapshotPause()
       followUp.stop()
       await deleteTestBlacklistSource(firstSourceId)
@@ -131,6 +136,11 @@ describe('sync bloom lag', () => {
     }
   })
 })
+
+/** Other test processes commit to the same blocklist, and a recent commit makes a rebuild wait. */
+function countEveryCommitAsOldEnough(): () => void {
+  return overrideDynamicConfigFieldsForTest(replicaReadJobsConfig, { delay_ms: 1 })
+}
 
 // domain_blocklist_sources.name only allows lowercase letters and hyphens.
 function sourceNameSuffix(): string {
