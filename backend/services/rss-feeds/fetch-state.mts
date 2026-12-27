@@ -1,5 +1,9 @@
 import { write } from '@data-stores/psql'
-import type { FetchTimestampColumn } from '@services/crawls/fetch-outcome'
+import {
+  resolveFetchOutcomeAction,
+  type FetchOutcome,
+  type FetchTimestampColumn,
+} from '@services/crawls/fetch-outcome'
 import sql from 'sql-template-strings'
 
 /** Stamps last_fetch_failed_at on rss_feed_fetch_states without touching rss_feeds. */
@@ -9,6 +13,16 @@ export async function stampRssFeedFetchFailedAt(rssFeedId: string): Promise<void
     SET last_fetch_failed_at = CURRENT_TIMESTAMP
     WHERE rss_feed_id = ${rssFeedId}
   `)
+}
+
+/** Stamps the fetch failure timestamp when the outcome policy maps to last_fetch_failed_at. */
+export async function stampRssFeedFetchOutcome(
+  rssFeedId: string,
+  outcome: FetchOutcome,
+): Promise<void> {
+  if (resolveFetchOutcomeAction(outcome).timestampColumn === 'last_fetch_failed_at') {
+    await stampRssFeedFetchFailedAt(rssFeedId)
+  }
 }
 
 /** Inserts an rss_feed_crawls row and updates rss_feed_fetch_states in a single statement. */

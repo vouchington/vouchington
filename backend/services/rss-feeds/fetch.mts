@@ -1,7 +1,6 @@
 import { upsertRssFeedItems } from '@services/rss-feed-items'
-import { resolveFetchOutcomeAction, type FetchOutcome } from '@services/crawls/fetch-outcome'
 import onError from '@modules/on-error'
-import { stampRssFeedFetchFailedAt } from './fetch-state.mts'
+import { stampRssFeedFetchOutcome } from './fetch-state.mts'
 import { reclassifyRssFeedTypeIfNeeded } from './reclassify-feed-type.mts'
 import {
   persistRssFeedCrawlAndMetadata,
@@ -14,13 +13,10 @@ import * as fetchFailures from './fetch-failures.mts'
 import { checkRssFeedCrawlable } from './fetch-robots-check.mts'
 import {
   handleRssFetchRateLimitError,
-  loadRssFetchPreflightHealth,
   recordRssFetchHostnameFailure,
   recordRssFetchHostnameSuccess,
+  runRssFetchPreflight,
 } from './fetch-hostname-health.mts'
-import { getFetchHostnameId } from './fetch-hostname.mts'
-import { assertUrlAllowedByWebRisk } from '@services/web-risk/check'
-import { isHttpError } from 'http-errors'
 import { persistFeedMetadataAndReconcileLanguage } from './reconcile-item-language.mts'
 import { buildRssFetchOptions } from './fetch-options.mts'
 import { buildTrackedRssFeedItemsFromFeed } from './fetch-items.mts'
@@ -31,13 +27,7 @@ type FetchRssFeedDependencies = {
   resolveDnsCanary: () => Promise<void>
   upsertRssFeedItems: typeof upsertRssFeedItems
 }
-type FetchRssFeedOptions = { isFinalAttempt?: boolean }
-
-async function stampFetchOutcome(rssFeedId: string, outcome: FetchOutcome): Promise<void> {
-  if (resolveFetchOutcomeAction(outcome).timestampColumn === 'last_fetch_failed_at') {
-    await stampRssFeedFetchFailedAt(rssFeedId)
-  }
-}
+type FetchRssFeedOptions = { isFinalAttempt?: boolean; visitedUrls?: Set<string> }
 
 export async function fetchRssFeed(
   rssFeedId: string,
@@ -48,6 +38,7 @@ export async function fetchRssFeed(
   fetchOptions: FetchRssFeedOptions = {},
 ) {
   const isFinalAttempt = fetchOptions.isFinalAttempt ?? true
+  const visitedUrls = fetchOptions.visitedUrls ?? new Set<string>()
   const crawlableCheck = dependencies.checkRssFeedCrawlable ?? checkRssFeedCrawlable
   const fetchCrawlerRss = dependencies.crawlerRss ?? CrawlerRss
   const upsertItems = dependencies.upsertRssFeedItems ?? upsertRssFeedItems
@@ -56,27 +47,14 @@ export async function fetchRssFeed(
     const rssFeed = await getRssFeedByIdToFetch(rssFeedId, { ttl })
     if (!rssFeed) return []
     const feedUrl = overrideUrl ?? rssFeed.url
-    if (!rssFeed.crawlable) {
-      await stampFetchOutcome(rssFeedId, { kind: 'skipped' })
-      return []
-    }
-    const fetchHostnameId = await getFetchHostnameId(rssFeed.url_hostname_id, rssFeed.url, feedUrl)
-    const networkBackoff = await loadRssFetchPreflightHealth(fetchHostnameId, feedUrl)
-    if (!networkBackoff || networkBackoff.isOpen) return []
-    try {
-      await assertUrlAllowedByWebRisk(feedUrl)
-    } catch (err) {
-      if (isHttpError(err) && err.status === 400) {
-        await stampFetchOutcome(rssFeedId, { kind: 'skipped' })
-        return []
-      }
-      throw err
-    }
-    if (!(await crawlableCheck(feedUrl, rssFeed))) {
-      await stampFetchOutcome(rssFeedId, { kind: 'skipped' })
-      return []
-    }
-    if (!(await networkBackoff.claimProbe())) return []
+    visitedUrls.add(feedUrl)
+    const fetchHostnameId = await runRssFetchPreflight({
+      rssFeedId,
+      rssFeed,
+      feedUrl,
+      crawlableCheck,
+    })
+    if (!fetchHostnameId) return []
     const latestCrawlSummary = await getLatestRssFeedCrawlForFeedWithOptions(rssFeedId, {
       includeFeedData: false,
     })
@@ -118,6 +96,8 @@ export async function fetchRssFeed(
       const action = await handleRssFeedRedirect({
         rssFeedId,
         rssFeed: rssFeed as RssFeedToFetch,
+        currentUrl: feedUrl,
+        visitedUrls,
         data,
         hopCount,
         maxHops: MAX_REDIRECT_HOPS,
@@ -125,14 +105,10 @@ export async function fetchRssFeed(
       })
       if (action.type === 'follow') {
         skipFinalFailureStamp = true
-        return await fetchRssFeed(
-          rssFeedId,
-          0,
-          action.url,
-          hopCount + 1,
-          dependencies,
-          fetchOptions,
-        )
+        return await fetchRssFeed(rssFeedId, 0, action.url, hopCount + 1, dependencies, {
+          ...fetchOptions,
+          visitedUrls,
+        })
       }
       return []
     }
@@ -189,7 +165,7 @@ export async function fetchRssFeed(
     return items
   } catch (err) {
     if (!skipFinalFailureStamp) {
-      await stampFetchOutcome(rssFeedId, { kind: 'error', isFinalAttempt }).catch(onError)
+      await stampRssFeedFetchOutcome(rssFeedId, { kind: 'error', isFinalAttempt }).catch(onError)
     }
     throw err
   }

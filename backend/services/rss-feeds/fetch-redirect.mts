@@ -28,6 +28,8 @@ type RedirectHandleResult = { type: 'done' } | { type: 'follow'; url: string }
 export async function handleRssFeedRedirect(params: {
   rssFeedId: string
   rssFeed: RssFeedToFetch
+  currentUrl: string
+  visitedUrls: ReadonlySet<string>
   data: CrawlerRssRedirect
   hopCount: number
   maxHops: number
@@ -38,12 +40,19 @@ export async function handleRssFeedRedirect(params: {
     outcome: FetchOutcome
   }) => Promise<void>
 }): Promise<RedirectHandleResult> {
-  const { rssFeedId, rssFeed, data, hopCount, maxHops, persistFetchResult } = params
+  const {
+    rssFeedId,
+    rssFeed,
+    currentUrl,
+    visitedUrls,
+    data,
+    hopCount,
+    maxHops,
+    persistFetchResult,
+  } = params
 
   if (hopCount >= maxHops) {
-    onError(
-      new Error(`RSS feed redirect hop limit exceeded for feed ${rssFeedId} (${rssFeed.url})`),
-    )
+    onError(new Error(`RSS feed redirect hop limit exceeded for feed ${rssFeedId} (${currentUrl})`))
     await persistFetchResult({
       responseCode: data.responseCode,
       headers: data.headers,
@@ -52,7 +61,7 @@ export async function handleRssFeedRedirect(params: {
     return { type: 'done' }
   }
 
-  const resolvedUrl = safeResolveUrl(data.redirect.location, rssFeed.url)
+  const resolvedUrl = safeResolveUrl(data.redirect.location, currentUrl)
   if (!resolvedUrl) {
     await persistFetchResult({
       responseCode: data.responseCode,
@@ -62,8 +71,8 @@ export async function handleRssFeedRedirect(params: {
     return { type: 'done' }
   }
 
-  if (resolvedUrl === rssFeed.url) {
-    // Self-redirect: record and stop
+  if (resolvedUrl === currentUrl || resolvedUrl === rssFeed.url || visitedUrls.has(resolvedUrl)) {
+    // Self-redirect or redirect cycle: record and stop
     await persistFetchResult({
       responseCode: data.responseCode,
       headers: data.headers,
@@ -79,8 +88,8 @@ export async function handleRssFeedRedirect(params: {
       throw err
     },
   )
-  if (!targetUrl) {
-    // Blocked host: record redirect status without following
+  if (!targetUrl || visitedUrls.has(targetUrl.url)) {
+    // Blocked host or normalized redirect cycle: record redirect status without following
     await persistFetchResult({
       responseCode: data.responseCode,
       headers: data.headers,
