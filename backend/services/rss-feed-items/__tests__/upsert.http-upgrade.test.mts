@@ -63,6 +63,7 @@ describe('upsert.http-upgrade', () => {
     const feed = await insertTestRssFeedDirect({})
     const random = Math.random().toString(36).slice(2, 15)
 
+    // Regression: a single http:// link in the batch once failed the entire upsert.
     const items = await upsertRssFeedItems(feed.id, [
       {
         link: `https://secure-${random}.example.com/item-1`,
