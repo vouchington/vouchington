@@ -78,12 +78,15 @@ export const SPENDING_CATEGORIES_DECLARATIONS = [
     'native.spending-categories.create.default',
     nativeSpendingCategoriesCreateDefault,
     context =>
-      context.client.my.createMySpendingCategory({
-        amount: { amount: 42_550, currency: 'usd' },
-        note: 'Family groceries',
-        spending_category_topic_id: '00000000-0000-7000-8000-000000000741',
-        spending_frequency: 'monthly',
-      }),
+      context.client.my.createMySpendingCategory(
+        {
+          amount: { amount: 42_550, currency: 'usd' },
+          note: 'Family groceries',
+          spending_category_topic_id: '00000000-0000-7000-8000-000000000741',
+          spending_frequency: 'monthly',
+        },
+        '70000000-0000-7000-8000-000000010741',
+      ),
   ),
   defineWebApiFixture<SpendingCategoryResponseBody>()(
     'native.spending-categories.update.clear-note',

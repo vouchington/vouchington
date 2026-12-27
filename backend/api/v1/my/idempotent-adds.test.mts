@@ -51,6 +51,19 @@ describe.each(lists)('repeated POST $path', ({ path, responseKey, insertTopic, t
     expect(page.body.results).toHaveLength(2)
   })
 
+  it('recognizes a repeated topic id sent in uppercase', async () => {
+    const user = await createTestUser()
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const body = toBody((await insertTopic({ createdById: user.id })).toUpperCase())
+    const key = crypto.randomUUID()
+    const add = () => request.post(path).set('Idempotency-Key', key).send(body).expect(201)
+
+    const first = await add()
+    const second = await add()
+    expect(second.body[responseKey].id).toBe(first.body[responseKey].id)
+  })
+
   it('refuses a key already used for another topic', async () => {
     const user = await createTestUser()
     const request = createRequest()

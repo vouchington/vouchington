@@ -4,6 +4,17 @@ import { majorUnitsInputValue } from '@/lib/money'
 import { parseMajorUnitsToMoney } from '@ts-shared/money'
 import { normalizeLocalizedMajorUnitDraft } from '@vouchington/utils/money-format'
 
+export const EMPTY_CARD_EDIT_FORM: CardEditForm = {
+  opened_on: '',
+  closed_on: '',
+  received_sign_up_bonus_on: '',
+  credit_limit: '',
+  currency: 'usd',
+  is_authorized_user: false,
+  authorized_user_of_card_id: '',
+  note: '',
+}
+
 export function cardToEditForm(card: IndividualCard, locale: string): CardEditForm {
   return {
     opened_on: card.opened_on ?? '',

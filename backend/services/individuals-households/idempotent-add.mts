@@ -10,7 +10,8 @@ export type IdempotentAddOptions = {
  * Compares the topic only: the other fields of the stored row can have been edited since the add.
  */
 export function assertReplayedTopic(storedTopicId: string, requestedTopicId: string): void {
-  if (storedTopicId === requestedTopicId) return
+  // PostgreSQL returns lowercase UUIDs; a request may send uppercase ones.
+  if (storedTopicId === requestedTopicId.toLowerCase()) return
   throw createCodedError(
     409,
     'This Idempotency-Key was already used for a different request.',

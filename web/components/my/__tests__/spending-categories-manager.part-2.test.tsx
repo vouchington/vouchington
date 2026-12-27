@@ -45,12 +45,15 @@ describe('SpendingCategoriesManager Integration Flow', () => {
     })
 
     await waitFor(() => {
-      expect(mockCreate).toHaveBeenCalledWith({
-        spending_category_topic_id: 'cat-2',
-        amount: { amount: 20_000, currency: 'usd' },
-        spending_frequency: 'monthly',
-        note: 'Grocery note',
-      })
+      expect(mockCreate).toHaveBeenCalledWith(
+        {
+          spending_category_topic_id: 'cat-2',
+          amount: { amount: 20_000, currency: 'usd' },
+          spending_frequency: 'monthly',
+          note: 'Grocery note',
+        },
+        expect.any(String),
+      )
       expect(mockOnSuccess).toHaveBeenCalledWith('Spending category added')
       expect(screen.getByText('Grocery')).toBeInTheDocument()
     })
@@ -76,6 +79,7 @@ describe('SpendingCategoriesManager Integration Flow', () => {
         expect.objectContaining({
           amount: { amount: 20_025, currency: 'usd' },
         }),
+        expect.any(String),
       )
     })
   })

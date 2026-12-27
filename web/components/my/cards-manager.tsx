@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
+import { useAddOnce } from '@/hooks/use-add-once'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { useRowFocus } from '@vouchington/react-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -10,11 +11,14 @@ import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { AddCardForm } from './cards-manager/add-card-form'
 import { CardEditFormView } from './cards-manager/card-edit-form'
 import { CardDisplayRow } from './cards-manager/card-row'
-import { buildCardUpdatePayload, cardToEditForm } from './cards-manager/payload'
+import {
+  buildCardUpdatePayload,
+  cardToEditForm,
+  EMPTY_CARD_EDIT_FORM,
+} from './cards-manager/payload'
 import { mergeCardPages } from './cards-manager/cards-state'
 import type { IndividualCard } from '@/types/my'
 import type { ListResponse } from '@/types/api-responses'
-import type { CardEditForm } from './cards-manager/types'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 
@@ -34,26 +38,18 @@ export function CardsManager({ initialData }: Props) {
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
   const rowFocus = useRowFocus({ editingId, confirmingId: confirmingDeleteId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
+  const addOnce = useAddOnce(createMyCard)
   const addingRef = useRef(false)
   const [newCardId, setNewCardId] = useState<string | null>(null)
   const [newCardLabel, setNewCardLabel] = useState('')
-  const [editForm, setEditForm] = useState<CardEditForm>({
-    opened_on: '',
-    closed_on: '',
-    received_sign_up_bonus_on: '',
-    credit_limit: '',
-    currency: 'usd',
-    is_authorized_user: false,
-    authorized_user_of_card_id: '',
-    note: '',
-  })
+  const [editForm, setEditForm] = useState(EMPTY_CARD_EDIT_FORM)
 
   async function handleAdd(cardId: string) {
     if (addingRef.current || loadingIds.has('add')) return
     addingRef.current = true
     try {
       await runWithLoadingId('add', async () => {
-        const { card } = await createMyCard({ card_topic_id: cardId })
+        const { card } = await addOnce({ card_topic_id: cardId })
         setUpserts(prev => new Map(prev).set(card.id, card))
         setNewCardId(null)
         setNewCardLabel('')

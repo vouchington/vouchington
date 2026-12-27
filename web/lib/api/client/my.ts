@@ -1,6 +1,5 @@
 'use client'
 import { clientApi } from './instance'
-import { listEntryIdempotency } from './list-entry-idempotency'
 import { removeListEntry } from './remove-list-entry'
 import { assertEncodablePathSegmentIdentifier } from '@vouchington/api-client'
 import type {
@@ -140,12 +139,14 @@ export function deleteMyEmailAddress(emailAddress: string, reAuthToken: string):
 }
 export function createMyRewardsProgramStatus(
   body: unknown,
+  idempotencyKey: string,
 ): Promise<RewardsProgramStatusResponseBody> {
-  const endpoint = '/api/v1/my/rewards-program-statuses'
-  return listEntryIdempotency.run({ endpoint, body }, idempotencyKey =>
-    clientApi.post<RewardsProgramStatusResponseBody>(endpoint, body, {
+  return clientApi.post<RewardsProgramStatusResponseBody>(
+    '/api/v1/my/rewards-program-statuses',
+    body,
+    {
       headers: { 'Idempotency-Key': idempotencyKey },
-    }),
+    },
   )
 }
 export function updateMyRewardsProgramStatus(
