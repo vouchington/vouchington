@@ -79,6 +79,16 @@ const EMPTY_POSTS: Awaited<ReturnType<typeof searchPostsVertical>> = {
   page_info: { start_cursor: null, end_cursor: null, has_next_page: false },
 }
 
+function shouldRunNameVertical(
+  group: OmnisearchOptions['group'],
+  target: 'topics' | 'communities' | 'sources' | 'lists',
+  skipNameSearch: boolean,
+): boolean {
+  if (skipNameSearch) return false
+  if (!group) return true
+  return (target === 'sources' || target === 'lists') && group === target
+}
+
 /**
  * Fan out across the search verticals in parallel and return a lightweight
  * merged payload.  Individual vertical failures degrade to an empty array for
@@ -92,19 +102,22 @@ export async function searchOmnisearch(input: OmnisearchOptions): Promise<Omnise
     assertNameSearchWordLimit(options.textSearchQuery)
   }
   const skipNameSearch = !group && isNameSearchTooLong(options.textSearchQuery)
-
   const skipContent = group || options.pastedUrlId === null
   const results = await Promise.allSettled([
     // Sources replace their topics below, so read extra. The topic search caps the read, so a large
     // `limit` can still come up short.
-    group || skipNameSearch ? [] : searchTopicsVertical({ ...options, limit: options.limit * 2 }),
+    shouldRunNameVertical(group, 'topics', skipNameSearch)
+      ? searchTopicsVertical({ ...options, limit: options.limit * 2 })
+      : [],
     skipContent ? EMPTY_POSTS : searchPostsVertical(options),
     skipContent ? [] : searchNewsVertical(options),
     group ? [] : searchDomainsVertical(options),
-    group || skipNameSearch ? [] : searchCommunitiesVertical(options),
+    shouldRunNameVertical(group, 'communities', skipNameSearch)
+      ? searchCommunitiesVertical(options)
+      : [],
     group && group !== 'people' ? [] : searchPeopleVertical(options),
-    (group && group !== 'sources') || skipNameSearch ? [] : searchSourcesVertical(options),
-    (group && group !== 'lists') || skipNameSearch ? [] : searchListsVertical(options),
+    shouldRunNameVertical(group, 'sources', skipNameSearch) ? searchSourcesVertical(options) : [],
+    shouldRunNameVertical(group, 'lists', skipNameSearch) ? searchListsVertical(options) : [],
   ])
   for (const result of results) {
     if (result.status === 'fulfilled') continue

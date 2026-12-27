@@ -3,7 +3,7 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { ApiError } from '@vouchington/api-client'
-import { TopicListPage } from './topic-list-page'
+import { TopicListPage } from '../topic-list-page'
 import { getTopics } from '@/lib/api/server'
 
 vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
