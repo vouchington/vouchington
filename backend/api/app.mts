@@ -55,6 +55,11 @@ if (!cfWorkerSecret) {
 
 const app = createVouchaApiApp()
 const contributionRetryCodes = new Set([CONTRIBUTION_QUOTA_EXCEEDED, POSTING_COOLDOWN])
+/** 422 errors that also send the `limit` that was exceeded. */
+const limitErrorCodes = new Set<string | undefined>([
+  'community_list_feed_limit_reached',
+  POST_MARKDOWN_TOO_LONG,
+])
 
 export default app
 
@@ -134,7 +139,7 @@ app.errorHandler((ctx, error: unknown) => {
     })
   } else if (
     status === 422 &&
-    (body.code === 'community_list_feed_limit_reached' || body.code === POST_MARKDOWN_TOO_LONG) &&
+    limitErrorCodes.has(body.code) &&
     error instanceof Error &&
     'limit' in error &&
     typeof error.limit === 'number'
