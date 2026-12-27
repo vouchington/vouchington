@@ -49,6 +49,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_43_REAUTH_CONFIRMATION } from './native
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_44_RSS_FEED_DELETION } from './native-consumer-manifest/claims-44-rss-feed-deletion.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_45_PRIVATE_COUNT_METRIC_LABELS } from './native-consumer-manifest/claims-45-private-count-metric-labels.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_45_REAUTH_ERROR_CODES } from './native-consumer-manifest/claims-45-reauth-error-codes.mts'
+import { NATIVE_CONSUMER_MANIFEST_CLAIMS_45_SIGN_IN_METHODS } from './native-consumer-manifest/claims-45-sign-in-methods.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_47_ENGINEERING_RANGES } from './native-consumer-manifest/claims-47-engineering-ranges.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_48_RELATION_LIMITS } from './native-consumer-manifest/claims-48-relation-limits.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_50_HOUSEHOLD_INVITATION_NOTIFICATION } from './native-consumer-manifest/claims-50-household-invitation-notification.mts'
@@ -147,6 +148,7 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_44_RSS_FEED_DELETION,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_45_PRIVATE_COUNT_METRIC_LABELS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_45_REAUTH_ERROR_CODES,
+  NATIVE_CONSUMER_MANIFEST_CLAIMS_45_SIGN_IN_METHODS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_47_ENGINEERING_RANGES,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_48_RELATION_LIMITS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_50_HOUSEHOLD_INVITATION_NOTIFICATION,
