@@ -1,3 +1,4 @@
+import { isCheckViolation } from '@vouchington/postgres'
 import { invalidate } from '@services/entity-cache/invalidate'
 import {
   withTransactionOptions,
@@ -102,7 +103,7 @@ export async function lockOAuthAccountConnectionUser(
       [userId],
     )
   } catch (err) {
-    if (['23514', 'P0002'].includes((err as { code?: string }).code ?? ''))
+    if (isCheckViolation(err) || (err as { code?: string }).code === 'P0002')
       throw createHttpError(404, 'User not found', { cause: err })
     throw err
   }

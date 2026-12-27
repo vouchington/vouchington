@@ -1,3 +1,4 @@
+import { isCheckViolation } from '@vouchington/postgres'
 import type { TransactionQuery } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import { lockActiveUserSubjectsForMutation } from '@services/user-deletions/active-user-mutation-lock'
@@ -10,7 +11,7 @@ export async function lockActiveUserLifecyclesForMutation(
   try {
     await lockActiveUserSubjectsForMutation(query, userIds)
   } catch (err) {
-    if (['23514', 'P0002'].includes((err as { code?: string }).code ?? ''))
+    if (isCheckViolation(err) || (err as { code?: string }).code === 'P0002')
       throw createHttpError(401, 'User not found')
     throw err
   }
