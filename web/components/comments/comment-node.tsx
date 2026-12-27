@@ -1,7 +1,7 @@
 'use client'
 
 import { ListContinuation } from '@/components/shared/list-continuation'
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { CommentNodeHeader } from './comment-node-header'
 import { CommentNodeContent } from './comment-node-content'
@@ -29,11 +29,17 @@ export function CommentNode(props: CommentNodeProps) {
     acting: replyToId ? { rowId: replyToId, selector: '[data-focus-opener]:not(:disabled)' } : null,
   })
 
+  const revealButton = useRef<HTMLButtonElement>(null)
+  const expanding = useRef(false)
   const [shown, setShown] = useState(false)
   useLayoutEffect(() => {
     if (shown) rowFocus.current?.focus()
   }, [shown, rowFocus])
   const isCollapsed = props.collapsedIds.has(post.id)
+  useLayoutEffect(() => {
+    if (expanding.current) revealButton.current?.focus()
+    expanding.current = false
+  }, [isCollapsed])
   const isDeleted = !!post.deleted_at || post.placeholder_state === 'deleted'
   const isUnmoderated = post.placeholder_state === 'unmoderated'
   const isPlaceholder = isDeleted || isUnmoderated
@@ -55,9 +61,11 @@ export function CommentNode(props: CommentNodeProps) {
     >
       <div className='py-1'>
         {fold ? (
-          <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+          <div className='flex flex-wrap items-center gap-2 text-sm wrap-anywhere text-muted-foreground'>
             {fold === 'blocked' ? t('shared.comments.blocked') : t('shared.comments.muted')}
             <Button
+              ref={revealButton}
+              className='h-auto max-w-full whitespace-normal'
               type='button'
               variant='ghost'
               size='sm'
@@ -75,7 +83,10 @@ export function CommentNode(props: CommentNodeProps) {
             isDeleted={isDeleted}
             isUnmoderated={isUnmoderated}
             node={node}
-            onToggleCollapse={props.onToggleCollapse}
+            onToggleCollapse={id => {
+              expanding.current = isCollapsed
+              props.onToggleCollapse(id)
+            }}
             permalink={permalink}
             reportEntityId={reportEntityId}
             username={username}

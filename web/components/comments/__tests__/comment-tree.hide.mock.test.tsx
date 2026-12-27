@@ -66,6 +66,18 @@ describe('comment collapse for a signed-in viewer', () => {
     expect(unbookmarkEntity).toHaveBeenCalledWith('post', '1', 'hide')
   })
 
+  it('moves focus to Show comment when expanding a hidden thread from a muted author', () => {
+    const parent = makeComment('1', 'root-1', 'alice')
+    renderTree({
+      ...makeData([{ ...parent, comment_fold_reason: 'muted' }]),
+      bookmarks: { '1': { hide: true } },
+    })
+    const expand = screen.getByRole('button', { name: 'Expand comment thread' })
+    expand.focus()
+    fireEvent.click(expand)
+    expect(screen.getByRole('button', { name: 'Show comment' })).toHaveFocus()
+  })
+
   it('loads the replies of a hidden comment when it opens', async () => {
     const parent = makeComment('1', 'root-1', 'alice')
     const child = makeComment('2', '1', 'bob')
