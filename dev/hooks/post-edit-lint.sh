@@ -3,7 +3,7 @@ set -euo pipefail
 
 # PostToolUse hook (Claude Code; Cursor and Grok via Claude-compat): reads the edited path from
 # the tool payload once and runs the matching formatters and linters. Advisory: always exits 0.
-# Only the oxlint report and `lint-links` findings reach the agent as context.
+# Only the Bun lint report and `lint-links` findings reach the agent as context.
 
 f="$(jq -r '.tool_input.file_path // .toolInput.file_path // .toolInput.filePath // .toolInput.path // empty' 2>/dev/null || true)"
 [ -n "$f" ] || exit 0
@@ -25,7 +25,7 @@ typecheck_project() {
 case "$f" in
   *.ts | *.tsx | *.mts | *.mjs | *.js | *.jsx)
     pnpm exec oxlint --type-aware --fix --quiet "$f" 2>/dev/null || true
-    pnpm exec oxlint --type-aware "$f" 2>&1 || true
+    bun lint --no-script --type-aware --max-warnings=0 "$f" 2>&1 || true
     bun fmt "$f" 2>/dev/null || true
     case "$f" in
       *.ts | *.tsx | *.mts)
