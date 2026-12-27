@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { isHealthPageRendered } from './check-health'
 
 describe('Docker health check', () => {
   it.each([
@@ -22,6 +23,7 @@ describe('Docker health check', () => {
       await once(server, 'listening')
       try {
         const { port } = server.address() as AddressInfo
+        expect(await isHealthPageRendered(port)).toBe(exitCode === 0)
         const child = spawn('bun', [join(import.meta.dirname, 'check-health.ts')], {
           env: { ...process.env, PORT: String(port) },
         })
