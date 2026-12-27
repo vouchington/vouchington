@@ -5891,6 +5891,9 @@ importers:
       '@jongleberry/vurst-html':
         specifier: ^0.9.0
         version: 0.9.0
+      '@modules/on-error':
+        specifier: workspace:^
+        version: link:../../modules/on-error
       '@modules/pagination':
         specifier: workspace:^
         version: link:../../modules/pagination
@@ -5912,12 +5915,18 @@ importers:
       '@services/users':
         specifier: workspace:^
         version: link:../users
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
+      '@vouchington/sentry':
+        specifier: ^0.10.0
+        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0

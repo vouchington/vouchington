@@ -1,3 +1,4 @@
+import { CRAWLER_PRIORITY_MIN, CRAWLER_PRIORITY_MAX } from '@ts-shared/utils/validation-core'
 import {
   getCrawlersForHostname,
   getCrawlersByReferralProgramId,
@@ -17,7 +18,7 @@ const updates = {
   hostname_id: UUID_INPUT,
   description: { type: 'string', maxLength: 2000 },
   crawler_type: { type: 'string', enum: ['fetch', 'automation'] },
-  priority: { type: 'integer' },
+  priority: { type: 'integer', minimum: CRAWLER_PRIORITY_MIN, maximum: CRAWLER_PRIORITY_MAX },
   css_selectors_to_remove: selectors,
   link_text_content_to_remove: selectors,
   link_hrefs_to_remove: selectors,

@@ -861,8 +861,8 @@
       },
       "update_crawler": {
         "measured": {
-          "list": 3774,
-          "core": 913
+          "list": 3817,
+          "core": 956
         },
         "max": {
           "list": 4000,
