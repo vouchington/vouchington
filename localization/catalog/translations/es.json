@@ -7714,6 +7714,7 @@
 {"id":"copy.shared.login.subtitle","value":"Usa tu correo electrónico o un proveedor de acceso para empezar. Es gratis."},
 {"id":"copy.shared.login.vote","value":"Inicia sesión para votar. Volverás a esta página."},
 {"id":"copy.shared.login.write","value":"Inicia sesión para escribir. Volverás a esta página."},
+{"id":"copy.shared.loginAttemptExpired","value":"Tu inicio de sesión ha caducado. Vuelve al inicio de sesión y empieza de nuevo."},
 {"id":"copy.shared.membership.acceptInvite","value":"Aceptar la invitación"},
 {"id":"copy.shared.membership.applicationPending","value":"Tu solicitud está pendiente de revisión. Podrás ver las publicaciones cuando se apruebe."},
 {"id":"copy.shared.membership.joining","value":"Uniéndote..."},

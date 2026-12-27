@@ -91,7 +91,7 @@ test.describe('MFA login step', () => {
       route.fulfill({
         status: 401,
         contentType: 'application/json',
-        body: JSON.stringify({ message: 'Invalid verification code' }),
+        body: JSON.stringify({ message: 'Invalid verification code', code: 'MFA_CODE_INVALID' }),
       }),
     )
 

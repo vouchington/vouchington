@@ -115,6 +115,7 @@ describe('MFA API Routes', () => {
         .post('/api/v1/auth/mfa/totp/verification')
         .send({ login_attempt_id: 'nonexistent-id', code: '123456' })
         .expect(401)
+        .expect(res => expect(res.body.code).toBe('LOGIN_ATTEMPT_EXPIRED'))
     })
 
     it('rejects valid TOTP codes after the MFA failure threshold is reached', async () => {

@@ -1,4 +1,5 @@
 import type { Context } from '@jongleberry/api-server'
+import { LOGIN_ATTEMPT_EXPIRED } from '@modules/on-error/error-codes'
 import { getExpectedOrigin } from '@modules/api-utils'
 import { peekLoginAttempt, countMfaLoginAttempt } from '@services/mfa'
 import { verifyPasskeyAuthentication } from '@services/passkeys'
@@ -22,7 +23,7 @@ app.route('/api/v1/auth/mfa/passkeys/authentication/verification').post(async (c
   })
 
   const attempt = await peekLoginAttempt(loginAttemptId)
-  ctx.assert(attempt, 401, 'Login attempt expired or invalid')
+  if (!attempt) ctx.throw(401, 'Login attempt expired or invalid', LOGIN_ATTEMPT_EXPIRED)
   const alreadyLimited = await countMfaLoginAttempt(loginAttemptId, attempt)
   if (alreadyLimited) ctx.throw(429, 'Too many invalid MFA attempts. Please try again later.')
 

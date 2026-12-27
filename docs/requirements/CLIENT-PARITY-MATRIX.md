@@ -45,6 +45,8 @@ the clients repository yet.
   second factor have to add one on the web.
 - Handle `USERNAME_RESERVED` when a member chooses a username.
 - Handle `PASSKEY_VERIFICATION_FAILED` at the second sign-in step by saying to try again.
+- At the second sign-in step, show "Invalid verification code" only for `MFA_CODE_INVALID`. For
+  `LOGIN_ATTEMPT_EXPIRED`, show `shared.loginAttemptExpired`.
 - Reuse an unused fresh-authentication proof for `proof_ttl_seconds` instead of prompting again.
 - Offer the fediverse opt-in with the member's `@username@domain` address, and show a server's
   `integration_status`.

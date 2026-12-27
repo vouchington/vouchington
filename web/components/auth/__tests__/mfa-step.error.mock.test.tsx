@@ -63,8 +63,11 @@ describe('MfaStep error handling', () => {
     })
   })
 
-  it('shows "Invalid verification code" for 401 ApiError on TOTP submit', async () => {
-    mockVerifyTotp.mockRejectedValueOnce(new ApiError('Unauthorized', 401))
+  it.each([
+    ['MFA_CODE_INVALID', 'Invalid verification code'],
+    ['LOGIN_ATTEMPT_EXPIRED', 'Your login timed out. Go back to login and start again.'],
+  ])('explains a code rejected with %s', async (code, message) => {
+    mockVerifyTotp.mockRejectedValueOnce(new ApiError('Server prose', 401, { code }))
 
     render(
       <MfaStep
@@ -77,7 +80,7 @@ describe('MfaStep error handling', () => {
     fireEvent.input(input, { target: { value: '654321' } })
 
     await waitFor(() => {
-      expect(toastMock.error).toHaveBeenCalledWith('Invalid verification code')
+      expect(toastMock.error).toHaveBeenCalledWith(message)
     })
   })
 
@@ -127,9 +130,9 @@ describe('MfaStep error handling', () => {
       'Unable to verify. Please try again.',
     ],
     [
-      'keeps the server message when the login attempt expired during the passkey prompt',
-      new ApiError('Login attempt expired or invalid', 401),
-      'Login attempt expired or invalid',
+      'says to start again when the login attempt expired during the passkey prompt',
+      new ApiError('Login attempt expired or invalid', 401, { code: 'LOGIN_ATTEMPT_EXPIRED' }),
+      'Your login timed out. Go back to login and start again.',
     ],
   ])('%s', async (_name, error, message) => {
     mockGetOptions.mockResolvedValueOnce({ options: {} } as never)

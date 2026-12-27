@@ -7720,6 +7720,7 @@
 {"descriptor":null,"id":"copy.shared.login.subtitle"},
 {"descriptor":null,"id":"copy.shared.login.vote"},
 {"descriptor":null,"id":"copy.shared.login.write"},
+{"descriptor":null,"id":"copy.shared.loginAttemptExpired"},
 {"descriptor":null,"id":"copy.shared.membership.acceptInvite"},
 {"descriptor":null,"id":"copy.shared.membership.applicationPending"},
 {"descriptor":null,"id":"copy.shared.membership.joining"},

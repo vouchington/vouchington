@@ -7720,6 +7720,7 @@
 {"id":"copy.shared.login.subtitle","value":"Use your email or a provider to get started. It's free."},
 {"id":"copy.shared.login.vote","value":"Sign in to cast your vote. We'll send you right back."},
 {"id":"copy.shared.login.write","value":"Sign in to start writing. We'll send you right back."},
+{"id":"copy.shared.loginAttemptExpired","value":"Your login timed out. Go back to login and start again."},
 {"id":"copy.shared.membership.acceptInvite","value":"Accept Invite"},
 {"id":"copy.shared.membership.applicationPending","value":"Your application is pending review. You’ll be able to view posts once approved."},
 {"id":"copy.shared.membership.joining","value":"Joining..."},

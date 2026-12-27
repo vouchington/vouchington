@@ -1,4 +1,5 @@
 import type { Context } from '@jongleberry/api-server'
+import { LOGIN_ATTEMPT_EXPIRED } from '@modules/on-error/error-codes'
 import { peekLoginAttempt } from '@services/mfa'
 import { getExpectedOrigin } from '@modules/api-utils'
 import { getPasskeyAuthenticationOptions } from '@services/passkeys'
@@ -13,7 +14,7 @@ app.route('/api/v1/auth/mfa/passkeys/authentication/options').post(async (ctx: C
   ctx.assert(body.login_attempt_id, 422, 'login_attempt_id is required')
 
   const attempt = await peekLoginAttempt(body.login_attempt_id)
-  ctx.assert(attempt, 401, 'Login attempt expired or invalid')
+  if (!attempt) ctx.throw(401, 'Login attempt expired or invalid', LOGIN_ATTEMPT_EXPIRED)
 
   const options = await getPasskeyAuthenticationOptions(
     attempt.userId,

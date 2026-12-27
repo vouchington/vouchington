@@ -1,7 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { RateLimiter } from '@data-stores/valkey-rate-limiter'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTotpMfaLoginAttempt } from '@voucha/test-helpers/services/mfa/totp-login-attempt'
-import { createTestUser, insertTestTotpAuthenticator } from '@voucha/test-helpers'
+import {
+  createTotpMfaLoginAttempt,
+  expireTestLoginAttempt,
+} from '@voucha/test-helpers/services/mfa/totp-login-attempt'
+import {
+  createTestUser,
+  generateTestTotpCode,
+  insertTestTotpAuthenticator,
+} from '@voucha/test-helpers'
 import { countMfaLoginAttempt, createLoginAttempt } from '@services/mfa/login-attempt'
 import { v7 } from 'uuid'
 
@@ -25,6 +33,53 @@ describe('MFA login verification - request contract validation', () => {
         .send({ login_attempt_id: attemptId, code: '000000' })
         .expect(expectedStatus)
     }
+  })
+
+  it('names a wrong code differently from an expired login attempt', async () => {
+    const { attemptId } = await createTotpMfaLoginAttempt('coded-failures')
+    const verify = (loginAttemptId: string) =>
+      createRequest()
+        .post('/api/v1/auth/mfa/totp/verification')
+        .send({ login_attempt_id: loginAttemptId, code: '000000' })
+        .expect(401)
+
+    expect((await verify(attemptId)).body.code).toBe('MFA_CODE_INVALID')
+    expect((await verify(v7())).body.code).toBe('LOGIN_ATTEMPT_EXPIRED')
+  })
+
+  it('names an attempt that expired while the code was checked', async () => {
+    const { attemptId } = await createTotpMfaLoginAttempt('expired-meanwhile')
+    const originalCheck = RateLimiter.prototype.addAndCheck
+    const spy = vi.spyOn(RateLimiter.prototype, 'addAndCheck').mockImplementation(async function (
+      this: RateLimiter,
+      ...args
+    ) {
+      if (this.prefix === 'mfa-login-attempt-failures') {
+        await expireTestLoginAttempt(attemptId)
+      }
+      return originalCheck.apply(this, args)
+    })
+    try {
+      const response = await createRequest()
+        .post('/api/v1/auth/mfa/totp/verification')
+        .send({ login_attempt_id: attemptId, code: generateTestTotpCode() })
+        .expect(401)
+      expect(response.body.code).toBe('LOGIN_ATTEMPT_EXPIRED')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it.each([
+    { route: '/api/v1/auth/mfa/passkeys/authentication/options', fields: {} },
+    { route: '/api/v1/auth/mfa/passkeys/authentication/verification', fields: { response: {} } },
+  ])('names an expired login attempt on POST $route', async ({ route, fields }) => {
+    const response = await createRequest()
+      .post(route)
+      .send({ login_attempt_id: v7(), ...fields })
+      .expect(401)
+
+    expect(response.body.code).toBe('LOGIN_ATTEMPT_EXPIRED')
   })
 
   it('does not charge malformed passkey requests, while a valid-shaped failed factor still counts', async () => {

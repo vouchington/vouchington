@@ -1,6 +1,7 @@
 import { completeSignIn } from '../complete-sign-in.mts'
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import type { Context } from '@jongleberry/api-server'
+import { LOGIN_ATTEMPT_EXPIRED } from '@modules/on-error/error-codes'
 import { setAuthenticationCookies } from '@modules/api-utils'
 import {
   clearMfaLoginAttempts,
@@ -31,7 +32,9 @@ export async function completeMfaVerification(
   factor: VerifiedMfaFactor,
 ): Promise<MfaVerificationResponseBody> {
   const consumedAttempt = await getAndDeleteLoginAttempt(loginAttemptId)
-  ctx.assert(consumedAttempt, 401, 'Login attempt expired or invalid')
+  if (!consumedAttempt) {
+    ctx.throw(401, 'Login attempt expired or invalid', LOGIN_ATTEMPT_EXPIRED)
+  }
 
   // Native email login supplies dt/st in the first request body only.
   const sessionData =

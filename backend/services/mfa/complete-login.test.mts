@@ -68,7 +68,7 @@ describe('MFA principal admission', () => {
           },
           deviceContext,
         ),
-      ).rejects.toMatchObject({ status: 401 })
+      ).rejects.toMatchObject({ status: 401, code: 'LOGIN_ATTEMPT_EXPIRED' })
       await expect(getActiveTestUserSessions(user.id)).resolves.toHaveLength(0)
     },
   )
