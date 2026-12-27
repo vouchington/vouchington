@@ -109,6 +109,7 @@ export default defineConfig({
           globalSetup: './backend/test-helpers/vitest.setup.aws-emulator-server.mts',
           setupFiles: [
             './test-helpers/vitest.setup.postgres-sessions.mts',
+            './test-helpers/vitest.setup.stored-secret-encryption-keys.mts',
             './backend/test-helpers/vitest.setup.aws-emulator.mts',
           ],
           include: ['backend/**/*.real-glide.mock.test.mts', 'backend/**/*.real-glide.test.mts'],
