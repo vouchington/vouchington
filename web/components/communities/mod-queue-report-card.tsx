@@ -25,6 +25,7 @@ import type { ModQueueReportActions } from './use-mod-queue-report-actions'
 export function ModQueueReportCard({
   activeKey,
   bulkDisabled,
+  canRemoveReportedComments = true,
   communitySlug,
   currentUserId,
   isStaff,
@@ -41,6 +42,7 @@ export function ModQueueReportCard({
 }: {
   activeKey: string | null
   bulkDisabled: boolean
+  canRemoveReportedComments?: boolean
   communitySlug: string
   currentUserId: string | null
   isStaff: boolean
@@ -156,6 +158,7 @@ export function ModQueueReportCard({
       />
       <ModQueueReportCardActions
         bulkDisabled={bulkDisabled}
+        canRemoveReportedComments={canRemoveReportedComments}
         communitySlug={communitySlug}
         currentUserId={currentUserId}
         isStaff={isStaff}

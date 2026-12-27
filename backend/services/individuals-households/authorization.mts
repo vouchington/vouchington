@@ -33,7 +33,9 @@ export async function currentUserCanUpdateHousehold(
   if (!currentUser) return false
   if (currentUser.roles.includes('administrator')) return true
 
-  const { rows } = await read(sql`/* currentUserCanUpdateHousehold */
+  // The primary: a lagging replica would refuse someone who just created the household or became its
+  // owner, and still allow someone who just stopped being the owner.
+  const { rows } = await write(sql`/* currentUserCanUpdateHousehold */
     SELECT owner_user_id FROM households WHERE id = ${householdId}
   `)
 

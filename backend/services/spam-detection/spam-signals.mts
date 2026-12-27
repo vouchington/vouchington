@@ -25,7 +25,6 @@ export function checkExcessiveLinks(markdown: string): SpamSignalResult {
   const linkMatches = [...markdown.matchAll(EXTERNAL_LINK_REGEX)]
   const linkCount = linkMatches.length
 
-  // Count words (split on whitespace)
   const wordCount = markdown.trim().split(/\s+/).filter(Boolean).length
   const ratio = wordCount > 0 ? linkCount / wordCount : 0
 

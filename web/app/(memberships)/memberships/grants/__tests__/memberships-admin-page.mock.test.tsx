@@ -212,13 +212,11 @@ describe('MembershipsAdminPage', () => {
 
   it('grants membership with selected user/plan/sku and resets form on success', async () => {
     render(<MembershipsAdminPage />)
-    // Select user
     fireEvent.change(screen.getByLabelText('Search users'), { target: { value: 'user-abc' } })
     // Select plan → triggers fetchPlans
     const [planSelect, skuSelect] = screen.getAllByRole('combobox')
     fireEvent.change(planSelect!, { target: { value: 'plus' } })
     await waitFor(() => expect(mockFetchPlans).toHaveBeenCalled())
-    // Wait for SKU option and select it
     await waitFor(() =>
       expect(
         screen.queryByRole('option', { name: /Plus · Monthly · \$9\.99 USD/i }),
@@ -226,7 +224,6 @@ describe('MembershipsAdminPage', () => {
     )
     fireEvent.change(skuSelect!, { target: { value: 'sku-plus-monthly' } })
     fireEvent.change(screen.getByLabelText(/duration \(days\)/i), { target: { value: '30' } })
-    // Grant
     fireEvent.click(screen.getByRole('button', { name: /grant/i }))
     await waitFor(() => {
       expect(mockGrantMembership).toHaveBeenCalledWith('user-abc', 'plus', 'sku-plus-monthly', 30)

@@ -35,7 +35,7 @@ function canViewCommunityModeration(
   membership: { role?: string | null; removed_at?: string | null } | null | undefined,
 ) {
   const role = membership?.removed_at == null ? membership?.role : null
-  return isAdmin(user) || role === 'owner' || role === 'moderator'
+  return isModerationStaff(user) || role === 'owner' || role === 'moderator'
 }
 
 export default async function CommunityModerationPage({ params, searchParams }: PageProps) {
@@ -62,10 +62,17 @@ export default async function CommunityModerationPage({ params, searchParams }: 
   }
 
   const isStaff = isModerationStaff(currentUser)
+  const isCommunityModerator =
+    membership?.removed_at == null &&
+    (membership?.role === 'owner' || membership?.role === 'moderator')
+  const canManageCommunitySettings = isAdmin(currentUser) || isCommunityModerator
   const reportSort =
     !isStaff && requestedReportSort === 'severity' ? 'created_at_desc' : requestedReportSort
   const [panels, t] = await Promise.all([
-    loadCommunityModerationPanels(slug, reportSort),
+    loadCommunityModerationPanels(slug, reportSort, {
+      canManageCommunitySettings,
+      canManageOwnVacation: isCommunityModerator,
+    }),
     getTranslations(),
   ])
 
@@ -74,6 +81,7 @@ export default async function CommunityModerationPage({ params, searchParams }: 
       community={community}
       currentUserId={currentUser.id}
       isStaff={isStaff}
+      canManageCommunitySettings={canManageCommunitySettings}
       reportSort={reportSort}
       activeTab={activeTab}
       activeTabIsExplicit={activeTabIsExplicit}

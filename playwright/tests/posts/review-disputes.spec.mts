@@ -112,8 +112,10 @@ test.describe('Admin - topic claims and dispute queue', () => {
     const disputeRows = page.getByTestId('dispute-row')
     await expect(disputeRows.first()).toBeVisible()
     await expect(disputeRows.first().getByTestId('dispute-context')).toBeVisible()
-    // Drafts and staff controls load from the detail route when the row is opened
-    await disputeRows.first().getByTestId('dispute-open').click()
+    // Drafts and staff controls load from the detail route when the row is opened via keyboard
+    const opener = disputeRows.first().getByTestId('dispute-open')
+    await opener.focus()
+    await opener.press('Enter')
     const dialog = page.getByTestId('dispute-detail-dialog')
     await expect(dialog.getByTestId('dispute-detail')).toBeVisible()
     await expect(dialog.getByTestId('dispute-public-response')).toBeVisible()
@@ -123,6 +125,9 @@ test.describe('Admin - topic claims and dispute queue', () => {
     await expect(dialog.getByTestId('dispute-annotate')).toBeVisible()
     await expect(dialog.getByTestId('dispute-remove')).toBeVisible()
     await expect(dialog.getByTestId('dispute-dismiss')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(opener).toBeFocused()
   })
 })
 

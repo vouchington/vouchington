@@ -103,7 +103,6 @@ export async function updateReferralLinkValidation(
   assert(currentUser, 401, 'User not logged in')
   assert(currentUserCanUpdateTopic(currentUser), 403, 'Forbidden')
 
-  // Resolve idOrSlug to actual validation
   const validation = await getReferralLinkValidation(idOrSlug)
   assert(validation, 404, 'Validation not found')
   const validationId = validation.id
@@ -163,7 +162,6 @@ export async function deleteReferralLinkValidation(
   assert(currentUser, 401, 'User not logged in')
   assert(currentUserCanUpdateTopic(currentUser), 403, 'Forbidden')
 
-  // Resolve idOrSlug to actual validation
   const validation = await getReferralLinkValidation(idOrSlug)
   assert(validation, 404, 'Validation not found')
   const validationId = validation.id

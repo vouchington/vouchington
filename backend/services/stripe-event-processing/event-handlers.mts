@@ -3,7 +3,7 @@ import {
   type StripeMembershipApplicationContext,
 } from '@services/memberships/create-types'
 import type { ingestStripeEvent } from '@services/stripe/events'
-import { expireStripeMembershipPurchaseIntentForCheckout } from '@services/memberships/purchase-intents'
+import { expireStripeMembershipPurchaseIntentForCheckout } from '@services/memberships/purchase-intent-checkout'
 import {
   handleCheckoutSessionCompleted,
   handleCheckoutSessionPaymentFailed,

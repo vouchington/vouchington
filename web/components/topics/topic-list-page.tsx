@@ -119,7 +119,6 @@ export async function TopicListPage({
           description={t(config.description)}
         />
 
-        {/* Filters */}
         <TopicFilters allowedTypes={config.topicTypes} />
 
         {/* Topic list */}

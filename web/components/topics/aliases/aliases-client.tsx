@@ -152,7 +152,6 @@ export function AliasesClient({
         </InfiniteScroll>
       </section>
 
-      {/* Add Aliases */}
       <AddAliasesForm
         onSubmit={handleAddAliases}
         adding={adding}

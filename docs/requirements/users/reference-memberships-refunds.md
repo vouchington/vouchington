@@ -36,6 +36,11 @@ account cannot be purged. Once one operation has failed more often than
 CloudWatch metric `Voucha/Memberships` `StuckAdministratorRefunds`, with the operation id. No alarm
 reads the metric yet.
 
+`GET /api/v1/memberships/me` shows the member the state of the whole refund, not of its last attempt.
+The refund is `pending` in `pending.financial_operations` until it completes, also after a failed
+attempt, because another one follows. It leaves the list once it succeeds or an administrator closes
+it. It never shows `failed`: retries have no limit, so no attempt is the last one.
+
 When the money has been settled some other way, an administrator who can refund closes the
 operation with `POST /api/v1/memberships/refund-operations/:operationId/resolution` and a reason:
 `refunded_outside_app`, `lost_dispute` or `paid_by_other_means`. Closing stops the retries, calls no

@@ -31,23 +31,19 @@ const POST_MENTIONED_RELATION = entityRelationMetadatum.find(
 export async function processPostMentions(data: ProcessPostMentionsData): Promise<void> {
   const { postId } = data
 
-  // Get the post
   const post = await getPostByAny(postId)
   if (!post) throw new ReplicaRowMissingError('post', postId)
 
-  // Get system user for creating relations
   const systemUser = await getSystemUser()
   if (!systemUser) {
     // System user not found, skip processing
     return
   }
 
-  // Parse mentions from title and markdown
   const titleMentions = parseEntityMentions(post.title || '')
   const markdownMentions = parseEntityMentions(post.markdown || '')
   const allMentions = [...titleMentions, ...markdownMentions]
 
-  // Resolve entity mentions
   const resolvedMentions = await resolveEntityMentions(allMentions)
 
   // Extract entity IDs from the resolved mentions
@@ -65,10 +61,8 @@ export async function processPostMentions(data: ProcessPostMentionsData): Promis
     }
   }
 
-  // Get existing mentioned relations for this post
   const existingRelations = await getExistingMentionedRelations(postId)
 
-  // Upsert new mentions
   await upsertMentions(systemUser, postId, {
     users: [...mentionedUserIds],
     topics: [...mentionedTopicIds],

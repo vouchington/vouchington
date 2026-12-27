@@ -12,6 +12,7 @@ import type { ModQueueReportActions } from './use-mod-queue-report-actions'
 
 export function ModQueueReportCardActions({
   bulkDisabled,
+  canRemoveReportedComments = true,
   communitySlug,
   currentUserId,
   isStaff,
@@ -24,6 +25,7 @@ export function ModQueueReportCardActions({
   reportActions,
 }: {
   bulkDisabled: boolean
+  canRemoveReportedComments?: boolean
   communitySlug: string
   currentUserId: string | null
   isStaff: boolean
@@ -53,7 +55,8 @@ export function ModQueueReportCardActions({
   const claim = report.claim ?? null
   const isClaimedByMe = claim !== null && claim.claimed_by_id === currentUserId
   const isEscalated = Boolean(report.escalated_at)
-  const canRemove = report.entity_type === 'post' || report.entity_type === 'comment'
+  const canRemove =
+    report.entity_type === 'post' || (report.entity_type === 'comment' && canRemoveReportedComments)
 
   return (
     <div className='mt-4 flex flex-wrap gap-2'>

@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import Link from 'next/link'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { requireAdmin } from '@/lib/auth/require-admin'
 import {
   getAdminLandingPageAnalytics,
@@ -15,21 +16,17 @@ import { adminLandingPageAnalyticsHref, landingPageNamedHref } from '@/lib/links
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { isUUID } from '@ts-shared/utils/validation-core'
 
-export const metadata: Metadata = createNoIndexMetadata('Landing Page Analytics | Admin')
-
 interface PageProps {
   params: Promise<{ idOrUsername: string; slug: string }>
 }
 
-export default async function AdminLandingPageAnalyticsPage({ params }: PageProps) {
-  await requireAdmin()
-  const { idOrUsername, slug } = await params
+async function resolveAdminLandingPageAnalytics(idOrUsername: string, slug: string) {
   const ownerIsUuid = isUUID(idOrUsername)
   const pageIsUuid = isUUID(slug)
   const owner = ownerIsUuid || pageIsUuid ? await getUserProfile(idOrUsername) : null
-  if ((ownerIsUuid || pageIsUuid) && !owner?.user.username) notFound()
+  if ((ownerIsUuid || pageIsUuid) && !owner?.user.username) return null
   const pageIdentity = pageIsUuid ? await getAdminLandingPageCanonicalIdentity(slug) : null
-  if (pageIsUuid && (!pageIdentity || pageIdentity.owner_user_id !== owner?.user.id)) notFound()
+  if (pageIsUuid && (!pageIdentity || pageIdentity.owner_user_id !== owner?.user.id)) return null
   const username = owner?.user.username ?? idOrUsername
   const pageSlug = pageIdentity?.page_slug ?? slug
   let analyticsData: Awaited<ReturnType<typeof getAdminLandingPageAnalytics>> = null
@@ -38,10 +35,27 @@ export default async function AdminLandingPageAnalyticsPage({ params }: PageProp
   } catch (err) {
     console.error('Failed to load admin landing page analytics:', err)
   }
+  if (!analyticsData) return null
+  return { analyticsData, ownerIsUuid, pageIsUuid, username, pageSlug }
+}
 
-  if (!analyticsData) {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const currentUser = await getCurrentUser()
+  if (!currentUser || !currentUser.roles.includes('administrator')) return {}
+  const { idOrUsername, slug } = await params
+  const resolved = await resolveAdminLandingPageAnalytics(idOrUsername, slug)
+  if (!resolved) return {}
+  return createNoIndexMetadata('Landing Page Analytics | Admin')
+}
+
+export default async function AdminLandingPageAnalyticsPage({ params }: PageProps) {
+  await requireAdmin()
+  const { idOrUsername, slug } = await params
+  const resolved = await resolveAdminLandingPageAnalytics(idOrUsername, slug)
+  if (!resolved) {
     notFound()
   }
+  const { analyticsData, ownerIsUuid, pageIsUuid, username, pageSlug } = resolved
 
   if (ownerIsUuid || pageIsUuid) {
     permanentRedirect(adminLandingPageAnalyticsHref(username, pageSlug))

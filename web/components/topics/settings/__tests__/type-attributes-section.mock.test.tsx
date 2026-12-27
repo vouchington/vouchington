@@ -223,9 +223,7 @@ describe('TypeAttributesSection', () => {
         typeAttrSaving={false}
       />,
     )
-    // Select a topic
     fireEvent.click(screen.getByTestId('select-company_topic_id'))
-    // Submit the form
     fireEvent.click(screen.getByRole('button', { name: 'Save Type Attributes' }))
     expect(handleSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ company_topic_id: 'selected-id-for-company_topic_id' }),

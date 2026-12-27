@@ -102,7 +102,6 @@ export function pipeImportProgressToSSE(options: {
       }
     }
 
-    // Throttled flush interval
     flushTimer.id = setInterval(flushPending, throttleIntervalMs)
 
     disconnectSignal.addEventListener('abort', settle, { once: true })

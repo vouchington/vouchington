@@ -20,7 +20,6 @@ const actionablePriorityStatsScript = registerWorkerQueueScriptFile(
   import.meta.url,
 )
 
-// Map of queue name to queue instance
 const queueInstances = new Map<string, Queue>()
 
 // Register cleanup on graceful shutdown
@@ -34,7 +33,6 @@ addGracefulShutdownCallback(async () => {
   queueInstances.clear()
 })
 
-// Get or create a queue instance
 function getQueueInstance(name: string): Queue {
   if (!queueInstances.has(name)) {
     const queue = new Queue(name, {
@@ -47,7 +45,6 @@ function getQueueInstance(name: string): Queue {
   return queueInstances.get(name)!
 }
 
-// Get statistics for a single queue
 export async function getQueueStats(name: string): Promise<QueueStats> {
   try {
     return await readQueueStats(getQueueInstance(name), name)
@@ -100,7 +97,6 @@ function reportQueueStatsError(err: unknown, extra: Record<string, unknown>): vo
   onError(Object.assign(error, { extra }))
 }
 
-// Get statistics for all queues
 export async function getAllQueueStats(queueNames: readonly string[]): Promise<QueueStats[]> {
   const results = await Promise.all(queueNames.map(name => getQueueStats(name)))
   return results.toSorted((a, b) => a.name.localeCompare(b.name))

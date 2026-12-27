@@ -54,7 +54,6 @@ app.route('/api/v1/feeds/posts/:feed_type').get(async (ctx: Context) => {
   )
   const hashtagSearchOptions = await parseHashtagFeedSearchOptions(ctx.query)
 
-  // Parse feed-specific parameters
   const communityParam = ctx.query.community as string | undefined
   const communityScope = await loadOptionalFeedCommunityScope(currentUser, feedType, communityParam)
   const options = {

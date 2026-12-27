@@ -8,7 +8,13 @@ import {
   mockCommunityAutomodReviewPanel,
   mockGetCommunity,
   mockGetCommunityClassifierSlot,
+  mockGetCommunityAiAgents,
+  mockGetCommunityAgentPrompts,
+  mockGetCommunityAgentPromptHistory,
   mockGetCommunityAutomodRecentActions,
+  mockGetCommunityBans,
+  mockGetCommunityRestrictions,
+  mockGetMyModeratorVacation,
   mockGetCommunityPendingModerationReports,
   makeUser,
   makeCommunityData,
@@ -42,7 +48,6 @@ describe('CommunityModerationPage rendering', () => {
   it('renders the moderation page for a moderator and calls isModerationStaff', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
-    mockIsAdmin.mockReturnValue(false)
     mockIsModerationStaff.mockReturnValue(false)
 
     const jsx = await CommunityModerationPage({
@@ -110,7 +115,6 @@ describe('CommunityModerationPage rendering', () => {
   it('puts the report queue first and links to every other section', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
-    mockIsAdmin.mockReturnValue(false)
     mockIsModerationStaff.mockReturnValue(false)
 
     const jsx = await CommunityModerationPage({
@@ -137,7 +141,6 @@ describe('CommunityModerationPage rendering', () => {
   it('passes an explicit failure state when the server-rendered inbox request fails', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
-    mockIsAdmin.mockReturnValue(false)
     mockIsModerationStaff.mockReturnValue(false)
     mockGetModmailInboxServer.mockRejectedValueOnce(new Error('network failure'))
 
@@ -149,14 +152,11 @@ describe('CommunityModerationPage rendering', () => {
     expect(screen.getByTestId('modmail-inbox')).toHaveTextContent('modmail-inbox:error')
   })
 
-  it.each([
-    ['site admin', null, true, true],
-    ['community owner', 'owner', false, false],
-  ])('renders the moderation page for a %s', async (_label, role, admin, staff) => {
+  it('renders settings panels for a site admin without community membership', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
-    mockGetCommunity.mockResolvedValueOnce(makeCommunityData(role))
-    mockIsAdmin.mockReturnValue(admin)
-    mockIsModerationStaff.mockReturnValue(staff)
+    mockGetCommunity.mockResolvedValueOnce(makeCommunityData(null))
+    mockIsAdmin.mockReturnValue(true)
+    mockIsModerationStaff.mockReturnValue(true)
 
     const jsx = await CommunityModerationPage({
       params: Promise.resolve({ slug: 'test-community' }),
@@ -164,12 +164,67 @@ describe('CommunityModerationPage rendering', () => {
     render(jsx)
 
     expect(screen.getByText('mod-queue')).toBeInTheDocument()
+    expect(screen.getByTestId('mod-queue')).toHaveTextContent('removeComments:true')
+    expect(screen.getByText('post-type-settings')).toBeInTheDocument()
+    expect(screen.getByText('ai-agents-panel')).toBeInTheDocument()
+    expect(screen.getByText('bans-panel')).toBeInTheDocument()
+    expect(screen.getByText('raid-mode-panel')).toBeInTheDocument()
+    expect(mockGetMyModeratorVacation).not.toHaveBeenCalled()
+  })
+
+  it('skips community settings fetches and hides settings panels for a site moderator without membership', async () => {
+    mockGetCurrentUser.mockResolvedValue(makeUser())
+    mockGetCommunity.mockResolvedValueOnce(makeCommunityData(null))
+    mockIsAdmin.mockReturnValue(false)
+    mockIsModerationStaff.mockReturnValue(true)
+
+    const jsx = await CommunityModerationPage({
+      params: Promise.resolve({ slug: 'test-community' }),
+    })
+    render(jsx)
+
+    expect(screen.getByText('mod-queue')).toBeInTheDocument()
+    expect(screen.getByTestId('mod-queue')).toHaveTextContent('removeComments:false')
+    expect(screen.getByTestId('modmail-inbox')).toHaveTextContent('modmail-inbox:1')
+    expect(screen.getByText('moderator-stats-panel')).toBeInTheDocument()
+    expect(mockGetCommunityClassifierSlot).not.toHaveBeenCalled()
+    expect(mockGetCommunityAiAgents).not.toHaveBeenCalled()
+    expect(mockGetCommunityAutomodRecentActions).not.toHaveBeenCalled()
+    expect(mockGetCommunityAgentPrompts).not.toHaveBeenCalled()
+    expect(mockGetCommunityAgentPromptHistory).not.toHaveBeenCalled()
+    expect(mockGetCommunityBans).not.toHaveBeenCalled()
+    expect(mockGetCommunityRestrictions).not.toHaveBeenCalled()
+    expect(mockGetMyModeratorVacation).not.toHaveBeenCalled()
+    expect(mockCaptureException).not.toHaveBeenCalled()
+    expect(screen.queryByText('post-type-settings')).toBeNull()
+    expect(screen.queryByText('ai-agents-panel')).toBeNull()
+    expect(screen.queryByText('bans-panel')).toBeNull()
+    expect(screen.queryByText('raid-mode-panel')).toBeNull()
+    expect(screen.queryByText('onboarding-checklist')).toBeNull()
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    const hrefs = Array.from(nav.querySelectorAll('a')).map(link => link.getAttribute('href'))
+    expect(hrefs).toEqual(['#moderation-queue', '#modmail'])
+    for (const href of hrefs) expect(document.getElementById(href!.slice(1))).not.toBeNull()
+  })
+
+  it('renders the moderation page for a community owner', async () => {
+    mockGetCurrentUser.mockResolvedValue(makeUser())
+    mockGetCommunity.mockResolvedValueOnce(makeCommunityData('owner'))
+    mockIsAdmin.mockReturnValue(false)
+    mockIsModerationStaff.mockReturnValue(false)
+
+    const jsx = await CommunityModerationPage({
+      params: Promise.resolve({ slug: 'test-community' }),
+    })
+    render(jsx)
+
+    expect(screen.getByText('mod-queue')).toBeInTheDocument()
+    expect(mockGetMyModeratorVacation).toHaveBeenCalledWith('test-community')
   })
 
   it('passes a valid report sort to the moderation queue fetch and component', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('owner'))
-    mockIsAdmin.mockReturnValue(false)
     mockIsModerationStaff.mockReturnValue(false)
 
     const jsx = await CommunityModerationPage({
@@ -187,7 +242,6 @@ describe('CommunityModerationPage rendering', () => {
   it('falls back to newest-first for non-staff invalid report sort values', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('owner'))
-    mockIsAdmin.mockReturnValue(false)
     mockIsModerationStaff.mockReturnValue(false)
 
     const jsx = await CommunityModerationPage({
@@ -205,7 +259,6 @@ describe('CommunityModerationPage rendering', () => {
   it('marks a valid URL-selected moderation tab as explicit', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('owner'))
-    mockIsAdmin.mockReturnValue(false)
     mockIsModerationStaff.mockReturnValue(false)
 
     const jsx = await CommunityModerationPage({

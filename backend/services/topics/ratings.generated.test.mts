@@ -9,14 +9,12 @@ import {
   setTestTopicRatingsUpdatedAt,
 } from '@voucha/test-helpers'
 import { updateTopicRatingStats } from './ratings.mts'
-import { afterEach, describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { getTopicByAny } from './get.mts'
 import { upsertTopicElectionVotes } from '@services/elections-votes/topic'
 
 describe('ratings.generated', () => {
-  afterEach(async () => {})
-
   describe('updateTopicRatingStats', () => {
     it('DISTINCT ON uses latest review when user reviews same topic multiple times', async () => {
       const uuid1 = randomUUID()

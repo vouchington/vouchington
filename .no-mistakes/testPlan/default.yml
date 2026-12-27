@@ -80,6 +80,11 @@ vitest:
           - test-helpers/vitest-config/coverage-config.mts
           - test-helpers/vitest-config/coverage-scope.mts
           - test-helpers/vitest-config/vitest-project-names.mts
+      - name: bun-web-integration
+        paths:
+          - integration-tests/web/helpers/run-bun.mts
+          - test-helpers/bun-test/web-child.mts
+        targets: [web-integration]
       # CI passes Vitest project paths to bun test. The test modules never import their runner.
       # Only jobs that consume a file selection need a trigger here.
       - name: bun-runner
@@ -97,6 +102,7 @@ vitest:
           - backend/data-stores/analytics
           - backend/services/analytics
           - backend-postgres-schema
+          - web-integration
           - web
           - web-storybook
           - web-api

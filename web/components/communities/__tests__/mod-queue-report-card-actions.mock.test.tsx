@@ -43,3 +43,39 @@ describe('moderation queue claims switched off', () => {
     expect(screen.queryByText('Release')).not.toBeInTheDocument()
   })
 })
+
+describe('reported comment removal gating', () => {
+  it('hides Remove for reported comments when canRemoveReportedComments is false, keeping it for posts', () => {
+    const { rerender } = render(
+      <ModQueueReportCardActions
+        bulkDisabled={false}
+        canRemoveReportedComments={false}
+        communitySlug='community'
+        currentUserId='site-mod'
+        isStaff
+        loading={null}
+        onRemove={vi.fn<VitestLooseMock>()}
+        onResolve={vi.fn<VitestLooseMock>()}
+        report={{ id: 'report-comment', entity_type: 'comment' } as never}
+        reportActions={actions as never}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
+
+    rerender(
+      <ModQueueReportCardActions
+        bulkDisabled={false}
+        canRemoveReportedComments={false}
+        communitySlug='community'
+        currentUserId='site-mod'
+        isStaff
+        loading={null}
+        onRemove={vi.fn<VitestLooseMock>()}
+        onResolve={vi.fn<VitestLooseMock>()}
+        report={{ id: 'report-post', entity_type: 'post' } as never}
+        reportActions={actions as never}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeInTheDocument()
+  })
+})

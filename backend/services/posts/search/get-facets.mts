@@ -41,7 +41,6 @@ export async function getPostFacets(
     semanticSearchEmbedding,
   })
 
-  // Wrap in COUNT query
   const countQuery = buildCountQuery(baseQuery)
 
   const { rows } = await executePostSearchQuery<{ total_count: string }>(

@@ -108,11 +108,11 @@ export default async function CommunityModerationAnalyticsPage({
 
     return (
       <div className='space-y-6'>
-        <h1 className='text-xl font-bold sm:text-2xl md:text-3xl'>
+        <h2 className='text-xl font-bold sm:text-2xl md:text-3xl'>
           {t(
             'extracted.moderationAnalytics.moderationTransparencyPanel.moderationTransparency_0e1d33a9',
           )}
-        </h1>
+        </h2>
         <ModerationAnalyticsRangeFilter
           basePath={basePath}
           range={range}
@@ -162,6 +162,7 @@ export default async function CommunityModerationAnalyticsPage({
         description={t('extracted.analytics.page.moderationQueueAutomodWorkload_5b3e0a91', {
           communityName,
         })}
+        headingLevel='h2'
       />
       {transparency.kind === 'unavailable' ? null : (
         <ModerationTransparencyPanel

@@ -76,13 +76,13 @@ describe('POST /api/v1/memberships/refunds', () => {
     const member = createRequest()
     await member.authenticateAs(fixture.target)
     const overview = await member.get('/api/v1/memberships/me').expect(200)
-    // Stripe is still pending. Scheduling the retry records failed_at on this attempt.
+    // Scheduling the retry records failed_at on this attempt, but the refund itself is not over.
     expect(overview.body.pending.financial_operations).toEqual([
       {
         id: expect.any(String),
         provider: 'stripe',
         kind: 'administrator_refund',
-        status: 'failed',
+        status: 'pending',
       },
     ])
 

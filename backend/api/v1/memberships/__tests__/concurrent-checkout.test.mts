@@ -1,19 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import type { Response } from 'supertest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as stripeCheckout from '@modules/stripe/checkout'
-import * as stripeCustomers from '@modules/stripe/customers'
 import { membershipBillingControls } from '@services/memberships/purchase-controls'
-import { STRIPE_PROVIDER_ENVIRONMENT } from '@voucha/config'
 import {
-  createTestSku,
-  createTestUser,
   lapseTestMembershipPurchaseIntent,
   markTestMembershipPurchaseIntentFailed,
 } from '@voucha/test-helpers'
-import { createRequest } from '@voucha/test-helpers/api/server'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { setupCheckoutMember as setupMember } from '@voucha/test-helpers/checkout-member'
 
 describe('concurrent membership purchase starts', () => {
   let restoreControls: () => void
@@ -28,19 +23,18 @@ describe('concurrent membership purchase starts', () => {
     vi.restoreAllMocks()
   })
 
-  it('opens one checkout when two requests with different keys arrive together', async () => {
+  it('gives two requests with different keys that arrive together the same checkout', async () => {
     const member = await setupMember()
 
     const responses = await Promise.all(
       [randomUUID(), randomUUID()].map(key => member.startCheckout(key)),
     )
 
-    expect(responses.map(response => response.status).toSorted((a, b) => a - b)).toEqual([201, 409])
-    expect(responses.find(response => response.status === 409)?.body).toMatchObject({
-      eligible_at: expect.any(String),
-      management: null,
-    })
-    expect(member.createCheckoutSession).toHaveBeenCalledOnce()
+    expect(responses.map(response => response.status).toSorted((a, b) => a - b)).toEqual([200, 201])
+    expect(responses[0]!.body.purchase_intent.launch).toEqual(
+      responses[1]!.body.purchase_intent.launch,
+    )
+    expect(member.payableCheckouts()).toHaveLength(1)
   })
 
   it('replays one intent when two requests with the same key arrive together', async () => {
@@ -65,12 +59,11 @@ describe('concurrent membership purchase starts', () => {
         const idempotencyKey = randomUUID()
         const opening = Promise.withResolvers<void>()
         const release = Promise.withResolvers<void>()
-        // Stripe returns one checkout for one idempotency key, so both calls get the same one.
-        const session = { id: `cs_${randomUUID()}`, url: 'https://checkout.stripe.test/s' } as never
-        member.createCheckoutSession.mockResolvedValue(session).mockImplementationOnce(async () => {
+        const openSession = member.createCheckoutSession.getMockImplementation()!
+        member.createCheckoutSession.mockImplementationOnce(async params => {
           opening.resolve()
           await release.promise
-          return session
+          return openSession(params)
         })
         let first: Promise<Response> | undefined
         const restore = runBeforePostgresStatementForTest(statement, async () => {
@@ -93,17 +86,17 @@ describe('concurrent membership purchase starts', () => {
         ).toEqual(Array(2).fill(`membership-intent:${second.body.purchase_intent.id}:checkout`))
       })
 
-      it('refuses a different key until the committed window ends', async () => {
+      it('continues the committed checkout under a different key', async () => {
         const member = await setupMember()
+        let first: Response | undefined
         const restore = runBeforePostgresStatementForTest(statement, async () => {
-          await member.startCheckout(randomUUID()).expect(201)
+          first = await member.startCheckout(randomUUID()).expect(201)
         })
 
-        const second = await member.startCheckout(randomUUID())
+        const second = await member.startCheckout(randomUUID()).expect(200)
         restore()
 
-        expect(second.status).toBe(409)
-        expect(second.body).toMatchObject({ eligible_at: expect.any(String), management: null })
+        expect(second.body.purchase_intent.id).toBe(first!.body.purchase_intent.id)
         expect(member.createCheckoutSession).toHaveBeenCalledOnce()
       })
 
@@ -134,29 +127,3 @@ describe('concurrent membership purchase starts', () => {
     await member.startCheckout(randomUUID()).expect(201)
   })
 })
-
-async function setupMember() {
-  const user = await createTestUser()
-  // An intent takes the newest price of its product, so parallel files keep to separate products.
-  const sku = await createTestSku({
-    plan: 'pro',
-    interval: 'yearly',
-    provider_application_id: 'voucha-web',
-    provider_environment: STRIPE_PROVIDER_ENVIRONMENT,
-  })
-  vi.spyOn(stripeCustomers, 'getOrCreateStripeCustomer').mockResolvedValue({
-    id: `cus_${user.id}`,
-  } as never)
-  const createCheckoutSession = vi
-    .spyOn(stripeCheckout, 'createCheckoutSession')
-    .mockImplementation(
-      async () => ({ id: `cs_${randomUUID()}`, url: 'https://checkout.stripe.test/s' }) as never,
-    )
-  const request = createRequest()
-  await request.authenticateAs(user)
-  const startCheckout = (idempotencyKey: string, productId: string = sku.id) =>
-    request
-      .post('/api/v1/membership-purchase-intents')
-      .send({ provider: 'stripe', product_id: productId, idempotency_key: idempotencyKey })
-  return { startCheckout, createCheckoutSession }
-}

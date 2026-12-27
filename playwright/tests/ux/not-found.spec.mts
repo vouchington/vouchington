@@ -1,5 +1,16 @@
+import AxeBuilder from '@axe-core/playwright'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
+
+const AXE_TAGS = [
+  'wcag2a',
+  'wcag2aa',
+  'wcag21a',
+  'wcag21aa',
+  'wcag22a',
+  'wcag22aa',
+  'best-practice',
+]
 
 const MISSING_PAGE_PATH = '/this-page-definitely-does-not-exist-abc123'
 
@@ -46,5 +57,20 @@ test.describe('404 Not Found Page', () => {
     await discussionsLink.click()
     await expect(page).toHaveURL('/discussions')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  })
+
+  test('404 pages expose the skip-link target with no axe region violations', async ({ page }) => {
+    for (const path of [MISSING_PAGE_PATH, '/oauth/consent']) {
+      await navigateTo(page, path)
+      await page.addStyleTag({
+        content:
+          '*, ::before, ::after { transition: none !important; animation: none !important; }',
+      })
+      await expect(page.getByTestId('skip-to-main-link')).toHaveAttribute('href', '#main-content')
+      // oxlint-disable-next-line no-mistakes/playwright-selector-priority -- verifying the skip link target id directly
+      await expect(page.locator('#main-content')).toBeAttached()
+      const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
+      expect(results.violations.filter(v => v.id === 'region')).toStrictEqual([])
+    }
   })
 })

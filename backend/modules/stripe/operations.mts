@@ -12,6 +12,7 @@ import type {
   RetrieveIdentityVerificationSessionUrlPayload,
   StripeBillingPortalSessionResult,
   StripeCheckoutSessionResult,
+  StripeCheckoutStatus,
   StripeInvoiceSummary,
 } from './types.mts'
 
@@ -35,6 +36,28 @@ export async function createMembershipCheckoutSessionOperation(
     idempotencyKey: payload.checkoutIdempotencyKey,
   })
   return { id: session.id, url: session.url }
+}
+
+export async function getMembershipCheckoutStatusOperation(
+  sessionId: string,
+): Promise<StripeCheckoutStatus> {
+  return (await stripeCheckout.retrieveCheckoutSession(sessionId))?.status ?? null
+}
+
+/**
+ * Makes an open checkout unpayable and returns the status it ends in. Stripe refuses to expire a
+ * checkout that was paid or already expired, so a refusal is settled by reading the checkout.
+ */
+export async function closeMembershipCheckoutOperation(
+  sessionId: string,
+): Promise<StripeCheckoutStatus> {
+  try {
+    return (await stripeCheckout.expireCheckoutSession(sessionId)).status
+  } catch (err) {
+    const status = await getMembershipCheckoutStatusOperation(sessionId)
+    if (status === null || status === 'open') throw err
+    return status
+  }
 }
 
 export async function createIdentityCheckoutSessionOperation(

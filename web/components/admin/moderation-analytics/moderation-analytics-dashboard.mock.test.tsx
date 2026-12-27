@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
 import ModerationAnalyticsDashboard from './moderation-analytics-dashboard'
@@ -116,9 +116,25 @@ describe('ModerationAnalyticsDashboard', () => {
     expect(routerPushMock).toHaveBeenCalledWith('/admin/moderation-analytics')
   })
 
+  it('renders an h2 when headingLevel is h2', () => {
+    renderDashboard(makeMetrics(), 'Community trends', 'h2')
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Moderation Analytics' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+  })
+
   it('renders empty and n/a states', () => {
-    renderDashboard(
+    const { container } = renderDashboard(
       makeMetrics({
+        queue_volume: {
+          total_reports: 0,
+          pending_reports: 0,
+          reports_over_time: [],
+          clearance_actions_over_time: [],
+          moderator_actions_over_time: [],
+        },
         appeals: {
           total_closed: 0,
           accepted: 0,
@@ -148,16 +164,46 @@ describe('ModerationAnalyticsDashboard', () => {
     )
 
     expect(screen.getAllByText('n/a')).toHaveLength(3)
-    expect(screen.getByText('No reports in this period.')).toBeInTheDocument()
-    expect(screen.getByText('No automod actions in this period.')).toBeInTheDocument()
-    expect(screen.getByText('No confidence data in this period.')).toBeInTheDocument()
-    expect(screen.getByText('No moderator actions in this period.')).toBeInTheDocument()
+    const queueChart = container.querySelector(
+      '[data-pw="moderation-analytics-chart-queue-volume"]',
+    )
+    const automodChart = container.querySelector(
+      '[data-pw="moderation-analytics-chart-automod-performance"]',
+    )
+    const ruleViolationsList = container.querySelector(
+      '[data-pw="moderation-analytics-list-rule-violations"]',
+    )
+    const automodSourcesList = container.querySelector(
+      '[data-pw="moderation-analytics-list-automod-sources"]',
+    )
+    const confidenceList = container.querySelector(
+      '[data-pw="moderation-analytics-list-confidence"]',
+    )
+    const workloadCard = container.querySelector('[data-pw="moderation-analytics-workload"]')
+    expect(within(queueChart as HTMLElement).getByText('No reports in this period.')).toBeVisible()
+    expect(
+      within(automodChart as HTMLElement).getByText('No automod actions in this period.'),
+    ).toBeVisible()
+    expect(
+      within(ruleViolationsList as HTMLElement).getByText('No reports in this period.'),
+    ).toBeVisible()
+    expect(
+      within(automodSourcesList as HTMLElement).getByText('No automod actions in this period.'),
+    ).toBeVisible()
+    expect(
+      within(confidenceList as HTMLElement).getByText('No confidence data in this period.'),
+    ).toBeVisible()
+    expect(
+      within(workloadCard as HTMLElement).getByText('No moderator actions in this period.'),
+    ).toBeVisible()
+    expect(screen.queryAllByTestId('chart-shell')).toHaveLength(0)
   })
 })
 
 function renderDashboard(
   metrics: ModerationAnalytics,
   description: string | undefined = 'Platform trends',
+  headingLevel?: 'h1' | 'h2',
 ) {
   return render(
     <UiLocaleProvider uiLocale='en-US'>
@@ -166,6 +212,7 @@ function renderDashboard(
         basePath='/admin/moderation-analytics'
         title='Moderation Analytics'
         description={description}
+        headingLevel={headingLevel}
       />
     </UiLocaleProvider>,
   )

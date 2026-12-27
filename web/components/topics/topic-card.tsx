@@ -84,7 +84,6 @@ export function TopicCard({
       <div className='p-4'>
         <div className='flex items-start gap-3'>
           <div className='min-w-0 flex-1'>
-            {/* Topic name */}
             <h2 className='text-lg font-semibold'>
               <Link
                 prefetch={false}

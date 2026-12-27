@@ -36,7 +36,6 @@ export const suites: Record<string, Suite> = {
   'cloudflare-worker': { isolate: false, timeoutMs: 5_000 },
   lambdas: { isolate: false, timeoutMs: 5_000, bail: 3, emulators: 'aws' },
   'lambdas-mocks': { isolate: true, timeoutMs: 5_000 },
-  // Opt-in full-stack diagnostic. CI still uses Vitest for this project.
   'web-integration': { isolate: false, timeoutMs: 5_000, bail: 3 },
   // Reuse one API graph across the shard while the Node parent owns the stores and emulator.
   'web-api': { isolate: false, timeoutMs: 5_000, bail: 3, maxWorkers: 1 },

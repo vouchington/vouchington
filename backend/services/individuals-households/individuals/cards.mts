@@ -2,7 +2,7 @@ import { getOrCreateIndividual } from './individuals.mts'
 import { getIndividualCardById } from './cards-get.mts'
 import { normalizeIndividualCardDate } from './card-values.mts'
 import { currentUserCanAccessUser } from '@services/users/authorization'
-import { read, write } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
@@ -28,13 +28,15 @@ async function assertAuthorizedUserOfCard(
   individualCardId: string,
   isAuthorizedUser: boolean | undefined,
 ): Promise<void> {
-  const { rows: authRows } = await read<{ id: string }>(
+  // The primary: a lagging replica would refuse a card that was just added, or one just marked as an
+  // authorized user card.
+  const { rows: authRows } = await write<{ id: string }>(
     sql`/* assertAuthorizedUserOfCard */ SELECT id FROM individual_cards WHERE id = ${value} AND individual_id = ${individualId} LIMIT 1`,
   )
   assert(authRows[0], 422, 'authorized_user_of_card_id must be a card belonging to you')
   let effectiveIsAuthorizedUser = isAuthorizedUser
   if (effectiveIsAuthorizedUser === undefined) {
-    const { rows: existing } = await read<{ is_authorized_user: boolean }>(
+    const { rows: existing } = await write<{ is_authorized_user: boolean }>(
       sql`/* assertAuthorizedUserOfCard */ SELECT is_authorized_user FROM individual_cards WHERE id = ${individualCardId} AND individual_id = ${individualId} LIMIT 1`,
     )
     effectiveIsAuthorizedUser = existing.at(0)?.is_authorized_user

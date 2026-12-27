@@ -22,6 +22,7 @@ interface ModQueueProps {
   communitySlug: string
   currentUserId?: string | null
   isStaff?: boolean
+  canRemoveReportedComments?: boolean
   reportSort?: ModerationReportSortParam
   activeTab?: ModQueueTab
   activeTabIsExplicit?: boolean
@@ -33,6 +34,7 @@ export function ModQueue({
   communitySlug,
   currentUserId = null,
   isStaff = false,
+  canRemoveReportedComments = true,
   reportSort = 'severity',
   activeTab: initialActiveTab = 'reports',
   activeTabIsExplicit = false,
@@ -113,6 +115,7 @@ export function ModQueue({
   function handleBulkConfirm(action: ModerationBulkAction) {
     return confirmModQueueBulk({
       action,
+      canRemoveReportedComments,
       communitySlug,
       queue,
       selection,
@@ -125,6 +128,7 @@ export function ModQueue({
       actions={actions}
       activeKey={activeKey}
       activeTab={activeTab}
+      canRemoveReportedComments={canRemoveReportedComments}
       communitySlug={communitySlug}
       currentUserId={currentUserId}
       onActiveChange={setActiveKey}

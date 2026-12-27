@@ -191,10 +191,8 @@ describe('IssueWarningDialog', () => {
 
     openDialog()
     fillReason('Some reason')
-    // Close dialog via Escape
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
-    // Re-open
     openDialog()
     expect(screen.getByPlaceholderText(/internal reason/i)).toHaveValue('')
   })

@@ -14,7 +14,6 @@ vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(import('next/dynamic'), () => createNextDynamicMock())
 
-// Capture props for assertions
 const captureFollowButtonProps = vi.fn<(value: Record<string, unknown>) => void>()
 vi.mock(
   import('@/components/shared/follow-button'),

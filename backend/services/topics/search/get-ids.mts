@@ -101,7 +101,6 @@ export async function getTopicIds(
     ? await readWithHnswSettings<TopicSearchRow>(statement, HNSW_SEARCH_DEFAULT_SETTINGS, query)
     : await query<TopicSearchRow>(statement)
 
-  // Detect if there's a next page
   const hasNextPage = rows.length > limit
   const resultRows = rows.slice(0, limit)
 

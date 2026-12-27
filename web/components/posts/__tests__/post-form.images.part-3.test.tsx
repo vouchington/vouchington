@@ -44,7 +44,6 @@ describe('PostForm image state', () => {
     const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement
     fireEvent.change(fileInput, { target: { files } })
 
-    // Wait for all 3 caption inputs to appear
     await waitFor(
       () => {
         expect(screen.getAllByPlaceholderText('Caption (optional)')).toHaveLength(3)

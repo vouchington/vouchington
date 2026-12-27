@@ -36,7 +36,6 @@ export async function insertTestCard(data: {
     topicType: 'card',
   })
 
-  // Insert into card_topics table
   await write(
     sql`/* insertTestCard */
     INSERT INTO card_topics (topic_id)

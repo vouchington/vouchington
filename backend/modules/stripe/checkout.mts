@@ -79,3 +79,10 @@ export async function retrieveCheckoutSession(
     throw err
   }
 }
+
+/* no-mistakes: integration=stripe */
+export function expireCheckoutSession(
+  sessionId: string,
+): Promise<Stripe.Response<Stripe.Checkout.Session>> {
+  return getStripeClient().checkout.sessions.expire(sessionId)
+}

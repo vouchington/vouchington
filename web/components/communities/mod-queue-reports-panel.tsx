@@ -17,6 +17,7 @@ import type { ModQueueSelection } from './use-mod-queue-selection'
 export function ModQueueReportsPanel({
   actions,
   activeKey,
+  canRemoveReportedComments = true,
   communitySlug,
   currentUserId,
   onActiveChange,
@@ -25,6 +26,7 @@ export function ModQueueReportsPanel({
 }: {
   actions: ModQueueItemActions
   activeKey: string | null
+  canRemoveReportedComments?: boolean
   communitySlug: string
   currentUserId: string | null
   onActiveChange: (key: string) => void
@@ -75,6 +77,7 @@ export function ModQueueReportsPanel({
       <ModQueueReports
         bulkDisabled={selection.mutationsDisabled}
         activeKey={activeKey}
+        canRemoveReportedComments={canRemoveReportedComments}
         communitySlug={communitySlug}
         currentUserId={currentUserId}
         isStaff={queue.isStaff}

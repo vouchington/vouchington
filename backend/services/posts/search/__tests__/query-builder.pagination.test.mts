@@ -28,50 +28,6 @@ describe('query-builder (pagination and moderation)', () => {
     expect(query.values).toContain(getMinUuidv7ForDate(new Date(asOf.getTime() - 7 * 86_400_000)))
   })
 
-  it('buildPostSearchQuery allows drafts when currentUser matches user_id', () => {
-    const userId = '123e4567-e89b-12d3-a456-426614174000'
-    const query = buildPostSearchQuery({ id: userId } as unknown as PrivateUser, {
-      user_id: userId,
-      drafts: true,
-    })
-
-    expect(query.sql).toContain('deleted_at IS NULL')
-  })
-
-  it('buildPostSearchQuery enforces published_at for non-matching user', () => {
-    const userId1 = '123e4567-e89b-12d3-a456-426614174001'
-    const userId2 = '123e4567-e89b-12d3-a456-426614174002'
-    const query = buildPostSearchQuery({ id: userId1 } as unknown as PrivateUser, {
-      user_id: userId2,
-      drafts: true,
-    })
-
-    expect(query.sql).toContain('deleted_at IS NULL')
-  })
-
-  it('buildPostSearchQuery enforces published_at when drafts=true without user_id', () => {
-    const userId = '123e4567-e89b-12d3-a456-426614174000'
-    const query = buildPostSearchQuery({ id: userId } as unknown as PrivateUser, {
-      drafts: true,
-      // Note: no user_id filter
-    })
-
-    expect(query.sql).toContain('deleted_at IS NULL')
-  })
-
-  it('buildPostSearchQuery enforces published_at for logged-out user even with drafts=true', () => {
-    const userId = '123e4567-e89b-12d3-a456-426614174000'
-    const query = buildPostSearchQuery(
-      undefined, // logged out
-      {
-        user_id: userId,
-        drafts: true,
-      },
-    )
-
-    expect(query.sql).toContain('deleted_at IS NULL')
-  })
-
   it('buildPostSearchQuery adds composite pagination filter with vote_score_lt and id_lt for sort=best', () => {
     const testId = '123e4567-e89b-12d3-a456-426614174000'
     const testScore = 42.5

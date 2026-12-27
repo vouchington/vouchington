@@ -32,6 +32,7 @@ export type MembershipPurchaseIntent = {
 export type PurchaseIntentRow = {
   id: string
   user_id: string
+  idempotency_key: string
   request_fingerprint: string
   membership_product_id: string
   provider: MembershipPurchaseProvider
@@ -42,11 +43,28 @@ export type PurchaseIntentRow = {
   offer_id: string | null
   sku_id: string | null
   plan: MembershipPlanSlug
+  provider_checkout_id: string | null
   provider_checkout_url: string | null
   launched_at: Date | null
   failed_at: Date | null
   failure_code: string | null
   expires_at: Date
+  expired_at: Date | null
+}
+
+export class MembershipPurchaseIneligibleError extends Error {
+  readonly status = 409
+  readonly code = CONFLICT
+  readonly provider: MembershipPurchaseProvider | null
+  readonly eligibleAt: Date | null
+
+  override readonly name: string = 'MembershipPurchaseIneligibleError'
+
+  constructor(provider: MembershipPurchaseProvider | null, eligibleAt: Date | null) {
+    super('Membership purchase is not eligible.')
+    this.provider = provider
+    this.eligibleAt = eligibleAt
+  }
 }
 
 export function createMembershipPurchaseIntentFingerprint(
@@ -85,7 +103,7 @@ export function assertMatchingPurchaseIntent(row: PurchaseIntentRow, fingerprint
       'This idempotency key was already used for a different purchase.',
       IDEMPOTENCY_KEY_REUSED,
     )
-  if (row.failed_at !== null)
+  if (row.failed_at !== null || row.expired_at !== null)
     throw createCodedError(409, 'Membership purchase is not eligible.', CONFLICT)
 }
 

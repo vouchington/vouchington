@@ -10,6 +10,7 @@ import type { ModQueueSelection } from './use-mod-queue-selection'
 export function ModQueueEscalatedPanel({
   actions,
   activeKey,
+  canRemoveReportedComments = true,
   communitySlug,
   currentUserId,
   onActiveChange,
@@ -18,6 +19,7 @@ export function ModQueueEscalatedPanel({
 }: {
   actions: ModQueueItemActions
   activeKey: string | null
+  canRemoveReportedComments?: boolean
   communitySlug: string
   currentUserId: string | null
   onActiveChange: (key: string) => void
@@ -41,6 +43,7 @@ export function ModQueueEscalatedPanel({
           <ModQueueReports
             bulkDisabled={selection.mutationsDisabled}
             activeKey={activeKey}
+            canRemoveReportedComments={canRemoveReportedComments}
             communitySlug={communitySlug}
             currentUserId={currentUserId}
             isStaff={queue.isStaff}

@@ -52,7 +52,6 @@ export type RssFeedItemFeedOptions = {
   has_unknown_hashtag?: boolean
 }
 
-// Post feed result type
 type PostFeedResult = PaginatedResult<'post'> & {
   entity_id: string
   post_type: string
@@ -61,7 +60,6 @@ type PostFeedResult = PaginatedResult<'post'> & {
   shared_at?: Date
 }
 
-// RSS feed item result type alias
 type RssFeedItemFeedResult = RssFeedItemsResult & {
   entity_id: string
   delivery_type: 'direct' | 'share'
@@ -69,7 +67,6 @@ type RssFeedItemFeedResult = RssFeedItemsResult & {
   shared_at?: Date
 }
 
-// Feed response types
 type FeedPage<TResult extends PaginatedResult> = { results: TResult[]; page_info: PageInfo }
 export type PostFeedResponse = FeedPage<PostFeedResult>
 export type RssFeedItemFeedResponse = FeedPage<RssFeedItemFeedResult>

@@ -6,6 +6,7 @@ import * as identity from './identity.mts'
 import * as invoices from './invoices.mts'
 import * as portal from './portal.mts'
 import {
+  closeMembershipCheckoutOperation,
   createBillingPortalSessionOperation,
   createIdentityCheckoutSessionOperation,
   createMembershipCheckoutSessionOperation,
@@ -53,6 +54,23 @@ describe('Stripe operations', () => {
       }),
     )
   })
+
+  it.each(['complete', 'expired'])('settles a refused checkout close as %s', async status => {
+    vi.spyOn(checkout, 'expireCheckoutSession').mockRejectedValue(new Error('refused'))
+    vi.spyOn(checkout, 'retrieveCheckoutSession').mockResolvedValue({ status } as never)
+
+    await expect(closeMembershipCheckoutOperation('cs_123')).resolves.toBe(status)
+  })
+
+  it.each([{ status: 'open' }, null])(
+    'reports the refusal when the checkout reads back as %o',
+    async session => {
+      vi.spyOn(checkout, 'expireCheckoutSession').mockRejectedValue(new Error('refused'))
+      vi.spyOn(checkout, 'retrieveCheckoutSession').mockResolvedValue(session as never)
+
+      await expect(closeMembershipCheckoutOperation('cs_123')).rejects.toThrow('refused')
+    },
+  )
 
   it('creates an identity checkout workflow with stable customer and checkout idempotency keys', async () => {
     vi.spyOn(customers, 'getOrCreateStripeCustomer').mockResolvedValue({

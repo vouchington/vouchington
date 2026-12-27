@@ -104,7 +104,6 @@ export function PostDetailBody({
         />
       )}
 
-      {/* Content */}
       <div data-pw='post-detail-content'>
         {isRejected ? (
           isOwner ? (

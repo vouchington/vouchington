@@ -240,4 +240,34 @@ describe('IntegrityPenaltiesClient', () => {
     expect(screen.queryByRole('button', { name: 'Load next page' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /refresh/i })).toBeDisabled()
   })
+
+  it('renders the penalties header before annual penalty reviews', () => {
+    mockUseIntegrityPenalties.mockReturnValue(makeState())
+
+    render(
+      <IntegrityPenaltiesClient
+        endpoint='/api/v1/report-integrity/penalties'
+        flagsPath='/report-integrity/flags'
+        initialData={initialData}
+        initialStatus='active'
+        penaltiesPath='/report-integrity/penalties'
+        getById={vi.fn<VitestLooseMock>()}
+        revoke={vi.fn<VitestLooseMock>()}
+        annualReviews={{
+          initialDuePage: {
+            results: [],
+            page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+          },
+          getDue: vi.fn<VitestLooseMock>(),
+          review: vi.fn<VitestLooseMock>(),
+        }}
+      />,
+    )
+
+    const header = screen.getByRole('banner')
+    const annualReviews = screen.getByRole('region', { name: /annual penalty reviews/i })
+    expect(header.compareDocumentPosition(annualReviews) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+  })
 })

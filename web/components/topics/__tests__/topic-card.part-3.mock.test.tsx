@@ -19,7 +19,6 @@ vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(import('next/dynamic'), () => createNextDynamicMock())
 
-// Capture props passed to the vote button for assertions
 let mockLastVoteButtonProps: Record<string, unknown> | null = null
 
 vi.mock(

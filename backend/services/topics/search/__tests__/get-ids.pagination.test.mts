@@ -19,40 +19,38 @@ describe('get-ids (pagination)', () => {
   })
 
   it('pagination works with filters', async () => {
-    const topicIds = []
-    for (let i = 0; i < 5; i++) {
-      const topicId = await insertTestTopic({
-        name: `Spending Topic ${i} ${Math.random()}`,
-        slug: `spending-${i}-${Date.now()}-${Math.random()}`,
+    const marker = `SpendingPages${Date.now()}${Math.random().toString(36).slice(2)}`
+    const insertMarkedTopic = (label: string) =>
+      insertTestTopic({
+        name: `${marker} ${label}`,
+        slug: `${marker}-${label}`.toLowerCase(),
         createdById: user.id,
       })
-      topicIds.push(topicId)
+    // Newest first, page 1 would start with the newest one and page 2 would end with the oldest.
+    await insertMarkedTopic('uncategorized-oldest')
+    const spendingTopicIds: string[] = []
+    for (const label of ['one', 'two', 'three']) {
+      const topicId = await insertMarkedTopic(label)
       await addSpendingCategoryToTopic(topicId)
+      spendingTopicIds.push(topicId)
     }
+    await insertMarkedTopic('uncategorized-newest')
 
-    const page1 = await getTopicIds({
+    const options = {
       spending_category: true,
+      text_search_query: marker,
+      sort: 'new' as const,
       limit: 2,
-    })
-
-    expect(page1.results.length).toBe(2)
-
+    }
+    const page1 = await getTopicIds(options)
+    expect(page1.results).toHaveLength(2)
     expect(page1.page_info.has_next_page).toBe(true)
-    expect(page1.page_info.end_cursor).toBeTruthy()
-    const page2 = await getTopicIds({
-      spending_category: true,
-      limit: 2,
-      after: page1.page_info.end_cursor ?? undefined,
-    })
 
-    const page1Ids = new Set(page1.results.map(r => r.id))
-    const page2Ids = new Set(page2.results.map(r => r.id))
-    const overlap = [...page1Ids].filter(id => page2Ids.has(id))
-    expect(overlap.length).toBe(0)
-
-    // All results should have spending category (we can't directly verify this in the result,
-    // but the query should have filtered correctly)
-    expect(page2.results.length).toBeGreaterThan(0)
+    const page2 = await getTopicIds({ ...options, after: page1.page_info.end_cursor! })
+    expect(page2.page_info.has_next_page).toBe(false)
+    expect([...page1.results, ...page2.results].map(r => r.id).toSorted()).toEqual(
+      spendingTopicIds.toSorted(),
+    )
   })
 
   it('pagination works correctly for sort=relevance with text search across tiers', async () => {

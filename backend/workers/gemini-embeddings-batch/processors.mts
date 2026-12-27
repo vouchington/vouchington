@@ -96,7 +96,6 @@ export const processBatchPollingDispatcher = async (cursor?: BatchListingCursor)
 }
 
 export const processBatchCreationDispatcher = async () => {
-  // Enqueue all batch creation jobs
   await Promise.all([
     enqueueCreateTopicEmbeddingsBatch(),
     enqueueCreatePostEmbeddingsBatch(),

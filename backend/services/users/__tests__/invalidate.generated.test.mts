@@ -1,9 +1,9 @@
 import { it, expect, describe } from 'vitest'
 import { invalidate } from '@services/entity-cache/invalidate'
 import { caches } from '@services/entity-cache/caches'
-import { createTestUser } from '@voucha/test-helpers'
+import { createTestUser, softDeleteUser } from '@voucha/test-helpers'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { getPrivateUserByAny, getPublicUserByAny } from '../get.mts'
-import type { PrivateUser } from '../types.mts'
 
 const getUserPrivateByAnyCached = caches.users_private.cacheGetByAny(getPrivateUserByAny)
 const getUserPublicByAnyCached = caches.users_public.cacheGetByAny(getPublicUserByAny)
@@ -18,47 +18,39 @@ describe('invalidate.generated (users)', () => {
     await expect(invalidate.users(fakeId)).resolves.toBeUndefined()
   })
 
-  it('invalidate.users case-insensitive keys resolve to same cache and invalidate properly', async () => {
-    const user = await createTestUser({ administrator: true })
-    // Populate cache with lowercase key
-    await getUserPrivateByAnyCached(user!.id)
-    await getUserPublicByAnyCached(user!.id)
+  it('invalidate.users evicts the cached user when given an upper-case id', async () => {
+    const user = await createTestUser()
+    const key = user.id.toUpperCase()
+    await settleCacheFills(() => getUserPrivateByAnyCached(user.id))
+    await settleCacheFills(() => getUserPublicByAnyCached(user.id))
 
-    const cached1 = (await getUserPrivateByAnyCached(user!.id.toUpperCase())) as PrivateUser | null
-    expect(cached1!.id).toBe(user!.id)
+    // The helper writes past the cache, so both reads still return the stale user.
+    await softDeleteUser(user.id)
+    expect(await getUserPrivateByAnyCached(key)).toMatchObject({ id: user.id })
+    expect(await getUserPublicByAnyCached(key)).toMatchObject({ id: user.id })
 
-    await invalidate.users(user!.id.toUpperCase())
+    await invalidate.users(key)
 
-    const result1 = (await getUserPrivateByAnyCached(user!.id)) as PrivateUser | null
-    const result2 = (await getUserPrivateByAnyCached(user!.id.toUpperCase())) as PrivateUser | null
-
-    expect(result1!.id).toBe(user!.id)
-    expect(result2!.id).toBe(user!.id)
+    expect(await getUserPrivateByAnyCached(user.id)).toBeNull()
+    expect(await getUserPublicByAnyCached(user.id)).toBeNull()
   })
 
-  it('invalidate.users case-insensitive username keys resolve to same cache and invalidate properly', async () => {
-    const user = await createTestUser({ administrator: true })
-    if (!user!.username) {
-      return
-    }
+  it('invalidate.users evicts the cached user when given an upper-case username', async () => {
+    const user = await createTestUser()
+    const username = user.username!
+    const key = username.toUpperCase()
+    expect(key).not.toBe(username)
+    await settleCacheFills(() => getUserPrivateByAnyCached(username))
+    await settleCacheFills(() => getUserPublicByAnyCached(username))
 
-    // Populate cache with lowercase username
-    await getUserPrivateByAnyCached(user!.username)
-    await getUserPublicByAnyCached(user!.username)
+    // The helper writes past the cache, so both reads still return the stale user.
+    await softDeleteUser(user.id)
+    expect(await getUserPrivateByAnyCached(key)).toMatchObject({ id: user.id })
+    expect(await getUserPublicByAnyCached(key)).toMatchObject({ id: user.id })
 
-    const cached1 = (await getUserPrivateByAnyCached(
-      user!.username.toUpperCase(),
-    )) as PrivateUser | null
-    expect(cached1!.id).toBe(user!.id)
+    await invalidate.users(key)
 
-    await invalidate.users(user!.username.toUpperCase())
-
-    const result1 = (await getUserPrivateByAnyCached(user!.username)) as PrivateUser | null
-    const result2 = (await getUserPrivateByAnyCached(
-      user!.username.toUpperCase(),
-    )) as PrivateUser | null
-
-    expect(result1!.id).toBe(user!.id)
-    expect(result2!.id).toBe(user!.id)
+    expect(await getUserPrivateByAnyCached(username)).toBeNull()
+    expect(await getUserPublicByAnyCached(username)).toBeNull()
   })
 })
