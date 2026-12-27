@@ -1615,7 +1615,7 @@
 {"id":"copy.extracted.communities.communityBanDialog.banningThisUserFrom_49d3df6d","value":"Bane este usuário de"},
 {"id":"copy.extracted.communities.communityBanDialog.banning_0a933b8e","value":"Baneando…"},
 {"id":"copy.extracted.communities.communityBanDialog.duration_4fc52a3c","value":"Duração"},
-{"id":"copy.extracted.communities.communityBanDialog.enterAReasonVisibleToModerators_12946daf","value":"Insira um motivo visível para os moderadores…"},
+{"id":"copy.extracted.communities.communityBanDialog.enterAReasonVisibleToModerators_12946daf","value":"A pessoa banida e os moderadores podem ver este motivo."},
 {"id":"copy.extracted.communities.communityBanDialog.permanent_455a9549","value":"Permanente"},
 {"id":"copy.extracted.communities.communityBanDialog.reasonOptional_0f7d4664","value":"Motivo (opcional)"},
 {"id":"copy.extracted.communities.communityBanDialog.thisUser_0913f7bb","value":"este usuário"},
