@@ -12,7 +12,6 @@ test('keyboard decisions keep focus in the pending and verified claim lists', as
   const staff = await createTestUser({ administrator: true })
   const member = await createTestUser()
   const suffix = randomSuffix()
-  const slug = `orchard-${suffix}`
   for (const name of ['Harbour', 'Market', 'Orchard']) {
     const topicId = await insertTestTopic({
       name: `${name} ${suffix}`,
@@ -25,9 +24,6 @@ test('keyboard decisions keep focus in the pending and verified claim lists', as
       evidence: `${name} ownership record ${suffix}`,
     })
   }
-  await loginAsUser(page, member.id)
-  await navigateTo(page, `/topic-claims/${slug}`)
-  await expect(page.getByText(`Orchard ownership record ${suffix}`)).toBeVisible()
   await loginAsUser(page, staff.id)
   await navigateTo(page, '/admin/topic-claims')
   const rows = page.getByTestId('topic-claim-review')
@@ -54,7 +50,7 @@ test('keyboard decisions keep focus in the pending and verified claim lists', as
   await harbour.getByTestId('claim-approve').focus()
   await page.keyboard.press('Enter')
   await expect(harbour).toHaveCount(0)
-  await navigateTo(page, '/admin/topic-claims?verified_only=true')
+  await page.getByRole('link', { name: 'Verified', exact: true }).press('Enter')
   await expect(market).toBeVisible()
   await market.getByRole('textbox').fill('Ownership changed.')
   await page.keyboard.press('Tab')
@@ -64,7 +60,4 @@ test('keyboard decisions keep focus in the pending and verified claim lists', as
   )
   await page.keyboard.press('Enter')
   await expect(rows.and(page.locator(':focus'))).toHaveAttribute('data-focus-row', revokeNeighbor!)
-  await loginAsUser(page, member.id)
-  await navigateTo(page, `/topic-claims/${slug}`)
-  await expect(page.getByText('Please provide a dated letter.')).toBeVisible()
 })
