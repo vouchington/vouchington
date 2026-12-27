@@ -104,20 +104,19 @@ test.describe('Staff 404 titles and 404 console cleanliness', () => {
     expect(consoleIssues).toStrictEqual([])
   })
 
-  test('site moderator without community role opening community moderation gets the generic 404 title', async ({
+  test('site moderator without community role opens community moderation without console errors', async ({
     page,
   }) => {
     const moderator = await createSiteModeratorUser()
     const communityModerationPath = '/communities/voucha-platform/settings/moderation'
-    const consoleIssues = trackConsoleIssues(page, [communityModerationPath])
+    const consoleIssues = trackConsoleIssues(page, [])
 
     await loginAsUser(page, moderator.id)
     await navigateTo(page, communityModerationPath)
 
-    const statusTitle = page.getByTestId('status-page-title')
-    await expect(statusTitle).toBeVisible()
-    await expect(statusTitle).toContainText('Page not found')
-    await expect(page).toHaveTitle('Vouchington')
+    await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
+    await expect(page.getByTestId('status-page-title')).toHaveCount(0)
+    await expect(page).toHaveTitle(/^Moderation:/)
     expect(consoleIssues).toStrictEqual([])
   })
 
