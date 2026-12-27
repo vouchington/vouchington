@@ -140,39 +140,14 @@ describe('messages client api helpers', () => {
       }
       mockPost.mockResolvedValueOnce({ message })
 
-      const result = await sendDirectMessage('conv-abc', 'Hello!')
+      const result = await sendDirectMessage('conv-abc', 'Hello!', 'send-key')
 
       expect(mockPost).toHaveBeenCalledWith(
         '/api/v1/my/messages/conv-abc/messages',
         { text: 'Hello!' },
-        { headers: { 'Idempotency-Key': expect.any(String) } },
+        { headers: { 'Idempotency-Key': 'send-key' } },
       )
       expect(result).toEqual({ message })
-    })
-
-    it('reuses the key after a failed send and takes a new one after a successful send', async () => {
-      const { calls } = mockPost.mock
-      mockPost.mockRejectedValueOnce(new Error('timed out')).mockResolvedValue({ message: {} })
-
-      await expect(sendDirectMessage('conv-abc', 'ok')).rejects.toThrow('timed out')
-      await sendDirectMessage('conv-abc', 'ok')
-      await sendDirectMessage('conv-abc', 'ok')
-
-      expect(calls).toHaveLength(3)
-      expect(calls[1]).toEqual(calls[0])
-      expect(calls[2]).not.toEqual(calls[0])
-    })
-
-    it('takes a new key for a failed text once another text was sent', async () => {
-      const { calls } = mockPost.mock
-      mockPost.mockRejectedValueOnce(new Error('timed out')).mockResolvedValue({ message: {} })
-
-      await expect(sendDirectMessage('conv-abc', 'yes')).rejects.toThrow('timed out')
-      await sendDirectMessage('conv-abc', 'On my way')
-      await sendDirectMessage('conv-abc', 'yes')
-
-      expect(calls).toHaveLength(3)
-      expect(calls[2]).not.toEqual(calls[0])
     })
   })
 })

@@ -1,7 +1,6 @@
 'use client'
 
 import { clientApi } from './instance'
-import { sendMessageOnce } from './message-send-idempotency'
 import type { PageInfo } from '@/types/api-responses'
 import type {
   CommunityModmailInboxResponseBody,
@@ -78,14 +77,12 @@ export function sendModmailMessage(
   communitySlug: string,
   conversationId: string,
   text: string,
+  idempotencyKey: string,
 ): Promise<{ message: ModmailMessage }> {
-  const endpoint = `/api/v1/communities/${encodeURIComponent(communitySlug)}/modmail/${conversationId}/messages`
-  return sendMessageOnce(endpoint, text, idempotencyKey =>
-    clientApi.post<{ message: ModmailMessage }>(
-      endpoint,
-      { text },
-      { headers: { 'Idempotency-Key': idempotencyKey } },
-    ),
+  return clientApi.post<{ message: ModmailMessage }>(
+    `/api/v1/communities/${encodeURIComponent(communitySlug)}/modmail/${conversationId}/messages`,
+    { text },
+    { headers: { 'Idempotency-Key': idempotencyKey } },
   )
 }
 

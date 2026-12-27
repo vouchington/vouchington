@@ -1,7 +1,6 @@
 'use client'
 
 import { clientApi } from './instance'
-import { sendMessageOnce } from './message-send-idempotency'
 import type {
   DirectConversation,
   DirectConversationsResponse,
@@ -70,13 +69,15 @@ export function getDirectMessageThreadClient(
 export function sendDirectMessage(
   conversationId: string,
   text: string,
+  idempotencyKey: string,
 ): Promise<{
   message: { id: string; conversation_id: string; body_text: string; created_at: string }
 }> {
-  const endpoint = `/api/v1/my/messages/${conversationId}/messages`
-  return sendMessageOnce(endpoint, text, idempotencyKey =>
-    clientApi.post<{
-      message: { id: string; conversation_id: string; body_text: string; created_at: string }
-    }>(endpoint, { text }, { headers: { 'Idempotency-Key': idempotencyKey } }),
+  return clientApi.post<{
+    message: { id: string; conversation_id: string; body_text: string; created_at: string }
+  }>(
+    `/api/v1/my/messages/${conversationId}/messages`,
+    { text },
+    { headers: { 'Idempotency-Key': idempotencyKey } },
   )
 }

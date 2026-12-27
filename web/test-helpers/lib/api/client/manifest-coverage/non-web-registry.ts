@@ -7,6 +7,7 @@ import {
   getDirectMessageThreadClient,
   getMyMessagesClient,
   removeConversationParticipant,
+  sendDirectMessage,
   updateConversationParticipantPolicy,
 } from '../../../../../lib/api/client/messages'
 import {
@@ -120,12 +121,13 @@ export const nonWebClientEndpointRegistry: Record<string, ManifestEndpoint> = {
       limit: 50,
     }),
   ),
-  'native.messages.send.default': {
-    method: 'POST',
-    path: '/api/v1/my/messages/00000000-0000-7000-8000-000000000101/messages',
-    requestHeaders: { 'Idempotency-Key': '70000000-0000-7000-8000-000000010146' },
-    requestBody: { text: 'Sent from native' },
-  },
+  'native.messages.send.default': endpointFromClientHelper(() =>
+    sendDirectMessage(
+      '00000000-0000-7000-8000-000000000101',
+      'Sent from native',
+      '70000000-0000-7000-8000-000000010146',
+    ),
+  ),
   'native.messages.participants.default': {
     method: 'GET',
     path: '/api/v1/my/messages/00000000-0000-7000-8000-000000000101/participants',

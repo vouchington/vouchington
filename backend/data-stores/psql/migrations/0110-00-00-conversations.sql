@@ -168,6 +168,7 @@ CREATE TABLE IF NOT EXISTS conversation_messages (
   kind conversation_message_kinds NOT NULL DEFAULT 'chat',
   content JSONB,
   body_text TEXT,
+  -- Client-chosen replay key: it identifies a send and references no row.
   -- guardrails-disable-next-line uuid-must-be-key
   idempotency_key UUID,
   CONSTRAINT chk_conversation_messages__kind_content

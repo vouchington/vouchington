@@ -112,12 +112,12 @@ describe('modmail client api helpers', () => {
       const message = { id: 'msg-1', body_text: 'Hello' }
       mockPost.mockResolvedValueOnce({ message })
 
-      const result = await sendModmailMessage('my-community', 'conv-1', 'Hello')
+      const result = await sendModmailMessage('my-community', 'conv-1', 'Hello', 'send-key')
 
       expect(mockPost).toHaveBeenCalledWith(
         '/api/v1/communities/my-community/modmail/conv-1/messages',
         { text: 'Hello' },
-        { headers: { 'Idempotency-Key': expect.any(String) } },
+        { headers: { 'Idempotency-Key': 'send-key' } },
       )
       expect(result).toEqual({ message })
     })

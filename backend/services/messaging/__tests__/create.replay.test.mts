@@ -4,7 +4,7 @@ import { createTestUser, WEB_PROVENANCE } from '@voucha/test-helpers'
 import { ENTITY_LISTENERS_CONVERSATION_MESSAGE_CREATED_JOB } from '@queues/background/enqueues/entity-listeners-jobs'
 import { backgroundQueue } from '@voucha/test-helpers/shared-background-queue'
 import { createConversationMessage, findOrCreateDirectConversation } from '../create.mts'
-import { getConversationMessages } from '../get.mts'
+import { getConversationMessages, getMyDirectConversations } from '../get.mts'
 import { removeConversationParticipant } from '../participants.mts'
 
 async function openConversation() {
@@ -15,7 +15,7 @@ async function openConversation() {
 }
 
 describe('createConversationMessage with an idempotency key', () => {
-  it('stores one message and notifies once when the same send arrives twice at once', async () => {
+  it('stores one message, notifies once and moves the conversation once when the same send arrives twice at once', async () => {
     const { sender, conversation } = await openConversation()
     const idempotencyKey = randomUUID()
     const add = vi.spyOn(backgroundQueue, 'add')
@@ -25,6 +25,7 @@ describe('createConversationMessage with an idempotency key', () => {
       })
     try {
       const [first, second] = await Promise.all([send(), send()])
+      const [sorted] = await getMyDirectConversations(sender.id)
       const third = await send()
 
       expect(second).toEqual(first)
@@ -32,6 +33,7 @@ describe('createConversationMessage with an idempotency key', () => {
       expect((await getConversationMessages(conversation.id)).map(message => message.id)).toEqual([
         first.id,
       ])
+      expect(await getMyDirectConversations(sender.id)).toEqual([sorted])
       const notifications = add.mock.calls.filter(
         ([name, data]) =>
           name === ENTITY_LISTENERS_CONVERSATION_MESSAGE_CREATED_JOB.name &&
