@@ -20,7 +20,7 @@ test.describe('Email unsubscribe', () => {
 
     await page.context().clearCookies()
     // ast-grep-ignore: playwright-no-query-string-navigation -- emailed unsubscribe link with ?token= is the deep-link feature under test
-    await navigateTo(page, `/api/v1/email-unsubscribe${unsubscribeUrl.search}`)
+    await navigateTo(page, `${unsubscribeUrl.pathname}${unsubscribeUrl.search}`)
 
     const unsubscribeButton = page.getByTestId('public-email-unsubscribe-button')
     await expect(unsubscribeButton).toBeVisible()
