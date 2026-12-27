@@ -8,7 +8,14 @@ import { cloudflareWorkerProjects } from './cloudflare-worker-projects.mts'
 const fiveSecondTestBudget = { testTimeout: 5_000, hookTimeout: 5_000 }
 const webApiProject: TestProjectConfiguration = {
   extends: true,
-  resolve: { alias: webAlias },
+  resolve: {
+    alias: {
+      ...webAlias,
+      // Resolve the package directory to its server entry. Bun's package export imports
+      // @sentry/bun, and enabling browser exports globally breaks the server's AWS SDK.
+      '@sentry/nextjs': resolve(process.cwd(), 'web/node_modules/@sentry/nextjs'),
+    },
+  },
   test: {
     ...fiveSecondTestBudget,
     pool: 'forks',
