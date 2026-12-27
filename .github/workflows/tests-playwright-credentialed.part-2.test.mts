@@ -7,7 +7,7 @@ import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
 // Split out of tests-playwright-credentialed.test.mts to stay under the oxlint max-lines cap.
-// Covers the "Run Playwright credentialed tests" step's retry signal and deadline clock.
+// Covers the "Run Playwright credentialed tests" step's exit code and deadline clock.
 const workflow = readFileSync('.github/workflows/tests-playwright-credentialed.yml', 'utf8')
 const parsedWorkflow = load(workflow) as {
   jobs?: Record<

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
-// Covers the "Run Playwright tests" step's shard invocation and retry signal.
+// Covers the "Run Playwright tests" step's shard invocation and exit code.
 const workflow = readFileSync('.github/workflows/tests-playwright.yml', 'utf8')
 const parsedWorkflow = load(workflow) as {
   jobs?: Record<string, { steps?: Array<{ name?: string; run?: string }> }>
