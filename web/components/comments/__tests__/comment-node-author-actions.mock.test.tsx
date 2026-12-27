@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeData } from '@/test-helpers/components/comment-tree-fixtures'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import { deletePost, updatePost } from '@/lib/api/client/post-mutations'
+import { PublishedCommentChange } from '../published-comment-change'
 import { CommentTree } from '../comment-tree'
 
 vi.mock(import('@/lib/auth/context'), () => ({
@@ -23,18 +24,21 @@ vi.mock(import('@/lib/api/client/markdown'), () => ({
 const post = makeCommentPost({ can_delete: true, can_edit_content: true })
 
 describe('CommentNode for its author', () => {
+  const recordChange = vi.fn<VitestLooseMock>()
   beforeEach(() => {
     vi.clearAllMocks()
     // The tree holds what an edit or delete changed. A locked thread has no reply box of its own.
     render(
-      <CommentTree
-        data={{ ...makeData([post]), markdown_to_html: { c1: '<p>Hello</p>' } }}
-        rootPostId='root-1'
-        rootPostType='discussion'
-        rootLockedAt='2026-01-01T00:00:00Z'
-        isAdmin={false}
-        hideDownCount={false}
-      />,
+      <PublishedCommentChange value={recordChange}>
+        <CommentTree
+          data={{ ...makeData([post]), markdown_to_html: { c1: '<p>Hello</p>' } }}
+          rootPostId='root-1'
+          rootPostType='discussion'
+          rootLockedAt='2026-01-01T00:00:00Z'
+          isAdmin={false}
+          hideDownCount={false}
+        />
+      </PublishedCommentChange>,
     )
   })
 
@@ -71,6 +75,10 @@ describe('CommentNode for its author', () => {
 
     await waitFor(() => expect(screen.queryByText('<p>Hello</p>')).not.toBeInTheDocument())
     expect(deletePost).toHaveBeenCalledExactlyOnceWith('c1')
+    expect(recordChange).toHaveBeenCalledExactlyOnceWith(
+      'deleted',
+      expect.objectContaining({ id: 'c1' }),
+    )
     expect(screen.queryByTestId('user-link')).not.toBeInTheDocument()
   })
 
