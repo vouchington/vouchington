@@ -19,6 +19,7 @@ import {
   type SearchPageInfo,
 } from './paged-search.mts'
 import { objectSchema, outcomeSchema } from '@vouchington/mcp-server/schema'
+import { sanitizeTitle } from '@vouchington/mcp-server/untrusted'
 import { componentSchema } from './route-response-schema.mts'
 
 type ToolArgs = PagedSearchArgs & {
@@ -107,11 +108,13 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
 
       return {
         success: true,
-        topics: results.map(result => ({
-          id: result.id,
-          name: result.name,
-          slug: result.slug,
-        })),
+        topics: await Promise.all(
+          results.map(async result => ({
+            id: result.id,
+            name: await sanitizeTitle(result.name),
+            slug: result.slug,
+          })),
+        ),
         page_info,
       }
     },
