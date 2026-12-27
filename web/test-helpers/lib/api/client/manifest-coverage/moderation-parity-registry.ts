@@ -8,7 +8,14 @@ const appealResolutionRunPath =
 const removedPostsPageTwoCursor =
   'eyJ0aW1lc3RhbXAiOiIyMDI2LTA3LTAxVDA5OjAwOjAwLjAwMDAwMFoiLCJ0aWVyIjowLCJpZCI6IjAwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDIwMSIsInNjb3BlIjoidXNlci1yZW1vdmVkLXBvc3RzOjAwMDAwMDAwLTAwMDAtNzAwMC04NzAwLTAwMDAwMDAwMDEwMTpyZW1vdmVkLWRlc2Mta2luZC1kZXNjLXBvc3QtZGVzYzp2MiJ9'
 
+const deletePost = {
+  method: 'DELETE',
+  path: '/api/v1/posts/019e8300-5e60-7000-8000-000000000000',
+} as const
+
 export const moderationParityEndpointRegistry: Record<string, ManifestEndpoint> = {
+  'native.moderation.delete-post.deleted': deletePost,
+  'native.moderation.delete-post.removed-from-community': deletePost,
   'native.moderation.report-detail.saved': {
     method: 'GET',
     path: '/api/v1/reports/019f6559-6b31-7171-b5b1-ccd9d702c45e',

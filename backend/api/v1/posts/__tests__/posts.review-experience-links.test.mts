@@ -237,7 +237,7 @@ describe('review experience links', () => {
     expect(rejectedForOwner.body.review_editable_linked_experiences).toHaveLength(1)
     await visitor.get(`/api/v1/posts/${reviewSlug}`).expect(404)
 
-    await editor.delete(experiencePath).expect(204)
+    await editor.delete(experiencePath).expect(200, { outcome: 'deleted' })
     const deleted = await editor.get(reviewPath).expect(200)
     expect(deleted.body.review_linked_experiences).toEqual([])
   })
