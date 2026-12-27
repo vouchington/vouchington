@@ -32,6 +32,15 @@ export type {
   SearchCommunitiesResult,
 } from './search-types.mts'
 
+// Only snapshot-ranked browse pages need a union with newly created communities.
+const communitySnapshotRank = {
+  name: null,
+  trending: null,
+  members: 'member_count',
+  discovery: 'discovery_score',
+  virtual_subscriptions: 'virtual_subscription_count',
+} as const
+
 export async function searchCommunities(
   options?: QueryOptions & {
     currentUser?: PrivateUser | null
@@ -61,16 +70,7 @@ export async function searchCommunities(
   const search = options?.search?.trim()
   const cursor = parseCommunitySearchCursor(options?.after, sort, !!search)
   const listedVirtual = !!options?.hasListItems && sort === 'virtual_subscriptions'
-  const includesNewCommunities =
-    !search &&
-    !listedVirtual &&
-    (sort === 'members' || sort === 'discovery' || sort === 'virtual_subscriptions')
-  const rankColumn =
-    sort === 'members'
-      ? 'member_count'
-      : sort === 'discovery'
-        ? 'discovery_score'
-        : 'virtual_subscription_count'
+  const rankColumn = communitySnapshotRank[sort]
   const candidates = startCommunityCandidates(
     sort,
     !!options?.hasListItems,
@@ -143,7 +143,7 @@ export async function searchCommunities(
 
   if (search && (sort === 'name' || sort === 'trending'))
     appendMatchedPageCounts(candidates, sort === 'trending')
-  if (includesNewCommunities) {
+  if (!search && !listedVirtual && rankColumn) {
     appendNewCommunityCandidates(candidates, {
       rankColumn,
       eligibility,
