@@ -40,9 +40,13 @@ main_plan() {
   # One process per plan, each with its own deadline, so a slow plan cannot starve the other.
   for framework in vitest playwright; do
     code=0
-    "$runner/node_modules/.bin/no-mistakes" --timeout 150 --lock-timeout 10 tests plan "$framework" \
-      --base "$BEFORE_SHA" --head "$GITHUB_SHA" --environment pullRequest --format json \
-      > "$plans/$framework.json" 2> "$plans/$framework.json.stderr" || code=$?
+    # Capped (in KiB) below the runner's 16 GB, as in test-plan-compute.sh.
+    (
+      ulimit -v 12000000 &&
+        exec "$runner/node_modules/.bin/no-mistakes" --timeout 150 --lock-timeout 10 \
+          tests plan "$framework" --base "$BEFORE_SHA" --head "$GITHUB_SHA" \
+          --environment pullRequest --format json
+    ) > "$plans/$framework.json" 2> "$plans/$framework.json.stderr" || code=$?
     cat "$plans/$framework.json.stderr" >&2
     if [ "$code" -ne 0 ]; then
       echo "::warning::$framework test plan failed (exit $code)"
