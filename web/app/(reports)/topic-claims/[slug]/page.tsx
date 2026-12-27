@@ -18,6 +18,15 @@ interface Props {
   params: Promise<{ slug: string }>
 }
 
+async function getCurrentClaim(slug: string) {
+  const latest = (await getTopicClaims(slug, false, true, 1)).results[0]
+  if (!latest?.rejected_at && !latest?.revoked_at) return latest
+
+  // A merge can move newer history onto a topic with an older live claim.
+  const active = await getTopicClaims(slug, true, true, 1)
+  return active.results[0] ?? latest
+}
+
 export default async function ClaimTopicPage({ params }: Props) {
   const { slug } = await params
   const currentUser = await getCurrentUser()
@@ -29,11 +38,7 @@ export default async function ClaimTopicPage({ params }: Props) {
     permanentRedirect(topicClaimHref(topicData.topic))
   }
 
-  const [t, existingClaims] = await Promise.all([
-    getTranslations(),
-    getTopicClaims(slug, false, true, 1),
-  ])
-  const existingClaim = existingClaims.results[0]
+  const [t, existingClaim] = await Promise.all([getTranslations(), getCurrentClaim(slug)])
 
   return (
     <>

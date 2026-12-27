@@ -92,6 +92,7 @@ describe('ClaimTopicPage', () => {
   beforeEach(() => {
     mockNav.reset()
     vi.clearAllMocks()
+    mockGetTopicClaims.mockResolvedValue({ results: [] })
   })
 
   it('redirects to login when not signed in', async () => {
@@ -195,6 +196,20 @@ describe('ClaimTopicPage', () => {
       )
     },
   )
+
+  it('prefers a live claim when a topic merge brings in newer rejected history', async () => {
+    mockGetCurrentUser.mockResolvedValueOnce(signedInUser)
+    mockGetTopicClaims
+      .mockResolvedValueOnce({
+        results: [{ rejected_at: '2026-03-01', rejection_reason: 'Missing proof' }],
+      })
+      .mockResolvedValueOnce({ results: [{ verified_at: '2026-01-01' }] })
+    render(await ClaimTopicPage({ params: Promise.resolve({ slug: 'acme' }) }))
+    expect(mockGetTopicClaims).toHaveBeenNthCalledWith(2, 'acme', true, true, 1)
+    expect(screen.getByText('Verified')).toBeVisible()
+    expect(screen.queryByText('Missing proof')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Complete claim' })).toBeNull()
+  })
 
   it('confirms the date and evidence instead of asking for another submission', async () => {
     mockGetCurrentUser.mockResolvedValueOnce(signedInUser)
