@@ -11182,6 +11182,7 @@
 {"alias":"shared.moderation.deletedContent","consumer":"web","copyId":"copy.shared.moderation.deletedContent"},
 {"alias":"shared.moderation.postEntityType","consumer":"web","copyId":"copy.native.dotnet.posts.post"},
 {"alias":"shared.moderation.privateContent","consumer":"web","copyId":"copy.shared.moderation.privateContent"},
+{"alias":"shared.modmail.replyRejected","consumer":"web","copyId":"copy.shared.modmail.replyRejected"},
 {"alias":"shared.navigation.community","consumer":"web","copyId":"copy.shared.navigation.community"},
 {"alias":"shared.navigation.communityNewsFilter","consumer":"web","copyId":"copy.shared.navigation.communityNewsFilter"},
 {"alias":"shared.navigation.findFriends","consumer":"web","copyId":"copy.shared.navigation.findFriends"},

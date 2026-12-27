@@ -4,6 +4,7 @@ import {
   mockGetModmailThreadClient,
   mockOnError,
   mockGetModmailMessagesClient,
+  mockResolveModmailThread,
   mockSendModmailMessage,
 } from '@/test-helpers/app/communities/modmail-thread-client.mock-support'
 
@@ -132,6 +133,31 @@ describe('ModmailThreadClient', () => {
     })
   })
 
+  it('keeps a local draft without reporting a failed send when the moderator resolves', async () => {
+    mockResolveModmailThread.mockResolvedValueOnce({
+      thread: makeThread({ resolved_at: '2026-02-02T00:00:00Z' }),
+    })
+    render(
+      <ModmailThreadClient
+        communitySlug='test-community'
+        thread={makeThread()}
+        initialMessages={[]}
+        initialHasMore={false}
+        initialEndCursor={null}
+        isMod
+      />,
+    )
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'Unsent note' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Resolve' }))
+    await waitFor(() => expect(input).toHaveAttribute('readonly'))
+    expect(input).toHaveValue('Unsent note')
+    expect(screen.getByText('resolved')).toBeVisible()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+    expect(mockSendModmailMessage).not.toHaveBeenCalled()
+  })
+
   it('keeps the rejected draft read-only after confirming resolution', async () => {
     mockSendModmailMessage.mockRejectedValueOnce(new ApiError('Conflict', 409))
     mockGetModmailThreadClient.mockResolvedValueOnce({
@@ -150,7 +176,9 @@ describe('ModmailThreadClient', () => {
     const input = screen.getByRole('textbox')
     fireEvent.change(input, { target: { value: ' Draft to keep ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/resolved.*failed to send message/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This thread was resolved. Your reply was not sent.',
+    )
     expect(input).toHaveValue(' Draft to keep ')
     expect(input).toHaveAttribute('readonly')
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()

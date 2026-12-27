@@ -185,8 +185,13 @@ test.describe('Modmail — mod side', () => {
         `/communities/${communitySlug}/settings/moderation/modmail/${resolveThreadId}`,
       )
 
+      const modDraft = modPage.getByTestId('modmail-compose-input')
+      await modDraft.pressSequentially('Unsent moderator note')
       await modPage.getByTestId('modmail-resolve-button').click()
       await expect(modPage.getByTestId('modmail-resolve-button')).toBeHidden()
+      await expect(modDraft).toHaveValue('Unsent moderator note')
+      await expect(modDraft).not.toBeEditable()
+      await expect(modPage.getByTestId('modmail-thread-view').getByRole('alert')).toHaveCount(0)
     })
     const conflict = page.waitForResponse(
       res =>
@@ -196,7 +201,7 @@ test.describe('Modmail — mod side', () => {
     await page.getByTestId('modmail-send-button').click()
     expect((await conflict).status()).toBe(409)
     await expect(page.getByTestId('modmail-thread-view').getByRole('alert')).toContainText(
-      /resolved/i,
+      'This thread was resolved. Your reply was not sent.',
     )
     await expect(input).toHaveValue('Unsaved reply')
     await expect(input).not.toBeEditable()

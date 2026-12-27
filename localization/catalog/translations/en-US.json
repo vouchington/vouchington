@@ -7748,6 +7748,7 @@
 {"id":"copy.shared.moderation.deletedCommunity","value":"Deleted community"},
 {"id":"copy.shared.moderation.deletedContent","value":"Deleted content"},
 {"id":"copy.shared.moderation.privateContent","value":"Private content"},
+{"id":"copy.shared.modmail.replyRejected","value":"This thread was resolved. Your reply was not sent."},
 {"id":"copy.shared.navigation.community","value":"Community navigation"},
 {"id":"copy.shared.navigation.communityNewsFilter","value":"Select community news filter"},
 {"id":"copy.shared.navigation.findFriends","value":"Find friends navigation"},

@@ -29,6 +29,7 @@ export function ModmailThreadComposeForm({
   const t = useTranslations()
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
+  const [rejectedAfterResolution, setRejectedAfterResolution] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   if (resolved && !text) return null
@@ -39,6 +40,7 @@ export function ModmailThreadComposeForm({
       try {
         const { thread } = await getModmailThreadClient(communitySlug, threadId)
         if (thread.resolved_at) {
+          setRejectedAfterResolution(true)
           onResolved(thread)
           return
         }
@@ -85,13 +87,8 @@ export function ModmailThreadComposeForm({
         readOnly={sending || resolved}
         data-pw='modmail-compose-input'
       />
-      {resolved ? (
-        <p role='alert'>
-          {t('extracted.threadid.modmailThreadClient.resolved_dc676b42')}
-          {' — '}
-          {t('extracted.threadid.modmailThreadClient.failedToSendMessage_66b8e077')}
-        </p>
-      ) : (
+      {rejectedAfterResolution && <p role='alert'>{t('shared.modmail.replyRejected')}</p>}
+      {!resolved && (
         <Button
           type='submit'
           disabled={sending || !text.trim()}
