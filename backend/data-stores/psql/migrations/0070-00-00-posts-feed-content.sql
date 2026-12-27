@@ -426,11 +426,6 @@ WHERE community_id IS NOT NULL
 CREATE INDEX IF NOT EXISTS idx_posts__privacy_private ON posts (created_by_id, broadcast)
   WHERE privacy = 'private' AND deleted_at IS NULL;
 
--- find posts pending language detection
-CREATE INDEX IF NOT EXISTS idx_posts__lingua_rs_pending
-  ON posts (id)
-  WHERE lingua_rs_input_sha256 IS NULL;
-
 -- queries that filter to only archived posts (e.g. admin tooling, archival reports)
 CREATE INDEX IF NOT EXISTS idx_posts__archived_at
 ON posts (archived_at, id DESC)

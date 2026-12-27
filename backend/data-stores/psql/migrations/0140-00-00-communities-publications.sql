@@ -112,11 +112,6 @@ CREATE INDEX IF NOT EXISTS idx_communities__banner_image_id_bare ON communities 
 CREATE INDEX IF NOT EXISTS idx_communities__deleted_by_id ON communities (deleted_by_id) WHERE deleted_by_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_communities__archived_by_id ON communities (archived_by_id) WHERE archived_by_id IS NOT NULL;
 
--- find communities pending language detection
-CREATE INDEX IF NOT EXISTS idx_communities__lingua_rs_pending
-  ON communities (id)
-  WHERE lingua_rs_input_sha256 IS NULL;
-
 COMMENT ON TABLE communities IS 'User-created communities that group posts and members around a shared interest.';
 COMMENT ON COLUMN communities.name IS 'Display name of the community.';
 COMMENT ON COLUMN communities.slug IS 'URL-safe lowercase identifier, unique among active communities.';

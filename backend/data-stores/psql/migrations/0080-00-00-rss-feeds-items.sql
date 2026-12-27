@@ -566,11 +566,6 @@ CREATE TRIGGER trigger_sync_url_latest_published_at_delete
 AFTER DELETE ON rss_feed_items REFERENCING OLD TABLE AS prior_items
 FOR EACH STATEMENT EXECUTE FUNCTION fn_update_url_latest_published_at();
 
--- find rss feed items pending language detection
-CREATE INDEX IF NOT EXISTS idx_rss_feed_items__lingua_rs_pending
-  ON rss_feed_items (id)
-  WHERE lingua_rs_input_sha256 IS NULL;
-
 -- rss_category_identities
 -------------------------------------------------------------------------------
 

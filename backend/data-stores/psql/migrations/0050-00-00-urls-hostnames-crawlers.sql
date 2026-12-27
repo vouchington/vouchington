@@ -675,11 +675,6 @@ CREATE INDEX IF NOT EXISTS idx_crawls__unfinished
 ON crawls (id)
 WHERE completed_at IS NULL;
 
--- find crawls pending language detection
-CREATE INDEX IF NOT EXISTS idx_crawls__lingua_rs_pending
-  ON crawls (id)
-  WHERE lingua_rs_input_sha256 IS NULL;
-
 -- find crawls pending remote oEmbed enrichment
 CREATE INDEX IF NOT EXISTS idx_crawls__oembed_pending
   ON crawls (id)

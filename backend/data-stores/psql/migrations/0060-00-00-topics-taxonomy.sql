@@ -341,11 +341,6 @@ CREATE INDEX IF NOT EXISTS idx_topics__slug_trgm
 ON topics USING GIN (fn_fold_name(slug) gin_trgm_ops)
 WHERE deleted_at IS NULL AND merged_into_topic_id IS NULL;
 
--- find topics pending language detection
-CREATE INDEX IF NOT EXISTS idx_topics__lingua_rs_pending
-  ON topics (id)
-  WHERE lingua_rs_input_sha256 IS NULL;
-
 CREATE INDEX IF NOT EXISTS idx_topics__hero_image_id
 ON topics (hero_image_id)
 WHERE hero_image_id IS NOT NULL;

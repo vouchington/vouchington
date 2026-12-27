@@ -276,11 +276,6 @@ CREATE INDEX IF NOT EXISTS idx_users__vote_weight_dirty_marker
   WHERE vote_weight_recalculated_at IS NULL
     AND deleted_at IS NULL;
 
--- find users pending language detection (bio)
-CREATE INDEX IF NOT EXISTS idx_users__lingua_rs_pending
-  ON users (id)
-  WHERE lingua_rs_input_sha256 IS NULL;
-
 COMMENT ON TABLE users IS 'User accounts. Core identity table for all registered users.';
 COMMENT ON COLUMN users.platform_account_kind IS 'Reserved platform identity: official for people, system for automation, NULL for members and the deleted tombstone.';
 COMMENT ON COLUMN users.use_display_name_from IS 'Which source to use for the displayed name (username, facebook, x, etc.).';
