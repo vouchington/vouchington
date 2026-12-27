@@ -1,6 +1,17 @@
 import react from '@vitejs/plugin-react'
 import type { TestProjectConfiguration } from 'vitest/config'
-import { backendNoDataUnitTestFiles } from './backend-no-data-unit-tests.mts'
+import {
+  backendNoDataUnitTestFiles,
+  backendScriptUnitTestFiles,
+} from './backend-no-data-unit-tests.mts'
+
+const fiveSecondTestBudget = { testTimeout: 5_000, hookTimeout: 5_000 }
+const isolatedUnitTests = {
+  pool: 'forks' as const,
+  isolate: true,
+  env: { SENTRY_DSN: '' },
+  ...fiveSecondTestBudget,
+}
 
 export const backendCoreProjects: TestProjectConfiguration[] = [
   {
@@ -11,8 +22,7 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
       name: 'ts-shared',
       include: ['ts-shared/**/*.test.mts'],
       exclude: ['**/node_modules/**', '**/.git/**'],
-      testTimeout: 5_000,
-      hookTimeout: 5_000,
+      ...fiveSecondTestBudget,
     },
   },
   {
@@ -31,8 +41,7 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
         '**/*.stripe.test.mts',
         'backend/modules/aws/s3.test.mts',
       ],
-      testTimeout: 5_000,
-      hookTimeout: 5_000,
+      ...fiveSecondTestBudget,
     },
   },
   {
@@ -64,8 +73,7 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
         // Canonical contract assertions read checked-in artifacts validated by static-backend.
         'backend/test-helpers/api-fixtures/native-moderation-optional-contracts.test.mts',
       ],
-      testTimeout: 5_000,
-      hookTimeout: 5_000,
+      ...fiveSecondTestBudget,
     },
   },
   {
@@ -77,23 +85,29 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
       name: 'backend-contract-artifacts',
       include: ['backend/test-helpers/api-fixtures/native-moderation-optional-contracts.test.mts'],
       exclude: ['**/node_modules/**', '**/.git/**'],
-      testTimeout: 5_000,
-      hookTimeout: 5_000,
+      ...fiveSecondTestBudget,
     },
   },
   {
     extends: true,
     test: {
-      pool: 'forks',
-      isolate: true,
+      ...isolatedUnitTests,
+      name: 'backend-script-units',
+      include: backendScriptUnitTestFiles,
+      setupFiles: ['./backend/test-helpers/vitest.setup.sentry-mock.mts'],
+    },
+  },
+  {
+    extends: true,
+    test: {
+      ...isolatedUnitTests,
       name: 'backend-no-data-mocks',
-      env: { SENTRY_DSN: '' },
       include: [
         'backend/config/**/*.test.mts',
         'backend/**/*.no-data.mock.test.mts',
         ...backendNoDataUnitTestFiles,
       ],
-      exclude: ['**/node_modules/**', '**/.git/**'],
+      exclude: ['**/node_modules/**', '**/.git/**', ...backendScriptUnitTestFiles],
       globalSetup: [
         './backend/test-helpers/vitest.setup.aws-emulator-server.mts',
         './backend/test-helpers/vitest.setup.gcs-emulator-server.mts',
@@ -102,8 +116,6 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
         './backend/test-helpers/vitest.setup.sentry-mock.mts',
         './backend/test-helpers/vitest.setup.aws-emulator.mts',
       ],
-      testTimeout: 5_000,
-      hookTimeout: 5_000,
     },
   },
   {
@@ -117,8 +129,7 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
       exclude: ['**/node_modules/**', '**/.git/**'],
       setupFiles: ['./email-templates/test-helpers/vitest.setup.fixed-copyright-year.mts'],
       environment: 'node',
-      testTimeout: 5_000,
-      hookTimeout: 5_000,
+      ...fiveSecondTestBudget,
     },
   },
   {
@@ -131,8 +142,7 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
       exclude: ['**/node_modules/**', '**/.git/**', '**/*.mock.test.mts'],
       globalSetup: './backend/test-helpers/vitest.setup.aws-emulator-server.mts',
       setupFiles: ['./backend/test-helpers/vitest.setup.aws-emulator.mts'],
-      testTimeout: 5_000,
-      hookTimeout: 5_000,
+      ...fiveSecondTestBudget,
     },
   },
   {
@@ -150,8 +160,7 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
         './backend/test-helpers/vitest.setup.analytics-local-env.mts',
         './backend/test-helpers/vitest.setup.valkey-logger.mts',
       ],
-      testTimeout: 5_000,
-      hookTimeout: 5_000,
+      ...fiveSecondTestBudget,
     },
   },
   {
@@ -182,8 +191,7 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
         './test-helpers/vitest.setup.glide-mq-workers.mts',
         './backend/test-helpers/vitest.setup.aws-emulator.mts',
       ],
-      testTimeout: 5_000,
-      hookTimeout: 5_000,
+      ...fiveSecondTestBudget,
     },
   },
 ]

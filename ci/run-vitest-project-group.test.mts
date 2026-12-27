@@ -21,6 +21,7 @@ describe('runVitestProjectGroup', () => {
       'backend/services/analytics',
       'backend-modules',
       'backend-no-data-mocks',
+      'backend-script-units',
       'backend-test-helpers',
       'backend-email-templates',
     ])
@@ -80,6 +81,8 @@ describe('runVitestProjectGroup', () => {
           'backend-modules',
           '--project',
           'backend-no-data-mocks',
+          '--project',
+          'backend-script-units',
           '--project',
           'backend-test-helpers',
           '--project',
