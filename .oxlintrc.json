@@ -518,6 +518,8 @@
     // Policy: lazy SDK clients are `new Proxy({} as Client, …)` and tests use typed fakes; nothing
     // relies on `instanceof` for those classes, so this nominal check only flagged false positives.
     "typescript/no-unsafe-class-instance-assignment": "off",
+    // Bun does not enable this Oxlint category rule implicitly. TypeScript accepts plain numbers here.
+    "typescript/no-unsafe-enum-assignment": "error",
     "typescript/no-unsafe-function-type": "error",
     "typescript/no-unsafe-member-access": "off",
     "typescript/no-unsafe-return": "error",

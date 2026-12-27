@@ -3,8 +3,8 @@ import { WEB_TYPECHECK_ENV, workflowCommand } from './workflow-command.mts'
 
 export const staticCommands: CiLocalCommand[] = [
   workflowCommand(
-    'oxlint',
-    'pnpm exec oxlint --type-aware --deny-warnings',
+    'bun lint',
+    'bun lint --no-script --type-aware --max-warnings=0',
     'static-code-analysis-lint.sh',
   ),
   workflowCommand('jscpd', 'pnpm exec jscpd .', 'static-code-analysis.yml'),
