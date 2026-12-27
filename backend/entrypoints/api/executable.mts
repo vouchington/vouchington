@@ -2,6 +2,7 @@
 // entrypoint (`serve.mts` is the image's default command); anything else fails instead of serving,
 // so a command written for Node, such as `--eval`, cannot silently start a server.
 import { selectExecutableEntrypoint } from '@modules/utils/executable-entrypoint'
+import { applyApiStatementTimeout } from './statement-timeout.mts'
 
 /* v8 ignore start -- process entrypoint exercised by the compiled image smoke tests. */
 const ENTRYPOINTS: Record<string, () => Promise<unknown>> = {
@@ -16,7 +17,11 @@ const ENTRYPOINTS: Record<string, () => Promise<unknown>> = {
     const { runGoldenEvalSeed } = await import('./seed-golden-evals.mts')
     await runGoldenEvalSeed()
   },
-  'serve.mts': () => import('./serve.mts'),
+  'serve.mts': () => {
+    // Before the import, which creates the database pools.
+    applyApiStatementTimeout()
+    return import('./serve.mts')
+  },
   'valkey-admin.mts': () => import('./valkey-admin.mts'),
   'verify-ipv6-egress.mts': () => import('./verify-ipv6-egress.mts'),
 }
