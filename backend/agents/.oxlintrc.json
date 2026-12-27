@@ -260,6 +260,12 @@
           {
             "targets": [
               {
+                "sourcePattern": "/^(openai|@anthropic-ai\\/sdk)(\\/|$)/",
+                "importedNamePattern": ".*",
+                "allImportDeclarations": true,
+                "message": "Import model SDKs only in the provider modules. Use @modules/model-providers."
+              },
+              {
                 "callNamePattern": "^rateLimit$",
                 "constructNamePattern": "^RateLimitError$",
                 "constructArgumentCount": 0,

@@ -5,6 +5,7 @@ type SearchRssFeedItemsDependencies = {
 }
 
 export type SearchRssFeedItemsOptions = {
+  pasted_url_id?: string
   rss_feed_ids?: string[]
   topic_ids?: string[]
   category_topic_ids?: string[]

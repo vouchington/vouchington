@@ -39,7 +39,8 @@ async function runAggregate(root: string) {
     join(root, 'ast-grep-rules', ruleFile),
   )
   return spawnSync(
-    process.execPath,
+    // The repository's ast-grep command starts the aggregate with Node, even under bun test.
+    'node',
     [join(repository, 'static-code-analysis/run-ast-grep.mts'), '--scan-only'],
     {
       cwd: root,

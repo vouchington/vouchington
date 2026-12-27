@@ -165,7 +165,7 @@ export async function banUserFromCommunity(
   await invalidateCommunityMemberUserMetrics(targetUserId)
 
   import('@services/notifications/create-community-ban-notification')
-    .then(m => m.createCommunityBanNotification(targetUserId, ban.id))
+    .then(m => m.createCommunityBanNotification(targetUserId, ban.id, communityId))
     .catch(onError)
 
   return ban

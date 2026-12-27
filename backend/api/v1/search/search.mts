@@ -1,3 +1,4 @@
+import { resolvePastedUrl } from '@services/search-params/pasted-url'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import { clampAnonLimit, clampLimit } from '@services/pagination'
 import app from '../../app.mts'
@@ -37,6 +38,9 @@ app.route('/api/v1/search').get(async ctx => {
   validateTopicSearchTerms(ctx.query, [], true)
   const hashtagResult = await resolveHashtagTopicSearch(rawQ, { anonymous: !currentUser })
   const textSearchQuery = hashtagResult.textSearchQuery
+  const pasted = ctx.query.group
+    ? undefined
+    : await resolvePastedUrl(rawQ, { text_search_query: textSearchQuery })
   const hashtagTopicIds = hashtagResult.topicIds
   const hashtagAliasIds = hashtagResult.filters.flatMap(filter =>
     filter.kind === 'exact_alias' ? [filter.aliasId] : [],
@@ -44,7 +48,10 @@ app.route('/api/v1/search').get(async ctx => {
   const hasUnknownHashtag = hashtagResult.hasUnknown
   const postAfter = ctx.query.after as string | undefined
   if (postAfter) {
-    const cursorOptions = { after: postAfter, text_search_query: textSearchQuery }
+    const cursorOptions = {
+      after: postAfter,
+      text_search_query: pasted ? undefined : textSearchQuery,
+    }
     decodePostSearchCursor(
       cursorOptions,
       detectSearchSort(cursorOptions),
@@ -74,6 +81,7 @@ app.route('/api/v1/search').get(async ctx => {
 
   const result = await searchOmnisearch({
     currentUser,
+    pastedUrlId: pasted === null ? null : pasted?.pasted_url_id,
     textSearchQuery,
     hashtagTopicIds,
     hashtagAliasIds,

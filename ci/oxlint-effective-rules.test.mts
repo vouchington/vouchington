@@ -113,7 +113,12 @@ const held = 'postgres-no-external-call-while-holding-client'
 const paginate = 'restricted-api-usage: paginate'
 const dynamicConfig = 'restricted-api-usage: dynamic-config'
 const childProcess = 'restricted-api-usage: child_process'
+const sdk = 'restricted-api-usage: model SDK'
+const sdkSource = `import * as OpenAI from 'openai'
+import type { Message } from '@anthropic-ai/sdk/resources/messages'
+`
 const apiBans = [
+  [sdk, 'model SDKs'],
   [paginate, 'paginators'],
   [dynamicConfig, 'registered-key'],
   [childProcess, 'child processes'],
@@ -134,6 +139,17 @@ const backendProbes = [
 
 const probes: Array<[path: string, source: string, expected: string[]]> = [
   ...backendProbes,
+  ['backend/services/probe/sdk.mts', sdkSource, [sdk, sdk]],
+  ['backend/modules/queue-errors/rate-limit.mts', sdkSource, [sdk, sdk]],
+  ['backend/modules/scheduled-job-manifest/types.mts', sdkSource, [sdk, sdk]],
+  ['backend/api/v1/probe/sdk.mts', sdkSource, [sdk, sdk]],
+  ['backend/agents/sdk.mts', sdkSource, [sdk, sdk]],
+  ['backend/scripts/sdk.mts', sdkSource, [sdk, sdk]],
+  ['backend/services/crawler-rss/sdk.mts', sdkSource, [sdk, sdk]],
+  ['backend/test-helpers/entities/sdk.mts', sdkSource, []],
+  ['backend/modules/openai-utils/sdk.mts', sdkSource, []],
+  ['backend/modules/model-providers/sdk.mts', sdkSource, []],
+  ['backend/services/probe/sdk.test.mts', sdkSource, []],
   ['backend/api/probe/page.mts', paginationSource, Array<string>(4).fill(pagination)],
   ['backend/api/probe/continuation.mts', continuationSource, [pagination]],
   ['backend/api/probe/page.test.mts', paginationSource, []],

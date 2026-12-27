@@ -178,7 +178,7 @@ describe('ci-local', () => {
         'migrate.mts) && NODE_ENV=test ENVIRONMENT=staging node ci/check-migrated-postgres-contracts.mts',
       )
       expect(stdout).toContain(
-        'VITEST_MAX_WORKERS=1 pnpm exec ./ci/with-node-test-options vitest run --bail=3 --no-file-parallelism --project backend-postgres-schema',
+        'VITEST_MAX_WORKERS=1 bun --no-env-file test-helpers/bun-test/run.mts backend-postgres-schema',
       )
     })
 

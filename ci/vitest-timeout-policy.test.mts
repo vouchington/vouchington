@@ -146,3 +146,46 @@ describe('nested Oxlint test assertion policy', () => {
     expect(codes).toContain('no-mistakes(test-no-nullish-tolerant-assertion)')
   })
 })
+
+describe('queue assertion policy', () => {
+  it('rejects synchronous throw assertions only for known async enqueue calls', async () => {
+    const { report } = await analyzeFixture('.oxlintrc.json', root => {
+      const directory = 'backend/queues/urls-domains-blacklist'
+      mkdirSync(join(root, directory), { recursive: true })
+      const invalid = join(directory, 'invalid.test.mts')
+      const valid = join(directory, 'valid.test.mts')
+      const imports = `import { expect } from 'vitest'
+        import { enqueueBulkSourceSyncs as enqueue } from './enqueues.mts'
+        import * as queues from '@queues/urls-domains-blacklist/enqueues'
+        import { enqueueAppealResolution, enqueueAppealResolutionQueued } from '@queues/ai-agents/enqueues/appeal-resolution'
+      `
+      writeFileSync(
+        join(root, invalid),
+        `${imports}
+        import { enqueueWorkBestEffort } from './enqueues.mts'
+        expect(() => enqueueWorkBestEffort()).not.toThrow()
+        expect(() => enqueue([])).toThrow()
+        expect(() => queues.enqueueBulkSourceSyncs([])).not.toThrow()
+        expect(() => enqueueAppealResolutionQueued('id', 'run')).toThrow()
+        function check(queue: { enqueueWork(): Promise<void> }) {
+          expect(() => queue.enqueueWork()).not.toThrow()
+        }
+      `,
+      )
+      writeFileSync(
+        join(root, valid),
+        `${imports}
+        await expect(enqueue([])).rejects.toThrow()
+        expect(await queues.enqueueBulkSourceSyncs([])).toBeUndefined()
+        expect(() => enqueueAppealResolution('id', 'run')).not.toThrow()
+      `,
+      )
+      return [invalid, valid]
+    })
+    const findings = report.diagnostics.filter(
+      item => item.code === 'no-mistakes(test-no-async-to-throw)',
+    )
+    expect(findings).toHaveLength(5)
+    for (const finding of findings) expect(finding.filename).toMatch(/\/invalid\.test\.mts$/u)
+  })
+})

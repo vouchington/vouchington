@@ -29,11 +29,12 @@ test.describe('My Bans — /my/bans page', () => {
     )
 
     const communitySlug = `bans-page-test-${suffix}`
+    const communityName = `Bans Page Test Community ${suffix}`
     const banReason = `E2E ban reason ${suffix}`
     const community = await insertTestCommunity({
       createdById: owner.id,
       slug: communitySlug,
-      name: `Bans Page Test Community ${suffix}`,
+      name: communityName,
       visibility: 'public',
     })
 
@@ -82,7 +83,7 @@ test.describe('My Bans — /my/bans page', () => {
       await expect(banItem.getByTestId('my-ban-date')).toBeVisible()
       await expect(banItem.getByTestId('my-ban-reason')).toContainText(banReason)
       await expect(banItem.getByTestId('my-ban-expires')).toBeVisible()
-      await expect(banItem.getByRole('link', { name: communitySlug })).toBeVisible()
+      await expect(banItem.getByRole('link', { name: communityName })).toBeVisible()
 
       await banItem.getByTestId('appeal-dialog-trigger').click()
       await expect(memberPage.getByTestId('appeal-form')).toBeVisible()
@@ -136,10 +137,11 @@ test.describe('My Bans — /my/bans page', () => {
     )
 
     const communitySlug = `bans-noreason-${suffix}`
+    const communityName = `No Reason Ban Test ${suffix}`
     const community = await insertTestCommunity({
       createdById: owner.id,
       slug: communitySlug,
-      name: `No Reason Ban Test ${suffix}`,
+      name: communityName,
       visibility: 'public',
     })
     await insertTestCommunityMember({
@@ -174,7 +176,7 @@ test.describe('My Bans — /my/bans page', () => {
 
       await expect(memberPage.getByTestId('my-ban-no-reason').first()).toBeVisible()
 
-      await memberPage.getByRole('link', { name: communitySlug }).click()
+      await memberPage.getByRole('link', { name: communityName }).click()
       await expect(memberPage).toHaveURL(`/communities/${communitySlug}`)
     })
   })

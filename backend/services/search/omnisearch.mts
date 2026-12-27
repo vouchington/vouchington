@@ -88,12 +88,13 @@ export async function searchOmnisearch(input: OmnisearchOptions): Promise<Omnise
   const options = { ...input, limit: clampLimit(input.limit, 3) }
   const { group } = options
 
+  const skipContent = group || options.pastedUrlId === null
   const results = await Promise.allSettled([
     // Sources replace their topics below, so read extra. The topic search caps the read, so a large
     // `limit` can still come up short.
     group ? [] : searchTopicsVertical({ ...options, limit: options.limit * 2 }),
-    group ? EMPTY_POSTS : searchPostsVertical(options),
-    group ? [] : searchNewsVertical(options),
+    skipContent ? EMPTY_POSTS : searchPostsVertical(options),
+    skipContent ? [] : searchNewsVertical(options),
     group ? [] : searchDomainsVertical(options),
     group ? [] : searchCommunitiesVertical(options),
     group && group !== 'people' ? [] : searchPeopleVertical(options),

@@ -52,6 +52,17 @@ describe('CI workspace installs', () => {
     )
   })
 
+  it('scopes area patch coverage installs to @voucha/ci without lifecycle scripts', () => {
+    const source = readFileSync('.github/workflows/ci-area-coverage.yml', 'utf8')
+    const { jobs } = parse(source) as { jobs: Record<string, WorkflowJob> }
+    const setup = jobs.coverage?.steps?.find(step =>
+      step.uses?.startsWith('vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@'),
+    )
+
+    expect(installFilters('ci-area-coverage', 'coverage')).toEqual(['@voucha/ci...'])
+    expect(setup?.with?.['install-scripts']).toBe('false')
+  })
+
   it.each(['listed', 'rest'])('passes the same %s paths to both type-aware linters', shard => {
     const source = readFileSync('.github/workflows/static-code-analysis.yml', 'utf8')
     const { jobs } = parse(source) as { jobs: Record<string, WorkflowJob> }

@@ -1,6 +1,6 @@
 'use client'
 
-import onError from '@/lib/on-error'
+import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -24,7 +24,6 @@ export function useCommunitySettingsForm(
   // ast-grep-ignore: web-row-swap-needs-focus -- CommunityDangerZone keeps the same button for both presses
   const [confirmArchive, setConfirmArchive] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
   const [name, setName] = useState(community.name)
   const [slug, setSlug] = useState(community.slug)
   const [markdown, setMarkdown] = useState(community.markdown ?? '')
@@ -59,20 +58,19 @@ export function useCommunitySettingsForm(
     if (isBusy) return
 
     setError(null)
-    setSuccess(false)
     setLoading(true)
     try {
       await updateCommunity(community.slug, {
         name,
         slug,
-        markdown: markdown || undefined,
+        markdown: markdown || null,
         visibility,
         member_roster_visibility: memberRosterVisibility,
         list_type: listType === 'none' ? null : listType,
         post_approval_required_at: requiresPostApproval,
         member_invites_allowed_at: allowMemberInvites,
       })
-      setSuccess(true)
+      onSuccess(t('extracted.communities.communitySettingsForm.settingsSavedSuccessfully_2bbea710'))
       if (slug !== community.slug) {
         startNavigation(() => {
           router.push(createCommunityPathname(slug, '/settings'))
@@ -84,10 +82,7 @@ export function useCommunitySettingsForm(
         setLoading(false)
       }
     } catch (err) {
-      /* c8 ignore next 2 -- error path requires injecting an update failure */
-      setError(
-        onError(err, { display: 'inline', fallback: t('shared.requestError.communityUpdate') }),
-      )
+      onError(err, { fallback: t('shared.requestError.communityUpdate') })
       setLoading(false)
     }
   }
@@ -150,7 +145,6 @@ export function useCommunitySettingsForm(
     setSlug,
     setVisibility,
     slug,
-    success,
     visibility,
   }
 }

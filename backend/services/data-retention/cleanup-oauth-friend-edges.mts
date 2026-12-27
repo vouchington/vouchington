@@ -88,43 +88,10 @@ async function cleanupOAuthFriendEdgePage(
 
   // lock-reason: prevents: resolving stale linkage markers during relink; writer: OAuth account linking.
   const { rows } = await query<{ id: string }>(
-    provider === 'facebook'
-      ? accountId
-        ? `/* lockFriendReferenceResolution */
+    `/* lockFriendReferenceResolution */
      SELECT id
-     FROM facebook_accounts
-     WHERE user_id IS NOT NULL AND friend_references_resolve_pending_at < $1::timestamptz
-       AND id = $2::uuid
-     ORDER BY friend_references_resolve_pending_at, id LIMIT 1 FOR NO KEY UPDATE SKIP LOCKED`
-        : `/* lockFriendReferenceResolution */
-     SELECT id
-     FROM facebook_accounts
-     WHERE user_id IS NOT NULL AND friend_references_resolve_pending_at < $1::timestamptz
-     ORDER BY friend_references_resolve_pending_at, id LIMIT 1 FOR NO KEY UPDATE SKIP LOCKED`
-      : provider === 'github'
-        ? accountId
-          ? `/* lockFriendReferenceResolution */
-     SELECT id
-     FROM github_accounts
-     WHERE user_id IS NOT NULL AND friend_references_resolve_pending_at < $1::timestamptz
-       AND id = $2::uuid
-     ORDER BY friend_references_resolve_pending_at, id LIMIT 1 FOR NO KEY UPDATE SKIP LOCKED`
-          : `/* lockFriendReferenceResolution */
-     SELECT id
-     FROM github_accounts
-     WHERE user_id IS NOT NULL AND friend_references_resolve_pending_at < $1::timestamptz
-     ORDER BY friend_references_resolve_pending_at, id LIMIT 1 FOR NO KEY UPDATE SKIP LOCKED`
-        : accountId
-          ? `/* lockFriendReferenceResolution */
-     SELECT id
-     FROM x_accounts
-     WHERE user_id IS NOT NULL AND friend_references_resolve_pending_at < $1::timestamptz
-       AND id = $2::uuid
-     ORDER BY friend_references_resolve_pending_at, id LIMIT 1 FOR NO KEY UPDATE SKIP LOCKED`
-          : `/* lockFriendReferenceResolution */
-     SELECT id
-     FROM x_accounts
-     WHERE user_id IS NOT NULL AND friend_references_resolve_pending_at < $1::timestamptz
+     FROM ${provider}_accounts
+     WHERE user_id IS NOT NULL AND friend_references_resolve_pending_at < $1::timestamptz${accountId ? '\n       AND id = $2::uuid' : ''}
      ORDER BY friend_references_resolve_pending_at, id LIMIT 1 FOR NO KEY UPDATE SKIP LOCKED`,
     accountParameters,
   )
@@ -133,13 +100,7 @@ async function cleanupOAuthFriendEdgePage(
   const page = await resolveFriendReferencePage(query, provider, account.id, batchSize)
   if (!page.hasMore) {
     await query(
-      provider === 'facebook'
-        ? `/* completeFriendReferenceResolution */ UPDATE facebook_accounts
-       SET friend_references_resolve_pending_at = NULL WHERE id = $1::uuid`
-        : provider === 'github'
-          ? `/* completeFriendReferenceResolution */ UPDATE github_accounts
-       SET friend_references_resolve_pending_at = NULL WHERE id = $1::uuid`
-          : `/* completeFriendReferenceResolution */ UPDATE x_accounts
+      `/* completeFriendReferenceResolution */ UPDATE ${provider}_accounts
        SET friend_references_resolve_pending_at = NULL WHERE id = $1::uuid`,
       [account.id],
     )

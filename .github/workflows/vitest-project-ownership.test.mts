@@ -34,6 +34,14 @@ const bunRunner = 'test-helpers/bun-test/run.mts'
 const bunCommands = new Map<string, string>()
 for (const project of Object.keys(projectToJob())) {
   const command = `bun --no-env-file ${bunRunner} ${project}`
+  // The schema suite runs serially under a process-group deadline.
+  if (project === 'backend-postgres-schema') {
+    bunCommands.set(
+      `run_vitest_with_selection env VITEST_MAX_WORKERS=1 python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 120 ${command}`,
+      project,
+    )
+    continue
+  }
   // Project names can contain slashes. Reports are flat files in the JUnit artifact.
   const reportName = project.replaceAll('/', '-')
   const reports = `--junit ${reportName}-bun-test-report.junit.xml \${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}`

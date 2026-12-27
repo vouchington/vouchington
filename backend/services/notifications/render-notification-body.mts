@@ -9,7 +9,6 @@ const SIMPLE_BODIES = new Set([
   'review_actioned_removed',
   'review_actioned_note',
   'user_warning',
-  'community_ban',
   'household_invitation',
   'copyright_claimant_receipt',
   'copyright_status_update',

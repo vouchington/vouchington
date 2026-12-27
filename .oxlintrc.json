@@ -878,7 +878,30 @@
     "no-mistakes/no-delete-property": "error",
     "no-mistakes/no-import-only-test-files": "error",
     "no-mistakes/no-placeholder-never-type-exports": "error",
-    "no-mistakes/test-no-async-to-throw": "error",
+    "no-mistakes/test-no-async-to-throw": [
+      "error",
+      {
+        "asyncImportPatterns": [
+          {
+            "sourceSpecifierPatterns": [
+              "@queues/*/enqueues",
+              "@queues/*/enqueues/**",
+              "**/queues/*/enqueues.mts",
+              "**/queues/*/enqueues/**",
+              "./enqueues.mts",
+              "../enqueues.mts",
+              "./enqueues/**",
+              "../enqueues/**"
+            ],
+            // The three fire-and-forget AI agent exports return void. Their Queued
+            // counterparts return promises.
+            "calleeNamePatterns": [
+              "/^enqueue(?!(?:AppealResolution|DisputeResolution|BulkAutotaggerRssFeedItems)$)[A-Z].*$/"
+            ]
+          }
+        ]
+      }
+    ],
     "no-mistakes/test-no-style-class-assertion": "error",
     "no-mistakes/test-no-wall-time-assertions": "error",
     "no-mistakes/test-no-nullish-tolerant-assertion": "error",
@@ -1654,6 +1677,12 @@
           {
             "targets": [
               {
+                "sourcePattern": "/^(openai|@anthropic-ai\\/sdk)(\\/|$)/",
+                "importedNamePattern": ".*",
+                "allImportDeclarations": true,
+                "message": "Import model SDKs only in the provider modules. Use @modules/model-providers."
+              },
+              {
                 "constructNamePattern": "^OpenAI$",
                 "message": "Use the shared OpenAI transport client."
               },
@@ -1746,6 +1775,12 @@
           {
             "targets": [
               {
+                "sourcePattern": "/^(openai|@anthropic-ai\\/sdk)(\\/|$)/",
+                "importedNamePattern": ".*",
+                "allImportDeclarations": true,
+                "message": "Import model SDKs only in the provider modules. Use @modules/model-providers."
+              },
+              {
                 "callNamePattern": "^rateLimit$",
                 "constructNamePattern": "^RateLimitError$",
                 "constructArgumentCount": 0,
@@ -1817,8 +1852,60 @@
       }
     },
     {
+      // Preserve the other API restrictions where SDK imports are allowed.
+      "files": [
+        "**/backend/modules/{model-providers,openai-utils}/**/*.mts",
+        "**/backend/test-helpers/**/*.mts"
+      ],
+      "excludeFiles": [
+        "**/backend/test-helpers/entities/**",
+        "**/*.test.mts",
+        "**/*.spec.mts",
+        "**/backend/modules/openai-utils/{client,moderate}.mts"
+      ],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "constructNamePattern": "^OpenAI$",
+                "message": "Use the shared OpenAI transport client."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
+              }
+            ],
+            "includeTypeImports": true
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/backend/**/*.mts"],
       "excludeFiles": [
+        "**/backend/modules/{model-providers,openai-utils}/**",
+        "**/backend/test-helpers/**",
         "**/backend/{agents,scripts,services/crawler-rss,test-helpers/entities}/**",
         "**/*.test.mts",
         "**/*.spec.mts",
@@ -1831,6 +1918,12 @@
           "error",
           {
             "targets": [
+              {
+                "sourcePattern": "/^(openai|@anthropic-ai\\/sdk)(\\/|$)/",
+                "importedNamePattern": ".*",
+                "allImportDeclarations": true,
+                "message": "Import model SDKs only in the provider modules. Use @modules/model-providers."
+              },
               {
                 "callNamePattern": "^rateLimit$",
                 "constructNamePattern": "^RateLimitError$",
@@ -3000,8 +3093,61 @@
       }
     },
     {
+      // Preserve the other API restrictions where SDK imports are allowed.
+      "files": ["**/backend/modules/{model-providers,openai-utils}/**/*.mts"],
+      "excludeFiles": [
+        "**/*.spec.mts",
+        "**/*.test.mts",
+        "**/__tests__/**",
+        "**/backend/modules/openai-utils/{client,moderate}.mts"
+      ],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "includeTypeImports": true,
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "constructNamePattern": "^OpenAI$",
+                "message": "Use the shared OpenAI transport client."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
+              },
+              {
+                "source": "child_process",
+                "importedNamePattern": ".*",
+                "message": "Backend runtime code runs child processes only through @vouchington/server-utils/child-process."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/backend/{services,queues,modules,workers,entrypoints}/**/*.mts"],
       "excludeFiles": [
+        "**/backend/modules/{model-providers,openai-utils}/**",
         "**/backend/services/crawler-rss/**",
         "**/*.spec.mts",
         "**/*.test.mts",
@@ -3016,6 +3162,12 @@
           {
             "includeTypeImports": true,
             "targets": [
+              {
+                "sourcePattern": "/^(openai|@anthropic-ai\\/sdk)(\\/|$)/",
+                "importedNamePattern": ".*",
+                "allImportDeclarations": true,
+                "message": "Import model SDKs only in the provider modules. Use @modules/model-providers."
+              },
               {
                 "callNamePattern": "^rateLimit$",
                 "constructNamePattern": "^RateLimitError$",
@@ -3137,6 +3289,12 @@
           {
             "includeTypeImports": true,
             "targets": [
+              {
+                "sourcePattern": "/^(openai|@anthropic-ai\\/sdk)(\\/|$)/",
+                "importedNamePattern": ".*",
+                "allImportDeclarations": true,
+                "message": "Import model SDKs only in the provider modules. Use @modules/model-providers."
+              },
               {
                 "callNamePattern": "^rateLimit$",
                 "constructNamePattern": "^RateLimitError$",

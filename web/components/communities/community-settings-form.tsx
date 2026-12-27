@@ -28,20 +28,6 @@ export function CommunitySettingsForm({
         onSubmit={form.handleSubmit}
         className='space-y-4'
       >
-        {form.error && (
-          <div className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'>
-            {form.error}
-          </div>
-        )}
-        {form.success && (
-          <div
-            className='rounded-md bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300'
-            data-pw='community-settings-success'
-          >
-            {t('extracted.communities.communitySettingsForm.settingsSavedSuccessfully_2bbea710')}
-          </div>
-        )}
-
         <UnsavedChangesGuard dirty={form.dirty} />
         <CommunitySettingsFields {...form} />
 

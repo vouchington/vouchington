@@ -1,3 +1,4 @@
+import { matchingUrls } from '@services/urls/pasted-search'
 import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { PostSearchOptions } from '../types.mts'
@@ -10,6 +11,7 @@ export function buildSearchAndSimilarityFilters(
   },
 ): SQLStatement[] {
   return [
+    ...(options.pasted_url_id ? [pastedPostFilter(options.pasted_url_id)] : []),
     ...(options.hasTextSearch ? [sql`posts.search_vector @@ text_search_tsquery.tsquery`] : []),
     ...(options.hasSemanticSearch ? buildEmbeddingDistance('semantic_search_embedding') : []),
     ...(options.similar_post_id ? buildSimilarPostFilters(options.similar_post_id) : []),
@@ -56,4 +58,17 @@ function buildSimilarTopicFilters(topicId: string): SQLStatement[] {
         AND post_topic_categories.deleted_at IS NULL
     )`),
   ]
+}
+
+function pastedPostFilter(id: string) {
+  return sql`posts.id = ANY(ARRAY(
+    WITH matching_urls AS (`.append(matchingUrls(id)).append(sql`)
+    SELECT link.id FROM posts link
+    WHERE link.post_type = 'link' AND link.deleted_at IS NULL
+      AND link.url_id = ANY(ARRAY(SELECT id FROM matching_urls))
+    UNION ALL
+    SELECT subject_id FROM relation__post__related__url
+    WHERE object_id = ANY(ARRAY(SELECT id FROM matching_urls))
+      AND deleted_at IS NULL AND votes_score_net > 0
+  ))`)
 }

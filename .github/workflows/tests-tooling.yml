@@ -86,6 +86,15 @@ jobs:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: ci/mise-install-with-retry.sh aqua:gitleaks/gitleaks aqua:lycheeverse/lychee
         timeout-minutes: 1
+      - name: Install Bun
+        # The tooling runner and the dedicated test steps below all use the same Bun pin.
+        if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: 1.5.0
+          no-cache: true
       - name: Run tooling tests
         env:
           VITEST_CI_REPORTERS: run
@@ -109,17 +118,6 @@ jobs:
           path: tooling-test-report.junit.xml
           retention-days: 7
           if-no-files-found: warn
-      - name: Install Bun
-        # Projects listed in test-helpers/bun-test/run.mts run under bun test. Bun installs outside
-        # pnpm; .mise.toml holds the same pin for local runs. The steps below run even when the
-        # Vitest step fails, so this one must too.
-        if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        timeout-minutes: 1
-        with:
-          # renovate: datasource=npm depName=bun
-          bun-version: 1.5.0
-          no-cache: true
       - name: Run git-hooks tests under bun test
         if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
         shell: bash

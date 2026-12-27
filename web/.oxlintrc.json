@@ -429,6 +429,30 @@
       }
     },
     {
+      // Policy: Bun 1.5 treats local components returned by next/dynamic mocks as
+      // Fast Refresh exports. These Vitest factories never enter the app (#8811).
+      "files": [
+        "test-helpers/components/comments/comment-node.mock-support.tsx",
+        "test-helpers/components/news/news-item-cluster.mock-support.tsx",
+        "test-helpers/components/users/user-profile-header.mock-support.tsx"
+      ],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    },
+    {
+      // Policy: Bun 1.5 suggests <img> for named inline SVGs (#8811). Keep role="img"
+      // and the accessible names. An img cannot contain the chart or wordmark paths.
+      "files": [
+        "components/evals/curve.tsx",
+        "components/evals/embedding-curve.tsx",
+        "components/icons/voucha-brand-icons.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    },
+    {
       // Policy: Plain JavaScript service workers have no TypeScript event/API declarations.
       "files": ["**/public/service-worker*.js"],
       "rules": {
