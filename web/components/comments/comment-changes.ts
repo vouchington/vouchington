@@ -12,6 +12,8 @@ export type CommentChange =
 export interface HeldCommentChange {
   edit?: { post: Post; html: string | null }
   deleted?: Post
+  replyOrder?: string[]
+  placeholderParent?: Post
   /** No version: held until its copy is read again; an unlock also outlasts the lifted lock. */
   lock?: { lockedAt: string | null; over: Post }
   /** A list leaves out what is not saved, so a later read cannot show an unsave: it stays held. */
@@ -61,7 +63,7 @@ export function holdCommentChange(
       if (held.edit && isOlderCopy(change.post, held.edit.post)) return held
       return { ...held, edit: { post: change.post, html: null } }
     case 'deleted':
-      return { deleted: deletedPlaceholder(shown) }
+      return { deleted: deletedPlaceholder(shown), replyOrder: held.replyOrder }
     case 'lock': {
       const lockedAt = change.isLocked ? new Date().toISOString() : null
       return { ...held, lock: { lockedAt, over: shown } }
