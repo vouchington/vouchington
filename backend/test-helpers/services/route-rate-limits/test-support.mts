@@ -1,7 +1,11 @@
 import { getRouteConfig } from '../../../services/route-rate-limits/config.mts'
 import { buildRateLimitKeys } from '@vouchington/rate-limit'
 import { getRateLimitKeyDimensions } from '../../../services/route-rate-limits/identity.mts'
-import { routeRateLimiters } from '../../../services/route-rate-limits/check.mts'
+import {
+  BOT_CHALLENGE_ATTEMPT_ROUTE_KEY,
+  botChallengeAttemptRateLimiter,
+  routeRateLimiters,
+} from '../../../services/route-rate-limits/check.mts'
 import type { RateLimitIdentities } from '../../../services/route-rate-limits/types.mts'
 
 export function createRouteRateLimitKeyCleanup(
@@ -60,9 +64,15 @@ export async function deleteRouteRateLimitKeys(
   identities: RateLimitIdentities,
 ): Promise<void> {
   const { category } = getRouteConfig(routeKey)
-  const ids = buildRateLimitKeys(routeKey, getRateLimitKeyDimensions(identities), {
+  const dimensions = getRateLimitKeyDimensions(identities)
+  const ids = buildRateLimitKeys(routeKey, dimensions, {
     hashedDimensions: new Set(['email']),
   })
-  if (ids.length === 0) return
-  await routeRateLimiters[category].delete(...ids)
+  const attemptIds = buildRateLimitKeys(BOT_CHALLENGE_ATTEMPT_ROUTE_KEY, dimensions, {
+    hashedDimensions: new Set(['email']),
+  })
+  await Promise.all([
+    ids.length > 0 ? routeRateLimiters[category].delete(...ids) : undefined,
+    attemptIds.length > 0 ? botChallengeAttemptRateLimiter.delete(...attemptIds) : undefined,
+  ])
 }

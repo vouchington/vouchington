@@ -2,18 +2,15 @@ import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
 import { DynamicConfig } from '@data-stores/valkey'
 import type { RouteRateLimitCategory, RouteRateLimitEntry } from './types.mts'
 import { ROUTE_REGISTRY } from './registry.mts'
+import {
+  ACTIVITYPUB_INBOX_LIMITS,
+  ANON_ROUTE_RATE_LIMIT_DEFAULTS,
+  ATTESTED_MULTIPLIER_LIMITS,
+  BOT_CHALLENGE_ATTEMPT_LIMITS,
+  FOLLOWER_DISTRIBUTION_LIMITS,
+} from './config-limits.mts'
 
-const ANON_ROUTE_RATE_LIMIT_DEFAULTS = {
-  thresholds: {
-    read: 180,
-    write: 15,
-    sensitive: 5,
-    beacon: 600,
-    oauth_callback: 300,
-  } satisfies Record<RouteRateLimitCategory, number>,
-  ttlSeconds: 60,
-  attestedMultiplier: 1,
-} as const
+export { ACTIVITYPUB_INBOX_LIMITS, BOT_CHALLENGE_ATTEMPT_LIMITS, FOLLOWER_DISTRIBUTION_LIMITS }
 
 /**
  * Runtime-tunable configuration for per-route rate limiting.
@@ -22,17 +19,6 @@ const ANON_ROUTE_RATE_LIMIT_DEFAULTS = {
  */
 export const ROUTE_RATE_LIMIT_CONFIG_KEY = 'route-rate-limit-config'
 export const ROUTE_RATE_LIMIT_ENABLED_DEFAULT = true
-export const ACTIVITYPUB_INBOX_LIMITS = {
-  attemptMaxRequests: { min: 1, max: 10_000 },
-  attemptWindowSeconds: { min: 1, max: 3_600 },
-  maxRequests: { min: 1, max: 10_000 },
-  windowSeconds: { min: 1, max: 3_600 },
-} as const
-export const FOLLOWER_DISTRIBUTION_LIMITS = {
-  maxRequests: { min: 1, max: 100 },
-  windowSeconds: { min: 1, max: 3_600 },
-} as const
-const ATTESTED_MULTIPLIER_LIMITS = { min: 1, max: 100 } as const
 
 export const routeRateLimitConfig = new DynamicConfig({
   key: ROUTE_RATE_LIMIT_CONFIG_KEY,
@@ -61,6 +47,9 @@ export const routeRateLimitConfig = new DynamicConfig({
     // Signature-authenticated ActivityPub inbox deliveries per sender hostname
     activitypub_inbox_max_requests: 'number',
     activitypub_inbox_window_seconds: 'number',
+    // Signed-in browser attempts refused solely for a missing low-score bot challenge
+    bot_challenge_attempt_max_requests: 'number',
+    bot_challenge_attempt_window_seconds: 'number',
   },
   defaultFields: {
     enabled: ROUTE_RATE_LIMIT_ENABLED_DEFAULT,
@@ -82,6 +71,8 @@ export const routeRateLimitConfig = new DynamicConfig({
     follower_distribution_window_seconds: 60,
     activitypub_inbox_max_requests: 60,
     activitypub_inbox_window_seconds: 60,
+    bot_challenge_attempt_max_requests: 30,
+    bot_challenge_attempt_window_seconds: 60,
   },
 })
 
@@ -191,4 +182,14 @@ export function getFollowerDistributionWindowSeconds(): number {
 export function getSignedInIpMultiplier(): number {
   const value = routeRateLimitConfig.getFields().signed_in_ip_multiplier
   return isSafeIntegerInRange(value, { min: 1, max: 100 }) ? value : 10
+}
+
+export function getBotChallengeAttemptMaxRequests(): number {
+  const value = routeRateLimitConfig.getFields().bot_challenge_attempt_max_requests
+  return isSafeIntegerInRange(value, BOT_CHALLENGE_ATTEMPT_LIMITS.maxRequests) ? value : 30
+}
+
+export function getBotChallengeAttemptWindowSeconds(): number {
+  const value = routeRateLimitConfig.getFields().bot_challenge_attempt_window_seconds
+  return isSafeIntegerInRange(value, BOT_CHALLENGE_ATTEMPT_LIMITS.windowSeconds) ? value : 60
 }

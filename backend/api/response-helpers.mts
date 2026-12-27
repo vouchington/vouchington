@@ -14,7 +14,7 @@ declare module '@jongleberry/api-server' {
   }
 }
 import { withOverlappedRateLimit } from '@vouchington/rate-limit'
-import { enforceLowScoreBotChallenge } from './bot-challenge.mts'
+import { enforceLowScoreBotChallenge, markEnforcesLowScoreBotChallenge } from './bot-challenge.mts'
 import { hasSignedWebRefreshCredential } from './optional-web-session-renewal.mts'
 export { setAnonymousPublicCacheHeaders } from './cache-headers.mts'
 import { SUSPENDED_EXCEPTION_ROUTES } from './suspended-exception-route-config.mts'
@@ -36,10 +36,13 @@ function assertActiveForRoute(currentUser: PrivateUser | null, routeId: string):
   if (isUnsafeRoute(routeId)) assertNotSuspended(currentUser)
 }
 
+function overlapRateLimitWithUser(ctx: Context, routeId: string) {
+  markEnforcesLowScoreBotChallenge(ctx)
+  return withOverlappedRateLimit(ctx, routeId, () => ctx.getCurrentUser())
+}
+
 export async function requireAuth(ctx: Context, routeId: string): Promise<PrivateUser> {
-  const { value: currentUser, settleRateLimit } = await withOverlappedRateLimit(ctx, routeId, () =>
-    ctx.getCurrentUser(),
-  )
+  const { value: currentUser, settleRateLimit } = await overlapRateLimitWithUser(ctx, routeId)
   if (!currentUser) return rejectAnonymous(settleRateLimit)
   const signatureError = captureSignatureVerificationError(ctx)
   await settleBeforeSignatureError(settleRateLimit, signatureError)
@@ -53,9 +56,7 @@ export async function requireAuthForSuspendedException(
 ): Promise<PrivateUser> {
   if (!SUSPENDED_EXCEPTION_ROUTES.includes(routeId))
     throw new Error(`Unapproved suspension exception: ${routeId}`)
-  const { value: currentUser, settleRateLimit } = await withOverlappedRateLimit(ctx, routeId, () =>
-    ctx.getCurrentUser(),
-  )
+  const { value: currentUser, settleRateLimit } = await overlapRateLimitWithUser(ctx, routeId)
   if (!currentUser) return rejectAnonymous(settleRateLimit)
   const signatureError = captureSignatureVerificationError(ctx)
   await settleSignatureAndBotChallenge(ctx, settleRateLimit, signatureError)
@@ -66,9 +67,7 @@ export async function getOptionalAuthAndRateLimit(
   routeId: string,
 ): Promise<PrivateUser | null> {
   const signatureError = captureSignatureVerificationError(ctx)
-  const { value: currentUser, settleRateLimit } = await withOverlappedRateLimit(ctx, routeId, () =>
-    ctx.getCurrentUser(),
-  )
+  const { value: currentUser, settleRateLimit } = await overlapRateLimitWithUser(ctx, routeId)
   await settleBeforeSignatureError(settleRateLimit, signatureError)
   if (!currentUser && (await hasSignedWebRefreshCredential(ctx)))
     throw createCodedError(401, 'Unauthorized', AUTH_REQUIRED)
@@ -83,9 +82,7 @@ export async function getOptionalProtocolAuthAndRateLimit(
   if (!SUSPENDED_PROTOCOL_ROUTES.includes(routeId))
     throw new Error(`Unapproved protocol route: ${routeId}`)
   const signatureError = captureSignatureVerificationError(ctx)
-  const { value: currentUser, settleRateLimit } = await withOverlappedRateLimit(ctx, routeId, () =>
-    ctx.getCurrentUser(),
-  )
+  const { value: currentUser, settleRateLimit } = await overlapRateLimitWithUser(ctx, routeId)
   await settleSignatureAndBotChallenge(ctx, settleRateLimit, signatureError)
   return currentUser
 }
@@ -180,6 +177,7 @@ async function applyRouteRateLimitBeforeSignatureError(
   routeId: string,
   signatureError: Promise<unknown>,
 ): Promise<void> {
+  markEnforcesLowScoreBotChallenge(ctx)
   await ctx.applyRouteRateLimit(routeId)
   await throwSignatureError(signatureError)
 }

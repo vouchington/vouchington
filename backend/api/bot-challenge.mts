@@ -4,7 +4,12 @@ import { getTrustedCloudflareBotScore } from '@modules/request-client-info/cloud
 import { hasVerifiedSessionCredential } from '@modules/request-client-info/session-credential'
 import { getOptionalRequestOrigin } from '@modules/request-client-info'
 import { BOT_CHALLENGE_REQUIRED } from '@modules/on-error/error-codes'
-import { verifyCaptchaOrAttestation } from '@services/captcha'
+import {
+  isAppAttestationEnabled,
+  isAttestationRequiredForBypass,
+  getRequestSigningMode,
+} from '@services/app-attestation'
+import { isTurnstileAlwaysApprove, verifyCaptchaOrAttestation } from '@services/captcha'
 import { getBotChallengeClearanceSeconds } from '@services/captcha/bot-challenge-config'
 import {
   hasBotChallengeClearance,
@@ -22,6 +27,47 @@ import {
 const LOW_BOT_SCORE_MAX = 29
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 const verificationByRequest = new WeakMap<object, Promise<void>>()
+const enforcesBotChallengeContexts = new WeakSet<Context>()
+const mustRejectMissingBotChallengeRequests = new WeakSet<object>()
+
+export function markEnforcesLowScoreBotChallenge(ctx: Context): void {
+  enforcesBotChallengeContexts.add(ctx)
+}
+
+export function enforcesLowScoreBotChallenge(ctx: Context): boolean {
+  return enforcesBotChallengeContexts.has(ctx)
+}
+
+export function markMustRejectMissingBotChallenge(req: object): void {
+  mustRejectMissingBotChallengeRequests.add(req)
+}
+
+export async function isMissingLowScoreBotChallenge(
+  ctx: Context,
+  options: { sessionId?: string; userId?: string; deviceClass?: string },
+): Promise<boolean> {
+  if (!enforcesLowScoreBotChallenge(ctx)) return false
+  if (!options.userId || !options.sessionId) return false
+  const origin = getOptionalRequestOrigin()
+  if (origin && origin.credential !== 'session') return false
+  if (!hasVerifiedSessionCredential(ctx.req)) return false
+  const score = getTrustedCloudflareBotScore(ctx.req)
+  if (score === undefined || score > LOW_BOT_SCORE_MAX) return false
+  if (!MUTATING_METHODS.has(ctx.req.method?.toUpperCase() ?? 'GET')) return false
+  if (process.env.SKIP_CAPTCHA_VERIFICATION === 'true' || isTurnstileAlwaysApprove()) return false
+  if (
+    options.deviceClass === 'attested' &&
+    isAppAttestationEnabled() &&
+    isAttestationRequiredForBypass() &&
+    getRequestSigningMode() !== 'off'
+  ) {
+    return false
+  }
+  if (ctx.req.headers[VOUCHA_BOT_CHALLENGE_TOKEN_HEADER] !== undefined) return false
+  const clearanceSeconds = getBotChallengeClearanceSeconds()
+  if (clearanceSeconds > 0 && (await hasBotChallengeClearance(options.sessionId))) return false
+  return true
+}
 
 type BotChallengeRequiredError = Error & {
   action: typeof BOT_CHALLENGE_ACTION_TAG
@@ -30,6 +76,9 @@ type BotChallengeRequiredError = Error & {
 }
 
 export async function enforceLowScoreBotChallenge(ctx: Context): Promise<void> {
+  if (mustRejectMissingBotChallengeRequests.has(ctx.req)) {
+    throw createBotChallengeRequiredError()
+  }
   const origin = getOptionalRequestOrigin()
   if (origin && origin.credential !== 'session') return
   if (!hasVerifiedSessionCredential(ctx.req)) return
