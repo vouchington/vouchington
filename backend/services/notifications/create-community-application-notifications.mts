@@ -6,13 +6,12 @@ export async function createCommunityApplicationNotifications(
   query: TransactionQuery,
   communityId: string,
   applicantId: string,
-  applicationId: string,
 ) {
   await write(
     sql`/* createCommunityApplicationNotifications */
-      INSERT INTO notifications (user_id, entity_type, kind, community_id, event_key)
+      INSERT INTO notifications (user_id, entity_type, kind, community_id)
       SELECT cm.user_id, 'community_application_received', 'community_application_received',
-        cm.community_id, ${`community-application-received:${applicationId}`}
+        cm.community_id
       FROM community_members cm
       JOIN users u ON u.id = cm.user_id
       WHERE cm.community_id = ${communityId} AND cm.user_id <> ${applicantId}

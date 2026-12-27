@@ -53,6 +53,7 @@ describe('community application notices', () => {
     expect(Object.values(page.notifications)).toEqual([
       expect.objectContaining({
         kind: 'community_application_received',
+        event_key: null,
         read_at: null,
         target_entity: { __entity_type: 'community', id: communityId },
       }),

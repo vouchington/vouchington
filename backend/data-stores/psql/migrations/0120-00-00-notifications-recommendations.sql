@@ -355,7 +355,7 @@ CREATE TABLE IF NOT EXISTS notifications (
         'household_invitation'
       )
       OR (
-        event_key IS NOT NULL
+        (event_key IS NULL) = (entity_type = 'community_application_received')
         AND target_path IS NULL
         AND (
           (

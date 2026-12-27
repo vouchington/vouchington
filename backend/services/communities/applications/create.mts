@@ -82,7 +82,7 @@ async function insertApplication(
   const applicationId = rows[0]?.id
   assert(applicationId, 422, 'Application questions changed. Reload the form and try again.')
   await insertApplicationAnswers(applicationId, communityId, answers, options)
-  await createCommunityApplicationNotifications(query, communityId, currentUserId, applicationId)
+  await createCommunityApplicationNotifications(query, communityId, currentUserId)
   // Read back so the response carries the answers object rebuilt from the stored rows.
   return (await getApplication(applicationId, options))!
 }
