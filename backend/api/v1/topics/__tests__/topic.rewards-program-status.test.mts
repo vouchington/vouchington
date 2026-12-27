@@ -23,6 +23,7 @@ describe('topic.rewards-program-status', () => {
         const request = createRequest()
         await request.authenticateAs(admin!)
 
+        // Creates the extension row
         await request
           .patch(`/api/v1/topics/${rewardsProgramId}/rewards-program`)
           .send({ company_topic_id: null })
@@ -143,6 +144,7 @@ describe('topic.rewards-program-status', () => {
         const request = createRequest()
         await request.authenticateAs(admin!)
 
+        // Creates the extension rows
         await request
           .patch(`/api/v1/topics/${rewardsProgramId}/rewards-program`)
           .send({ company_topic_id: null })

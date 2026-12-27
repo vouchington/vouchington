@@ -56,6 +56,7 @@ describe('Topic PATCH Routes', () => {
       const request = createRequest()
       await request.authenticateAs(admin!)
 
+      // Creates the extension row
       await request
         .patch(`/api/v1/topics/${rewardsProgramId}/rewards-program`)
         .send({ company_topic_id: null })
@@ -87,6 +88,7 @@ describe('Topic PATCH Routes', () => {
       const request = createRequest()
       await request.authenticateAs(admin!)
 
+      // Creates the extension row
       await request
         .patch(`/api/v1/topics/${referralProgramId}/referral-program`)
         .send({ company_topic_id: null })

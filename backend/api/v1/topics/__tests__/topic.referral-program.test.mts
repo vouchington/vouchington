@@ -63,6 +63,7 @@ describe('topic.referral-program', () => {
           })
           .expect(201)
 
+        // Creates the extension row
         await adminRequest
           .patch(`/api/v1/topics/${topicId}/referral-program`)
           .send({ company_topic_id: null })
