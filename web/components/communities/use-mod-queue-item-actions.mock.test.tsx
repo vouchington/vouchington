@@ -128,7 +128,6 @@ describe('ModQueue report actions', () => {
         communitySlug='credit-cards'
       />,
     )
-    // Translations suspend, so a slow render can still be unfinished when rerender returns.
     expect(await screen.findAllByRole('button', { name: 'Remove' })).toHaveLength(1)
   })
 
