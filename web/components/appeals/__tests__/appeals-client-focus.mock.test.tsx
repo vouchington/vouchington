@@ -29,7 +29,7 @@ vi.mock(import('@/lib/api/client/appeals'), () => ({
 
 vi.mock(import('@/lib/on-error/on-error'), () => ({ default: h.mockOnError }))
 
-import { AppealsClient } from './appeals-client'
+import { AppealsClient } from '../appeals-client'
 import { makeAppeal, makeAppealsData } from '@/test-helpers/appeals-client-fixtures'
 
 describe('AppealsClient — dialog focus return', () => {
