@@ -16474,6 +16474,9 @@ importers:
       '@vouchington/localization':
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
+      '@vouchington/react-focus':
+        specifier: ^0.1.0
+        version: 0.1.0(react@19.3.1)
       '@vouchington/script-loader':
         specifier: ^0.3.0
         version: 0.3.0(react@19.3.1)
@@ -21683,6 +21686,12 @@ packages:
     peerDependencies:
       '@jongleberry/api-server': ^3.1.0
       valkyries: ^1.0.0
+
+  '@vouchington/react-focus@0.1.0':
+    resolution: {integrity: sha512-H2UrdO6/CeNp7hBLY2ls19zhGWJLoiSqJLIOv4eFEhXRTYo0oT9lvCxm7zQx78Dyo0zK02JBm2ydpQGX3nH27A==}
+    engines: {node: '>=24.0.0'}
+    peerDependencies:
+      react: ^19.0.0
 
   '@vouchington/request-contract-validation@0.0.3':
     resolution: {integrity: sha512-5Fgx4idFm6PMIFcPKfIGA9ectghUc7Ul952v2yjAeeJNf9R2WF/DBTjlb+Z25MXHVc+Yyp+Arrqe1y+/szOqtA==}
@@ -29998,6 +30007,10 @@ snapshots:
     dependencies:
       '@jongleberry/api-server': 3.1.2
       valkyries: 1.0.0
+
+  '@vouchington/react-focus@0.1.0(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
 
   '@vouchington/request-contract-validation@0.0.3':
     dependencies:

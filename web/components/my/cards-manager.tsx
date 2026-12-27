@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRowFocus } from '@vouchington/react-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { createMyCard, deleteMyCard, updateMyCard } from '@/lib/api/client'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
