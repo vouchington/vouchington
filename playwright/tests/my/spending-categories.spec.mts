@@ -196,7 +196,7 @@ async function loseNextReply(page: Page, method: 'POST' | 'DELETE', url: string)
   )
 }
 
-/** The list changes before the server answers, so a reload has to wait for that answer. */
+/** Waits for a write's reply so a reload cannot overtake it. A removal changes the list first. */
 function writeAnswered(page: Page, method: 'PATCH' | 'DELETE') {
   return page.waitForResponse(
     response =>

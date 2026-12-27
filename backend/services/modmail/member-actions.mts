@@ -84,6 +84,7 @@ export async function replyToModmailThread(
     ...(access.isMod
       ? {
           beforeInsert: async (query: TransactionQuery) => {
+            // The insert checks resolution so a retry can still return a saved reply.
             const { rows } = await query<{
               id: string
               is_authorized: boolean
@@ -101,7 +102,7 @@ export async function replyToModmailThread(
               WHERE c.id = ${access.thread.id}
                 AND c.channel_type = 'modmail'
                 AND c.community_id = ${access.thread.community_id}
-                AND c.resolved_at IS NULL AND c.deleted_at IS NULL
+                AND c.deleted_at IS NULL
               LIMIT 1`)
             if (!rows[0]) throw createError(409, 'Modmail thread is no longer open')
             if (!rows[0].is_authorized) throw createError(403, 'Access denied')
