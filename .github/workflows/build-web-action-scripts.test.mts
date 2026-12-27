@@ -146,18 +146,32 @@ printf 200`,
       html: '<html><main>ready</main></html>',
       health: '',
       status: 1,
-      message: '/healthz returned 200 without a rendered page',
+      message: '/healthz returned 200 without the expected content',
+      loopbackChecked: false,
+    },
+    {
+      html: '<html><main>ready</main></html>',
+      robotsStatus: '500',
+      status: 1,
+      message: '/robots.txt returned HTTP 500',
+      loopbackChecked: false,
+    },
+    {
+      html: '<html><main>ready</main></html>',
+      config: '<html>fallback page</html>',
+      status: 1,
+      message: '/runtime-sentry-config.js returned 200 without the expected content',
       loopbackChecked: false,
     },
     {
       html: '',
       status: 1,
-      message: '/ returned 200 without a rendered page',
+      message: '/ returned 200 without the expected content',
       loopbackChecked: false,
     },
   ])(
     'checks the smoke response and cleans up the container: $message',
-    ({ html, health, status, message, loopbackChecked }) => {
+    ({ html, health, robotsStatus, config, status, message, loopbackChecked }) => {
       const { root, bin } = createFixture()
       const dockerLog = join(root, 'docker.log')
       executable(bin, 'python3', 'printf "4171 4172\\n"')
@@ -175,10 +189,16 @@ printf 200`,
         bin,
         'curl',
         `if [[ " $* " == *" -w "* ]]; then
-  if [[ "$*" == */healthz ]]; then body=$SMOKE_HEALTH; else body=$SMOKE_HTML; fi
+  status=200
+  case "$*" in
+    */healthz) body=$SMOKE_HEALTH ;;
+    */robots.txt) body='User-Agent: *'; status=$SMOKE_ROBOTS_STATUS ;;
+    */runtime-sentry-config.js) body=$SMOKE_CONFIG ;;
+    *) body=$SMOKE_HTML ;;
+  esac
   while [[ "$1" != "-o" ]]; do shift || exit 1; done
   printf '%s' "$body" > "$2"
-  printf 200
+  printf '%s' "$status"
 fi`,
       )
 
@@ -188,6 +208,9 @@ fi`,
         RUNNER_TEMP: root,
         DOCKER_LOG: dockerLog,
         SMOKE_HTML: html,
+        SMOKE_ROBOTS_STATUS: robotsStatus ?? '200',
+        SMOKE_CONFIG:
+          config ?? 'window.dispatchEvent(new Event("voucha:runtime-public-config-ready"))',
         SMOKE_HEALTH: health ?? '<html><span>ok</span></html>',
       })
 
