@@ -23471,7 +23471,14 @@
                       ]
                     },
                     "claimed_role": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "created_at": {
                       "type": "string"
@@ -23487,7 +23494,14 @@
                       ]
                     },
                     "evidence": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "id": {
                       "type": "string"
@@ -23515,20 +23529,20 @@
                     "rejection_reason": {
                       "anyOf": [
                         {
-                          "type": "null"
+                          "type": "string"
                         },
                         {
-                          "type": "string"
+                          "type": "null"
                         }
                       ]
                     },
                     "revocation_reason": {
                       "anyOf": [
                         {
-                          "type": "null"
+                          "type": "string"
                         },
                         {
-                          "type": "string"
+                          "type": "null"
                         }
                       ]
                     },
@@ -23876,7 +23890,14 @@
                       ]
                     },
                     "claimed_role": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "created_at": {
                       "type": "string"
@@ -23892,7 +23913,14 @@
                       ]
                     },
                     "evidence": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "id": {
                       "type": "string"
@@ -23920,20 +23948,20 @@
                     "rejection_reason": {
                       "anyOf": [
                         {
-                          "type": "null"
+                          "type": "string"
                         },
                         {
-                          "type": "string"
+                          "type": "null"
                         }
                       ]
                     },
                     "revocation_reason": {
                       "anyOf": [
                         {
-                          "type": "null"
+                          "type": "string"
                         },
                         {
-                          "type": "string"
+                          "type": "null"
                         }
                       ]
                     },

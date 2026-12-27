@@ -1,5 +1,5 @@
 import { adminOutputSchema, wrapUntrustedOutput } from '@vouchington/mcp-server/untrusted'
-import { topicNameFields } from '../untrusted-output.mts'
+import { topicClaimFields } from '../untrusted-output.mts'
 import type { PrivateUser } from '@services/users/types'
 import type { ToolAnnotations } from '@services/openai-agents/tool-types'
 import type { ToolApiEndpoint, ToolOutputSchema } from '@vouchington/mcp-server/types'
@@ -50,14 +50,14 @@ export function topicClaimSource<TArgs>(
       api: [api],
       outputSchema: adminOutputSchema(
         routeResponseSchema(api),
-        topicNameFields,
+        topicClaimFields,
       ) as ToolOutputSchema,
     },
     function: currentUser => async args => {
       const user = write
         ? await requireActiveToolUser(currentUser)
         : await requirePrivateToolUser(currentUser)
-      return wrapUntrustedOutput(await execute(user, args), topicNameFields)
+      return wrapUntrustedOutput(await execute(user, args), topicClaimFields)
     },
   }
 }

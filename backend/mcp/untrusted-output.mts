@@ -1,16 +1,26 @@
+import { sanitizePromptInjection, wrapExternalContent } from '@jongleberry/vurst-prompt'
 import {
   adminOutputSchema as packageAdminOutputSchema,
   filterPrivateOutputFields as packageFilterPrivateOutputFields,
   wrapUntrustedOutput,
 } from '@vouchington/mcp-server/untrusted'
 
-export const topicNameFields = {
-  untrusted: new Set(['topic_name', 'claimant_username', 'claimant_display_name']),
+/** The text of a topic claim that a person wrote: its names, its evidence and the reasons given. */
+export const topicClaimFields = {
+  untrusted: new Set([
+    'topic_name',
+    'claimant_username',
+    'claimant_display_name',
+    'claimed_role',
+    'evidence',
+    'rejection_reason',
+    'revocation_reason',
+  ]),
   private: new Set<string>(),
 }
 
 const UNTRUSTED_FIELDS = new Set([
-  ...topicNameFields.untrusted,
+  ...topicClaimFields.untrusted,
   'reason',
   'summary',
   'gap',
@@ -33,10 +43,6 @@ const UNTRUSTED_FIELDS = new Set([
   'details',
   'public_message',
   'issued_by_username',
-  'evidence',
-  'claimed_role',
-  'rejection_reason',
-  'revocation_reason',
   'body',
   'body_text',
   'private_note',
@@ -93,4 +99,17 @@ export function wrapAdminOutput(
   additionalUntrustedFields: readonly string[] = [],
 ): Promise<unknown> {
   return wrapUntrustedOutput(value, fieldSets(additionalUntrustedFields))
+}
+
+type NameType = 'topic_name' | 'topic_alias' | 'rss_feed_title'
+
+/** A name somebody outside Voucha chose, marked so a model reads it as data. */
+export async function markExternalName(
+  name: string,
+  contentType: NameType = 'topic_name',
+): Promise<string> {
+  return wrapExternalContent(await sanitizePromptInjection(name), {
+    source: 'api_response',
+    contentType,
+  })
 }

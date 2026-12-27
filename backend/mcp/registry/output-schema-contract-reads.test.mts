@@ -1,3 +1,4 @@
+import { markedText } from '@voucha/test-helpers/marked-text'
 import { optionArgs, callStructuredMcpTool } from '@voucha/test-helpers/mcp-tool-contract'
 import {
   WEB_PROVENANCE,
@@ -78,7 +79,7 @@ describe('MCP output schema contract for the other read tools — real DB', () =
 
     expect(result).toMatchObject({
       success: true,
-      rss_feed: { rss_feed_id: feed.id, title: `Contract Feed ${suffix}` },
+      rss_feed: { rss_feed_id: feed.id, title: markedText(`Contract Feed ${suffix}`) },
       source_topic: { topic_id: topic.id, ratings: { count_4: 3 } },
     })
   })

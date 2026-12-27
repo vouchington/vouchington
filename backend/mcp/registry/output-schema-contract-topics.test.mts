@@ -1,3 +1,4 @@
+import { markedText } from '@voucha/test-helpers/marked-text'
 import { optionArgs, callStructuredMcpTool } from '@voucha/test-helpers/mcp-tool-contract'
 import { createTestUser, setTopicBestSortInputs } from '@voucha/test-helpers'
 import {
@@ -154,8 +155,8 @@ describe('MCP output schema contract for topic reads — real DB', () => {
       id: cardA,
       topic_type: 'card',
       annual_fee: { amount: 9500, currency: 'usd' },
-      bank_name: `Contract Bank ${suffix}`,
-      brand_name: `Contract Brand ${suffix}`,
+      bank_name: markedText(`Contract Bank ${suffix}`),
+      brand_name: markedText(`Contract Brand ${suffix}`),
     })
   })
 
@@ -184,7 +185,7 @@ describe('MCP output schema contract for topic reads — real DB', () => {
 
     expect(result).toMatchObject({
       topic_type: 'rewards_program',
-      rewards_program_company: `Contract Company ${suffix}`,
+      rewards_program_company: markedText(`Contract Company ${suffix}`),
     })
   })
 
