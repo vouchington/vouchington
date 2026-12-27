@@ -68,13 +68,13 @@
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/memberships": "^0.2.0",
-    "@vouchington/postgres": "^0.11.0",
-    "@vouchington/sentry": "^0.10.0",
+    "@vouchington/postgres": "^0.12.0",
+    "@vouchington/sentry": "^0.11.0",
     "@vouchington/stripe": "^0.2.1",
-    "@vouchington/utils": "^0.16.0",
+    "@vouchington/utils": "^0.17.0",
     "http-errors": "^2.0.1",
     "sql-template-strings": "^2.2.2",
-    "valkyries": "^1.0.0"
+    "valkyries": "^1.0.1"
   },
   "devDependencies": {
     "@glidemq/speedkey": "^0.4.2",
