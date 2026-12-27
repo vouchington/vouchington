@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth/context'
 import { Button } from '@/components/ui/button'
 import { useRowFocus } from '@/hooks/use-row-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { getUserLabel } from '@/lib/users/user-helpers'
 
 const MAX_DEPTH = 5
 
@@ -65,11 +66,9 @@ export function CommentNode({
       : undefined
 
   const username =
-    post.created_by?.display_account?.name ||
-    post.created_by?.username ||
-    (post.is_anonymous
+    post.is_anonymous && !post.created_by
       ? t('extracted.comments.commentPermalink.anonymous_e7a8aa2d')
-      : t('shared.user.deletedUser'))
+      : getUserLabel(post.created_by, t)
   const isAnonymous = post.is_anonymous && !post.created_by
 
   return (

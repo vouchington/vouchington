@@ -176,10 +176,7 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
         <ApplicationDetailDialog
           communitySlug={communitySlug}
           applicationId={openApplication.id}
-          applicantLabel={getUserLabel(
-            users[openApplication.user_id],
-            t('shared.user.deletedUser'),
-          )}
+          applicantLabel={getUserLabel(users[openApplication.user_id], t)}
           appliedDate={t('extracted.communities.applicationReview.appliedDate_6e231f5e', {
             date: formatUtcDate(openApplication.created_at, uiLocale),
           })}

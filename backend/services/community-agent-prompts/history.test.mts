@@ -3,6 +3,7 @@ import {
   createTestUser,
   insertTestCommunity,
   insertTestCommunityAgentPrompt,
+  softDeleteUser,
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '@services/communities/types'
@@ -48,6 +49,27 @@ describe('listCommunityAgentPromptHistory', () => {
     expect(entry.changed_by!.id).toBe(user.id)
     expect(entry.next_fields).toMatchObject({ prompt: 'history test prompt' })
     expect(entry.created_at).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+  })
+
+  it('names no editor once their account is deleted', async () => {
+    const editor = await createTestUser()
+    const prompt = await insertTestCommunityAgentPrompt({
+      communityId: community.id,
+      createdById: user.id,
+    })
+    await recordCommunityAgentPromptChange(
+      editor.id,
+      community.id,
+      prompt.id,
+      'updated',
+      { prompt: 'old text' },
+      { prompt: 'new text' },
+    )
+    await softDeleteUser(editor.id)
+
+    const { entries } = await listCommunityAgentPromptHistory(community.id, { promptId: prompt.id })
+
+    expect(entries.map(entry => entry.changed_by)).toEqual([null])
   })
 
   it('computes changed_fields correctly', async () => {

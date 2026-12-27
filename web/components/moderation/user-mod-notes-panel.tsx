@@ -121,7 +121,7 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
                           username: note.author_username,
                           display_account: { name: note.author_display_name },
                         },
-                        t('shared.user.deletedUser'),
+                        t,
                       )}
                     </span>
                     <div className='flex items-center gap-2'>

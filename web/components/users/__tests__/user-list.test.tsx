@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { UserList } from '../user-list'
 
 describe('UserList', () => {
-  it('shows Deleted user instead of an id when the username and display name are missing', async () => {
+  it('shows Unnamed user instead of an id when the username and display name are missing', async () => {
     render(
       <UserList
         users={[
@@ -17,7 +17,7 @@ describe('UserList', () => {
       />,
     )
 
-    expect(screen.getByText('Deleted user')).toBeInTheDocument()
+    expect(screen.getByText('Unnamed user')).toBeInTheDocument()
     expect(screen.queryByText('550e8400-e29b-41d4-a716-446655440000')).toBeNull()
     expect(screen.queryByText('@550e8400-e29b-41d4-a716-446655440000')).toBeNull()
   })

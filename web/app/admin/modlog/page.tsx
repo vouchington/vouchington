@@ -155,7 +155,7 @@ export default async function AdminModlogPage({
                   </td>
                   <td className='px-4 py-3 text-sm'>
                     {action.actor_user_id
-                      ? getUserLabel(actionActor, t('shared.user.deletedUser'))
+                      ? getUserLabel(actionActor, t)
                       : t('extracted.modlog.page.system_7a4d2e63')}
                   </td>
                   <td className='px-4 py-3 text-sm'>{moderatorActionEntryLabel(action, t)}</td>

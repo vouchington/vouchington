@@ -106,7 +106,7 @@ function AnnualPenaltyReviewsInner<P extends DuePenalty>({
                 username: penalty.user_username,
                 display_account: { name: penalty.user_display_name },
               },
-              t('shared.user.deletedUser'),
+              t,
             )
             return (
               <li

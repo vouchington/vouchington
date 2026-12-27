@@ -7939,6 +7939,7 @@
 {"descriptor":null,"id":"copy.shared.user.profilePosts.blocked"},
 {"descriptor":null,"id":"copy.shared.user.profilePosts.hidden"},
 {"descriptor":null,"id":"copy.shared.user.profilePosts.unblock"},
+{"descriptor":null,"id":"copy.shared.user.unnamedUser"},
 {"descriptor":null,"id":"copy.topics.merge.checkStatus"},
 {"descriptor":null,"id":"copy.topics.merge.completed"},
 {"descriptor":null,"id":"copy.topics.merge.experienceTemplate"},
