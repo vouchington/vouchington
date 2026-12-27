@@ -97,7 +97,7 @@ export function PointValuationsManager({
   }
   function startEdit(valuation: PointValuation) {
     setEditingId(valuation.id)
-    setEditForm(pointValuationEditForm(valuation))
+    setEditForm(pointValuationEditForm(valuation, uiLocale))
   }
   async function handleSave(id: string) {
     if (activeMutationsRef.current.has(id)) return

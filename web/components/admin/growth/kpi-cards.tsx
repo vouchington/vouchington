@@ -4,7 +4,7 @@ import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatNumber } from '@ts-shared/utils/format'
 import type { GrowthMetrics } from '@/types/growth-metrics'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { formatScaledMoneyAggregateList } from '@/lib/money'
+import { formatMoneyList } from '@/lib/money'
 
 interface StatCardProps {
   label: string
@@ -88,7 +88,7 @@ export function KpiCards({ metrics }: Props) {
         />
         <StatCard
           label={t('extracted.growth.kpiCards.mrr_2e6aa59d')}
-          value={formatScaledMoneyAggregateList(revenue.mrr_by_currency, uiLocale)}
+          value={formatMoneyList(revenue.mrr_by_currency, uiLocale)}
         />
         <StatCard
           label={t('extracted.growth.kpiCards.activeMemberships_023b5c7e')}

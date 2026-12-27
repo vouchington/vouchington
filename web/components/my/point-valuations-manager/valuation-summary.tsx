@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import type { PointValuation } from '@/types/my'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { formatScaledMoney } from '@/lib/money'
+import { formatMoney } from '@/lib/money'
 
 interface ValuationSummaryProps {
   confirmingDeleteId: string | null
@@ -41,7 +41,7 @@ export function ValuationSummary({
           data-pw='point-valuation-cpp-display'
         >
           {t('extracted.pointValuationsManager.valuationSummary.valuePerPoint_7111fb3c', {
-            value: formatScaledMoney(valuation.value_per_point, uiLocale),
+            value: formatMoney(valuation.value_per_point, uiLocale),
           })}
         </p>
         {valuation.note && <p className='mt-1 text-sm text-muted-foreground'>{valuation.note}</p>}

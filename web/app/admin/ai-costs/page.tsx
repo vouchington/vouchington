@@ -11,7 +11,7 @@ import { requireAdmin } from '@/lib/auth/require-admin'
 import { getAiCostTotals } from '@/lib/api/server/ai-costs'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import { formatScaledMoneyAggregate } from '@/lib/money'
+import { formatMoney } from '@/lib/money'
 
 export const metadata: Metadata = createNoIndexMetadata('AI Costs | Admin')
 
@@ -112,7 +112,7 @@ export default async function AdminAiCostsPage({
                     {row.total_output_tokens.toLocaleString(uiLocale)}
                   </td>
                   <td className='px-4 py-3 text-right text-sm tabular-nums'>
-                    {formatScaledMoneyAggregate(row.total_cost, uiLocale)}
+                    {formatMoney(row.total_cost, uiLocale)}
                     {row.unpriced_request_count > 0
                       ? ` (${t('extracted.aiCosts.page.unpricedRequestCount', {
                           count: row.unpriced_request_count,

@@ -36,7 +36,7 @@ export type MoneyRange = {
   maximum: Money | null
 }
 
-const moneyCatalog = createMoneyCatalog(
+export const moneyCatalog = createMoneyCatalog(
   CURRENCIES.map(({ code, minor_unit_exponent }) => ({
     code,
     minorUnitExponent: minor_unit_exponent,
