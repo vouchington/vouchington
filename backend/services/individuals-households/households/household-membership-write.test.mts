@@ -104,6 +104,27 @@ describe('household membership writes', () => {
     await expect(getHousehold(owner, household.id)).rejects.toMatchObject({ status: 404 })
   })
 
+  it('checks who may add or remove a member on the primary', async () => {
+    const owner = await createTestUserDirect()
+    const member = await createTestUserDirect()
+    const household = await createHousehold(owner)
+    const membership = await insertTestHouseholdMembership({
+      householdId: household.id,
+      individualId: member.individual_id!,
+    })
+    const marker = '/* readHouseholdMemberManageAccess */'
+
+    const added = await observeTestPostgresQueryPools(marker, () =>
+      addHouseholdMembership(owner, household.id, owner.individual_id!),
+    )
+    const removed = await observeTestPostgresQueryPools(marker, () =>
+      removeHouseholdMembership(owner, household.id, membership.id),
+    )
+
+    expect(added.pools).toEqual(['write'])
+    expect(removed.pools).toEqual(['write'])
+  })
+
   it('refuses to remove the owner, deciding on the primary', async () => {
     const owner = await createTestUserDirect()
     const household = await createHousehold(owner)
