@@ -5,11 +5,12 @@
     "config": {
       "experience_topic_ids_max_items": 5,
       "post_images_max": 20,
+      "post_markdown_max_length": 40000,
       "review_experience_links_max_items": 20,
       "review_topic_ratings_max_items": 5
     },
-    "description": "Limits for experience topics, review links, ratings and images in post payloads.",
-    "field_count": 4,
+    "description": "Limits for text length, experience topics, review links, ratings and images in post payloads.",
+    "field_count": 5,
     "fields": [
       {
         "default_value": 5,
@@ -50,6 +51,16 @@
         "name": "post_images_max",
         "type": "number",
         "value": 20
+      },
+      {
+        "default_value": 40000,
+        "description": "Maximum characters in the text of one post or comment. Lowering it rejects new or changed text above it; longer text already saved stays readable.",
+        "integer": true,
+        "max_value": 250000,
+        "min_value": 1000,
+        "name": "post_markdown_max_length",
+        "type": "number",
+        "value": 40000
       }
     ],
     "label": "Post Content Limits",
