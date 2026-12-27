@@ -3,24 +3,6 @@ import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { seedMembershipPurchaseIntentForRetention } from './payment-operation-retention.mts'
 
-export async function seedCatalogMembershipCheckout(userId: string, productId: string) {
-  // Creating another active price here changes the catalog for every other browser.
-  const { rows } = await read<{ id: string }>(sql`/* seedCatalogMembershipCheckout */
-    SELECT product.id
-    FROM membership_provider_products product
-    JOIN membership_provider_contexts context ON context.id = product.membership_provider_context_id
-    WHERE product.membership_product_id = ${productId}
-      AND product.retired_at IS NULL
-      AND context.provider = 'stripe' AND context.environment = 'test'
-      AND context.application_id = 'voucha-web'
-    LIMIT 2
-  `)
-  const [mapping] = rows
-  if (!mapping || rows.length !== 1)
-    throw new Error('Expected one active Stripe test price for yearly Plus')
-  return seedMembershipCheckout(userId, productId, mapping.id)
-}
-
 export async function seedMembershipCheckout(userId: string, productId: string, mappingId: string) {
   const checkoutId = `cs_pw_${randomUUID()}`
   await seedMembershipPurchaseIntentForRetention(
