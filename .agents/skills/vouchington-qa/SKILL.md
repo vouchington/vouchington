@@ -86,8 +86,8 @@ exposes 4 rebuild buttons: `url-blocklist`, `email-blocklist`, `embedding`, and 
 behind `data-pw="valkey-confirm-dialog-confirm"`, not the 5 `bloom-filters-*` backfills).
 When seeding fixtures directly, `insertTestTopicClaim` takes `claimantUserId` (not `userId`), and
 `insertTestReviewDispute` requires an existing `post_review_topic_ratings` row (via
-`insertTestPostReview`). `/article/*` legal and policy pages return 404 locally unless `Sync Articles`
-pulls them from S3 (`db:seed` does not seed `articles/*.md`). `GET /api/v1/my/user` does not exist
+`insertTestPostReview`). `/article/*` legal and policy pages come from `articles/*.md`, which `pnpm run db:seed`
+seeds locally; run it if they return 404. `GET /api/v1/my/user` does not exist
 (`404`); inspect `GET /api/v1/my/contribution-status` instead, and update profile fields via
 `PATCH /api/v1/users/:id`. Missing moderation provider keys can leave posts pending.
 
