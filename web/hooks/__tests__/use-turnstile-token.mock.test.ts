@@ -30,6 +30,27 @@ describe('useTurnstileToken', () => {
     turnstileReset.mockClear()
   })
 
+  it('resets once on reconnect without a token, even if the check fails again', () => {
+    const view = renderHook(() => useTurnstileToken('posts.create'))
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    void act(() => getOptions().onError())
+    view.rerender()
+    expect(turnstileReset).toHaveBeenCalledTimes(1)
+    view.unmount()
+    window.dispatchEvent(new Event('online'))
+    expect(turnstileReset).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a solved token on reconnect', () => {
+    const { result } = renderHook(() => useTurnstileToken('posts.create'))
+    void act(() => getOptions().onSuccess('ready'))
+    window.dispatchEvent(new Event('online'))
+    expect(turnstileReset).not.toHaveBeenCalled()
+    expect(result.current.token).toBe('ready')
+  })
+
   it('starts with no token and captures it on success', () => {
     const { result } = renderHook(() => useTurnstileToken('posts.create'))
     expect(result.current.token).toBeNull()
