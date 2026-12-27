@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import * as enqueues from '@queues/notifications/enqueues'
+import { describe, expect, it, vi } from 'vitest'
 import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
 import {
   beginTransaction,
+  removeTestCommunityMember,
+  suspendTestUser,
+  softDeleteUser,
   createTestUserDirect,
   insertTestCommunity,
   insertTestCommunityMember,
@@ -12,7 +16,7 @@ import {
 import { runDigestBatchForUser } from '@voucha/test-helpers/community-activity-digest-fixtures'
 import { listNotifications } from '@services/notifications/list'
 import { markNotificationRead, deleteNotification } from '@services/notifications/mutations'
-import { createApplication } from './create.mts'
+import { createApplication, insertApplication } from './create.mts'
 
 async function privateCommunity(ownerId: string) {
   const community = await insertTestCommunity({ createdById: ownerId, visibility: 'private' })
@@ -69,14 +73,47 @@ describe('community application notices', () => {
     expect((await notices(owner.id)).filter(n => !n.read_at)).toHaveLength(2)
   })
 
+  it.each(['removed', 'suspended', 'deleted'])('skips a %s moderator', async state => {
+    const owner = await createTestUserDirect()
+    const { id: communityId } = await privateCommunity(owner.id)
+    const { id: userId } = await createTestUserDirect()
+    await insertTestCommunityMember({ communityId, userId, role: 'moderator' })
+    if (state === 'removed') await removeTestCommunityMember(communityId, userId)
+    if (state === 'suspended') await suspendTestUser(userId)
+    if (state === 'deleted') await softDeleteUser(userId)
+    await apply(communityId)
+    expect(await notices(owner.id)).toHaveLength(1)
+    expect(await notices(userId)).toEqual([])
+  })
+
+  it('queues only newly committed notices and tolerates a queue failure', async () => {
+    const owner = await createTestUserDirect()
+    const community = await privateCommunity(owner.id)
+    let visibleAtEnqueue: string | undefined
+    using push = vi
+      .spyOn(enqueues, 'enqueueBulkDeliverNotificationPushIntents')
+      .mockImplementationOnce(async () => {
+        visibleAtEnqueue = (await notices(owner.id))[0]?.id
+        throw new Error('queue unavailable')
+      })
+    await apply(community.id)
+    await apply(community.id)
+    const [notice] = await notices(owner.id)
+    expect(visibleAtEnqueue).toBe(notice!.id)
+    expect(push).toHaveBeenCalledExactlyOnceWith([{ userId: owner.id, notificationId: notice!.id }])
+  })
+
   it('rolls back the notice with a caller-owned application', async () => {
     const owner = await createTestUserDirect()
     const community = await privateCommunity(owner.id)
     const applicant = await createTestUserDirect()
+    using push = vi.spyOn(enqueues, 'enqueueBulkDeliverNotificationPushIntents')
     {
       await using query = await beginTransaction()
-      await createApplication(applicant.id, WEB_PROVENANCE, community.id, {}, undefined, { query })
+      const result = await insertApplication(query, applicant.id, WEB_PROVENANCE, community.id, {})
+      expect(result.notifications).toHaveLength(1)
     }
+    expect(push).not.toHaveBeenCalled()
     expect(await notices(owner.id)).toHaveLength(0)
   })
 

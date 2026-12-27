@@ -79,6 +79,8 @@ export const swiftFeedNotificationApiFixtureCases: ApiFixtureCase[] = [
           id: '00000000-0000-7000-8000-000000000103',
           entity_type: 'community_application_received',
           kind: 'community_application_received',
+          post_id: null,
+          actor_user_id: null,
           community_id: community.id,
           target_path: null,
           target_entity: { __entity_type: 'community', id: community.id },

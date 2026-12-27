@@ -43,6 +43,9 @@
   excluding the applicant and reviewers who pause digests during an active vacation. It names
   the community and opens its applications page. Each reviewer gets at most one unread notice
   per community. Reading or deleting it allows a new notice on the next application.
+  After the application commits, each new notice is queued for browser push to reviewers who
+  enabled it. Grouped applications send no additional push. If enqueueing fails, the application
+  still succeeds and the five-minute recovery sweep retries delivery.
 - Community application decisions, role changes, and ownership transfers are durable event-keyed
   rows; ownership transfer notifies both the previous and new owner.
 - A weekly job creates at most one combined previous-week community activity digest per

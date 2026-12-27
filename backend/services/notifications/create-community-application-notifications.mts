@@ -7,7 +7,7 @@ export async function createCommunityApplicationNotifications(
   communityId: string,
   applicantId: string,
 ) {
-  await write(
+  const { rows } = await write<{ user_id: string; id: string }>(
     sql`/* createCommunityApplicationNotifications */
       INSERT INTO notifications (user_id, entity_type, kind, community_id)
       SELECT cm.user_id, 'community_application_received', 'community_application_received',
@@ -26,7 +26,8 @@ export async function createCommunityApplicationNotifications(
       ON CONFLICT (user_id, community_id)
         WHERE kind = 'community_application_received'::notification_kinds
           AND read_at IS NULL AND deleted_at IS NULL
-      DO NOTHING`,
+      DO NOTHING RETURNING user_id, id`,
     { query },
   )
+  return rows.map(row => ({ userId: row.user_id, notificationId: row.id }))
 }

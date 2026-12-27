@@ -112659,7 +112659,7 @@
         "limit": "20"
       },
       "responseSchema": {
-        "hash": "3e8712795633f39619253cec77dcbb0d04b0b09ad99e47be2a620d71956a98d3",
+        "hash": "6a7947c614e35526ab269c3820f7572a7ea9ef3308373d403fa2e52ac79ee040",
         "key": "swift.notifications.default"
       },
       "route": {
