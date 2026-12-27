@@ -1,5 +1,6 @@
 import { allowUnannotatedQuery } from '@vouchington/postgres'
 import { write } from '../../backend/data-stores/psql/clients.mts'
+import { linkTopicHostname } from './link-topic-hostname.mts'
 
 interface TestFediverseInstanceMetadata {
   software: string
@@ -12,9 +13,10 @@ interface TestFediverseInstanceMetadata {
 
 export async function insertTestFediverseInstanceMetadata(
   topicId: string,
-  hostnameId: string,
+  hostname: string,
   metadata: TestFediverseInstanceMetadata,
 ): Promise<void> {
+  await linkTopicHostname(topicId, hostname, { up: 12, down: 2 })
   await write(
     allowUnannotatedQuery(`INSERT INTO fediverse_instance_topics (
        topic_id,
@@ -34,14 +36,5 @@ export async function insertTestFediverseInstanceMetadata(
       metadata.monthlyActiveUsers,
       metadata.openRegistrations,
     ],
-  )
-  await write(
-    allowUnannotatedQuery(`UPDATE url_hostnames
-     SET votes_score_up = 12,
-         votes_score_down = 2,
-         votes_count_up = 12,
-         votes_count_down = 2
-     WHERE id = $1`),
-    [hostnameId],
   )
 }
