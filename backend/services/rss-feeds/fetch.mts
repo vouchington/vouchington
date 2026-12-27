@@ -28,6 +28,36 @@ type FetchRssFeedDependencies = {
   upsertRssFeedItems: typeof upsertRssFeedItems
 }
 type FetchRssFeedOptions = { isFinalAttempt?: boolean; visitedUrls?: Set<string> }
+type LatestRssFeedCrawl = Awaited<ReturnType<typeof getLatestRssFeedCrawlForFeedWithOptions>>
+type FetchedFeedResponse = Pick<
+  Awaited<ReturnType<typeof CrawlerRss>>,
+  'responseCode' | 'feed' | 'contentSha256'
+>
+
+async function resolveFetchedFeedContent(
+  rssFeedId: string,
+  data: FetchedFeedResponse,
+  latestCrawlSummary: LatestRssFeedCrawl,
+): Promise<{
+  parsedFeed: NonNullable<FetchedFeedResponse['feed']>
+  contentSha256: Buffer
+  feedUnchanged: boolean
+} | null> {
+  const latestCrawl =
+    data.responseCode === 304
+      ? await getLatestRssFeedCrawlForFeedWithOptions(rssFeedId, { includeFeedData: true })
+      : latestCrawlSummary
+  const parsedFeed =
+    data.feed ?? (data.responseCode === 304 ? (latestCrawl?.feed_data ?? null) : null)
+  const contentSha256 =
+    data.contentSha256 ??
+    (data.responseCode === 304 ? (latestCrawl?.feed_data_sha256 ?? null) : null)
+  if (parsedFeed == null || contentSha256 == null) return null
+  const feedUnchanged = Boolean(
+    latestCrawl?.feed_data_sha256 && latestCrawl.feed_data_sha256.equals(contentSha256),
+  )
+  return { parsedFeed, contentSha256, feedUnchanged }
+}
 
 export async function fetchRssFeed(
   rssFeedId: string,
@@ -112,23 +142,14 @@ export async function fetchRssFeed(
       }
       return []
     }
-    const latestCrawl =
-      data.responseCode === 304
-        ? await getLatestRssFeedCrawlForFeedWithOptions(rssFeedId, { includeFeedData: true })
-        : latestCrawlSummary
-    const parsedFeed =
-      data.feed ?? (data.responseCode === 304 ? (latestCrawl?.feed_data ?? null) : null)
-    const contentSha256 =
-      data.contentSha256 ??
-      (data.responseCode === 304 ? (latestCrawl?.feed_data_sha256 ?? null) : null)
-    if (parsedFeed == null || contentSha256 == null) {
+    const resolved = await resolveFetchedFeedContent(rssFeedId, data, latestCrawlSummary)
+    if (!resolved) {
       await persistFetchResult({ responseCode: data.responseCode, headers: data.headers })
       return []
     }
-    const feedUnchanged = Boolean(
-      latestCrawl?.feed_data_sha256 && latestCrawl.feed_data_sha256.equals(contentSha256),
-    )
-    const shouldPersistFeedData = data.responseCode !== 304
+    const { parsedFeed, contentSha256, feedUnchanged } = resolved
+    const persistedFeedData =
+      data.responseCode !== 304 ? { feedData: parsedFeed, feedDataSha256: contentSha256 } : {}
     const languageChanged = await persistFeedMetadataAndReconcileLanguage(
       rssFeedId,
       parsedFeed,
@@ -143,8 +164,7 @@ export async function fetchRssFeed(
       await persistFetchResult({
         responseCode: data.responseCode,
         headers: data.headers,
-        feedData: shouldPersistFeedData ? parsedFeed : undefined,
-        feedDataSha256: shouldPersistFeedData ? contentSha256 : undefined,
+        ...persistedFeedData,
       })
       return []
     }
@@ -159,8 +179,7 @@ export async function fetchRssFeed(
     await persistFetchResult({
       responseCode: data.responseCode,
       headers: data.headers,
-      feedData: shouldPersistFeedData ? parsedFeed : undefined,
-      feedDataSha256: shouldPersistFeedData ? contentSha256 : undefined,
+      ...persistedFeedData,
     })
     return items
   } catch (err) {

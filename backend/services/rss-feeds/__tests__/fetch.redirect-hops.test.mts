@@ -4,7 +4,9 @@ import { parseFeedDocument } from '@vouchington/rss-parser'
 import type CrawlerRss from '@services/crawler-rss'
 import { upsertUrlHostnames } from '@services/urls-hostnames'
 import { updateUrlHostname } from '@services/urls-hostnames/update'
-import { createTestTopic, WEB_PROVENANCE } from '@voucha/test-helpers'
+import { createTestTopic, updateUrlHostnameBlocked, WEB_PROVENANCE } from '@voucha/test-helpers'
+import { withPostgresPoolQueryFailureForTest } from '@voucha/test-helpers/postgres-pool-query-failure'
+import { isUrlBlocklistBloomFilterEnabled } from '@services/urls-domains-blacklist/bloom-filter'
 import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
 import type { checkRssFeedCrawlable } from '../fetch-robots-check.mts'
 import { fetchRssFeed } from '../fetch.mts'
@@ -53,9 +55,9 @@ function randomToken() {
   return Math.random().toString(36).slice(2, 12)
 }
 
-async function makeFeed(suffix: string) {
+async function makeFeed(suffix: string, hostnameOverride?: string) {
   const random = randomToken()
-  const hostname = `redir-hop-${suffix}-${random}.example.com`
+  const hostname = hostnameOverride ?? `redir-hop-${suffix}-${random}.example.com`
   const feedUrl = `https://${hostname}/feed.xml`
   const topic = await createTestTopic({
     name: `Redirect Hop Test ${suffix} ${random}`,
@@ -178,5 +180,34 @@ describe('fetch.redirect-hops', () => {
     expect(mockCheckRssFeedCrawlable).toHaveBeenCalledTimes(1)
     const fetchRow = await getRssFeedByIdToFetch(feed.id, { ttl: 0, readOnly: false })
     expect(fetchRow?.last_fetch_failed_at).not.toBeNull()
+  })
+
+  it('skips the feed and stamps last_fetch_failed_at when Web Risk returns 400', async () => {
+    const parentHostname = `web-risk-parent-${randomToken()}.example.com`
+    const feed = await makeFeed('web-risk-400', `sub.${parentHostname}`)
+    const parentMap = await upsertUrlHostnames(null, [parentHostname])
+    await updateUrlHostnameBlocked(parentMap.get(parentHostname)!, true)
+
+    await expect(fetchRssFeedForTest(feed.id)).resolves.toEqual([])
+    expect(mockCrawlerRss).not.toHaveBeenCalled()
+    expect(mockCheckRssFeedCrawlable).not.toHaveBeenCalled()
+    const fetchRow = await getRssFeedByIdToFetch(feed.id, { ttl: 0, readOnly: false })
+    expect(fetchRow?.last_fetch_failed_at).not.toBeNull()
+  })
+
+  it('rethrows non-400 errors from Web Risk during preflight', async () => {
+    const feed = await makeFeed('web-risk-err')
+    const policyQueryMarker = isUrlBlocklistBloomFilterEnabled()
+      ? '/* getLocalHostnamePolicies */'
+      : '/* getFullHostnamePolicies */'
+
+    const { result, error } = await withPostgresPoolQueryFailureForTest(policyQueryMarker, () =>
+      fetchRssFeedForTest(feed.id).catch((err: unknown) => err),
+    )
+
+    expect(error).toMatchObject({ code: '25P02' })
+    expect(result).toBe(error)
+    expect(mockCrawlerRss).not.toHaveBeenCalled()
+    expect(mockCheckRssFeedCrawlable).not.toHaveBeenCalled()
   })
 })
