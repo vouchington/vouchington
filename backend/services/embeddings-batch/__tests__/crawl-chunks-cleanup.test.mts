@@ -21,7 +21,6 @@ describe('cleanup', () => {
     })) as TestCrawlWithChunks
     await finalizeChunksIfCompleteForMany([crawl.id])
 
-    // Verify crawl still has pending embeddings
     const hasPendingEmbeddings = await crawlHasPendingEmbeddings(url!.id, crawl.id)
     const embeddingsGeneratedAt = await getCrawlEmbeddingsGeneratedAt(url!.id, crawl.id)
 
@@ -34,14 +33,12 @@ describe('cleanup', () => {
     const { url, crawl } = (await createTestCrawlWithChunks({
       markdown: uniqueText,
     })) as TestCrawlWithChunks
-    // Get all chunks for this crawl
     const chunks = (await getAllCrawlChunksForUrl(url!.id)) as Array<{
       crawl_id: string
       order_index: number
       gemini_embedding_2_content_sha256: Buffer
     }>
 
-    // Apply embeddings to all chunks
     const updates = chunks.map(chunk => ({
       entity_id: createCrawlChunkEntityId(chunk.crawl_id, chunk.order_index),
       content_sha256: chunk.gemini_embedding_2_content_sha256,
@@ -55,7 +52,6 @@ describe('cleanup', () => {
     expect(crawlIds).toEqual([crawl.id])
     await finalizeChunksIfCompleteForMany(crawlIds)
 
-    // Verify crawl has been finalized
     const hasPendingEmbeddings = await crawlHasPendingEmbeddings(url!.id, crawl.id)
     const embeddingsGeneratedAt = await getCrawlEmbeddingsGeneratedAt(url!.id, crawl.id)
 

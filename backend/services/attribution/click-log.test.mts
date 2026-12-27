@@ -81,7 +81,6 @@ describe('click-log', () => {
   it('paginates results with cursor', async () => {
     const paginationReferrer = await createTestUserDirect()
 
-    // Insert 3 attribution records
     for (let i = 0; i < 3; i++) {
       await insertSessionReferralAttribution(
         uuidv7(),

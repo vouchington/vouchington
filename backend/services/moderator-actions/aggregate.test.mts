@@ -41,7 +41,6 @@ describe('aggregateModeratorActionCounts', () => {
       windowDays: 30,
     })
 
-    // modA has more actions, should appear first
     const actorIds = stats.map(s => s.actor_user_id)
     const modAIndex = actorIds.indexOf(modA.id)
     const modBIndex = actorIds.indexOf(modB.id)

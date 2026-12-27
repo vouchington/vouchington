@@ -42,7 +42,6 @@ describe('sendApprovedModerationAppealResolution', () => {
     await updateModerationAppealDraft(staff.id, appeal.id, {
       publicResponse: 'Some public response',
     })
-    // No approval step — should fail
     await expect(sendApprovedModerationAppealResolution(staff.id, appeal.id)).rejects.toMatchObject(
       { status: 422 },
     )
@@ -85,7 +84,6 @@ describe('sendApprovedModerationAppealResolution', () => {
     await approveModerationAppeal(staff.id, appeal.id)
     await sendApprovedModerationAppealResolution(staff.id, appeal.id)
 
-    // Second send should fail
     await expect(sendApprovedModerationAppealResolution(staff.id, appeal.id)).rejects.toMatchObject(
       { status: 422 },
     )

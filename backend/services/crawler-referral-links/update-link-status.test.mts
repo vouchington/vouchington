@@ -39,7 +39,6 @@ describe('update-link-status', () => {
   it('success resets consecutive_crawl_failures and sets last_crawl_success_at', async () => {
     const link = await createActiveLink(`success-${Math.random().toString(36).slice(2, 8)}`)
 
-    // Set some pre-existing failures
     await setReferralLinkCrawlFailures(link.id, 2)
 
     await updateReferralLinkAfterCrawl(link.id, { success: true })
@@ -99,7 +98,6 @@ describe('update-link-status', () => {
     assert.equal(before.consecutive_crawl_failures, 0)
     assert.ok(before.activated_at)
 
-    // Simulate a success after the 429 retry succeeds
     await updateReferralLinkAfterCrawl(link.id, { success: true })
 
     const after = await getReferralLinkCrawlStatus(link.id)

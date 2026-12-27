@@ -136,7 +136,6 @@ describe('checkEmbeddingsSimilarity', () => {
       embedding: makeNearbyEmbedding(sameUserEmbedding, 0.01),
     })
 
-    // No cross-user match should be found
     const result = await checkEmbeddingsSimilarity(post2Id, userId1)
     expect(result.flagged).toBe(false)
   })

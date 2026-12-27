@@ -42,7 +42,6 @@ describe('user-consents service', () => {
     expect(active[0].id).toBe(second.id)
     expect(active[0].version).toBe('2.0')
 
-    // First consent should be revoked
     expect(first.id).not.toBe(second.id)
   })
 
