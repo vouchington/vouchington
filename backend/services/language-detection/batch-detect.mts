@@ -43,10 +43,9 @@ export async function detectRssFeedItemLanguageBatch(ids: string[]): Promise<{ u
     SELECT rfi.id,
            rfi.data,
            rfi.lingua_rs_input_sha256,
-           primary_source.declared_language
+           (SELECT primary_source.declared_language FROM (`.append(primarySourceSql('rfi.id'))
+      .append(sql`) primary_source) AS declared_language
     FROM rss_feed_items rfi
-    LEFT JOIN LATERAL (`.append(primarySourceSql('rfi.id')).append(sql`
-    ) primary_source ON TRUE
     WHERE rfi.id = ANY(${ids}::uuid[])
       AND rfi.deleted_at IS NULL
   `),

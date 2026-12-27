@@ -20,36 +20,17 @@ export async function detectRssFeedItemLanguage(itemId: string): Promise<void> {
     SELECT
       rfi.id,
       rfi.data,
-      primary_source.declared_language,
+      (SELECT primary_source.declared_language FROM (`.append(primarySourceSql('rfi.id'))
+      .append(sql`) primary_source) AS declared_language,
       rfi.lingua_rs_input_sha256
     FROM rss_feed_items rfi
-    CROSS JOIN LATERAL (`.append(primarySourceSql('rfi.id')).append(sql`
-    ) primary_source
     WHERE rfi.id = ${itemId}
       AND rfi.deleted_at IS NULL
     LIMIT 1
   `),
   )
 
-  let item = rows[0]
-
-  // Fallback: load item without feed join if no feed assignment exists yet
-  if (!item) {
-    const { rows: fallbackRows } = await read<{
-      id: string
-      data: Record<string, unknown>
-      declared_language: null
-      lingua_rs_input_sha256: Buffer | null
-    }>(sql`/* detectRssFeedItemLanguage:fallback */
-      SELECT id, data, NULL::text AS declared_language, lingua_rs_input_sha256
-      FROM rss_feed_items
-      WHERE id = ${itemId}
-        AND deleted_at IS NULL
-      LIMIT 1
-    `)
-    item = fallbackRows[0]
-  }
-
+  const item = rows[0]
   if (!item) throw new ReplicaRowMissingError('rss_feed_item', itemId)
 
   const data = item.data
