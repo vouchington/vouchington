@@ -22,7 +22,7 @@ import {
 } from './pool-config.mts'
 import { primaryReadScope } from './primary-read-scope.mts'
 import { startPoolStatsTelemetry } from './pool-stats-telemetry.mts'
-import { maybeCaptureQuery, runWithSingleQueryCapture } from './query-capture.mts'
+import { captureQuery, runWithSingleQueryCapture } from './query-capture.mts'
 import { recordQueryTiming } from './query-timing.mts'
 import { assertNotCrossWorktreeConnection } from './worktree-guard.mts'
 import { normalizeTopicReferenceQuery } from './topic-reference-errors.mts'
@@ -55,7 +55,7 @@ export const psql: Omit<Psql, 'query' | 'read' | 'write'> & {
   databaseName,
   errorHandler: onError,
   onQueryTiming: recordQueryTiming,
-  onBeforeQuery: maybeCaptureQuery,
+  onBeforeQuery: captureQuery,
   vector: true,
   migrationExtensions: vouchaMigrationExtensions,
 })

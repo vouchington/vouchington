@@ -106,7 +106,7 @@ rule:
     - all:
         - kind: call_expression
         - not:
-            regex: '^(?:expect|assert|it|test|describe|console|vi|findFirst\w*Violation|result|beforePostgresTransactionQueryForTest|captureTransactionQuery|executeCapturedStatement)\b'
+            regex: '^(?:expect|assert|it|test|describe|console|vi|findFirst\w*Violation|result|beforePostgresTransactionQueryForTest|executeCapturedStatement)\b'
         - not:
             regex: '^(?:[\w$]+\.)*(?:toContain|toEqual|toBe|toMatch|toThrow|rejects|resolves|includes|startsWith|endsWith|match|replace|replaceAll|split|indexOf|exec|test|push|log|warn|error|info|debug|executeCapturedStatement)\s*\('
         - has:
@@ -133,7 +133,7 @@ rule:
                   - kind: function_declaration
               kind: call_expression
               any:
-                - regex: '^(?:expect|assert|it|test|describe|console|vi|findFirst\w*Violation|parsePostgresSql|beforePostgresTransactionQueryForTest|captureTransactionQuery|executeCapturedStatement)\b'
+                - regex: '^(?:expect|assert|it|test|describe|console|vi|findFirst\w*Violation|parsePostgresSql|beforePostgresTransactionQueryForTest|executeCapturedStatement)\b'
                 - regex: '^(?:[\w$]+\.)*(?:toContain|toEqual|toBe|toMatch|toThrow|rejects|resolves|includes|startsWith|endsWith|match|replace|replaceAll|split|indexOf|exec|test|push|log|warn|error|info|debug|executeCapturedStatement)\s*\('
 examples:
   - code: "import { read } from '@data-stores/psql'"

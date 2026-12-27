@@ -7,7 +7,7 @@ import {
 } from '@vouchington/postgres'
 import { normalizeTopicReferenceQuery } from './topic-reference-errors.mts'
 import { psql } from './runtime.mts'
-import { captureTransactionQuery as captureQuery } from './query-capture.mts'
+import { captureTransactionQuery } from './query-capture.mts'
 import type { QueryOptions, TransactionQuery } from './types.mts'
 
 export type OwnedTransaction = Transaction
@@ -21,7 +21,7 @@ const postCommitActions = createPostCommitActions({
 export const registerPostCommitAction = postCommitActions.register
 
 const decorateQuery = <Query extends TransactionQuery>(query: Query): Query =>
-  captureQuery(normalizeTopicReferenceQuery(query))
+  captureTransactionQuery(normalizeTopicReferenceQuery(query))
 
 function ownTransaction(transaction: OwnedTransaction): OwnedTransaction {
   return postCommitActions.own(transaction, decorateQuery(transaction))
