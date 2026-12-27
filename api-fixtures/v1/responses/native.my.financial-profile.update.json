@@ -1,0 +1,25 @@
+{
+  "financial_profile": {
+    "cards_opened_24m": 2,
+    "credit_score_range": "740-799",
+    "currency": "usd",
+    "hard_inquiries_12m": 3,
+    "individual_id": "70000000-0000-7000-8000-000000005611",
+    "stated_income_range": {
+      "maximum": {
+        "amount": 10000000,
+        "currency": "usd"
+      },
+      "minimum": {
+        "amount": 7500000,
+        "currency": "usd"
+      }
+    },
+    "total_credit_limit": {
+      "amount": 2500000,
+      "currency": "usd"
+    },
+    "updated_at": "2026-11-12T12:00:01Z",
+    "years_of_credit_history": 10
+  }
+}

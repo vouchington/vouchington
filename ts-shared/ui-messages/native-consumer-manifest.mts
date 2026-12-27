@@ -8,11 +8,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_56_CAPPED_REQUEST_COPY } from './native
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_57_COPYRIGHT_TARGET_LIMIT } from './native-consumer-manifest/claims-57-copyright-target-limit.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_58_POST_CATEGORY_LIMIT } from './native-consumer-manifest/claims-58-post-category-limit.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_59_COPYRIGHT_SUBMISSION_IN_PROGRESS } from './native-consumer-manifest/claims-59-copyright-submission-in-progress.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_60_EXPERIENCE_FIELD_ERRORS } from './native-consumer-manifest/claims-60-experience-field-errors.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_61_EMAIL_RESEND_TOPIC_FOLLOWERS } from './native-consumer-manifest/claims-61-email-resend-topic-followers.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_62_EXPERIENCE_SERIES } from './native-consumer-manifest/claims-62-experience-series.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_63_REVIEW_EXPERIENCE_LINKS } from './native-consumer-manifest/claims-63-review-experience-links.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_64_TOPIC_EXPERIENCES } from './native-consumer-manifest/claims-64-topic-experiences.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_65_LOGIN_AND_POSTS } from './native-consumer-manifest/claims-65-login-and-posts.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_66_MODMAIL_NAMES } from './native-consumer-manifest/claims-66-modmail-names.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_67_ANALYTICS_AND_RESTRICTIONS } from './native-consumer-manifest/claims-67-analytics-and-restrictions.mts'
@@ -34,6 +30,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_81_COMMENT_PENDING_REVIEW } from './nat
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_81_RESERVED_USERNAME } from './native-consumer-manifest/claims-81-reserved-username.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_82_EXPERIENCE_FILTERS } from './native-consumer-manifest/claims-82-experience-filters.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_82_LOGIN_ATTEMPT_EXPIRED } from './native-consumer-manifest/claims-82-login-attempt-expired.mts'
+import { EXPERIENCE_CLAIMS } from './native-consumer-manifest/experience-claims.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
 export type {
@@ -53,11 +50,8 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_57_COPYRIGHT_TARGET_LIMIT,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_58_POST_CATEGORY_LIMIT,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_59_COPYRIGHT_SUBMISSION_IN_PROGRESS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_60_EXPERIENCE_FIELD_ERRORS,
+  EXPERIENCE_CLAIMS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_61_EMAIL_RESEND_TOPIC_FOLLOWERS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_62_EXPERIENCE_SERIES,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_63_REVIEW_EXPERIENCE_LINKS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_64_TOPIC_EXPERIENCES,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_65_LOGIN_AND_POSTS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_66_MODMAIL_NAMES,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_67_ANALYTICS_AND_RESTRICTIONS,

@@ -1,0 +1,19 @@
+{
+  "page_info": {
+    "end_cursor": null,
+    "has_next_page": false,
+    "start_cursor": null
+  },
+  "results": [
+    {
+      "awaiting_financial_access": false,
+      "individual_id": "70000000-0000-7000-8000-000000005611",
+      "name": "Alex"
+    },
+    {
+      "awaiting_financial_access": true,
+      "individual_id": "70000000-0000-7000-8000-000000005612",
+      "name": "Sam"
+    }
+  ]
+}
