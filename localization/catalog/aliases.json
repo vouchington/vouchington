@@ -6386,6 +6386,7 @@
 {"alias":"extracted.communities.invitation.declineFailed","consumer":"web","copyId":"copy.extracted.communities.invitation.declineFailed"},
 {"alias":"extracted.communities.invitation.join","consumer":"web","copyId":"copy.extracted.communities.invitation.join"},
 {"alias":"extracted.communities.invitation.linkNotice","consumer":"web","copyId":"copy.extracted.communities.invitation.linkNotice"},
+{"alias":"extracted.communities.invitation.loadFailed","consumer":"web","copyId":"copy.extracted.communities.invitation.loadFailed"},
 {"alias":"extracted.communities.inviteItem.accepted_a00fb0c5","consumer":"web","copyId":"copy.extracted.communities.inviteItem.accepted_a00fb0c5"},
 {"alias":"extracted.communities.inviteItem.declined_dce083a2","consumer":"web","copyId":"copy.extracted.communities.inviteItem.declined_dce083a2"},
 {"alias":"extracted.communities.inviteItem.pending_331551b0","consumer":"web","copyId":"copy.extracted.communities.applicationReview.pending_331551b0"},

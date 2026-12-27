@@ -13,6 +13,6 @@ export async function previewCommunityInvite(token: string) {
     if (err instanceof ApiError && err.status === 401) redirect(await requestLoginHref())
     if (!(err instanceof ApiError) || err.status >= 500 || err.status === 408 || err.status === 0)
       Sentry.captureException(err, { tags: { flow: 'community-invite-preview' } })
-    return { name: null }
+    return null
   }
 }

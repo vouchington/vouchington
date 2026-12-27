@@ -18,3 +18,7 @@ type Story = StoryObj<typeof meta>
 export const ReadyToJoin: Story = {
   args: { code: 'STORY1', communityName: 'Garden Club' },
 }
+
+export const PreviewFailed: Story = {
+  args: { code: 'id-01100000-0000-4000-8000-000000000001', previewFailed: true },
+}

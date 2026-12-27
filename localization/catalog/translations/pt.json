@@ -1781,6 +1781,7 @@
 {"id":"copy.extracted.communities.invitation.declineFailed","value":"Não foi possível recusar o convite. Tente novamente."},
 {"id":"copy.extracted.communities.invitation.join","value":"Você recebeu um convite para participar de {community}."},
 {"id":"copy.extracted.communities.invitation.linkNotice","value":"Copie este link de convite agora. Você não poderá vê-lo novamente."},
+{"id":"copy.extracted.communities.invitation.loadFailed","value":"Não foi possível carregar o convite."},
 {"id":"copy.extracted.communities.inviteItem.accepted_a00fb0c5","value":"Aceito"},
 {"id":"copy.extracted.communities.inviteItem.declined_dce083a2","value":"Recusado"},
 {"id":"copy.extracted.communities.inviteItem.revoked_f6f738d0","value":"Revogado"},

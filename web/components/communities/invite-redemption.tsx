@@ -11,12 +11,13 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface InviteRedemptionProps {
   code: string
   communityName?: string | null
+  previewFailed?: boolean
 }
 
-export function InviteRedemption({ code, communityName }: InviteRedemptionProps) {
+export function InviteRedemption({ code, communityName, previewFailed }: InviteRedemptionProps) {
   const invitationId = code.startsWith('id-') ? code.slice(3) : null
   const t = useTranslations()
-  const { push } = useRouter()
+  const { push, refresh } = useRouter()
   const [pending, setPending] = useState<'accept' | 'decline' | null>(null)
   const [completed, setCompleted] = useState<'accept' | 'decline' | null>(null)
 
@@ -38,6 +39,17 @@ export function InviteRedemption({ code, communityName }: InviteRedemptionProps)
     } finally {
       setPending(null)
     }
+  }
+
+  if (previewFailed) {
+    return (
+      <div className='rounded-md border bg-card p-4 text-center space-y-4'>
+        <h1 className='text-xl font-semibold'>
+          {t('extracted.communities.invitation.loadFailed')}
+        </h1>
+        <Button onClick={() => refresh()}>{t('extracted.app.error.tryAgain_d8b8392e')}</Button>
+      </div>
+    )
   }
 
   if (completed) {

@@ -3,9 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from './page'
 
-const { preview, redeem, push } = vi.hoisted(() => ({
+const { preview, redeem, push, refresh } = vi.hoisted(() => ({
   preview: vi.fn<VitestLooseMock>(),
   redeem: vi.fn<VitestLooseMock>(),
+  refresh: vi.fn<VitestLooseMock>(),
   push: vi.fn<VitestLooseMock>(),
 }))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
@@ -23,7 +24,7 @@ vi.mock(
   import('next/navigation'),
   () =>
     ({
-      useRouter: () => ({ push }),
+      useRouter: () => ({ push, refresh }),
       notFound: () => {
         throw new Error('not found')
       },
@@ -45,14 +46,25 @@ describe('invite page', () => {
     expect(preview).not.toHaveBeenCalled()
   })
 
-  it('keeps an ID link private when the preview is unavailable', async () => {
+  it('returns not found for an ID link after a successful empty preview', async () => {
     preview.mockResolvedValueOnce({ name: null })
     await expect(openInvite(`id-${crypto.randomUUID()}`)).rejects.toThrow('not found')
     expect(preview).toHaveBeenCalledOnce()
   })
 
-  it('allows redemption by code without a name', async () => {
-    preview.mockResolvedValueOnce({ name: null })
+  it('keeps an ID link private and offers a retry when the preview fails', async () => {
+    preview.mockResolvedValueOnce(null)
+    render(await openInvite(`id-${crypto.randomUUID()}`))
+    expect(screen.getByRole('heading')).toHaveTextContent('The invitation could not be loaded.')
+    const retry = screen.getByRole('button')
+    expect(retry).toHaveAccessibleName('Try again')
+    fireEvent.click(retry)
+    expect(refresh).toHaveBeenCalledOnce()
+    expect(redeem).not.toHaveBeenCalled()
+  })
+
+  it.each([{ name: null }, null])('allows redemption by code with preview %j', async result => {
+    preview.mockResolvedValueOnce(result)
     redeem.mockResolvedValueOnce({ community_invite: { community_id: 'club' } })
     render(await openInvite('abc'))
     fireEvent.click(screen.getByRole('button', { name: 'Accept Invite' }))

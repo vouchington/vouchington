@@ -1787,6 +1787,7 @@
 {"id":"copy.extracted.communities.invitation.declineFailed","value":"Could not decline the invitation. Please try again."},
 {"id":"copy.extracted.communities.invitation.join","value":"You’re invited to join {community}."},
 {"id":"copy.extracted.communities.invitation.linkNotice","value":"Copy this invite link now. You won’t see it again."},
+{"id":"copy.extracted.communities.invitation.loadFailed","value":"The invitation could not be loaded."},
 {"id":"copy.extracted.communities.inviteItem.accepted_a00fb0c5","value":"Accepted"},
 {"id":"copy.extracted.communities.inviteItem.declined_dce083a2","value":"Declined"},
 {"id":"copy.extracted.communities.inviteItem.revoked_f6f738d0","value":"Revoked"},

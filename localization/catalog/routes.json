@@ -19160,6 +19160,7 @@
 {"alias":"extracted.actions.failedToRedeemInvitePleaseTry_64a0e808","consumer":"web","pattern":"/communities/invite/[code]"},
 {"alias":"extracted.communities.invitation.declineFailed","consumer":"web","pattern":"/communities/invite/[code]"},
 {"alias":"extracted.communities.invitation.join","consumer":"web","pattern":"/communities/invite/[code]"},
+{"alias":"extracted.communities.invitation.loadFailed","consumer":"web","pattern":"/communities/invite/[code]"},
 {"alias":"extracted.communities.inviteItem.declined_dce083a2","consumer":"web","pattern":"/communities/invite/[code]"},
 {"alias":"extracted.communities.inviteRedemption.joiningCommunity_dfab6534","consumer":"web","pattern":"/communities/invite/[code]"},
 {"alias":"extracted.communities.inviteRedemption.youHaveBeenInvitedToJoin_6562fdfe","consumer":"web","pattern":"/communities/invite/[code]"},

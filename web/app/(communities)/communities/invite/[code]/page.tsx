@@ -24,15 +24,16 @@ export default async function InviteRedemptionPage({ params }: PageProps) {
     redirect(`/login?next=/communities/invite/${code}`)
   }
 
-  const { name } = await previewCommunityInvite(code)
-  if (byId && !name) notFound()
+  const preview = await previewCommunityInvite(code)
+  if (byId && preview && !preview.name) notFound()
 
   return (
     <PageWithAside showFooter={false}>
       <div className='max-w-md py-6'>
         <InviteRedemption
           code={code}
-          communityName={name}
+          communityName={preview?.name}
+          previewFailed={byId && preview === null}
         />
       </div>
     </PageWithAside>

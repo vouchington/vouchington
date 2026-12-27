@@ -1787,6 +1787,7 @@
 {"descriptor":null,"id":"copy.extracted.communities.invitation.declineFailed"},
 {"descriptor":null,"id":"copy.extracted.communities.invitation.join"},
 {"descriptor":null,"id":"copy.extracted.communities.invitation.linkNotice"},
+{"descriptor":null,"id":"copy.extracted.communities.invitation.loadFailed"},
 {"descriptor":null,"id":"copy.extracted.communities.inviteItem.accepted_a00fb0c5"},
 {"descriptor":null,"id":"copy.extracted.communities.inviteItem.declined_dce083a2"},
 {"descriptor":null,"id":"copy.extracted.communities.inviteItem.revoked_f6f738d0"},
