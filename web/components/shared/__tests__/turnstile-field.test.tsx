@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, act, fireEvent } from '@testing-library/react'
+import { render, screen, act, fireEvent, waitFor } from '@testing-library/react'
+import { userEvent } from 'storybook/test'
 import { TurnstileField } from '@/components/shared/turnstile-field'
 
 describe('TurnstileField', () => {
@@ -34,6 +35,32 @@ describe('TurnstileField', () => {
     expect(reset).toHaveBeenCalledTimes(1)
     view.rerender(<TurnstileField turnstile={{ ...turnstile, token: 'ready' }} />)
     expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it.each([true, false])('returns focus on success only if retry has focus (%s)', async stays => {
+    const turnstile = {
+      alwaysApprove: false,
+      reset: () => {},
+      containerRef: () => {},
+      isError: true,
+    }
+    function form(token: string | null) {
+      return (
+        <form>
+          <TurnstileField turnstile={{ ...turnstile, token }} />
+          <input />
+        </form>
+      )
+    }
+    const view = render(form(null))
+    await userEvent.tab()
+    expect(screen.getByRole('button')).toHaveFocus()
+    if (!stays) await userEvent.tab()
+    view.rerender(form('ready'))
+    const target = stays
+      ? view.container.querySelector('[data-turnstile-field]')
+      : screen.getByRole('textbox')
+    await waitFor(() => expect(target).toHaveFocus())
   })
 
   it('renders the widget container', () => {

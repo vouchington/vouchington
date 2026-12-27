@@ -3,7 +3,17 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { UseTurnstileTokenReturn } from '@/hooks/use-turnstile-token'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import { useTranslations } from '@/lib/i18n/use-translations'
+
+function returnFocusOnRemoval(button: HTMLButtonElement | null) {
+  if (!button) return
+  return () => {
+    if (document.activeElement !== button) return
+    const field = button.closest<HTMLElement>('[data-turnstile-field]')
+    queueMicrotask(() => focusIfLost(field))
+  }
+}
 
 interface TurnstileFieldProps {
   turnstile: UseTurnstileTokenReturn
@@ -29,8 +39,13 @@ export function TurnstileField({ turnstile }: TurnstileFieldProps) {
   if (!waiting && delayed) setDelayed(false)
   if (alwaysApprove) return null
   return (
-    <div className='space-y-1'>
+    <div
+      data-turnstile-field
+      tabIndex={-1}
+      className='space-y-1'
+    >
       <div
+        key={turnstile.widgetKey}
         ref={containerRef}
         data-pw='turnstile-container'
       />
@@ -38,6 +53,7 @@ export function TurnstileField({ turnstile }: TurnstileFieldProps) {
         <div className='text-sm'>
           <output>{t('extracted.shared.turnstileField.verificationPending')}</output>
           <Button
+            ref={returnFocusOnRemoval}
             type='button'
             variant='link'
             size='sm'

@@ -19,6 +19,7 @@ export interface UseTurnstileTokenReturn {
   token: string | null
   /** Resets the widget and clears the consumed token (call after each submit). */
   reset: () => void
+  widgetKey?: number
   /** Callback ref for the widget container `<div>`. */
   containerRef: (node: HTMLDivElement | null) => void
   /** True when the Turnstile script failed to load or the challenge errored. */
@@ -61,8 +62,12 @@ export function useTurnstileToken(
   useLoadScript(retryScript ? TURNSTILE_SCRIPT_SRC : '', { errorRetryMs: 0 })
   if (retryScript && !turnstile.isError) setRetryScript(false)
 
+  const [widgetKey, setWidgetKey] = useState(0)
+
   function reset() {
     if (turnstile.isError && !window.turnstile) setRetryScript(true)
+    // A failed render may have no widget ID for the loader to reset.
+    else if (turnstile.isError) setWidgetKey(key => key + 1)
     else turnstile.reset()
     if (!alwaysApprove) setChallenge(null)
   }
@@ -79,6 +84,7 @@ export function useTurnstileToken(
   return {
     token: alwaysApprove ? TURNSTILE_ALWAYS_APPROVE_TOKEN : token,
     reset,
+    widgetKey,
     containerRef: turnstile.ref,
     isError: alwaysApprove ? false : turnstile.isError,
     alwaysApprove,
