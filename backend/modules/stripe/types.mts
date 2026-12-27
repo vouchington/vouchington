@@ -1,4 +1,9 @@
+import type Stripe from 'stripe'
+
 export type StripeCheckoutSessionResult = { id: string; url: string | null }
+
+/** Null when Stripe does not know the checkout. */
+export type StripeCheckoutStatus = Stripe.Checkout.Session.Status | null
 export type StripeBillingPortalSessionResult = { url: string }
 export type StripeRefundResult = {
   id: string

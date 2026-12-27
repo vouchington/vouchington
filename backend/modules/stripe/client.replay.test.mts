@@ -59,10 +59,11 @@ describe('getStripeClient against recorded Stripe responses', () => {
     const getRoutedFetch = vi
       .spyOn(apiEgressProxyTransport, 'getRoutedFetch')
       .mockReturnValue(replay.fetch)
-    const { createCheckoutSession, createOneTimeCheckoutSession } = await import('./checkout.mts')
+    const { createCheckoutSession, createOneTimeCheckoutSession, expireCheckoutSession } =
+      await import('./checkout.mts')
     const { createBillingPortalSession } = await import('./portal.mts')
     const providerError = loadStripeFixture('price-create-parameter-missing-400.http')
-    replay.respondWith(providerError, providerError, providerError)
+    replay.respondWith(providerError, providerError, providerError, providerError)
 
     const successUrl = 'https://voucha.ai/my/membership?checkout=success'
 
@@ -93,6 +94,10 @@ describe('getStripeClient against recorded Stripe responses', () => {
     await expect(
       createBillingPortalSession('cus_replay', 'https://voucha.ai/my/membership', 'billing-portal'),
     ).rejects.toMatchObject({ code: 'parameter_missing', requestId: 'req_replay_fixture' })
+    await expect(expireCheckoutSession('cs_replay')).rejects.toMatchObject({
+      code: 'parameter_missing',
+      requestId: 'req_replay_fixture',
+    })
 
     expect(
       replay.requests.map(request => ({
@@ -118,6 +123,13 @@ describe('getStripeClient against recorded Stripe responses', () => {
         method: 'POST',
         path: '/v1/billing_portal/sessions',
         key: 'billing-portal',
+        authorization: `Bearer ${STRIPE_REPLAY_SECRET_KEY}`,
+      },
+      {
+        method: 'POST',
+        path: '/v1/checkout/sessions/cs_replay/expire',
+        // The SDK makes a key for its own network retries.
+        key: expect.any(String),
         authorization: `Bearer ${STRIPE_REPLAY_SECRET_KEY}`,
       },
     ])

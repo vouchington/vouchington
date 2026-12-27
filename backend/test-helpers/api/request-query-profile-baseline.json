@@ -226,18 +226,34 @@
   },
   {
     "annotation": "getConflictingPurchaseIntent",
-    "maxCount": 2,
-    "reason": "A request that loses the one-open-intent constraint checks again, after its insert, for an open intent under another key; the first check ran before the concurrent winner committed.",
+    "maxCount": 4,
+    "reason": "A request that loses the one-open-intent constraint checks again, after its insert, for an open intent under another key; the first check ran before the concurrent winner committed. Closing the open checkout at Stripe for another plan starts the admission over once, so both checks can run twice.",
     "permanent": true,
-    "code": "backend/services/memberships/purchase-intents.mts:108",
+    "code": "backend/services/memberships/purchase-intents.mts:92",
+    "routes": ["POST /api/v1/membership-purchase-intents"]
+  },
+  {
+    "annotation": "getDirectMembershipSourceAdmission",
+    "maxCount": 2,
+    "reason": "Closing the member's open checkout is a Stripe call made between two transactions, so the restarted purchase must be admitted again: a payment, a grant or a price retirement can commit in between.",
+    "permanent": true,
+    "code": "backend/services/memberships/purchase-intents.mts:92",
     "routes": ["POST /api/v1/membership-purchase-intents"]
   },
   {
     "annotation": "getMembershipPurchaseIntent",
     "maxCount": null,
-    "reason": "Idempotency is checked before locking and rechecked under the user row lock; the inserted intent is hydrated for admission checks and reread after the external provider launch (backend/services/memberships/purchase-intents.mts:55-140)",
+    "reason": "Idempotency is checked before the transaction and again inside it; an open intent under another key is read by its key, the intent is reread after the external provider launch, and closing an open checkout starts the sequence over once",
     "permanent": true,
-    "code": "backend/services/memberships/purchase-intents.mts:55",
+    "code": "backend/services/memberships/purchase-intents.mts:74",
+    "routes": ["POST /api/v1/membership-purchase-intents"]
+  },
+  {
+    "annotation": "getPurchasableMembershipPlan",
+    "maxCount": 2,
+    "reason": "Closing the member's open checkout is a Stripe call made between two transactions, so the restarted purchase must be admitted again: a payment, a grant or a price retirement can commit in between.",
+    "permanent": true,
+    "code": "backend/services/memberships/purchase-intents.mts:92",
     "routes": ["POST /api/v1/membership-purchase-intents"]
   },
   {

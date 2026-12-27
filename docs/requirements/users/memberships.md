@@ -48,9 +48,21 @@ identities remain valid financial references after account deletion; they do not
 
 ## Duplicate Stripe checkouts
 
-A member holds one Stripe subscription. Purchase starts are limited to one unfailed intent per
-member in each launch window, but a Checkout session stays payable after its window ends, so a
-member can still pay twice. The second subscription is cancelled and its payments refunded in full
+A member holds one Stripe subscription. Purchase starts are limited to one open intent per member in
+each 30-minute launch window. A member who leaves Checkout and subscribes again inside the window is
+not refused:
+
+| They choose         | Outcome                                                                         |
+| ------------------- | ------------------------------------------------------------------------------- |
+| The same product    | They return to the Checkout they left                                           |
+| A different product | The Checkout they left is expired at Stripe, then a new one opens               |
+| Either, once paid   | Refused with 409; Stripe is asked first, because it knows before our records do |
+
+A Checkout whose creation failed is retried for the same product; a different one is refused until
+the window ends, because Stripe may hold a session we have no id for. Store purchases keep one start
+per window.
+
+A Checkout session stays payable after its window ends, so a member can still pay twice. The second subscription is cancelled and its payments refunded in full
 through the same reversal cases as an overlapping purchase, while Stripe reports the kept one as
 active or trialing.
 

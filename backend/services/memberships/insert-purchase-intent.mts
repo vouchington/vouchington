@@ -36,14 +36,15 @@ export async function insertPurchaseIntent(
       ORDER BY user_id ASC NULLS LAST, idempotency_key ASC NULLS LAST, mapping.id DESC
       LIMIT 1
       ON CONFLICT DO NOTHING
-      RETURNING id, user_id, request_fingerprint, membership_product_id,
-        membership_provider_product_id, membership_provider_context_id, provider_checkout_url,
-        launched_at, failed_at, failure_code, expires_at
+      RETURNING id, user_id, idempotency_key, request_fingerprint, membership_product_id,
+        membership_provider_product_id, membership_provider_context_id, provider_checkout_id,
+        provider_checkout_url, launched_at, failed_at, failure_code, expires_at, expired_at
     )
-    SELECT inserted.id, inserted.user_id, inserted.request_fingerprint,
+    SELECT inserted.id, inserted.user_id, inserted.idempotency_key, inserted.request_fingerprint,
       inserted.membership_product_id,
-      context.provider, context.environment, context.application_id, inserted.provider_checkout_url,
-      inserted.launched_at, inserted.failed_at, inserted.failure_code, inserted.expires_at,
+      context.provider, context.environment, context.application_id, inserted.provider_checkout_id,
+      inserted.provider_checkout_url, inserted.launched_at, inserted.failed_at,
+      inserted.failure_code, inserted.expires_at, inserted.expired_at,
       mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id,
       mapping.sku_id, product.plan
     FROM inserted

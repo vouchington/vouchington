@@ -1,56 +1,35 @@
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { createCodedError } from '@vouchington/sentry'
-import { CONFLICT, INVALID_INPUT, SERVICE_UNAVAILABLE } from '@modules/on-error/error-codes'
-import { createMembershipCheckoutSessionOperation } from '@modules/stripe/operations'
-import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
+import { INVALID_INPUT, SERVICE_UNAVAILABLE } from '@modules/on-error/error-codes'
 import { getMembershipProviderContext } from '@voucha/config/membership-providers'
 import sql from 'sql-template-strings'
 import { getDirectMembershipSourceAdmission } from './direct-source-authority.mts'
 import {
   assertMatchingPurchaseIntent,
   createMembershipPurchaseIntentFingerprint,
+  MembershipPurchaseIneligibleError,
   toPurchaseIntent,
   type MembershipPurchaseIntent,
   type MembershipPurchaseProvider,
   type PurchaseIntentRow,
 } from './purchase-intent-launches.mts'
 import { insertPurchaseIntent } from './insert-purchase-intent.mts'
+import { continueOrCloseOpenCheckout, launchPurchaseIntent } from './purchase-intent-checkout.mts'
+import {
+  getOtherOpenPurchaseIntent,
+  getPurchasableMembershipPlan,
+  getPurchaseIntent,
+} from './purchase-intent-queries.mts'
 import { isMembershipPurchaseEnabled } from './purchase-controls.mts'
+import type { MembershipPlanSlug } from './types.mts'
 export * from './purchase-intent-launches.mts'
 
-export class MembershipPurchaseIneligibleError extends Error {
-  readonly status = 409
-  readonly code = CONFLICT
-  readonly provider: MembershipPurchaseProvider | null
-  readonly eligibleAt: Date | null
-
-  override readonly name: string = 'MembershipPurchaseIneligibleError'
-
-  constructor(provider: MembershipPurchaseProvider | null, eligibleAt: Date | null) {
-    super('Membership purchase is not eligible.')
-    this.provider = provider
-    this.eligibleAt = eligibleAt
-  }
-}
-
-export async function expireStripeMembershipPurchaseIntentForCheckout(options: {
-  checkoutId: string
-  environment: 'test' | 'production'
-  applicationId: string
-}): Promise<void> {
-  await write(sql`/* expireStripeMembershipPurchaseIntentForCheckout */
-    UPDATE membership_purchase_intents intent
-    SET expired_at = CURRENT_TIMESTAMP
-    FROM membership_provider_contexts context
-    WHERE intent.provider_checkout_id = ${options.checkoutId}
-      AND intent.membership_provider_context_id = context.id
-      AND context.provider = 'stripe'
-      AND context.environment = ${options.environment}
-      AND context.application_id = ${options.applicationId}
-      AND intent.launched_at IS NOT NULL
-      AND intent.failed_at IS NULL
-      AND intent.expired_at IS NULL
-  `)
+type PurchaseStart = {
+  userId: string
+  email?: string
+  provider: MembershipPurchaseProvider
+  productId: string
+  idempotencyKey: string
 }
 
 export async function getStripePurchaseIntentOwner(options: {
@@ -79,13 +58,18 @@ export async function getStripePurchaseIntentOwner(options: {
   return rows[0]?.user_id ?? null
 }
 
-export async function createMembershipPurchaseIntent(options: {
-  userId: string
-  email?: string
-  provider: MembershipPurchaseProvider
-  productId: string
-  idempotencyKey: string
-}): Promise<MembershipPurchaseIntent> {
+export function createMembershipPurchaseIntent(
+  options: PurchaseStart,
+): Promise<MembershipPurchaseIntent> {
+  return startPurchase(options, true)
+}
+
+// A start closes at most one other checkout. When a concurrent request opens another one in the
+// meantime, that later choice stands.
+async function startPurchase(
+  options: PurchaseStart,
+  mayReplace: boolean,
+): Promise<MembershipPurchaseIntent> {
   const fingerprint = createMembershipPurchaseIntentFingerprint(options.provider, options.productId)
   const existing = await getPurchaseIntent(options.userId, options.idempotencyKey)
   if (existing) {
@@ -98,95 +82,68 @@ export async function createMembershipPurchaseIntent(options: {
       SERVICE_UNAVAILABLE,
     )
 
+  const { row, inserted, open } = await admitPurchaseIntent(options, fingerprint)
+  if (open) {
+    const continued = await continueOrCloseOpenCheckout(row, {
+      sameProduct: row.request_fingerprint === fingerprint,
+      mayReplace,
+      email: options.email,
+    })
+    return continued ?? startPurchase(options, false)
+  }
+  if (row.launched_at !== null) return toPurchaseIntent(row, true)
+  return launchPurchaseIntent(row, options.email, !inserted)
+}
+
+/** Reserves the member's launch window, or returns the Stripe intent that already holds it. */
+async function admitPurchaseIntent(
+  options: PurchaseStart,
+  fingerprint: string,
+): Promise<{ row: PurchaseIntentRow; inserted: boolean; open: boolean }> {
   const providerContext = getMembershipProviderContext(options.provider)
   await using query = await beginTransaction()
   const lockedExisting = await getPurchaseIntent(options.userId, options.idempotencyKey, query)
-  if (!lockedExisting) await assertNoOtherOpenPurchaseIntent(options, query)
-  const insertedRow = await insertPurchaseIntent(query, options, providerContext, fingerprint)
-  const inserted = insertedRow !== undefined
+  let open = lockedExisting ? null : await getOtherOpenPurchaseIntent(options, query)
+  const insertedRow = open
+    ? undefined
+    : await insertPurchaseIntent(query, options, providerContext, fingerprint)
   // The one-open-intent constraint refused the insert: a concurrent request committed first.
-  if (!inserted && !lockedExisting) await assertNoOtherOpenPurchaseIntent(options, query)
+  if (!open && !insertedRow && !lockedExisting)
+    open = await getOtherOpenPurchaseIntent(options, query)
+  if (open && (options.provider !== 'stripe' || open.provider !== 'stripe'))
+    throw new MembershipPurchaseIneligibleError(null, open.expires_at)
   // Read by key after the last conflict check, so a commit of this request's own intent is seen.
   const row =
-    insertedRow ?? (await getPurchaseIntent(options.userId, options.idempotencyKey, query))
-  if (!row)
+    open ?? insertedRow ?? (await getPurchaseIntent(options.userId, options.idempotencyKey, query))
+  const plan =
+    open && open.request_fingerprint !== fingerprint
+      ? await getPurchasableMembershipPlan(options, providerContext, query)
+      : row?.plan
+  if (!row || !plan)
     throw createCodedError(
       400,
       'No active provider mapping exists for this product.',
       INVALID_INPUT,
     )
-  assertMatchingPurchaseIntent(row, fingerprint)
+  if (!open) assertMatchingPurchaseIntent(row, fingerprint)
+  await assertPurchaseAdmitted(options, plan, query)
+  await query.commit()
+  return { row, inserted: insertedRow !== undefined, open: open !== null }
+}
 
+async function assertPurchaseAdmitted(
+  options: PurchaseStart,
+  plan: MembershipPlanSlug,
+  query: QueryExecutor,
+): Promise<void> {
   const admission = await getDirectMembershipSourceAdmission(
     options.userId,
-    row.plan,
+    plan,
     options.provider === 'apple_app_store' || options.provider === 'google_play'
       ? { transitionProvider: options.provider }
       : undefined,
     query,
   )
-  if (!admission.accepted) {
+  if (!admission.accepted)
     throw new MembershipPurchaseIneligibleError(admission.currentProvider, admission.eligibleAt)
-  }
-  await query.commit()
-
-  if (row.launched_at !== null) return toPurchaseIntent(row, true)
-  if (row.provider === 'stripe') {
-    const checkout = await createMembershipCheckoutSessionOperation({
-      userId: options.userId,
-      ...(options.email ? { email: options.email } : {}),
-      priceId: row.provider_product_id,
-      purchaseIntentId: row.id,
-      successUrl: `${SITEMAP_CONFIG.BASE_URL}/my/membership?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${SITEMAP_CONFIG.BASE_URL}/plans`,
-      customerIdempotencyKey: `membership-intent:${row.id}:customer`,
-      checkoutIdempotencyKey: `membership-intent:${row.id}:checkout`,
-    })
-    if (!checkout.url) throw new Error('Stripe did not return a Checkout URL')
-    await write(sql`/* createMembershipPurchaseIntent.launchStripe */
-      UPDATE membership_purchase_intents
-      SET provider_checkout_id = ${checkout.id}, provider_checkout_url = ${checkout.url},
-        launched_at = CURRENT_TIMESTAMP
-      WHERE id = ${row.id} AND launched_at IS NULL AND failed_at IS NULL`)
-  } else {
-    await write(sql`/* createMembershipPurchaseIntent.launchNative */
-      UPDATE membership_purchase_intents SET launched_at = CURRENT_TIMESTAMP
-      WHERE id = ${row.id} AND launched_at IS NULL AND failed_at IS NULL`)
-  }
-  const launched = await getPurchaseIntent(options.userId, options.idempotencyKey)
-  if (!launched?.launched_at) throw new Error('Membership purchase intent was not launched')
-  return toPurchaseIntent(launched, !inserted)
-}
-
-async function getPurchaseIntent(
-  userId: string,
-  idempotencyKey: string,
-  query: QueryExecutor = write,
-) {
-  const { rows } = await query<PurchaseIntentRow>(sql`/* getMembershipPurchaseIntent */
-    SELECT intent.id, intent.user_id, intent.request_fingerprint, intent.membership_product_id,
-      context.provider, context.environment, context.application_id, intent.provider_checkout_url,
-      intent.launched_at, intent.failed_at, intent.failure_code, intent.expires_at,
-      mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id,
-      mapping.sku_id, product.plan
-    FROM membership_purchase_intents intent
-    INNER JOIN membership_provider_products mapping ON mapping.id = intent.membership_provider_product_id
-    INNER JOIN membership_provider_contexts context ON context.id = intent.membership_provider_context_id
-    INNER JOIN membership_products product ON product.id = intent.membership_product_id
-    WHERE intent.user_id = ${userId} AND intent.idempotency_key = ${idempotencyKey}
-    LIMIT 1`)
-  return rows[0] ?? null
-}
-// An intent under the request's own idempotency key is a replay, never a conflict.
-async function assertNoOtherOpenPurchaseIntent(
-  options: { userId: string; idempotencyKey: string },
-  query: QueryExecutor,
-): Promise<void> {
-  const { rows } = await query<{ expires_at: Date }>(sql`/* getConflictingPurchaseIntent */
-    SELECT expires_at FROM membership_purchase_intents
-    WHERE user_id = ${options.userId} AND idempotency_key <> ${options.idempotencyKey}
-      AND failed_at IS NULL AND expires_at > CURRENT_TIMESTAMP
-    ORDER BY expires_at DESC, id DESC
-    LIMIT 1`)
-  if (rows[0]) throw new MembershipPurchaseIneligibleError(null, rows[0].expires_at)
 }
