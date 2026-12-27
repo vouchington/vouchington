@@ -19,7 +19,7 @@ const { toastMock } = vi.hoisted(() => ({
 }))
 vi.mock(import('sonner'), () => ({ toast: toastMock }) as unknown as typeof import('sonner'))
 
-const payload = { markdown: 'Reason' } as TopicRecommendationMutationInput
+const payload = { topic_title: 'Travel', markdown: 'Reason' } as TopicRecommendationMutationInput
 
 function callbacks(isEdit: boolean) {
   return {
@@ -57,15 +57,19 @@ describe('submitTopicRecommendation errors', () => {
   })
 
   it.each([
-    new ApiError('duplicate', 409, { code: 'DUPLICATE_RECOMMENDATION' }),
-    new ApiError('duplicate', 409, { code: 'DUPLICATE_TOPIC', topic_name: 'Travel' }),
-  ])('reports a duplicate and lets the form be sent again (case %#)', async error => {
+    [
+      'DUPLICATE_RECOMMENDATION',
+      'A pending recommendation already exists for this topic. Find it and Support it instead.',
+    ],
+    ['DUPLICATE_TOPIC', 'A topic already exists for "Travel". Check the topic list.'],
+  ])('explains %s in local copy and lets the form be sent again', async (code, message) => {
+    const error = new ApiError('server text', 409, { code, message: 'server text' })
     vi.mocked(createTopicRecommendation).mockRejectedValueOnce(error)
     const options = callbacks(false)
 
     await submitTopicRecommendation(payload, options)
 
-    expect(toastMock.error).toHaveBeenCalledOnce()
+    expect(toastMock.error).toHaveBeenCalledExactlyOnceWith(message)
     expect(options.onTurnstileReset).toHaveBeenCalledOnce()
     expect(options.onSetSubmitting).toHaveBeenCalledWith(false)
     expect(options.onNavigate).not.toHaveBeenCalled()

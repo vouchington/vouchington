@@ -1,4 +1,5 @@
 import sql from 'sql-template-strings'
+import { assertFollowsAllowed } from './user-block.mts'
 import type { BasicUser } from '@voucha/types/entities/user'
 import { getEntityRelationMetadataOrThrow, type EntityRelationMetadata } from './metadata.mts'
 import { enqueueNotificationReconcileForRelations } from './notification-reconcile.mts'
@@ -57,6 +58,11 @@ export const upsertEntityRelation = async (
       objects.map(object => object.id),
       relation.subject_type === 'user' ? [subject.id] : [],
       async transactionQuery => {
+        if (relation.table_name === 'relation__user__follow__user')
+          await assertFollowsAllowed(
+            transactionQuery,
+            objects.map(object => ({ subject_id: subject.id, object_id: object.id })),
+          )
         await assertEntityRelationUpsertAllowedInTransaction(
           transactionQuery,
           relation,

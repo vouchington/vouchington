@@ -270,7 +270,6 @@ describe('Community Pinned Posts Routes', () => {
 
     it('returns empty pinned_post_ids on subsequent pages', async () => {
       const { community, postIds } = await createCommunityWithApprovedPosts(owner, 3)
-      // Pin one post
       const setRequest = createRequest()
       await setRequest.authenticateAs(owner!)
       await setRequest
@@ -279,7 +278,6 @@ describe('Community Pinned Posts Routes', () => {
         .send({ post_ids: [postIds[0]!] })
         .expect(200)
 
-      // Get first page with limit=1 to get a real cursor
       const firstRequest = createRequest()
       const firstResponse = await firstRequest
         .get(`/api/v1/communities/${community.slug}/posts?limit=1`)
@@ -289,7 +287,6 @@ describe('Community Pinned Posts Routes', () => {
       const cursor = firstResponse.body.page_info.end_cursor
       expect(cursor).toEqual(expect.any(String))
 
-      // Get next page via cursor
       const nextRequest = createRequest()
       const nextResponse = await nextRequest
         .get(`/api/v1/communities/${community.slug}/posts?after=${cursor}`)

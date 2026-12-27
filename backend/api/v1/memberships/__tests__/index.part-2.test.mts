@@ -268,14 +268,12 @@ describe('index', () => {
       const historyUser = await createTestUser()
       const sku = await createTestSku({ plan: 'plus' })
 
-      // Grant membership
       const grantRequest = createRequest()
       await grantRequest.authenticateAs(admin)
       await grantRequest
         .post('/api/v1/membership-grants')
         .send({ user_id: historyUser.id, plan: 'plus', sku_id: sku.id, duration_days: 30 })
         .expect(201)
-      // Check history
       const request = createRequest()
       await request.authenticateAs(admin)
       const response = await request

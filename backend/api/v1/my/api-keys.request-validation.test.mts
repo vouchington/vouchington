@@ -4,9 +4,6 @@ import { createTestUser } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
-// Covers the post-auth runtime request-contract validation added for issue #320. Split out of
-// api-keys.test.mts, which is at the file's 300-line lint ceiling. See
-// backend/services/runtime-request-validation for the shared registry these tests exercise.
 describe('POST /api/v1/my/api-keys - request contract validation', () => {
   let user: PrivateUser
 

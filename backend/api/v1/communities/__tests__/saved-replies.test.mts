@@ -120,7 +120,6 @@ describe('saved-replies API', () => {
         .delete(`/api/v1/communities/${community.slug}/saved-replies/${replyForModDelete}`)
         .expect(204)
 
-      // Verify it's gone from the list
       const listRequest = createRequest()
       await listRequest.authenticateAs(mod)
       const listResp = await listRequest

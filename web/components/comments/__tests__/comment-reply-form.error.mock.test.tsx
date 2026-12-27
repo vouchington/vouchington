@@ -79,6 +79,19 @@ describe('CommentReplyForm — error path', () => {
     vi.clearAllMocks()
   })
 
+  it('keeps the draft when the author has blocked replies', async () => {
+    mockCreatePost.mockRejectedValueOnce(
+      new ApiError('Forbidden', 403, { code: 'USER_REPLY_BLOCKED' }),
+    )
+    render(<CommentReplyForm {...baseProps} />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'My draft' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Reply' }))
+    await waitFor(() =>
+      expect(toastMock.error).toHaveBeenCalledWith('You cannot reply to this person.'),
+    )
+    expect(screen.getByRole('textbox')).toHaveValue('My draft')
+  })
+
   it('reports submit failures via onError fallback', async () => {
     mockCreatePost.mockRejectedValueOnce(new Error('Network down'))
 

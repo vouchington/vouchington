@@ -21,7 +21,6 @@ describe('GET /api/v1/my/friend-recommendations', () => {
     user = await createTestUser()
     friendUser = await createTestUser()
 
-    // Set up github accounts and friendship
     await insertTestOAuthAccount('github', userGithubId, null)
     await connectTestOAuthAccount('github', user.id, userGithubId)
 

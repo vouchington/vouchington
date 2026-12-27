@@ -30,6 +30,11 @@ function executable(bin: string, name: string, body: string): void {
   writeFileSync(join(bin, name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 })
 }
 
+// A login that exits without reading the piped password breaks the pipe: exit 141.
+function fakeDocker(bin: string, body: string): void {
+  executable(bin, 'docker', `if [ "$1" = login ]; then cat > /dev/null; fi\n${body}`)
+}
+
 function runPublish(fixture: ReturnType<typeof createFixture>) {
   return spawnSync('/bin/bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', publishScript], {
     cwd: fixture.root,
@@ -57,9 +62,8 @@ describe('backend publish-images.sh log quality and failure diagnostics', () => 
 
   it('omits per-layer progress on a healthy push while keeping the published digest', () => {
     const fixture = createFixture()
-    executable(
+    fakeDocker(
       fixture.bin,
-      'docker',
       [
         'if [ "$1" = push ]; then',
         '  echo "The push refers to repository [ghcr.io/owner/api]"',
@@ -85,9 +89,8 @@ describe('backend publish-images.sh log quality and failure diagnostics', () => 
 
   it('prints captured progress and timeout status when a push times out', () => {
     const fixture = createFixture()
-    executable(
+    fakeDocker(
       fixture.bin,
-      'docker',
       [
         'if [ "$1" = push ]; then',
         '  echo "a66f9bd90be7: Preparing"',
@@ -112,9 +115,8 @@ describe('backend publish-images.sh log quality and failure diagnostics', () => 
 
   it('prints failed attempt output on retry but omits layer progress after the retry succeeds', () => {
     const fixture = createFixture()
-    executable(
+    fakeDocker(
       fixture.bin,
-      'docker',
       [
         'if [ "$1" = push ]; then',
         '  n=$(cat "$PUSH_LOG.pushes" 2>/dev/null || echo 0); echo $((n + 1)) > "$PUSH_LOG.pushes"',
@@ -141,9 +143,8 @@ describe('backend publish-images.sh log quality and failure diagnostics', () => 
 
   it('prints raw push output when an exit-0 push carries no digest', () => {
     const fixture = createFixture()
-    executable(
+    fakeDocker(
       fixture.bin,
-      'docker',
       'if [ "$1" = push ]; then echo "unexpected push output without digest"; fi',
     )
     const result = runPublish(fixture)

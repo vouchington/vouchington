@@ -39,7 +39,6 @@ describe('GET /api/v1/my/warnings', () => {
         }),
       ]),
     )
-    // Verify the internal reason is not leaked to the warned user
     const match = (response.body.warnings as Array<{ id: string; reason?: unknown }>).find(
       w => w.id === warning.id,
     )

@@ -121,17 +121,13 @@ describe('bookmarks', () => {
         const request = createRequest()
         await request.authenticateAs(user)
 
-        // First follow
         await request.put(`/api/v1/bookmarks/topic/${topicId}/follow`).expect(200)
 
-        // Verify followed
         let getResponse = await request.get(`/api/v1/bookmarks/topic/${topicId}`).expect(200)
         expect(getResponse.body.bookmarks.follow).toBe(true)
 
-        // Now unfollow
         await request.delete(`/api/v1/bookmarks/topic/${topicId}/follow`).expect(204)
 
-        // Verify unfollowed
         getResponse = await request.get(`/api/v1/bookmarks/topic/${topicId}`).expect(200)
         expect(getResponse.body.bookmarks.follow).toBeUndefined()
       })
@@ -145,14 +141,11 @@ describe('bookmarks', () => {
         const request = createRequest()
         await request.authenticateAs(user)
 
-        // Follow first
         await request.put(`/api/v1/bookmarks/topic/${topicId}/follow`).expect(200)
 
-        // Delete twice
         await request.delete(`/api/v1/bookmarks/topic/${topicId}/follow`).expect(204)
         await request.delete(`/api/v1/bookmarks/topic/${topicId}/follow`).expect(204)
 
-        // Verify unfollowed
         const getResponse = await request.get(`/api/v1/bookmarks/topic/${topicId}`).expect(200)
         expect(getResponse.body.bookmarks.follow).toBeUndefined()
       })

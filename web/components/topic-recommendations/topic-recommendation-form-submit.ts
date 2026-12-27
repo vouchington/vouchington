@@ -64,27 +64,6 @@ export async function submitTopicRecommendation(
         onSetSubmitting(false)
         return
       }
-      if (!isEdit && err instanceof ApiError && err.code === 'DUPLICATE_TOPIC') {
-        const data = err.data as { topic_name?: string } | null
-        onTurnstileReset()
-        onError(err, {
-          fallback: data?.topic_name
-            ? t('extracted.actions.aTopicAlreadyExistsForName_af1c905b', { name: data.topic_name })
-            : t(
-                'extracted.topicRecommendations.topicRecommendationDuplicateCheck.thisTopicAlreadyExists_d0f43d68',
-              ),
-        })
-        onSetSubmitting(false)
-        return
-      }
-      if (!isEdit && err instanceof ApiError && err.code === 'DUPLICATE_RECOMMENDATION') {
-        onTurnstileReset()
-        onError(err, {
-          fallback: t('extracted.actions.aPendingRecommendationAlreadyExistsFor_a19bc86f'),
-        })
-        onSetSubmitting(false)
-        return
-      }
       if (!isEdit) onTurnstileReset()
       const quota = readContributionQuotaError(t, uiLocale, err, 'post')
       if (quota && onQuotaError) {
@@ -94,7 +73,15 @@ export async function submitTopicRecommendation(
       }
       onError(err, {
         fallback: t('extracted.actions.failedToSaveRecommendation_7564c32f'),
-        displayMessageByCode: getPostMarkdownLimitDisplayMessages(t, err),
+        displayMessageByCode: {
+          ...getPostMarkdownLimitDisplayMessages(t, err),
+          DUPLICATE_TOPIC: t('extracted.actions.aTopicAlreadyExistsForName_af1c905b', {
+            name: payload.topic_title,
+          }),
+          DUPLICATE_RECOMMENDATION: t(
+            'extracted.actions.aPendingRecommendationAlreadyExistsFor_a19bc86f',
+          ),
+        },
       })
       onSetSubmitting(false)
       return

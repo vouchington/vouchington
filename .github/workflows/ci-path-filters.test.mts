@@ -39,6 +39,16 @@ const pr9389Files = [
 
 describe('detect-changes path filters', () => {
   it.each([
+    'test-helpers/vitest.runner.shared-db-scope-guard.mts',
+    'test-helpers/vitest.setup.shared-db-scope-guard.mts',
+  ])('routes %s to every guarded test job', path => {
+    for (const job of ['backend', 'backend-credentialed', 'web-integration']) {
+      expect(filterMatches(primaryPathFilters[job], path)).toBe(true)
+    }
+    expect(filterMatches(runtimePathFilters['web-integration'], path, true)).toBe(true)
+  })
+
+  it.each([
     '.oxlintrc.json',
     '.oxlintrc.react.json',
     'web/.oxlintrc.json',
