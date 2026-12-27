@@ -46,7 +46,6 @@ export function TopicIdAttribute({
           label: label.toLowerCase(),
         })}
         disabled={disabled}
-        clearOnTextEdit
       />
     </div>
   )

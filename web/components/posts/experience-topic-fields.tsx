@@ -39,7 +39,6 @@ export function ExperienceTopicFields({
           ariaLabel={t('shared.experienceTemplate.form.primaryTopic')}
           label={typeof data.topic_name === 'string' ? data.topic_name : ''}
           value={tags[0] ?? null}
-          clearOnTextEdit
           disabled={disabled}
           inputAria={experienceFieldAria(errors, 'topic_ids')}
           onChange={onPrimaryChange}

@@ -9,6 +9,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface Props {
   value: string | null
   label: string
+  /** Editing the text of a chosen topic clears the choice: `id` is empty and `name` is the text. */
   onChange: (id: string, name: string, topic?: Topic) => void
   /** Filter by topic type(s). Do not combine with spendingCategory. */
   topicTypes?: TopicTypes[]
@@ -23,8 +24,6 @@ interface Props {
   excludeIds?: string[]
   /** Ref forwarded to the underlying search input element. */
   inputRef?: Ref<HTMLInputElement>
-  /** Clear the stored id when the user edits the search text without re-selecting a result. */
-  clearOnTextEdit?: boolean
   inputAria?: { 'aria-invalid'?: 'true'; 'aria-describedby'?: string }
 }
 
@@ -40,7 +39,6 @@ export function TopicAutocomplete({
   disabled,
   excludeIds,
   inputRef,
-  clearOnTextEdit,
   inputAria,
 }: Props) {
   const t = useTranslations()
@@ -79,13 +77,9 @@ export function TopicAutocomplete({
         input: 'topic-autocomplete-input',
         item: 'topic-autocomplete-item',
       }}
-      onQueryChange={
-        clearOnTextEdit
-          ? query => {
-              if (value) onChange('', query)
-            }
-          : undefined
-      }
+      onQueryChange={query => {
+        if (value) onChange('', query)
+      }}
       onSelect={(topic: Topic, { setQuery }: { setQuery: (query: string) => void }) => {
         onChange(topic.id, topic.name, topic)
         setQuery(topic.name)
