@@ -1308,7 +1308,18 @@
         "target_available": true,
         "target_is_restricted": false,
         "target_label": "Native post",
-        "target_content": null,
+        "target_content": {
+          "kind": "post",
+          "text": "Native post",
+          "declared_language": null,
+          "lingua_rs_detected_language": null,
+          "preview": {
+            "declared_language": "en",
+            "lingua_rs_detected_language": null,
+            "text": "Use my referral link to earn extra points.",
+            "truncated": false
+          }
+        },
         "target_path": "/review/native-post",
         "target_user_id": "user-2"
       }

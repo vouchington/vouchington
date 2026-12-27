@@ -10,6 +10,12 @@ export type ModerationReportStatus = 'pending' | 'reviewed' | 'actioned' | 'dism
 export type ModerationReportTargetContent = {
   kind: 'post' | 'comment'
   text: string
+  preview?: {
+    text: string
+    truncated: boolean
+    declared_language: string | null
+    lingua_rs_detected_language: string | null
+  }
   declared_language: string | null
   lingua_rs_detected_language: string | null
 }

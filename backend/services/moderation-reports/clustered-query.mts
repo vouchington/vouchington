@@ -74,9 +74,8 @@ export function selectEntityClusterRows(options: SelectClusterRowsOptions): Prom
   query.append(sortAsc ? sql`g.first_reported_at` : sql`g.last_reported_at`)
   query.append(sql` AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at,
       `)
-  appendReportTargetColumns(query, { includeAvailable: true, includeRemoval: true })
-  query.append(sql`,
-      `)
+  appendReportTargetColumns(query, { includePreview: true, includeRemoval: true })
+  query.append(sql`, `)
   query.append(reportTargetIsRestrictedSql())
   query.append(sql` AS target_is_restricted,
       COALESCE(target_post.is_anonymous, false) AS target_is_anonymous,
@@ -153,7 +152,7 @@ export async function selectReportsByCluster(
       r.entity_type,
       r.entity_id,
   `)
-  appendReportTargetColumns(query, { includeAvailable: true, includeRemoval: true })
+  appendReportTargetColumns(query, { includeRemoval: true })
   query.append(sql`,
       r.reason,
       r.note,

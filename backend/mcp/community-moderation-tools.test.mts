@@ -242,6 +242,9 @@ describe('community moderation MCP tools — real PostgreSQL and Valkey', () => 
     expect(report).not.toHaveProperty('reporter_user_id')
     expect(report).not.toHaveProperty('reporter_username')
     expect((report!.target_content as Record<string, string>).text).toContain('<external-content')
+    expect(report!.target_content).toMatchObject({
+      preview: { text: expect.stringContaining('<external-content'), truncated: false },
+    })
     expect(report!.target_label).toContain('<external-content')
 
     const staff = { ...(await createTestUser({ administrator: true })), membership_plan: null }
