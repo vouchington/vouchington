@@ -3,12 +3,14 @@ import sql from 'sql-template-strings'
 import { getCachedCommunityModerators } from '@services/entity-cache/community-memberships'
 import { getNotificationsWorkLimit } from './work-limits.mts'
 
+// chk_conversations__modmail_columns requires a community on every modmail and mod_internal row.
 export type ConversationNotificationContext = {
-  channel_type: 'direct_message' | 'modmail' | 'mod_internal'
-  community_id: string | null
   subject_user_id: string | null
   participant_user_ids: string[]
-}
+} & (
+  | { channel_type: 'modmail' | 'mod_internal'; community_id: string }
+  | { channel_type: 'direct_message'; community_id: null }
+)
 
 export async function getConversationNotificationContext(
   conversationId: string,
@@ -119,11 +121,11 @@ export async function getConversationNotificationContext(
   }
 
   return {
-    channel_type: conv.channel_type as ConversationNotificationContext['channel_type'],
+    channel_type: conv.channel_type,
     community_id: conv.community_id,
     subject_user_id: conv.subject_user_id,
     participant_user_ids: participantRows.map(r => r.user_id),
-  }
+  } as ConversationNotificationContext
 }
 
 async function readModInternalRecipients(

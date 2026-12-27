@@ -113,6 +113,21 @@ describe('processReferralSignupNotification', () => {
 })
 
 describe('processFollowNotification', () => {
+  it('notifies the followed user and queues the push', async () => {
+    const followee = await createTestUser()
+    const follower = await createTestUser()
+
+    await processFollowNotification({ followeeId: followee.id, followerId: follower.id })
+
+    const { results, notifications } = await listNotifications(followee.id)
+    expect(results).toHaveLength(1)
+    const notificationId = results[0]!.id
+    expect(notifications[notificationId]?.actor_user_id).toBe(follower.id)
+    expect(await queuedPushes([followee.id])).toEqual([
+      expect.objectContaining({ userId: followee.id, notificationId }),
+    ])
+  })
+
   it('does not notify a user blocked by the follower', async () => {
     const followee = await createTestUser()
     const follower = await createTestUser()
