@@ -35,12 +35,8 @@ allowBuilds:
   '@jongleberry/vurst-ai': false
   '@jongleberry/vurst-html': false
   '@jongleberry/vurst-markdown': false
-  '@launchql/protobufjs': true
-  '@sentry/cli': true
-  core-js: true
   esbuild: true
   lingua-rs: true
-  msgpackr-extract: true
   no-mistakes: false
   protobufjs: true
   sharp: true
