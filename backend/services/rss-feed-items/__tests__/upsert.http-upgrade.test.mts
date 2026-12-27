@@ -34,7 +34,6 @@ describe('upsert.http-upgrade', () => {
     const random = Math.random().toString(36).slice(2, 15)
     const hostname = `dedup-${random}.example.com`
 
-    // Insert via http:// — stored as https://
     const httpItems = await upsertRssFeedItems(feed.id, [
       {
         link: `http://${hostname}/article`,
@@ -45,7 +44,6 @@ describe('upsert.http-upgrade', () => {
     expect(httpItems).toHaveLength(1)
     const httpItem = await getRssFeedItemById(httpItems[0].id)
 
-    // Insert via https:// — normalises to the same https:// URL row
     const httpsItems = await upsertRssFeedItems(feed.id, [
       {
         link: `https://${hostname}/article`,
@@ -56,7 +54,6 @@ describe('upsert.http-upgrade', () => {
     expect(httpsItems).toHaveLength(1)
     const httpsItem = await getRssFeedItemById(httpsItems[0].id)
 
-    // Both items must point to the same canonical https:// URL row
     expect(httpItem!.url.url).toBe(`https://${hostname}/article`)
     expect(httpsItem!.url.url).toBe(`https://${hostname}/article`)
     expect(httpItem!.url.id).toBe(httpsItem!.url.id)
@@ -66,8 +63,6 @@ describe('upsert.http-upgrade', () => {
     const feed = await insertTestRssFeedDirect({})
     const random = Math.random().toString(36).slice(2, 15)
 
-    // The original bug: any single http:// link in the batch caused the entire upsert to fail.
-    // After the fix, all items should be stored successfully and http:// links upgraded.
     const items = await upsertRssFeedItems(feed.id, [
       {
         link: `https://secure-${random}.example.com/item-1`,
@@ -88,12 +83,10 @@ describe('upsert.http-upgrade', () => {
 
     expect(items).toHaveLength(3)
 
-    // Fetch all items and verify every stored URL is https://
     const fullItems = await Promise.all(items.map(i => getRssFeedItemById(i.id)))
     for (const item of fullItems) {
       expect(item!.url.url).toMatch(/^https:\/\//)
     }
-    // The insecure-${random} host (originally http://) must have been upgraded
     const insecureItem = fullItems.find(i => i!.url.url.includes(`insecure-${random}`))
     expect(insecureItem!.url.url).toBe(`https://insecure-${random}.example.com/item-2`)
   })

@@ -78,13 +78,11 @@ describe('categories relations', () => {
 
   it('getRssFeedItemMappedTopics returns empty array when no categories are resolved', async () => {
     const random = Math.random().toString(36).slice(2, 15)
-    // Insert a category that has no topic match
     await upsertRssFeedItemCategories([
       { rss_feed_item_id: testRssFeedItemId, categories: [`unmatched-${random}`] },
     ])
 
     const topics = await getRssFeedItemMappedTopics(testRssFeedItemId, 10)
-    // No topic resolved for the unmatched category
     expect(topics.some(t => t.id === testTopicId)).toBe(false)
   })
 
@@ -185,7 +183,6 @@ describe('categories relations', () => {
     const random = Math.random().toString(36).slice(2, 15)
     const categoryText = `backfill-rel-${random}`
 
-    // Insert unresolved category
     await upsertRssFeedItemCategories([
       { rss_feed_item_id: testRssFeedItemId, categories: [categoryText] },
     ])
@@ -197,7 +194,6 @@ describe('categories relations', () => {
     })
     await createTopicAliases(backfillTopic.id, [categoryText])
 
-    // After backfill: topic should now be mapped
     await backfillCategoriesForTopicAliases(backfillTopic.id)
     const mappedTopics = await getRssFeedItemMappedTopics(testRssFeedItemId, 10)
     expect(mappedTopics.some(t => t.id === backfillTopic.id)).toBe(true)
@@ -256,12 +252,10 @@ describe('categories relations', () => {
     const random = Math.random().toString(36).slice(2, 15)
     const unmatchedCategory = `update-test-${random}`
 
-    // First upsert: category inserts with topic_id=null (no alias yet)
     await upsertRssFeedItemCategories([
       { rss_feed_item_id: testRssFeedItemId, categories: [unmatchedCategory] },
     ])
 
-    // Create a topic with the category text as an alias
     const user = await createTestUser({ administrator: true })
     const newTopic = await createTopic(user!, WEB_PROVENANCE, {
       name: `Update Rel Topic ${random}`,
@@ -269,13 +263,10 @@ describe('categories relations', () => {
     })
     await createTopicAliases(newTopic.id, [unmatchedCategory])
 
-    // Second upsert: hits the toUpdate branch (exists=true, existing_topic_id=null, new_topic_id=newTopic.id)
-    // and pushes to resolvedTopicPairs (line 88), which creates a category relation
     await upsertRssFeedItemCategories([
       { rss_feed_item_id: testRssFeedItemId, categories: [unmatchedCategory] },
     ])
 
-    // The relation should now exist (topic was mapped and relation created)
     const mappedTopics = await getRssFeedItemMappedTopics(testRssFeedItemId, 10)
     expect(mappedTopics.some(t => t.id === newTopic.id)).toBe(true)
   })

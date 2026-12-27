@@ -38,7 +38,6 @@ describe('upsert.url-id', () => {
     ])
 
     expect(items).toHaveLength(1)
-    // Inserting the same guid again should be a no-op (unchanged content)
     const items2 = await upsertRssFeedItems(feed.id, [
       { link, guid: `trailing-slash-${random}`, title: 'Trailing slash item' },
     ])
@@ -63,7 +62,6 @@ describe('upsert.url-id', () => {
       },
     ])
 
-    // Only the valid item should be inserted
     expect(items).toHaveLength(1)
     const item = await getRssFeedItemById(items[0].id)
     expect(item).toBeDefined()
