@@ -12216,6 +12216,9 @@ importers:
       '@services/moderator-actions':
         specifier: workspace:^
         version: link:../moderator-actions
+      '@services/notifications':
+        specifier: workspace:^
+        version: link:../notifications
       '@services/pagination':
         specifier: workspace:^
         version: link:../pagination

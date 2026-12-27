@@ -101,6 +101,7 @@ the clients repository yet.
 
 ### Topic claims
 
+- Topic claim links and decision notices need native support for the `topic_claim` entity and `topic_claim_verified`, `topic_claim_rejected` and `topic_claim_revoked` kinds (#10408).
 - Topic claims need claimant status and retry, paginated staff review and revocation, and cursor support for the pending claims tool (#10408).
 
 ### Communities

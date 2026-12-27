@@ -8,11 +8,11 @@
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'notification_entity_types') THEN
-    CREATE TYPE notification_entity_types AS ENUM ('post', 'rss_feed_item', 'follow', 'referral_signup', 'referral_click', 'moderation_report', 'review_dispute', 'user_warning', 'moderation_appeal', 'community_ban', 'direct_message', 'modmail', 'critical_moderation_alert', 'community_application_received', 'community_application_decision', 'community_role_change', 'community_ownership_transfer', 'community_activity_digest', 'community_invitation', 'household_invitation', 'copyright_notice', 'membership');
+    CREATE TYPE notification_entity_types AS ENUM ('post', 'rss_feed_item', 'follow', 'referral_signup', 'referral_click', 'moderation_report', 'review_dispute', 'user_warning', 'moderation_appeal', 'topic_claim', 'community_ban', 'direct_message', 'modmail', 'critical_moderation_alert', 'community_application_received', 'community_application_decision', 'community_role_change', 'community_ownership_transfer', 'community_activity_digest', 'community_invitation', 'household_invitation', 'copyright_notice', 'membership');
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'notification_kinds') THEN
-    CREATE TYPE notification_kinds AS ENUM ('post_new', 'post_reply', 'post_manual_send', 'post_removed', 'post_proof_requested', 'rss_item_new', 'rss_item_manual_send', 'follow', 'follow_referral_signup', 'referral_signup', 'referral_click', 'report_reviewed', 'critical_moderation_alert', 'review_dispute_resolved', 'review_actioned_removed', 'review_actioned_note', 'user_warning', 'moderation_appeal_resolved', 'community_ban', 'direct_message', 'modmail', 'community_application_received', 'community_application_approved', 'community_application_rejected', 'community_role_changed', 'community_ownership_received', 'community_ownership_transferred_away', 'community_activity_digest', 'community_invitation', 'household_invitation', 'copyright_claimant_receipt', 'copyright_status_update', 'copyright_poster_restriction_notice', 'copyright_poster_review_notice', 'copyright_poster_restoration_notice', 'copyright_owner_information_notice', 'copyright_claimant_decision_notice', 'copyright_redress_decision_notice', 'membership_duplicate_cancelled');
+    CREATE TYPE notification_kinds AS ENUM ('post_new', 'post_reply', 'post_manual_send', 'post_removed', 'post_proof_requested', 'rss_item_new', 'rss_item_manual_send', 'follow', 'follow_referral_signup', 'referral_signup', 'referral_click', 'report_reviewed', 'critical_moderation_alert', 'review_dispute_resolved', 'review_actioned_removed', 'review_actioned_note', 'user_warning', 'moderation_appeal_resolved', 'topic_claim_verified', 'topic_claim_rejected', 'topic_claim_revoked', 'community_ban', 'direct_message', 'modmail', 'community_application_received', 'community_application_approved', 'community_application_rejected', 'community_role_changed', 'community_ownership_received', 'community_ownership_transferred_away', 'community_activity_digest', 'community_invitation', 'household_invitation', 'copyright_claimant_receipt', 'copyright_status_update', 'copyright_poster_restriction_notice', 'copyright_poster_review_notice', 'copyright_poster_restoration_notice', 'copyright_owner_information_notice', 'copyright_claimant_decision_notice', 'copyright_redress_decision_notice', 'membership_duplicate_cancelled');
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'notification_delivery_types') THEN
@@ -244,6 +244,7 @@ CREATE TABLE IF NOT EXISTS notifications (
     OR (entity_type = 'review_dispute'
       AND kind IN ('review_dispute_resolved', 'review_actioned_removed', 'review_actioned_note'))
     OR (entity_type = 'user_warning' AND kind = 'user_warning')
+    OR (entity_type = 'topic_claim' AND kind IN ('topic_claim_verified', 'topic_claim_rejected', 'topic_claim_revoked'))
     OR (entity_type = 'moderation_appeal' AND kind = 'moderation_appeal_resolved')
     OR (entity_type = 'community_ban' AND kind = 'community_ban')
     OR (entity_type = 'direct_message' AND kind = 'direct_message')

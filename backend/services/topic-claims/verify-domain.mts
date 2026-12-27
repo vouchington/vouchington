@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { commitTopicClaimDecision } from './decision.mts'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { hashToken } from '@modules/token-secrets'
@@ -59,7 +59,8 @@ export async function verifyTopicClaimDomain(
     'Verification token not found. Ensure the DNS TXT record or well-known file is in place and try again.',
   )
 
-  const { rows: updatedRows } = await write(sql`/* verifyTopicClaimDomain:verify */
+  return commitTopicClaimDecision('verified', async transaction => {
+    const { rows: updatedRows } = await transaction(sql`/* verifyTopicClaimDomain:verify */
     UPDATE topic_claims
     SET verification_method = ${matchedMethod},
         domain_verified_at = NOW(),
@@ -71,7 +72,8 @@ export async function verifyTopicClaimDomain(
       AND revoked_at IS NULL
     RETURNING id
   `)
-  const updated = updatedRows[0] && (await getTopicClaimById(claim.id, write))
-  assert(updated, 409, 'Claim is no longer pending')
-  return updated
+    const updated = updatedRows[0] && (await getTopicClaimById(claim.id, transaction))
+    assert(updated, 409, 'Claim is no longer pending')
+    return updated
+  })
 }

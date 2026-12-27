@@ -22,6 +22,7 @@ export const accountAndFeedsEndpointRegistry = {
     query: { limit: '20', sort: 'hot' },
   },
   'swift.notifications.default': endpoint('/api/v1/my/notifications', { limit: '20' }),
+  'native.notifications.topic-claims': endpoint('/api/v1/my/notifications'),
   'native.notifications.redirect-target.default': endpoint(
     '/api/v1/my/notifications/notification-1/redirect-target',
   ),

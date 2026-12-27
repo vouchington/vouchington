@@ -72,6 +72,18 @@ const RENDERERS: Record<NotificationKind, NotificationTextRenderer> = {
   review_actioned_removed: reviewActionedRemoved,
   review_actioned_note: reviewActionedNote,
   user_warning: userWarning,
+  topic_claim_rejected: ({ t }) => ({
+    title: t('notifications.kind.topic_claim_rejected.title'),
+    body: '',
+  }),
+  topic_claim_revoked: ({ t }) => ({
+    title: t('notifications.kind.topic_claim_revoked.title'),
+    body: '',
+  }),
+  topic_claim_verified: ({ t }) => ({
+    title: t('notifications.kind.topic_claim_verified.title'),
+    body: '',
+  }),
   moderation_appeal_resolved: moderationAppealResolved,
   community_ban: communityBan,
   direct_message: directMessage,

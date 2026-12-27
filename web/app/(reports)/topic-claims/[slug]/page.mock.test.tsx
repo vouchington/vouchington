@@ -69,18 +69,25 @@ vi.mock(import('@/components/topic-claims/claim-topic-form'), () => ({
 
 vi.mock(import('@/components/topic-claims/domain-verification-panel'), () => ({
   DomainVerificationPanel: ({
+    ref,
     claim,
     onVerified,
   }: {
+    ref?: React.Ref<HTMLDivElement>
     claim: TopicClaim
     onVerified: (claim: TopicClaim) => void
   }) => (
-    <button
-      type='button'
+    <div
+      ref={ref}
+      tabIndex={-1}
       data-pw='domain-verification-panel'
-      aria-label='Complete verification'
-      onClick={() => onVerified(claim)}
-    />
+    >
+      <button
+        type='button'
+        aria-label='Complete verification'
+        onClick={() => onVerified(claim)}
+      />
+    </div>
   ),
 }))
 
@@ -213,6 +220,23 @@ describe('ClaimTopicPage', () => {
       )
     },
   )
+
+  it.each(['rejected_at', 'revoked_at'])('focuses the replacement panel after %s', async field => {
+    const params = Promise.resolve({ slug: 'acme' })
+    mockGetCurrentUser.mockResolvedValueOnce(signedInUser).mockResolvedValueOnce(signedInUser)
+    mockGetTopicClaims
+      .mockResolvedValueOnce({ results: [{ id: 'previous', [field]: '2026-03-01' }] })
+      .mockResolvedValueOnce({ results: [] })
+      .mockResolvedValueOnce({ results: [{ id: 'claim-1' }] })
+    const { rerender } = render(await ClaimTopicPage({ params }))
+    const retry = screen.getByRole('button', { name: 'Complete claim' })
+    retry.focus()
+    fireEvent.click(retry)
+    rerender(await ClaimTopicPage({ params }))
+    expect(
+      screen.getByRole('button', { name: 'Complete verification' }).parentElement,
+    ).toHaveFocus()
+  })
 
   it('prefers a live claim when a topic merge brings in newer rejected history', async () => {
     mockGetCurrentUser.mockResolvedValueOnce(signedInUser)
