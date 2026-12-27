@@ -45,9 +45,7 @@ describe('processElection', () => {
   it('requires the votes of its own window, even when the replica delay was raised since', async () => {
     await replicaReadJobsConfig.waitForInitialization()
     onTestFinished(overrideDynamicConfigFieldsForTest(replicaReadJobsConfig, { delay_ms: 300_000 }))
-    const author = await createTestUserDirect({
-      username: `test-window-${randomUUID().slice(0, 8)}`,
-    })
+    const author = await createTestUserDirect()
     const postId = await insertTestPost({
       title: 'Recount window',
       slug: `recount-window-${randomUUID()}`,
