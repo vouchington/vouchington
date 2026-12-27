@@ -1,7 +1,9 @@
+import { verifyPhoneNumber } from '@modules/utils'
 import { v7 } from 'uuid'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   createRandomEmailAddress,
+  createRandomPhoneNumber,
   createTestUser,
   insertTestOAuthAccount,
 } from '@voucha/test-helpers'
@@ -53,8 +55,10 @@ describe('user reads after a write use the primary', () => {
     const session = { sessionId: v7(), deviceId: v7() }
     const oauth = { oauthAccount: { provider: 'facebook' as const, account }, ...session }
     const email = { emailAddress: createRandomEmailAddress(), ...session }
+    const phone = { phoneNumber: verifyPhoneNumber(createRandomPhoneNumber()), ...session }
     const oauthUser = await upsertUser(oauth)
     const emailUser = await upsertUser(email)
+    const phoneUser = await upsertUser(phone)
 
     const byOAuth = await observeTestPostgresQueryPools(
       '/* getOAuthAccountByProviderUserId */',
@@ -63,11 +67,16 @@ describe('user reads after a write use the primary', () => {
     const byEmail = await observeTestPostgresQueryPools('/* getPrivateUserByAny */', () =>
       upsertUser(email),
     )
+    const byPhone = await observeTestPostgresQueryPools('/* getPrivateUserByAny */', () =>
+      upsertUser(phone),
+    )
 
     expect(byOAuth.result.id).toBe(oauthUser.id)
     expect(byOAuth.pools).toEqual(['write'])
     expect(byEmail.result.id).toBe(emailUser.id)
     expect(byEmail.pools).toEqual(['write'])
+    expect(byPhone.result.id).toBe(phoneUser.id)
+    expect(byPhone.pools).toEqual(['write'])
   })
 
   it('a lost OAuth sign-up race signs in the winner', async () => {
