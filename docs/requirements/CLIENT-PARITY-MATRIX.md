@@ -67,7 +67,8 @@ the clients repository yet.
 - Send an `Idempotency-Key` when adding a spending entry, card or rewards status, and reuse it when
   the member adds the same thing again right after a failed add. Without it, adding again after a
   lost response saves it twice. Take a new key once another entry is added or the list is opened
-  again, or a second entry added on purpose is dropped. Treat a 404 when removing one of these, or a point valuation, as removed.
+  again, or a second entry added on purpose is dropped. Treat a 404 when removing one of
+  these, or a point valuation, as removed.
 - Show the member's `bluesky_account` on their profile, and offer "Share on Bluesky" on approved
   posts everyone can see.
 
