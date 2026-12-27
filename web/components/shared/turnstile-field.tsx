@@ -17,7 +17,7 @@ interface TurnstileFieldProps {
  */
 export function TurnstileField({ turnstile }: TurnstileFieldProps) {
   const t = useTranslations()
-  const { containerRef, isError, alwaysApprove = false } = turnstile
+  const { containerRef, isError, alwaysApprove } = turnstile
   const [delayed, setDelayed] = useState(false)
   const waiting = !alwaysApprove && !turnstile.token
   useEffect(() => {
