@@ -105,6 +105,17 @@ describe('JoinButton — signed out', () => {
     expect(link).toHaveAttribute('data-pw', 'join-button-signed-out')
   })
 
+  it('offers neither Join nor a private ban link without the signed-in viewer', () => {
+    render(
+      <JoinButton
+        communitySlug='test-slug'
+        visibility='public'
+        hasActiveBan
+      />,
+    )
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
   it('encodes the current path into the next param', () => {
     mockPathname.value = '/communities/special-chars/here'
     render(

@@ -12,6 +12,7 @@ import {
   createTestUser,
   insertTestCommunity,
   insertTestCommunityApplication,
+  insertTestCommunityBan,
   insertTestCommunityMember,
 } from '../../../backend/test-helpers/index.mts'
 
@@ -44,6 +45,73 @@ async function seedCommunityWithOwner(options: {
 }
 
 test.describe('Community Join/Leave', () => {
+  test('ban details stay accessible when a community is archived and restored', async ({
+    page,
+    withMonitoredPage,
+  }) => {
+    const { suffix, slug, communityId, owner } = await seedCommunityWithOwner({
+      prefix: 'ban-archive',
+      visibility: 'public',
+    })
+    const viewer = requireTestValue(
+      await createTestUser({ username: `banned-${suffix}` }),
+      'Failed to create banned viewer',
+    )
+    await insertTestCommunityBan({
+      communityId,
+      userId: viewer.id,
+      bannedById: owner.id,
+      reason: 'Repeated spam',
+    })
+    await loginAsUser(page, viewer.id)
+    await withMonitoredPage(async ownerPage => {
+      await loginAsUser(ownerPage, owner.id)
+      const path = `/api/v1/communities/${slug}`
+      const header = page.getByTestId('community-header')
+      const notice = header.getByText('Archived. This community is read-only.')
+      const ban = header.getByRole('link', { name: 'View your ban' })
+      const archived = await apiRequest(ownerPage, 'PATCH', path, { archive: true })
+      expect(archived.ok()).toBe(true)
+      await navigateTo(page, `/communities/${slug}`)
+      await expect(notice).toBeVisible()
+      await expect(ban).toBeVisible()
+      await expect(ban).toHaveAttribute('href', '/my/bans')
+      await expect(header.getByTestId('community-join-button')).toHaveCount(0)
+
+      const restored = await apiRequest(ownerPage, 'PATCH', path, { archive: false })
+      expect(restored.ok()).toBe(true)
+      await reloadPage(page)
+      await expect(ban).toBeVisible()
+      await expect(notice).toHaveCount(0)
+      await expect(header.getByTestId('community-join-button')).toHaveCount(0)
+      await ban.click()
+      await expect(page.getByTestId('my-ban-item')).toBeVisible()
+    })
+  })
+
+  test('an archived community offers signed-out visitors neither Join nor ban details', async ({
+    page,
+    withMonitoredPage,
+  }) => {
+    const { slug, owner } = await seedCommunityWithOwner({
+      prefix: 'archive-anon',
+      visibility: 'public',
+    })
+    await withMonitoredPage(async ownerPage => {
+      await loginAsUser(ownerPage, owner.id)
+      const archived = await apiRequest(ownerPage, 'PATCH', `/api/v1/communities/${slug}`, {
+        archive: true,
+      })
+      expect(archived.ok()).toBe(true)
+    })
+    await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
+    await navigateTo(page, `/communities/${slug}`)
+    const header = page.getByTestId('community-header')
+    await expect(header.getByText('Archived. This community is read-only.')).toBeVisible()
+    await expect(header.getByTestId('join-button-signed-out')).toHaveCount(0)
+    await expect(header.getByTestId('join-button-banned')).toHaveCount(0)
+  })
+
   test('an existing member can leave only after the owner restores an archived community', async ({
     page,
     withMonitoredPage,
