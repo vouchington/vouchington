@@ -4,7 +4,7 @@ import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { notFound, redirect } from 'next/navigation'
 import { getCommunity } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
-import { isAdmin, isModerationStaff } from '@/lib/auth/account-type'
+import { isModerationStaff } from '@/lib/auth/account-type'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import type { Metadata } from 'next'
 import { getTranslations } from '@/lib/i18n/get-translations'
@@ -35,7 +35,7 @@ function canViewCommunityModeration(
   membership: { role?: string | null; removed_at?: string | null } | null | undefined,
 ) {
   const role = membership?.removed_at == null ? membership?.role : null
-  return isAdmin(user) || role === 'owner' || role === 'moderator'
+  return isModerationStaff(user) || role === 'owner' || role === 'moderator'
 }
 
 export default async function CommunityModerationPage({ params, searchParams }: PageProps) {

@@ -3,7 +3,6 @@ import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { configure, render, screen } from '@testing-library/react'
 import {
   mockGetCurrentUser,
-  mockIsAdmin,
   mockIsModerationStaff,
   mockCommunityAutomodReviewPanel,
   mockGetCommunity,
@@ -42,7 +41,6 @@ describe('CommunityModerationPage rendering', () => {
   it('renders the moderation page for a moderator and calls isModerationStaff', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
-    mockIsAdmin.mockReturnValue(false)
     mockIsModerationStaff.mockReturnValue(false)
 
     const jsx = await CommunityModerationPage({
@@ -110,7 +108,6 @@ describe('CommunityModerationPage rendering', () => {
   it('puts the report queue first and links to every other section', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
-    mockIsAdmin.mockReturnValue(false)
     mockIsModerationStaff.mockReturnValue(false)
 
     const jsx = await CommunityModerationPage({
@@ -137,7 +134,6 @@ describe('CommunityModerationPage rendering', () => {
   it('passes an explicit failure state when the server-rendered inbox request fails', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
-    mockIsAdmin.mockReturnValue(false)
     mockIsModerationStaff.mockReturnValue(false)
     mockGetModmailInboxServer.mockRejectedValueOnce(new Error('network failure'))
 
@@ -150,12 +146,12 @@ describe('CommunityModerationPage rendering', () => {
   })
 
   it.each([
-    ['site admin', null, true, true],
-    ['community owner', 'owner', false, false],
-  ])('renders the moderation page for a %s', async (_label, role, admin, staff) => {
+    ['site admin', null, true],
+    ['site moderator', null, true],
+    ['community owner', 'owner', false],
+  ])('renders the moderation page for a %s', async (_label, role, staff) => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData(role))
-    mockIsAdmin.mockReturnValue(admin)
     mockIsModerationStaff.mockReturnValue(staff)
 
     const jsx = await CommunityModerationPage({
@@ -169,7 +165,6 @@ describe('CommunityModerationPage rendering', () => {
   it('passes a valid report sort to the moderation queue fetch and component', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('owner'))
-    mockIsAdmin.mockReturnValue(false)
     mockIsModerationStaff.mockReturnValue(false)
 
     const jsx = await CommunityModerationPage({
@@ -187,7 +182,6 @@ describe('CommunityModerationPage rendering', () => {
   it('falls back to newest-first for non-staff invalid report sort values', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('owner'))
-    mockIsAdmin.mockReturnValue(false)
     mockIsModerationStaff.mockReturnValue(false)
 
     const jsx = await CommunityModerationPage({
@@ -205,7 +199,6 @@ describe('CommunityModerationPage rendering', () => {
   it('marks a valid URL-selected moderation tab as explicit', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('owner'))
-    mockIsAdmin.mockReturnValue(false)
     mockIsModerationStaff.mockReturnValue(false)
 
     const jsx = await CommunityModerationPage({
