@@ -1,3 +1,4 @@
+import type { ModerationTrainingEvidence } from '@services/moderation-training/types'
 import { actionPendingPostReports } from '@services/moderation-reports/close-pending'
 import { write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -12,7 +13,7 @@ export async function recordPublicationReviewChange(
     actorUserId: string
     action: PublicationReviewAction
     alreadyUnpublished?: boolean
-    closeReports?: boolean
+    closeReports?: { trainingEvidence: ModerationTrainingEvidence }
     platformOverride?: boolean
     reasonCode?: string
     privateNote?: string
@@ -36,7 +37,13 @@ export async function recordPublicationReviewChange(
     canResolve &&
     (input.action === 'reject' || input.action === 'unpublish')
   ) {
-    await actionPendingPostReports(query, input.postId, input.actorUserId, 'community')
+    await actionPendingPostReports(
+      query,
+      input.postId,
+      input.actorUserId,
+      'community',
+      input.closeReports.trainingEvidence,
+    )
   }
   if (input.action === 'unpublish' && !input.alreadyUnpublished && authorId) {
     const { createPostRemovedNotification } =

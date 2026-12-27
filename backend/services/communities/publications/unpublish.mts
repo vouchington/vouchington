@@ -25,6 +25,7 @@ export async function unpublishPost(
   if (access.isPlatformModerator) {
     await overridePublication(currentUser, communityId, postId, {
       action: 'unpublish',
+      trainingEvidence: evidenceOptions.trainingEvidence,
       reasonCode: 'staff_unpublished',
     })
     return
@@ -62,7 +63,7 @@ export async function unpublishPost(
     postId,
     actorUserId: currentUser.id,
     action: 'unpublish',
-    closeReports: true,
+    closeReports: { trainingEvidence: evidenceOptions.trainingEvidence ?? 'staff_or_user' },
   })
   await recordCommunityPublicationChange(query, communityId, postId)
   await query.commit()

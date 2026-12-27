@@ -1,3 +1,5 @@
+import { actionedReportFeedbackCte } from '@services/moderation-training/feedback'
+import type { ModerationTrainingEvidence } from '@services/moderation-training/types'
 import { registerPostCommitAction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { createModerationReportReviewedNotifications } from '@services/notifications/create-moderation-report-reviewed-notification'
@@ -12,13 +14,14 @@ export async function actionPendingPostReports(
   postId: string,
   moderatorId: string,
   scope: 'community' | 'deletion',
+  trainingEvidence: ModerationTrainingEvidence,
 ) {
   const { notifications } = await closePendingReports(
     query,
     'post',
     postId,
     moderatorId,
-    'actioned',
+    { trainingEvidence },
     scope,
   )
   if (notifications.length)
@@ -32,10 +35,11 @@ export async function closePendingReports(
   entityType: ModerationReportEntityType,
   entityId: string,
   resolverId: string,
-  status: 'actioned' | 'dismissed',
+  resolution: { trainingEvidence: ModerationTrainingEvidence } | 'dismissed',
   scope: 'community' | 'deletion',
 ) {
   // An appeal can restore the publication. Only site staff decide outstanding proof requests.
+  const status = resolution === 'dismissed' ? 'dismissed' : 'actioned'
   const includeProof = scope === 'deletion'
   const fkColumn = reportEntityFkColumn(entityType)
   const caseQuery = sql`/* dismissPendingReportsForDeletedEntity:cases */
@@ -66,17 +70,10 @@ export async function closePendingReports(
       ), resolved AS (
         SELECT u.*, p.community_id, p.post_type
         FROM updated u LEFT JOIN posts p ON p.id = u.post_id
-      ), feedback AS (
-        INSERT INTO moderation_training_feedbacks (
-          source_type, event_type, label, human_action, actor_user_id, community_id,
-          post_id, moderation_report_id, metadata
-        )
-        SELECT 'moderation_report', 'report_resolved', 'accepted', 'report_actioned',
-          resolved_by_id, community_id, post_id, id,
-          jsonb_build_object('entity_type', CASE WHEN post_type = 'comment' THEN 'comment' ELSE 'post' END,
-            'entity_id', post_id, 'report_reason', reason)
-        FROM resolved WHERE resolution_action = 'actioned'
-      )
+      )`)
+  if (resolution !== 'dismissed')
+    updateQuery.append(actionedReportFeedbackCte(resolution.trainingEvidence))
+  updateQuery.append(sql`
       SELECT id, case_id, community_id AS post_or_comment_community_id FROM resolved
     `)
   const { rows } = await write<{

@@ -1,7 +1,11 @@
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { write, type QueryOptions } from '@data-stores/psql'
-import type { ModerationTrainingFeedback, RecordModerationTrainingFeedbackInput } from './types.mts'
+import type {
+  ModerationTrainingEvidence,
+  ModerationTrainingFeedback,
+  RecordModerationTrainingFeedbackInput,
+} from './types.mts'
 
 export function recordModerationTrainingFeedback(
   input: RecordModerationTrainingFeedbackInput & { trainingEvidence: 'staff_or_user' },
@@ -88,4 +92,21 @@ export async function recordModerationTrainingFeedback(
   )
 
   return rows[0] as ModerationTrainingFeedback
+}
+
+/** Append to a report closure's WITH clause. Only its newly resolved rows supply evidence. */
+export function actionedReportFeedbackCte(evidence: ModerationTrainingEvidence) {
+  if (evidence === 'agent') return sql``
+  return sql`
+      , feedback AS (
+        INSERT INTO moderation_training_feedbacks (
+          source_type, event_type, label, human_action, actor_user_id, community_id,
+          post_id, moderation_report_id, metadata
+        )
+        SELECT 'moderation_report', 'report_resolved', 'accepted', 'report_actioned',
+          resolved_by_id, community_id, post_id, id,
+          jsonb_build_object('entity_type', CASE WHEN post_type = 'comment' THEN 'comment' ELSE 'post' END,
+            'entity_id', post_id, 'report_reason', reason)
+        FROM resolved WHERE resolution_action = 'actioned'
+      )`
 }

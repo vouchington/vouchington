@@ -1,3 +1,4 @@
+import type { ModerationTrainingEvidence } from '@services/moderation-training/types'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { createCodedError } from '@vouchington/sentry'
 import sql from 'sql-template-strings'
@@ -16,6 +17,7 @@ export type PlatformPublicationOverrideAction = Exclude<PublicationReviewAction,
 
 export type PlatformPublicationOverride = {
   action: PlatformPublicationOverrideAction
+  trainingEvidence?: ModerationTrainingEvidence
   reasonCode: string
   privateNote?: string
   /** The `review_version` of the post that was reviewed. Required to approve. */
@@ -97,7 +99,7 @@ export async function applyPublicationOverride(
     postId,
     actorUserId: actorId,
     action: applied,
-    closeReports: true,
+    closeReports: { trainingEvidence: override.trainingEvidence ?? 'staff_or_user' },
     platformOverride: true,
     alreadyUnpublished: rows[0].already_unpublished,
     reasonCode: override.reasonCode,

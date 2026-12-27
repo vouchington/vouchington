@@ -111,7 +111,13 @@ export const deletePost = async (
       await runSequentially([
         async () => {
           if (!moderation) return
-          await actionPendingPostReports(query, post.id, deleter.id, 'deletion')
+          await actionPendingPostReports(
+            query,
+            post.id,
+            deleter.id,
+            'deletion',
+            options?.delegated ? 'agent' : 'staff_or_user',
+          )
           if (notifyAuthor && post.created_by_id)
             await createPostRemovedNotification(post.created_by_id, post.id, {
               query,

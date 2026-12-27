@@ -1,10 +1,13 @@
 import { updateTestUserUiLocale } from '@voucha/test-helpers/entities/users'
+import { reportFeedbackForPost } from '@voucha/test-helpers/entities/moderation-training-feedbacks'
+import { getModerationReportById } from '@services/moderation-reports/get-by-id'
 import { listNotifications } from '@services/notifications/list'
 import { describe, expect, it } from 'vitest'
 import {
   createTestMembership,
   createTestUser,
   insertTestCommunity,
+  insertTestModerationReport,
   insertTestCommunityMember,
   insertTestCommunityPostReview,
   insertTestPost,
@@ -126,6 +129,11 @@ describe('delegated post permissions against REST', () => {
         clearanceStatus: 'approved',
       })
     const [restId, mcpId] = await Promise.all([comment(), comment()])
+    const reportId = await insertTestModerationReport({
+      entityId: mcpId,
+      entityType: 'comment',
+      reporterUserId: moderator.id,
+    })
     const request = createRequest()
     await request.authenticateAs(moderator)
     await request.delete(`/api/v1/posts/${restId}`).expect(200)
@@ -142,6 +150,8 @@ describe('delegated post permissions against REST', () => {
       queries.filter(item => item.text.includes('lockDelegatedPostCommunity.membership')),
     ).toHaveLength(0)
     expect(await getPostByAny(mcpId, { readOnly: false })).toBeNull()
+    expect(await getModerationReportById(reportId)).toMatchObject({ status: 'actioned' })
+    expect(await reportFeedbackForPost(mcpId)).toEqual([])
     const notices = Object.values((await listNotifications(author.id)).notifications)
     expect(new Set(notices.map(row => row.post_id))).toEqual(new Set([restId, mcpId]))
     expect(notices).toHaveLength(2)
@@ -189,7 +199,14 @@ describe('delegated post permissions against REST', () => {
         transport === 'REST'
           ? (await request.delete(`/api/v1/posts/${id}`).expect(200)).body
           : callStructuredMcpTool(admin, 'delete_post', { id }, SCOPES)
+      const reportId = await insertTestModerationReport({
+        entityId: id,
+        entityType: 'post',
+        reporterUserId: admin.id,
+      })
       const first = await remove()
+      expect(await getModerationReportById(reportId)).toMatchObject({ status: 'actioned' })
+      expect(await reportFeedbackForPost(id)).toHaveLength(transport === 'REST' ? 1 : 0)
       expect(first).toMatchObject({ outcome: 'removed_from_community' })
       expect(first.message ?? '').toContain(text)
       expect(await rejectedStatus(admin, 'delete_post', { id })).toBe(404)

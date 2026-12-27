@@ -33,13 +33,22 @@ export async function unpublishOnDelete(
     actorId,
     communityId,
     postId,
-    { action: state.held ? 'reject' : 'unpublish', reasonCode },
+    {
+      action: state.held ? 'reject' : 'unpublish',
+      reasonCode,
+      trainingEvidence: delegated ? 'agent' : 'staff_or_user',
+    },
     null,
     delegated,
   )
   await recordModeratorAction(
     actorId,
-    { actionType: 'remove', communityId, postId, reason: reasonCode },
+    {
+      actionType: 'remove',
+      communityId,
+      postId,
+      reason: reasonCode,
+    },
     { query },
   )
   registerPostCommitAction(query, async () => {
