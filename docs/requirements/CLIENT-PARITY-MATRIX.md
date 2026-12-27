@@ -99,6 +99,10 @@ the clients repository yet.
 - Read topic asides from `GET /api/v1/topics/:idOrSlug/relation-previews`.
 - Page a topic's parents and children independently, and show each total.
 
+### Topic claims
+
+- Topic claims need claimant status and retry, paginated staff review and revocation, and cursor support for the pending claims tool (#10408).
+
 ### Communities
 
 - Send `review_version`, or a report's `target_review_version`, when a community moderator rejects a

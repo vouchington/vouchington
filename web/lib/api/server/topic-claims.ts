@@ -28,8 +28,13 @@ export const getMyTopicClaims = cache(
   },
 )
 
-export const getPendingTopicClaims = cache(async (): Promise<{ claims: TopicClaim[] }> => {
-  return serverApi.get<{ claims: TopicClaim[] }>('/api/v1/admin/topic-claims')
+export const getStaffTopicClaims = cache(async (verified = false, after?: string) => {
+  const query = new URLSearchParams()
+  if (verified) query.set('verified_only', 'true')
+  if (after) query.set('after', after)
+  return serverApi.get<{ claims: TopicClaim[]; page_info: PageInfo }>(
+    `/api/v1/admin/topic-claims${query.size ? `?${query}` : ''}`,
+  )
 })
 
 export const getTopicClaims = cache(

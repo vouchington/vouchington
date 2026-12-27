@@ -3407,13 +3407,54 @@
     },
     "GET:/api/v1/admin/topic-claims": {
       "bodyKind": "content",
-      "hash": "427ff7a9053c1563ca24533a311da6f78124f77477d2db6636dd79fe4815ffcf",
+      "hash": "7fed10122446c0ebbd9c41ed28fb8a390cb2bb9e1f8974aeffee08c2f5e9d7a3",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
       "routeTemplate": "/api/v1/admin/topic-claims",
       "schema": {
-        "definitions": {},
+        "definitions": {
+          "PageInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "end_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "has_next_page": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "start_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
         "root": {
           "additionalProperties": false,
           "properties": {
@@ -3694,6 +3735,13 @@
                   "type": "object"
                 },
                 "type": "array"
+              }
+            },
+            "page_info": {
+              "required": true,
+              "schema": {
+                "name": "PageInfo",
+                "type": "ref"
               }
             }
           },
@@ -105210,8 +105258,9 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/admin/topic-claims.mts"],
       "path": "/api/v1/admin/topic-claims",
+      "pending": true,
       "responseSchema": {
-        "hash": "41388a7f6f96d7a4f8cc53cef775905bf8618ec1e4b6a17df8cdbfb7b8aea3a8",
+        "hash": "24764285ccfeb0eb2d59747a07155eaa63f552a3f0f1f0b5943d83b54a9471ad",
         "key": "native.moderation.topic-claims.pending"
       },
       "route": {

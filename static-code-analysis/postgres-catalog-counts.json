@@ -4000,6 +4000,7 @@
     "topic_claims.idx_topic_claims__pending",
     "topic_claims.idx_topic_claims__rejected_by_id",
     "topic_claims.idx_topic_claims__revoked_by_id",
+    "topic_claims.idx_topic_claims__staff_verified",
     "topic_claims.idx_topic_claims__topic__id",
     "topic_claims.idx_topic_claims__topic_live_page",
     "topic_claims.idx_topic_claims__topic_user_live",

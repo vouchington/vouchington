@@ -7,25 +7,37 @@ import {
   parseJsonBody,
 } from '../../response-helpers.mts'
 import {
-  listPendingTopicClaims,
+  listStaffTopicClaims,
   adminVerifyTopicClaim,
   rejectTopicClaim,
   revokeTopicClaim,
   currentUserCanReviewTopicClaims,
 } from '@services/topic-claims'
 
+import { staffTopicClaimFilters, topicClaimPageParser } from '@services/topic-claims/page-query'
+import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
+import { apiQuery } from '../../api-query-contract.mts'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
+
 type RejectTopicClaimRequest = { rejection_reason: string }
 type RevokeTopicClaimRequest = { revocation_reason: string }
 
-// GET /api/v1/admin/topic-claims — pending claims queue (moderation staff only)
+// GET /api/v1/admin/topic-claims — pending or verified claims (moderation staff only)
 app.route('/api/v1/admin/topic-claims').get(async (ctx: Context) => {
   await requireAuthAndRateLimit(
     ctx,
     currentUserCanReviewTopicClaims,
     'GET:/api/v1/admin/topic-claims',
   )
-  const claims = await listPendingTopicClaims()
-  ctx.json({ claims })
+  apiQuery('GET:/api/v1/admin/topic-claims', topicClaimPageParser, staffTopicClaimFilters)
+  const options = parseRuntimePagination(topicClaimPageParser, ctx.query)
+  const query = prepareQueryForValidation(ctx.query, {
+    ...topicClaimPageParser.queryContract,
+    ...staffTopicClaimFilters.queryContract,
+  })
+  if (ctx.query.limit !== undefined) query.limit = options.limit
+  validateRequestContract(ctx, 'GET:/api/v1/admin/topic-claims', { query })
+  ctx.json(await listStaffTopicClaims({ ...options, verified: query.verified_only === true }))
 })
 
 // POST /api/v1/admin/topic-claims/:id/verification — verify a claim (moderation staff only)

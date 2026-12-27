@@ -991,8 +991,8 @@
       },
       "list_pending_topic_claims": {
         "measured": {
-          "list": 2031,
-          "core": 200
+          "list": 2359,
+          "core": 278
         },
         "max": {
           "list": 3000,

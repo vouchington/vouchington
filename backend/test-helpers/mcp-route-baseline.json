@@ -1599,7 +1599,7 @@
       {
         "audience": "admin",
         "facts": "F09",
-        "inputFields": "I009",
+        "inputFields": "I005",
         "requestBodyFields": null,
         "operation": {
           "tool": "list_pending_topic_claims",

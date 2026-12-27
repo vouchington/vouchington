@@ -13,6 +13,7 @@ interface TokenState {
 }
 
 interface DomainTabsProps {
+  submitted?: boolean
   hasHostname: boolean
   token: TokenState | null
   evidence: string
@@ -26,6 +27,7 @@ interface DomainTabsProps {
 }
 
 export function DomainTabs({
+  submitted,
   hasHostname,
   token,
   evidence,
@@ -65,9 +67,11 @@ export function DomainTabs({
             </TabsTrigger>
           </>
         ) : null}
-        <TabsTrigger value='manual'>
-          {t('extracted.topicClaims.domainTabs.submitEvidence_f51e2900')}
-        </TabsTrigger>
+        {!submitted && (
+          <TabsTrigger value='manual'>
+            {t('extracted.topicClaims.domainTabs.submitEvidence_f51e2900')}
+          </TabsTrigger>
+        )}
       </TabsList>
 
       {hasHostname ? (
@@ -111,37 +115,39 @@ export function DomainTabs({
         </>
       ) : null}
 
-      <TabsContent
-        value='manual'
-        className='space-y-3'
-      >
-        <p className='text-sm text-muted-foreground'>
-          {hasHostname
-            ? t(
-                'extracted.topicClaims.domainTabs.alternativelySubmitSupportingEvidenceForStaff_38db8786',
-              )
-            : t('extracted.topicClaims.domainTabs.thisTopicHasNoDomainSubmit_83d30597')}
-        </p>
-        <Textarea
-          value={evidence}
-          onChange={e => onEvidenceChange(e.target.value)}
-          placeholder={t(
-            'extracted.topicClaims.domainTabs.describeYourRelationshipToThisTopic_448457db',
-          )}
-          rows={4}
-          data-pw='evidence-textarea'
-        />
-        <Button
-          data-pw='domain-tabs-submit-for-review'
-          onClick={onManualSubmit}
-          loading={loading === 'manual'}
-          disabled={loading === 'manual' || !evidence.trim()}
+      {!submitted && (
+        <TabsContent
+          value='manual'
+          className='space-y-3'
         >
-          {loading === 'manual'
-            ? t('extracted.topicClaims.domainTabs.submitting_64115d5b')
-            : t('extracted.topicClaims.domainTabs.submitForReview_40447e44')}
-        </Button>
-      </TabsContent>
+          <p className='text-sm text-muted-foreground'>
+            {hasHostname
+              ? t(
+                  'extracted.topicClaims.domainTabs.alternativelySubmitSupportingEvidenceForStaff_38db8786',
+                )
+              : t('extracted.topicClaims.domainTabs.thisTopicHasNoDomainSubmit_83d30597')}
+          </p>
+          <Textarea
+            value={evidence}
+            onChange={e => onEvidenceChange(e.target.value)}
+            placeholder={t(
+              'extracted.topicClaims.domainTabs.describeYourRelationshipToThisTopic_448457db',
+            )}
+            rows={4}
+            data-pw='evidence-textarea'
+          />
+          <Button
+            data-pw='domain-tabs-submit-for-review'
+            onClick={onManualSubmit}
+            loading={loading === 'manual'}
+            disabled={loading === 'manual' || !evidence.trim()}
+          >
+            {loading === 'manual'
+              ? t('extracted.topicClaims.domainTabs.submitting_64115d5b')
+              : t('extracted.topicClaims.domainTabs.submitForReview_40447e44')}
+          </Button>
+        </TabsContent>
+      )}
     </Tabs>
   )
 }

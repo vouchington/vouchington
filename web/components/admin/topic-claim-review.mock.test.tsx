@@ -27,6 +27,7 @@ vi.mock(import('@/lib/api/client/topic-claims'), () => ({
 
 vi.mock(import('@/lib/on-error/on-error'), () => ({ default: mockOnError }))
 
+import { TopicClaimList } from './topic-claim-list'
 import { TopicClaimReview } from './topic-claim-review'
 import type { TopicClaim } from '@/types/topic-claims'
 
@@ -145,6 +146,31 @@ describe('TopicClaimReview', () => {
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
     expect(mockAdminRevoke).toHaveBeenCalledWith('claim-1234', 'Policy violation')
   })
+
+  it.each([false, true])(
+    'focuses the empty message after the last decision (verified=%s)',
+    async verified => {
+      const claim = makeClaim({ verified_at: verified ? '2026-01-02T00:00:00Z' : null })
+      const { rerender } = render(
+        <TopicClaimList
+          claims={[claim]}
+          emptyMessage='No claims'
+        />,
+      )
+      if (verified) fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Expired' } })
+      const action = screen.getByRole('button', { name: verified ? /revoke/i : /verify/i })
+      action.focus()
+      fireEvent.click(action)
+      await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
+      rerender(
+        <TopicClaimList
+          claims={[]}
+          emptyMessage='No claims'
+        />,
+      )
+      expect(screen.getByText('No claims')).toHaveFocus()
+    },
+  )
 
   it('has data-pw attribute', () => {
     const { container } = render(<TopicClaimReview claim={makeClaim()} />)

@@ -7,6 +7,7 @@ import { DisputeDetailDialog } from '@/components/disputes/dispute-detail-dialog
 import { DisputeRow } from '@/components/disputes/dispute-row'
 import { MemberDisputeRow } from '@/components/disputes/member-dispute-row'
 import { toReviewDisputeSummary } from '@/types/review-disputes'
+import { TopicClaimList } from '@/components/admin/topic-claim-list'
 import { TopicClaimReview } from '@/components/admin/topic-claim-review'
 import { EntityStoryFrame } from './entity-story-frame'
 import {
@@ -86,6 +87,17 @@ export const MemberRow: Story = {
           <MemberDisputeRow dispute={toReviewDisputeSummary(resolvedDispute)} />
         </tbody>
       </table>
+    </EntityStoryFrame>
+  ),
+}
+
+export const ClaimList: Story = {
+  render: () => (
+    <EntityStoryFrame title='Pending claims'>
+      <TopicClaimList
+        claims={[pendingClaim]}
+        emptyMessage='No pending claims'
+      />
     </EntityStoryFrame>
   ),
 }

@@ -1,3 +1,4 @@
+import { runStaffTopicClaimScenarios } from './run-scenarios/staff-topic-claims.mts'
 import { runSeriesRelationshipPages } from './run-scenarios/series-relationship-pages.mts'
 import { runAggregateExistenceScenarios } from './run-scenarios/aggregate-existence.mts'
 import { runAiUsageTotalsScenarios } from './run-scenarios/ai-usage-totals.mts'
@@ -30,6 +31,7 @@ export const AFTER_NOTIFICATIONS_RUNNERS: readonly (() => Promise<unknown>)[] = 
   runPostCreatedRecoveryCapacity,
   runConversationMessageCapacityScenario,
   runNotificationInboxCapacityScenario,
+  runStaffTopicClaimScenarios,
   runTopicClaimCapacityScenarios,
   runRssFeedCrawlCapacityScenario,
   runAdminReviewAndGuestReadScenarios,
