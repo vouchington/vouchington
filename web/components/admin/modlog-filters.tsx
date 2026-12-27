@@ -16,11 +16,14 @@ export function ModlogFilters({
   actor,
   communityId,
   actorId,
+  actorLabel = '',
 }: {
   community?: string
   actor?: string
   communityId?: string
   actorId?: string
+  /** Names the account behind `actorId`, which has no username to show. */
+  actorLabel?: string
 }) {
   const t = useTranslations()
   const filters = { community, actor, community_id: communityId, actor_user_id: actorId }
@@ -93,7 +96,7 @@ export function ModlogFilters({
         <UserAutocomplete
           key={actor ?? actorId ?? 'all'}
           ariaLabel={t('extracted.admin.modlogFilters.filterByUser')}
-          label={actor ? `@${actor}` : actorId ? t('shared.user.deletedUser') : ''}
+          label={actor ? `@${actor}` : actorLabel}
           value={null}
           onChange={selectActor}
           placeholder={

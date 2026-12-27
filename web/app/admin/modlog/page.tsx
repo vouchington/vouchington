@@ -106,6 +106,7 @@ export default async function AdminModlogPage({
         actor={filters.actor}
         communityId={filters.community_id}
         actorId={filters.actor_user_id}
+        actorLabel={filters.actor_user_id && getUserLabel(actor?.user, t)}
       />
       <AdminTableShell aria-label={t('extracted.modlog.page.modLog_7d4b507b')}>
         <table className='min-w-full divide-y divide-border'>

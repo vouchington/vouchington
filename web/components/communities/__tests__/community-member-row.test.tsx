@@ -58,6 +58,21 @@ describe('CommunityMemberRow', () => {
     expect(screen.getByTestId('community-ban-button')).toBeInTheDocument()
   })
 
+  it('labels a member who has not chosen a username', () => {
+    render(
+      <CommunityMemberRow
+        community={makeCommunity()}
+        currentUserMembership={null}
+        isOwner={false}
+        member={makeMember()}
+        state={makeState({
+          users: { 'u-2': { id: 'u-2', username: null, account_type: null } },
+        })}
+      />,
+    )
+    expect(screen.getByText('Unnamed user')).toBeInTheDocument()
+  })
+
   it('shows a Ban button when a moderator acts on a regular member', () => {
     render(
       <CommunityMemberRow
