@@ -1,15 +1,14 @@
-import { randomSuffix } from '@vouchington/playwright'
+import { randomSuffix, setupVirtualAuthenticator } from '@vouchington/playwright'
 import { insertTestTotpAuthenticator } from '../../../backend/test-helpers/entities/totp.mts'
 import { confirmAccountChangeWithEmail } from '../../helpers/account-confirmation.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { addVirtualAuthenticator } from '../../helpers/virtual-authenticator.mts'
 
 test.describe('Multi-factor status banner', () => {
   test('turns on when the first passkey is added', async ({ page }) => {
     const user = await withCleanUser(page)
-    await addVirtualAuthenticator(page)
+    await setupVirtualAuthenticator(page)
     await navigateTo(page, '/my/identity')
     const badge = page.getByTestId('mfa-status-badge')
     await expect(badge).toHaveText('Off')

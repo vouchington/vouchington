@@ -17,10 +17,8 @@ import { encodeFeatureFlagCookie, FF_COOKIE } from './shared'
  * way to give this test an `https:` origin instead — jsdom's `window.location` is
  * `[LegacyUnforgeable]`, so neither `Object.defineProperty` nor `vi.stubGlobal` can override it.
  *
- * `set()` mirrors `writeCookie`/`deleteCookie`'s wire format: a `name=value` pair followed by
- * `; `-joined attributes. It deletes the jar entry when the written `expires` attribute is
- * already in the past, so calling the real `deleteCookie` through this stub behaves like a real
- * deletion.
+ * `set()` mirrors `writeCookie`'s wire format: a `name=value` pair followed by `; `-joined
+ * attributes. A `Max-Age` of zero deletes the jar entry, as a browser would.
  */
 function installCookieJarStub() {
   const jar = new Map<string, string>()
@@ -38,8 +36,7 @@ function installCookieJarStub() {
       const name = separatorIndex === -1 ? pair : pair.slice(0, separatorIndex)
       const value = separatorIndex === -1 ? '' : pair.slice(separatorIndex + 1)
 
-      const expiresAttribute = attributes.find(attribute => attribute.startsWith('expires='))
-      if (expiresAttribute && Date.parse(expiresAttribute.slice('expires='.length)) <= Date.now()) {
+      if (attributes.includes('Max-Age=0')) {
         jar.delete(name)
         return
       }
@@ -146,12 +143,7 @@ describe('cookies', () => {
       expect(
         raw.startsWith(`${FF_COOKIE}=${encodeFeatureFlagCookie({ memberships: true })}; `),
       ).toBe(true)
-      expect(raw).toContain('path=/')
-      expect(raw).toContain('sameSite=lax')
-      // A numeric `expires` must serialize to an `Expires` date string, not `Max-Age` — the two
-      // are equivalent in effect but are different attributes on the wire.
-      expect(raw).toMatch(/expires=\w{3}, \d{2} \w{3} \d{4}/)
-      expect(raw).not.toContain('max-age=')
+      expect(raw.split('; ').slice(1)).toEqual(['Max-Age=31536000', 'Path=/', 'SameSite=Lax'])
 
       expect(getFeatureFlagOverrides()).toEqual({ memberships: true })
     })

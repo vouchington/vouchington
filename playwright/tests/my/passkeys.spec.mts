@@ -3,8 +3,7 @@ import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { confirmAccountChange } from '../../helpers/account-confirmation.mts'
 import { insertTestTotpAuthenticator } from '../../../backend/test-helpers/entities/totp.mts'
-import { randomSuffix } from '@vouchington/playwright'
-import { addVirtualAuthenticator } from '../../helpers/virtual-authenticator.mts'
+import { randomSuffix, setupVirtualAuthenticator } from '@vouchington/playwright'
 import { insertTestPasskey } from '../../../backend/test-helpers/entities/passkeys.mts'
 
 test.describe('Passkey management', () => {
@@ -34,7 +33,7 @@ test.describe('Passkey management', () => {
   })
 
   test('adds a passkey through the real browser ceremony on the page host', async ({ page }) => {
-    await addVirtualAuthenticator(page)
+    await setupVirtualAuthenticator(page)
     const name = `Virtual ${randomSuffix()}`
 
     await page.getByTestId('add-passkey-button').click()
