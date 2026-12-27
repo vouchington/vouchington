@@ -1,4 +1,4 @@
-import { isOlderCopy } from './comment-changes'
+import { isOlderCopy, type HeldCommentChange } from './comment-changes'
 import type { Post } from '@/types/posts'
 
 /** A comment posted here or read from a reply list. */
@@ -7,6 +7,18 @@ export interface LoadedComment {
   html: string | null | undefined
   /** The page's copy when this one was requested or posted. A different one counts as read later. */
   over: Post | undefined
+}
+
+/** A deleted reply can also be in the expanded replies. Give it just one position. */
+export function localCommentCopies(
+  loaded: LoadedComment[],
+  held: Record<string, HeldCommentChange>,
+) {
+  const byId = new Map(loaded.map(copy => [copy.post.id, copy]))
+  for (const { deleted } of Object.values(held)) {
+    if (deleted) byId.set(deleted.id, { post: deleted, html: null, over: undefined })
+  }
+  return byId
 }
 
 export function addLoadedComments(

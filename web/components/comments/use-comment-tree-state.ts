@@ -18,6 +18,7 @@ import {
 import {
   addLoadedComments,
   applyReplyPreview,
+  localCommentCopies,
   newestCommentCopy,
   type LoadedComment,
 } from './comment-copies'
@@ -56,10 +57,10 @@ export function useCommentTreeState({
   const electionsMap = merged.post_elections
   const electionVotesMap = merged.election_votes
 
-  const extraComments = loadedComments.map(copy => copy.post)
+  const loadedById = localCommentCopies(loadedComments, held)
+  const extraComments = Array.from(loadedById.values(), copy => copy.post)
   const allResults = combineCommentResults(data.results, extraComments)
 
-  const loadedById = new Map(loadedComments.map(copy => [copy.post.id, copy]))
   const mergedPostsMap: Record<string, Post> = {}
   const markdownToHtml: Record<string, string | null> = {}
   const serverPosts = new Map<string, Post>()

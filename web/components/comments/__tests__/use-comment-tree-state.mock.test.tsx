@@ -77,6 +77,7 @@ describe('useCommentTreeState replies of a hidden comment', () => {
     await act(async () => result.current.handleToggleCollapse('1'))
     await waitFor(() => expect(countNodes(result.current.commentNodes)).toBe(2))
     act(() => result.current.handleCommentChanged(child.id, { kind: 'deleted' }))
+    expect(result.current.commentNodes[0]!.children).toHaveLength(1)
     expect(nav.refresh).toHaveBeenCalledTimes(1)
   })
 
