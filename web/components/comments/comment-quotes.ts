@@ -12,17 +12,24 @@ export function foldedCommentIds(posts: Record<string, Post>) {
 export function omitFoldedQuotes(html: string, ids: readonly string[]) {
   if (!ids.length || !html.includes('<blockquote')) return html
   const fragment = parseFragment(html)
-  const elements = fragment.childNodes.filter(node => 'tagName' in node)
-  const count = fragment.childNodes.length
-  for (const [index, node] of elements.entries()) {
-    if (node.tagName !== 'blockquote') continue
-    const next = elements[index + 1]
-    if (next?.tagName !== 'p') continue
-    const link = next.childNodes[0]
-    if (!link || !('tagName' in link) || link.tagName !== 'a') continue
-    const href = link.attrs.find(attr => attr.name === 'href')?.value
-    if (ids.some(id => href?.endsWith(`/comment/${id}`)))
-      fragment.childNodes.splice(fragment.childNodes.indexOf(node), 1)
+  const pending = [fragment.childNodes]
+  let changed = false
+  while (pending.length) {
+    const siblings = pending.pop()!
+    const elements = siblings.filter(node => 'tagName' in node)
+    for (const element of elements) pending.push(element.childNodes)
+    for (const [index, node] of elements.entries()) {
+      if (node.tagName !== 'blockquote') continue
+      const next = elements[index + 1]
+      if (next?.tagName !== 'p') continue
+      const link = next.childNodes[0]
+      if (!link || !('tagName' in link) || link.tagName !== 'a') continue
+      const href = link.attrs.find(attr => attr.name === 'href')?.value
+      if (ids.some(id => href?.endsWith(`/comment/${id}`))) {
+        siblings.splice(siblings.indexOf(node), 1)
+        changed = true
+      }
+    }
   }
-  return count === fragment.childNodes.length ? html : serialize(fragment)
+  return changed ? serialize(fragment) : html
 }
