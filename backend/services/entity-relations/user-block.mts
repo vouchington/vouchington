@@ -30,3 +30,19 @@ export async function removeBlockedFollowers(query: TransactionQuery, blocks: Pa
   `)
   evictOwnerMetricsAfterCommit(query, 'relation__user__follow__user', rows)
 }
+
+// lock-reason: prevents: a concurrent follow surviving the block. The follow writer takes
+// FOR SHARE on the follower before checking blocks. Take both sides in account deletion order.
+export async function lockBlockParticipants(
+  query: TransactionQuery,
+  authors: readonly string[],
+  followers: readonly string[],
+): Promise<void> {
+  await query(sql`/* lockBlockParticipants */
+    SELECT fn_lock_active_user_for_mutation(ordered.user_id, ordered.user_id = ANY(${followers}::uuid[]))
+    FROM (
+      SELECT DISTINCT unnest(${[...authors, ...followers]}::uuid[]) AS user_id
+      ORDER BY user_id
+    ) ordered
+  `)
+}

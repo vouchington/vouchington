@@ -11,7 +11,7 @@ import {
 import { getEntityRelationUrlTables } from './url-tables.mts'
 import { evictOwnerMetricsAfterCommit } from './owner-metrics-eviction.mts'
 import { evictTopicHierarchyAfterWrite } from './topic-hierarchy-eviction.mts'
-import { removeBlockedFollowers } from './user-block.mts'
+import { lockBlockParticipants, removeBlockedFollowers } from './user-block.mts'
 import assert from 'http-assert'
 import { lockHostnameOwnershipForUrls } from '@services/urls-hostnames/ownership-lock'
 
@@ -45,7 +45,8 @@ export async function runRelationPublicationMutation<
       )
     }
     const blocking = mutationKind === 'activate' && relationTable === 'relation__user__block__user'
-    await lockActiveUserSubjectsForMutation(query, activeUserSubjectIds, blocking ? objectIds : [])
+    if (blocking) await lockBlockParticipants(query, activeUserSubjectIds, objectIds)
+    else await lockActiveUserSubjectsForMutation(query, activeUserSubjectIds)
     const capturePublication = options?.capturePublication !== false
     await options?.postMutationGuard?.assertAllowed(query)
     const changes = await mutation(query)
