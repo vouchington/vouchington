@@ -1,16 +1,25 @@
 import { use } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { PublishedCommentDeleted } from '@/components/comments/published-comment-deleted'
+import { PublishedCommentChange } from '@/components/comments/published-comment-change'
 import { DiscussionTabs } from '../discussion-tabs'
 
-function PublishedReply({ id }: { id: string }) {
-  const recordDeletion = use(PublishedCommentDeleted)
+function PublishedReply({
+  id,
+  action = 'deleted',
+  createdAt = '2026-01-01',
+}: {
+  id: string
+  action?: 'added' | 'deleted'
+  createdAt?: string
+}) {
+  const recordChange = use(PublishedCommentChange)
   return (
     <button
       type='button'
-      onClick={() => recordDeletion?.(id)}
+      onClick={() => recordChange?.(action, { id, created_at: createdAt })}
     >
+      {action === 'added' ? 'add ' : ''}
       {id}
     </button>
   )
@@ -19,13 +28,26 @@ function PublishedReply({ id }: { id: string }) {
 function discussion(count: number | null) {
   return (
     <DiscussionTabs
-      snapshot={{ count }}
+      snapshot={{ count, updatedAt: '2026-02-01' }}
       postType='discussion'
       postId='root'
       isAuthenticated
     >
       <PublishedReply id='first' />
       <PublishedReply id='second' />
+      <PublishedReply
+        id='later'
+        createdAt='2026-03-01'
+      />
+      <PublishedReply
+        id='admin'
+        action='added'
+        createdAt='2026-03-01'
+      />
+      <PublishedReply
+        id='admin'
+        createdAt='2026-03-01'
+      />
     </DiscussionTabs>
   )
 }
@@ -42,6 +64,15 @@ describe('DiscussionTabs', () => {
     rerender(discussion(2))
     expect(screen.getByText('Comments (2)')).toBeVisible()
     fireEvent.click(screen.getByText('first'))
+    expect(screen.getByText('Comments (1)')).toBeVisible()
+  })
+
+  it('balances a new approved reply and ignores a later page creation outside the baseline', () => {
+    render(discussion(1))
+    fireEvent.click(screen.getByText('add admin'))
+    expect(screen.getByText('Comments (2)')).toBeVisible()
+    fireEvent.click(screen.getByText('admin'))
+    fireEvent.click(screen.getByText('later'))
     expect(screen.getByText('Comments (1)')).toBeVisible()
   })
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { use } from 'react'
-import { PublishedCommentDeleted } from './published-comment-deleted'
+import { PublishedCommentChange } from './published-comment-change'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { Button } from '@/components/ui/button'
@@ -49,7 +49,7 @@ export function CommentNodeActions({
   isThreadLocked: boolean
 }) {
   const t = useTranslations()
-  const recordDeletion = use(PublishedCommentDeleted)
+  const recordChange = use(PublishedCommentChange)
   const { currentUser, isAuthenticated } = useAuth()
   const currentUserId = currentUser?.id ?? null
   const { election, electionVote, moderationElections, moderations, post } = node
@@ -150,7 +150,7 @@ export function CommentNodeActions({
           commentId={post.id}
           onDeleted={() => {
             onDeleted()
-            if (post.clearance_status === 'approved') recordDeletion?.(post.id)
+            if (post.clearance_status === 'approved') recordChange?.('deleted', post)
           }}
         />
       )}
