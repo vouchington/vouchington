@@ -42,6 +42,10 @@ the clients repository yet.
   Send `expected_removed=true` only after observing `removed_from_community` on the post or
   staff report. Refresh on HTTP 409 and require a new decision.
 
+### Folded comments
+
+- Swift and .NET still need to honor `comment_fold_reason` in threads and permalink trails and remember revealed comments for the page view.
+
 ### Calls that fail today
 
 - Send RSS feed, RSS item, and landing page views and clicks as a batch to `POST /api/v1/events`.

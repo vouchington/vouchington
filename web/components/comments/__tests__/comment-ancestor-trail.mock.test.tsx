@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { CommentReveals } from '../comment-fold'
 import { CommentAncestorTrail } from '../comment-ancestor-trail'
 import type { PostsResponseBody } from '@/types/api-responses'
 
@@ -15,6 +16,7 @@ vi.mock(import('@/lib/api/client/posts'), () => ({
 
 vi.mock(import('@/lib/i18n/use-translations'), () => ({
   useTranslations: () => (key: string) => {
+    if (key === 'shared.comments.show') return 'Show comment'
     if (key.includes('showEarlierReplies')) return 'Show earlier replies'
     if (key.includes('repliesStart')) return 'No earlier replies'
     if (key.includes('loading')) return 'Loading…'
@@ -95,6 +97,27 @@ describe('CommentAncestorTrail', () => {
     )
     expect(screen.queryByRole('button', { name: 'Show earlier replies' })).not.toBeInTheDocument()
     expect(screen.getByText('No earlier replies')).toHaveFocus()
+  })
+
+  it('folds an earlier reply when its page arrives', async () => {
+    const earlier = page(['root', 'parent-1'], null)
+    earlier.posts['parent-1']!.comment_fold_reason = 'muted'
+    mockFetchPostAncestors.mockResolvedValueOnce(earlier)
+    render(
+      <CommentReveals>
+        <CommentAncestorTrail
+          targetCommentId='target'
+          rootPostId='root'
+          rootPostPath='/discussion/root'
+          initialAncestors={page(['root', 'parent-2', 'target'], 'cursor-1')}
+        />
+      </CommentReveals>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Show earlier replies' }))
+    const reveal = await screen.findByRole('button', { name: 'Show comment' })
+    expect(screen.queryByText('<p>parent-1</p>')).toBeNull()
+    fireEvent.click(reveal)
+    expect(screen.getByText('<p>parent-1</p>')).toBeVisible()
   })
 
   it('keeps visible ancestors and retries the same cursor after failure', async () => {
