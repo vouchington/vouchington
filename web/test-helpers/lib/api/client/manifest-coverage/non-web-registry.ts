@@ -7,7 +7,6 @@ import {
   getDirectMessageThreadClient,
   getMyMessagesClient,
   removeConversationParticipant,
-  sendDirectMessage,
   updateConversationParticipantPolicy,
 } from '../../../../../lib/api/client/messages'
 import {
@@ -82,19 +81,6 @@ vi.mock(
 function endpointFromClientHelper(callHelper: () => unknown): ManifestEndpoint {
   capturedClientCalls.length = 0
   callHelper()
-  return onlyCapturedClientCall()
-}
-
-/** For a helper that awaits something, such as an idempotency key, before it calls clientApi. */
-async function endpointFromAsyncClientHelper(
-  callHelper: () => Promise<unknown>,
-): Promise<ManifestEndpoint> {
-  capturedClientCalls.length = 0
-  await callHelper()
-  return onlyCapturedClientCall()
-}
-
-function onlyCapturedClientCall(): ManifestEndpoint {
   if (capturedClientCalls.length !== 1) {
     throw new Error(
       `Expected client helper to call clientApi exactly once, received ${capturedClientCalls.length}`,
@@ -134,9 +120,12 @@ export const nonWebClientEndpointRegistry: Record<string, ManifestEndpoint> = {
       limit: 50,
     }),
   ),
-  'native.messages.send.default': await endpointFromAsyncClientHelper(() =>
-    sendDirectMessage('00000000-0000-7000-8000-000000000101', 'Sent from native'),
-  ),
+  'native.messages.send.default': {
+    method: 'POST',
+    path: '/api/v1/my/messages/00000000-0000-7000-8000-000000000101/messages',
+    requestHeaders: { 'Idempotency-Key': '70000000-0000-7000-8000-000000010146' },
+    requestBody: { text: 'Sent from native' },
+  },
   'native.messages.participants.default': {
     method: 'GET',
     path: '/api/v1/my/messages/00000000-0000-7000-8000-000000000101/participants',
