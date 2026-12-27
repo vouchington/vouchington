@@ -54,6 +54,8 @@ describe('CommunityModerationAnalyticsPage', () => {
     expect(getCommunityModerationAnalyticsMock).not.toHaveBeenCalled()
     expect(screen.queryByTestId('dashboard')).toBeNull()
     expect(screen.getByTestId('transparency-panel')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
     expect(transparencyPanelMock).toHaveBeenCalledWith(
       expect.objectContaining({ transparency, showTitle: false }),
       undefined,
@@ -86,6 +88,7 @@ describe('CommunityModerationAnalyticsPage', () => {
         basePath: '/communities/test-community/settings/moderation/analytics',
         title: 'Moderation Analytics',
         description: expect.stringContaining('Test Community moderation queue'),
+        headingLevel: 'h2',
       }),
       undefined,
     )

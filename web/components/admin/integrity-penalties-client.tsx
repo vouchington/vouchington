@@ -63,14 +63,6 @@ function IntegrityPenaltiesClientInner<P extends IntegrityPenaltyRecord>(
 
   return (
     <div className='space-y-6'>
-      {props.annualReviews && props.initialStatus === 'active' && props.available !== false ? (
-        <AnnualPenaltyReviews
-          {...props.annualReviews}
-          excludedIds={state.removedIds}
-          revoke={props.revoke}
-          reconcile={state.reconcile}
-        />
-      ) : null}
       <IntegrityPenaltiesHeader
         flagsPath={props.flagsPath}
         isPending={state.isPending}
@@ -79,6 +71,14 @@ function IntegrityPenaltiesClientInner<P extends IntegrityPenaltyRecord>(
         penaltiesPath={props.penaltiesPath}
         selectedStatus={state.selectedStatus}
       />
+      {props.annualReviews && props.initialStatus === 'active' && props.available !== false ? (
+        <AnnualPenaltyReviews
+          {...props.annualReviews}
+          excludedIds={state.removedIds}
+          revoke={props.revoke}
+          reconcile={state.reconcile}
+        />
+      ) : null}
       <IntegrityPenaltiesTable
         initialStatus={props.initialStatus}
         state={state}

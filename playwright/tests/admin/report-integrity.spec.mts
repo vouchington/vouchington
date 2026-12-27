@@ -39,7 +39,16 @@ test.describe('Admin Report Integrity', () => {
     await navigateTo(page, '/report-integrity/flags')
     await page.getByTestId('report-integrity-penalties-tab').click()
     await expect(page).toHaveURL(/\/report-integrity\/penalties$/)
-    await expect(page.getByTestId('report-integrity-penalties-heading')).toBeVisible()
+    const heading = page.getByTestId('report-integrity-penalties-heading')
+    await expect(heading).toBeVisible()
+    const annualReviews = page.getByRole('region', { name: /annual penalty reviews/i })
+    await expect(annualReviews).toBeVisible()
+    const headingBeforeAnnualReviews = await heading.evaluate(
+      (node, target) =>
+        Boolean(target && node.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING),
+      await annualReviews.elementHandle(),
+    )
+    expect(headingBeforeAnnualReviews).toBe(true)
     await expect(page.getByTestId('integrity-penalties-header-penalties')).toBeVisible()
     await expect(page.getByTestId('integrity-penalties-header-refresh')).toBeVisible()
     await expect(page.getByTestId('report-integrity-penalties-status-filter')).toBeVisible()

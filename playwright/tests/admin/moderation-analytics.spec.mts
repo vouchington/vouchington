@@ -138,6 +138,7 @@ test.describe('Moderation Analytics — community (CO/CM)', () => {
     await navigateTo(page, `/communities/${communitySlug}/settings/moderation/analytics`)
 
     await expect(page.getByTestId('moderation-analytics-dashboard')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     const reportsCard = page.getByTestId('moderation-analytics-card-reports')
     const rangeTrigger = page.getByTestId('moderation-analytics-range')
     await expect(reportsCard.getByText('2', { exact: true })).toBeVisible()
@@ -166,6 +167,7 @@ test.describe('Moderation Analytics — community (CO/CM)', () => {
     await navigateTo(page, `/communities/${communitySlug}/settings/moderation/analytics`)
 
     await expect(page.getByTestId('moderation-analytics-dashboard')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     const reportsCard = page.getByTestId('moderation-analytics-card-reports')
     const rangeTrigger = page.getByTestId('moderation-analytics-range')
     await expect(reportsCard.getByText('2', { exact: true })).toBeVisible()

@@ -14,6 +14,7 @@ interface Props {
   basePath: string
   title: string
   description?: string
+  headingLevel?: 'h1' | 'h2'
 }
 
 export default function ModerationAnalyticsDashboard({
@@ -21,6 +22,7 @@ export default function ModerationAnalyticsDashboard({
   basePath,
   title,
   description,
+  headingLevel = 'h1',
 }: Props) {
   const t = useTranslations()
 
@@ -31,7 +33,11 @@ export default function ModerationAnalyticsDashboard({
     >
       <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between pr-12'>
         <div>
-          <h1 className='text-xl font-bold sm:text-2xl md:text-3xl'>{title}</h1>
+          {headingLevel === 'h2' ? (
+            <h2 className='text-xl font-bold sm:text-2xl md:text-3xl'>{title}</h2>
+          ) : (
+            <h1 className='text-xl font-bold sm:text-2xl md:text-3xl'>{title}</h1>
+          )}
           {description && <p className='mt-1 text-sm text-muted-foreground'>{description}</p>}
           <p className='mt-1 text-sm text-muted-foreground'>
             {t(
