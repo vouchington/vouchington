@@ -9,6 +9,8 @@ import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import {
   formatSettledFailure,
+  deletionClosesCluster,
+  deletedClusters,
   ordinaryResolutionRemovesWholeCluster,
   selectOrdinaryPendingReports,
 } from './reports-clustered-actions'
@@ -46,7 +48,6 @@ export function useClusteredReportActions({
   const [loadingDuplicateId, setLoadingDuplicateId] = useState<string | null>(null)
   const [rerunningReportId, setRerunningReportId] = useState<string | null>(null)
   const [isRefreshing, startRefreshTransition] = useTransition()
-
   function handleResolveCluster(cluster: AdminModerationReportCluster, status: ResolveStatus) {
     if (pendingRerunEntities.has(`${cluster.entity_type}:${cluster.entity_id}`)) return
     const pendingReports = selectOrdinaryPendingReports(cluster)
@@ -86,7 +87,6 @@ export function useClusteredReportActions({
       }
     })
   }
-
   function handleRemoveClusterTarget(cluster: AdminModerationReportCluster) {
     if (pendingRerunEntities.has(`${cluster.entity_type}:${cluster.entity_id}`)) return
     if (!canBulkRemove || (cluster.entity_type !== 'post' && cluster.entity_type !== 'comment')) {
@@ -97,7 +97,8 @@ export function useClusteredReportActions({
     startRefreshTransition(async () => {
       try {
         const { outcome } = await deletePost(cluster.entity_id)
-        setRemovedClusterKeys(current => new Set(current).add(clusterVisibilityKey(cluster)))
+        if (deletionClosesCluster(cluster, outcome))
+          setRemovedClusterKeys(current => new Set(current).add(clusterVisibilityKey(cluster)))
         onSuccess(
           outcome === 'removed_from_community'
             ? t('shared.postDeletion.removed')
@@ -114,7 +115,6 @@ export function useClusteredReportActions({
       }
     })
   }
-
   function handleRemoveDuplicateCluster(duplicate: AdminModerationReportDuplicateCluster) {
     if (!canBulkRemove || !isPendingFilter) return
     if (
@@ -135,7 +135,8 @@ export function useClusteredReportActions({
           router.refresh()
           throw formatSettledFailure('Some duplicate posts could not be removed', results)
         }
-        setRemovedClusterKeys(current => addClusterVisibilityKeys(current, duplicate.clusters))
+        const closed = deletedClusters(duplicate.clusters, postIds, results)
+        setRemovedClusterKeys(current => addClusterVisibilityKeys(current, closed))
         router.refresh()
       } catch (err) {
         onError(err, {
@@ -148,7 +149,6 @@ export function useClusteredReportActions({
       }
     })
   }
-
   function handleRerun(report: AdminModerationReport) {
     if (pendingRerunEntities.has(`${report.entity_type}:${report.entity_id}`)) return
     clearRerunTimeout()
@@ -168,12 +168,10 @@ export function useClusteredReportActions({
       }
     })
   }
-
   function handleWarn(report: AdminModerationReport) {
     if (pendingRerunEntities.has(`${report.entity_type}:${report.entity_id}`)) return
     router.refresh()
   }
-
   function handleBanEvasionAction(reportId: string) {
     const report = visibleReports.find(candidate => candidate.id === reportId)
     if (report && pendingRerunEntities.has(`${report.entity_type}:${report.entity_id}`)) return

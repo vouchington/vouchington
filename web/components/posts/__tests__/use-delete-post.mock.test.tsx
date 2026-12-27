@@ -4,12 +4,13 @@ import { deletePost } from '@/lib/api/client/post-mutations'
 import { onSuccess } from '@/lib/on-error'
 import { useDeletePost } from '../use-delete-post'
 
+const refresh = vi.fn<VitestLooseMock>()
 const push = vi.fn<VitestLooseMock>()
 vi.mock(
   import('next/navigation'),
   () =>
     ({
-      useRouter: () => ({ push }),
+      useRouter: () => ({ push, refresh }),
     }) as unknown as typeof import('next/navigation'),
 )
 vi.mock(import('@/lib/api/client/post-mutations'), () => ({ deletePost: vi.fn<VitestLooseMock>() }))
@@ -31,6 +32,7 @@ describe('post menu deletion', () => {
     expect(onSuccess).toHaveBeenCalledWith(
       'Post removed from the community. Its author can appeal. To delete it for good, delete it again.',
     )
+    expect(refresh).toHaveBeenCalledOnce()
     expect(removed).toHaveBeenCalledOnce()
     expect(deleted).not.toHaveBeenCalled()
     expect(push).not.toHaveBeenCalled()

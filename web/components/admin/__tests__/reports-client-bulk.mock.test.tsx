@@ -186,7 +186,12 @@ describe('ReportsClient bulk actions', () => {
         data={{
           results: [
             makeReport({ id: 'report-a', entity_id: 'post-1', target_label: 'First report' }),
-            makeReport({ id: 'report-b', entity_id: 'post-1', target_label: 'Second report' }),
+            makeReport({
+              id: 'report-b',
+              entity_id: 'post-1',
+              target_label: 'Second report',
+              reason: 'proof',
+            }),
           ],
           page_info: {
             has_next_page: false,
@@ -211,6 +216,8 @@ describe('ReportsClient bulk actions', () => {
         expect.stringContaining('Removed from the community: 1. Authors can appeal'),
       ),
     )
+    expect(screen.getByText('Second report')).toBeVisible()
+    expect(screen.queryByText('First report')).not.toBeInTheDocument()
     expect(mockDeletePost).toHaveBeenCalledWith('post-1')
     expect(mockResolveModerationReport).not.toHaveBeenCalled()
   })

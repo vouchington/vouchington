@@ -141,6 +141,23 @@ describe('administrator deletion and publication', () => {
     ).toMatchObject([{ actor_user_id: admin.id, post_id: postId }])
   })
 
+  it('does not turn a concurrent removal into a second Delete', async () => {
+    const { admin, communityId, postId, post } = await fixture('published')
+    await using query = await beginTransaction()
+    await updateTestCommunityPostReviewState(
+      { communityId, postId, unpublishedAt: new Date() },
+      { query },
+    )
+    const deleting = Promise.allSettled([deletePost(admin, post)])
+    try {
+      await waitForBlockedTestWriters(query, 'unpublishOnDelete', 1)
+    } finally {
+      await query.commit()
+      expect(await deleting).toMatchObject([{ status: 'rejected', reason: { status: 409 } }])
+    }
+    expect(await getTestPostDeletedAt(postId)).toBeNull()
+  })
+
   it('waits for an in-flight approval before choosing how to remove a pending post', async () => {
     const { admin, communityId, postId, post, notices, removed } = await fixture('pending')
     await using query = await beginTransaction()

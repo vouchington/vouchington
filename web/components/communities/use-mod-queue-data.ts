@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useReducer, useTransition } from 'react'
+import { useLayoutEffect, useRef, useMemo, useReducer, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { pageHasContinuation } from '@vouchington/api-client'
@@ -94,11 +94,15 @@ export function useModQueueData({
     () => mergeVisibleReports(reportPagination.pages, initialReportsPage, state.resolvedReportIds),
     [initialReportsPage, reportPagination.pages, state.resolvedReportIds],
   )
+  const latestReports = useRef(reports)
+  useLayoutEffect(() => {
+    latestReports.current = reports
+  }, [reports])
   function dispatch(action: ModQueueAction) {
     if (action.type !== 'content-removed') return update(action)
     update({ type: 'post-resolved', postId: action.id })
     // A restored post can receive new reports while this queue is still mounted.
-    for (const report of reports) {
+    for (const report of latestReports.current) {
       if (report.entity_id === action.id && report.reason !== 'proof')
         update({ type: 'report-resolved', reportId: report.id })
     }

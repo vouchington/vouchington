@@ -12,7 +12,7 @@ export function useDeletePost(
   onRemoved?: () => void,
 ) {
   const t = useTranslations()
-  const { push } = useRouter()
+  const { push, refresh } = useRouter()
   const [isDeleting, setIsDeleting] = useState(false)
 
   const handleDelete = async () => {
@@ -24,6 +24,7 @@ export function useDeletePost(
         onSuccess(t('shared.postDeletion.removed'))
         setIsDeleting(false)
         onRemoved?.()
+        refresh()
         return
       }
       onSuccess(t('extracted.actions.postDeleted_4352dab4'))

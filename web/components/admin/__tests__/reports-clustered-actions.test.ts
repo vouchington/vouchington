@@ -1,11 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import {
   ordinaryResolutionRemovesWholeCluster,
+  deletedClusters,
   selectOrdinaryPendingReports,
 } from '../reports-clustered-actions'
 import type { AdminModerationReportCluster } from '../reports-client-types'
 
 describe('clustered report actions', () => {
+  it('keeps proof requests visible only for targets removed from the community', () => {
+    const proof = makeReport('proof', { reason: 'proof' })
+    const ordinary = makeReport('spam')
+    const clusters = [[proof], [ordinary, proof], [ordinary], [proof]].map((reports, i) => ({
+      ...makeCluster(reports),
+      entity_id: String(i),
+    }))
+    expect(
+      deletedClusters(
+        clusters,
+        ['0', '1', '2', '3'],
+        [
+          { status: 'fulfilled', value: { outcome: 'removed_from_community' } },
+          { status: 'fulfilled', value: { outcome: 'removed_from_community' } },
+          { status: 'fulfilled', value: { outcome: 'removed_from_community' } },
+          { status: 'fulfilled', value: { outcome: 'deleted' } },
+        ],
+      ),
+    ).toEqual(clusters.slice(2))
+  })
+
   it('selects pending ordinary reports and skips ban-evasion reports', () => {
     const cluster = makeCluster([
       makeReport('ordinary'),
