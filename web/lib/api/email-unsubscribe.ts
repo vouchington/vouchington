@@ -4,6 +4,7 @@ export type EmailCategory = 'community_digest' | 'news_digest' | 'outcome_emails
 
 // ApiError promotes data.message to Error.message, which can expose the signed URL in the stack.
 export function unsubscribeRequestError(err: unknown): Error {
+  // ast-grep-ignore: web-english -- diagnostic only, the form shows translated failure or retry text.
   const message = 'Email unsubscribe request failed'
   if (!(err instanceof ApiError)) return new Error(message)
 
