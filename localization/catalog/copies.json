@@ -7657,6 +7657,7 @@
 {"descriptor":null,"id":"copy.shared.feedEmpty.topicVideos"},
 {"descriptor":null,"id":"copy.shared.feedEmpty.videos"},
 {"descriptor":null,"id":"copy.shared.feedEmpty.videosHint"},
+{"descriptor":null,"id":"copy.shared.follow.errorLabel"},
 {"descriptor":null,"id":"copy.shared.footer.cookies"},
 {"descriptor":null,"id":"copy.shared.footer.designatedAgent"},
 {"descriptor":null,"id":"copy.shared.footer.repeatInfringerPolicy"},

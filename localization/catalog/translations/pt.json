@@ -7651,6 +7651,7 @@
 {"id":"copy.shared.feedEmpty.topicVideos","value":"Siga alguns tópicos para ver vídeos relacionados aqui"},
 {"id":"copy.shared.feedEmpty.videos","value":"Seu feed de vídeos está vazio"},
 {"id":"copy.shared.feedEmpty.videosHint","value":"Siga tópicos e canais para ver vídeos aqui"},
+{"id":"copy.shared.follow.errorLabel","value":"o acompanhamento"},
 {"id":"copy.shared.footer.cookies","value":"Cookies"},
 {"id":"copy.shared.footer.designatedAgent","value":"Agente designado"},
 {"id":"copy.shared.footer.repeatInfringerPolicy","value":"Política de infratores reincidentes"},
