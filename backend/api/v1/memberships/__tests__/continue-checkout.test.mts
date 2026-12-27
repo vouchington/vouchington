@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as membershipProviders from '@voucha/config/membership-providers'
 import { membershipBillingControls } from '@services/memberships/purchase-controls'
 import {
   createTestMembership,
@@ -54,6 +55,14 @@ describe('subscribing again after leaving Stripe checkout', () => {
   it.each(['open', 'failed'])(
     'rejects a retired price when the first checkout was %s',
     async state => {
+      // The newest price wins within a product and application. Keep this price private
+      // so a parallel checkout cannot bind it before we retire it.
+      const applicationId = `voucha-web-test-${randomUUID()}`
+      const { getMembershipProviderContext } = membershipProviders
+      vi.spyOn(membershipProviders, 'getMembershipProviderContext').mockImplementation(provider => {
+        const context = getMembershipProviderContext(provider)
+        return provider === 'stripe' ? { ...context, applicationId } : context
+      })
       const member = await setupCheckoutMember()
       const firstKey = randomUUID()
       if (state === 'failed')

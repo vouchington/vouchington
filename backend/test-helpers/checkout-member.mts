@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { vi } from 'vitest'
 import * as stripeCheckout from '@modules/stripe/checkout'
 import * as stripeCustomers from '@modules/stripe/customers'
-import { STRIPE_PROVIDER_ENVIRONMENT } from '@voucha/config'
+import { getMembershipProviderContext } from '@voucha/config/membership-providers'
 import { createRequest } from './api/server.mts'
 import { createTestSku, createTestUser } from './index.mts'
 
@@ -14,11 +14,11 @@ type CheckoutStatus = 'open' | 'complete' | 'expired'
  */
 export async function setupCheckoutMember() {
   const user = await createTestUser()
-  // An intent takes the newest price of its product, so parallel files keep to separate products.
+  const context = getMembershipProviderContext('stripe')
   const product = {
     interval: 'yearly',
-    provider_application_id: 'voucha-web',
-    provider_environment: STRIPE_PROVIDER_ENVIRONMENT,
+    provider_application_id: context.applicationId,
+    provider_environment: context.environment,
   } as const
   const pro = await createTestSku({ ...product, plan: 'pro' })
   const plus = await createTestSku({ ...product, plan: 'plus' })
