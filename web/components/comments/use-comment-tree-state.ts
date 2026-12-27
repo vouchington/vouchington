@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
 import { buildCommentNodeData, combineCommentResults } from './comment-tree-utils'
 import { fetchPostDescendants } from '@/lib/api/client/posts'
@@ -34,6 +35,7 @@ export function useCommentTreeState({
   isAdmin,
   rootPostId,
 }: UseCommentTreeStateOptions) {
+  const { refresh } = useRouter()
   const postsMap = data.posts ?? EMPTY_POSTS_MAP
   const [loadedComments, setLoadedComments] = useState<LoadedComment[]>([])
   const [held, setHeld] = useState<Record<string, HeldCommentChange>>({})
@@ -140,6 +142,9 @@ export function useCommentTreeState({
   function handleCommentChanged(id: string, change: CommentChange) {
     const server = serverPosts.get(id)!
     setHeld(prev => ({ ...prev, [id]: holdCommentChange(prev[id] ?? {}, change, server) }))
+    // A later page or expanded subtree can include a reply approved after the tab's
+    // snapshot. Its creation time cannot tell us whether the total included it.
+    if (change.kind === 'deleted' && server.clearance_status === 'approved') refresh()
     if (change.kind !== 'edited') return
     previewMarkdown(change.post.markdown ?? '')
       .then(({ html }) => {

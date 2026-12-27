@@ -72,6 +72,7 @@ async function writePostClearanceStatus(
     const { rows } = await query<{
       id: string
       community_id: string | null
+      root_post_id: string | null
       input_sha256: Buffer
     }>(
       `/* setPostClearanceStatus */
@@ -131,7 +132,7 @@ async function writePostClearanceStatus(
           ELSE COALESCE($3, updated_by_id) END
       FROM inserted_change
       WHERE posts.id = inserted_change.post_id
-      RETURNING inserted_change.id, posts.community_id,
+      RETURNING inserted_change.id, posts.community_id, posts.root_post_id,
         posts.llm_moderation_content_sha256 AS input_sha256`,
       [
         postId,
@@ -157,7 +158,7 @@ async function writePostClearanceStatus(
         inputSha256: row.input_sha256,
       })
     }
-    await recordPostClearancePublicationChange(query, postId, row.community_id)
+    await recordPostClearancePublicationChange(query, postId, row)
     return { id: row.id, community_id: row.community_id }
   }
   const change = await runPostClearanceTransaction(transactionOptions, run)
