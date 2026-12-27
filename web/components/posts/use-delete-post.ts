@@ -10,6 +10,7 @@ export function useDeletePost(
   postIdOrSlug: string,
   onDeleted?: () => void,
   onRemoved?: () => void,
+  expectedRemoved = false,
 ) {
   const t = useTranslations()
   const { push, refresh } = useRouter()
@@ -19,7 +20,9 @@ export function useDeletePost(
     if (isDeleting) return
     setIsDeleting(true)
     try {
-      const { outcome } = await deletePost(postIdOrSlug)
+      const { outcome } = await (expectedRemoved
+        ? deletePost(postIdOrSlug, true)
+        : deletePost(postIdOrSlug))
       if (outcome === 'removed_from_community') {
         onSuccess(t('shared.postDeletion.removed'))
         setIsDeleting(false)
@@ -31,6 +34,7 @@ export function useDeletePost(
       onDeleted?.()
       push('/')
     } catch (err) {
+      refresh()
       /* c8 ignore next 3 -- error path requires injecting a delete failure */
       onError(err, {
         fallback: t('extracted.actions.failedToDeletePostPleaseTry_f31b9834'),

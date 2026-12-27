@@ -14,7 +14,7 @@ const deletePost = {
 } as const
 
 export const moderationParityEndpointRegistry: Record<string, ManifestEndpoint> = {
-  'native.moderation.delete-post.deleted': deletePost,
+  'native.moderation.delete-post.deleted': { ...deletePost, query: { expected_removed: 'true' } },
   'native.moderation.delete-post.removed-from-community': deletePost,
   'native.moderation.report-detail.saved': {
     method: 'GET',

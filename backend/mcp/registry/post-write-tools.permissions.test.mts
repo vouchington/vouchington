@@ -210,7 +210,12 @@ describe('delegated post permissions against REST', () => {
       expect(first).toMatchObject({ outcome: 'removed_from_community' })
       expect(first.message ?? '').toContain(text)
       expect(await rejectedStatus(admin, 'delete_post', { id })).toBe(404)
-      expect((await request.delete(`/api/v1/posts/${id}`).expect(200)).body).toEqual({
+      await request.delete(`/api/v1/posts/${id}`).expect(409)
+      const detail = await request.get(`/api/v1/posts/${id}`).expect(200)
+      expect(detail.body.post.removed_from_community).toBe(true)
+      expect(
+        (await request.delete(`/api/v1/posts/${id}?expected_removed=true`).expect(200)).body,
+      ).toEqual({
         outcome: 'deleted',
       })
       expect(await getPostByAny(id, { readOnly: false })).toBeNull()

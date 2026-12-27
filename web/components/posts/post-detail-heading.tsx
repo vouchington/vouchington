@@ -74,6 +74,7 @@ export function PostDetailHeading({
                 created_by_id: post.created_by_id,
                 can_edit_content: post.can_edit_content,
                 can_delete: post.can_delete,
+                removed_from_community: post.removed_from_community,
                 can_lock: post.can_lock,
                 can_unpublish_from_community: post.can_unpublish_from_community,
                 community_id: post.community_id,

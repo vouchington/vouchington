@@ -2,8 +2,7 @@
 
 import { useState, useTransition, type Dispatch, type SetStateAction } from 'react'
 import { useRouter } from 'next/navigation'
-import { formatDeleteResults } from './delete-results'
-import { deletePost } from '@/lib/api/client/post-mutations'
+import { deleteReportTarget, formatDeleteResults } from './delete-results'
 import { resolveModerationReport, rerunReportJudgement } from '@/lib/api/client/reports'
 import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -96,7 +95,7 @@ export function useClusteredReportActions({
     setLoadingClusterAction('remove')
     startRefreshTransition(async () => {
       try {
-        const { outcome } = await deletePost(cluster.entity_id)
+        const { outcome } = await deleteReportTarget(cluster)
         if (deletionClosesCluster(cluster, outcome))
           setRemovedClusterKeys(current => new Set(current).add(clusterVisibilityKey(cluster)))
         onSuccess(
@@ -106,6 +105,7 @@ export function useClusteredReportActions({
         )
         router.refresh()
       } catch (err) {
+        router.refresh()
         onError(err, {
           fallback: t('extracted.admin.reportsClusteredClient.failedToRemoveTarget_2a3280c7'),
         })
@@ -123,12 +123,13 @@ export function useClusteredReportActions({
       )
     )
       return
-    const postIds = [...new Set(duplicate.clusters.map(cluster => cluster.entity_id))]
+    const targets = new Map(duplicate.clusters.map(cluster => [cluster.entity_id, cluster]))
+    const postIds = [...targets.keys()]
     if (postIds.length === 0) return
     setLoadingDuplicateId(duplicate.id)
     startRefreshTransition(async () => {
       try {
-        const results = await Promise.allSettled(postIds.map(postId => deletePost(postId)))
+        const results = await Promise.allSettled([...targets.values()].map(deleteReportTarget))
         const summary = formatDeleteResults(t, results)
         if (summary) onSuccess(summary)
         if (results.some(result => result.status === 'rejected')) {

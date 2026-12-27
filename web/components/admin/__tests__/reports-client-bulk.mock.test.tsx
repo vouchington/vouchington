@@ -115,7 +115,12 @@ describe('ReportsClient bulk actions', () => {
         viewerTier='staff'
         data={{
           results: [
-            makeReport({ id: 'report-post', entity_id: 'post-1', target_label: 'Reported post' }),
+            makeReport({
+              id: 'report-post',
+              entity_id: 'post-1',
+              target_label: 'Reported post',
+              removed_from_community: true,
+            }),
             makeReport({
               id: 'report-user',
               entity_type: 'user',
@@ -147,7 +152,7 @@ describe('ReportsClient bulk actions', () => {
     toolbar = getBulkToolbar()
     fireEvent.click(within(toolbar).getByRole('button', { name: 'Confirm' }))
 
-    await waitFor(() => expect(mockDeletePost).toHaveBeenCalledWith('post-1'))
+    await waitFor(() => expect(mockDeletePost).toHaveBeenCalledWith('post-1', true))
     expect(mockResolveModerationReport).not.toHaveBeenCalled()
     await waitFor(() => expect(screen.queryByText('Reported post')).not.toBeInTheDocument())
     expect(screen.getByText('@spammer')).toBeVisible()

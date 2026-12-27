@@ -5,8 +5,7 @@ import {
   runModerationBulkOperations,
 } from '@/components/moderation/bulk-operations'
 import { onSuccess } from '@/lib/on-error'
-import { formatDeleteResults } from './delete-results'
-import { deletePost } from '@/lib/api/client/post-mutations'
+import { formatDeleteResults, deleteReportTarget } from './delete-results'
 import { resolveModerationReport, type MemberModerationReport } from '@/lib/api/client/reports'
 import { buildReportBulkOperations } from './reports-bulk-operations'
 import type { AdminModerationReport } from './reports-client-types'
@@ -42,11 +41,12 @@ export async function runFlatReportsBulk({
 }) {
   if (viewerTier !== 'staff') return
 
-  const deletePromises = new Map<string, ReturnType<typeof deletePost>>()
-  const deleteEntityOnce = (entityId: string) => {
+  const deletePromises = new Map<string, ReturnType<typeof deleteReportTarget>>()
+  const deleteEntityOnce = (report: AdminModerationReport) => {
+    const entityId = report.entity_id
     const existing = deletePromises.get(entityId)
     if (existing) return existing
-    const promise = deletePost(entityId)
+    const promise = deleteReportTarget(report)
     deletePromises.set(entityId, promise)
     return promise
   }
@@ -77,7 +77,7 @@ export async function runFlatReportsBulk({
         skipped: skippedIds.size,
       }),
     )
-    if (succeeded > 0) refresh()
+    if (succeeded > 0 || deletePromises.size > 0) refresh()
   } finally {
     setBulkLoading(false)
   }

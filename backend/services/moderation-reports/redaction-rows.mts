@@ -29,6 +29,7 @@ export function redactModerationReportRows(
       target_user_id: _tuid,
       post_moderation_context,
       target_is_restricted,
+      removed_from_community: _removed,
       target_label,
       target_content,
       target_path,

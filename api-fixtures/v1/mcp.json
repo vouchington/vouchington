@@ -26859,6 +26859,9 @@
                                           "target_is_anonymous": {
                                             "type": "boolean"
                                           },
+                                          "removed_from_community": {
+                                            "type": "boolean"
+                                          },
                                           "target_is_restricted": {
                                             "type": "boolean"
                                           },
@@ -27006,6 +27009,9 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "removed_from_community": {
+                                      "type": "boolean"
                                     },
                                     "target_is_restricted": {
                                       "type": "boolean"
@@ -27657,6 +27663,9 @@
                                     "target_is_anonymous": {
                                       "type": "boolean"
                                     },
+                                    "removed_from_community": {
+                                      "type": "boolean"
+                                    },
                                     "target_is_restricted": {
                                       "type": "boolean"
                                     },
@@ -27804,6 +27813,9 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "removed_from_community": {
+                                "type": "boolean"
                               },
                               "target_is_restricted": {
                                 "type": "boolean"
@@ -28601,6 +28613,9 @@
                                 ]
                               },
                               "target_is_anonymous": {
+                                "type": "boolean"
+                              },
+                              "removed_from_community": {
                                 "type": "boolean"
                               },
                               "target_is_restricted": {

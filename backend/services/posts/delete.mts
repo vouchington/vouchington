@@ -31,7 +31,11 @@ import { isPostProofLegalHoldError } from './proof-access.mts'
 export const deletePost = async (
   deleter: PrivateUser,
   post: Post,
-  options?: { communityMemberRole?: CommunityMemberRole | null; delegated?: boolean },
+  options?: {
+    communityMemberRole?: CommunityMemberRole | null
+    delegated?: boolean
+    expectedRemoved?: boolean
+  },
 ) => {
   assert(currentUserCanDeletePost(deleter, post, options), 403, 'Forbidden')
   const moderation = deleter.id !== post.created_by_id
@@ -58,6 +62,7 @@ export const deletePost = async (
             post.community_id,
             post.id,
             options?.delegated ?? false,
+            options?.expectedRemoved ?? false,
           )
           if (unpublished) return
         }

@@ -172,9 +172,15 @@ async function createAdmissionControlledPost(
   )
 }
 
-export async function deletePost(postIdOrSlug: string): Promise<DeletePostResponseBody> {
+export async function deletePost(
+  postIdOrSlug: string,
+  expectedRemoved = false,
+): Promise<DeletePostResponseBody> {
   const safe = assertPathIdentifier(postIdOrSlug)
-  return clientApi.delete<DeletePostResponseBody>(`/api/v1/posts/${encodeURIComponent(safe)}`)
+  const query = expectedRemoved ? '?expected_removed=true' : ''
+  return clientApi.delete<DeletePostResponseBody>(
+    `/api/v1/posts/${encodeURIComponent(safe)}${query}`,
+  )
 }
 
 export async function archivePost(postIdOrSlug: string): Promise<PostMutationResponseBody> {

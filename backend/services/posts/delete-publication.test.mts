@@ -84,7 +84,9 @@ describe('administrator deletion and publication', () => {
         entityId: postId,
         reporterUserId: owner.id,
       })
-      await deletePost(admin, (await getPostByAny(postId))!)
+      await expect(deletePost(admin, post)).rejects.toMatchObject({ status: 409 })
+      expect(await getTestPostDeletedAt(postId)).toBeNull()
+      await deletePost(admin, (await getPostByAny(postId))!, { expectedRemoved: true })
       expect(await getTestPostDeletedAt(postId)).toBeInstanceOf(Date)
       expect(await getPostDeletedById(postId)).toMatchObject({ deleted_by_id: admin.id })
       expect(await removed()).toEqual([])

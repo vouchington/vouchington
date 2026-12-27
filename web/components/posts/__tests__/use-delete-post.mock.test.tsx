@@ -27,7 +27,10 @@ describe('post menu deletion', () => {
       .mockResolvedValueOnce({ outcome: 'deleted' })
     const deleted = vi.fn<() => void>()
     const removed = vi.fn<() => void>()
-    const { result } = renderHook(() => useDeletePost('post-id', deleted, removed))
+    const { result, rerender } = renderHook(
+      (observed: boolean) => useDeletePost('post-id', deleted, removed, observed),
+      { initialProps: false },
+    )
     await act(() => result.current.handleDelete())
     expect(onSuccess).toHaveBeenCalledWith(
       'Post removed from the community. Its author can appeal. To delete it for good, delete it again.',
@@ -36,9 +39,11 @@ describe('post menu deletion', () => {
     expect(removed).toHaveBeenCalledOnce()
     expect(deleted).not.toHaveBeenCalled()
     expect(push).not.toHaveBeenCalled()
-    expect(deletePost).toHaveBeenCalledOnce()
+    expect(deletePost).toHaveBeenCalledExactlyOnceWith('post-id')
+    rerender(true)
     await act(() => result.current.handleDelete())
     expect(onSuccess).toHaveBeenLastCalledWith('Post deleted')
+    expect(deletePost).toHaveBeenLastCalledWith('post-id', true)
     expect(deleted).toHaveBeenCalledOnce()
     expect(push).toHaveBeenCalledWith('/')
   })

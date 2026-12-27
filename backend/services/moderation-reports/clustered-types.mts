@@ -39,6 +39,7 @@ export type ModerationReportEntityCluster = {
   admin_action_path: string | null
   target_user_id: string | null
   target_available: boolean | null
+  removed_from_community?: boolean
   target_is_restricted: boolean
   /** An owner or moderator of the community wrote the target. False if the viewer may not see its author. */
   about_community_moderator: boolean
@@ -105,6 +106,7 @@ export type ClusterRow = {
   target_path: string | null
   target_user_id: string | null
   target_available: boolean | null
+  removed_from_community?: boolean
   target_is_restricted: boolean
   target_is_anonymous?: boolean
   about_community_moderator: boolean

@@ -13,6 +13,7 @@
 {"file":"backend/services/moderation-reports/judgement-backfill-page.mts","key":"03cb7df2c0ddbe2881926399dbedd022#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/referral-program-link-validations/contains-referral-links.mts","key":"0442b3930b94d9e06fb24607d3fcada6#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"0472fdbd7d0878ccd1be391b25ff3a09#1","file":"backend/services/data-retention/cleanup-monthly-audit-history.mts","category":"for-share"}
+{"key":"04997157410c433552cb0374bc56fdf9#1","file":"backend/services/communities/publications/unpublish-on-delete.mts","category":"for-no-key-update"}
 {"file":"backend/services/communities/publications/list-user-removed.mts","key":"04a03766c6f5b9df3dba2063eb12da63#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"04ba96e1b27fcab17ee362f55ece71d9#1","file":"backend/services/posts/experience-series-write.mts","category":"for-no-key-update"}
 {"file":"backend/services/remote-actors/list-followers-of-user.mts","key":"04c4ceab285abe2d9a7531f3f3c77c4a#1","reason":"executor SQL could not be resolved","count":1}
@@ -135,7 +136,6 @@
 {"file":"backend/services/copyright-notices/repeat-infringer-locks.mts","key":"342896bb0baecc92163c081bcedaf8d5#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/posts/hacker-news-flags.mts","key":"34599bcc1fd0db05aa5763d6e459196a#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/individuals-households/household-invitations/decision.mts","key":"348750e5c1aec685d494cafde1096206#1","reason":"executor SQL could not be resolved","count":1}
-{"key":"32248227d4de14be9afddc74672ce09a#1","file":"backend/services/communities/publications/unpublish-on-delete.mts","category":"for-no-key-update"}
 {"key":"34fc4c5541043faf92c83c2648d3ebe5#1","file":"backend/services/rss-feeds/update.mts","category":"for-update"}
 {"key":"3508b2292c2e42d7da8f3281c7be6e83#1","file":"backend/services/copyright-notices/dsa-statement-submission-claims.mts","category":"for-update"}
 {"file":"backend/services/embeddings-batch/entities/images.mts","key":"357898a826f0ebacafefac98db204d93#1","reason":"executor SQL could not be resolved","count":1}

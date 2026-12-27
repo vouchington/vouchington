@@ -12,6 +12,7 @@ export const nativeModerationReviewQueueApiFixtureCases = [
     fixtureCase({
       id: `native.moderation.delete-post.${outcome.replaceAll('_', '-')}`,
       method: 'DELETE',
+      ...(outcome === 'deleted' ? { query: { expected_removed: 'true' } } : {}),
       path: `/api/v1/posts/${reviewQueueFixture.inReviewPostId}`,
       route: {
         routeTemplate: '/api/v1/posts/:idOrSlug',

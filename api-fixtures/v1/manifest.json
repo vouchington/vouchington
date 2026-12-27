@@ -114000,6 +114000,9 @@
       "migratedFrom": ["backend/api/v1/posts/post-routes/post-mutation-routes.mts"],
       "path": "/api/v1/posts/019e8300-5e60-7000-8000-000000000000",
       "pending": true,
+      "query": {
+        "expected_removed": "true"
+      },
       "responseSchema": {
         "hash": "d3c3f37a774ee343aba9546aae621fabc7e4e325fa467bac66b084dc6b606e4e",
         "key": "native.moderation.delete-post.deleted"
