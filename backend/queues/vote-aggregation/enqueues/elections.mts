@@ -1,7 +1,8 @@
 import type { EnqueueReturnType } from '@voucha/types'
 import { createBackgroundBulkEnqueue } from '@queues/background/enqueues'
 import { VOTE_AGGREGATION_UPDATE_ELECTION_JOB } from '@queues/background/enqueues/vote-aggregation-jobs'
-import { ELECTIONS_DEFAULTS } from '../config.mts'
+import { replicaReadJobOptions } from '@data-stores/valkey-glide-mq/replica-read-jobs'
+import { ELECTIONS_DEDUPLICATION_TTL_MS } from '../config.mts'
 import type {
   ElectionJobInput,
   ElectionOrderingKey,
@@ -24,13 +25,16 @@ function buildElectionJobOptions(
   orderingKey: ElectionOrderingKey,
   relationTable?: string,
 ) {
+  const replicaRead = replicaReadJobOptions()
   return {
+    ...replicaRead,
     deduplication: {
       id: `${DEDUPLICATION_PREFIX}__${orderingKey}__${relationTable ? `${relationTable}__` : ''}${electionId}`,
       mode: 'throttle' as const,
-      ttl: ELECTIONS_DEFAULTS.deduplicationTtlMs,
+      ttl: ELECTIONS_DEDUPLICATION_TTL_MS,
     },
-    delay: ELECTIONS_DEFAULTS.recomputeDelayMs,
+    // The last vote of a burst can arrive as the window closes, and the replica needs time after it.
+    delay: ELECTIONS_DEDUPLICATION_TTL_MS + replicaRead.delay,
   }
 }
 

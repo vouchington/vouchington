@@ -6664,6 +6664,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@data-stores/valkey-glide-mq':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey-glide-mq
       '@data-stores/valkey-rate-limiter':
         specifier: workspace:^
         version: link:../../data-stores/valkey-rate-limiter
@@ -6676,6 +6679,9 @@ importers:
       '@modules/pagination':
         specifier: workspace:^
         version: link:../../modules/pagination
+      '@modules/queue-errors':
+        specifier: workspace:^
+        version: link:../../modules/queue-errors
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
