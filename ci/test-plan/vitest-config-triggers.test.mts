@@ -18,6 +18,33 @@ function loadTriggers(framework: Framework) {
 }
 
 describe('test-plan triggers', () => {
+  it('selects every project using the shared database runner, including subclasses', () => {
+    const trigger = loadTriggers('vitest').find(({ paths }) =>
+      paths.includes('test-helpers/vitest.runner.shared-db-scope-guard.mts'),
+    )
+    expect(trigger?.targets?.toSorted()).toEqual([
+      'backend-anthropic',
+      'backend-aws',
+      'backend-data-stores',
+      'backend-migration-initializers',
+      'backend-mocks',
+      'backend-openai',
+      'backend-platform-stats-cache',
+      'backend/analytics-integration',
+      'web-api',
+    ])
+  })
+
+  it.each([
+    ['backend-data-guards', 'backend-data-stores'],
+    ['platform-stats-cache', 'backend-platform-stats-cache'],
+  ])('limits a change to the %s runner to its project', (runner, project) => {
+    const trigger = loadTriggers('vitest').find(({ paths }) =>
+      paths.includes(`test-helpers/vitest.runner.${runner}.mts`),
+    )
+    expect(trigger?.targets).toEqual([project])
+  })
+
   it('runs the web projects when only the route catalog changes', () => {
     const trigger = loadTriggers('vitest').find(({ paths }) =>
       paths.includes('localization/catalog/routes.json'),
