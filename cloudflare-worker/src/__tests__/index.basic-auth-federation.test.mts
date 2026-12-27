@@ -52,6 +52,56 @@ describe('staging federation Basic Auth exemptions', () => {
   )
 
   it.each([
+    ['GET', '/client-metadata.json/'],
+    ['GET', '/CLIENT-METADATA.JSON/'],
+    ['POST', '/token/'],
+    ['POST', '/TOKEN'],
+    ['POST', '/register/'],
+    ['POST', '/REGISTER'],
+    ['POST', '/revoke/'],
+    ['POST', '/REVOKE'],
+  ])('forwards Basic-Auth-exempt variant %s %s to BACKEND_ORIGIN', async (method, path) => {
+    const response = await worker.fetch(
+      new Request(`https://staging.voucha.ai${path}`, {
+        method,
+        headers: { 'cf-connecting-ip': '1.1.1.1' },
+        ...(method === 'POST' && { body: '{}' }),
+      }),
+      baseEnv,
+      createContext(baseEnv),
+    )
+
+    expect(response.status).toBe(200)
+    expect(globalThis.fetch).toHaveBeenCalledOnce()
+    const forwardedRequest = vi.mocked(globalThis.fetch).mock.calls[0]?.[0] as Request
+    expect(new URL(forwardedRequest.url).origin).toBe(baseEnv.BACKEND_ORIGIN)
+  })
+
+  it.each(['/AUTHORIZE', '/authorize/'])(
+    'forwards authenticated staging GET %s to BACKEND_ORIGIN with no-store bypass',
+    async path => {
+      const response = await worker.fetch(
+        new Request(`https://staging.voucha.ai${path}`, {
+          method: 'GET',
+          headers: {
+            'cf-connecting-ip': '1.1.1.1',
+            authorization: `Basic ${btoa('alice:hunter2')}`,
+          },
+        }),
+        baseEnv,
+        createContext(baseEnv),
+      )
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('x-voucha-cache')).toBe('BYPASS')
+      expect(response.headers.get('cache-control')).toBe('no-store, max-age=0, must-revalidate')
+      expect(globalThis.fetch).toHaveBeenCalledOnce()
+      const forwardedRequest = vi.mocked(globalThis.fetch).mock.calls[0]?.[0] as Request
+      expect(new URL(forwardedRequest.url).origin).toBe(baseEnv.BACKEND_ORIGIN)
+    },
+  )
+
+  it.each([
     ['POST', '/.well-known/webfinger'],
     ['HEAD', '/.well-known/nodeinfo'],
     ['GET', '/nodeinfo/2.1'],

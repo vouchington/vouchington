@@ -25,6 +25,27 @@ describe('OAuth authorization-server cache policy', () => {
     }
   })
 
+  it('forces no-store bypass for case and single-trailing-slash protocol route variants', () => {
+    for (const pathname of [
+      '/authorize/',
+      '/AUTHORIZE',
+      '/register/',
+      '/REGISTER',
+      '/revoke/',
+      '/REVOKE',
+      '/token/',
+      '/TOKEN',
+    ]) {
+      expect(isPrivateBackendCacheBypassRoute(pathname)).toBe(true)
+      expect(
+        getCachePolicy({ ...baseInput, pathname, botTier: null, isAuthenticated: false }),
+      ).toMatchObject({ mode: 'bypass', forceNoStore: true })
+    }
+    for (const pathname of ['/token//', '/authorize//']) {
+      expect(isPrivateBackendCacheBypassRoute(pathname)).toBe(false)
+    }
+  })
+
   it('forces no-store bypass for consent APIs without matching lookalike prefixes', () => {
     const pathname = '/api/v1/oauth/authorization-requests/00000000-0000-7000-8000-000000000001'
     expect(isPrivateBackendCacheBypassRoute(pathname)).toBe(true)

@@ -39,7 +39,7 @@ const AP_ROUTE_RE = /^\/ap(?:\/|$)/i
 const NODEINFO_ROUTE_RE = /^\/nodeinfo(?:\/|$)/i
 // Bluesky AT-Protocol OAuth client metadata document (Phase D1), served at a bare root path (not
 // under /.well-known/) per the AT-Protocol OAuth spec — backend/api/bluesky/client-metadata.mts.
-const CLIENT_METADATA_ROUTE_RE = /^\/client-metadata\.json$/i
+const CLIENT_METADATA_ROUTE_RE = /^\/client-metadata\.json\/?$/i
 export { isOAuthAuthorizationServerRoute } from './oauth-authorization-server-routing.mts'
 
 export const resolveOrigin = (target: RouteTarget, env: Env): ResolveOriginResult => {

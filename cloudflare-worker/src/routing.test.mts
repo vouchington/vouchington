@@ -27,6 +27,28 @@ describe('routing', () => {
     }
   })
 
+  it('aligns OAuth authorization-server routing with Basic Auth ingress path normalization', () => {
+    for (const pathname of [
+      '/authorize/',
+      '/AUTHORIZE',
+      '/AUTHORIZE/',
+      '/register/',
+      '/REGISTER',
+      '/revoke/',
+      '/REVOKE',
+      '/token/',
+      '/TOKEN',
+      '/TOKEN/',
+    ]) {
+      expect(isOAuthAuthorizationServerRoute(pathname)).toBe(true)
+      expect(getRouteTarget(pathname)).toBe('backend')
+    }
+    for (const pathname of ['/authorize//', '/register//', '/revoke//', '/token//']) {
+      expect(isOAuthAuthorizationServerRoute(pathname)).toBe(false)
+      expect(getRouteTarget(pathname)).toBe('web')
+    }
+  })
+
   it.each(['facebook', 'x', 'github', 'google', 'linkedin', 'microsoft'])(
     'routes the %s OAuth broker callback to its canonical backend path',
     provider => {
@@ -197,8 +219,12 @@ describe('routing', () => {
 
   it('routes only the exact client-metadata path outside the API prefix', () => {
     expect(getRouteTarget('/client-metadata.json')).toBe('backend')
+    expect(getRouteTarget('/client-metadata.json/')).toBe('backend')
     expect(getRouteTarget('/CLIENT-METADATA.JSON')).toBe('backend')
+    expect(getRouteTarget('/CLIENT-METADATA.JSON/')).toBe('backend')
+    expect(getRouteTarget('/client-metadata.json//')).toBe('web')
     expect(getRouteTarget('/client-metadata.json/extra')).toBe('web')
+    expect(getRouteTarget('/client-metadata.json.bak')).toBe('web')
   })
 
   it('identifies admin backend routes', () => {
