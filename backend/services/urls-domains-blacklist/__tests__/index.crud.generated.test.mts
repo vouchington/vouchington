@@ -71,7 +71,6 @@ describe('index.generated (CRUD and isUrlBlocked)', () => {
     // Insert under the email-type source (insertTestDomainBlacklist finds existing source by name)
     await insertTestDomainBlacklist(domain, emailSourceName)
 
-    // Should NOT be blocked for URLs (only email type should block)
     const result = await isBlocked(domain)
     expect(result).toBe(false)
   })
@@ -122,13 +121,11 @@ describe('index.generated (CRUD and isUrlBlocked)', () => {
       url: 'https://example.com/cache.txt',
     })
 
-    // Initially null
     const before = await getSourceCacheHeaders(sourceId)
     expect(before).not.toBeNull()
     expect(before!.etag).toBeNull()
     expect(before!.last_modified_at).toBeNull()
 
-    // Update
     const lastModified = new Date('2025-01-15T10:00:00Z')
     await updateSourceCacheHeaders(sourceId, {
       etag: '"abc123"',

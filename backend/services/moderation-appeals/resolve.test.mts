@@ -231,7 +231,6 @@ describe('resolve moderation appeals', () => {
       const { appeal } = await createModerationAppeal(appellant, WEB_PROVENANCE, input)
       await deliverModerationAppealForTest(staff.id, appeal.id)
       await resolveModerationAppealAccept(staff, appeal.id, 'staff_or_user')
-      // Clearance should now be approved
       expect(await getPostClearanceStatus(postId)).toBe('approved')
       // Community unpublish must NOT have been touched
       const status = await getCommunityPostReviewStatus(community.id, postId)

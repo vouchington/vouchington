@@ -125,7 +125,6 @@ describe('syncGithubFriends', () => {
   it('removes unfollowed users on re-sync', async () => {
     const unfollowedId = createRandomTestProviderUserId()
 
-    // First sync: follow two users
     fetchSpy.mockResolvedValueOnce(
       githubFollowingResponse([
         { id: Number(friendGithubUserId), login: 'friend1' },
@@ -143,7 +142,6 @@ describe('syncGithubFriends', () => {
     )
     await syncGithubFriends(githubUserId)
 
-    // friend2 should be deleted
     const staleRows = await getTestFriend('github', githubUserId, unfollowedId)
     expect(staleRows).toHaveLength(0)
 

@@ -70,7 +70,6 @@ describe('index.generated (syncBlacklistSource)', () => {
     const domainC = `gamma-${suffix}.com`
     const domainD = `delta-${suffix}.com`
 
-    // First sync with 3 domains
     serverContent = `${domainA}\n${domainB}\n${domainC}\n`
     await syncBlacklistSourceById(sourceId)
     expect(await listBlacklistDomainsBySource(sourceId)).toEqual(
@@ -83,7 +82,6 @@ describe('index.generated (syncBlacklistSource)', () => {
       [domainA, domainB, domainD].toSorted(),
     )
 
-    // Verify specific domains
     expect(await isBlocked(domainA)).toBe(true)
     expect(await isBlocked(domainB)).toBe(true)
     expect(await isBlocked(domainD)).toBe(true)
@@ -97,7 +95,6 @@ describe('index.generated (syncBlacklistSource)', () => {
       url: server!.url('/list.txt'),
     })
 
-    // First sync
     serverContent = 'old1.com\nold2.com\n'
     await syncBlacklistSourceById(sourceId)
     expect(await listBlacklistDomainsBySource(sourceId)).toEqual(['old1.com', 'old2.com'])
@@ -123,7 +120,6 @@ describe('index.generated (syncBlacklistSource)', () => {
       url: server!.url('/list.txt'),
     })
 
-    // First sync with domains
     serverContent = 'a.com\nb.com\n'
     await syncBlacklistSourceById(sourceId)
     expect(await listBlacklistDomainsBySource(sourceId)).toEqual(['a.com', 'b.com'])

@@ -69,7 +69,6 @@ describe('dns-failures', () => {
     const firstRow = await getTestHostnameDnsStats(id)
     const firstDisabledAt = firstRow!.dns_disabled_at
 
-    // Fourth call: counter continues to increment but dns_disabled_at stays the same
     await recordHostnameDnsFailure(id, mockCanary)
     const row = await getTestHostnameDnsStats(id)
     expect(row!.consecutive_dns_failures).toBe(4)

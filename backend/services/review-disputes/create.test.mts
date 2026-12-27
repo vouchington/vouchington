@@ -193,7 +193,6 @@ describe('createReviewDispute', () => {
   })
 
   it('uses the specified topic_id for multi-topic reviews', async () => {
-    // Create a second topic and add it as a second rating to the post
     const creator2 = await createTestUser()
     const topicId2 = await insertTestTopic({
       name: `RD Topic2 ${crypto.randomUUID().slice(0, 8)}`,

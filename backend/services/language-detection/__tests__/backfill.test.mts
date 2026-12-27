@@ -91,7 +91,6 @@ describe('language-detection backfill streams', () => {
       const urlObj = await addUrl(null, `https://rss-${random}.example.com/item1`)
       const contentSha = Buffer.alloc(32, 0)
 
-      // Item needing detection
       const itemId = await insertTestRssFeedItem({
         rssFeedId: feedId,
         urlId: urlObj!.id,
@@ -100,7 +99,6 @@ describe('language-detection backfill streams', () => {
         contentSha256: contentSha,
       })
 
-      // Item with sha set (done)
       const urlObj2 = await addUrl(null, `https://rss-${random}.example.com/item2`)
       const itemDoneId = await insertTestRssFeedItem({
         rssFeedId: feedId,
@@ -163,7 +161,6 @@ describe('language-detection backfill streams', () => {
         slug: `lang-det-comm-${random}`,
       })
 
-      // Community with sha set
       const doneCommunityId = await insertLanguageDetectionCommunityForTest({
         createdById: user.id,
         name: `Done Community ${random}`,
@@ -255,7 +252,6 @@ describe('language-detection backfill streams', () => {
         inputSha256: Buffer.alloc(32, 6),
       })
 
-      // Soft-deleted topic
       const deletedTopicId = await insertLanguageDetectionTopicForTest({
         createdById: user.id,
         name: `Deleted Topic ${random}`,

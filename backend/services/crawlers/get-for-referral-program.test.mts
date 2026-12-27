@@ -60,7 +60,6 @@ describe('get-for-referral-program', () => {
       `https://get-rp-specific-${suffix}.example.com/ref/abc`,
     )
 
-    // Create a program-specific crawler
     const programCrawler = await createCrawler(null, {
       hostname_id: url!.hostname.id,
       referral_program_id: fixture.referralProgramId,

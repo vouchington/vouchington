@@ -89,7 +89,6 @@ describe('deactivate-for-user', () => {
 
       await deactivateCommunityPromptsForUser(user.id, user.id, communityB.id)
 
-      // promptInA should be unaffected
       const fetched = await getCommunityAgentPrompt(promptInA.id)
       expect(fetched!.is_slot_allocated).toBe(true)
     })
@@ -112,7 +111,6 @@ describe('deactivate-for-user', () => {
     it('is a no-op for user with no prompts in community', async () => {
       const emptyUser = await createTestUser()
       const c = await insertTestCommunity({ createdById: emptyUser.id })
-      // Should not throw
       await expect(
         deactivateCommunityPromptsForUser(emptyUser.id, emptyUser.id, c.id),
       ).resolves.toBeUndefined()

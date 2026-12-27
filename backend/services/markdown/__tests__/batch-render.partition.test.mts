@@ -24,7 +24,6 @@ describe('renderMarkdownBatch partitioning', () => {
     expect(result['a']).toContain('&lt;b&gt;user-1&lt;/b&gt;')
     expect(result['c']).toContain('&lt;b&gt;user-2&lt;/b&gt;')
 
-    // All 4 keys present
     expect(result).toHaveProperty('a')
     expect(result).toHaveProperty('b')
     expect(result).toHaveProperty('c')

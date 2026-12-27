@@ -116,7 +116,6 @@ describe('moderation-reports/judgement-attach', () => {
         title: `Staff Batch Post ${crypto.randomUUID().slice(0, 8)}`,
         markdown: 'body',
       })
-      // Two reports for the same entity
       const r1 = await createTestUser()
       const r2 = await createTestUser()
       await insertTestModerationReport({

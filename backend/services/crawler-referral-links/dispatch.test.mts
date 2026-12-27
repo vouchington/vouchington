@@ -59,7 +59,6 @@ describe('dispatch', () => {
     })
     referralProgramId = fixture.referralProgramId
 
-    // Make the hostname crawlable
     const link = await createUserReferralLink(user, WEB_PROVENANCE, {
       user_id: user.id,
       referral_program_id: referralProgramId,
