@@ -23,9 +23,11 @@ export async function createCommunityApplicationNotifications(
           SELECT 1 FROM community_member_vacations v WHERE v.community_id = cm.community_id
             AND v.user_id = cm.user_id AND v.starts_at <= CURRENT_TIMESTAMP
             AND (v.ends_at IS NULL OR v.ends_at > CURRENT_TIMESTAMP)))
-      ORDER BY cm.user_id
-      -- Both a replayed event and an existing unread notice are already covered.
-      ON CONFLICT DO NOTHING`,
+      ORDER BY cm.user_id, cm.community_id
+      ON CONFLICT (user_id, community_id)
+        WHERE kind = 'community_application_received'::notification_kinds
+          AND read_at IS NULL AND deleted_at IS NULL
+      DO NOTHING`,
     { query },
   )
 }
