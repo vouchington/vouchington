@@ -85,8 +85,8 @@ describe('image publication intent', () => {
     ['localization/catalog/en.json', true, false],
     // The web build derives its route selectors from this file; both images must ship together.
     ['localization/catalog/routes.json', true, true],
-    ['backend/scripts/build/compile-backend-binaries.mts', true, false],
-    ['backend/scripts/build/compile-runtime-files.mts', true, false],
+    ['backend/scripts/bun-compiler/compile-backend-binaries.mts', true, false],
+    ['backend/scripts/bun-compiler/compile-runtime-files.mts', true, false],
     ['web/app/page.tsx', false, true],
     ['.dockerignore', true, true],
     ['backend/services/example.test.mts', false, false],

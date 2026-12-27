@@ -138,9 +138,9 @@ describe('Area CI Docker triggers', () => {
 
   it('tracks backend package helpers in broad and PR filters', () => {
     const helpers = [
-      'backend/scripts/build/compile-backend-binaries.mts',
-      'backend/scripts/build/compile-runtime-files.mts',
-      'backend/scripts/build/compile-undici.mts',
+      'backend/scripts/bun-compiler/compile-backend-binaries.mts',
+      'backend/scripts/bun-compiler/compile-runtime-files.mts',
+      'backend/scripts/bun-compiler/compile-undici.mts',
     ]
     expectPrimaryMatches('build-backend', helpers)
     expectPrimaryMatches('build-backend-infra', helpers)
@@ -150,7 +150,7 @@ describe('Area CI Docker triggers', () => {
   })
 
   it('runs backend compiler tests without requesting image builds', () => {
-    const compilerTest = 'backend/scripts/build/compile-undici.test.mts'
+    const compilerTest = 'backend/scripts/bun-compiler/compile-undici.test.mts'
     expectPrimaryMatches('backend', [compilerTest])
     expectPrimaryMisses('build-backend-infra', [compilerTest])
     expect(pathMatches(refinedFilters['build-backend']!, compilerTest, true)).toBe(false)
