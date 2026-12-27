@@ -44,34 +44,42 @@ export function ModerationAnalyticsCharts({ metrics }: { metrics: ModerationAnal
         title={t('extracted.moderationAnalytics.moderationAnalyticsDashboard.queueVolume_1928d6c2')}
         data-pw='moderation-analytics-chart-queue-volume'
       >
-        <ResponsiveContainer
-          width='100%'
-          height={240}
-        >
-          <LineChart data={reportTrend}>
-            <CartesianGrid strokeDasharray='3 3' />
-            <XAxis
-              dataKey='date'
-              tick={axisTick}
-              tickFormatter={formatAxisDate}
-            />
-            <YAxis
-              tick={axisTick}
-              tickFormatter={value => formatNumber(Number(value), uiLocale)}
-            />
-            <Tooltip formatter={value => formatNumber(Number(value), uiLocale)} />
-            <Line
-              type='monotone'
-              dataKey='reports'
-              stroke={colors[0]}
-              strokeWidth={2}
-              dot={false}
-              name={t(
-                'extracted.moderationAnalytics.moderationAnalyticsDashboard.reports_dacca3cb',
-              )}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+        {reportTrend.length === 0 ? (
+          <p className='py-12 text-center text-sm text-muted-foreground'>
+            {t(
+              'extracted.moderationAnalytics.moderationAnalyticsDashboard.noReportsInThisPeriod_7d879fa7',
+            )}
+          </p>
+        ) : (
+          <ResponsiveContainer
+            width='100%'
+            height={240}
+          >
+            <LineChart data={reportTrend}>
+              <CartesianGrid strokeDasharray='3 3' />
+              <XAxis
+                dataKey='date'
+                tick={axisTick}
+                tickFormatter={formatAxisDate}
+              />
+              <YAxis
+                tick={axisTick}
+                tickFormatter={value => formatNumber(Number(value), uiLocale)}
+              />
+              <Tooltip formatter={value => formatNumber(Number(value), uiLocale)} />
+              <Line
+                type='monotone'
+                dataKey='reports'
+                stroke={colors[0]}
+                strokeWidth={2}
+                dot={false}
+                name={t(
+                  'extracted.moderationAnalytics.moderationAnalyticsDashboard.reports_dacca3cb',
+                )}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
       </ChartPanel>
       <ChartPanel
         title={t(
@@ -95,34 +103,42 @@ export function ModerationAnalyticsCharts({ metrics }: { metrics: ModerationAnal
             data-pw='moderation-analytics-ministat-false-positive-rate'
           />
         </div>
-        <ResponsiveContainer
-          width='100%'
-          height={190}
-        >
-          <BarChart data={automodTrend.rows}>
-            <CartesianGrid strokeDasharray='3 3' />
-            <XAxis
-              dataKey='date'
-              tick={axisTick}
-              tickFormatter={formatAxisDate}
-            />
-            <YAxis
-              tick={axisTick}
-              tickFormatter={value => formatNumber(Number(value), uiLocale)}
-            />
-            <Tooltip formatter={value => formatNumber(Number(value), uiLocale)} />
-            <Legend />
-            {automodTrend.keys.map((key, index) => (
-              <Bar
-                key={key}
-                dataKey={key}
-                fill={colors[index % colors.length]}
-                name={moderationTransparencyCategoryLabel(key, t)}
-                stackId='automod'
+        {automodTrend.rows.length === 0 ? (
+          <p className='py-10 text-center text-sm text-muted-foreground'>
+            {t(
+              'extracted.moderationAnalytics.moderationAnalyticsDashboard.noAutomodActionsInThisPeriod_1891e28b',
+            )}
+          </p>
+        ) : (
+          <ResponsiveContainer
+            width='100%'
+            height={190}
+          >
+            <BarChart data={automodTrend.rows}>
+              <CartesianGrid strokeDasharray='3 3' />
+              <XAxis
+                dataKey='date'
+                tick={axisTick}
+                tickFormatter={formatAxisDate}
               />
-            ))}
-          </BarChart>
-        </ResponsiveContainer>
+              <YAxis
+                tick={axisTick}
+                tickFormatter={value => formatNumber(Number(value), uiLocale)}
+              />
+              <Tooltip formatter={value => formatNumber(Number(value), uiLocale)} />
+              <Legend />
+              {automodTrend.keys.map((key, index) => (
+                <Bar
+                  key={key}
+                  dataKey={key}
+                  fill={colors[index % colors.length]}
+                  name={moderationTransparencyCategoryLabel(key, t)}
+                  stackId='automod'
+                />
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </ChartPanel>
     </section>
   )
