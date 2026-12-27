@@ -34,10 +34,10 @@ export function createVoteStatsUpdater(
     afterUpdate?: (entityId: string) => Promise<void>
   },
 ) {
-  return async function updateEntityVoteStats(entityId: string, votesBefore?: Date): Promise<void> {
+  return async function updateEntityVoteStats(entityId: string): Promise<void> {
     // Intentionally replica-sourced + delayed; see aggregateElectionVoteStatsFromReplica.
     // ast-grep-ignore: no-three-sequential-awaits -- persist aggregate stats before invalidating their cache; settle invalidation before afterUpdate reads current state or admits follow-up jobs
-    const stats = await aggregateElectionVoteStatsFromReplica(config, entityId, votesBefore)
+    const stats = await aggregateElectionVoteStatsFromReplica(config, entityId)
     await updateElectionStatsIfChanged(config, entityId, stats)
     await options.invalidate(entityId)
     await options.afterUpdate?.(entityId)

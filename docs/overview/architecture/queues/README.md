@@ -171,11 +171,10 @@ limits, their ceilings and the quota they are derived from are in the
 
 ## Vote aggregation recovery
 
-A vote recount reads the replica, and no later recount follows the last vote of a burst. It therefore
-looks up the item's 100 newest votes on the primary, and retries while the replica lacks any of them.
-Votes cast after its throttle window are left to the recount they enqueue. If lag outlasts the
-retries, the job fails with a reported error and the total stays wrong until the next vote.
-A changed vote weight is not compared, so a recount can still use the old weight.
+A vote recount reads the replica, and no later recount follows the last vote of a burst. The delay in
+its enqueue options is the only guard against lag, with no comparison against the primary: if the
+replica is further behind than `replica-read-jobs-work-config.delay_ms`, the total stays wrong until
+the next vote on that item. Raise the delay if lag gets close to it.
 
 GlideMQ can leave a group idle with a parked job after a long run of debounce skips
 ([#9143](https://github.com/vouchington/vouchington/issues/9143)), and its stalled-job recovery only

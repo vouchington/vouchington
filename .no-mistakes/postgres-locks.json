@@ -67,6 +67,7 @@
 {"key":"17f7614cc4b53ffbf492869df3deb0de#1","file":"backend/services/memberships/refund-reconciliation/ledger.mts","category":"for-update"}
 {"key":"187a895738ae6fd592af219115cefeb9#1","file":"backend/services/data-retention/archive-user-owned-communities.mts","category":"for-no-key-update"}
 {"key":"1892903971f87952d458268e91f9d144#1","file":"backend/services/memberships/provider-source.mts","category":"for-update"}
+{"file":"backend/services/elections-votes/shared/vote-aggregation.mts","key":"18e4dfbbc5623147ea5fc07c380b3363#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"18f803e606e137e0e3177e6020e72ce3#1","file":"backend/services/hostname-blocking/cleanup-operation-ancestor.mts","category":"for-update"}
 {"file":"backend/services/moderation-reports/judgements.mts","key":"1909127488b1370804da00ab7055d0ae#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/action-delivery-edge.mts","key":"1927d176cf1a91da51fd8e68e1491d79#1","reason":"executor SQL could not be resolved","count":1}
@@ -315,7 +316,6 @@
 {"file":"backend/services/batch-lookup/ordered-query.mts","key":"7543127ac26788f87a9565183427ce23#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"75c5e0f77bc54876fbafb05dde702d23#1","file":"backend/services/mfa/account-change.mts","category":"for-no-key-update"}
 {"key":"75f3a7b21931c986a0c4f5fb94bec8e1#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"for-update"}
-{"file":"backend/services/elections-votes/shared/vote-aggregation.mts","key":"7624162a384a96be9dd4719e1d24d975#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"7671550aae30a9b9769c5005e8a8189d#1","file":"backend/services/memberships/refund-reconciliation/dispatcher.mts","category":"for-update"}
 {"key":"7673996d7bc1482360a8d48c32dd5e72#1","file":"backend/services/users/delete-row-locks.mts","category":"for-no-key-update"}
 {"file":"backend/services/passkeys/get.mts","key":"77401d2d89758a7406436b42bde7ae8b#1","reason":"executor SQL could not be resolved","count":1}
@@ -446,7 +446,6 @@
 {"file":"backend/services/individuals-households/households/spending-categories.mts","key":"9db89f96759b0f4f5f146ca0afe143e6#1","reason":"executor SQL alternatives are incomplete","count":1}
 {"file":"backend/services/crawls/dispatch-tier-sql.mts","key":"9dbfb0decf27e121de6d1d043d4b49fa#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/crawls/dispatch-tier-sql.mts","key":"9dbfb0decf27e121de6d1d043d4b49fa#2","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/elections-votes/shared/vote-aggregation.mts","key":"9dc5fae24ac4fd7e03ae4e98f6ecf42e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/elections-votes/entity-relation/vote-stats-batch.mts","key":"9dcacac0b8d8584f9bfe926bd686388e#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"9de872db3592f2f925acea57d1e5ffa6#1","file":"backend/services/copyright-notices/operational-retention-email-intake-page.mts","category":"for-no-key-update"}
 {"file":"backend/services/moderation-reports/clustered-duplicates.mts","key":"9e35758b15ea4d5c260dad5de05834c2#1","reason":"executor SQL could not be resolved","count":1}

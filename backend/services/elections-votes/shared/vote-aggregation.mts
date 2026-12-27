@@ -3,8 +3,6 @@ import {
   VOTE_ENTITY_ID_COLUMN_IDENTIFIERS,
   VOTE_TABLE_IDENTIFIERS,
 } from '@data-stores/psql/config-driven/utils/election-sql-identifiers'
-import { getMinUuidv7ForDate } from '@modules/utils/ids'
-import { ReplicaBehindError } from '@modules/queue-errors/replica-row-missing'
 import sql from 'sql-template-strings'
 import type { AggregatedElectionStats, EntityElectionConfig } from './types.mts'
 
@@ -17,22 +15,15 @@ import type { AggregatedElectionStats, EntityElectionConfig } from './types.mts'
  * Intentionally reads the replica, not the primary: this recompute is a full idempotent
  * overwrite of an absolute value from an append-only vote table, run asynchronously with
  * throttle dedup and delayed through the throttle window plus the configured replica delay
- * (`backend/queues/vote-aggregation/enqueues/elections.mts`). No later recompute follows the last
- * vote of a burst, so a replica without one of the item's recent votes throws `ReplicaBehindError` and
- * the job retries.
- *
- * `votesBefore` bounds the votes that must be there. A later vote enqueues its own recount; requiring
- * it here would fail the recounts of an item with steady voting on a healthy replica.
+ * (`backend/queues/vote-aggregation/enqueues/elections.mts`). The delay is the only guard against
+ * lag: if the replica is further behind, the recount misses the last votes of a burst, and the total
+ * stays wrong until the next vote on the item.
  */
 export async function aggregateElectionVoteStatsFromReplica(
   config: EntityElectionConfig,
   entityId: string,
-  votesBefore = new Date(),
 ): Promise<AggregatedElectionStats> {
-  const recentVoteIds = await getRecentVoteIdsFromPrimary(config, entityId, votesBefore)
-  const { rows } = await read(buildAggregateElectionVoteStatsQuery(config, entityId, recentVoteIds))
-  if (Number(rows[0]?.recent_votes_found) < recentVoteIds.length)
-    throw new ReplicaBehindError(config.entityType, entityId)
+  const { rows } = await read(buildAggregateElectionVoteStatsQuery(config, entityId))
   return getAggregatedElectionStats(rows)
 }
 
@@ -44,49 +35,7 @@ export async function aggregateElectionVoteStatsFromPrimary(
   return getAggregatedElectionStats(rows)
 }
 
-/**
- * Votes can commit out of id order, so the newest id alone does not prove that the replica has the
- * ones below it. A vote would have to commit after this many newer ones on the same item to be missed.
- */
-const RECENT_VOTE_LIMIT = 100
-
-/**
- * Reads the primary, because it is what the replica is checked against. Every vote table's primary
- * key is the voted item, then the vote id, so this is one short index scan however many votes there are.
- */
-async function getRecentVoteIdsFromPrimary(
-  config: EntityElectionConfig,
-  entityId: string,
-  votesBefore: Date,
-): Promise<string[]> {
-  const query = sql`/* getRecentVoteIdsFromPrimary */
-    SELECT election_vote.id
-    FROM `
-  query.append(
-    assertWhitelistedSqlIdentifier(config.voteTable, VOTE_TABLE_IDENTIFIERS, 'voteTable'),
-  )
-  query.append(sql` AS election_vote
-    WHERE election_vote.`)
-  query.append(
-    assertWhitelistedSqlIdentifier(
-      config.entityIdColumn,
-      VOTE_ENTITY_ID_COLUMN_IDENTIFIERS,
-      'entityIdColumn',
-    ),
-  )
-  query.append(sql` = ${entityId}
-      AND election_vote.id < ${getMinUuidv7ForDate(votesBefore)}::uuid
-    ORDER BY election_vote.id DESC
-    LIMIT ${RECENT_VOTE_LIMIT}`)
-  const { rows } = await write<{ id: string }>(query)
-  return rows.map(row => row.id)
-}
-
-function buildAggregateElectionVoteStatsQuery(
-  config: EntityElectionConfig,
-  entityId: string,
-  recentVoteIds: readonly string[] = [],
-) {
+function buildAggregateElectionVoteStatsQuery(config: EntityElectionConfig, entityId: string) {
   const query = sql`/* aggregateElectionVoteStats */
     WITH captured_snapshot AS MATERIALIZED (
       SELECT pg_current_snapshot() AS value
@@ -132,24 +81,6 @@ function buildAggregateElectionVoteStatsQuery(
     )
     SELECT
       aggregated_stats.*,
-      (
-        SELECT COUNT(*)::integer
-        FROM `)
-  query.append(
-    assertWhitelistedSqlIdentifier(config.voteTable, VOTE_TABLE_IDENTIFIERS, 'voteTable'),
-  )
-  query.append(sql` AS recent_vote
-        WHERE recent_vote.`)
-  query.append(
-    assertWhitelistedSqlIdentifier(
-      config.entityIdColumn,
-      VOTE_ENTITY_ID_COLUMN_IDENTIFIERS,
-      'entityIdColumn',
-    ),
-  )
-  query.append(sql` = ${entityId}
-          AND recent_vote.id = ANY(${recentVoteIds}::uuid[])
-      ) AS recent_votes_found,
       snapshot_marker.xmax AS votes_snapshot_xmax,
       snapshot_marker.xip_count AS votes_snapshot_xip_count
     FROM aggregated_stats
