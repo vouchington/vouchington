@@ -4104,7 +4104,7 @@
 {"id":"copy.extracted.shared.searchInput.clearSearch_3b7ea517","value":"Clear search"},
 {"id":"copy.extracted.shared.sharedByline.sharedBy_09e58975","value":"Shared by"},
 {"id":"copy.extracted.shared.timeAgoFormat.justNow_7ddb44d8","value":"just now"},
-{"id":"copy.extracted.shared.turnstileField.verificationFailedToLoadPleaseRefresh_0639fdb3","value":"Verification failed to load. Please refresh and try again."},
+{"id":"copy.extracted.shared.turnstileField.verificationPending","value":"Verification is still pending."},
 {"id":"copy.extracted.shared.useFollowerShareActions.chooseAtLeastOneFollower_5cdae0cc","value":"Choose at least one follower"},
 {"id":"copy.extracted.shared.useFollowerShareActions.failedToSendToFollowers_6a759de3","value":"Failed to send to followers"},
 {"id":"copy.extracted.shared.useFollowerShareActions.failedToShareWithFollowers_272673f8","value":"Failed to share with followers"},

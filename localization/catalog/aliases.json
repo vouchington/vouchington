@@ -9481,7 +9481,7 @@
 {"alias":"extracted.shared.statusPage.topics_e22820fc","consumer":"web","copyId":"copy.extracted.commandSearch.resultGroups.topics_e22820fc"},
 {"alias":"extracted.shared.timeAgo.text_bda05058","consumer":"web","copyId":"copy.extracted.admin.adminReportRow.text_bda05058"},
 {"alias":"extracted.shared.timeAgoFormat.justNow_7ddb44d8","consumer":"web","copyId":"copy.extracted.shared.timeAgoFormat.justNow_7ddb44d8"},
-{"alias":"extracted.shared.turnstileField.verificationFailedToLoadPleaseRefresh_0639fdb3","consumer":"web","copyId":"copy.extracted.shared.turnstileField.verificationFailedToLoadPleaseRefresh_0639fdb3"},
+{"alias":"extracted.shared.turnstileField.verificationPending","consumer":"web","copyId":"copy.extracted.shared.turnstileField.verificationPending"},
 {"alias":"extracted.shared.useFollowerShareActions.chooseAtLeastOneFollower_5cdae0cc","consumer":"web","copyId":"copy.extracted.shared.useFollowerShareActions.chooseAtLeastOneFollower_5cdae0cc"},
 {"alias":"extracted.shared.useFollowerShareActions.failedToSendToFollowers_6a759de3","consumer":"web","copyId":"copy.extracted.shared.useFollowerShareActions.failedToSendToFollowers_6a759de3"},
 {"alias":"extracted.shared.useFollowerShareActions.failedToShareWithFollowers_272673f8","consumer":"web","copyId":"copy.extracted.shared.useFollowerShareActions.failedToShareWithFollowers_272673f8"},

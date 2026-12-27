@@ -1,7 +1,11 @@
 'use client'
 
-import { useState } from 'react'
-import type { TurnstileAppearance } from '@vouchington/script-loader/turnstile'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { useLoadScript } from '@vouchington/script-loader'
+import {
+  TURNSTILE_SCRIPT_SRC,
+  type TurnstileAppearance,
+} from '@vouchington/script-loader/turnstile'
 import { useTurnstileAction } from './use-turnstile-action'
 import {
   TURNSTILE_ALWAYS_APPROVE_TOKEN,
@@ -51,10 +55,26 @@ export function useTurnstileToken(
     onError: () => setChallenge(null),
   })
 
+  // Before the script loads there is no widget to reset. Resubscribe once
+  // on request, bypassing the loader's 30-second failure cache for all fields.
+  const [retryScript, setRetryScript] = useState(false)
+  useLoadScript(retryScript ? TURNSTILE_SCRIPT_SRC : '', { errorRetryMs: 0 })
+  if (retryScript && !turnstile.isError) setRetryScript(false)
+
   function reset() {
-    turnstile.reset()
+    if (turnstile.isError && !window.turnstile) setRetryScript(true)
+    else turnstile.reset()
     if (!alwaysApprove) setChallenge(null)
   }
+
+  const reconnect = useEffectEvent(() => {
+    if (!alwaysApprove && !token) reset()
+  })
+
+  useEffect(() => {
+    window.addEventListener('online', reconnect)
+    return () => window.removeEventListener('online', reconnect)
+  }, [])
 
   return {
     token: alwaysApprove ? TURNSTILE_ALWAYS_APPROVE_TOKEN : token,

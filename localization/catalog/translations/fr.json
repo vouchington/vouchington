@@ -4098,7 +4098,7 @@
 {"id":"copy.extracted.shared.searchInput.clearSearch_3b7ea517","value":"Effacer la recherche"},
 {"id":"copy.extracted.shared.sharedByline.sharedBy_09e58975","value":"Partagé par"},
 {"id":"copy.extracted.shared.timeAgoFormat.justNow_7ddb44d8","value":"à l'instant"},
-{"id":"copy.extracted.shared.turnstileField.verificationFailedToLoadPleaseRefresh_0639fdb3","value":"Échec du chargement de la vérification. Actualisez et réessayez."},
+{"id":"copy.extracted.shared.turnstileField.verificationPending","value":"La vérification est toujours en attente."},
 {"id":"copy.extracted.shared.useFollowerShareActions.chooseAtLeastOneFollower_5cdae0cc","value":"Choisissez au moins un abonné"},
 {"id":"copy.extracted.shared.useFollowerShareActions.failedToSendToFollowers_6a759de3","value":"Impossible d’envoyer aux abonnés"},
 {"id":"copy.extracted.shared.useFollowerShareActions.failedToShareWithFollowers_272673f8","value":"Impossible de partager avec les abonnés"},

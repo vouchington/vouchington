@@ -4104,7 +4104,7 @@
 {"descriptor":null,"id":"copy.extracted.shared.searchInput.clearSearch_3b7ea517"},
 {"descriptor":null,"id":"copy.extracted.shared.sharedByline.sharedBy_09e58975"},
 {"descriptor":null,"id":"copy.extracted.shared.timeAgoFormat.justNow_7ddb44d8"},
-{"descriptor":null,"id":"copy.extracted.shared.turnstileField.verificationFailedToLoadPleaseRefresh_0639fdb3"},
+{"descriptor":null,"id":"copy.extracted.shared.turnstileField.verificationPending"},
 {"descriptor":null,"id":"copy.extracted.shared.useFollowerShareActions.chooseAtLeastOneFollower_5cdae0cc"},
 {"descriptor":null,"id":"copy.extracted.shared.useFollowerShareActions.failedToSendToFollowers_6a759de3"},
 {"descriptor":null,"id":"copy.extracted.shared.useFollowerShareActions.failedToShareWithFollowers_272673f8"},

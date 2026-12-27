@@ -1,13 +1,12 @@
 'use client'
 
-import type { useTurnstileToken } from '@/hooks/use-turnstile-token'
+import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import type { UseTurnstileTokenReturn } from '@/hooks/use-turnstile-token'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface TurnstileFieldProps {
-  /** The object returned by {@link useTurnstileToken}. */
-  turnstile: Pick<ReturnType<typeof useTurnstileToken>, 'containerRef' | 'isError'> & {
-    alwaysApprove?: boolean
-  }
+  turnstile: UseTurnstileTokenReturn
 }
 
 /**
@@ -19,6 +18,15 @@ interface TurnstileFieldProps {
 export function TurnstileField({ turnstile }: TurnstileFieldProps) {
   const t = useTranslations()
   const { containerRef, isError, alwaysApprove = false } = turnstile
+  const [delayed, setDelayed] = useState(false)
+  const waiting = !alwaysApprove && !turnstile.token
+  useEffect(() => {
+    if (!waiting || delayed || isError) return
+    const timer = window.setTimeout(() => setDelayed(true), 8000)
+    return () => window.clearTimeout(timer)
+  }, [waiting, delayed, isError])
+
+  if (!waiting && delayed) setDelayed(false)
   if (alwaysApprove) return null
   return (
     <div className='space-y-1'>
@@ -26,10 +34,21 @@ export function TurnstileField({ turnstile }: TurnstileFieldProps) {
         ref={containerRef}
         data-pw='turnstile-container'
       />
-      {isError && (
-        <p className='text-sm text-destructive'>
-          {t('extracted.shared.turnstileField.verificationFailedToLoadPleaseRefresh_0639fdb3')}
-        </p>
+      {waiting && (isError || delayed) && (
+        <div className='text-sm'>
+          <output>{t('extracted.shared.turnstileField.verificationPending')}</output>
+          <Button
+            type='button'
+            variant='link'
+            size='sm'
+            onClick={() => {
+              setDelayed(false)
+              turnstile.reset()
+            }}
+          >
+            {t('extracted.app.error.tryAgain_d8b8392e')}
+          </Button>
+        </div>
       )}
     </div>
   )
