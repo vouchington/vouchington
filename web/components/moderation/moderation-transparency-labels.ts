@@ -120,15 +120,25 @@ export function moderatorActionLabel(actionType: ModeratorActionType, t: Transla
   return t(key ?? FALLBACK_LABEL_KEY)
 }
 
-/** A history entry's label, which for a post returned to the queue says that and not "Hold". */
+/** A history entry's label, including returned-to-queue holds and staff operation phase/outcome. */
 export function moderatorActionEntryLabel(
   action: { action_type: ModeratorActionType; metadata: Record<string, unknown> },
   t: Translate,
 ) {
-  if (action.action_type === 'hold' && action.metadata.returned_to_queue === true) {
-    return t('moderation.modlog.returnedToQueue')
+  const baseLabel =
+    action.action_type === 'hold' && action.metadata.returned_to_queue === true
+      ? t('moderation.modlog.returnedToQueue')
+      : moderatorActionLabel(action.action_type, t)
+  if (action.metadata.phase === 'requested') {
+    return t('moderation.modlog.operationRequested', { action: baseLabel })
   }
-  return moderatorActionLabel(action.action_type, t)
+  if (action.metadata.phase === 'finished' && action.metadata.outcome === 'succeeded') {
+    return t('moderation.modlog.operationSucceeded', { action: baseLabel })
+  }
+  if (action.metadata.phase === 'finished' && action.metadata.outcome === 'failed') {
+    return t('moderation.modlog.operationFailed', { action: baseLabel })
+  }
+  return baseLabel
 }
 
 export function moderationTransparencyCategoryLabel(category: string, t: Translate) {

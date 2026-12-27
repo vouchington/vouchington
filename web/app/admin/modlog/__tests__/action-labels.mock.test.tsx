@@ -107,4 +107,42 @@ describe('AdminModlogPage action labels', () => {
       expect(container).not.toHaveTextContent(rawCode)
     }
   })
+
+  it('includes the phase and outcome for staff operation entries', async () => {
+    serverApiGetMock.mockResolvedValue({
+      results: [
+        { __entity_type: 'moderator_action' as const, id: 'op-requested' },
+        { __entity_type: 'moderator_action' as const, id: 'op-succeeded' },
+        { __entity_type: 'moderator_action' as const, id: 'op-failed' },
+      ],
+      page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+      moderator_actions: {
+        'op-requested': {
+          ...baseAction,
+          id: 'op-requested',
+          action_type: 'article_sync_run',
+          metadata: { phase: 'requested' },
+        },
+        'op-succeeded': {
+          ...baseAction,
+          id: 'op-succeeded',
+          action_type: 'article_sync_run',
+          metadata: { phase: 'finished', outcome: 'succeeded' },
+        },
+        'op-failed': {
+          ...baseAction,
+          id: 'op-failed',
+          action_type: 'backfill_run',
+          metadata: { phase: 'finished', outcome: 'failed' },
+        },
+      },
+      users: { 'user-1': { id: 'user-1', username: 'moderator' } },
+    })
+
+    render(await AdminModlogPage({ searchParams: Promise.resolve({}) }))
+
+    expect(screen.getByText('Run article sync (requested)')).toBeVisible()
+    expect(screen.getByText('Run article sync (succeeded)')).toBeVisible()
+    expect(screen.getByText('Run backfill (failed)')).toBeVisible()
+  })
 })

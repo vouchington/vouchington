@@ -94,7 +94,6 @@ web/components/copyright/copyright-eu-notice-detail.tsx EU copyright notice
 web/components/copyright/copyright-eu-notice-detail.tsx Hosted material is not visible to this viewer.
 web/components/copyright/copyright-eu-notice-detail.tsx Other redress routes
 web/components/copyright/copyright-eu-notice-detail.tsx Received
-web/components/copyright/copyright-eu-notice-detail.tsx Status:
 web/components/copyright/copyright-eu-notice-detail.tsx You can complain after a decision is made.
 web/components/copyright/copyright-eu-notice-detail.tsx You may refer the dispute to a certified out-of-court dispute settlement body under DSA Article 21. You may also seek judicial redress.
 web/components/copyright/copyright-eu-notice-detail.tsx Your complaint
@@ -118,7 +117,6 @@ web/components/copyright/copyright-notice-detail.tsx Claimant:
 web/components/copyright/copyright-notice-detail.tsx Copyright notice
 web/components/copyright/copyright-notice-detail.tsx Counter-notice
 web/components/copyright/copyright-notice-detail.tsx Hosted material is not visible to this viewer.
-web/components/copyright/copyright-notice-detail.tsx Status:
 web/components/copyright/copyright-notice-form.tsx I have a good-faith belief that use of the material in the manner complained of is not authorized by the copyright owner, its agent, or the law.
 web/components/copyright/copyright-notice-form.tsx I state that the information in this notice is accurate and, under penalty of perjury, that I am authorized to act on behalf of the owner of an exclusive right that is allegedly infringed.
 web/components/copyright/copyright-notice-target-picker.tsx Hosted use:

@@ -6,6 +6,7 @@ import { CopyrightEuDisputeSettlements } from './copyright-eu-dispute-settlement
 import { CopyrightNoticeStatements } from './copyright-notice-statements'
 import { TextLink } from '@/components/ui/text-link'
 import { copyrightCaseLabel } from './copyright-case-label'
+import { copyrightRestrictionStatusLabel } from './copyright-timeline-event-label'
 
 export function CopyrightEuNoticeDetail({
   notice,
@@ -62,7 +63,11 @@ export function CopyrightEuNoticeDetail({
                 ) : (
                   <p>Hosted material is not visible to this viewer.</p>
                 )}
-                <p>Status: {target.restriction_status}</p>
+                <p>
+                  {t('shared.copyrightRestrictionStatus.label', {
+                    status: copyrightRestrictionStatusLabel(target.restriction_status, t),
+                  })}
+                </p>
               </li>
             ))}
           </ul>

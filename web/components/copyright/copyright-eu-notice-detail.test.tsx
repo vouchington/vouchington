@@ -97,6 +97,7 @@ describe('CopyrightEuNoticeDetail', () => {
     )
 
     expect(screen.getByRole('link', { name: hostedUseUrl })).toHaveAttribute('href', hostedUseUrl)
+    expect(screen.getByText('Status: Active')).toBeVisible()
     expect(screen.getByText(rationale)).toBeVisible()
   })
 })

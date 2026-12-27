@@ -147,6 +147,14 @@ describe('AdminReviewQueueClient', () => {
     expect(container.querySelector('[data-pw="moderation-sla-badge"]')).not.toBeNull()
   })
 
+  it('uses singular wording when exactly one post is queued', () => {
+    const data = makeResponse()
+    data.results = data.results.slice(0, 1)
+    render(<AdminReviewQueueClient initialData={data} />)
+
+    expect(screen.getByText('1 queued post, 1 flagged by automated checks')).toBeInTheDocument()
+  })
+
   it('keeps the first-page cap while refreshing after approval', async () => {
     const data = makeResponse()
     data.page_info = { ...data.page_info, has_next_page: true, end_cursor: 'cursor' }

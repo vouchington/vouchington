@@ -41,6 +41,7 @@ export function ReviewQueueHeader({
               : t(
                   'extracted.reviewQueue.reviewQueueHeader.reviewcountQueuedPostsFlaggedcountFlaggedBy_3e9f4758',
                   {
+                    count: reviewCount,
                     reviewCount: formatNumber(reviewCount, uiLocale),
                     flaggedCount: formatNumber(flaggedCount, uiLocale),
                   },
