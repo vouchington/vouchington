@@ -81,7 +81,34 @@ describe('renderNotificationText', () => {
     expect(gone.title).not.toMatch(/^notifications\./)
   })
 
+  it('attributes a shared discussion to its sender and a reply to its author', () => {
+    expect(render({ kind: 'post_manual_send', post_id: 'p1', sent_by_id: 'missing' })).toEqual({
+      title: 'Someone sent you a discussion',
+      body: 'Hello world',
+    })
+    expect(render({ kind: 'post_reply', post_id: 'p1' })).toEqual({
+      title: 'New reply from @ada',
+      body: 'Hello world',
+    })
+  })
+
+  it('names the sender even when the shared article is unavailable', () => {
+    expect(
+      render({ kind: 'rss_item_manual_send', sent_by_id: 'u1', rss_feed_item_id: 'gone' }),
+    ).toEqual({
+      title: '@ada sent you an article',
+      body: '',
+    })
+  })
+
   it('renders the owning row public text for a warning', () => {
+    expect(render({ kind: 'user_warning' }).title).toBe('You received a warning')
+    expect(render({ kind: 'user_warning', community_id: 'hidden' }).title).toBe(
+      'You received a warning',
+    )
+    expect(render({ kind: 'user_warning', community_id: 'c1' }).title).toBe(
+      'You received a warning from Book Club',
+    )
     expect(render({ kind: 'user_warning', user_warning_id: 'w1' }).body).toContain('Be kind.')
   })
 

@@ -102,6 +102,8 @@ the clients repository yet.
   verification with `POST /api/v1/my/identity-verification/session-url`.
 - Explain the paid, staff-grant, and busy conflicts when staff grant or revoke a membership, and a
   closed refund (`MEMBERSHIP_REFUND_CLOSED`).
+- Use `titleWithCommunity` for warnings with a community name and show `community_name` in My Warnings.
+  Keep the generic title when the name is unavailable.
 - Pass the community's name to the ban notification title, with `fallbackCommunity` when it is not
   sent, and show `community_name` in the list of a person's bans.
 - Show `N+` when `unread_count_capped` is true, refresh on `poll_interval_seconds`, and ignore an

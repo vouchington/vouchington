@@ -29,6 +29,7 @@ export interface MemberUserWarningListItem {
   revoked_at: Date | null
   created_at: Date
   community_slug: string | null
+  community_name: string | null
 }
 
 export interface UserWarningListItem extends UserWarning {
@@ -61,7 +62,7 @@ export async function listReceivedUserWarnings(
       w.public_message,
       w.revoked_at,
       w.created_at,
-      c.slug AS community_slug
+      c.slug AS community_slug, c.name AS community_name
     FROM user_warnings w
     LEFT JOIN communities c ON c.id = w.community_id
     WHERE w.user_id = ${userId}::uuid

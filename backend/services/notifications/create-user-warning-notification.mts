@@ -5,12 +5,14 @@ import { enqueueBulkDeliverNotificationPushIntents } from '@queues/notifications
 export async function createUserWarningNotification(
   userId: string,
   warningId: string,
+  communityId: string | null,
 ): Promise<void> {
   const { rows } = await write(sql`/* createUserWarningNotification */
     INSERT INTO notifications (
       user_id,
       entity_type,
       user_warning_id,
+      community_id,
       kind,
       delivery_type,
       target_path
@@ -19,6 +21,7 @@ export async function createUserWarningNotification(
       ${userId}::uuid,
       'user_warning',
       ${warningId}::uuid,
+      ${communityId}::uuid,
       'user_warning',
       'subscription',
       '/my/warnings'

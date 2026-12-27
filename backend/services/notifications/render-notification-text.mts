@@ -23,7 +23,6 @@ const FIXED_COPY_KINDS = [
   'review_dispute_resolved',
   'review_actioned_removed',
   'review_actioned_note',
-  'user_warning',
   'moderation_appeal_resolved',
   'direct_message',
   'modmail',
@@ -40,6 +39,18 @@ const FIXED_COPY_KINDS = [
 type FixedCopyKind = (typeof FIXED_COPY_KINDS)[number]
 const FIXED_COPY = new Set<string>(FIXED_COPY_KINDS)
 const hasFixedCopy = (kind: Source['kind']): kind is FixedCopyKind => FIXED_COPY.has(kind)
+
+function warningTitle(
+  t: NotificationTranslate,
+  notification: Source,
+  hydration: NotificationHydration,
+): string {
+  const id = notification.community_id
+  const name = id && hydration.communities[id]?.name
+  return name
+    ? t(`${PREFIX}user_warning.titleWithCommunity`, { community: name })
+    : t(`${PREFIX}user_warning.title`)
+}
 
 /** Renders a notification's localized title and body from its kind, params and hydrated facts. */
 export function renderNotificationText(
@@ -112,6 +123,11 @@ export function renderNotificationText(
         body: reason ? tk(`${kind}.bodyWithReason`, { reason }) : tk(`${kind}.body`, { community }),
       }
     }
+    case 'user_warning':
+      return {
+        title: warningTitle(t, notification, hydration),
+        body: simpleBody(t, notification, hydration, owned),
+      }
     case 'community_ban':
       return { title: tk(`${kind}.title`, { community }), body: tk(`${kind}.body`) }
     case 'community_role_changed':

@@ -7145,6 +7145,7 @@
 {"descriptor":null,"id":"copy.notifications.kind.rss_item_new.title"},
 {"descriptor":null,"id":"copy.notifications.kind.user_warning.body"},
 {"descriptor":null,"id":"copy.notifications.kind.user_warning.title"},
+{"descriptor":null,"id":"copy.notifications.kind.user_warning.titleWithCommunity"},
 {"descriptor":null,"id":"copy.notifications.markAllPending"},
 {"descriptor":null,"id":"copy.notifications.refreshReadState"},
 {"descriptor":null,"id":"copy.oauth.consent.allow"},

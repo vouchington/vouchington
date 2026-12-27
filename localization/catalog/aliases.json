@@ -10354,6 +10354,7 @@
 {"alias":"notifications.kind.rss_item_new.title","consumer":"web","copyId":"copy.notifications.kind.rss_item_new.title"},
 {"alias":"notifications.kind.user_warning.body","consumer":"web","copyId":"copy.notifications.kind.user_warning.body"},
 {"alias":"notifications.kind.user_warning.title","consumer":"web","copyId":"copy.notifications.kind.user_warning.title"},
+{"alias":"notifications.kind.user_warning.titleWithCommunity","consumer":"web","copyId":"copy.notifications.kind.user_warning.titleWithCommunity"},
 {"alias":"settings.activeSessions.attested","consumer":"web","copyId":"copy.settings.activeSessions.attested"},
 {"alias":"settings.activeSessions.confirmAllDescription","consumer":"web","copyId":"copy.native.swift.settings.thisWillSignOutVouchaOnEveryDevice"},
 {"alias":"settings.activeSessions.confirmAllTitle","consumer":"web","copyId":"copy.native.swift.settings.signOutAllDevicesConfirmationTitle"},

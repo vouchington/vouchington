@@ -46,8 +46,11 @@ export function userWarning({
   notification,
   hydration,
 }: NotificationTextInput): NotificationText {
+  const name = notification.community_id && hydration.communities?.[notification.community_id]?.name
   return {
-    title: t('notifications.kind.user_warning.title'),
+    title: name
+      ? t('notifications.kind.user_warning.titleWithCommunity', { community: name })
+      : t('notifications.kind.user_warning.title'),
     body:
       hydratedPublicText(hydration, notification.user_warning_id) ||
       t('notifications.kind.user_warning.body'),
