@@ -55,63 +55,57 @@ export default async function RssFeedCategoriesPage({
       <RssFeedCategoryStatusFilter />
       <AdminTableShell
         aria-label={t('extracted.rssFeedCategories.page.rssFeedCategories_1c481b92')}
+        dataPw='rss-categories-empty'
+        emptyMessage={t('extracted.rssFeedCategories.page.noCategoriesFound_8b22abca')}
+        isEmpty={data.results.length === 0}
       >
-        <table className='min-w-full divide-y divide-border'>
-          <thead className='bg-muted/50'>
-            <tr>
-              <th
-                scope='col'
-                className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
-              >
-                {t('extracted.rssFeedCategories.page.category_292c06f0')}
-              </th>
-              <th
-                scope='col'
-                className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
-              >
-                {t('extracted.rssFeedCategories.page.items_fb8e7a1a')}
-              </th>
-              <th
-                scope='col'
-                className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
-              >
-                {t('extracted.rssFeedCategories.page.actions_ff8059dc')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className='divide-y divide-border bg-card'>
-            {data.results.length === 0 && (
+        {data.results.length === 0 ? null : (
+          <table className='min-w-full divide-y divide-border'>
+            <thead className='bg-muted/50'>
               <tr>
-                <td
-                  colSpan={3}
-                  className='px-6 py-8 text-center text-sm text-muted-foreground'
-                  data-pw='rss-categories-empty'
+                <th
+                  scope='col'
+                  className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
                 >
-                  {t('extracted.rssFeedCategories.page.noCategoriesFound_8b22abca')}
-                </td>
+                  {t('extracted.rssFeedCategories.page.category_292c06f0')}
+                </th>
+                <th
+                  scope='col'
+                  className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                >
+                  {t('extracted.rssFeedCategories.page.items_fb8e7a1a')}
+                </th>
+                <th
+                  scope='col'
+                  className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                >
+                  {t('extracted.rssFeedCategories.page.actions_ff8059dc')}
+                </th>
               </tr>
-            )}
-            {data.results.map(category => (
-              <tr
-                key={category.category_text}
-                // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
-                data-pw={`rss-category-row-${category.category_text}`}
-              >
-                <td className='px-6 py-4 text-sm font-medium text-foreground'>
-                  <code className='rounded bg-muted px-1.5 py-0.5 text-xs'>
-                    {category.category_text}
-                  </code>
-                </td>
-                <td className='whitespace-nowrap px-6 py-4 text-sm tabular-nums text-muted-foreground'>
-                  {formatNumber(category.item_count, uiLocale)}
-                </td>
-                <td className='px-6 py-4'>
-                  <CategoryRowActions category={category} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className='divide-y divide-border bg-card'>
+              {data.results.map(category => (
+                <tr
+                  key={category.category_text}
+                  // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
+                  data-pw={`rss-category-row-${category.category_text}`}
+                >
+                  <td className='px-6 py-4 text-sm font-medium text-foreground'>
+                    <code className='rounded bg-muted px-1.5 py-0.5 text-xs'>
+                      {category.category_text}
+                    </code>
+                  </td>
+                  <td className='whitespace-nowrap px-6 py-4 text-sm tabular-nums text-muted-foreground'>
+                    {formatNumber(category.item_count, uiLocale)}
+                  </td>
+                  <td className='px-6 py-4'>
+                    <CategoryRowActions category={category} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </AdminTableShell>
       <AdminPagination
         previousHref={params.after ? buildPageUrl(params, undefined) : null}

@@ -19,7 +19,22 @@ vi.mock(import('@/components/admin/admin-page-header'), () => ({
 }))
 
 vi.mock(import('@/components/admin/admin-table-shell'), () => ({
-  AdminTableShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  AdminTableShell: ({
+    children,
+    dataPw,
+    emptyMessage,
+    isEmpty,
+  }: {
+    children: React.ReactNode
+    dataPw?: string
+    emptyMessage?: string
+    isEmpty?: boolean
+  }) => (
+    <div>
+      {children}
+      {isEmpty && emptyMessage ? <p data-pw={dataPw}>{emptyMessage}</p> : null}
+    </div>
+  ),
 }))
 
 vi.mock(import('@/components/admin/admin-pagination'), () => ({
@@ -117,6 +132,7 @@ describe('AdminAiCostsPage', () => {
     const page = await AdminAiCostsPage({ searchParams: Promise.resolve({}) })
     render(page)
 
+    expect(document.querySelector('[data-pw="localization-admin-ai-costs-page"]')).not.toBeNull()
     expect(document.querySelector('[data-pw="admin-ai-costs-empty"]')).not.toBeNull()
     expect(screen.getByText('No AI usage recorded yet.')).toBeInTheDocument()
   })

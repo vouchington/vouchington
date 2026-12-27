@@ -108,66 +108,62 @@ export default async function AdminModlogPage({
         actorId={filters.actor_user_id}
         actorLabel={filters.actor_user_id && getUserLabel(actor?.user, t)}
       />
-      <AdminTableShell aria-label={t('extracted.modlog.page.modLog_7d4b507b')}>
-        <table className='min-w-full divide-y divide-border'>
-          <thead className='bg-muted/50'>
-            <tr>
-              {[
-                t('extracted.modlog.page.date_99c40ab4'),
-                t('extracted.modlog.page.actor_449995c4'),
-                t('extracted.modlog.page.action_64cff131'),
-                t('extracted.modlog.page.reason_f81ab834'),
-              ].map(label => (
-                <th
-                  scope='col'
-                  key={label}
-                  className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
-                >
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className='divide-y divide-border bg-card'>
-            {data.results.length === 0 && (
+      <AdminTableShell
+        aria-label={t('extracted.modlog.page.modLog_7d4b507b')}
+        emptyMessage={t('extracted.modlog.page.noModerationActionsFound_1114e3ce')}
+        isEmpty={data.results.length === 0}
+      >
+        {data.results.length === 0 ? null : (
+          <table className='min-w-full divide-y divide-border'>
+            <thead className='bg-muted/50'>
               <tr>
-                <td
-                  colSpan={4}
-                  className='px-4 py-8 text-center text-sm text-muted-foreground'
-                >
-                  {t('extracted.modlog.page.noModerationActionsFound_1114e3ce')}
-                </td>
-              </tr>
-            )}
-            {data.results.map(result => {
-              const action = data.moderator_actions[result.id]
-              if (!action) return null
-              const actionActor = action.actor_user_id ? data.users[action.actor_user_id] : null
-              return (
-                <tr
-                  key={action.id}
-                  data-pw='admin-modlog-row'
-                >
-                  <td
-                    className='whitespace-nowrap px-4 py-3 text-sm text-muted-foreground'
-                    suppressHydrationWarning
+                {[
+                  t('extracted.modlog.page.date_99c40ab4'),
+                  t('extracted.modlog.page.actor_449995c4'),
+                  t('extracted.modlog.page.action_64cff131'),
+                  t('extracted.modlog.page.reason_f81ab834'),
+                ].map(label => (
+                  <th
+                    scope='col'
+                    key={label}
+                    className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
                   >
-                    {action.created_at.split('T')[0]}
-                  </td>
-                  <td className='px-4 py-3 text-sm'>
-                    {action.actor_user_id
-                      ? getUserLabel(actionActor, t)
-                      : t('extracted.modlog.page.system_7a4d2e63')}
-                  </td>
-                  <td className='px-4 py-3 text-sm'>{moderatorActionEntryLabel(action, t)}</td>
-                  <td className='px-4 py-3 text-sm text-muted-foreground'>
-                    {action.reason ?? t('extracted.modlog.page.emDash_9b3f6c14')}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className='divide-y divide-border bg-card'>
+              {data.results.map(result => {
+                const action = data.moderator_actions[result.id]
+                if (!action) return null
+                const actionActor = action.actor_user_id ? data.users[action.actor_user_id] : null
+                return (
+                  <tr
+                    key={action.id}
+                    data-pw='admin-modlog-row'
+                  >
+                    <td
+                      className='whitespace-nowrap px-4 py-3 text-sm text-muted-foreground'
+                      suppressHydrationWarning
+                    >
+                      {action.created_at.split('T')[0]}
+                    </td>
+                    <td className='px-4 py-3 text-sm'>
+                      {action.actor_user_id
+                        ? getUserLabel(actionActor, t)
+                        : t('extracted.modlog.page.system_7a4d2e63')}
+                    </td>
+                    <td className='px-4 py-3 text-sm'>{moderatorActionEntryLabel(action, t)}</td>
+                    <td className='px-4 py-3 text-sm text-muted-foreground'>
+                      {action.reason ?? t('extracted.modlog.page.emDash_9b3f6c14')}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
       </AdminTableShell>
       <AdminPagination
         previousHref={params.after ? buildPageUrl(filters, undefined) : null}

@@ -64,42 +64,37 @@ export default async function TopicAliasesPage({
       </div>
 
       {params.q && (
-        <AdminTableShell aria-label={t('extracted.aliases.page.topicAliases_79589f83')}>
-          <table className='min-w-full divide-y divide-border'>
-            <thead className='bg-muted/50'>
-              <tr>
-                <th
-                  scope='col'
-                  className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
-                >
-                  {t('extracted.aliases.page.topicName_afd56fda')}
-                </th>
-                <th
-                  scope='col'
-                  className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
-                >
-                  {t('extracted.aliases.page.alias_b19e02e9')}
-                </th>
-                <th
-                  scope='col'
-                  className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
-                >
-                  {t('extracted.aliases.page.actions_ff8059dc')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className='divide-y divide-border bg-card'>
-              {results.length === 0 ? (
+        <AdminTableShell
+          aria-label={t('extracted.aliases.page.topicAliases_79589f83')}
+          emptyMessage={t('extracted.aliases.page.noAliasesFound_713e388a')}
+          isEmpty={results.length === 0}
+        >
+          {results.length === 0 ? null : (
+            <table className='min-w-full divide-y divide-border'>
+              <thead className='bg-muted/50'>
                 <tr>
-                  <td
-                    colSpan={3}
-                    className='px-6 py-4 text-sm text-muted-foreground'
+                  <th
+                    scope='col'
+                    className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
                   >
-                    {t('extracted.aliases.page.noAliasesFound_713e388a')}
-                  </td>
+                    {t('extracted.aliases.page.topicName_afd56fda')}
+                  </th>
+                  <th
+                    scope='col'
+                    className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                  >
+                    {t('extracted.aliases.page.alias_b19e02e9')}
+                  </th>
+                  <th
+                    scope='col'
+                    className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                  >
+                    {t('extracted.aliases.page.actions_ff8059dc')}
+                  </th>
                 </tr>
-              ) : (
-                results.map(result => (
+              </thead>
+              <tbody className='divide-y divide-border bg-card'>
+                {results.map(result => (
                   <tr key={`${result.topic_id}-${result.alias}`}>
                     <td className='px-6 py-4 text-sm text-foreground'>{result.topic.name}</td>
                     <td className='px-6 py-4 text-sm text-muted-foreground'>{result.alias}</td>
@@ -115,10 +110,10 @@ export default async function TopicAliasesPage({
                       </Link>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          )}
         </AdminTableShell>
       )}
     </PageWithAside>

@@ -63,7 +63,10 @@ export default async function AdminOAuthClientsPage({
         title={t('extracted.oauthClients.page.oauthApps_ed52067f')}
         description={t('extracted.oauthClients.page.reviewASelfRegisteredAppS_7845c39a')}
       >
-        <ButtonGroup aria-label={t('extracted.oauthClients.page.verificationStatus_aedfff7e')}>
+        <ButtonGroup
+          aria-label={t('extracted.oauthClients.page.verificationStatus_aedfff7e')}
+          className='shrink-0 flex-nowrap'
+        >
           {filters.map(filter => (
             <Button
               key={filter.value}
@@ -84,40 +87,36 @@ export default async function AdminOAuthClientsPage({
           ))}
         </ButtonGroup>
       </AdminPageHeader>
-      <AdminTableShell aria-label={t('extracted.oauthClients.page.oauthApps_ed52067f')}>
-        <table className='min-w-full divide-y divide-border'>
-          <thead className='bg-muted/50'>
-            <tr>
-              {columns.map(column => (
-                <th
-                  key={column}
-                  scope='col'
-                  className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
-                >
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className='divide-y divide-border bg-card'>
-            {data.results.length === 0 && (
+      <AdminTableShell
+        aria-label={t('extracted.oauthClients.page.oauthApps_ed52067f')}
+        emptyMessage={t('extracted.oauthClients.page.noOauthAppsMatchThisFilter_bb0355d6')}
+        isEmpty={data.results.length === 0}
+      >
+        {data.results.length === 0 ? null : (
+          <table className='min-w-full divide-y divide-border'>
+            <thead className='bg-muted/50'>
               <tr>
-                <td
-                  colSpan={columns.length}
-                  className='px-4 py-8 text-center text-sm text-muted-foreground'
-                >
-                  {t('extracted.oauthClients.page.noOauthAppsMatchThisFilter_bb0355d6')}
-                </td>
+                {columns.map(column => (
+                  <th
+                    key={column}
+                    scope='col'
+                    className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                  >
+                    {column}
+                  </th>
+                ))}
               </tr>
-            )}
-            {data.results.map(client => (
-              <OAuthClientVerificationRow
-                key={client.id}
-                client={client}
-              />
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className='divide-y divide-border bg-card'>
+              {data.results.map(client => (
+                <OAuthClientVerificationRow
+                  key={client.id}
+                  client={client}
+                />
+              ))}
+            </tbody>
+          </table>
+        )}
       </AdminTableShell>
       <AdminPagination
         previousHref={params.after ? buildPageUrl(verification, undefined) : null}

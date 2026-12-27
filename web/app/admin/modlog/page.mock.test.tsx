@@ -45,19 +45,18 @@ vi.mock(import('@/components/admin/admin-page-header'), () => ({
   AdminPageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }))
 vi.mock(import('@/components/admin/admin-table-shell'), () => ({
-  AdminTableShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  AdminTableShell: (p: { children: React.ReactNode; emptyMessage?: string; isEmpty?: boolean }) => (
+    <div>
+      {p.children}
+      {p.isEmpty && p.emptyMessage ? <p>{p.emptyMessage}</p> : null}
+    </div>
+  ),
 }))
 vi.mock(import('@/components/admin/admin-pagination'), () => ({
-  AdminPagination: ({
-    previousHref,
-    nextHref,
-  }: {
-    previousHref?: string | null
-    nextHref?: string | null
-  }) => (
+  AdminPagination: (p: { previousHref?: string | null; nextHref?: string | null }) => (
     <nav data-testid='admin-pagination'>
-      {previousHref && <a href={previousHref}>Previous</a>}
-      {nextHref && <a href={nextHref}>Next</a>}
+      {p.previousHref && <a href={p.previousHref}>Previous</a>}
+      {p.nextHref && <a href={p.nextHref}>Next</a>}
     </nav>
   ),
 }))
