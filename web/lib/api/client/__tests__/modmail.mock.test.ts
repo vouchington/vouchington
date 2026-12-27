@@ -17,6 +17,7 @@ import {
   getModmailInboxClient,
   openModmailThread,
   openModmailThreadForReport,
+  getModmailThreadClient,
   getModmailMessagesClient,
   sendModmailMessage,
   resolveModmailThread,
@@ -74,6 +75,18 @@ describe('modmail client api helpers', () => {
       expect(mockPost).toHaveBeenCalledWith('/api/v1/communities/my-community/modmail', {
         subject_user_id: 'user-abc',
       })
+    })
+  })
+
+  describe('getModmailThreadClient', () => {
+    it('fetches the current resolution state using the encoded community slug', async () => {
+      const thread = { id: 'conv-1', resolved_at: '2026-12-26T12:00:00Z' }
+      mockGet.mockResolvedValueOnce({ thread })
+
+      const result = await getModmailThreadClient('my community', 'conv-1')
+
+      expect(mockGet).toHaveBeenCalledWith('/api/v1/communities/my%20community/modmail/conv-1')
+      expect(result).toEqual({ thread })
     })
   })
 
