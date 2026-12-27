@@ -1,7 +1,9 @@
 'use client'
 
+import { useCommentFold } from './use-comment-fold'
+import { FoldedComment } from './comment-fold'
 import { ListContinuation } from '@/components/shared/list-continuation'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { CommentNodeHeader } from './comment-node-header'
 import { CommentNodeContent } from './comment-node-content'
@@ -9,37 +11,16 @@ import { CommentNodeActions } from './comment-node-actions'
 import { CommentNodeReplyForm } from './comment-node-reply'
 import { CommentNodeEditForm } from './comment-node-edit-form'
 import type { CommentNodeProps } from './comment-node-types'
-import { useAuth } from '@/lib/auth/context'
+import { useCommentAuthor } from './use-comment-author'
 import { Button } from '@/components/ui/button'
 import { useRowFocus } from '@vouchington/react-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { getUserLabel } from '@/lib/users/user-helpers'
 
 const MAX_DEPTH = 5
 
-export function CommentNode({
-  node,
-  depth,
-  rootPostId,
-  rootPostSlug,
-  rootPostType,
-  collapsedIds,
-  replyToId,
-  quoteMarkdown,
-  onToggleCollapse,
-  onToggleReply,
-  onCommentAdded,
-  onCommentChanged,
-  onQuote,
-  isAdmin,
-  isThreadLocked,
-  hideDownCount = false,
-  moreRepliesIds,
-  onLoadMoreReplies,
-}: CommentNodeProps) {
+export function CommentNode(props: CommentNodeProps) {
+  const { node, depth, rootPostId, replyToId, onCommentChanged, hideDownCount = false } = props
   const t = useTranslations()
-  const { currentUser, isAuthenticated } = useAuth()
-  const currentUserId = currentUser?.id ?? null
   const { children, post } = node
   const [isEditing, setIsEditing] = useState(false)
   const isReplying = replyToId === post.id
@@ -50,26 +31,34 @@ export function CommentNode({
     acting: replyToId ? { rowId: replyToId, selector: '[data-focus-opener]:not(:disabled)' } : null,
   })
 
-  const isCollapsed = collapsedIds.has(post.id)
+  const revealButton = useRef<HTMLButtonElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const expanding = useRef(false)
+  const { reason, show } = useCommentFold(post)
+  const requested = useRef(false)
+  useLayoutEffect(() => {
+    if (requested.current) rowFocus.current?.focus()
+    requested.current = false
+  }, [reason, rowFocus])
+  const isCollapsed = props.collapsedIds.has(post.id)
+  useLayoutEffect(() => {
+    if (!expanding.current) return
+    if (!isCollapsed) {
+      revealButton.current?.focus()
+      expanding.current = !!revealButton.current
+    } else if (document.activeElement === document.body) toggleRef.current?.focus()
+  }, [isCollapsed])
   const isDeleted = !!post.deleted_at || post.placeholder_state === 'deleted'
   const isUnmoderated = post.placeholder_state === 'unmoderated'
   const isPlaceholder = isDeleted || isUnmoderated
-  const isReplyLocked = isThreadLocked || post.locked_at != null
-  const permalink = `/${rootPostType}/${rootPostSlug || rootPostId}/comment/${post.id}`
-  const reportEntityId =
-    isAuthenticated &&
-    !isPlaceholder &&
-    currentUserId &&
-    post.created_by &&
-    currentUserId !== post.created_by.id
-      ? post.id
-      : undefined
+  const isReplyLocked = props.isThreadLocked || post.locked_at != null
+  const permalink = `/${props.rootPostType}/${props.rootPostSlug || rootPostId}/comment/${post.id}`
+  const { isAuthenticated, username, isAnonymous, reportEntityId } = useCommentAuthor(
+    post,
+    isPlaceholder,
+  )
 
-  const username =
-    post.is_anonymous && !post.created_by
-      ? t('extracted.comments.commentPermalink.anonymous_e7a8aa2d')
-      : getUserLabel(post.created_by, t)
-  const isAnonymous = post.is_anonymous && !post.created_by
+  const fold = !isCollapsed && isAuthenticated && reason
 
   return (
     <div
@@ -78,67 +67,90 @@ export function CommentNode({
       data-shortcut-row=''
     >
       <div className='py-1'>
-        <CommentNodeHeader
-          childrenCount={node.childrenCount ?? children.length}
-          hideDownCount={hideDownCount}
-          isAnonymous={isAnonymous}
-          isCollapsed={isCollapsed}
-          isDeleted={isDeleted}
-          isUnmoderated={isUnmoderated}
-          node={node}
-          onToggleCollapse={onToggleCollapse}
-          permalink={permalink}
-          reportEntityId={reportEntityId}
-          username={username}
-        />
+        {fold ? (
+          <FoldedComment
+            reason={fold}
+            buttonRef={revealButton}
+            onShow={() => {
+              requested.current = true
+              show()
+            }}
+          />
+        ) : (
+          <CommentNodeHeader
+            toggleRef={toggleRef}
+            childrenCount={node.childrenCount ?? children.length}
+            hideDownCount={hideDownCount}
+            isAnonymous={isAnonymous}
+            isCollapsed={isCollapsed}
+            isDeleted={isDeleted}
+            isUnmoderated={isUnmoderated}
+            node={node}
+            onToggleCollapse={id => {
+              expanding.current = isCollapsed
+              props.onToggleCollapse(id)
+            }}
+            permalink={permalink}
+            reportEntityId={reportEntityId}
+            username={username}
+          />
+        )}
 
         {!isCollapsed && (
           <>
-            <div ref={rowFocus}>
-              <div data-focus-row={post.id}>
-                {isEditing ? (
-                  <CommentNodeEditForm
-                    post={post}
-                    onSave={updated => {
-                      onCommentChanged(post.id, { kind: 'edited', post: updated })
-                      setIsEditing(false)
-                    }}
-                    onCancel={() => setIsEditing(false)}
-                  />
-                ) : (
-                  <CommentNodeContent
-                    html={node.html}
-                    isDeleted={isDeleted}
-                    isUnmoderated={isUnmoderated}
-                    post={post}
-                  />
-                )}
+            {!fold && (
+              <div
+                ref={rowFocus}
+                tabIndex={-1}
+                data-pw='comment-body'
+              >
+                <div data-focus-row={post.id}>
+                  {isEditing ? (
+                    <CommentNodeEditForm
+                      post={post}
+                      onSave={updated => {
+                        onCommentChanged(post.id, { kind: 'edited', post: updated })
+                        setIsEditing(false)
+                      }}
+                      onCancel={() => setIsEditing(false)}
+                    />
+                  ) : (
+                    <CommentNodeContent
+                      html={node.html}
+                      isDeleted={isDeleted}
+                      isUnmoderated={isUnmoderated}
+                      post={post}
+                    />
+                  )}
 
-                {!isPlaceholder && !isEditing && (
-                  <CommentNodeActions
-                    hideDownCount={hideDownCount}
-                    isAdmin={isAdmin}
-                    node={node}
-                    onQuote={onQuote}
-                    onToggleReply={onToggleReply}
-                    onStartEdit={() => setIsEditing(true)}
-                    onDeleted={() => onCommentChanged(post.id, { kind: 'deleted' })}
-                    onLockChange={isLocked => onCommentChanged(post.id, { kind: 'lock', isLocked })}
-                    onSaveChange={change => onCommentChanged(post.id, change)}
-                    permalink={permalink}
-                    replyToId={replyToId}
-                    isThreadLocked={isThreadLocked}
-                  />
-                )}
+                  {!isPlaceholder && !isEditing && (
+                    <CommentNodeActions
+                      hideDownCount={hideDownCount}
+                      isAdmin={props.isAdmin}
+                      node={node}
+                      onQuote={props.onQuote}
+                      onToggleReply={props.onToggleReply}
+                      onStartEdit={() => setIsEditing(true)}
+                      onDeleted={() => onCommentChanged(post.id, { kind: 'deleted' })}
+                      onLockChange={isLocked =>
+                        onCommentChanged(post.id, { kind: 'lock', isLocked })
+                      }
+                      onSaveChange={change => onCommentChanged(post.id, change)}
+                      permalink={permalink}
+                      replyToId={replyToId}
+                      isThreadLocked={props.isThreadLocked}
+                    />
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
-            {!isReplyLocked && isReplying && (
+            {!fold && !isReplyLocked && isReplying && (
               <CommentNodeReplyForm
-                onCommentAdded={onCommentAdded}
-                onToggleReply={onToggleReply}
+                onCommentAdded={props.onCommentAdded}
+                onToggleReply={props.onToggleReply}
                 postId={post.id}
-                quoteMarkdown={quoteMarkdown}
+                quoteMarkdown={props.quoteMarkdown}
                 rootPostId={rootPostId}
               />
             )}
@@ -157,36 +169,21 @@ export function CommentNode({
                   children.map(child => (
                     <CommentNode
                       key={child.post.id}
+                      {...props}
                       node={child}
                       depth={depth + 1}
-                      rootPostId={rootPostId}
-                      rootPostSlug={rootPostSlug}
-                      rootPostType={rootPostType}
-                      collapsedIds={collapsedIds}
-                      replyToId={replyToId}
-                      quoteMarkdown={quoteMarkdown}
-                      onToggleCollapse={onToggleCollapse}
-                      onToggleReply={onToggleReply}
-                      onCommentAdded={onCommentAdded}
-                      onCommentChanged={onCommentChanged}
-                      onQuote={onQuote}
-                      isAdmin={isAdmin}
-                      isThreadLocked={isThreadLocked}
-                      hideDownCount={hideDownCount}
-                      moreRepliesIds={moreRepliesIds}
-                      onLoadMoreReplies={onLoadMoreReplies}
                     />
                   ))
                 )}
               </div>
             )}
 
-            <ListContinuation isShown={moreRepliesIds?.has(post.id) ?? false}>
+            <ListContinuation isShown={props.moreRepliesIds?.has(post.id) ?? false}>
               <Button
                 type='button'
                 variant='ghost'
                 size='sm'
-                onClick={() => onLoadMoreReplies?.(post.id)}
+                onClick={() => props.onLoadMoreReplies?.(post.id)}
               >
                 {t('extracted.comments.commentNode.loadMore_ac8991ef')}
               </Button>

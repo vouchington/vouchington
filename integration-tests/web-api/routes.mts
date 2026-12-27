@@ -5,15 +5,21 @@ import { createDeviceAndSessionTokens } from '../../backend/services/jwt-session
 import { createVerifiedMfaTestSession } from '../../backend/test-helpers/authenticated-session.mts'
 import { mintUuidv7 as mintUUIDv7 } from '@vouchington/session-jwt'
 
+// The real loopback requests use the test runtime's default fetch user agent.
+const userAgent = process.versions.bun ? `Bun/${process.versions.bun}` : 'node'
+
+export function createWebApiTestSession(userId: string) {
+  return createDeviceAndSessionTokens({
+    did: mintUUIDv7(),
+    uid: userId,
+    deviceContext: { user_agent: userAgent },
+  })
+}
+
 export async function createWebApiTestCookieHeader(
   userId: string,
 ): Promise<Record<string, string>> {
-  const did = mintUUIDv7()
-  const { deviceToken, sessionToken } = await createDeviceAndSessionTokens({
-    did,
-    uid: userId,
-    deviceContext: { user_agent: 'node' },
-  })
+  const { deviceToken, sessionToken } = await createWebApiTestSession(userId)
 
   return {
     Cookie: `dt=${deviceToken.token}; st=${sessionToken.token}`,
@@ -24,7 +30,7 @@ export async function createWebApiMfaTestCookieHeader(
   userId: string,
 ): Promise<Record<string, string>> {
   const { deviceToken, sessionToken } = await createVerifiedMfaTestSession(userId, {
-    user_agent: 'node',
+    user_agent: userAgent,
   })
   return { Cookie: `dt=${deviceToken.token}; st=${sessionToken.token}` }
 }

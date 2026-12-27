@@ -59,6 +59,7 @@ describe('renderNotificationText', () => {
   })
 
   it.each([
+    ['community_application_received', 'New application to join Book Club'],
     ['community_application_approved', 'Your application to Book Club was approved'],
     ['community_application_rejected', 'Your application to Book Club was not approved'],
     ['community_ownership_received', 'You now own Book Club'],

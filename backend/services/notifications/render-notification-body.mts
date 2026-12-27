@@ -90,3 +90,12 @@ function decisionFallback(
   }
   return t(jurisdiction === 'eu_dsa' ? `${base}.eu` : `${base}.other`)
 }
+
+export function communityInvitationTitle(
+  t: NotificationTranslate,
+  { community, username }: Source['params'],
+) {
+  if (typeof username !== 'string' || typeof community !== 'string')
+    return t('notifications.kind.community_invitation.fallback')
+  return t('notifications.kind.community_invitation.title', { community, username })
+}

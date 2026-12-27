@@ -83,14 +83,14 @@ importers:
         specifier: ^0.0.3
         version: 0.0.3
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       '@vouchington/vitest':
         specifier: ^0.1.0
         version: 0.1.0(vitest@5.1.2)
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       dependency-cruiser:
         specifier: ^18.9.1
         version: 18.9.1
@@ -150,7 +150,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.12.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.12.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -193,8 +193,8 @@ importers:
         specifier: workspace:^
         version: link:test-helpers
       typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
+        specifier: ^7.1.2
+        version: 7.1.2
 
   backend/agents/_shared:
     dependencies:
@@ -1259,8 +1259,8 @@ importers:
         specifier: ^0.3.0
         version: 0.3.0(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/oauth-server':
-        specifier: ^0.12.0
-        version: 0.12.0
+        specifier: ^0.13.0
+        version: 0.13.0
       '@vouchington/pagination':
         specifier: ^0.0.5
         version: 0.0.5
@@ -1269,10 +1269,10 @@ importers:
         version: 0.12.0
       '@vouchington/rate-limit':
         specifier: ^0.9.0
-        version: 0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.0)
+        version: 0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.1)
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -1280,11 +1280,11 @@ importers:
         specifier: ^0.0.3
         version: 0.0.3
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -1310,8 +1310,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.3
@@ -1438,11 +1438,11 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -1458,7 +1458,7 @@ importers:
         version: 0.83.0
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.12.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.12.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
 
   backend/data-stores/valkey:
     dependencies:
@@ -1478,8 +1478,8 @@ importers:
         specifier: ^2.7.0
         version: 2.7.0
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       uuid:
         specifier: ^14.0.3
@@ -1506,8 +1506,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/data-stores/valkey-glide-mq:
     dependencies:
@@ -1527,17 +1527,17 @@ importers:
         specifier: workspace:^
         version: link:../../modules/on-error
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/data-stores/valkey-pubsub:
     dependencies:
@@ -1554,8 +1554,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/data-stores/valkey-rate-limiter:
     dependencies:
@@ -1563,8 +1563,8 @@ importers:
         specifier: workspace:^
         version: link:../valkey-core
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/entrypoints/api:
     dependencies:
@@ -1723,8 +1723,8 @@ importers:
         specifier: workspace:^
         version: link:../../queues/unfurl-referral-links
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       '@workers/ai-agents':
         specifier: workspace:^
         version: link:../../workers/ai-agents
@@ -1853,8 +1853,8 @@ importers:
         specifier: workspace:^
         version: link:../../queues/vote-aggregation
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       '@workers/background':
         specifier: workspace:^
         version: link:../../workers/background
@@ -2168,8 +2168,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -2177,8 +2177,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -2481,8 +2481,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
 
   backend/modules/openai-utils:
     dependencies:
@@ -2538,8 +2538,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2562,8 +2562,8 @@ importers:
         specifier: ^0.0.3
         version: 0.0.3
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -2603,14 +2603,14 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/deploy-environment
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/modules/scopes:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
 
   backend/modules/search-utils:
     dependencies:
@@ -2635,8 +2635,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       stripe:
         specifier: ^23.4.0
         version: 23.4.0(@types/node@26.6.12)
@@ -2704,14 +2704,14 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -2778,8 +2778,8 @@ importers:
   backend/modules/worker-queue-inventory:
     dependencies:
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/account-lifecycle:
     dependencies:
@@ -2796,8 +2796,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2817,8 +2817,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -2848,8 +2848,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/queues/ai-agents:
     dependencies:
@@ -2881,8 +2881,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -2922,14 +2922,14 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/queues/background-cpu:
     dependencies:
@@ -2943,14 +2943,14 @@ importers:
         specifier: workspace:^
         version: link:../../modules/scheduled-job-manifest
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/queues/bloom-filters:
     dependencies:
@@ -2979,8 +2979,8 @@ importers:
         specifier: workspace:^
         version: link:../background
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/content-analysis:
     dependencies:
@@ -3042,8 +3042,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/queues/crawl-embeds:
     dependencies:
@@ -3109,8 +3109,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3152,8 +3152,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/find-your-friends:
     dependencies:
@@ -3170,11 +3170,11 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/queues/follower-distributions:
     dependencies:
@@ -3228,8 +3228,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3253,8 +3253,8 @@ importers:
         specifier: workspace:^
         version: link:../../modules/scheduled-job-manifest
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/queues/hacker-news-flags:
     dependencies:
@@ -3271,11 +3271,11 @@ importers:
         specifier: workspace:^
         version: link:../background
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/queues/heartbeat:
     dependencies:
@@ -3332,8 +3332,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -3367,8 +3367,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3385,8 +3385,8 @@ importers:
         specifier: workspace:^
         version: link:../background
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3407,8 +3407,8 @@ importers:
         specifier: workspace:^
         version: link:../background
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3458,8 +3458,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/queues/rss-feed-maintenance:
     dependencies:
@@ -3498,8 +3498,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -3523,14 +3523,14 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@data-stores/valkey-core':
         specifier: workspace:^
@@ -3557,8 +3557,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3581,8 +3581,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/unfurl-referral-links:
     dependencies:
@@ -3617,8 +3617,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/queues/user-rss-feed-imports:
     dependencies:
@@ -3635,8 +3635,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -3659,8 +3659,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -4057,8 +4057,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -4078,8 +4078,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/content-provenance':
         specifier: workspace:^
@@ -4191,8 +4191,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
       yazl:
         specifier: ^3.3.1
         version: 3.3.1
@@ -4252,8 +4252,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -4380,8 +4380,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       p-map:
         specifier: ^7.1.2
         version: 7.1.2
@@ -4389,8 +4389,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@data-stores/valkey-core':
         specifier: workspace:^
@@ -4484,8 +4484,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -4545,8 +4545,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -4576,8 +4576,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -4634,8 +4634,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -4675,8 +4675,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -4749,8 +4749,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -4843,8 +4843,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -4947,8 +4947,8 @@ importers:
         specifier: ^1.5.0
         version: 1.5.0
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -5006,11 +5006,11 @@ importers:
         specifier: ^2.7.0
         version: 2.7.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -5058,8 +5058,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -5101,8 +5101,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       uuid:
         specifier: ^14.0.3
@@ -5147,8 +5147,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -5277,8 +5277,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5295,8 +5295,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/moderation-ai-config':
         specifier: workspace:^
@@ -5381,8 +5381,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5393,8 +5393,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -5474,8 +5474,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -5486,8 +5486,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -5608,8 +5608,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5623,8 +5623,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -5714,8 +5714,8 @@ importers:
         specifier: ^2.3.0
         version: 2.3.0
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -5760,8 +5760,8 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       ssrf-guard:
         specifier: ^2.3.0
         version: 2.3.0
@@ -5803,8 +5803,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/urls':
         specifier: workspace:^
@@ -5877,8 +5877,8 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       ssrf-guard:
         specifier: ^2.3.0
         version: 2.3.0
@@ -5931,8 +5931,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -6034,8 +6034,8 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -6046,8 +6046,8 @@ importers:
         specifier: ^2.3.0
         version: 2.3.0
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -6226,8 +6226,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@modules/activitypub-uris':
         specifier: workspace:^
@@ -6625,13 +6625,13 @@ importers:
         version: link:../../config
       '@vouchington/dynamic-config':
         specifier: ^0.8.0
-        version: 0.8.0(valkyries@1.0.0)
+        version: 0.8.0(valkyries@1.0.1)
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -6664,9 +6664,6 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
-      '@data-stores/valkey-glide-mq':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey-glide-mq
       '@data-stores/valkey-rate-limiter':
         specifier: workspace:^
         version: link:../../data-stores/valkey-rate-limiter
@@ -6679,9 +6676,6 @@ importers:
       '@modules/pagination':
         specifier: workspace:^
         version: link:../../modules/pagination
-      '@modules/queue-errors':
-        specifier: workspace:^
-        version: link:../../modules/queue-errors
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -6734,8 +6728,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -6743,8 +6737,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -6790,8 +6784,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/services/email-classification:
     dependencies:
@@ -6854,8 +6848,8 @@ importers:
         specifier: ^7.0.0
         version: 7.0.0
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/pg-copy-streams':
         specifier: ^1.2.5
@@ -6994,15 +6988,15 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/services/entity-cache:
     dependencies:
@@ -7052,8 +7046,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -7219,8 +7213,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/post-revisions':
         specifier: workspace:^
@@ -7387,8 +7381,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -7402,8 +7396,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -7548,8 +7542,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -7594,11 +7588,11 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -7612,8 +7606,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/users':
         specifier: workspace:^
@@ -7628,8 +7622,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
 
   backend/services/fediverse-instances:
     dependencies:
@@ -7829,8 +7823,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/bookmarks':
         specifier: workspace:^
@@ -7869,8 +7863,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/entity-relations':
         specifier: workspace:^
@@ -7946,8 +7940,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -7989,8 +7983,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -8086,8 +8080,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -8141,11 +8135,11 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -8156,8 +8150,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -8217,8 +8211,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/session-jwt':
         specifier: ^0.0.3
         version: 0.0.3
@@ -8232,8 +8226,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -8275,8 +8269,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@modules/aws':
         specifier: workspace:^
@@ -8293,6 +8287,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@modules/feed-query-builders':
+        specifier: workspace:^
+        version: link:../../modules/feed-query-builders
       '@modules/queue-errors':
         specifier: workspace:^
         version: link:../../modules/queue-errors
@@ -8315,8 +8312,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/urls':
         specifier: workspace:^
@@ -8370,8 +8367,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -8379,8 +8376,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -8539,7 +8536,7 @@ importers:
         version: link:../../test-helpers
       '@vouchington/rate-limit':
         specifier: ^0.9.0
-        version: 0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.0)
+        version: 0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.1)
 
   backend/services/mcp-work-config:
     dependencies:
@@ -8547,8 +8544,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/services/media-delivery-safety:
     dependencies:
@@ -8577,8 +8574,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -8586,8 +8583,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -8674,14 +8671,14 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/stripe':
         specifier: ^0.2.1
         version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -8689,8 +8686,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@glidemq/speedkey':
         specifier: ^0.4.2
@@ -8756,8 +8753,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -8808,8 +8805,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -8866,8 +8863,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/posts':
         specifier: workspace:^
@@ -8882,8 +8879,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/services/moderation-analytics:
     dependencies:
@@ -8921,8 +8918,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/communities':
         specifier: workspace:^
@@ -9078,8 +9075,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -9145,8 +9142,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -9157,8 +9154,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -9237,8 +9234,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -9375,8 +9372,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -9384,8 +9381,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/data-retention':
         specifier: workspace:^
@@ -9445,14 +9442,14 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@data-stores/valkey-glide-mq':
         specifier: workspace:^
@@ -9573,8 +9570,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/oauth-server':
-        specifier: ^0.12.0
-        version: 0.12.0
+        specifier: ^0.13.0
+        version: 0.13.0
       '@vouchington/postgres':
         specifier: ^0.12.0
         version: 0.12.0
@@ -9585,8 +9582,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -9637,17 +9634,17 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -9668,8 +9665,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9720,14 +9717,14 @@ importers:
         specifier: workspace:^
         version: link:../user-product-limits
       '@vouchington/oauth-server':
-        specifier: ^0.12.0
-        version: 0.12.0
+        specifier: ^0.13.0
+        version: 0.13.0
       '@vouchington/postgres':
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       confusables:
         specifier: ^1.1.1
         version: 1.1.1
@@ -9769,8 +9766,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9778,8 +9775,8 @@ importers:
         specifier: ^8.14.1
         version: 8.14.1
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -9818,8 +9815,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9827,8 +9824,8 @@ importers:
         specifier: ^8.14.1
         version: 8.14.1
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -9849,8 +9846,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -9871,8 +9868,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
     devDependencies:
       undici:
         specifier: ^8.14.1
@@ -9890,8 +9887,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9933,8 +9930,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9942,8 +9939,8 @@ importers:
         specifier: ^8.14.1
         version: 8.14.1
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -10068,8 +10065,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -10077,8 +10074,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -10102,8 +10099,8 @@ importers:
         specifier: ^0.0.5
         version: 0.0.5
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -10164,8 +10161,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
@@ -10295,8 +10292,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -10366,8 +10363,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -10587,8 +10584,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -10605,8 +10602,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/entity-listener-reconciliation':
         specifier: workspace:^
@@ -10657,8 +10654,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/official-referral-program-links':
         specifier: workspace:^
@@ -10863,8 +10860,8 @@ importers:
         specifier: ^7.1.2
         version: 7.1.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@data-stores/valkey-core':
         specifier: workspace:^
@@ -10922,8 +10919,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -10975,8 +10972,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/rss-feeds':
         specifier: workspace:^
@@ -11027,8 +11024,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -11094,8 +11091,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -11177,8 +11174,8 @@ importers:
         specifier: ^2.3.0
         version: 2.3.0
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/entity-relations':
         specifier: workspace:^
@@ -11238,8 +11235,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -11263,8 +11260,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/services/request-client-info:
     dependencies:
@@ -11326,8 +11323,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -11367,10 +11364,10 @@ importers:
         version: link:../../../ts-shared/utils
       '@vouchington/rate-limit':
         specifier: ^0.9.0
-        version: 0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.0)
+        version: 0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.1)
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -11496,8 +11493,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -11653,8 +11650,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@data-stores/valkey-core':
         specifier: workspace:^
@@ -11736,8 +11733,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/services/runtime-request-validation:
     dependencies:
@@ -11799,8 +11796,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/services/search-params:
     dependencies:
@@ -11911,8 +11908,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/my':
         specifier: workspace:^
@@ -11945,8 +11942,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@modules/utils':
         specifier: workspace:^
@@ -12063,8 +12060,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12072,8 +12069,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -12124,8 +12121,8 @@ importers:
         specifier: ^23.4.0
         version: 23.4.0(@types/node@26.6.12)
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/users':
         specifier: workspace:^
@@ -12180,8 +12177,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -12308,8 +12305,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12433,11 +12430,11 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12454,8 +12451,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -12592,8 +12589,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       htmlparser2:
         specifier: ^12.0.0
         version: 12.0.0
@@ -12610,8 +12607,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -12647,8 +12644,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@valkey/valkey-glide':
         specifier: ^2.7.0
@@ -12721,8 +12718,8 @@ importers:
         specifier: ^0.0.2
         version: 0.0.2
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -12773,8 +12770,8 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -12782,8 +12779,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@data-stores/analytics':
         specifier: workspace:^
@@ -12832,8 +12829,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -12860,8 +12857,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12939,8 +12936,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12948,8 +12945,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -12998,8 +12995,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/services/user-rate-limits:
     dependencies:
@@ -13058,8 +13055,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -13067,8 +13064,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -13252,8 +13249,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -13270,8 +13267,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@modules/aws':
         specifier: workspace:^
@@ -13298,8 +13295,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
 
   backend/services/valkey-admin:
     dependencies:
@@ -13325,8 +13322,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@services/entity-cache':
         specifier: workspace:^
@@ -13377,8 +13374,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -13417,8 +13414,8 @@ importers:
         specifier: ^2.7.0
         version: 2.7.0
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -13475,8 +13472,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -13630,7 +13627,7 @@ importers:
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/rate-limit':
         specifier: ^0.9.0
-        version: 0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.0)
+        version: 0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.1)
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -13638,14 +13635,14 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -13680,11 +13677,11 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.12.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.12.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
     devDependencies:
       '@apple/app-store-server-library':
         specifier: ^4.0.0
@@ -13771,11 +13768,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       '@workers/heartbeat':
         specifier: workspace:^
         version: link:../workers/heartbeat
@@ -14062,8 +14059,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -14172,8 +14169,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       '@workers/account-lifecycle':
         specifier: workspace:^
         version: link:../account-lifecycle
@@ -14362,8 +14359,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       '@workers/ai-agents':
         specifier: workspace:^
         version: link:../ai-agents
@@ -14420,8 +14417,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
 
   backend/workers/bloom-filters:
     dependencies:
@@ -14450,8 +14447,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/urls-domains-blacklist
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -14560,8 +14557,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0(playwright-core@1.66.1)
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       ssrf-guard:
         specifier: ^2.3.0
         version: 2.3.0
@@ -14658,8 +14655,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/crawl-embeds
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -14692,8 +14689,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/urls
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -14821,8 +14818,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/users
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -15083,8 +15080,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@data-stores/valkey-core':
         specifier: workspace:^
@@ -15170,8 +15167,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/queue-monitoring
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -15209,8 +15206,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -15276,8 +15273,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -15384,8 +15381,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       web-push:
         specifier: ^4.0.0
         version: 4.0.0(supports-color@10.2.2)
@@ -15536,8 +15533,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -15573,8 +15570,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/topics
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -15622,8 +15619,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/ses-bounce-events
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -15693,8 +15690,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/ses-inbound-contract
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -15761,8 +15758,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(stripe@23.4.0(@types/node@26.6.12))
       '@vouchington/worker-runtime':
-        specifier: ^0.4.0
-        version: 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
     devDependencies:
       '@aws-sdk/client-sqs':
         specifier: ^3.1194.0
@@ -15934,7 +15931,7 @@ importers:
         version: 11.0.5
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.12.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.12.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
     devDependencies:
       '@types/picomatch':
         specifier: ^4.0.3
@@ -15982,17 +15979,17 @@ importers:
         specifier: workspace:^
         version: link:../backend/config
       '@vouchington/edge':
-        specifier: ^0.12.0
-        version: 0.12.0
+        specifier: ^0.13.0
+        version: 0.13.0
       '@vouchington/rate-limit':
         specifier: ^0.9.0
-        version: 0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.0)
+        version: 0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.1)
       '@vouchington/session-jwt':
         specifier: ^0.0.3
         version: 0.0.3
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       isbot:
         specifier: ^5.2.6
         version: 5.2.6
@@ -16007,8 +16004,8 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
+        specifier: ^7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -16120,8 +16117,8 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
+        specifier: ^7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -16179,8 +16176,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -16210,7 +16207,7 @@ importers:
         version: 0.118.0(vitest@5.1.2)
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@vouchington/postgres@0.12.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.12.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -16231,20 +16228,20 @@ importers:
         specifier: workspace:^
         version: link:../utils
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
 
   ts-shared/deploy-environment:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
 
   ts-shared/env-contract:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
 
   ts-shared/experiences:
     dependencies:
@@ -16255,28 +16252,28 @@ importers:
   ts-shared/feature-flags:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
 
   ts-shared/feed-capabilities: {}
 
   ts-shared/languages:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
 
   ts-shared/money:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
 
   ts-shared/request-client-info:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
 
   ts-shared/route-classification:
     dependencies:
@@ -16292,8 +16289,8 @@ importers:
         specifier: ^0.0.3
         version: 0.0.3
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       jose:
         specifier: ^6.3.1
         version: 6.3.1
@@ -16313,8 +16310,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       fast-xml-parser:
         specifier: ^5.12.1
         version: 5.12.1
@@ -16346,17 +16343,17 @@ importers:
         specifier: ^0.0.0
         version: 0.0.0
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
 
   ts-shared/utm:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
 
   web:
     dependencies:
@@ -16484,17 +16481,17 @@ importers:
         specifier: ^0.1.1
         version: 0.1.1(react@19.3.1)
       '@vouchington/script-loader':
-        specifier: ^0.3.0
-        version: 0.3.0(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/sentry':
-        specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
+        specifier: ^0.11.0
+        version: 0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
       '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
+        specifier: ^0.17.0
+        version: 0.17.0
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -16564,7 +16561,7 @@ importers:
         version: 11.0.7(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(vitest@5.1.2)
       '@storybook/nextjs-vite':
         specifier: ^11.0.7
-        version: 11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rollup@4.63.4)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(supports-color@10.2.2)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rollup@4.63.4)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(supports-color@10.2.2)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@tailwindcss/postcss':
         specifier: ^4
         version: 4.3.5
@@ -16599,8 +16596,8 @@ importers:
         specifier: ^4
         version: 4.3.5
       typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
+        specifier: ^7.1.2
+        version: 7.1.2
       vite:
         specifier: ^8.4.4
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
@@ -21135,9 +21132,6 @@ packages:
   '@types/node@18.19.130':
     resolution: {integrity: sha512-GRaXQx6jGfL8sKfaIDD6OupbIHBr9jv7Jnaml9tB7l4v068PAOXqfcujMMo5PhbIs6ggR1XODELqahT2R8v0fg==}
 
-  '@types/node@25.9.5':
-    resolution: {integrity: sha512-OScDchr2fwuUmWdf4kZ9h7PcJiYDVInhJizG/biAq3cAvqwYktuy/TYGGdZNMtNTFUP7rnb0NU4TUdm82kt4Rg==}
-
   '@types/node@26.6.12':
     resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
@@ -21262,122 +21256,128 @@ packages:
     resolution: {integrity: sha512-6UpwGN+GRJHab+ultfBzfKzUMZL4yaRAWvcpZt/l8ZavFItPL25s+c+NmhkodlvngWmvVcrWMG6/g+aRClQmjg==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@typescript/typescript-aix-ppc64@7.0.2':
-    resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
+  '@typescript/typescript-aix-ppc64@7.1.2':
+    resolution: {integrity: sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg==}
     engines: {node: '>=16.20.0'}
     cpu: [ppc64]
     os: [aix]
 
-  '@typescript/typescript-darwin-arm64@7.0.2':
-    resolution: {integrity: sha512-gowzar9MwS/aRWp6f3a4KUqzRjAZjOsmGNCM6LcTgXum+dBfgsBVMN+AgvOCCbguXyick6LJhpBszxMebJ8syA==}
+  '@typescript/typescript-android-arm64@7.1.2':
+    resolution: {integrity: sha512-n2PyVOnlJtU4vqVxi2U3DknIcKjuGwGgXBiOjo3UOmF2isK3a14iZGTeNBjUZSGcmaU2t8OBuEXOtq3oPv5Iqw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [android]
+
+  '@typescript/typescript-darwin-arm64@7.1.2':
+    resolution: {integrity: sha512-ROVgh8dtipoZEPF/9iT0KXjmSYYqEvJkE0lZ04hCOXuJM7aaZk/cqorkjTTxTg5flNNmgTkinIMKLso7xsqQAA==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [darwin]
 
-  '@typescript/typescript-darwin-x64@7.0.2':
-    resolution: {integrity: sha512-SZ9xZInqApNlNGc9s0W1VSsktYSOe9cFqNOIqmN1Gs8SmkjKZYFt017G4VwPxASInODuAdbTW7sXiFUf893RgA==}
+  '@typescript/typescript-darwin-x64@7.1.2':
+    resolution: {integrity: sha512-M6lYqP/RRk/R7qhC1/1w529Ta9j+xPmPC07VVqJffPRDcSeV6gapFu3z6kpjv8pt5D3ukjjonG7OZ+6laa4A9Q==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [darwin]
 
-  '@typescript/typescript-freebsd-arm64@7.0.2':
-    resolution: {integrity: sha512-W5NH4y/J0plIIS5b2xvTEkU7JFxyqdMAOgf+Ilhl0vHQXKO5dZoxd+C/jEtq56c4F3wk71RB4BMRQ2XdI+bwYQ==}
+  '@typescript/typescript-freebsd-arm64@7.1.2':
+    resolution: {integrity: sha512-HwXqnoIqGZw5Tqkg6rErOfs2LSsvQDJ1+QwoPVVVlS5UI9mUIc0/h+yAO6guvSn4gg9RqfcvxP2kcIIV4CxGGw==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [freebsd]
 
-  '@typescript/typescript-freebsd-x64@7.0.2':
-    resolution: {integrity: sha512-UMGDx5sTpzNw3WiPebH7l90IWfJggEd+egHt/q6p7/Cm3zqoV7VxkGXt+3DxPIw8CcmvAB0j3sVVfbhX+M4Tpw==}
+  '@typescript/typescript-freebsd-x64@7.1.2':
+    resolution: {integrity: sha512-rrb0b6dPAgqvLCu6/dz7+urwmnikpWlbo7f75GjZTL1yZzM0KTiDH3o+2uKorWW0U2+EoUHnzDxMKKWOFXB/0A==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [freebsd]
 
-  '@typescript/typescript-linux-arm64@7.0.2':
-    resolution: {integrity: sha512-Qh4eU4/y3yDjnfjjyPYihMj5/ODIlmt+Bzu17OI+fiSRDW57QmU5SiN63exPRNJPKUzcc1INa1NXdrJ+MqHjUQ==}
+  '@typescript/typescript-linux-arm64@7.1.2':
+    resolution: {integrity: sha512-zq0kYEeJC23DfgGqh8muxOJEAhNxbWpsHpjz1iSex7sO7mX5tGZsLPmIGQO7IkJPQYNLxSQRX4FHpvH094uT1w==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [linux]
 
-  '@typescript/typescript-linux-arm@7.0.2':
-    resolution: {integrity: sha512-gffT3xPz9sR7j/YJExkyPntrI0P2EP9XbOyWzth2/Gs0RstK+90RBcO0ncXoXy/beYll1SXw846Nf2zdnEz0QQ==}
+  '@typescript/typescript-linux-arm@7.1.2':
+    resolution: {integrity: sha512-FyanH4+/SarhqHEKDgTEObfKxoIWAlyMCwU37gAoZY9S3Fz6IOttqXQzL4QWac2hGZglbLw8RWyNiDcU9gGO0Q==}
     engines: {node: '>=16.20.0'}
     cpu: [arm]
     os: [linux]
 
-  '@typescript/typescript-linux-loong64@7.0.2':
-    resolution: {integrity: sha512-uEHck9i8hoAzXPiYRib1O7miOnz23SxIeVl6F4LXox+qov1K35jHcEW6VHKvZI+pyvl7fZEP4MCU5LYvIq1GuQ==}
+  '@typescript/typescript-linux-loong64@7.1.2':
+    resolution: {integrity: sha512-0KSGwfqibTsLMvWZ7Y7jqZNeGYLpi8ckcbW9Ucm9/nuyIrbo305TcQcpDw0Cr+Mq5+LNnCLyYBjAsqtOb9q13w==}
     engines: {node: '>=16.20.0'}
     cpu: [loong64]
     os: [linux]
 
-  '@typescript/typescript-linux-mips64el@7.0.2':
-    resolution: {integrity: sha512-R4KvAMnE43W5Qeqb0Ly56O3mWMWIAgsMyz36DCaycd5nbg/9kzm0liw3JocfRqyJY0KPmzFjbswozXyW0DnIYA==}
+  '@typescript/typescript-linux-mips64el@7.1.2':
+    resolution: {integrity: sha512-XOOBsphHfdsTli6N7YE7NjkEVimdEABnlM1uebgI7nkmPJfJNjWcx9+y90UnKL/vY6w84XriVtClZySTb4VUTQ==}
     engines: {node: '>=16.20.0'}
     cpu: [mips64el]
     os: [linux]
 
-  '@typescript/typescript-linux-ppc64@7.0.2':
-    resolution: {integrity: sha512-DORx5b3sd/4S7eayxm4FQv+A7CrkUIGRaHiwI8oiHTAI1fAPWhF4J0vAlkC8biAlHSVVwxMQ3tjZ2/DVbnQiiA==}
+  '@typescript/typescript-linux-ppc64@7.1.2':
+    resolution: {integrity: sha512-39qp4v0NxL4XMmTpFks6IMSgsDmJnXKXCF7X/QQav3saRdETDIqd2CVN+z3zr/h9xywlwSt3/d+Wf7lmcn3Yow==}
     engines: {node: '>=16.20.0'}
     cpu: [ppc64]
     os: [linux]
 
-  '@typescript/typescript-linux-riscv64@7.0.2':
-    resolution: {integrity: sha512-wf0jqEDOjrPRnKwYRyyJDRo11KMbvMFrU+q4zqKyChODBzvlkbhNQfKvLxQCcwTpdDaXSHZTVuh0JoCrKCUMHQ==}
+  '@typescript/typescript-linux-riscv64@7.1.2':
+    resolution: {integrity: sha512-DLoZiLLG20x0PijSJ6dNzxrrzyTNRSzxg5tJQitP1kUp7noNuaZgVR2LGBnv0/wZQzvTNJZZ1JY5Accsu5GLXQ==}
     engines: {node: '>=16.20.0'}
     cpu: [riscv64]
     os: [linux]
 
-  '@typescript/typescript-linux-s390x@7.0.2':
-    resolution: {integrity: sha512-IkwJc3L7yhytWd/ewjyxNDfOmswCm9GWMJT/ue/dU4aZNbwZeYAetq42VyLmsmSjvoX7z74X6ZaYCtzAr0EuGw==}
+  '@typescript/typescript-linux-s390x@7.1.2':
+    resolution: {integrity: sha512-QM2qw0r6ipAknjGP+MAudLz8A6AWOy+Omy0MI7sFGRfP4XqcHOStZLS4IQa24wyfB6IilEo0jBnEcBpmIcRwyQ==}
     engines: {node: '>=16.20.0'}
     cpu: [s390x]
     os: [linux]
 
-  '@typescript/typescript-linux-x64@7.0.2':
-    resolution: {integrity: sha512-EYdf2cNg7rgCWJnxCdJ+F3V39O8ihb37eHAu1LK8oAFizgTQbPOK7zHHXbPt8rX24COqODXeI3sIf0fCXG7H/A==}
+  '@typescript/typescript-linux-x64@7.1.2':
+    resolution: {integrity: sha512-LSv/JtN5OWFCbptROBUlqgGaYF1f7oF8jDCvrZiGIUQJZZEfCWI6QPVzV3L/o8at0PavPSzrjVhfUPdpJvg0cg==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [linux]
 
-  '@typescript/typescript-netbsd-arm64@7.0.2':
-    resolution: {integrity: sha512-+polYF4MF04aPpO5FTkHran9yUQDSXqy5GiSDKpsll5jy3l3+g9QLhpf39T+ePtefhXLOGrLl0QIjkQP6VnelA==}
+  '@typescript/typescript-netbsd-arm64@7.1.2':
+    resolution: {integrity: sha512-SIdelBM3Ez7gnKRKX7E+G3amRZxOfFOXNBG1+ctQ2o1WwXu1xv9vFUJZMNtEphmAA+X/kn1qMICra3Ere6xnBw==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [netbsd]
 
-  '@typescript/typescript-netbsd-x64@7.0.2':
-    resolution: {integrity: sha512-8YIT0EHM/3dq10ZOVF/A7pc/YSMtbcecct4rWtexrnSCHOPcpC2KTLXfTCR6vDpnSiY12heNb1GiN/wu+T/FyA==}
+  '@typescript/typescript-netbsd-x64@7.1.2':
+    resolution: {integrity: sha512-2ARc0RcV2C4ZMk5IGY2F7CwxQG109haDqKhW/ipjcqwcpirBA6Hsco80Fd1BEmEsEZZxRCNRsOTYDmry4hmvjg==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [netbsd]
 
-  '@typescript/typescript-openbsd-arm64@7.0.2':
-    resolution: {integrity: sha512-APT8+ClYnuYm1u9+kgGXoMj2VzWzcymwh2gNSQVySHfkRDGOTVkoWLjCmOQSaO+PoqQ57B0flRp9SA+7GnnkzQ==}
+  '@typescript/typescript-openbsd-arm64@7.1.2':
+    resolution: {integrity: sha512-7jGJg4ONS55EDZ1XM9NjAh8KMzs12d8Z5D9fNmXZCENUV9w9DsbTi6+tuJkZz+duv/2qwG4DN/uAjl/Hjld/mw==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [openbsd]
 
-  '@typescript/typescript-openbsd-x64@7.0.2':
-    resolution: {integrity: sha512-yX7s+Q0Dln0Dt9tEzZsAjXXR/+ytBM7AlglaqyeMPxQszJ1JhlJdZ6jLA+IzldHtflX81em7lDao1xXu+aRRkg==}
+  '@typescript/typescript-openbsd-x64@7.1.2':
+    resolution: {integrity: sha512-9eVxgWWbFYKitj1QdWooGuGtkRi9/G0voRkavzDSofnCeKk66fGTRnpl77JoeQvrQURQu2NdbE6W+1giO6Mpnw==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [openbsd]
 
-  '@typescript/typescript-sunos-x64@7.0.2':
-    resolution: {integrity: sha512-dLJDGaLZ1D4HPQn62u1n8mBDkJREwMsAkCdkwd4Ieqw+x3TUyTsqY0YiBCtE6H6OzzgGk3iuZ3vFWRS+E8/d1g==}
+  '@typescript/typescript-sunos-x64@7.1.2':
+    resolution: {integrity: sha512-o38jupUDH8Q+JE1i8CKZU4Qo54LTmpwXec0zajQ9L/hxSR/C/9NRYWa1oTM5KOBIAiPKThx5zCWNs0UNEfIeLg==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [sunos]
 
-  '@typescript/typescript-win32-arm64@7.0.2':
-    resolution: {integrity: sha512-Gyl1Vy6OsWesLzmq+EP0Fb7b4Nid5232AvcA2SFcdYreldpNtYFFofPjnt62y9hQy7VTaZp65ICJjuAQRaVcIQ==}
+  '@typescript/typescript-win32-arm64@7.1.2':
+    resolution: {integrity: sha512-rX04yghyJ/j+MHeTZ4tF+UEGxJd5ou3vN8/MhEP1HyiGwxDx+di6AWv7jfQppBW5L31d9eIraIgkI64SDwYiFA==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [win32]
 
-  '@typescript/typescript-win32-x64@7.0.2':
-    resolution: {integrity: sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g==}
+  '@typescript/typescript-win32-x64@7.1.2':
+    resolution: {integrity: sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
@@ -21577,8 +21577,8 @@ packages:
     peerDependencies:
       valkyries: ^1.0.0
 
-  '@vouchington/edge@0.12.0':
-    resolution: {integrity: sha512-Lq3uRgK5HMgPHygPyne8MSwK72LcP4FWqXXlhgDEjmERAM0lj5SM9KQuxH6WFe1B2DM/Qqe+tAvQeQArRMbvVA==}
+  '@vouchington/edge@0.13.0':
+    resolution: {integrity: sha512-pV6zMmcWDR9uiNt9CrSjFm+n9OpRc1sFc//MyDjF+sC6DbaV/y8ulvIoFGmUi8xP9Chdm9Ll5ts693asrTKvbA==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/email@0.2.1':
@@ -21651,8 +21651,8 @@ packages:
     peerDependencies:
       '@atproto/oauth-client-node': ^0.6.0
 
-  '@vouchington/oauth-server@0.12.0':
-    resolution: {integrity: sha512-Y4w692XGRjycksjDuUJfVb+QVFOnq0RjaRx2rCKi0DVUWLBXFhCTYQ0n7n2EfgLaonvKFSwF8I+L3Ao49vOZMg==}
+  '@vouchington/oauth-server@0.13.0':
+    resolution: {integrity: sha512-48sEbt/AfFykZL0oi2Lf/qOIMhRwC4wG7Dqv3amuZ7oibR+/SOe6pU7qKxfkSMkyxmPrW2sgvhvRR2Yr4ATjYg==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/pagination@0.0.5':
@@ -21715,14 +21715,14 @@ packages:
     resolution: {integrity: sha512-RwNRYzH880mVly43ZUKKQspV766UTTXiT58JA/Ja8LDJkm88VG2n66h8aILyzO1ExUwS6kJN3eLHKvIhaHehmg==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/script-loader@0.3.0':
-    resolution: {integrity: sha512-YtdXD786m3su7A0ljOdx3YdHyq7fgmPQNx4T9eC9qYbh2zj1QsAdFtZYzCUIptjuC3ck0K3LBC/gh/Blos14Fg==}
+  '@vouchington/script-loader@0.4.0':
+    resolution: {integrity: sha512-CUqsjIilWW8zizYwI4eu2eh7o/nl4kVVI6vz+JCIb/u1VQB91GOSeOv5OYnczhSNTeUKs/QAE9sw2Ms6PJI/NA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       react: ^19.0.0
 
-  '@vouchington/sentry@0.10.0':
-    resolution: {integrity: sha512-GWSeU94d5AGqmB9WTwTX+PLjVBbd22xrATuU7YB8eZJ98GdKckN6BXzYJYmKkp6LrvT5efM3z/nksMXXfTnJug==}
+  '@vouchington/sentry@0.11.0':
+    resolution: {integrity: sha512-Lco0Wxpjug/yB1hRb1pIT8incezBvNYPCfwzENeRT+oD5CakZg2wljUtEo9kmU7z0/FvHEWwFMYgXGpJVPYTsg==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@sentry/browser': ^11.8.0
@@ -21752,6 +21752,10 @@ packages:
     resolution: {integrity: sha512-YfivLHp3XxTEvrNojTwpeFObukMUJ1M/U+aEua/A0BTu0GsHNBUKW8CUIqEHLWtxBBLzsUBqy7Wm7CojU336XQ==}
     engines: {node: '>=24.0.0'}
 
+  '@vouchington/utils@0.17.0':
+    resolution: {integrity: sha512-cixoI34r8Mvt927BeJFPNPAA5SPsK1BSFxYFdzEij7knAQHqw5HZXsbrK3JS/EwVvB/bJ5vh+vXG8nbYdulURQ==}
+    engines: {node: '>=24.0.0'}
+
   '@vouchington/uuid-v7@0.0.0':
     resolution: {integrity: sha512-MzrhsHnPzTUw5k1RWVKdfpYLKewPGx8+th4imB01LKIasEWOHxrMcwuZz1FEFgRHZdLtrhIs1DI78pGgOmqwvg==}
     engines: {node: '>=24.0.0'}
@@ -21762,8 +21766,8 @@ packages:
     peerDependencies:
       vitest: ^5.0.0
 
-  '@vouchington/worker-runtime@0.4.0':
-    resolution: {integrity: sha512-TX9W4KTe6Ft88+z5rhocjpwOnOJykzn6pEP7s1c1wwnaAM4bHVQyGkSPN1xK5W5YEiEiD9EzevkX8nH8CqCdjA==}
+  '@vouchington/worker-runtime@0.5.0':
+    resolution: {integrity: sha512-U5+YhP7qEuVDlcMc7mlnBNMWZQAPyiA0V0IU/kfk3QxJI3NeqIn3lc7+o/5yoj9ax/7hg+RhimBHj/CN3hPUPg==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@aws-sdk/client-sqs': '>=3.1154.0 <4'
@@ -24840,8 +24844,8 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
-  typescript@7.0.2:
-    resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
+  typescript@7.1.2:
+    resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
     engines: {node: '>=16.20.0'}
     hasBin: true
 
@@ -24858,9 +24862,6 @@ packages:
 
   undici-types@5.26.5:
     resolution: {integrity: sha512-JlCMO+ehdEIKqlFxk6IfVoAUVmgz7cU7zD/h9XZ0qzeosSHmUJVOzSQvvYSYWXkFXC+IfLKSIffhv0sVZup6pA==}
-
-  undici-types@7.24.6:
-    resolution: {integrity: sha512-WRNW+sJgj5OBN4/0JpHFqtqzhpbnV0GuB+OozA9gCL7a993SmU+1JBZCzLNxYsbMfIeDL+lTsphD5jN5N+n0zg==}
 
   undici-types@8.10.0:
     resolution: {integrity: sha512-ibvdovq3nCFs8Msrd95BW+zUOq+aOVbT+wpHUoPWhztbHEoPc6oof51iFDB6Es8lTKvNvVW9jNSAB8dwrKTMGg==}
@@ -24954,8 +24955,8 @@ packages:
     resolution: {integrity: sha512-TQ5pAGhd5whStmqWvYF4OjQROlmv9SMFVt37qoCBdqRffuuklWYQlCNnEs2ZaIBD1kZRNnikiZOS1eqgkar0iw==}
     engines: {node: '>= 0.10'}
 
-  valkyries@1.0.0:
-    resolution: {integrity: sha512-ytNlpOFvBqtwHRzdLLW31xUTMm4fsv3/mbdVsZJIyFgYjUy48Bg9VsfGD11HzxRV0j+cw94Q7efL1e11PNdN/w==}
+  valkyries@1.0.1:
+    resolution: {integrity: sha512-gTHbzRaPKE7M1D1nLWXEwhE0jS0pTvEWa3c/LWtl7tFGnctJaz/fukyOHVCd51afo0HKg04fcKggln7s9LD4vQ==}
     engines: {node: '>=24.0.0'}
 
   vary@1.1.2:
@@ -29156,19 +29157,19 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@storybook/nextjs-vite@11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rollup@4.63.4)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(supports-color@10.2.2)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
+  '@storybook/nextjs-vite@11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rollup@4.63.4)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(supports-color@10.2.2)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       '@storybook/builder-vite': 11.0.7(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@storybook/react': 11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(typescript@7.0.2)
-      '@storybook/react-vite': 11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@storybook/react': 11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(typescript@7.1.2)
+      '@storybook/react-vite': 11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       next: 16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       storybook: 11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1)
       styled-jsx: 5.1.6(react@19.3.1)
-      typescript: 7.0.2
+      typescript: 7.1.2
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
-      vite-plugin-storybook-nextjs: 11.0.7(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rollup@4.63.4)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(supports-color@10.2.2)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      vite-plugin-storybook-nextjs: 11.0.7(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rollup@4.63.4)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(supports-color@10.2.2)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
     optionalDependencies:
       '@types/react': 19.3.4
       '@types/react-dom': 19.3.0(@types/react@19.3.4)
@@ -29178,25 +29179,25 @@ snapshots:
       - rollup
       - supports-color
 
-  '@storybook/react-vite@11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
+  '@storybook/react-vite@11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       '@storybook/builder-vite': 11.0.7(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@storybook/react': 11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(typescript@7.0.2)
+      '@storybook/react': 11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(typescript@7.1.2)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       storybook: 11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1)
-      typescript: 7.0.2
+      typescript: 7.1.2
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
 
-  '@storybook/react@11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(typescript@7.0.2)':
+  '@storybook/react@11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(typescript@7.1.2)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       storybook: 11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1)
-      typescript: 7.0.2
+      typescript: 7.1.2
     optionalDependencies:
       '@types/react': 19.3.4
       '@types/react-dom': 19.3.0(@types/react@19.3.4)
@@ -29448,16 +29449,12 @@ snapshots:
 
   '@types/node-fetch@2.6.13':
     dependencies:
-      '@types/node': 25.9.5
+      '@types/node': 26.6.12
       form-data: 4.0.6
 
   '@types/node@18.19.130':
     dependencies:
       undici-types: 5.26.5
-
-  '@types/node@25.9.5':
-    dependencies:
-      undici-types: 7.24.6
 
   '@types/node@26.6.12':
     dependencies:
@@ -29474,7 +29471,7 @@ snapshots:
 
   '@types/pg-pool@2.0.7':
     dependencies:
-      '@types/pg': 8.15.6
+      '@types/pg': 8.23.1
 
   '@types/pg@8.15.6':
     dependencies:
@@ -29613,64 +29610,67 @@ snapshots:
       '@typescript-eslint/types': 8.76.0
       eslint-visitor-keys: 5.0.1
 
-  '@typescript/typescript-aix-ppc64@7.0.2':
+  '@typescript/typescript-aix-ppc64@7.1.2':
     optional: true
 
-  '@typescript/typescript-darwin-arm64@7.0.2':
+  '@typescript/typescript-android-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-darwin-x64@7.0.2':
+  '@typescript/typescript-darwin-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-freebsd-arm64@7.0.2':
+  '@typescript/typescript-darwin-x64@7.1.2':
     optional: true
 
-  '@typescript/typescript-freebsd-x64@7.0.2':
+  '@typescript/typescript-freebsd-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-arm64@7.0.2':
+  '@typescript/typescript-freebsd-x64@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-arm@7.0.2':
+  '@typescript/typescript-linux-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-loong64@7.0.2':
+  '@typescript/typescript-linux-arm@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-mips64el@7.0.2':
+  '@typescript/typescript-linux-loong64@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-ppc64@7.0.2':
+  '@typescript/typescript-linux-mips64el@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-riscv64@7.0.2':
+  '@typescript/typescript-linux-ppc64@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-s390x@7.0.2':
+  '@typescript/typescript-linux-riscv64@7.1.2':
     optional: true
 
-  '@typescript/typescript-linux-x64@7.0.2':
+  '@typescript/typescript-linux-s390x@7.1.2':
     optional: true
 
-  '@typescript/typescript-netbsd-arm64@7.0.2':
+  '@typescript/typescript-linux-x64@7.1.2':
     optional: true
 
-  '@typescript/typescript-netbsd-x64@7.0.2':
+  '@typescript/typescript-netbsd-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-openbsd-arm64@7.0.2':
+  '@typescript/typescript-netbsd-x64@7.1.2':
     optional: true
 
-  '@typescript/typescript-openbsd-x64@7.0.2':
+  '@typescript/typescript-openbsd-arm64@7.1.2':
     optional: true
 
-  '@typescript/typescript-sunos-x64@7.0.2':
+  '@typescript/typescript-openbsd-x64@7.1.2':
     optional: true
 
-  '@typescript/typescript-win32-arm64@7.0.2':
+  '@typescript/typescript-sunos-x64@7.1.2':
     optional: true
 
-  '@typescript/typescript-win32-x64@7.0.2':
+  '@typescript/typescript-win32-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
   '@typescript/typescript6@6.0.2':
@@ -29842,13 +29842,13 @@ snapshots:
 
   '@vouchington/domain-verification@0.1.0': {}
 
-  '@vouchington/dynamic-config@0.8.0(valkyries@1.0.0)':
+  '@vouchington/dynamic-config@0.8.0(valkyries@1.0.1)':
     dependencies:
-      valkyries: 1.0.0
+      valkyries: 1.0.1
 
-  '@vouchington/edge@0.12.0':
+  '@vouchington/edge@0.13.0':
     dependencies:
-      '@vouchington/utils': 0.16.0
+      '@vouchington/utils': 0.17.0
 
   '@vouchington/email@0.2.1(@react-email/render@2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-email@6.11.21(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)':
     dependencies:
@@ -29926,9 +29926,9 @@ snapshots:
       '@atproto/oauth-client-node': 0.6.1
       undici_v8: undici@8.14.1
 
-  '@vouchington/oauth-server@0.12.0':
+  '@vouchington/oauth-server@0.13.0':
     dependencies:
-      '@vouchington/utils': 0.16.0
+      '@vouchington/utils': 0.17.0
 
   '@vouchington/pagination@0.0.5':
     dependencies:
@@ -29961,10 +29961,10 @@ snapshots:
     dependencies:
       glide-mq: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
 
-  '@vouchington/rate-limit@0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.0)':
+  '@vouchington/rate-limit@0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.1)':
     dependencies:
       '@jongleberry/api-server': 3.1.2
-      valkyries: 1.0.0
+      valkyries: 1.0.1
 
   '@vouchington/react-focus@0.1.1(react@19.3.1)':
     dependencies:
@@ -29987,15 +29987,15 @@ snapshots:
     dependencies:
       feedsmith: 3.1.0
 
-  '@vouchington/script-loader@0.3.0(react@19.3.1)':
+  '@vouchington/script-loader@0.4.0(react@19.3.1)':
     dependencies:
-      '@vouchington/utils': 0.16.0
+      '@vouchington/utils': 0.17.0
       react: 19.3.1
 
-  '@vouchington/sentry@0.10.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))':
+  '@vouchington/sentry@0.11.0(@sentry/browser@11.28.0)(@sentry/core@11.28.0)(@sentry/node@11.28.0(rollup@4.63.4))':
     dependencies:
       '@sentry/core': 11.28.0
-      '@vouchington/utils': 0.16.0
+      '@vouchington/utils': 0.17.0
       http-errors: 2.0.1
     optionalDependencies:
       '@sentry/browser': 11.28.0
@@ -30014,6 +30014,8 @@ snapshots:
 
   '@vouchington/utils@0.16.0': {}
 
+  '@vouchington/utils@0.17.0': {}
+
   '@vouchington/uuid-v7@0.0.0':
     dependencies:
       uuid: 14.0.3
@@ -30022,9 +30024,9 @@ snapshots:
     dependencies:
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)':
+  '@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)':
     dependencies:
-      '@vouchington/utils': 0.16.0
+      '@vouchington/utils': 0.17.0
       glide-mq: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
     optionalDependencies:
       '@aws-sdk/client-sqs': 3.1194.0
@@ -33458,28 +33460,29 @@ snapshots:
 
   typescript@6.0.3: {}
 
-  typescript@7.0.2:
+  typescript@7.1.2:
     optionalDependencies:
-      '@typescript/typescript-aix-ppc64': 7.0.2
-      '@typescript/typescript-darwin-arm64': 7.0.2
-      '@typescript/typescript-darwin-x64': 7.0.2
-      '@typescript/typescript-freebsd-arm64': 7.0.2
-      '@typescript/typescript-freebsd-x64': 7.0.2
-      '@typescript/typescript-linux-arm': 7.0.2
-      '@typescript/typescript-linux-arm64': 7.0.2
-      '@typescript/typescript-linux-loong64': 7.0.2
-      '@typescript/typescript-linux-mips64el': 7.0.2
-      '@typescript/typescript-linux-ppc64': 7.0.2
-      '@typescript/typescript-linux-riscv64': 7.0.2
-      '@typescript/typescript-linux-s390x': 7.0.2
-      '@typescript/typescript-linux-x64': 7.0.2
-      '@typescript/typescript-netbsd-arm64': 7.0.2
-      '@typescript/typescript-netbsd-x64': 7.0.2
-      '@typescript/typescript-openbsd-arm64': 7.0.2
-      '@typescript/typescript-openbsd-x64': 7.0.2
-      '@typescript/typescript-sunos-x64': 7.0.2
-      '@typescript/typescript-win32-arm64': 7.0.2
-      '@typescript/typescript-win32-x64': 7.0.2
+      '@typescript/typescript-aix-ppc64': 7.1.2
+      '@typescript/typescript-android-arm64': 7.1.2
+      '@typescript/typescript-darwin-arm64': 7.1.2
+      '@typescript/typescript-darwin-x64': 7.1.2
+      '@typescript/typescript-freebsd-arm64': 7.1.2
+      '@typescript/typescript-freebsd-x64': 7.1.2
+      '@typescript/typescript-linux-arm': 7.1.2
+      '@typescript/typescript-linux-arm64': 7.1.2
+      '@typescript/typescript-linux-loong64': 7.1.2
+      '@typescript/typescript-linux-mips64el': 7.1.2
+      '@typescript/typescript-linux-ppc64': 7.1.2
+      '@typescript/typescript-linux-riscv64': 7.1.2
+      '@typescript/typescript-linux-s390x': 7.1.2
+      '@typescript/typescript-linux-x64': 7.1.2
+      '@typescript/typescript-netbsd-arm64': 7.1.2
+      '@typescript/typescript-netbsd-x64': 7.1.2
+      '@typescript/typescript-openbsd-arm64': 7.1.2
+      '@typescript/typescript-openbsd-x64': 7.1.2
+      '@typescript/typescript-sunos-x64': 7.1.2
+      '@typescript/typescript-win32-arm64': 7.1.2
+      '@typescript/typescript-win32-x64': 7.1.2
 
   uc.micro@3.0.0: {}
 
@@ -33488,8 +33491,6 @@ snapshots:
   unbash@6.0.6: {}
 
   undici-types@5.26.5: {}
-
-  undici-types@7.24.6: {}
 
   undici-types@8.10.0: {}
 
@@ -33578,7 +33579,7 @@ snapshots:
 
   validator@13.15.35: {}
 
-  valkyries@1.0.0:
+  valkyries@1.0.1:
     dependencies:
       '@valkey/valkey-glide': 2.7.0
 
@@ -33611,7 +33612,7 @@ snapshots:
       d3-time: 3.1.0
       d3-timer: 3.0.1
 
-  vite-plugin-storybook-nextjs@11.0.7(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rollup@4.63.4)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(supports-color@10.2.2)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)):
+  vite-plugin-storybook-nextjs@11.0.7(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rollup@4.63.4)(storybook@11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1))(supports-color@10.2.2)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)):
     dependencies:
       '@next/env': 16.5.3
       '@rollup/pluginutils': 5.4.0(rollup@4.63.4)
@@ -33623,7 +33624,7 @@ snapshots:
       semver: 7.8.6
       storybook: 11.0.7(@types/react@19.3.4)(prettier@3.9.5)(react@19.3.1)
       ts-dedent: 2.3.0
-      typescript: 7.0.2
+      typescript: 7.1.2
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
     transitivePeerDependencies:
       - rollup
@@ -33670,7 +33671,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vouchington-tooling@9.0.0(@vouchington/postgres@0.12.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2):
+  vouchington-tooling@9.0.0(@vouchington/postgres@0.12.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2):
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
@@ -33686,7 +33687,7 @@ snapshots:
       '@libpg-query/parser': 18.0.0
       '@typescript/typescript6': 6.0.2
       '@vouchington/postgres': 0.12.0
-      '@vouchington/worker-runtime': 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+      '@vouchington/worker-runtime': 0.5.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       no-mistakes: 0.118.0(vitest@5.1.2)
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
     transitivePeerDependencies:

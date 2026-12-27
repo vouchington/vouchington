@@ -44,13 +44,13 @@
     "@services/web-risk": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/postgres": "^0.12.0",
-    "@vouchington/utils": "^0.16.0",
+    "@vouchington/utils": "^0.17.0",
     "htmlparser2": "^12.0.0",
     "http-assert": "^1.5.0",
     "http-errors": "^2.0.1",
     "sql-template-strings": "^2.2.2",
     "uuid": "^14.0.3",
-    "valkyries": "^1.0.0"
+    "valkyries": "^1.0.1"
   },
   "devDependencies": {
     "@types/http-errors": "^2.0.5",

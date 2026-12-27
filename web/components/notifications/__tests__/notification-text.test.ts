@@ -140,6 +140,10 @@ describe('renderNotificationText', () => {
 
   it('names the community, or the catalog fallback when it is hidden', () => {
     const inCommunity = { community_id: 'community-1' }
+    expect(render('community_application_received', inCommunity)).toEqual({
+      title: 'New application to join Makers',
+      body: 'Review the applications for Makers.',
+    })
     expect(render('community_application_approved', inCommunity)).toEqual({
       title: 'Your application to Makers was approved',
       body: 'You are now a member of Makers.',

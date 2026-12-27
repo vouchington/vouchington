@@ -9,7 +9,7 @@ import { UserAvatar } from '@/components/shared/user-avatar'
 import { UserLink } from '@/components/users/user-link'
 import { Button } from '@/components/ui/button'
 import { userTabForPostType } from '@/lib/links/entity-href'
-import type { MouseEvent, ReactNode } from 'react'
+import type { MouseEvent, ReactNode, Ref } from 'react'
 import type { CommentNodeData } from './comment-tree-utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ReportMenuKebab as ReportMenuKebabComponent } from '@/components/shared/report-menu-item'
@@ -20,6 +20,7 @@ const ReportMenuKebab = dynamic<Parameters<typeof ReportMenuKebabComponent>[0]>(
 )
 
 interface CommentNodeHeaderProps {
+  toggleRef?: Ref<HTMLButtonElement>
   childrenCount: number
   hideDownCount: boolean
   isAnonymous: boolean
@@ -37,7 +38,7 @@ interface CommentNodeHeaderProps {
 const stopCommentHeaderLinkClickPropagation = (e: MouseEvent<HTMLAnchorElement>) =>
   e.stopPropagation()
 
-export function CommentNodeHeader(props: CommentNodeHeaderProps) {
+export function CommentNodeHeader({ toggleRef, ...props }: CommentNodeHeaderProps) {
   const t = useTranslations()
   const { election, post } = props.node
   const toggleComment = () => props.onToggleCollapse(post.id)
@@ -58,6 +59,7 @@ export function CommentNodeHeader(props: CommentNodeHeaderProps) {
       <Button
         type='button'
         variant='ghost'
+        ref={toggleRef}
         aria-expanded={!props.isCollapsed}
         aria-label={
           props.isCollapsed

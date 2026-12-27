@@ -19,7 +19,6 @@ import {
 } from './native-comment-thread-sidecars.mts'
 import { predecessorIssue } from './predecessor-issue.mts'
 import type { ApiFixtureCase } from './types.mts'
-
 export const nativeCommentThreadApiFixtureCases: ApiFixtureCase[] = [
   {
     id: 'native.comments.post-detail.default',
@@ -63,6 +62,7 @@ export const nativeCommentThreadApiFixtureCases: ApiFixtureCase[] = [
   },
   {
     id: 'native.comments.descendants.default',
+    pending: true,
     method: 'GET',
     path: `/api/v1/posts/${rootPost.id}/descendants`,
     query: { limit: '3' },
@@ -88,7 +88,7 @@ export const nativeCommentThreadApiFixtureCases: ApiFixtureCase[] = [
       },
       posts: {
         [topLevelComment.id]: topLevelComment,
-        [nestedComment.id]: nestedComment,
+        [nestedComment.id]: { ...nestedComment, comment_fold_reason: 'muted' },
         [anonymousComment.id]: anonymousComment,
       },
       posts_metrics: {
@@ -131,6 +131,7 @@ export const nativeCommentThreadApiFixtureCases: ApiFixtureCase[] = [
   },
   {
     id: 'native.comments.ancestors.permalink',
+    pending: true,
     method: 'GET',
     path: `/api/v1/posts/${nestedComment.id}/ancestors`,
     route: {
@@ -149,7 +150,7 @@ export const nativeCommentThreadApiFixtureCases: ApiFixtureCase[] = [
       posts: {
         [rootPost.id]: rootPost,
         [topLevelComment.id]: topLevelComment,
-        [nestedComment.id]: nestedComment,
+        [nestedComment.id]: { ...nestedComment, comment_fold_reason: 'muted' },
       },
       posts_metrics: {
         [rootPost.id]: {

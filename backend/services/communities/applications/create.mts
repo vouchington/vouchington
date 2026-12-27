@@ -1,13 +1,9 @@
-import {
-  beginTransaction,
-  withTransactionOptions,
-  write,
-  type QueryOptions,
-  type TransactionQuery,
-} from '@data-stores/psql'
+import { enqueueCommunityLifecycleNotificationPush } from '@services/notifications/create-community-lifecycle-notification'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
+import { createCommunityApplicationNotifications } from '@services/notifications/create-community-application-notifications'
 import { getCommunity } from '../get.mts'
 import { getCommunityMember } from '../members/get.mts'
 import { assertNotBanned } from '../bans/get.mts'
@@ -18,35 +14,36 @@ import { getPendingApplicationForUser } from './pending.mts'
 import { applicationQuestionIdsMatch, getApplicationQuestions } from './questions.mts'
 import type { CommunityApplication } from '../types.mts'
 
-/**
- * Files an application. With `queryOptions.query` it joins the caller's transaction, which then
- * owns the commit; otherwise it runs and commits its own.
- */
 export async function createApplication(
   currentUserId: string,
   provenance: ContentProvenance,
   communityId: string,
   answers: Record<string, unknown>,
   message?: string,
-  queryOptions?: QueryOptions,
 ): Promise<CommunityApplication> {
-  const run = (query: TransactionQuery) =>
-    insertApplication(query, currentUserId, provenance, communityId, answers, message)
-  if (queryOptions?.query) return withTransactionOptions(queryOptions, run)
   await using query = await beginTransaction()
-  const application = await run(query)
+  const { application, notifications } = await insertApplication(
+    query,
+    currentUserId,
+    provenance,
+    communityId,
+    answers,
+    message,
+  )
   await query.commit()
+  await enqueueCommunityLifecycleNotificationPush(notifications)
   return application
 }
 
-async function insertApplication(
+/** The transaction owner enqueues the returned notifications after commit. */
+export async function insertApplication(
   query: TransactionQuery,
   currentUserId: string,
   provenance: ContentProvenance,
   communityId: string,
   answers: Record<string, unknown>,
   message?: string,
-): Promise<CommunityApplication> {
+) {
   const options = { query }
   const community = await getCommunity(communityId, options)
   assert(community, 404, 'Community not found')
@@ -81,6 +78,11 @@ async function insertApplication(
   const applicationId = rows[0]?.id
   assert(applicationId, 422, 'Application questions changed. Reload the form and try again.')
   await insertApplicationAnswers(applicationId, communityId, answers, options)
+  const notifications = await createCommunityApplicationNotifications(
+    query,
+    communityId,
+    currentUserId,
+  )
   // Read back so the response carries the answers object rebuilt from the stored rows.
-  return (await getApplication(applicationId, options))!
+  return { application: (await getApplication(applicationId, options))!, notifications }
 }

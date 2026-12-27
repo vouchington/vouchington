@@ -33,6 +33,7 @@ See also: [Native Client Strategy](../overview/architecture/native-clients.md),
 Each gap applies to both Swift and .NET unless it names a client. A gap with no link has no issue in
 the clients repository yet.
 
+- Swift and .NET are pending for `community_application_received`, its localized title and body, and opening the community applications page.
 - Swift and .NET are pending for community invitation notifications, previews, link copying, and accepting or declining by invitation ID.
 
 ### Post deletion
@@ -41,6 +42,10 @@ the clients repository yet.
   community, explain the author’s appeal and offer a separate, explicit second Delete.
   Send `expected_removed=true` only after observing `removed_from_community` on the post or
   staff report. Refresh on HTTP 409 and require a new decision.
+
+### Folded comments
+
+- Swift and .NET still need to honor `comment_fold_reason` in threads and permalink trails and remember revealed comments for the page view.
 
 ### Calls that fail today
 

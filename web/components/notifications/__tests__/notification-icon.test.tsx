@@ -4,6 +4,7 @@ import type { Notification } from '@/types/api-responses'
 import { NotificationIcon } from '../notification-icon'
 
 const communityNotificationTypes = [
+  'community_application_received',
   'community_application_decision',
   'community_role_change',
   'community_ownership_transfer',

@@ -1,6 +1,7 @@
 import type { Translator } from '@ts-shared/ui-messages'
 import { toast } from 'sonner'
 import type { PostType } from '@/types/posts'
+import type { DiscussionCategoryEntry } from '../discussion-fields'
 import type { ReviewTopicEntry } from '../post-form-sections'
 import {
   POST_TITLE_MAX_LENGTH,
@@ -21,6 +22,7 @@ export function validatePostForm({
   postType,
   reviewContentValid,
   reviewTopics,
+  discussionCategories,
 }: {
   t: Translator
   isSubmitting: boolean
@@ -33,6 +35,7 @@ export function validatePostForm({
   postType: PostType
   reviewContentValid: boolean
   reviewTopics: ReviewTopicEntry[]
+  discussionCategories: DiscussionCategoryEntry[]
 }): boolean {
   if (isSubmitting || isUploading) return false
   if (codePointLength(title) > POST_TITLE_MAX_LENGTH) {
@@ -61,7 +64,17 @@ export function validatePostForm({
 
   if (postType === 'review' && !validateReviewTopics(reviewTopics, t)) return false
 
+  if (postType === 'discussion' && discussionCategories.some(hasUnchosenTopicText)) {
+    toast.error(t('shared.discussionTopicNotChosen'))
+    return false
+  }
+
   return true
+}
+
+// Submission skips an entry without a topic or hashtag, so its text would vanish without a word.
+function hasUnchosenTopicText(entry: DiscussionCategoryEntry): boolean {
+  return !entry.topicId && !entry.hashtag.trim() && entry.topicName.trim() !== ''
 }
 
 function validateReviewTopics(reviewTopics: ReviewTopicEntry[], t: Translator): boolean {

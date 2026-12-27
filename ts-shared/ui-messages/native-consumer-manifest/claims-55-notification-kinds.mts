@@ -116,6 +116,8 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_55_NOTIFICATION_KINDS = [
   })),
   // Native renderers do not pass the title's community yet.
   ...[
+    'notifications.kind.community_application_received.body',
+    'notifications.kind.community_application_received.title',
     'notifications.kind.community_ban.body',
     'notifications.kind.community_ban.title',
     'notifications.kind.user_warning.titleWithCommunity',

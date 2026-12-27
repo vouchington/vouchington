@@ -3,9 +3,6 @@ import {
   VOTE_ENTITY_ID_COLUMN_IDENTIFIERS,
   VOTE_TABLE_IDENTIFIERS,
 } from '@data-stores/psql/config-driven/utils/election-sql-identifiers'
-import { replicaReadJobOptions } from '@data-stores/valkey-glide-mq/replica-read-jobs'
-import { getMinUuidv7ForDate } from '@modules/utils/ids'
-import { ReplicaBehindError } from '@modules/queue-errors/replica-row-missing'
 import sql from 'sql-template-strings'
 import type { AggregatedElectionStats, EntityElectionConfig } from './types.mts'
 
@@ -18,21 +15,15 @@ import type { AggregatedElectionStats, EntityElectionConfig } from './types.mts'
  * Intentionally reads the replica, not the primary: this recompute is a full idempotent
  * overwrite of an absolute value from an append-only vote table, run asynchronously with
  * throttle dedup and delayed through the throttle window plus the configured replica delay
- * (`backend/queues/vote-aggregation/enqueues/elections.mts`). No later recompute follows the last
- * vote of a burst, so a replica without that vote throws `ReplicaBehindError` and the job retries.
- *
- * The check compares the highest vote id, so it misses a vote that commits after one with a higher
- * id while the replica has only the higher one (#10380).
+ * (`backend/queues/vote-aggregation/enqueues/elections.mts`). The delay is the only guard against
+ * lag: if the replica is further behind, the recount misses the last votes of a burst, and the total
+ * stays wrong until the next vote on the item.
  */
 export async function aggregateElectionVoteStatsFromReplica(
   config: EntityElectionConfig,
   entityId: string,
 ): Promise<AggregatedElectionStats> {
-  const latestVoteId = await getLatestSettledVoteIdFromPrimary(config, entityId)
   const { rows } = await read(buildAggregateElectionVoteStatsQuery(config, entityId))
-  const replicaVoteId = (rows[0]?.latest_vote_id as string | null | undefined) ?? ''
-  if (latestVoteId && replicaVoteId < latestVoteId)
-    throw new ReplicaBehindError(config.entityType, entityId)
   return getAggregatedElectionStats(rows)
 }
 
@@ -42,42 +33,6 @@ export async function aggregateElectionVoteStatsFromPrimary(
 ): Promise<AggregatedElectionStats> {
   const { rows } = await write(buildAggregateElectionVoteStatsQuery(config, entityId))
   return getAggregatedElectionStats(rows)
-}
-
-/**
- * The latest vote this recount must include. A vote younger than the replica delay was cast after the
- * throttle window closed, so it enqueues its own recount; requiring it here would fail the recounts of
- * an item with steady voting on a healthy replica.
- *
- * Reads the primary, because it is what the replica is checked against. Every vote table's primary
- * key is the voted item, then the vote id, so this is one index lookup however many votes there are.
- */
-async function getLatestSettledVoteIdFromPrimary(
-  config: EntityElectionConfig,
-  entityId: string,
-): Promise<string | undefined> {
-  const settledBefore = getMinUuidv7ForDate(new Date(Date.now() - replicaReadJobOptions().delay))
-  const query = sql`/* getLatestSettledVoteIdFromPrimary */
-    SELECT election_vote.id
-    FROM `
-  query.append(
-    assertWhitelistedSqlIdentifier(config.voteTable, VOTE_TABLE_IDENTIFIERS, 'voteTable'),
-  )
-  query.append(sql` AS election_vote
-    WHERE election_vote.`)
-  query.append(
-    assertWhitelistedSqlIdentifier(
-      config.entityIdColumn,
-      VOTE_ENTITY_ID_COLUMN_IDENTIFIERS,
-      'entityIdColumn',
-    ),
-  )
-  query.append(sql` = ${entityId}
-      AND election_vote.id < ${settledBefore}::uuid
-    ORDER BY election_vote.id DESC
-    LIMIT 1`)
-  const { rows } = await write<{ id: string }>(query)
-  return rows[0]?.id
 }
 
 function buildAggregateElectionVoteStatsQuery(config: EntityElectionConfig, entityId: string) {
@@ -126,7 +81,6 @@ function buildAggregateElectionVoteStatsQuery(config: EntityElectionConfig, enti
     )
     SELECT
       aggregated_stats.*,
-      (SELECT id FROM current_votes ORDER BY id DESC LIMIT 1) AS latest_vote_id,
       snapshot_marker.xmax AS votes_snapshot_xmax,
       snapshot_marker.xip_count AS votes_snapshot_xip_count
     FROM aggregated_stats
