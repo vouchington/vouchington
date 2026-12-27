@@ -19,7 +19,7 @@ describe('SpendingCategoriesManager Integration Flow', () => {
     const category = initialCategories[0]!
     render(
       <SpendingCategoriesManager
-        initialSpendingCategories={[{ ...category, owner_type: 'household', can_manage: false }]}
+        initialData={makeInitialData([{ ...category, owner_type: 'household', can_manage: false }])}
       />,
     )
     expect(document.querySelector('[data-pw="spending-category-read-only"]')).toBeInTheDocument()

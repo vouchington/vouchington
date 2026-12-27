@@ -152,6 +152,7 @@ export const nativeSpendingCategoryApiFixtureCases: ApiFixtureCase[] = [
     method: 'POST',
     path: '/api/v1/my/spending-categories',
     route: { routeTemplate: '/api/v1/my/spending-categories' },
+    requestHeaders: { 'Idempotency-Key': '70000000-0000-7000-8000-000000010741' },
     requestBody: {
       spending_category_topic_id: categoryId,
       amount: personalEntry.amount,

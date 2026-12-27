@@ -82,7 +82,9 @@ export const ReadOnlyHousehold: Story = {
   render: () => (
     <main className='min-h-screen bg-background p-6 text-foreground'>
       <div className='mx-auto max-w-3xl'>
-        <SpendingCategoriesManager initialData={{ results: [fixtureCategories[2]!] }} />
+        <SpendingCategoriesManager
+          initialData={{ results: [fixtureCategories[2]!], page_info: terminalPageInfo }}
+        />
       </div>
     </main>
   ),

@@ -508,6 +508,10 @@
         reason: Sampling snapshot of a polymorphic source item, retained with the input hash.
       - object: column:images.deletion_post_cursor
         reason: Opaque post-id keyset position committed atomically with image deletion post resets; never joined.
+      - object: column:individual_cards.idempotency_key
+        reason: Client-supplied UUID replay identity, unique per owner.
+      - object: column:individual_rewards_program_statuses.idempotency_key
+        reason: Client-supplied UUID replay identity, unique per owner.
       - object: column:media_delivery_registry_projection_work_items.lease_token
         reason: Worker lease ownership token, rotated on each claim.
       - object: column:membership_google_play_acknowledgment_work_items.lease_token
@@ -546,6 +550,8 @@
         reason: Viewer-specific opaque series identifier for paging and removing active relationships.
       - object: column:relation__user__subscribe__experience_series.management_key
         reason: Viewer-specific opaque series identifier for paging and removing active relationships.
+      - object: column:spending_entries.idempotency_key
+        reason: Client-supplied UUID replay identity, unique per owner.
       - object: column:story_post_related_url_projection_jobs.lease_token
         reason: Worker lease ownership token, rotated on each claim.
       - object: column:stripe_event_processing_work_items.lease_token

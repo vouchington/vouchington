@@ -2,6 +2,7 @@ import { isForeignKeyViolation } from '@vouchington/postgres'
 import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
+import { assertReplayedTopic } from '../idempotent-add.mts'
 
 type IndividualCardCreationRow = {
   card_id: string | null
@@ -12,10 +13,12 @@ type IndividualCardCreationRow = {
 export async function createIndividualCardRow(
   userId: string,
   cardId: string,
+  idempotencyKey: string | null,
 ): Promise<IndividualCardCreationRow> {
   let rows: IndividualCardCreationRow[]
   try {
     await using query = await beginTransaction()
+    // no-mistakes-disable-next-line postgres-conflict-ordering: The source joins one individual to one topic, so this inserts at most one row and has no order to keep.
     ;({ rows } = await write<IndividualCardCreationRow>(
       sql`/* createIndividualCard */
       WITH valid_topic AS MATERIALIZED (
@@ -55,10 +58,12 @@ export async function createIndividualCardRow(
         SELECT id FROM updated_user
       ),
       inserted_card AS (
-        INSERT INTO individual_cards (individual_id, card_topic_id)
-        SELECT individual.id, valid_topic.id
+        INSERT INTO individual_cards (individual_id, card_topic_id, idempotency_key)
+        SELECT individual.id, valid_topic.id, ${idempotencyKey}::uuid
         FROM individual
         CROSS JOIN valid_topic
+        ON CONFLICT (individual_id, idempotency_key)
+          WHERE idempotency_key IS NOT NULL DO NOTHING
         RETURNING id
       )
       SELECT
@@ -76,5 +81,18 @@ export async function createIndividualCardRow(
     if (isForeignKeyViolation(err)) assert(false, 422, 'Invalid card_topic_id')
     throw err
   }
-  return rows[0]!
+  const row = rows[0]!
+  if (row.card_id || !row.individual_id || !row.topic_exists || idempotencyKey === null) return row
+
+  // Primary: a lagging replica would miss the card this key already stored.
+  const { rows: addedRows } = await write<{ id: string; card_topic_id: string }>(
+    sql`/* createIndividualCard:replay */
+    SELECT id, card_topic_id FROM individual_cards
+    WHERE individual_id = ${row.individual_id} AND idempotency_key = ${idempotencyKey}
+    LIMIT 1`,
+  )
+  const added = addedRows.at(0)
+  assert(added, 404, 'Not found')
+  assertReplayedTopic(added.card_topic_id, cardId)
+  return { ...row, card_id: added.id }
 }

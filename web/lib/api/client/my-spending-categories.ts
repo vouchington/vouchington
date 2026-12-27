@@ -1,6 +1,8 @@
 'use client'
 
 import { clientApi } from './instance'
+import { listEntryIdempotency } from './list-entry-idempotency'
+import { removeListEntry } from './remove-list-entry'
 import type { ListResponse, SpendingCategoryResponseBody } from '@/types/api-responses'
 import type {
   CreateMySpendingCategoryBody,
@@ -13,7 +15,12 @@ export function createMySpendingCategory(
   body: CreateMySpendingCategoryBody,
 ): Promise<SpendingCategoryResponseBody> {
   if (!isMoney(body.amount)) throw new TypeError('amount must be valid money')
-  return clientApi.post<SpendingCategoryResponseBody>('/api/v1/my/spending-categories', body)
+  const endpoint = '/api/v1/my/spending-categories'
+  return listEntryIdempotency.run({ endpoint, body }, idempotencyKey =>
+    clientApi.post<SpendingCategoryResponseBody>(endpoint, body, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    }),
+  )
 }
 
 export function getMySpendingCategoriesClient(options?: {
@@ -36,5 +43,5 @@ export function updateMySpendingCategory(
 }
 
 export function deleteMySpendingCategory(id: string): Promise<void> {
-  return clientApi.delete(`/api/v1/my/spending-categories/${id}`)
+  return removeListEntry(clientApi.delete(`/api/v1/my/spending-categories/${id}`))
 }

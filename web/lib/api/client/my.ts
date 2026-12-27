@@ -1,5 +1,7 @@
 'use client'
 import { clientApi } from './instance'
+import { listEntryIdempotency } from './list-entry-idempotency'
+import { removeListEntry } from './remove-list-entry'
 import { assertEncodablePathSegmentIdentifier } from '@vouchington/api-client'
 import type {
   ProfileResponseBody,
@@ -139,9 +141,11 @@ export function deleteMyEmailAddress(emailAddress: string, reAuthToken: string):
 export function createMyRewardsProgramStatus(
   body: unknown,
 ): Promise<RewardsProgramStatusResponseBody> {
-  return clientApi.post<RewardsProgramStatusResponseBody>(
-    '/api/v1/my/rewards-program-statuses',
-    body,
+  const endpoint = '/api/v1/my/rewards-program-statuses'
+  return listEntryIdempotency.run({ endpoint, body }, idempotencyKey =>
+    clientApi.post<RewardsProgramStatusResponseBody>(endpoint, body, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    }),
   )
 }
 export function updateMyRewardsProgramStatus(
@@ -156,7 +160,9 @@ export function updateMyRewardsProgramStatus(
 }
 export function deleteMyRewardsProgramStatus(id: string): Promise<void> {
   const safeId = assertEncodablePathSegmentIdentifier(id)
-  return clientApi.delete(`/api/v1/my/rewards-program-statuses/${encodeURIComponent(safeId)}`)
+  return removeListEntry(
+    clientApi.delete(`/api/v1/my/rewards-program-statuses/${encodeURIComponent(safeId)}`),
+  )
 }
 export function createMyRewardsProgramPointValuation(
   body: unknown,
@@ -178,7 +184,7 @@ export function updateMyRewardsProgramPointValuation(
 }
 export function deleteMyRewardsProgramPointValuation(id: string): Promise<void> {
   const safeId = assertEncodablePathSegmentIdentifier(id)
-  return clientApi.delete(
-    `/api/v1/my/rewards-program-point-valuations/${encodeURIComponent(safeId)}`,
+  return removeListEntry(
+    clientApi.delete(`/api/v1/my/rewards-program-point-valuations/${encodeURIComponent(safeId)}`),
   )
 }

@@ -33,7 +33,7 @@ export function CategorySummary({
       : t('extracted.spendingCategoriesManager.frequencySelect.annually_1ec9d1d5')
   return (
     <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
-      <div>
+      <div className='min-w-0'>
         <p
           className='font-medium'
           data-pw='spending-category-name'
@@ -46,7 +46,9 @@ export function CategorySummary({
         >
           {formatMoney(category.amount, uiLocale)} / {frequency}
         </p>
-        {category.note && <p className='mt-1 text-sm text-muted-foreground'>{category.note}</p>}
+        {category.note && (
+          <p className='mt-1 text-sm wrap-anywhere text-muted-foreground'>{category.note}</p>
+        )}
         {category.owner_type === 'household' && category.can_manage === false && (
           <p
             className='mt-1 text-sm text-muted-foreground'

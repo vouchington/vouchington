@@ -79,7 +79,9 @@ export function CardDisplayRow({
             <span>{t('extracted.cardsManager.cardRow.authorizedUser_96d4d4bf')}</span>
           ) : null}
         </div>
-        {card.note ? <p className='mt-1 text-sm text-muted-foreground'>{card.note}</p> : null}
+        {card.note ? (
+          <p className='mt-1 text-sm wrap-anywhere text-muted-foreground'>{card.note}</p>
+        ) : null}
       </div>
       <div className='flex gap-2'>
         {confirmingDeleteId === card.id ? (

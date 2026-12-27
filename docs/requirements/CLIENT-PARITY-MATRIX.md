@@ -64,6 +64,9 @@ the clients repository yet.
 - Reuse an unused fresh-authentication proof for `proof_ttl_seconds` instead of prompting again.
 - Offer the fediverse opt-in with the member's `@username@domain` address, and show a server's
   `integration_status`.
+- Send an `Idempotency-Key` when adding a spending entry, card or rewards status, and reuse it when
+  the member adds the same thing again after a failed add. Without it, adding again after a lost
+  response saves it twice. Treat a 404 when removing one of these, or a point valuation, as removed.
 - Show the member's `bluesky_account` on their profile, and offer "Share on Bluesky" on approved
   posts everyone can see.
 

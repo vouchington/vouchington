@@ -2,6 +2,8 @@ import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
+import { apiHeaders } from '@vouchington/utils/api-response-contract'
+import { parseIdempotencyKeyHeader } from '@services/contribution-gating/admit-route-contribution'
 import { apiQuery } from '../../api-query-contract.mts'
 import { createPaginationParser } from '@modules/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
@@ -45,12 +47,27 @@ app.route('/api/v1/my/cards').get(async (ctx: Context) => {
 
 // POST /api/v1/my/cards
 app.route('/api/v1/my/cards').post(async (ctx: Context) => {
+  apiHeaders('POST:/api/v1/my/cards', {
+    request: { 'Idempotency-Key': { type: 'string', format: 'uuid' } },
+    responses: {
+      409: {
+        errors: [
+          {
+            code: 'IDEMPOTENCY_KEY_REUSED',
+            message: 'This Idempotency-Key was already used for a different request.',
+          },
+        ],
+      },
+    },
+  })
   const currentUser = await requireAuth(ctx, 'POST:/api/v1/my/cards')
 
   const body = (await parseJsonBody(ctx, '10kb')) as CreateCardRequest
-  validateRequestContract(ctx, 'POST:/api/v1/my/cards', { body })
+  validateRequestContract(ctx, 'POST:/api/v1/my/cards', { header: ctx.req.headers, body })
 
-  const card = await createIndividualCard(currentUser, currentUser, body.card_topic_id)
+  const card = await createIndividualCard(currentUser, currentUser, body.card_topic_id, {
+    idempotencyKey: parseIdempotencyKeyHeader(ctx.req.headers['idempotency-key']),
+  })
 
   ctx.setStatus(201)
   ctx.json({ card })

@@ -115,6 +115,7 @@ export const nativeRewardsStatusApiFixtureCases: ApiFixtureCase[] = [
     method: 'POST',
     path,
     route: { routeTemplate: path },
+    requestHeaders: { 'Idempotency-Key': '70000000-0000-7000-8000-000000010740' },
     requestBody: { rewards_program_status_topic_id: one.rewards_program_status.id },
     status: 201,
     body: { rewards_program_status: topicOnlyStatus },

@@ -12,6 +12,7 @@ import { runAndCapture, seedUser } from '../run-support.mts'
 import { runLandingPageCandidateScenarios } from './landing-page-candidates.mts'
 import { seedLandingPageCreateIndexFixture } from '../seed-data/round-trip-shapes.mts'
 import { withRolledBackCapture } from './rollback-capture.mts'
+import { runIdempotentAddScenarios } from './idempotent-adds.mts'
 
 export async function runUserProfileRoundTripScenarios(): Promise<void> {
   await runLandingPageCandidateScenarios()
@@ -39,6 +40,7 @@ export async function runUserProfileRoundTripScenarios(): Promise<void> {
     undefined,
     'createIndividualCard',
   )
+  await runIdempotentAddScenarios(cardTopics[0].id)
 
   const representativeIndividual = await getOrCreateIndividual(seedUser)
   registerScenarioContract('individual-representative-read', {

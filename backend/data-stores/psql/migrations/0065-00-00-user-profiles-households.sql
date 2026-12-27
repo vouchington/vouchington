@@ -106,6 +106,9 @@ CREATE TABLE IF NOT EXISTS individual_cards (
 
   note TEXT,
 
+  -- guardrails-disable-next-line uuid-must-be-key
+  idempotency_key UUID,
+
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -123,6 +126,11 @@ CREATE INDEX IF NOT EXISTS idx_individual_cards__currency_code
 ON individual_cards (currency_code)
 WHERE currency_code IS NOT NULL;
 
+-- A repeated add with the same key finds the first row instead of storing a second one.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_individual_cards__owner_idempotency_key
+ON individual_cards (individual_id, idempotency_key)
+WHERE idempotency_key IS NOT NULL;
+
 COMMENT ON TABLE individual_cards IS 'Credit/debit cards held by individuals. An individual can hold multiple cards of the same type.';
 COMMENT ON COLUMN individual_cards.individual_id IS 'The individual who holds this card.';
 COMMENT ON COLUMN individual_cards.card_topic_id IS 'The card topic (references topics where topic_type = ''card'').';
@@ -134,6 +142,7 @@ COMMENT ON COLUMN individual_cards.received_sign_up_bonus_on IS 'Date the sign-u
 COMMENT ON COLUMN individual_cards.is_authorized_user IS 'TRUE if this card is an authorized user card on another account.';
 COMMENT ON COLUMN individual_cards.authorized_user_of_card_id IS 'The primary cardholder''s individual_cards row, if this is an AU.';
 COMMENT ON COLUMN individual_cards.note IS 'Free-text note about this card.';
+COMMENT ON COLUMN individual_cards.idempotency_key IS 'Key the client chose for this add; a retry with the same key returns this row. NULL when the client sent none.';
 
 CREATE TABLE IF NOT EXISTS individual_rewards_program_statuses (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
@@ -144,6 +153,9 @@ CREATE TABLE IF NOT EXISTS individual_rewards_program_statuses (
   started_on DATE,
   expires_on DATE,
   CHECK ((started_on IS NULL OR expires_on IS NULL) OR started_on <= expires_on),
+
+  -- guardrails-disable-next-line uuid-must-be-key
+  idempotency_key UUID,
 
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -158,11 +170,17 @@ CREATE OR REPLACE TRIGGER trigger_individual_rewards_program_statuses_updated_at
 CREATE INDEX IF NOT EXISTS idx_individual_rewards_program_statuses__status_topic_id
 ON individual_rewards_program_statuses (rewards_program_status_topic_id);
 
+-- A repeated add with the same key finds the first row instead of storing a second one.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_individual_rewards_program_statuses__owner_idempotency_key
+ON individual_rewards_program_statuses (individual_id, idempotency_key)
+WHERE idempotency_key IS NOT NULL;
+
 COMMENT ON TABLE individual_rewards_program_statuses IS 'Rewards program tier statuses held by individuals (e.g. Marriott Platinum Elite).';
 COMMENT ON COLUMN individual_rewards_program_statuses.individual_id IS 'The individual who holds this status.';
 COMMENT ON COLUMN individual_rewards_program_statuses.rewards_program_status_topic_id IS 'The specific tier status (references rewards_program_status_topics).';
 COMMENT ON COLUMN individual_rewards_program_statuses.started_on IS 'Date the status was earned or started.';
 COMMENT ON COLUMN individual_rewards_program_statuses.expires_on IS 'Date the status expires. NULL if ongoing.';
+COMMENT ON COLUMN individual_rewards_program_statuses.idempotency_key IS 'Key the client chose for this add; a retry with the same key returns this row. NULL when the client sent none.';
 
 CREATE TABLE IF NOT EXISTS spending_entries (
   -- an individual or household can have more than one entry for the same spending category
@@ -183,6 +201,9 @@ CREATE TABLE IF NOT EXISTS spending_entries (
 
   note TEXT,
 
+  -- guardrails-disable-next-line uuid-must-be-key
+  idempotency_key UUID,
+
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -200,6 +221,12 @@ CREATE OR REPLACE TRIGGER trigger_spending_entries_fn_update_updated_at
   FOR EACH ROW
   EXECUTE FUNCTION fn_update_updated_at();
 
+-- A repeated add with the same key finds the first row instead of storing a second one.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_spending_entries__owner_idempotency_key
+ON spending_entries (idempotency_key, individual_id, household_id)
+NULLS NOT DISTINCT
+WHERE idempotency_key IS NOT NULL;
+
 COMMENT ON TABLE spending_entries IS 'Spending amounts per category, associated with either a household or individual.';
 COMMENT ON COLUMN spending_entries.household_id IS 'The household this spending is for. Mutually exclusive with individual_id.';
 COMMENT ON COLUMN spending_entries.individual_id IS 'The individual this spending is for. Mutually exclusive with household_id.';
@@ -208,6 +235,7 @@ COMMENT ON COLUMN spending_entries.spending_frequency IS 'How often this spendin
 COMMENT ON COLUMN spending_entries.amount_minor_units IS 'Spending amount per frequency period in the currency minor unit.';
 COMMENT ON COLUMN spending_entries.currency_code IS 'Currency of the spending amount.';
 COMMENT ON COLUMN spending_entries.note IS 'Free-text note about this spending entry.';
+COMMENT ON COLUMN spending_entries.idempotency_key IS 'Key the client chose for this add; a retry with the same key returns this row. NULL when the client sent none.';
 
 -- Add FK from users.individual_id to individuals (column defined in 0010)
 ALTER TABLE users

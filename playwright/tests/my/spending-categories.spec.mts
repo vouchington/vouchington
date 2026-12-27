@@ -1,5 +1,5 @@
-import { navigateTo } from '../../helpers/hydration.mts'
-import { test, expect } from '../../helpers/test.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
+import { test, expect, type Page } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { randomSuffix, requireTestValue, scrollToLoadMore } from '@vouchington/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
@@ -165,5 +165,128 @@ test.describe('My Spending Categories household access', () => {
     await expect(page.getByTestId('spending-category-read-only')).toBeVisible()
     await expect(page.getByTestId('spending-category-edit-button')).toHaveCount(0)
     await expect(page.getByTestId('spending-category-remove-button')).toHaveCount(0)
+  })
+})
+
+async function pickCategory(page: Page, name: string): Promise<void> {
+  await page.getByTestId('topic-autocomplete-input').fill(name)
+  await page.getByTestId('topic-autocomplete-item').filter({ hasText: name }).click()
+}
+
+/** Lets the next matching write reach the server, then answers the page with a timeout. */
+async function loseNextReply(page: Page, method: 'POST' | 'DELETE', url: string): Promise<void> {
+  await page.route(
+    url,
+    async route => {
+      const request = route.request()
+      if (request.method() !== method) throw new Error(`Unexpected ${request.method()} request`)
+      const response = await route.fetch({
+        headers: {
+          ...request.headers(),
+          origin: new URL(request.url()).origin,
+          'sec-fetch-dest': 'empty',
+          'sec-fetch-mode': 'cors',
+          'sec-fetch-site': 'same-origin',
+        },
+      })
+      if (!response.ok()) throw new Error(`The server refused the ${method}: ${response.status()}`)
+      await route.fulfill({ status: 504, json: { code: 'GATEWAY_TIMEOUT' } })
+    },
+    { times: 1 },
+  )
+}
+
+/** The list changes before the server answers, so a reload has to wait for that answer. */
+function writeAnswered(page: Page, method: 'PATCH' | 'DELETE') {
+  return page.waitForResponse(
+    response =>
+      response.request().method() === method &&
+      response.url().includes('/api/v1/my/spending-categories/'),
+  )
+}
+
+test.describe('My Spending Categories writes', () => {
+  async function openAsNewUser(page: Page): Promise<string> {
+    const suffix = randomSuffix()
+    const user = await createTestUserDirect({ username: `pw-spending-write-${suffix}` })
+    const name = `Rent ${suffix}`
+    await insertTestSpendingCategory({ createdById: user.id, name })
+    await loginAsUser(page, user.id)
+    await navigateTo(page, '/my/spending-categories')
+    return name
+  }
+
+  test('keeps an added, edited and removed entry after a reload', async ({ page }) => {
+    const name = await openAsNewUser(page)
+    const names = page.getByTestId('spending-category-name')
+    await pickCategory(page, name)
+    await page.getByLabel('Amount', { exact: true }).fill('1250.50')
+    const note = `Note${'x'.repeat(300)}`
+    await page.getByLabel('Note (optional)').fill(note)
+    await page.getByTestId('add-category-form-add').click()
+    await expect(names).toHaveText([name])
+
+    await reloadPage(page)
+    await expect(page.getByTestId('spending-category-amount')).toContainText('1,250.50')
+    // An unbroken note must wrap instead of pushing the row's buttons off the page.
+    await expect(page.getByText(note)).toBeVisible()
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0)
+
+    await page.getByTestId('spending-category-edit-button').click()
+    await page.getByTestId('spending-category-edit-amount-input').fill('99')
+    const edited = writeAnswered(page, 'PATCH')
+    await page.getByTestId('spending-category-edit-save-button').click()
+    expect((await edited).status()).toBe(200)
+    await reloadPage(page)
+    await expect(page.getByTestId('spending-category-amount')).toContainText('$99')
+
+    await page.getByTestId('spending-category-remove-button').click()
+    const removed = writeAnswered(page, 'DELETE')
+    await page.getByTestId('category-summary-confirm').click()
+    expect((await removed).ok()).toBe(true)
+    await expect(names).toHaveCount(0)
+    await reloadPage(page)
+    await expect(page.getByTestId('add-category-form-add')).toBeAttached()
+    await expect(names).toHaveCount(0)
+  })
+
+  test.describe('when the reply is lost', () => {
+    test.use({
+      allowErrorToasts:
+        'The test loses the reply to a write on purpose, which shows a failure toast',
+      expectedServerErrors: [
+        { pattern: /\/my\/spending-categories/, reason: 'The test answers the write with a 504' },
+      ],
+    })
+
+    test('adding and removing again changes the list once', async ({ page }) => {
+      const name = await openAsNewUser(page)
+      const names = page.getByTestId('spending-category-name')
+      const add = page.getByTestId('add-category-form-add')
+      await loseNextReply(page, 'POST', '**/api/v1/my/spending-categories')
+      await pickCategory(page, name)
+      await page.getByLabel('Amount', { exact: true }).fill('5')
+      await add.click()
+      await expect(page.getByText(/Failed to add/)).toBeVisible()
+      await add.click()
+      await expect(names).toHaveText([name])
+      await reloadPage(page)
+      await expect(names).toHaveText([name])
+
+      await loseNextReply(page, 'DELETE', '**/api/v1/my/spending-categories/*')
+      await page.getByTestId('spending-category-remove-button').click()
+      await page.getByTestId('category-summary-confirm').click()
+      await expect(page.getByText(/Failed to remove/)).toBeVisible()
+      await page.getByTestId('spending-category-remove-button').click()
+      const removedAgain = writeAnswered(page, 'DELETE')
+      await page.getByTestId('category-summary-confirm').click()
+      expect((await removedAgain).status()).toBe(404)
+      await expect(names).toHaveCount(0)
+      await reloadPage(page)
+      await expect(add).toBeAttached()
+      await expect(names).toHaveCount(0)
+    })
   })
 })

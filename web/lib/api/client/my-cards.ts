@@ -1,11 +1,18 @@
 'use client'
 
 import { clientApi } from './instance'
+import { listEntryIdempotency } from './list-entry-idempotency'
+import { removeListEntry } from './remove-list-entry'
 import type { IndividualCardResponseBody } from '@/types/api-responses'
 import type { CreateMyCardBody, UpdateMyCardBody } from '@/types/my-cards'
 
 export function createMyCard(body: CreateMyCardBody): Promise<IndividualCardResponseBody> {
-  return clientApi.post<IndividualCardResponseBody>('/api/v1/my/cards', body)
+  const endpoint = '/api/v1/my/cards'
+  return listEntryIdempotency.run({ endpoint, body }, idempotencyKey =>
+    clientApi.post<IndividualCardResponseBody>(endpoint, body, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    }),
+  )
 }
 
 export function updateMyCard(
@@ -16,5 +23,5 @@ export function updateMyCard(
 }
 
 export function deleteMyCard(id: string): Promise<void> {
-  return clientApi.delete(`/api/v1/my/cards/${id}`)
+  return removeListEntry(clientApi.delete(`/api/v1/my/cards/${id}`))
 }

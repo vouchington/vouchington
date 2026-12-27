@@ -105,6 +105,7 @@ export const nativeCardApiFixtureCases: ApiFixtureCase[] = [
     method: 'POST',
     path: '/api/v1/my/cards',
     route: { routeTemplate: '/api/v1/my/cards' },
+    requestHeaders: { 'Idempotency-Key': '70000000-0000-7000-8000-000000010713' },
     requestBody: { card_topic_id: secondTopicId },
     auth: 'fixture-user',
     status: 201,
