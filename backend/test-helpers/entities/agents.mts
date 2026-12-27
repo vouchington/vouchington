@@ -59,7 +59,6 @@ export async function createTestAgent(options: CreateTestAgentOptions = {}) {
   const agentType = options.agentType ?? 'moderator'
   const random = createRandomString(10)
 
-  // Create a system user for the agent
   const systemUser = await createTestUserDirect({
     username: `agent-${random}`,
   })
@@ -69,7 +68,6 @@ export async function createTestAgent(options: CreateTestAgentOptions = {}) {
     sql`/* classifyTestAgentUser */ UPDATE users SET platform_account_kind = 'system' WHERE id = ${systemUser.id}`,
   )
 
-  // Insert into agents table
   const { rows } = await write(
     sql`/* createTestAgentInsertAgent */
     INSERT INTO agents (system_user_id, agent_type)
@@ -79,7 +77,6 @@ export async function createTestAgent(options: CreateTestAgentOptions = {}) {
   )
   const agent = rows[0]
 
-  // If moderator, insert into moderator_agents
   if (agentType === 'moderator') {
     const slug = options.slug ?? `mod-${random}`
     await write(
@@ -91,7 +88,6 @@ export async function createTestAgent(options: CreateTestAgentOptions = {}) {
     agent.slug = slug
   }
 
-  // If activated, set activated_at
   if (options.activated) {
     await write(
       sql`/* createTestAgentActivateAgent */
@@ -138,7 +134,6 @@ export async function setupTestAutotaggerAgent(): Promise<TestAgentPrompt> {
   let agentId: string
   if (existingAgentRows.length > 0) {
     agentId = existingAgentRows[0].id as string
-    // Restore soft-deleted agents
     if (existingAgentRows[0].deleted_at) {
       await write(
         sql`/* setupTestAutotaggerAgentRestoreAgent */ UPDATE agents SET deleted_at = NULL WHERE id = ${agentId}`,

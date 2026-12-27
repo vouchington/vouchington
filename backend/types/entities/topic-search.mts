@@ -3,7 +3,6 @@ import type { PaginatedResult } from '../pagination.mts'
 
 export type TopicSearchSort = 'new' | 'best' | 'relevance' | 'link_count'
 
-// Result type for topic search responses
 export type TopicSearchResult = PaginatedResult<'topic'> & {
   name: string
   slug: string

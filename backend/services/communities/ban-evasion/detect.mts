@@ -58,7 +58,6 @@ export async function detectBanEvasionForMember(
   const { embedding: embeddingResult, contentHash: contentHashResult } = postSignals
   const referralResult = await checkReferralLinksToBannedPosts(communityId, userId)
 
-  // Compute combined score
   const combinedScore = Math.min(
     1.0,
     (embeddingResult.matched ? SIGNAL_WEIGHTS.embedding * embeddingResult.score : 0) +

@@ -33,7 +33,6 @@ describe('SpendingCategoriesManager Integration Flow', () => {
     fireEvent.click(cancelButton)
     expect(screen.queryByText('Remove?')).not.toBeInTheDocument()
 
-    // Click Remove again, then Confirm
     fireEvent.click(screen.getByRole('button', { name: /Remove/i }))
     const confirmButtonNew = screen.getByRole('button', { name: /Confirm/i })
 

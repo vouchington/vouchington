@@ -18,7 +18,6 @@ export async function insertTestRewardsProgramStatus(data: {
     createdById: data.createdById,
   })
 
-  // Insert into rewards_program_status_topics table
   await write(
     sql`/* insertTestRewardsProgramStatus */
     INSERT INTO rewards_program_status_topics (topic_id)

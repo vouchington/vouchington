@@ -92,7 +92,6 @@ describe('UnlinkValidationButton', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Unlink' }))
-    // The confirm dialog has an "Unlink" action button
     const buttons = screen.getAllByRole('button', { name: 'Unlink' })
     // The last Unlink button is the confirm action inside the dialog
     fireEvent.click(buttons.at(-1)!)

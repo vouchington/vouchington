@@ -124,7 +124,6 @@ describe('pipeImportProgressToSSE', () => {
     expect(progressWrites).toHaveLength(1)
     expect(progressWrites[0]).toContain(JSON.stringify(chunk2))
 
-    // Clean up by triggering done
     trigger({ ...chunk2, completed: 5, done: true })
     await promise
   })

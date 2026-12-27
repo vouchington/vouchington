@@ -23,19 +23,15 @@ describe('SpendingCategoriesManager Integration Flow', () => {
   it('successfully creates a new spending category', async () => {
     render(<SpendingCategoriesManager initialData={makeInitialData()} />)
 
-    // Fill in category
     const autocompleteInput = screen.getByTestId('mock-topic-autocomplete-input')
     fireEvent.change(autocompleteInput, { target: { value: 'cat-2' } })
 
-    // Fill in amount
     const amountInput = screen.getByLabelText('Amount')
     fireEvent.change(amountInput, { target: { value: '200' } })
 
-    // Fill in frequency to monthly
     const frequencySelect = screen.getByLabelText('Frequency')
     fireEvent.change(frequencySelect, { target: { value: 'monthly' } })
 
-    // Fill in note
     const noteInput = screen.getByLabelText('Note (optional)')
     fireEvent.change(noteInput, { target: { value: 'Grocery note' } })
 

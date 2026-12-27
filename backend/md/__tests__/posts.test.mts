@@ -90,7 +90,6 @@ describe('posts', () => {
       const response = await request.get(`/md/posts?creator=${user.id}`).expect(200)
       expect(response.text).toMatch(/^---/)
       expect(response.text).toContain('has_next_page')
-      // response should have markdown headings for posts
       expect(response.text).toContain('## [')
     })
 

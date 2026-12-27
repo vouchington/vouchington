@@ -13,7 +13,6 @@ import { getBookmarksForEntities } from '@services/bookmarks/get'
 import { indexById } from '@modules/utils'
 import { parseBooleanish } from '@ts-shared/utils/query'
 
-// Pagination parser for recommended topics
 const recommendedTopicsParser = createPaginationParser({
   cursor: { type: ['score', 'name'] as const },
   limit: { min: 1, max: 100, default: 25 },
@@ -31,7 +30,6 @@ app.route('/api/v1/recommended-topics').get(async (ctx: Context) => {
   apiQuery('GET:/api/v1/recommended-topics', recommendedTopicsParser, recommendedTopicsFilters)
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/recommended-topics')
 
-  // Parse pagination and common filters
   const paginationOptions = parseRuntimePagination(recommendedTopicsParser, ctx.query)
   const query = prepareQueryForValidation(ctx.query, {
     ...recommendedTopicsParser.queryContract,

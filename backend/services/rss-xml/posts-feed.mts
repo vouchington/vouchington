@@ -106,13 +106,11 @@ async function buildPostsRssFeedImpl(options: PostsFeedOptions): Promise<string>
     }
   }
 
-  // Build post types filter
   const postTypes =
     postType !== undefined
       ? ([postType] as Post['post_type'][])
       : ([...VALID_RSS_POST_TYPES] as Post['post_type'][])
 
-  // Search for post IDs
   const { results, page_info } = await getPostIdsCached({
     related_topic_ids: topicIds.length > 0 ? topicIds : undefined,
     post_types: postTypes,

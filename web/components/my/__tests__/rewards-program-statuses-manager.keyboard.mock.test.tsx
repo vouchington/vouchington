@@ -78,7 +78,6 @@ describe('RewardsProgramStatusesManager keyboard submit', () => {
   it('Enter on the edit Since date input submits the edit form', () => {
     render(<RewardsProgramStatusesManager initialPage={initialPage} />)
 
-    // Open edit
     fireEvent.click(screen.getByRole('button', { name: /Edit/i }))
 
     const sinceInput = screen.getByLabelText('Since') as HTMLInputElement
@@ -91,7 +90,6 @@ describe('RewardsProgramStatusesManager keyboard submit', () => {
   it('Enter on the edit Until date input submits the edit form', () => {
     render(<RewardsProgramStatusesManager initialPage={initialPage} />)
 
-    // Open edit
     fireEvent.click(screen.getByRole('button', { name: /Edit/i }))
 
     const untilInput = screen.getByLabelText('Until') as HTMLInputElement

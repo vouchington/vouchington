@@ -172,7 +172,6 @@ describe('buildAdminTabItems dropdown sub-pages', () => {
 
     expect(keys).toContain('validations')
 
-    // Verify label by rendering the dropdown item's content
     const validationsItem = dropdownItems.find(d => d.key === 'validations')
     expect(validationsItem).toBeDefined()
     const { container } = render(validationsItem!.content)

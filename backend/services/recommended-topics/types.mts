@@ -15,7 +15,6 @@ export type RecommendedTopicsOptions = {
   spending_category?: boolean
   rss_feed?: boolean
 
-  // Sort option
   sort?: 'score' | 'best' // 'score' = weighted DESC (default), 'best' = name ASC
 }
 

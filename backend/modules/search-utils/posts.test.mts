@@ -2,7 +2,6 @@ import { it, expect, describe } from 'vitest'
 import { hasTextSearch, hasSemanticSearch, detectSearchSort } from './posts.mts'
 
 describe('posts', () => {
-  // hasTextSearch tests
   it('hasTextSearch returns true for valid query', () => {
     expect(hasTextSearch({ text_search_query: 'hello' })).toBe(true)
   })
@@ -19,7 +18,6 @@ describe('posts', () => {
     expect(hasTextSearch({})).toBe(false)
   })
 
-  // hasSemanticSearch tests
   it('hasSemanticSearch returns true for valid query', () => {
     expect(hasSemanticSearch({ semantic_search_query: 'hello' })).toBe(true)
   })
@@ -36,7 +34,6 @@ describe('posts', () => {
     expect(hasSemanticSearch({})).toBe(false)
   })
 
-  // detectSearchSort tests
   it('detectSearchSort returns "new" when no search query', () => {
     expect(detectSearchSort({})).toBe('new')
   })

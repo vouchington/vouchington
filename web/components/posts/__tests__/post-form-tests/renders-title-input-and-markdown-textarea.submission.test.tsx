@@ -54,7 +54,6 @@ describe('PostForm submission', () => {
     render(<PostForm postType='review' />)
     const textarea = screen.getByPlaceholderText('Write your post...')
     fireEvent.change(textarea, { target: { value: VALID_REVIEW_CONTENT } })
-    // Click rating star
     fireEvent.click(screen.getByRole('radio', { name: '3 stars' }))
     fireEvent.click(screen.getByText('Post'))
     await waitFor(() => {

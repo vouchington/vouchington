@@ -1,4 +1,3 @@
-// Export types
 export type {
   DeviceClass,
   DeviceContext,
@@ -6,10 +5,8 @@ export type {
   VerifyDeviceAndSessionTokenResult,
 } from './types.mts'
 
-// Export constants
 export * from './constants.mts'
 
-// Export functions
 export * from './create.mts'
 export * from './verify.mts'
 export * from './event-session.mts'

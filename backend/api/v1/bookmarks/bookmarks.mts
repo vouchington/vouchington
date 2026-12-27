@@ -24,7 +24,6 @@ app.route('/api/v1/bookmarks/:entityType/:entityId').get(async (ctx: Context) =>
   })
   const { entityType, entityId } = ctx.params
 
-  // Validate entity type is bookmarkable
   const hasAnyBookmark = entityRelationMetadatum.some(
     r => r.subject_type === 'user' && r.object_type === entityType && r.is_bookmark,
   )

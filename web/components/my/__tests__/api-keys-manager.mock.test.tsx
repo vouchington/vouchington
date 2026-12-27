@@ -100,7 +100,6 @@ describe('ApiKeysManager Integration Flow', () => {
   beforeEach(() => {
     vi.clearAllMocks()
 
-    // Mock navigator clipboard API
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText: vi.fn<VitestLooseMock>().mockResolvedValue(undefined) },
@@ -153,7 +152,6 @@ describe('ApiKeysManager Integration Flow', () => {
     const submitButton = screen.getByRole('button', { name: /^Create$/ })
     expect(submitButton).toBeDisabled()
 
-    // Cancel form
     const cancelButton = screen.getByRole('button', { name: /Cancel/i })
     fireEvent.click(cancelButton)
     expect(screen.queryByText('Create API key')).not.toBeInTheDocument()
@@ -196,7 +194,6 @@ describe('ApiKeysManager Integration Flow', () => {
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('voucha_rss_789_full_secret_value')
 
-    // Dismiss generated key alert
     const dismissButton = screen.getByRole('button', { name: /Dismiss/i })
     fireEvent.click(dismissButton)
     expect(
@@ -213,12 +210,10 @@ describe('ApiKeysManager Integration Flow', () => {
     // Confirm prompt should be visible
     expect(screen.getByText('Revoke key?')).toBeInTheDocument()
 
-    // Cancel revoke
     const cancelButton = screen.getByRole('button', { name: /Cancel/i })
     fireEvent.click(cancelButton)
     expect(screen.queryByText('Revoke key?')).not.toBeInTheDocument()
 
-    // Confirm revoke actually revokes the key
     fireEvent.click(screen.getByRole('button', { name: /Revoke/i }))
     const confirmButton = screen.getByRole('button', { name: /Confirm/i })
     await act(async () => {

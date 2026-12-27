@@ -46,7 +46,6 @@ export async function runDisputeResolutionAgent(
   // Manual reruns bypass only existing-draft idempotency.
   if (!rerunById && dispute.ai_drafted_at != null) return
 
-  // Fetch the review post content
   const { fetchEntityContent } = await import('@services/moderation')
   const entityContent = await fetchEntityContent('post', dispute.post_id)
   if (!entityContent) {

@@ -6,7 +6,6 @@ export const sanitizeEmailAddress = (
   emailAddress: string,
   env: DeployEnvironmentSource = process.env,
 ): string => {
-  // Trim and lowercase
   let sanitized = emailAddress.trim().toLowerCase()
 
   // On a deployed environment (staging or production), remove '+' and everything after it

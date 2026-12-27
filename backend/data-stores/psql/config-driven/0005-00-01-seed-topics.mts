@@ -52,7 +52,6 @@ SELECT id FROM updated_topic
 UNION ALL
 SELECT id FROM inserted_topic;`)
 
-    // Insert aliases
     for (const alias of aliases) {
       const safeAlias = escapeSqlString(alias.toLowerCase())
       parts.push(`

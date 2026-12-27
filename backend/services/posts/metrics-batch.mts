@@ -14,7 +14,6 @@ export const getPostMetricsByAnyBatch = async (
     return []
   }
 
-  // Normalize and validate inputs
   const normalizedInputs = idsOrSlugs.map((input, index) => {
     const trimmed = input.trim()
     const normalized = trimmed.toLowerCase()
@@ -42,7 +41,6 @@ export const getPostMetricsByAnyBatch = async (
     bookmarks__save: string
   }>(query.text, query.values, options)
 
-  // Build result array with nulls for missing entries
   const results: Array<PostMetrics | null> = new Array(idsOrSlugs.length).fill(null)
 
   for (const row of rows) {

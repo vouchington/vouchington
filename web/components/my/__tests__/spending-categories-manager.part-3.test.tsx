@@ -36,7 +36,6 @@ describe('SpendingCategoriesManager Integration Flow', () => {
       expect.objectContaining({ fallback: 'Please enter a valid amount' }),
     )
 
-    // Edit amount, frequency, and note
     fireEvent.change(amountInput, { target: { value: '180' } })
 
     const frequencySelect = screen.getAllByLabelText('Frequency')[0]!
@@ -45,7 +44,6 @@ describe('SpendingCategoriesManager Integration Flow', () => {
     const noteInput = screen.getAllByLabelText('Note')[0]!
     fireEvent.change(noteInput, { target: { value: 'Updated Coffee Note' } })
 
-    // Click Save
     await act(async () => {
       fireEvent.click(saveButton)
     })

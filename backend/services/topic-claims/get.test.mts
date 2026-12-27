@@ -83,7 +83,6 @@ describe('getVerifiedTopicClaim', () => {
     const result = await getVerifiedTopicClaim(topicId, claimant.id)
     // The claim exists but is not verified, so result should be null
     expect(result).toBeNull()
-    // Confirm the claim id exists
     expect(claim.id).toBeTruthy()
   })
 

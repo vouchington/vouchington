@@ -142,7 +142,6 @@ describe('categories', () => {
       { rss_feed_item_id: testRssFeedItemId, categories: [uniqueCategory] },
     ])
 
-    // Prime the cache
     const before = await getRssFeedItemByIdCached(testRssFeedItemId)
     const beforeCategory = before?.categories?.find(c => c.category_text === uniqueCategory)
     expect(beforeCategory?.topic).toBeNull()

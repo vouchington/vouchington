@@ -133,7 +133,6 @@ describe('ReferralLinkCard', () => {
         variant='compact'
       />,
     )
-    // The label link is present
     const labelLink = screen.getByRole('link', { name: 'My Referral Link' })
     expect(labelLink).toHaveAttribute('href', 'https://example.com/ref/abc')
     // The Open button must NOT be rendered in compact mode

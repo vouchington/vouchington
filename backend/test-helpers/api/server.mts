@@ -37,7 +37,6 @@ const testRequestIpState = globalThis as typeof globalThis & {
   vouchaTestRequestIpCounter?: number
 }
 
-// Extend the supertest agent with authentication helper
 export interface AuthenticatedAgent extends supertest.Agent {
   authenticateAs: (user: PrivateUser) => Promise<void>
   authenticateAsRaw: (user: PrivateUser) => Promise<void>

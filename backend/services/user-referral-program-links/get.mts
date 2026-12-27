@@ -31,7 +31,6 @@ export async function getUserReferralLinks(
   assert(Number.isInteger(limit), 422, 'limit must be an integer')
   assert(limit > 0 && limit <= 100, 422, 'limit must be between 1 and 100')
 
-  // Decode cursor if provided
   let cursorId: string | undefined
   if (after) {
     const cursor = decodeUuidCursor(
