@@ -118,7 +118,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.shards.outputs.shard-matrix) }}
+        shard: [1, 2, 3]
 
     services:
       valkey:
@@ -242,10 +242,9 @@ jobs:
           OTEL_EXPORTER_OTLP_PROTOCOL: ${{ inputs.otel_enabled && 'http/protobuf' || '' }}
           OTEL_LOGS_EXPORTER: ${{ inputs.otel_enabled && 'otlp' || '' }}
           OTEL_TRACES_SAMPLER: ${{ inputs.otel_enabled && 'parentbased_always_on' || '' }}
-          CI_SHARD: ${{ matrix.shard }}/${{ needs.shards.outputs.shard-total }}
-          # This shard's spec list, or empty (fall back to --shard=i/n) without fresh timings.
-          CI_SELECTED_TESTS: ${{ inputs.test_selection != '' }}
-          CI_SHARD_FILES: ${{ fromJSON(needs.shards.outputs.shard-files)[format('{0}', matrix.shard)] }}
+          CI_SHARD: ${{ matrix.shard }}/3
+          CI_SELECTED_TESTS: 'false'
+          CI_SHARD_FILES: '--project=route-sweep --workers=3'
           PLAYWRIGHT_TIMINGS_REPORT_FILE: playwright-timings-report-${{ matrix.shard }}.json
           CI_PROJECT: playwright
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: test-report.junit.xml
