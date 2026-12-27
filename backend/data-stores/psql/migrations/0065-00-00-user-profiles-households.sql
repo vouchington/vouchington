@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS individual_cards (
 
   opened_on DATE,
   closed_on DATE,
+  CONSTRAINT individual_cards_date_order CHECK (closed_on >= opened_on),
   credit_limit_minor_units BIGINT,
   CHECK (credit_limit_minor_units BETWEEN 0 AND 9007199254740991),
   currency_code currency_codes REFERENCES currencies(code) ON DELETE RESTRICT,

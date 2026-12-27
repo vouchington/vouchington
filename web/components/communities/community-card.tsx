@@ -21,6 +21,7 @@ interface CommunityCardProps {
     | 'slug'
     | 'name'
     | 'visibility'
+    | 'archived_at'
     | 'markdown'
     | 'default_language'
     | 'lingua_rs_detected_language'
@@ -98,6 +99,11 @@ export function CommunityCard({
             detectedLanguage={community.lingua_rs_detected_language}
             className='mt-1 line-clamp-2 text-sm text-muted-foreground'
           />
+          {community.archived_at && (
+            <p className='mt-1 text-sm text-muted-foreground'>
+              {t('shared.communityArchive.readOnly')}
+            </p>
+          )}
           {metricsParts.length > 0 && (
             <p className='mt-1 text-sm text-muted-foreground'>{metricsParts.join(' · ')}</p>
           )}
@@ -118,7 +124,7 @@ export function CommunityCard({
               className='rounded-md object-cover'
             />
           )}
-          {!hideJoinButton && (
+          {!hideJoinButton && !community.archived_at && (
             <JoinButton
               communitySlug={community.slug}
               visibility={community.visibility}

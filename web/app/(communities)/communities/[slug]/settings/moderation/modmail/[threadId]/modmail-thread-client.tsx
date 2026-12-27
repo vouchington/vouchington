@@ -104,15 +104,15 @@ export function ModmailThreadClient({
 
       <ModmailMessageList messages={messages} />
 
-      {!thread.resolved_at && (
-        <ModmailThreadComposeForm
-          communitySlug={communitySlug}
-          threadId={thread.id}
-          onSent={message => {
-            setMessages(prev => [...prev, message])
-          }}
-        />
-      )}
+      <ModmailThreadComposeForm
+        communitySlug={communitySlug}
+        threadId={thread.id}
+        resolved={Boolean(thread.resolved_at)}
+        onResolved={setThread}
+        onSent={message => {
+          setMessages(prev => [...prev, message])
+        }}
+      />
     </div>
   )
 }

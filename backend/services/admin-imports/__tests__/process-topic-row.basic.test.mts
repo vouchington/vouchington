@@ -106,7 +106,6 @@ describe('process-topic-row (basic)', () => {
     const feedSlug = `test-feed-${suffix}`
     const feedUrl = `https://rss-feed-suffix-test-${suffix}.example.com/feed.xml`
 
-    // Create the parent topic first
     const parentRow = await makeRow(admin, { slug: parentSlug, name: `Parent Org ${suffix}` })
     await processTopicRow(admin, parentRow)
 

@@ -29,15 +29,12 @@ const dismissTable = getEntityRelationTableNameOrThrow({
 })
 
 describe('getFriendRecommendations', () => {
-  // Current user and their github account
   let currentUser: PrivateUser
   const currentGithubId = createRandomTestProviderUserId()
 
-  // A friend who is also on the platform
   let friendUser: PrivateUser
   const friendGithubId = createRandomTestProviderUserId()
 
-  // A second friend for pagination tests
   let friend2User: PrivateUser
   const friend2GithubId = createRandomTestProviderUserId()
 
@@ -46,7 +43,6 @@ describe('getFriendRecommendations', () => {
     friendUser = await createTestUser()
     friend2User = await createTestUser()
 
-    // Set up github accounts
     await insertTestOAuthAccount('github', currentGithubId, null)
     await connectTestOAuthAccount('github', currentUser.id, currentGithubId)
 
@@ -56,7 +52,6 @@ describe('getFriendRecommendations', () => {
     await insertTestOAuthAccount('github', friend2GithubId, null)
     await connectTestOAuthAccount('github', friend2User.id, friend2GithubId)
 
-    // Insert github friendship: currentUser follows friendUser and friend2User
     await insertTestFriend('github', currentGithubId, friendGithubId)
     await insertTestFriend('github', currentGithubId, friend2GithubId)
   })
@@ -197,7 +192,6 @@ describe('getFriendRecommendations', () => {
       after: page1.page_info.end_cursor,
     })
 
-    // Pages should not overlap
     const page1Ids = page1.results.map(r => r.id)
     const page2Ids = page2.results.map(r => r.id)
     const overlap = page1Ids.filter(id => page2Ids.includes(id))
@@ -234,7 +228,6 @@ describe('getFriendRecommendations', () => {
   })
 
   it('excludes users with processing_restricted_at set', async () => {
-    // Set up isolated users and github accounts for this test
     const viewerUser: PrivateUser = await createTestUser()
     const restrictedUser: PrivateUser = await createTestUser()
     const unrestricted: PrivateUser = await createTestUser()
@@ -252,20 +245,16 @@ describe('getFriendRecommendations', () => {
     await insertTestOAuthAccount('github', unrestrictedGithubId, null)
     await connectTestOAuthAccount('github', unrestricted.id, unrestrictedGithubId)
 
-    // Both are github friends of the viewer
     await insertTestFriend('github', viewerGithubId, restrictedGithubId)
     await insertTestFriend('github', viewerGithubId, unrestrictedGithubId)
 
-    // Restrict processing for restrictedUser
     await updateUserFields(restrictedUser.id, { processing_restricted_at: true })
 
     const result = await getFriendRecommendations(viewerUser)
     const ids = result.results.map(r => r.id)
 
-    // The restricted user must not appear in recommendations
     expect(ids).not.toContain(restrictedUser.id)
 
-    // The unrestricted user must appear in recommendations
     expect(ids).toContain(unrestricted.id)
   })
 })

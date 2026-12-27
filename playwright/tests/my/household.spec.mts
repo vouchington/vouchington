@@ -101,6 +101,35 @@ test.describe('My Household', () => {
     await expect(fallbackName).toHaveText('Household member')
   })
 
+  test('only offers removal for the other member, including after the owner is left alone', async ({
+    page,
+  }) => {
+    const owner = await createHouseholdUser()
+    const member = await createHouseholdUser(`hh-other-${randomSuffix()}`)
+    const household = await insertTestHousehold(owner.id)
+    await addMember(household.id, owner)
+    const membership = await addMember(household.id, member)
+    await loginAndOpenHousehold(page, owner)
+
+    const rows = page.getByTestId('household-member-row')
+    const ownerRow = rows.filter({ hasText: 'Household member' })
+    const memberRow = rows.filter({ hasText: `@${member.username}` })
+    await expect(ownerRow).toBeVisible()
+    await expect(ownerRow.getByTestId('household-remove')).toHaveCount(0)
+    await memberRow.getByTestId('household-remove').click()
+    const removed = page.waitForResponse(
+      response =>
+        response.request().method() === 'DELETE' &&
+        new URL(response.url()).pathname ===
+          `/api/v1/households/${household.id}/memberships/${membership.id}`,
+    )
+    await memberRow.getByTestId('household-remove-confirm').click()
+    expect((await removed).status()).toBe(204)
+    await expect(rows).toHaveCount(1)
+    await expect(ownerRow).toBeVisible()
+    await expect(page.getByTestId('household-remove')).toHaveCount(0)
+  })
+
   test('lets a member-only user create an owned household with an empty request body', async ({
     page,
   }) => {

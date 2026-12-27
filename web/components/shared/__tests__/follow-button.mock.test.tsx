@@ -4,6 +4,9 @@ import { render, screen, fireEvent, act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { FollowButton } from '../follow-button'
 import type { User } from '@/types/user'
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
 
 const mockNav = createNavMock()
 
@@ -162,39 +165,37 @@ describe('follow-button', () => {
       expect(mockUnbookmarkEntity).toHaveBeenCalledWith('topic', 'topic-1', 'follow')
     })
 
-    it('reverts to Follow and shows error toast when bookmarkEntity fails', async () => {
-      mockBookmarkEntity.mockRejectedValue(new Error('Network error'))
-      render(
-        <FollowButton
-          entityType='topic'
-          entityId='topic-1'
-          isFollowing={false}
-        />,
-      )
-      fireEvent.click(screen.getByRole('button', { name: 'Follow' }))
-      await act(async () => {
-        await mockBookmarkEntity.mock.results.at(-1)!.value.catch(() => undefined)
-      })
-      expect(mockToastError).toHaveBeenCalled()
-      expect(screen.getByRole('button', { name: 'Follow' })).toBeInTheDocument()
-    })
-
-    it('reverts to Following and shows error toast when unbookmarkEntity fails', async () => {
-      mockUnbookmarkEntity.mockRejectedValue(new Error('Network error'))
-      render(
-        <FollowButton
-          entityType='topic'
-          entityId='topic-1'
-          isFollowing
-        />,
-      )
-      fireEvent.click(screen.getByRole('button', { name: 'Following' }))
-      await act(async () => {
-        await mockUnbookmarkEntity.mock.results.at(-1)!.value.catch(() => undefined)
-      })
-      expect(mockToastError).toHaveBeenCalled()
-      expect(screen.getByRole('button', { name: 'Following' })).toBeInTheDocument()
-    })
+    it.each([
+      { locale: 'en-US', isFollowing: false, name: 'Follow', entityType: 'topic' },
+      { locale: 'en-US', isFollowing: true, name: 'Following', entityType: 'topic' },
+      { locale: 'es', isFollowing: false, name: 'Seguir', entityType: 'topic' },
+      { locale: 'es', isFollowing: true, name: 'Siguiendo', entityType: 'rss_feed' },
+    ])(
+      'restores $name and shows the full failure in $locale for $entityType',
+      async ({ locale, isFollowing, name, entityType }) => {
+        mergeMessages('es', esMessages)
+        const write = isFollowing ? mockUnbookmarkEntity : mockBookmarkEntity
+        write.mockRejectedValue(new Error('Network error'))
+        render(
+          <UiLocaleProvider uiLocale={locale}>
+            <FollowButton
+              entityType={entityType}
+              entityId='item-1'
+              isFollowing={isFollowing}
+            />
+          </UiLocaleProvider>,
+        )
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name }))
+        })
+        expect(mockToastError).toHaveBeenCalledWith(
+          locale === 'es'
+            ? 'Error al actualizar el seguimiento. Inténtalo de nuevo.'
+            : 'Failed to update follow status. Please try again.',
+        )
+        expect(screen.getByRole('button', { name })).toBeInTheDocument()
+      },
+    )
 
     it('renders tooltip text when tooltip prop is provided', () => {
       render(

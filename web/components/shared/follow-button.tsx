@@ -48,7 +48,7 @@ export function FollowButton({
       predicate='follow'
       activeLabel={resolvedActiveLabel}
       inactiveLabel={resolvedInactiveLabel}
-      errorLabel='follow'
+      errorLabel={t('shared.follow.errorLabel')}
       initialActive={isFollowing}
       tooltip={tooltip}
       data-pw={dataPw}

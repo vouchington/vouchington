@@ -28,7 +28,10 @@ describe('GCS batch storage', () => {
   })
 
   it('streams batch input and image objects through the real GCS emulator API', async () => {
-    const { endpoint } = inject('gcsEmulator')
+    const endpoint = process.versions.bun
+      ? process.env.BUN_TEST_GCS_ENDPOINT
+      : inject('gcsEmulator').endpoint
+    if (!endpoint) throw new Error('Missing GCS emulator endpoint')
     const bucket = `gemini-${randomUUID()}`
     await createGcsTestBucket(endpoint, bucket)
     const fixture = createVertexHttpFixture()

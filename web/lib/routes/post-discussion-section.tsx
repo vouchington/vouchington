@@ -1,4 +1,4 @@
-import { PostDetailTabs } from '@/components/posts/post-detail-tabs'
+import { DiscussionTabs } from '@/components/posts/discussion-tabs'
 import { isCommentsTabAlone } from '@/components/posts/post-detail-tab-visibility'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { formatNumber } from '@ts-shared/utils/format'
@@ -43,16 +43,15 @@ export async function renderPostDiscussion(
       })
     : undefined
   return (
-    <>
-      <PostDetailTabs
-        activeTab='comments'
-        commentCount={commentCount}
-        postType={slug}
-        postId={post.slug || post.id}
-        isAuthenticated={isAuthenticated}
-      />
+    <DiscussionTabs
+      audience={{ privacy: post.privacy, broadcast: post.broadcast }}
+      snapshot={{ count: commentCount, updatedAt: metrics?.updated_at }}
+      postType={slug}
+      postId={post.slug || post.id}
+      isAuthenticated={isAuthenticated}
+    >
       {comments &&
         (await renderPostComments(id, comments, post, slug, currentUser, t, commentsHeading))}
-    </>
+    </DiscussionTabs>
   )
 }

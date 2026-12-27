@@ -133,14 +133,12 @@ describe('process-topic-row (extensions and referral)', () => {
     const parentSlug = `parent-topic-${suffix}`
     const childSlug = `child-topic-${suffix}`
 
-    // Create parent first
     const parentRow = await makeRow(admin, {
       slug: parentSlug,
       name: `Parent ${suffix}`,
     })
     await processTopicRow(admin, parentRow)
 
-    // Create child with parent_slugs
     const childRow = await makeRow(admin, {
       slug: childSlug,
       name: `Child ${suffix}`,
@@ -190,7 +188,6 @@ describe('process-topic-row (extensions and referral)', () => {
       parent_slugs: `nonexistent-parent-${suffix}`,
     })
 
-    // Should not throw
     const topicId = await processTopicRow(admin, row)
     expect(topicId).toBeTruthy()
   })
@@ -220,7 +217,6 @@ describe('process-topic-row (extensions and referral)', () => {
     const programSlug = `acme-referral-${suffix}`
     const validationSlug = `acme_referral_${suffix}`
 
-    // Create company topic first
     const companyRow = await makeRow(admin, {
       slug: companySlug,
       name: `Acme Corp ${suffix}`,
@@ -228,7 +224,6 @@ describe('process-topic-row (extensions and referral)', () => {
     })
     await processTopicRow(admin, companyRow)
 
-    // Process referral program row
     const programRow = await makeRow(admin, {
       slug: programSlug,
       name: `Acme Referral Program ${suffix}`,
@@ -287,12 +282,10 @@ describe('process-topic-row (extensions and referral)', () => {
     const topic = await getTopicByAny(topicId1)
     const attrs = await getReferralProgramAttributes(topic!)
     expect(attrs).not.toBeNull()
-    // Only one validation should be linked even after two runs
     expect(
       (await listReferralLinkValidationsForProgram(topicId1, { limit: 2 })).results,
     ).toHaveLength(1)
 
-    // Only one rule should exist even after two runs
     const validation = await getReferralLinkValidationBySlug(validationSlug)
     const { results: rules } = await getReferralLinkValidationRules(validation!.id)
     expect(rules).toHaveLength(1)

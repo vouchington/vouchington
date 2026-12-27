@@ -27,7 +27,6 @@ describe('get-batch', () => {
       title: 'Test Post 3',
       markdown: 'Content 3',
     })
-    // Fetch in specific order
     const results = await getPostsByAnyBatch([post2.id, post1.id, post3.id])
 
     expect(results).toHaveLength(3)
@@ -60,7 +59,6 @@ describe('get-batch', () => {
       markdown: 'Content 3',
       slug: slug3,
     })
-    // Fetch by slugs in specific order
     const results = await getPostsByAnyBatch([slug2, slug1, slug3, slug2])
 
     expect(results).toHaveLength(4)
@@ -85,7 +83,6 @@ describe('get-batch', () => {
       markdown: 'Content',
       slug,
     })
-    // Mix IDs and slugs
     const results = await getPostsByAnyBatch([post1.id, slug])
 
     expect(results).toHaveLength(2)

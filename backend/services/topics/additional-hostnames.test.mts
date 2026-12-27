@@ -101,7 +101,6 @@ describe('additional-hostnames', () => {
     const additionalHostname = `idem-extra-${random}.example.com`
 
     await addAdditionalHostname(topic.id, additionalHostname, user.id)
-    // Adding the same hostname again should not throw
     await addAdditionalHostname(topic.id, additionalHostname, user.id)
 
     const { results: list } = await getAdditionalHostnames(topic.id)

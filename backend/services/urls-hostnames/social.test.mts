@@ -26,7 +26,6 @@ describe('getFriendTrustedHostnames', () => {
     friend2 = await createTestUser()
     strangerUser = await createTestUser()
 
-    // currentUser follows friend1 and friend2
     await insertTestLocalFollow(currentUser.id, friend1.id)
     await insertTestLocalFollow(currentUser.id, friend2.id)
 
@@ -34,11 +33,9 @@ describe('getFriendTrustedHostnames', () => {
     hostnameId2 = await insertTestUrlHostname({ hostname: `social-h2-${random}.example.com` })
     hostnameId3 = await insertTestUrlHostname({ hostname: `social-h3-${random}.example.com` })
 
-    // Both friends upvote hostname1
     await upsertHostnameVote(hostnameId1, friend1.id, 1)
     await upsertHostnameVote(hostnameId1, friend2.id, 1)
 
-    // Only friend1 upvotes hostname2
     await upsertHostnameVote(hostnameId2, friend1.id, 1)
 
     // Stranger upvotes hostname3 (should not appear for currentUser)

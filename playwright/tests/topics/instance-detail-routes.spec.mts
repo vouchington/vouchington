@@ -49,8 +49,7 @@ test.describe('Instance Detail Routes', () => {
     topicSlug = `instance-detail-${suffix}`
     const topic = await insertTestTopic(hostname, topicSlug, 'fediverse_instance')
     topicId = topic.id
-    const hostnameId = await linkTopicHostname(topicId, hostname)
-    await insertTestFediverseInstanceMetadata(topicId, hostnameId, {
+    await insertTestFediverseInstanceMetadata(topicId, hostname, {
       software: 'mastodon',
       protocol: 'activitypub',
       version: '4.4.0',

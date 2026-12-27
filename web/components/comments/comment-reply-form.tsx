@@ -1,5 +1,6 @@
 'use client'
-import { useId, useRef, useState } from 'react'
+import { PublishedCommentChange } from './published-comment-change'
+import { use, useId, useRef, useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -45,6 +46,7 @@ export function CommentReplyForm({
   dataPw = 'comment-reply-textarea',
 }: CommentReplyFormProps) {
   const t = useTranslations()
+  const recordChange = use(PublishedCommentChange)
   const uiLocale = useUiLocale()
   const resolvedPlaceholder =
     placeholder ?? t('extracted.comments.commentReplyForm.writeAComment_a89a1ed2')
@@ -100,6 +102,7 @@ export function CommentReplyForm({
         textareaRef.current.style.height = 'auto'
       }
       notifySuccess(t('extracted.comments.commentReplyForm.commentPosted_f79769cc'))
+      if (comment.clearance_status === 'approved') recordChange?.('added', comment)
       onSuccess(comment, html)
     } catch (err) {
       const quota = readContributionQuotaError(t, uiLocale, err, 'comment')

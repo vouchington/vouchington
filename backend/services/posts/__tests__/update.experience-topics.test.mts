@@ -149,7 +149,6 @@ describe('update.experience-topics', () => {
         }),
       ).rejects.toMatchObject({ status: 422 })
 
-      // Both stores must still reflect the original topicA
       const unchanged = await getPostByAny(post.id)
       expect((unchanged!.structured_data as { topic_ids: string[] }).topic_ids).toEqual([topicA])
       const topicIds = await getPostExperienceTopicIds(post.id)

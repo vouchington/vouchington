@@ -12,7 +12,6 @@ describe('query-builder (pagination and moderation)', () => {
       id_lt: testId,
     })
 
-    // Should add posts.id < ? predicate
     expect(query.sql).toContain('posts.id <')
     expect(query.values).toContain(testId)
   })
@@ -36,10 +35,7 @@ describe('query-builder (pagination and moderation)', () => {
       drafts: true,
     })
 
-    // Should NOT have published_at IS NOT NULL filter when viewing own drafts
-    // Check that we still filter by deleted_at but can see unpublished
     expect(query.sql).toContain('deleted_at IS NULL')
-    // The query should allow both published and unpublished posts
   })
 
   it('buildPostSearchQuery enforces published_at for non-matching user', () => {
@@ -86,7 +82,6 @@ describe('query-builder (pagination and moderation)', () => {
       id_lt: testId,
     })
 
-    // Should add composite pagination predicate using tuple comparison: (votes_score_sort, posts.id) < (?, ?)
     expect(query.sql).toContain('votes_score_sort')
     expect(query.sql).toContain('(posts.votes_score_sort, posts.id) < (?, ?)')
     expect(query.values).toContain(testScore)
@@ -113,7 +108,6 @@ describe('query-builder (pagination and moderation)', () => {
       id_lt: testId,
     })
 
-    // Should add composite pagination predicate using tuple comparison with ts_rank expression
     expect(query.sql).toContain('ranking_score')
     expect(query.sql).toContain('posts.id) < (?, ?)')
     expect(query.values).toContain(testRanking)
@@ -233,7 +227,6 @@ describe('query-builder (pagination and moderation)', () => {
     const userId = '123e4567-e89b-12d3-a456-426614174000'
     const query = buildPostSearchQuery({ id: userId } as unknown as PrivateUser, {})
 
-    // Query should allow viewing flagged posts if created_by_id matches
     expect(query.sql).toContain('created_by_id')
     expect(query.values).toContain(userId)
   })
@@ -251,7 +244,6 @@ describe('query-builder (pagination and moderation)', () => {
       {},
     )
 
-    // Admins bypass the clearance gate entirely
     expect(query.sql).not.toContain('approved_at IS NOT NULL')
   })
 

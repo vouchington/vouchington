@@ -66,7 +66,7 @@ describe('addConversationParticipant messaging guard', () => {
     ).rejects.toMatchObject({ status: 403 })
 
     await insertTestLocalFollow(owner.id, recipient.id)
-    const participant = await addConversationParticipant(owner.id, conversationId, recipient.id)
+    const { participant } = await addConversationParticipant(owner.id, conversationId, recipient.id)
     expect(participant.user_id).toBe(recipient.id)
   })
 })

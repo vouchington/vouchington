@@ -9,6 +9,7 @@ import { HashtagSearchInput } from '@/components/shared/hashtag-search-input'
 import { getSearchDefaultSortValidationError } from './list-filters-validation'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ListFiltersSortSelect } from './list-filters-sort-select'
+import { cn } from '@/lib/utils'
 
 interface SortOption<T extends string = string> {
   label: string
@@ -119,8 +120,18 @@ export function ListFilters<T extends string = string, U extends string = T>({
     )
   }
   const formId = `${searchInputId}-form`
+  // The browser can paint before the HTML for the sort select and search button, the last controls,
+  // has arrived. The row's own pseudo-elements hold their places, at the same sizes, until each one
+  // is there; otherwise the controls before them are squeezed and moved down when they arrive.
   return (
-    <div className='flex flex-1 flex-wrap items-center gap-2'>
+    <div
+      className={cn(
+        'flex flex-1 flex-wrap items-center gap-2',
+        "after:order-2 after:h-11 after:w-11 after:content-[''] has-[button[type=submit]]:after:hidden",
+        showSort &&
+          "before:order-1 before:h-11 before:w-40 before:content-[''] sm:before:h-9 has-[[data-slot=list-filters-sort]]:before:hidden",
+      )}
+    >
       <form
         id={formId}
         className='contents'

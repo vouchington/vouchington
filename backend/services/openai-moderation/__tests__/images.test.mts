@@ -62,7 +62,6 @@ describe('images', () => {
     expect(result.flagged).toBe(false)
     expect(result.results).toBeDefined()
 
-    // Verify moderation was saved to database
     const updated = await getImageByAny(image.id)
     expect(updated?.openai_omni_moderation_results).toBeDefined()
     expect(updated?.is_flagged_by_openai_omni_moderation).toBe(false)
@@ -135,7 +134,6 @@ describe('images', () => {
 
     expect(result.flagged).toBe(true)
 
-    // Verify image was deleted
     const deleted = await getImageByAny(image.id)
     expect(deleted).toBeNull() // getImageByAny excludes deleted images
   })

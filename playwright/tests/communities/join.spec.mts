@@ -1,6 +1,7 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
+import { apiRequest } from '../../helpers/api-request.mts'
 import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state.mts'
 import {
   randomSuffix,
@@ -43,6 +44,42 @@ async function seedCommunityWithOwner(options: {
 }
 
 test.describe('Community Join/Leave', () => {
+  test('an existing member can leave only after the owner restores an archived community', async ({
+    page,
+    withMonitoredPage,
+  }) => {
+    const { suffix, slug, communityId, owner } = await seedCommunityWithOwner({
+      prefix: 'archive',
+      visibility: 'public',
+    })
+    const member = requireTestValue(
+      await createTestUser({ username: `archive-member-${suffix}` }),
+      'Failed to create member',
+    )
+    await insertTestCommunityMember({ communityId, userId: member.id, role: 'member' })
+    await loginAsUser(page, member.id)
+    await withMonitoredPage(async ownerPage => {
+      await loginAsUser(ownerPage, owner.id)
+      const path = `/api/v1/communities/${slug}`
+      const archived = await apiRequest(ownerPage, 'PATCH', path, { archive: true })
+      expect(archived.ok()).toBe(true)
+      await navigateTo(page, `/communities/${slug}`)
+      const status = page
+        .getByTestId('community-header')
+        .getByText('Archived. This community is read-only.')
+      await expect(status).toBeVisible()
+      await expect(page.getByTestId('join-button-leave')).toHaveCount(0)
+      const restored = await apiRequest(ownerPage, 'PATCH', path, { archive: false })
+      expect(restored.ok()).toBe(true)
+      await reloadPage(page)
+      await expect(status).toHaveCount(0)
+      await page.getByTestId('join-button-leave').click()
+      await expect(page.getByTestId('community-join-button')).toBeVisible()
+      await reloadPage(page)
+      await expect(page.getByTestId('community-join-button')).toBeVisible()
+    })
+  })
+
   test('signed-in user joins an open community, sees themselves in members, persists across reload, and leaves', async ({
     page,
   }) => {

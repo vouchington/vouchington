@@ -49,7 +49,6 @@ describe('archive', () => {
       await archivePost(postId, user.id)
       const secondFields = await getPostArchivedFields(postId)
 
-      // archived_at should not change on second call
       expect(secondFields?.archived_at).toEqual(firstFields?.archived_at)
     })
   })

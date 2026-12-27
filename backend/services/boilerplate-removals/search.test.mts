@@ -35,7 +35,6 @@ describe('search', () => {
       await createEligibleCrawl(urls[1]!.id, crawler.id, new Date(Date.now() - 2 * 86400000))
       await createEligibleCrawl(urls[2]!.id, crawler.id, new Date(Date.now() - 1 * 86400000))
 
-      // Create a recent boilerplate removal (within 7 days)
       await createBoilerplateRemoval(
         urls[0]!.hostname.id,
         '/blog',
@@ -107,7 +106,6 @@ describe('search', () => {
       await createEligibleCrawl(urls[1]!.id, crawler.id, new Date())
       await createEligibleCrawl(urls[2]!.id, crawler.id, new Date())
 
-      // No boilerplate removal created, so this path should be included
       const { candidates: results } = await searchParentPathsNeedingBoilerplateRemoval(
         [urls[0]!.hostname.id],
         100,

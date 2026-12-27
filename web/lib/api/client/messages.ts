@@ -16,11 +16,16 @@ export function createDirectConversation(
   })
 }
 
+interface AddParticipantResponse {
+  participant: DirectMessageParticipant
+  participants: DirectMessageParticipant[]
+}
+
 export function addConversationParticipant(
   conversationId: string,
   userId: string,
-): Promise<{ participant: DirectMessageParticipant }> {
-  return clientApi.post<{ participant: DirectMessageParticipant }>(
+): Promise<AddParticipantResponse> {
+  return clientApi.post<AddParticipantResponse>(
     `/api/v1/my/messages/${conversationId}/participants`,
     { user_id: userId },
   )

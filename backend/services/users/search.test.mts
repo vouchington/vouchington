@@ -64,7 +64,6 @@ describe('searchUsers', () => {
 
     const { results } = await searchUsers(prefix, { limit: 999 })
 
-    // Just verify it doesn't error and returns valid results
     expect(Array.isArray(results)).toBe(true)
     expect(results.some(u => u.id === user!.id)).toBe(true)
   })
