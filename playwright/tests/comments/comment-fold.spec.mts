@@ -1,4 +1,4 @@
-import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { randomSuffix } from '@vouchington/playwright'
@@ -27,9 +27,9 @@ test('a reader can show a blocked comment with the keyboard', async ({ page }) =
   })
   await loginAsUser(page, reader.id)
   await navigateTo(page, `/discussion/${rootId}`)
-  await waitForBelowFoldHydration(page)
   await expect(page.getByText('Comment from someone you blocked')).toBeVisible()
   await expect(page.getByText(markdown)).toHaveCount(0)
   await page.getByRole('button', { name: 'Show comment' }).press('Enter')
+  await expect(page.getByTestId('comment-body').filter({ hasText: markdown })).toBeFocused()
   await expect(page.getByText(markdown)).toBeVisible()
 })

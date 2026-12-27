@@ -1,7 +1,7 @@
 'use client'
 
 import { ListContinuation } from '@/components/shared/list-continuation'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import Link from 'next/link'
 import { CommentNodeHeader } from './comment-node-header'
 import { CommentNodeContent } from './comment-node-content'
@@ -17,18 +17,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 const MAX_DEPTH = 5
 
 export function CommentNode(props: CommentNodeProps) {
-  const {
-    node,
-    depth,
-    rootPostId,
-    rootPostSlug,
-    rootPostType,
-    collapsedIds,
-    replyToId,
-    onCommentChanged,
-    isThreadLocked,
-    hideDownCount = false,
-  } = props
+  const { node, depth, rootPostId, replyToId, onCommentChanged, hideDownCount = false } = props
   const t = useTranslations()
   const { currentUser, isAuthenticated } = useAuth()
   const currentUserId = currentUser?.id ?? null
@@ -43,13 +32,17 @@ export function CommentNode(props: CommentNodeProps) {
   })
 
   const [shown, setShown] = useState(false)
-  const fold = isAuthenticated && !post.is_anonymous && !shown && post.comment_fold_reason
-  const isCollapsed = !fold && collapsedIds.has(post.id)
+  useLayoutEffect(() => {
+    if (shown) rowFocus.current?.focus()
+  }, [shown, rowFocus])
+  const isCollapsed = props.collapsedIds.has(post.id)
+  const fold =
+    !isCollapsed && isAuthenticated && !post.is_anonymous && !shown && post.comment_fold_reason
   const isDeleted = !!post.deleted_at || post.placeholder_state === 'deleted'
   const isUnmoderated = post.placeholder_state === 'unmoderated'
   const isPlaceholder = isDeleted || isUnmoderated
-  const isReplyLocked = isThreadLocked || post.locked_at != null
-  const permalink = `/${rootPostType}/${rootPostSlug || rootPostId}/comment/${post.id}`
+  const isReplyLocked = props.isThreadLocked || post.locked_at != null
+  const permalink = `/${props.rootPostType}/${props.rootPostSlug || rootPostId}/comment/${post.id}`
   const reportEntityId =
     isAuthenticated &&
     !isPlaceholder &&
@@ -105,7 +98,11 @@ export function CommentNode(props: CommentNodeProps) {
         {!isCollapsed && (
           <>
             {!fold && (
-              <div ref={rowFocus}>
+              <div
+                ref={rowFocus}
+                tabIndex={-1}
+                data-pw='comment-body'
+              >
                 <div data-focus-row={post.id}>
                   {isEditing ? (
                     <CommentNodeEditForm
@@ -140,7 +137,7 @@ export function CommentNode(props: CommentNodeProps) {
                       onSaveChange={change => onCommentChanged(post.id, change)}
                       permalink={permalink}
                       replyToId={replyToId}
-                      isThreadLocked={isThreadLocked}
+                      isThreadLocked={props.isThreadLocked}
                     />
                   )}
                 </div>

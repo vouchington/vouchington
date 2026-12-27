@@ -8,7 +8,12 @@ import {
 import type { User } from '@/types/user'
 import { CommentTree } from '../comment-tree'
 
-function renderThread(reason: 'blocked' | 'muted', anonymous = false, signedIn = true) {
+function renderThread(
+  reason: 'blocked' | 'muted',
+  anonymous = false,
+  signedIn = true,
+  hidden = false,
+) {
   const parent = {
     ...makeComment('1', 'root-1', 'alice'),
     is_anonymous: anonymous,
@@ -16,7 +21,10 @@ function renderThread(reason: 'blocked' | 'muted', anonymous = false, signedIn =
   }
   return renderWithAuth(
     <CommentTree
-      data={makeData([parent, makeComment('2', '1', 'bob')])}
+      data={{
+        ...makeData([parent, makeComment('2', '1', 'bob')]),
+        bookmarks: hidden ? { '1': { hide: true } } : {},
+      }}
       rootPostId='root-1'
       rootPostType='discussion'
       rootLockedAt={null}
@@ -42,6 +50,13 @@ describe('Comment folding', () => {
       expect(screen.queryByText(/Comment 1/)).toBeNull()
     },
   )
+
+  it('respects a saved thread collapse before offering Show comment', () => {
+    renderThread('muted', false, true, true)
+    expect(screen.getByRole('button', { name: 'Expand comment thread' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Show comment' })).toBeNull()
+    expect(screen.queryByText(/Comment 2/)).toBeNull()
+  })
 
   it.each([
     [true, true],
