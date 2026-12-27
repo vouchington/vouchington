@@ -17,16 +17,14 @@ const ENTRYPOINTS: Record<string, () => Promise<unknown>> = {
     const { runGoldenEvalSeed } = await import('./seed-golden-evals.mts')
     await runGoldenEvalSeed()
   },
-  'serve.mts': () => {
-    // Before the import, which creates the database pools.
-    applyApiStatementTimeout()
-    return import('./serve.mts')
-  },
+  'serve.mts': () => import('./serve.mts'),
   'valkey-admin.mts': () => import('./valkey-admin.mts'),
   'verify-ipv6-egress.mts': () => import('./verify-ipv6-egress.mts'),
 }
 
 const { entrypoint, argv } = selectExecutableEntrypoint(process.argv, Object.keys(ENTRYPOINTS))
 process.argv = argv
+// Before the server's imports, which create the database pools.
+if (entrypoint === 'serve.mts') applyApiStatementTimeout()
 await ENTRYPOINTS[entrypoint]!()
 /* v8 ignore stop */
