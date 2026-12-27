@@ -14,4 +14,22 @@ describe('AdminTableShell', () => {
     expect(region).toHaveAttribute('tabindex', '0')
     expect(region.tagName).toBe('SECTION')
   })
+
+  it('renders the empty message outside the table scroll region with optional data-pw', () => {
+    render(
+      <AdminTableShell
+        aria-label='Example records'
+        dataPw='example-empty'
+        emptyMessage='No records found.'
+        isEmpty
+      >
+        {null}
+      </AdminTableShell>,
+    )
+
+    const region = screen.getByRole('region', { name: 'Example records' })
+    const empty = screen.getByText('No records found.')
+    expect(empty).toHaveAttribute('data-pw', 'example-empty')
+    expect(region).not.toContainElement(empty)
+  })
 })

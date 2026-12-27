@@ -1,0 +1,62 @@
+id: web-admin-table-shell-no-colspan-empty
+language: Tsx
+severity: error
+message: Render AdminTableShell empty states via isEmpty and emptyMessage instead of a colSpan table cell so empty text is not clipped inside the horizontal scroll region.
+files:
+  - web/app/**/*.tsx
+  - web/components/**/*.tsx
+ignores:
+  - '**/*.test.tsx'
+  - '**/__tests__/**'
+rule:
+  kind: jsx_opening_element
+  has:
+    field: name
+    regex: '^td$'
+  all:
+    - has:
+        kind: jsx_attribute
+        has:
+          kind: property_identifier
+          regex: '^colSpan$'
+  inside:
+    stopBy: end
+    kind: jsx_element
+    has:
+      field: open_tag
+      has:
+        field: name
+        regex: '^AdminTableShell$'
+examples:
+  - file: web/app/admin/example/page.tsx
+    code: |
+      <AdminTableShell aria-label='Example'>
+        <table>
+          <tbody>
+            <tr>
+              <td colSpan={3}>No records found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </AdminTableShell>
+    isValid: false
+  - file: web/app/admin/example/page.tsx
+    code: |
+      <AdminTableShell
+        aria-label='Example'
+        emptyMessage='No records found.'
+        isEmpty={rows.length === 0}
+      >
+        {rows.length === 0 ? null : (
+          <table>
+            <tbody>
+              {rows.map(row => (
+                <tr key={row.id}>
+                  <td>{row.name}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </AdminTableShell>
+    isValid: true

@@ -41,7 +41,20 @@ vi.mock(import('@/components/admin/admin-page-header'), () => ({
 }))
 
 vi.mock(import('@/components/admin/admin-table-shell'), () => ({
-  AdminTableShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  AdminTableShell: ({
+    children,
+    emptyMessage,
+    isEmpty,
+  }: {
+    children: ReactNode
+    emptyMessage?: string
+    isEmpty?: boolean
+  }) => (
+    <div>
+      {children}
+      {isEmpty && emptyMessage ? <p>{emptyMessage}</p> : null}
+    </div>
+  ),
 }))
 
 vi.mock(import('@/components/admin/admin-pagination'), () => ({

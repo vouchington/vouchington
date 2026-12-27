@@ -42,6 +42,33 @@ function waitForVerificationChange(page: Page, method: 'PUT' | 'DELETE') {
 test.describe('Admin OAuth Clients', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
+  test('keeps verification filter links on one row at desktop width and outside scroll region empty states', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await navigateTo(page, '/admin/oauth-clients')
+    await page
+      .getByRole('group', { name: 'Verification status' })
+      .getByRole('link', { name: 'Verified', exact: true })
+      .click()
+    await expect(page).toHaveURL(/verification=verified/)
+
+    const filterLinks = page.getByRole('group', { name: 'Verification status' }).getByRole('link')
+    await expect(filterLinks).toHaveCount(3)
+    const boxes = await filterLinks.evaluateAll(nodes =>
+      nodes.map(node => {
+        const rect = node.getBoundingClientRect()
+        return { top: Math.round(rect.top), bottom: Math.round(rect.bottom) }
+      }),
+    )
+    expect(boxes.map(box => box.top)).toStrictEqual([boxes[0]!.top, boxes[0]!.top, boxes[0]!.top])
+    await expect(
+      page
+        .getByRole('region', { name: 'OAuth Apps' })
+        .getByText('No OAuth apps match this filter.'),
+    ).toHaveCount(0)
+  })
+
   test('shows both pagination links for an owned-app list spanning pages', async ({ page }) => {
     await using cleanup = new AsyncDisposableStack()
     const owner = await createTestUser()
