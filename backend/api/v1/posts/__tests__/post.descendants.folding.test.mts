@@ -25,7 +25,7 @@ describe('Comment folding', () => {
       createdById: reader.id,
       markdown: 'Discussion',
     })
-    const comment = (createdById: string, isAnonymous = false) =>
+    const comment = (createdById: string, isAnonymous = false, parentId = rootId) =>
       insertTestPost({
         title: '',
         slug: crypto.randomUUID(),
@@ -33,7 +33,7 @@ describe('Comment folding', () => {
         markdown: 'Reply',
         postType: 'comment',
         rootId,
-        parentId: rootId,
+        parentId,
         isAnonymous,
       })
     const [blockedId, mutedId, anonymousBlockedId, anonymousMutedId, ownId] = await Promise.all([
@@ -53,6 +53,8 @@ describe('Comment folding', () => {
     expect(body.posts[mutedId].comment_fold_reason).toBe('muted')
     for (const id of [anonymousBlockedId, anonymousMutedId]) {
       expect(body.posts[id].created_by_id).toBeNull()
+      const trail = await request.get(`/api/v1/posts/${id}/ancestors`).expect(200)
+      expect(trail.body.posts[id]).not.toHaveProperty('comment_fold_reason')
       expect(body.posts[id]).not.toHaveProperty('comment_fold_reason')
     }
     expect(body.posts[ownId]).not.toHaveProperty('comment_fold_reason')
@@ -64,6 +66,16 @@ describe('Comment folding', () => {
       for (const post of Object.values(response.body.posts))
         expect(post).not.toHaveProperty('comment_fold_reason')
     }
+    const anon = await comment(blocked.id, true, blockedId)
+    const target = await comment(muted.id, false, anon)
+    const link = `/api/v1/posts/${target}/ancestors`
+    const trail = await request.get(link).expect(200)
+    expect(trail.body.posts[blockedId].comment_fold_reason).toBe('blocked')
+    expect(trail.body.posts[target].comment_fold_reason).toBe('muted')
+    expect(trail.body.posts[anon]).not.toHaveProperty('comment_fold_reason')
+    const publicTrail = await createRequest().get(link).expect(200)
+    for (const post of Object.values(publicTrail.body.posts))
+      expect(post).not.toHaveProperty('comment_fold_reason')
   })
 
   it('keeps comments visible where the reader moderates', async () => {
@@ -90,6 +102,8 @@ describe('Comment folding', () => {
     const request = createRequest()
     await request.authenticateAs(reader)
     const { body } = await request.get(`/api/v1/posts/${rootId}/descendants`).expect(200)
+    const trail = await request.get(`/api/v1/posts/${id}/ancestors`).expect(200)
+    expect(trail.body.posts[id]).not.toHaveProperty('comment_fold_reason')
     expect(body.posts[id]).not.toHaveProperty('comment_fold_reason')
   })
 })

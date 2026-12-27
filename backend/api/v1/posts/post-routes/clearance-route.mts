@@ -1,4 +1,3 @@
-import { getCommentFoldReasons } from '@services/entity-relations/comment-fold-reasons'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { indexById } from '@modules/utils'
 import {
@@ -20,7 +19,7 @@ import {
 import type { CommunityMemberRole } from '@services/communities/types'
 import { isAdminUser } from '@services/users'
 import app from '../../../app.mts'
-import { withCommentPermissions } from '../comment-permissions.mts'
+import { prepareCommentPage } from '../comment-permissions.mts'
 import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import { apiQuery } from '../../../api-query-contract.mts'
@@ -120,27 +119,9 @@ app.route('/api/v1/posts/:idOrSlug/descendants').get(async (ctx: Context) => {
   const output: Record<string, unknown> = {
     results,
     page_info: pageInfo,
-    posts: postsPromise.then(async posts => {
+    posts: postsPromise.then(posts => {
       const byId = indexById(posts)
-      if (!currentUser) return byId
-      const reasons = await getCommentFoldReasons(
-        currentUser.id,
-        Object.values(byId),
-        communityMemberRole,
-      )
-      const contentEditNow = Date.now()
-      return Object.fromEntries(
-        Object.entries(byId).map(([id, p]) => {
-          const comment = withCommentPermissions(
-            currentUser,
-            p,
-            communityMemberRole,
-            contentEditNow,
-          )
-          const reason = reasons.get(id)
-          return [id, reason ? { ...comment, comment_fold_reason: reason } : comment]
-        }),
-      )
+      return currentUser ? prepareCommentPage(currentUser, byId, communityMemberRole) : byId
     }),
     posts_metrics: Promise.all([postsPromise, getPostMetricsByAnyCachedBatch(commentIds)]).then(
       ([posts, metrics]) => indexById(maskPlaceholderMetrics(posts, metrics)),

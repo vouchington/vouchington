@@ -154,6 +154,7 @@ export function useCommentTreeState({
   }
 
   return {
+    mergedPostsMap,
     collapsedIds: collapse.collapsedIds,
     commentNodes,
     handleCommentAdded,

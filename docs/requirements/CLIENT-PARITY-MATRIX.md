@@ -33,6 +33,7 @@ See also: [Native Client Strategy](../overview/architecture/native-clients.md),
 Each gap applies to both Swift and .NET unless it names a client. A gap with no link has no issue in
 the clients repository yet.
 
+- Swift and .NET still need to honor `comment_fold_reason` in threads and permalink trails and remember revealed comments for the page view.
 - Swift and .NET are pending for community invitation notifications, previews, link copying, and accepting or declining by invitation ID.
 
 ### Post deletion

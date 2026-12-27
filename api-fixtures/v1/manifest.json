@@ -112789,11 +112789,12 @@
       "method": "GET",
       "migratedFrom": ["predecessor-issue#6573"],
       "path": "/api/v1/posts/70000000-0000-7000-8000-000000005400/descendants",
+      "pending": true,
       "query": {
         "limit": "3"
       },
       "responseSchema": {
-        "hash": "b13f5a61c816768288b5f9a9f2b7afd33296d9e53e670989d974a04e1495398b",
+        "hash": "c58d1b31bd504263b757b1a34abd861b2ed8303f7d990a5468b2e9388e9679ad",
         "key": "native.comments.descendants.default"
       },
       "route": {
@@ -112816,8 +112817,9 @@
       "method": "GET",
       "migratedFrom": ["predecessor-issue#6573"],
       "path": "/api/v1/posts/70000000-0000-7000-8000-000000005402/ancestors",
+      "pending": true,
       "responseSchema": {
-        "hash": "293e6955fd9ed2042549a836a1baf84b134f69d6fea7e4391158647cddc51289",
+        "hash": "7ea4dbd1f0e6ae42070f3778b76b3430cebb49b2da60a25989a4637af8533d78",
         "key": "native.comments.ancestors.permalink"
       },
       "route": {

@@ -1,3 +1,4 @@
+import { getCommentFoldReasons } from '@services/entity-relations/comment-fold-reasons'
 import type { CommunityMemberRole } from '@services/communities/types'
 import {
   currentUserCanDeletePost,
@@ -25,4 +26,24 @@ export function withCommentPermissions<T extends Post>(
     can_delete: currentUserCanDeletePost(currentUser, comment, { communityMemberRole }),
     can_lock: currentUserCanLockPost(currentUser, comment, { communityMemberRole }),
   }
+}
+
+export async function prepareCommentPage<T extends Post>(
+  currentUser: PrivateUser,
+  posts: Record<string, T>,
+  role: CommunityMemberRole | null,
+) {
+  const reasons = await getCommentFoldReasons(
+    currentUser.id,
+    Object.values(posts).filter(post => post.post_type === 'comment'),
+    role,
+  )
+  const now = Date.now()
+  return Object.fromEntries(
+    Object.entries(posts).map(([id, post]) => {
+      const comment = withCommentPermissions(currentUser, post, role, now)
+      const reason = reasons.get(id)
+      return [id, reason ? { ...comment, comment_fold_reason: reason } : comment]
+    }),
+  )
 }

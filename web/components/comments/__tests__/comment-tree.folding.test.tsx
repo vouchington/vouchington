@@ -51,6 +51,26 @@ describe('Comment folding', () => {
     },
   )
 
+  it('keeps a revealed reply shown after reopening its parent', () => {
+    const reply = { ...makeComment('2', '1', 'bob'), comment_fold_reason: 'blocked' as const }
+    renderWithAuth(
+      <CommentTree
+        data={makeData([makeComment('1', 'root-1', 'alice'), reply])}
+        rootPostId='root-1'
+        rootPostType='discussion'
+        rootLockedAt={null}
+        isAdmin={false}
+        hideDownCount={false}
+      />,
+      { id: 'reader' } as User,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Show comment' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Collapse comment thread' })[0]!)
+    expect(screen.queryByText(/Comment 2/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Expand comment thread' }))
+    expect(screen.getByText(/Comment 2/)).toBeVisible()
+  })
+
   it('respects a saved thread collapse before offering Show comment', () => {
     renderThread('muted', false, true, true)
     expect(screen.getByRole('button', { name: 'Expand comment thread' })).toBeVisible()

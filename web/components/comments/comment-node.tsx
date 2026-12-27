@@ -1,5 +1,8 @@
 'use client'
 
+import { omitFoldedQuotes } from './comment-quotes'
+import { useCommentFold } from './use-comment-fold'
+import { FoldedComment } from './comment-fold'
 import { ListContinuation } from '@/components/shared/list-continuation'
 import { useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -31,10 +34,12 @@ export function CommentNode(props: CommentNodeProps) {
 
   const revealButton = useRef<HTMLButtonElement>(null)
   const expanding = useRef(false)
-  const [shown, setShown] = useState(false)
+  const { reason, show, folded } = useCommentFold(post)
+  const requested = useRef(false)
   useLayoutEffect(() => {
-    if (shown) rowFocus.current?.focus()
-  }, [shown, rowFocus])
+    if (requested.current) rowFocus.current?.focus()
+    requested.current = false
+  }, [reason, rowFocus])
   const isCollapsed = props.collapsedIds.has(post.id)
   useLayoutEffect(() => {
     if (expanding.current) revealButton.current?.focus()
@@ -50,8 +55,8 @@ export function CommentNode(props: CommentNodeProps) {
     isPlaceholder,
   )
 
-  const fold =
-    !isCollapsed && isAuthenticated && !post.is_anonymous && !shown && post.comment_fold_reason
+  const visibleHtml = node.html && omitFoldedQuotes(node.html, folded)
+  const fold = !isCollapsed && isAuthenticated && reason
 
   return (
     <div
@@ -61,19 +66,14 @@ export function CommentNode(props: CommentNodeProps) {
     >
       <div className='py-1'>
         {fold ? (
-          <div className='flex flex-wrap items-center gap-2 text-sm wrap-anywhere text-muted-foreground'>
-            {fold === 'blocked' ? t('shared.comments.blocked') : t('shared.comments.muted')}
-            <Button
-              ref={revealButton}
-              className='h-auto max-w-full whitespace-normal'
-              type='button'
-              variant='ghost'
-              size='sm'
-              onClick={() => setShown(true)}
-            >
-              {t('shared.comments.show')}
-            </Button>
-          </div>
+          <FoldedComment
+            reason={fold}
+            buttonRef={revealButton}
+            onShow={() => {
+              requested.current = true
+              show()
+            }}
+          />
         ) : (
           <CommentNodeHeader
             childrenCount={node.childrenCount ?? children.length}
@@ -113,7 +113,7 @@ export function CommentNode(props: CommentNodeProps) {
                     />
                   ) : (
                     <CommentNodeContent
-                      html={node.html}
+                      html={visibleHtml}
                       isDeleted={isDeleted}
                       isUnmoderated={isUnmoderated}
                       post={post}
@@ -125,7 +125,11 @@ export function CommentNode(props: CommentNodeProps) {
                       hideDownCount={hideDownCount}
                       isAdmin={props.isAdmin}
                       node={node}
-                      onQuote={props.onQuote}
+                      onQuote={comment =>
+                        props.onQuote(
+                          visibleHtml === node.html ? comment : { ...comment, markdown: '' },
+                        )
+                      }
                       onToggleReply={props.onToggleReply}
                       onStartEdit={() => setIsEditing(true)}
                       onDeleted={() => onCommentChanged(post.id, { kind: 'deleted' })}

@@ -1,14 +1,8 @@
-/**
- * Factory function for post comment permalink routes.
- *
- * Closes over a hardcoded postType/slug constant, eliminating the
- * runtime check that was needed in the old catch-all dynamic segment.
- */
-
 import { renderPostComments, startPostComments } from './post-comments-section'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
+import { foldedCommentIds, omitFoldedQuotes } from '@/components/comments/comment-quotes'
 import { CommentPermalink } from '@/components/comments/comment-permalink'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -72,9 +66,14 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
         targetPost.created_by?.display_account?.name || targetPost.created_by?.username
       return createPageMetadata({
         title: getCommentPageTitle(rootPost, t),
-        description: createExcerpt(
-          ancestors.markdown_to_html?.[commentId] ?? targetPost.markdown ?? rootPost.markdown,
-        ),
+        description: targetPost.comment_fold_reason
+          ? getCommentPageTitle(rootPost, t)
+          : createExcerpt(
+              omitFoldedQuotes(
+                ancestors.markdown_to_html?.[commentId] ?? targetPost.markdown ?? rootPost.markdown,
+                foldedCommentIds(ancestors.posts),
+              ),
+            ),
         path: `${rootPostPath}/comment/${commentId}`,
         noIndex:
           isRestrictedAudience ||

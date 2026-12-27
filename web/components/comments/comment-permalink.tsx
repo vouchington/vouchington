@@ -1,3 +1,5 @@
+import { CommentReveals, PermalinkComment } from './comment-fold'
+import { foldedCommentIds, omitFoldedQuotes } from './comment-quotes'
 import Link from 'next/link'
 import { MARKDOWN_CONTENT_FEATURES_RICH } from '@/components/shared/markdown-content-features'
 import { MarkdownContent } from '@/components/shared/markdown-content'
@@ -46,6 +48,7 @@ export function CommentPermalink({
   t,
 }: CommentPermalinkProps) {
   const targetPost = ancestors.posts?.[targetCommentId]
+  const folded = foldedCommentIds(ancestors.posts)
   const targetHtml = ancestors.markdown_to_html?.[targetCommentId] ?? ''
   const rootPostPathId = rootPost.slug || rootPost.id
   const rootPostTitleText = rootPost.title || rootPost.markdown.slice(0, 80)
@@ -54,82 +57,96 @@ export function CommentPermalink({
     rootPostTitleText || t('extracted.comments.commentPermalink.untitledPost_2e2fc1fc')
 
   return (
-    <div className='space-y-4'>
-      <h1 className='text-2xl font-bold'>
-        {t('extracted.comments.commentPermalink.commentOnTitle_02b6af38', { title: rootPostTitle })}
-      </h1>
-      {/* Root post link */}
-      <div className='rounded-md border p-4 text-sm'>
-        <Link
-          prefetch={false}
-          href={`/${rootPostType}/${rootPostPathId}`}
-          className='font-medium text-blue-600 hover:underline dark:text-blue-400'
-          data-pw='comment-permalink-root-link'
-        >
-          ←{' '}
-          <PostContentText
-            as='span'
-            content={
-              hasAuthoredTitle
-                ? {
-                    text: rootPostTitleText,
-                    declared_language: rootPost.declared_language,
-                    lingua_rs_detected_language: rootPost.lingua_rs_detected_language,
-                  }
-                : null
-            }
-            fallback={rootPostTitle}
-          />
-        </Link>
-      </div>
-
-      <CommentAncestorTrail
-        targetCommentId={targetCommentId}
-        rootPostId={rootPostId}
-        rootPostPath={`/${rootPostType}/${rootPostPathId}`}
-        initialAncestors={ancestors}
-      />
-
-      {/* Target comment */}
-      {targetPost && (
-        <div className='rounded-md border-2 border-primary p-4'>
-          <div className='mb-2 text-xs text-muted-foreground'>
-            <span className='font-medium text-foreground'>{getCommentAuthor(targetPost, t)}</span>
-          </div>
-          {targetPost.deleted_at || targetPost.placeholder_state ? (
-            <p className='italic text-muted-foreground'>{getCommentAuthor(targetPost, t)}</p>
-          ) : (
-            <>
-              <CommentPendingReviewLabel post={targetPost} />
-              <MarkdownContent
-                html={targetHtml}
-                className='prose prose-sm max-w-none dark:prose-invert'
-                features={MARKDOWN_CONTENT_FEATURES_RICH}
-                lang={getEffectiveContentLanguage({
-                  declaredLanguage: targetPost.declared_language,
-                  detectedLanguage: targetPost.lingua_rs_detected_language,
-                })}
-              />
-            </>
-          )}
+    <CommentReveals
+      folded={folded}
+      key={targetCommentId}
+    >
+      <div className='space-y-4'>
+        <h1 className='text-2xl font-bold'>
+          {t('extracted.comments.commentPermalink.commentOnTitle_02b6af38', {
+            title: rootPostTitle,
+          })}
+        </h1>
+        {/* Root post link */}
+        <div className='rounded-md border p-4 text-sm'>
+          <Link
+            prefetch={false}
+            href={`/${rootPostType}/${rootPostPathId}`}
+            className='font-medium text-blue-600 hover:underline dark:text-blue-400'
+            data-pw='comment-permalink-root-link'
+          >
+            ←{' '}
+            <PostContentText
+              as='span'
+              content={
+                hasAuthoredTitle
+                  ? {
+                      text: rootPostTitleText,
+                      declared_language: rootPost.declared_language,
+                      lingua_rs_detected_language: rootPost.lingua_rs_detected_language,
+                    }
+                  : null
+              }
+              fallback={rootPostTitle}
+            />
+          </Link>
         </div>
-      )}
 
-      {/* Descendants */}
-      {descendants ? (
-        <PostComments
-          data={descendants}
-          descendantsSourceId={targetCommentId}
+        <CommentAncestorTrail
+          targetCommentId={targetCommentId}
           rootPostId={rootPostId}
-          rootPostSlug={rootPost.slug}
-          rootPostType={rootPostType}
-          rootLockedAt={rootPost.locked_at ?? null}
-          isAdmin={isAdmin}
-          hideDownCount={hideDownCount}
+          rootPostPath={`/${rootPostType}/${rootPostPathId}`}
+          initialAncestors={ancestors}
         />
-      ) : (
-        streamedReplies
-      )}
-    </div>
+
+        {/* Target comment */}
+        {targetPost && (
+          <div className='rounded-md border-2 border-primary p-4'>
+            <PermalinkComment
+              id={targetPost.id}
+              reason={targetPost.is_anonymous ? undefined : targetPost.comment_fold_reason}
+            >
+              <div className='mb-2 text-xs text-muted-foreground'>
+                <span className='font-medium text-foreground'>
+                  {getCommentAuthor(targetPost, t)}
+                </span>
+              </div>
+              {targetPost.deleted_at || targetPost.placeholder_state ? (
+                <p className='italic text-muted-foreground'>{getCommentAuthor(targetPost, t)}</p>
+              ) : (
+                <>
+                  <CommentPendingReviewLabel post={targetPost} />
+                  <MarkdownContent
+                    html={omitFoldedQuotes(targetHtml, folded)}
+                    className='prose prose-sm max-w-none dark:prose-invert'
+                    features={MARKDOWN_CONTENT_FEATURES_RICH}
+                    lang={getEffectiveContentLanguage({
+                      declaredLanguage: targetPost.declared_language,
+                      detectedLanguage: targetPost.lingua_rs_detected_language,
+                    })}
+                  />
+                </>
+              )}
+            </PermalinkComment>
+          </div>
+        )}
+
+        {/* Descendants */}
+        {descendants ? (
+          <PostComments
+            data={descendants}
+            descendantsSourceId={targetCommentId}
+            rootPostId={rootPostId}
+            rootPostSlug={rootPost.slug}
+            rootPostType={rootPostType}
+            rootLockedAt={rootPost.locked_at ?? null}
+            isAdmin={isAdmin}
+            hideDownCount={hideDownCount}
+          />
+        ) : (
+          streamedReplies
+        )}
+      </div>
+    </CommentReveals>
   )
 }
