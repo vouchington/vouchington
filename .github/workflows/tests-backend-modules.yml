@@ -131,6 +131,7 @@ jobs:
         shell: bash
         env:
           CI_TEST_SELECTION: ${{ inputs.test_selection }}
+          VITEST_CI_REPORTERS: run
           GIT_COMMIT: ${{ github.sha }}
           IMAGE_ORIGIN: http://127.0.0.1:3100
           COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/backend-data-stores-analytics' || '' }}
