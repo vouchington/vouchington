@@ -82,6 +82,19 @@ vi.mock(
 function endpointFromClientHelper(callHelper: () => unknown): ManifestEndpoint {
   capturedClientCalls.length = 0
   callHelper()
+  return onlyCapturedClientCall()
+}
+
+/** For a helper that awaits something, such as an idempotency key, before it calls clientApi. */
+async function endpointFromAsyncClientHelper(
+  callHelper: () => Promise<unknown>,
+): Promise<ManifestEndpoint> {
+  capturedClientCalls.length = 0
+  await callHelper()
+  return onlyCapturedClientCall()
+}
+
+function onlyCapturedClientCall(): ManifestEndpoint {
   if (capturedClientCalls.length !== 1) {
     throw new Error(
       `Expected client helper to call clientApi exactly once, received ${capturedClientCalls.length}`,
@@ -121,7 +134,7 @@ export const nonWebClientEndpointRegistry: Record<string, ManifestEndpoint> = {
       limit: 50,
     }),
   ),
-  'native.messages.send.default': endpointFromClientHelper(() =>
+  'native.messages.send.default': await endpointFromAsyncClientHelper(() =>
     sendDirectMessage('00000000-0000-7000-8000-000000000101', 'Sent from native'),
   ),
   'native.messages.participants.default': {
