@@ -13,6 +13,10 @@ import {
 } from '../../helpers/rss-article-fixture.mts'
 import { insertTestRssFeedItem } from '../../../backend/test-helpers/entities/rss-feed-items.mts'
 
+// Old enough that no other test meets this article at the top of /news, where cleanup would delete
+// it while that test is using it.
+const PUBLISHED = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000)
+
 let articleTitle = ''
 let feedId = ''
 let rssItemId = ''
@@ -50,7 +54,7 @@ test.describe('News page RSS feed bookmark batching', () => {
         title: articleTitle,
         link: articleUrl,
         guid,
-        isoDate: new Date().toISOString(),
+        isoDate: PUBLISHED.toISOString(),
       },
       contentSha256: createHash('sha256').update(guid).digest(),
     })
