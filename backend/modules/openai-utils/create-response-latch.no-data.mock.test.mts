@@ -30,12 +30,13 @@ describe('OpenAI response stream error decisions', () => {
 
   it('rejects when the signal aborts during beforeAttempt', async () => {
     const controller = new AbortController()
+    const reason = new DOMException('Cancelled before dispatch', 'AbortError')
 
     await expect(
       runWithOpenAIResponseAttemptHooks(
         {
           beforeAttempt: async () => {
-            controller.abort()
+            controller.abort(reason)
           },
         },
         async () =>
@@ -44,7 +45,7 @@ describe('OpenAI response stream error decisions', () => {
             { signal: controller.signal },
           ),
       ),
-    ).rejects.toThrow('This operation was aborted')
+    ).rejects.toBe(reason)
 
     expect(openAIMocks.create).not.toHaveBeenCalled()
   })

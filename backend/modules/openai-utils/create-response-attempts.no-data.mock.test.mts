@@ -149,7 +149,7 @@ describe('OpenAI response attempt accounting boundary', () => {
           { signal: controller.signal },
         ),
       ),
-    ).rejects.toThrow('This operation was aborted')
+    ).rejects.toBe(controller.signal.reason)
 
     expect(openAIMocks.create).not.toHaveBeenCalled()
   })
