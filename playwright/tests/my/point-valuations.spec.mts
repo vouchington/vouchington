@@ -63,10 +63,18 @@ test.describe('My Point Valuations', () => {
     await expect(page.getByTestId('valuation-summary-cancel')).toBeVisible()
   })
 
-  test('responsive layout on mobile', async ({ page }) => {
+  test('keeps long notes and actions on screen', async ({ page }) => {
     await useIphoneSeViewport(page)
-    await navigateTo(page, '/my/rewards-program-point-valuations')
     await assertManagerHeading(page, 'settings-page-header-title', 'Point Valuations')
     await assertSeededName(page, 'point-valuation-program-name', 'Chase Ultimate Rewards')
+    await expect(page.getByText('x'.repeat(200))).toBeVisible()
+    for (const width of [390, 768]) {
+      await page.setViewportSize({ width, height: 844 })
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBeLessThanOrEqual(0)
+      await expect(page.getByTestId('point-valuation-edit-button')).toBeInViewport({ ratio: 1 })
+      await expect(page.getByTestId('valuation-summary-remove')).toBeInViewport({ ratio: 1 })
+    }
   })
 })

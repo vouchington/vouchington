@@ -71,7 +71,7 @@ async function seedPlaywrightRewardsProfile(query: TransactionQuery): Promise<vo
     [testIndividualId],
   )
   await query(
-    `/* seedPlaywrightRewardsProfile */ INSERT INTO individual_rewards_program_point_valuations (id, individual_id, rewards_program_topic_id, value_microunits_per_point, currency_code) VALUES ( '019c64e6-c400-7000-b000-000000000001', $1, '019c64e6-b100-7000-b000-000000000001', 20000, 'usd' ) ON CONFLICT (id) DO UPDATE SET individual_id = EXCLUDED.individual_id, rewards_program_topic_id = EXCLUDED.rewards_program_topic_id, value_microunits_per_point = EXCLUDED.value_microunits_per_point, currency_code = EXCLUDED.currency_code`,
+    `/* seedPlaywrightRewardsProfile */ INSERT INTO individual_rewards_program_point_valuations (id, individual_id, rewards_program_topic_id, value_microunits_per_point, currency_code, note) VALUES ( '019c64e6-c400-7000-b000-000000000001', $1, '019c64e6-b100-7000-b000-000000000001', 20000, 'usd', repeat('x', 200) ) ON CONFLICT (id) DO UPDATE SET individual_id = EXCLUDED.individual_id, rewards_program_topic_id = EXCLUDED.rewards_program_topic_id, value_microunits_per_point = EXCLUDED.value_microunits_per_point, currency_code = EXCLUDED.currency_code, note = EXCLUDED.note`,
     [testIndividualId],
   )
   await query(
