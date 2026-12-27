@@ -22,7 +22,7 @@ describe('searchCommunityModerationQueue', () => {
     ;[author, reporter] = await Promise.all([createTestUser(), createTestUser()])
   })
 
-  it('returns reports for a community', async () => {
+  it('includes body text and language only for moderators', async () => {
     const community = await insertTestCommunity({
       createdById: author.id,
       name: `Mod Queue Community ${crypto.randomUUID().slice(0, 8)}`,
@@ -42,25 +42,30 @@ describe('searchCommunityModerationQueue', () => {
       reason: 'spam',
     })
 
-    const result = await searchCommunityModerationQueue(community.id, {
-      limit: 50,
-    })
-
-    expect(result.entries.length).toBeGreaterThanOrEqual(1)
+    const result = await searchCommunityModerationQueue(community.id, { limit: 50 })
     const entry = result.entries.find(e => e.entity_id === postId)
-    expect(entry!.queue_source).toBe('report')
     expect(entry).toMatchObject({
+      queue_source: 'report',
       reporter_username: reporter.username,
       reporter_display_name: null,
       resolver_username: null,
       resolver_display_name: null,
     })
-    expect(entry!.target_content).toEqual({
+    const title = {
       kind: 'post',
       text: expect.stringContaining('Mod Queue Post'),
       declared_language: null,
       lingua_rs_detected_language: null,
-    })
+    }
+    const preview = {
+      declared_language: null,
+      lingua_rs_detected_language: null,
+      text: 'body',
+      truncated: false,
+    }
+    expect(entry!.target_content).toEqual({ ...title, preview })
+    const member = await searchCommunityModerationQueue(community.id, { viewerTier: 'member' })
+    expect(member.entries.find(e => e.entity_id === postId)?.target_content).toEqual(title)
   })
 
   it('returns community_review entries when includeModeratorSources is true', async () => {
@@ -238,46 +243,55 @@ describe('searchCommunityModerationQueue', () => {
     expect(Array.isArray(result.entries)).toBe(true)
   })
 
-  it('renders a soft-deleted report target as [deleted content] with no path', async () => {
+  it.each(['post', 'comment'] as const)('hides a deleted %s', async entityType => {
     const community = await insertTestCommunity({
       createdById: author.id,
       name: `Mod Queue Deleted ${crypto.randomUUID().slice(0, 8)}`,
       slug: `mod-queue-deleted-${crypto.randomUUID().slice(0, 8)}`,
     })
-    const postId = await insertTestPost({
+    const post = {
       createdById: author.id,
-      slug: `mod-queue-deleted-post-${crypto.randomUUID().slice(0, 8)}`,
-      title: `Mod Queue Deleted Post ${crypto.randomUUID().slice(0, 8)}`,
-      markdown: 'body',
       communityId: community.id,
-    })
+      title: '',
+      markdown: 'Deleted body',
+    }
+    const rootId = await insertTestPost({ ...post, slug: crypto.randomUUID() })
+    const entityId =
+      entityType === 'post'
+        ? rootId
+        : await insertTestPost({
+            ...post,
+            slug: crypto.randomUUID(),
+            postType: 'comment',
+            rootId,
+            parentId: rootId,
+          })
     const reportId = await insertTestModerationReport({
       reporterUserId: reporter.id,
-      entityType: 'post',
-      entityId: postId,
+      entityType,
+      entityId,
       reason: 'spam',
     })
-    await deleteTestPost(postId)
+    const before = await searchCommunityModerationQueue(community.id, {})
+    expect(before.entries[0]?.target_content?.preview?.text).toBe(post.markdown)
+    await deleteTestPost(entityId)
 
     const result = await searchCommunityModerationQueue(community.id, { limit: 50 })
     const entry = result.entries.find(e => e.id === reportId)
     expect(entry!.target_available).toBe(false)
     expect(entry!.target_label).toBe('[deleted content]')
     expect(entry!.target_path).toBeNull()
+    expect(entry!.target_content).toBeNull()
   })
 })
 
 describe('encodeCommunityModerationQueueCursor', () => {
   it('encodes and produces a valid base64url string', () => {
-    const cursor = encodeCommunityModerationQueueCursor({
-      cursor_created_at: '2026-01-01T00:00:00.000000Z',
-      id: crypto.randomUUID(),
+    const input = { cursor_created_at: '2026-01-01T00:00:00.000000Z', id: crypto.randomUUID() }
+    const cursor = encodeCommunityModerationQueueCursor(input)
+    expect(JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'))).toEqual({
+      created_at: input.cursor_created_at,
+      id: input.id,
     })
-    expect(typeof cursor).toBe('string')
-    const decoded = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as unknown
-    expect(typeof decoded).toBe('object')
-    expect(decoded).not.toBeNull()
-    expect((decoded as Record<string, unknown>).created_at).toBe('2026-01-01T00:00:00.000000Z')
-    expect(typeof (decoded as Record<string, unknown>).id).toBe('string')
   })
 })

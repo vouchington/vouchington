@@ -145,7 +145,8 @@ describe('AdminReportRow', () => {
     )
     expect(container.querySelector('[data-pw="report-row-warn-button"]')).toBeNull()
   })
-  it('renders the report row with basic content', () => {
+  it('renders an excerpt with unknown language as plain text', () => {
+    const unknown = { declared_language: null, lingua_rs_detected_language: null }
     render(
       <table>
         <tbody>
@@ -157,12 +158,26 @@ describe('AdminReportRow', () => {
             onResolve={vi.fn<VitestLooseMock>()}
             onRerun={vi.fn<VitestLooseMock>()}
             onSelectionToggle={vi.fn<VitestLooseMock>()}
-            report={baseReport}
+            report={{
+              ...baseReport,
+              target_content: {
+                kind: 'post',
+                text: 'Test post',
+                ...unknown,
+                preview: {
+                  ...unknown,
+                  text: '![photo](https://example.org/a.png)',
+                  truncated: false,
+                },
+              },
+            }}
             selected={false}
           />
         </tbody>
       </table>,
     )
+    expect(screen.getByText('![photo](https://example.org/a.png)')).toHaveAttribute('lang', '')
+    expect(screen.queryByRole('link', { name: /read more/i })).not.toBeInTheDocument()
     expect(screen.getByText('Test post')).toBeInTheDocument()
     expect(screen.getByText('Spam')).toBeInTheDocument()
   })
@@ -219,7 +234,6 @@ describe('AdminReportRow', () => {
     expect(onBanEvasionAction).toHaveBeenCalledWith(banEvasionReport.id)
     expect(confirmCommunityBanEvasion).toHaveBeenCalledWith('community-1', 'user-suspect')
     vi.clearAllMocks()
-
     const { container: dismissContainer } = renderBanEvasionRow({ onBanEvasionAction })
     await settleClick(dismissContainer.querySelector('[data-pw="ban-evasion-dismiss"]')!)
     expect(onBanEvasionAction).toHaveBeenCalledWith(banEvasionReport.id)

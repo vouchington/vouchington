@@ -25686,6 +25686,17 @@
             }
           ]
         },
+        "preview": {
+          "additionalProperties": false,
+          "properties": {
+            "declared_language": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+            "lingua_rs_detected_language": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+            "text": { "type": "string" },
+            "truncated": { "type": "boolean" }
+          },
+          "required": ["declared_language", "lingua_rs_detected_language", "text", "truncated"],
+          "type": "object"
+        },
         "text": {
           "type": "string"
         }

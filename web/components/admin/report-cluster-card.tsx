@@ -14,7 +14,10 @@ import { ReportDetail } from './report-cluster-detail'
 import { useReportCountLabel } from './report-cluster-count-label'
 import { IndicatorBadges } from './report-cluster-indicators'
 import { formatReasonBreakdown } from './reports-clustered-format'
-import { ReportTargetContent } from '@/components/moderation/report-target-content'
+import {
+  ReportTargetContent,
+  ReportTargetPreview,
+} from '@/components/moderation/report-target-content'
 import { useModerationTargetLabel } from '@/components/moderation/use-moderation-target-label'
 import { selectOrdinaryPendingReports } from './reports-clustered-actions'
 import type { ReportClusterCardProps } from './report-cluster-card-types'
@@ -164,6 +167,11 @@ export function ReportClusterCard({
             cluster={cluster}
           />
         </div>
+        <ReportTargetPreview
+          className='px-4 pb-3'
+          targetContent={cluster.target_content}
+          href={cluster.target_path}
+        />
         <CollapsibleContent>
           <div className='border-t px-4 py-3'>
             <div className='grid gap-3'>
