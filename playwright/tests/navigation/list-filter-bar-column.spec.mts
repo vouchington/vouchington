@@ -1,3 +1,6 @@
+import { randomSuffix } from '@vouchington/playwright'
+import { insertTestCommunity } from '../../../backend/test-helpers/index.mts'
+import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
@@ -75,5 +78,44 @@ for (const [title, path, width] of [
     await expect(label).toHaveCount(0)
     expect(await checkbox.boundingBox()).toStrictEqual(checkboxBefore)
     expect(await searchInput.boundingBox()).toStrictEqual(inputBefore)
+  })
+}
+
+// The sort select and the search button are the last controls in the row, so the same paint can
+// happen before both of them, or between them.
+for (const [title, width] of [
+  ['community filters keep their place before the sort select and search button arrive', 1280],
+  ['phone community filters keep their place before the sort select and search button arrive', 390],
+] as const) {
+  test(title, async ({ page }) => {
+    await withCleanUser(page)
+    const slug = `pw-filter-row-${randomSuffix()}`
+    await insertTestCommunity({
+      slug,
+      name: slug,
+      createdById: TEST_USER_ID,
+      visibility: 'public',
+    })
+    await page.setViewportSize({ width, height: 844 })
+    await navigateTo(page, `/communities/${slug}`)
+    const searchInput = page.getByTestId('list-filters-search-input')
+    const timeRange = page.getByTestId('post-time-range-trigger')
+    const sort = page.getByTestId('list-filters-sort-trigger')
+    const submit = page.getByTestId('list-filters-search-submit')
+    await expect(submit).toBeEnabled()
+    const inputBefore = await searchInput.boundingBox()
+    const timeRangeBefore = await timeRange.boundingBox()
+    const sortBefore = await sort.boundingBox()
+
+    await submit.evaluate(element => element.remove())
+    await expect(submit).toHaveCount(0)
+    expect(await searchInput.boundingBox()).toStrictEqual(inputBefore)
+    expect(await timeRange.boundingBox()).toStrictEqual(timeRangeBefore)
+    expect(await sort.boundingBox()).toStrictEqual(sortBefore)
+
+    await sort.evaluate(element => element.remove())
+    await expect(sort).toHaveCount(0)
+    expect(await searchInput.boundingBox()).toStrictEqual(inputBefore)
+    expect(await timeRange.boundingBox()).toStrictEqual(timeRangeBefore)
   })
 }
