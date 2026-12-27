@@ -104,7 +104,7 @@ describe('CommentAncestorTrail', () => {
     earlier.posts['parent-1']!.comment_fold_reason = 'muted'
     mockFetchPostAncestors.mockResolvedValueOnce(earlier)
     render(
-      <CommentReveals folded={[]}>
+      <CommentReveals>
         <CommentAncestorTrail
           targetCommentId='target'
           rootPostId='root'

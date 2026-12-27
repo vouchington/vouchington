@@ -39,33 +39,4 @@ describe('Comment permalink folding', () => {
     fireEvent.click(buttons[0]!)
     expect(screen.getByText(/Comment 1/)).toBeVisible()
   })
-
-  it('omits a quote from a folded source while keeping the reply and attribution', () => {
-    const parent = {
-      ...makeComment('1', 'root-1', 'alice'),
-      comment_fold_reason: 'blocked' as const,
-    }
-    const target = makeComment('2', '1', 'bob')
-    const data = makeData([parent, target])
-    data.markdown_to_html!['2'] =
-      '<blockquote><p>Hidden text</p></blockquote><p><a href="/discussion/root-1/comment/1">→ view comment</a></p><p>My answer</p>'
-    function QuotedPage() {
-      return (
-        <CommentPermalink
-          rootPost={makeComment('root-1', 'root', 'reader')}
-          rootPostId='root-1'
-          rootPostType='discussion'
-          ancestors={data}
-          descendants={null}
-          targetCommentId='2'
-          isAdmin={false}
-          hideDownCount={false}
-          t={useTranslations()}
-        />
-      )
-    }
-    renderWithAuth(<QuotedPage />, { id: 'reader' } as User)
-    expect(screen.queryByText(/Hidden text/)).toBeNull()
-    expect(screen.getByText(/My answer/)).toHaveTextContent('view comment')
-  })
 })

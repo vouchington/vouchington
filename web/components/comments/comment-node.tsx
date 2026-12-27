@@ -1,6 +1,5 @@
 'use client'
 
-import { omitFoldedQuotes } from './comment-quotes'
 import { useCommentFold } from './use-comment-fold'
 import { FoldedComment } from './comment-fold'
 import { ListContinuation } from '@/components/shared/list-continuation'
@@ -34,7 +33,7 @@ export function CommentNode(props: CommentNodeProps) {
 
   const revealButton = useRef<HTMLButtonElement>(null)
   const expanding = useRef(false)
-  const { reason, show, folded } = useCommentFold(post)
+  const { reason, show } = useCommentFold(post)
   const requested = useRef(false)
   useLayoutEffect(() => {
     if (requested.current) rowFocus.current?.focus()
@@ -55,7 +54,6 @@ export function CommentNode(props: CommentNodeProps) {
     isPlaceholder,
   )
 
-  const visibleHtml = node.html && omitFoldedQuotes(node.html, folded)
   const fold = !isCollapsed && isAuthenticated && reason
 
   return (
@@ -113,7 +111,7 @@ export function CommentNode(props: CommentNodeProps) {
                     />
                   ) : (
                     <CommentNodeContent
-                      html={visibleHtml}
+                      html={node.html}
                       isDeleted={isDeleted}
                       isUnmoderated={isUnmoderated}
                       post={post}
@@ -125,11 +123,7 @@ export function CommentNode(props: CommentNodeProps) {
                       hideDownCount={hideDownCount}
                       isAdmin={props.isAdmin}
                       node={node}
-                      onQuote={comment =>
-                        props.onQuote(
-                          visibleHtml === node.html ? comment : { ...comment, markdown: '' },
-                        )
-                      }
+                      onQuote={props.onQuote}
                       onToggleReply={props.onToggleReply}
                       onStartEdit={() => setIsEditing(true)}
                       onDeleted={() => onCommentChanged(post.id, { kind: 'deleted' })}

@@ -7,7 +7,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { foldedCommentIds } from './comment-quotes'
 import { CommentReveals } from './comment-fold'
 import { CommentNode } from './comment-node'
 import { CommentReplyForm } from './comment-reply-form'
@@ -55,10 +54,7 @@ export function CommentTree({
   }
 
   return (
-    <CommentReveals
-      folded={foldedCommentIds(comments.mergedPostsMap)}
-      key={JSON.stringify([currentUserId, rootPostId])}
-    >
+    <CommentReveals key={JSON.stringify([currentUserId, rootPostId])}>
       <div
         data-pw='comment-tree'
         data-hydrated={hydrated ? 'true' : 'false'}

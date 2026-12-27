@@ -11,7 +11,7 @@ export default meta
 export const Blocked: StoryObj<typeof meta> = {
   render: () => (
     <StoryFrame>
-      <CommentReveals folded={['reply']}>
+      <CommentReveals>
         <PermalinkComment
           id='reply'
           reason='blocked'

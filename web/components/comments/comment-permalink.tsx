@@ -1,5 +1,4 @@
 import { CommentReveals, PermalinkComment } from './comment-fold'
-import { foldedCommentIds, omitFoldedQuotes } from './comment-quotes'
 import Link from 'next/link'
 import { MARKDOWN_CONTENT_FEATURES_RICH } from '@/components/shared/markdown-content-features'
 import { MarkdownContent } from '@/components/shared/markdown-content'
@@ -48,7 +47,6 @@ export function CommentPermalink({
   t,
 }: CommentPermalinkProps) {
   const targetPost = ancestors.posts?.[targetCommentId]
-  const folded = foldedCommentIds(ancestors.posts)
   const targetHtml = ancestors.markdown_to_html?.[targetCommentId] ?? ''
   const rootPostPathId = rootPost.slug || rootPost.id
   const rootPostTitleText = rootPost.title || rootPost.markdown.slice(0, 80)
@@ -57,10 +55,7 @@ export function CommentPermalink({
     rootPostTitleText || t('extracted.comments.commentPermalink.untitledPost_2e2fc1fc')
 
   return (
-    <CommentReveals
-      folded={folded}
-      key={targetCommentId}
-    >
+    <CommentReveals key={targetCommentId}>
       <div className='space-y-4'>
         <h1 className='text-2xl font-bold'>
           {t('extracted.comments.commentPermalink.commentOnTitle_02b6af38', {
@@ -117,7 +112,7 @@ export function CommentPermalink({
                 <>
                   <CommentPendingReviewLabel post={targetPost} />
                   <MarkdownContent
-                    html={omitFoldedQuotes(targetHtml, folded)}
+                    html={targetHtml}
                     className='prose prose-sm max-w-none dark:prose-invert'
                     features={MARKDOWN_CONTENT_FEATURES_RICH}
                     lang={getEffectiveContentLanguage({

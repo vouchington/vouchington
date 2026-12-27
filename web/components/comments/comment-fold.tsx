@@ -14,21 +14,15 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { Post } from '@/types/posts'
 
 import { RevealContext } from './use-comment-fold'
-export function CommentReveals({
-  children,
-  folded,
-}: {
-  children: ReactNode
-  folded: readonly string[]
-}) {
+export function CommentReveals({ children }: { children: ReactNode }) {
   const parent = useContext(RevealContext)
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set())
   const value = useMemo(() => {
     function show(id: string) {
       setIds(previous => new Set(previous).add(id))
     }
-    return parent ? { ...parent, folded: [...parent.folded, ...folded] } : { ids, show, folded }
-  }, [parent, folded, ids])
+    return parent ?? { ids, show }
+  }, [parent, ids])
   return <RevealContext.Provider value={value}>{children}</RevealContext.Provider>
 }
 

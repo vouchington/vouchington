@@ -1,7 +1,6 @@
 'use client'
 
 import { PermalinkComment } from './comment-fold'
-import { foldedCommentIds, omitFoldedQuotes } from './comment-quotes'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ListContinuation } from '@/components/shared/list-continuation'
@@ -39,7 +38,6 @@ export function CommentAncestorTrail({
     },
   )
   const ancestors = mergePostAncestorPages(pagination.pages)
-  const folded = foldedCommentIds(ancestors.posts)
   const ancestorPosts = ancestors.results.flatMap(result => {
     const post = ancestors.posts?.[result.id]
     return post && post.id !== rootPostId && post.id !== targetCommentId ? [post] : []
@@ -84,7 +82,7 @@ export function CommentAncestorTrail({
         <AncestorComment
           key={ancestor.id}
           ancestor={ancestor}
-          html={omitFoldedQuotes(ancestors.markdown_to_html?.[ancestor.id] ?? '', folded)}
+          html={ancestors.markdown_to_html?.[ancestor.id] ?? ''}
           href={`${rootPostPath}/comment/${ancestor.id}`}
         />
       ))}

@@ -7,7 +7,6 @@ import type { Post } from '@/types/posts'
 
 const getCommentNodes = vi.hoisted(() => vi.fn<() => CommentNodeData[]>(() => []))
 const mockTreeState = vi.hoisted(() => ({
-  mergedPostsMap: {},
   get commentNodes() {
     return getCommentNodes()
   },

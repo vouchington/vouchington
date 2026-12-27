@@ -2,7 +2,6 @@ import { renderPostComments, startPostComments } from './post-comments-section'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { foldedCommentIds, omitFoldedQuotes } from '@/components/comments/comment-quotes'
 import { CommentPermalink } from '@/components/comments/comment-permalink'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -69,10 +68,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
         description: targetPost.comment_fold_reason
           ? getCommentPageTitle(rootPost, t)
           : createExcerpt(
-              omitFoldedQuotes(
-                ancestors.markdown_to_html?.[commentId] ?? targetPost.markdown ?? rootPost.markdown,
-                foldedCommentIds(ancestors.posts),
-              ),
+              ancestors.markdown_to_html?.[commentId] ?? targetPost.markdown ?? rootPost.markdown,
             ),
         path: `${rootPostPath}/comment/${commentId}`,
         noIndex:
