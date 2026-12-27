@@ -100,8 +100,10 @@ describe('read_topic.compare tool — real DB', () => {
 
     expect(result.success).toBe(true)
     if (!result.success) return
-    expect(result.topic_a.topic_name).toBe(`Compare Topic A ${suffix}`)
-    expect(result.topic_b.topic_name).toBe(`Compare Topic B ${suffix}`)
+    expect(result.topic_a.topic_name).toContain('<external-content')
+    expect(result.topic_b.topic_name).toContain('<external-content')
+    expect(result.topic_a.topic_name).toContain(`Compare Topic A ${suffix}`)
+    expect(result.topic_b.topic_name).toContain(`Compare Topic B ${suffix}`)
   })
 
   it('accepts topic slugs and returns the resolved ids', async () => {

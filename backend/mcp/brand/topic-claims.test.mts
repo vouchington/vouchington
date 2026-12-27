@@ -17,6 +17,26 @@ const READ = ['topic-claims:read'] as const
 const WRITE = ['topic-claims:read', 'topic-claims:write'] as const
 const caller = (user: PrivateUser): McpContractCaller => ({ ...user, membership_plan: null })
 
+function markedClaim(claim: {
+  topic_name: string
+  claimant_username: string | null
+  claimant_display_name: string | null
+}) {
+  const marked = (value: string) =>
+    expect.stringMatching(new RegExp(`^<external-content[^>]*>\\s*${RegExp.escape(value)}`))
+  return {
+    ...claim,
+    topic_name: marked(claim.topic_name),
+    claimant_username: claim.claimant_username === null ? null : marked(claim.claimant_username),
+    claimant_display_name:
+      claim.claimant_display_name === null ? null : marked(claim.claimant_display_name),
+  }
+}
+
+function markedResponse(body: { claim: Parameters<typeof markedClaim>[0] }) {
+  return { ...body, claim: markedClaim(body.claim) }
+}
+
 function readTool(user: PrivateUser, option: string, args: Record<string, unknown> = {}) {
   return callStructuredMcpTool(caller(user), 'read_my_topic_claims', optionArgs(option, args), READ)
 }
@@ -63,15 +83,17 @@ describe('brand topic-claim MCP tools', () => {
       .expect(201)
     const claimId = created.body.claim.id as string
 
-    expect(await readTool(owner, 'list')).toEqual(
-      (await request.get('/api/v1/my/topic-claims').expect(200)).body,
-    )
+    const list = (await request.get('/api/v1/my/topic-claims').expect(200)).body
+    expect(await readTool(owner, 'list')).toEqual({
+      ...list,
+      results: list.results.map(markedClaim),
+    })
     const single = await request.get(`/api/v1/topics/${topic.slug}/claims/${claimId}`).expect(200)
     expect(await readTool(owner, 'get', { topic: topic.slug, claim_id: claimId })).toEqual(
-      single.body,
+      markedResponse(single.body),
     )
     expect(await readTool(staff, 'get', { topic: topic.id, claim_id: claimId })).toEqual(
-      single.body,
+      markedResponse(single.body),
     )
     await expectMcpToolFunctionThrows(
       caller(other),
@@ -98,7 +120,7 @@ describe('brand topic-claim MCP tools', () => {
       .get('/api/v1/my/topic-claims')
       .query({ limit: 1, topic_ids: args.topic_ids.join(',') })
       .expect(200)
-    expect(first).toEqual(rest.body)
+    expect(first).toEqual({ ...rest.body, results: rest.body.results.map(markedClaim) })
     const firstPage = first as {
       results: Array<{ id: string }>
       page_info: TopicClaimPage['page_info']
@@ -125,7 +147,9 @@ describe('brand topic-claim MCP tools', () => {
     const claimId = (filed.claim as { id: string }).id
     expect(filed.isDuplicate).toBe(false)
     expect({ claim: filed.claim }).toEqual(
-      (await request.get(`/api/v1/topics/${topic.slug}/claims/${claimId}`).expect(200)).body,
+      markedResponse(
+        (await request.get(`/api/v1/topics/${topic.slug}/claims/${claimId}`).expect(200)).body,
+      ),
     )
 
     const token = await writeTool(owner, 'issue_verification_token', {
@@ -148,7 +172,9 @@ describe('brand topic-claim MCP tools', () => {
     })
     expect(dns.resolveTxtRecords).toHaveBeenCalledWith(hostname)
     expect(verified).toEqual(
-      (await request.get(`/api/v1/topics/${topic.slug}/claims/${claimId}`).expect(200)).body,
+      markedResponse(
+        (await request.get(`/api/v1/topics/${topic.slug}/claims/${claimId}`).expect(200)).body,
+      ),
     )
 
     const duplicate = await writeTool(owner, 'create', {
@@ -161,7 +187,7 @@ describe('brand topic-claim MCP tools', () => {
       .set('Content-Type', 'application/json')
       .send({ claimed_role: 'Other', evidence: 'second' })
       .expect(200)
-    expect(duplicate).toEqual(restDuplicate.body)
+    expect(duplicate).toEqual(markedResponse(restDuplicate.body))
     expect(duplicate.isDuplicate).toBe(true)
     expect(duplicate.claim).toMatchObject({
       claimed_role: 'Issuer',
@@ -182,7 +208,9 @@ describe('brand topic-claim MCP tools', () => {
       evidence: 'registry filing',
     })
     expect(submitted).toEqual(
-      (await request.get(`/api/v1/topics/${topic.slug}/claims/${claimId}`).expect(200)).body,
+      markedResponse(
+        (await request.get(`/api/v1/topics/${topic.slug}/claims/${claimId}`).expect(200)).body,
+      ),
     )
     expect(submitted.claim).toMatchObject({
       state: 'pending',

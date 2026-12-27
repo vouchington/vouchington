@@ -65,11 +65,11 @@
       },
       "read_topic": {
         "measured": {
-          "list": 8078,
+          "list": 8106,
           "core": 1952
         },
         "max": {
-          "list": 8100,
+          "list": 8200,
           "core": 2000
         }
       },
@@ -717,7 +717,7 @@
     "community_moderation": {
       "read_community_moderation": {
         "measured": {
-          "list": 43965,
+          "list": 43969,
           "core": 6225
         },
         "max": {
@@ -759,7 +759,7 @@
     "brand": {
       "read_my_topic_claims": {
         "measured": {
-          "list": 3728,
+          "list": 3756,
           "core": 1143
         },
         "max": {
@@ -769,7 +769,7 @@
       },
       "manage_topic_claim": {
         "measured": {
-          "list": 4670,
+          "list": 4698,
           "core": 1758
         },
         "max": {
@@ -911,7 +911,7 @@
       },
       "get_landing_page_analytics": {
         "measured": {
-          "list": 5979,
+          "list": 6007,
           "core": 304
         },
         "max": {
@@ -991,7 +991,7 @@
       },
       "list_pending_topic_claims": {
         "measured": {
-          "list": 2359,
+          "list": 2363,
           "core": 278
         },
         "max": {
@@ -1001,7 +1001,7 @@
       },
       "verify_topic_claim": {
         "measured": {
-          "list": 2051,
+          "list": 2055,
           "core": 208
         },
         "max": {
@@ -1011,7 +1011,7 @@
       },
       "reject_topic_claim": {
         "measured": {
-          "list": 2149,
+          "list": 2153,
           "core": 309
         },
         "max": {
@@ -1021,7 +1021,7 @@
       },
       "revoke_topic_claim": {
         "measured": {
-          "list": 2152,
+          "list": 2156,
           "core": 312
         },
         "max": {

@@ -1,3 +1,4 @@
+import { wrapExternalText } from '@vouchington/mcp-server/untrusted'
 import type { MergedToolSource } from './create-merged-tool.mts'
 import type { BasicUser } from '@services/users/types'
 import {
@@ -15,7 +16,7 @@ const VERTICALS = Object.keys(EXPERIENCE_TEMPLATES)
 // The REST twin streams an untyped body, so the tool owns this schema.
 const comparison = objectSchema({
   topic_id: { type: 'string' },
-  topic_name: { type: 'string' },
+  topic_name: { anyOf: [{ type: 'string' }, { type: 'null' }] },
   ...INSIGHTS_PROPERTIES,
 })
 
@@ -27,7 +28,7 @@ type ToolArgs = {
 
 type TopicComparison = TopicExperienceInsights & {
   topic_id: string
-  topic_name: string
+  topic_name: string | null
 }
 
 type ToolResult =
@@ -79,10 +80,14 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
       const insightsB = insights.get(topicB.id)
       if (!insightsA || !insightsB) return { success: false, error: 'Topic not found' }
 
+      const [nameA, nameB] = await Promise.all([
+        wrapExternalText(topicA.name, 'api_response', 'topic_name'),
+        wrapExternalText(topicB.name, 'api_response', 'topic_name'),
+      ])
       return {
         success: true,
-        topic_a: { topic_id: topicA.id, topic_name: topicA.name, ...insightsA },
-        topic_b: { topic_id: topicB.id, topic_name: topicB.name, ...insightsB },
+        topic_a: { topic_id: topicA.id, topic_name: nameA, ...insightsA },
+        topic_b: { topic_id: topicB.id, topic_name: nameB, ...insightsB },
       }
     },
 }

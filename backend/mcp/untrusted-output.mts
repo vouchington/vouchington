@@ -4,7 +4,13 @@ import {
   wrapUntrustedOutput,
 } from '@vouchington/mcp-server/untrusted'
 
+export const topicNameFields = {
+  untrusted: new Set(['topic_name', 'claimant_username', 'claimant_display_name']),
+  private: new Set<string>(),
+}
+
 const UNTRUSTED_FIELDS = new Set([
+  ...topicNameFields.untrusted,
   'reason',
   'summary',
   'gap',
@@ -48,7 +54,6 @@ const UNTRUSTED_FIELDS = new Set([
   'content_selectors',
   'work_description',
   'display_name',
-  'claimant_display_name',
   'contact',
   'statement',
   'category_text',
