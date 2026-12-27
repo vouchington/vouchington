@@ -2,6 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { adminOutputSchema, wrapAdminOutput } from './untrusted-output.mts'
 
 describe('admin tool external content', () => {
+  it('marks pending claim names as external content', async () => {
+    const claim = { topic_name: 'Local news', claimant_username: 'editor' }
+    expect(await wrapAdminOutput({ claims: [claim] })).toEqual({
+      claims: [
+        {
+          topic_name: expect.stringMatching(/<external-content[^>]*>\s*Local news/),
+          claimant_username: expect.stringMatching(/<external-content[^>]*>\s*editor/),
+        },
+      ],
+    })
+  })
   it('wraps nested actor and editorial text, serializes integrity evidence, and omits secrets', async () => {
     const result = (await wrapAdminOutput({
       results: [
@@ -48,6 +59,8 @@ describe('admin tool external content', () => {
     const schema = adminOutputSchema({
       type: 'object',
       properties: {
+        topic_name: { type: 'string' },
+        claimant_username: { type: 'string' },
         title: { type: 'string' },
         explanation: { type: 'string', minLength: 1 },
         details: { type: 'object' },
@@ -59,6 +72,8 @@ describe('admin tool external content', () => {
       anyOf: [{ type: 'string' }, { type: 'null' }],
     })
     expect(schema.properties['explanation']).toEqual(schema.properties['title'])
+    expect(schema.properties['topic_name']).toEqual(schema.properties['title'])
+    expect(schema.properties['claimant_username']).toEqual(schema.properties['title'])
     expect(schema.properties['details']).toEqual(schema.properties['title'])
     expect(schema.properties).not.toHaveProperty('verification_token_hash')
     expect(schema.required).toEqual(['title'])

@@ -3202,7 +3202,14 @@
                       "type": "string"
                     },
                     "topic_name": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "total_count": {
                       "type": "integer",
@@ -19355,7 +19362,7 @@
                                       "type": "string"
                                     },
                                     "topic_name": {
-                                      "type": "string"
+                                      "$ref": "#/$defs/S3"
                                     },
                                     "type": {
                                       "const": "topic"
@@ -23426,10 +23433,10 @@
                     "claimant_username": {
                       "anyOf": [
                         {
-                          "type": "null"
+                          "type": "string"
                         },
                         {
-                          "type": "string"
+                          "type": "null"
                         }
                       ]
                     },
@@ -23533,7 +23540,14 @@
                       "type": "string"
                     },
                     "topic_name": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "updated_at": {
                       "type": "string"
@@ -23824,10 +23838,10 @@
                     "claimant_username": {
                       "anyOf": [
                         {
-                          "type": "null"
+                          "type": "string"
                         },
                         {
-                          "type": "string"
+                          "type": "null"
                         }
                       ]
                     },
@@ -23931,7 +23945,14 @@
                       "type": "string"
                     },
                     "topic_name": {
-                      "type": "string"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "updated_at": {
                       "type": "string"
@@ -26190,7 +26211,14 @@
                                 "type": "string"
                               },
                               "topic_name": {
-                                "type": "string"
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "topic_slug": {
                                 "type": "string"
@@ -29478,7 +29506,7 @@
                         "type": "string"
                       },
                       "claimant_username": {
-                        "$ref": "#/$defs/S1"
+                        "$ref": "#/$defs/S2"
                       },
                       "claimed_role": {
                         "$ref": "#/$defs/S2"
@@ -29520,7 +29548,7 @@
                         "type": "string"
                       },
                       "topic_name": {
-                        "type": "string"
+                        "$ref": "#/$defs/S2"
                       },
                       "updated_at": {
                         "type": "string"
@@ -29655,7 +29683,7 @@
                       "type": "string"
                     },
                     "claimant_username": {
-                      "$ref": "#/$defs/S1"
+                      "$ref": "#/$defs/S2"
                     },
                     "claimed_role": {
                       "$ref": "#/$defs/S2"
@@ -29697,7 +29725,7 @@
                       "type": "string"
                     },
                     "topic_name": {
-                      "type": "string"
+                      "$ref": "#/$defs/S2"
                     },
                     "updated_at": {
                       "type": "string"
@@ -29836,7 +29864,7 @@
                       "type": "string"
                     },
                     "claimant_username": {
-                      "$ref": "#/$defs/S1"
+                      "$ref": "#/$defs/S2"
                     },
                     "claimed_role": {
                       "$ref": "#/$defs/S2"
@@ -29878,7 +29906,7 @@
                       "type": "string"
                     },
                     "topic_name": {
-                      "type": "string"
+                      "$ref": "#/$defs/S2"
                     },
                     "updated_at": {
                       "type": "string"
@@ -30017,7 +30045,7 @@
                       "type": "string"
                     },
                     "claimant_username": {
-                      "$ref": "#/$defs/S1"
+                      "$ref": "#/$defs/S2"
                     },
                     "claimed_role": {
                       "$ref": "#/$defs/S2"
@@ -30059,7 +30087,7 @@
                       "type": "string"
                     },
                     "topic_name": {
-                      "type": "string"
+                      "$ref": "#/$defs/S2"
                     },
                     "updated_at": {
                       "type": "string"

@@ -1,6 +1,8 @@
+import { adminOutputSchema, wrapUntrustedOutput } from '@vouchington/mcp-server/untrusted'
+import { topicNameFields } from '../untrusted-output.mts'
 import type { PrivateUser } from '@services/users/types'
 import type { ToolAnnotations } from '@services/openai-agents/tool-types'
-import type { ToolApiEndpoint } from '@vouchington/mcp-server/types'
+import type { ToolApiEndpoint, ToolOutputSchema } from '@vouchington/mcp-server/types'
 import {
   getTopicClaimState,
   type TopicClaim,
@@ -46,13 +48,16 @@ export function topicClaimSource<TArgs>(
       requiredScopes: write ? ['topic-claims:read', 'topic-claims:write'] : ['topic-claims:read'],
       annotations: write ? writeAnnotations : readAnnotations,
       api: [api],
-      outputSchema: routeResponseSchema(api),
+      outputSchema: adminOutputSchema(
+        routeResponseSchema(api),
+        topicNameFields,
+      ) as ToolOutputSchema,
     },
     function: currentUser => async args => {
       const user = write
         ? await requireActiveToolUser(currentUser)
         : await requirePrivateToolUser(currentUser)
-      return execute(user, args)
+      return wrapUntrustedOutput(await execute(user, args), topicNameFields)
     },
   }
 }
