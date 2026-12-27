@@ -117,6 +117,7 @@ describe('modmail client api helpers', () => {
       expect(mockPost).toHaveBeenCalledWith(
         '/api/v1/communities/my-community/modmail/conv-1/messages',
         { text: 'Hello' },
+        { headers: { 'Idempotency-Key': expect.any(String) } },
       )
       expect(result).toEqual({ message })
     })

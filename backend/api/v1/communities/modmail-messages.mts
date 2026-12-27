@@ -1,5 +1,7 @@
 import { loadModmailReplyAccess, replyToModmailThread } from '@services/modmail/member-actions'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
+import { apiHeaders } from '@vouchington/utils/api-response-contract'
+import { parseIdempotencyKeyHeader } from '@services/contribution-gating/admit-route-contribution'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { isUUID } from '@modules/utils'
@@ -71,6 +73,19 @@ app
 app
   .route('/api/v1/communities/:idOrSlug/modmail/:conversationId/messages')
   .post(async (ctx: Context) => {
+    apiHeaders('POST:/api/v1/communities/:idOrSlug/modmail/:conversationId/messages', {
+      request: { 'Idempotency-Key': { type: 'string', format: 'uuid' } },
+      responses: {
+        409: {
+          errors: [
+            {
+              code: 'IDEMPOTENCY_KEY_REUSED',
+              message: 'This Idempotency-Key was already used for a different request.',
+            },
+          ],
+        },
+      },
+    })
     const currentUser = await requireAuth(
       ctx,
       'POST:/api/v1/communities/:idOrSlug/modmail/:conversationId/messages',
@@ -89,9 +104,15 @@ app
     validateRequestContract(
       ctx,
       'POST:/api/v1/communities/:idOrSlug/modmail/:conversationId/messages',
-      { path: ctx.params, body },
+      { path: ctx.params, header: ctx.req.headers, body },
     )
-    const message = await replyToModmailThread(currentUser, access, provenance, body.text as string)
+    const message = await replyToModmailThread(
+      currentUser,
+      access,
+      provenance,
+      body.text as string,
+      { idempotencyKey: parseIdempotencyKeyHeader(ctx.req.headers['idempotency-key']) },
+    )
 
     ctx.setStatus(201)
     ctx.json({ message: { ...message, sender_username: currentUser.username } })

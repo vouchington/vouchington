@@ -72,6 +72,22 @@ describe('POST /api/v1/communities/:idOrSlug/modmail/:conversationId/messages pr
     expect(JSON.stringify(listed.body)).not.toMatch(/created_?via|oauth/i)
   })
 
+  it('returns the first reply for a retry with the same Idempotency-Key', async () => {
+    const { member, path } = await openThread()
+    for (const user of [member, mod]) {
+      const request = await signedInAs(user)
+      const key = crypto.randomUUID()
+      const reply = () => request.post(path).set('Idempotency-Key', key).send({ text: 'Answer' })
+
+      const first = await reply().expect(201)
+      const retry = await reply().expect(201)
+
+      expect(retry.body).toEqual(first.body)
+    }
+    const listed = await (await signedInAs(mod)).get(path).expect(200)
+    expect(listed.body.results).toHaveLength(2)
+  })
+
   it('rejects a message whose client information is invalid and stores nothing', async () => {
     const { path } = await openThread()
     const request = await signedInAs(mod, { 'x-voucha-client': 'unclassified-client' })

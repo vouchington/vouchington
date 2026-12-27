@@ -50712,6 +50712,15 @@
       "body": {
         "$ref": "#/components/schemas/CreateCommunityModmailMessageRequest"
       },
+      "header": {
+        "properties": {
+          "idempotency-key": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "path": {
         "properties": {
           "conversationId": {
@@ -52979,6 +52988,15 @@
     "POST:/api/v1/my/messages/:conversationId/messages": {
       "body": {
         "$ref": "#/components/schemas/SendMessageRequest"
+      },
+      "header": {
+        "properties": {
+          "idempotency-key": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
       },
       "path": {
         "properties": {

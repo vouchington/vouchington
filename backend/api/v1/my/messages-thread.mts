@@ -6,6 +6,8 @@ import {
   sendMyConversationMessage,
   listMyConversationParticipants,
 } from '@services/messaging/my-message-commands'
+import { apiHeaders } from '@vouchington/utils/api-response-contract'
+import { parseIdempotencyKeyHeader } from '@services/contribution-gating/admit-route-contribution'
 import { apiQuery } from '../../api-query-contract.mts'
 import { simplePaginationParser } from '@modules/pagination'
 type SendMessageRequest = { text: string }
@@ -20,13 +22,30 @@ app.route('/api/v1/my/messages/:conversationId/messages').get(async (ctx: Contex
 })
 
 app.route('/api/v1/my/messages/:conversationId/messages').post(async (ctx: Context) => {
+  apiHeaders('POST:/api/v1/my/messages/:conversationId/messages', {
+    request: { 'Idempotency-Key': { type: 'string', format: 'uuid' } },
+    responses: {
+      409: {
+        errors: [
+          {
+            code: 'IDEMPOTENCY_KEY_REUSED',
+            message: 'This Idempotency-Key was already used for a different request.',
+          },
+        ],
+      },
+    },
+  })
   const currentUser = await requireAuth(ctx, 'POST:/api/v1/my/messages/:conversationId/messages')
   const result = await sendMyConversationMessage(
     currentUser,
     ctx.params,
     async () => (await parseJsonBody(ctx, '10kb')) as SendMessageRequest,
     input =>
-      validateRequestContract(ctx, 'POST:/api/v1/my/messages/:conversationId/messages', input),
+      validateRequestContract(ctx, 'POST:/api/v1/my/messages/:conversationId/messages', {
+        ...input,
+        header: ctx.req.headers,
+      }),
+    parseIdempotencyKeyHeader(ctx.req.headers['idempotency-key']),
   )
   ctx.setStatus(201)
   ctx.json(result)

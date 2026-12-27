@@ -1,4 +1,4 @@
-import { navigateTo } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
@@ -99,6 +99,64 @@ test.describe('Direct Messages thread', () => {
     await expect(loadMore).toBeHidden()
     // The keyboard focus stays where the button was.
     await expect(messages.getByText('No older messages')).toBeFocused()
+  })
+})
+
+test.describe('Direct Messages resend', () => {
+  test.use({
+    allowErrorToasts: 'Asserts recovery after the reply to a send is lost',
+    expectedServerErrors: [
+      {
+        pattern: /\/api\/v1\/my\/messages\/[^/]+\/messages/,
+        reason: 'Mocked 504 in place of the first reply',
+      },
+    ],
+  })
+
+  test('sending again after a lost reply posts the message once', async ({ page }) => {
+    const text = `See you at 6 ${randomSuffix()}`
+    const endpoint = `**/api/v1/my/messages/${conversationId}/messages`
+    // The server stores the message, but the browser gets a gateway timeout instead of its reply.
+    let lostStatus = 0
+    await page.route(
+      endpoint,
+      async route => {
+        const request = route.request()
+        // The browser adds these after interception, and the edge needs them to accept a web send.
+        const stored = await route.fetch({
+          headers: {
+            ...request.headers(),
+            origin: new URL(request.url()).origin,
+            'sec-fetch-dest': 'empty',
+            'sec-fetch-mode': 'cors',
+            'sec-fetch-site': 'same-origin',
+          },
+        })
+        lostStatus = stored.status()
+        await route.fulfill({ status: 504, json: { code: 'GATEWAY_TIMEOUT' } })
+      },
+      { times: 1 },
+    )
+    await loginAsUser(page, user1Id)
+    await navigateTo(page, `/messages/${conversationId}`)
+
+    const input = page.getByTestId('dm-compose-input')
+    const sendButton = page.getByTestId('dm-send-button')
+    await input.fill(text)
+    await sendButton.click()
+    await expect(page.getByText('Failed to send message')).toBeVisible()
+    expect(lostStatus).toBe(201)
+    await expect(input).toHaveValue(text)
+
+    const resent = page.waitForResponse(
+      response => response.request().method() === 'POST' && response.url().includes(conversationId),
+    )
+    await sendButton.click()
+    expect((await resent).status()).toBe(201)
+    await expect(input).toHaveValue('')
+
+    await reloadPage(page)
+    await expect(page.getByTestId('dm-thread-messages').getByText(text)).toHaveCount(1)
   })
 })
 

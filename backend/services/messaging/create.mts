@@ -11,7 +11,11 @@ import type { DirectConversation, DirectMessage } from './types.mts'
 import createHttpError from 'http-errors'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import { admitConversationParticipants } from './participant-admission.mts'
-import { insertConversationMessage } from './conversation-message-insert.mts'
+import {
+  insertConversationMessage,
+  type NewConversationMessage,
+  type StoredConversationMessage,
+} from './conversation-message-insert.mts'
 import { createModInternalMessageForLiveStaff } from './create-mod-internal-message.mts'
 import { createMessageWithAdmission } from './create-message-with-admission.mts'
 
@@ -132,27 +136,24 @@ export async function createConversationMessage(
     query?: TransactionQuery
     /** Run admission in the same transaction as the message insert. */
     beforeInsert?: (query: TransactionQuery) => Promise<void>
+    idempotencyKey?: string | null
   },
 ): Promise<DirectMessage> {
   assertObservedTime(options?.observedTime)
-  const message = options?.beforeInsert
-    ? await createMessageWithAdmission(
-        currentUserId,
-        provenance,
-        conversationId,
-        bodyText,
-        options.beforeInsert,
-        options.query,
-      )
-    : await createMessageWithExistingParticipant(
-        currentUserId,
-        provenance,
-        conversationId,
-        bodyText,
-        options?.observedTime,
-        options?.query,
-      )
-  if (!message) throw createHttpError(403, 'Not a participant')
+  const input: NewConversationMessage = {
+    currentUserId,
+    provenance,
+    conversationId,
+    bodyText,
+    idempotencyKey: options?.idempotencyKey ?? null,
+  }
+  const stored = options?.beforeInsert
+    ? await createMessageWithAdmission(input, options.beforeInsert, options.query)
+    : await createMessageWithExistingParticipant(input, options?.observedTime, options?.query)
+  if (!stored) throw createHttpError(403, 'Not a participant')
+  const { message, isReplay } = stored
+  // The first send owns the notification; another job would mark the thread unread and push again.
+  if (isReplay) return message
 
   const enqueue = () =>
     awaitReportedEnqueueAdmission(() =>
@@ -165,16 +166,16 @@ export async function createConversationMessage(
 }
 
 async function createMessageWithExistingParticipant(
-  currentUserId: string,
-  provenance: ContentProvenance,
-  conversationId: string,
-  bodyText: string,
+  input: NewConversationMessage,
   observedTime?: Date | null,
   query?: TransactionQuery,
-): Promise<DirectMessage | null> {
-  const message = [currentUserId, provenance, conversationId, bodyText] as const
-  const inserted = await insertConversationMessage(...message, query)
-  return inserted ?? createModInternalMessageForLiveStaff(...message, observedTime, query)
+): Promise<StoredConversationMessage | undefined> {
+  // Direct messages use the single-statement participant check. Mod-internal messages
+  // retain their existing live-staff fallback.
+  return (
+    (await insertConversationMessage(input, query)) ??
+    (await createModInternalMessageForLiveStaff(input, observedTime, query))
+  )
 }
 
 function assertObservedTime(observedTime: Date | null | undefined): void {

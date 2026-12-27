@@ -16,7 +16,7 @@ import { withRolledBackCapture } from './rollback-capture.mts'
 
 const communityId = seedUuid(540_000, 'e9')
 
-/** A first staff reply consumes the final configured slot in the message transaction. */
+/** A first staff reply consumes the final configured slot in the message transaction; its retry finds it. */
 export async function runModmailFirstReplyScenario(transaction: TransactionQuery): Promise<void> {
   await conversationParticipantLimitsConfig.waitForInitialization()
   const limit = getConversationParticipantLimit()
@@ -58,22 +58,30 @@ export async function runModmailFirstReplyScenario(transaction: TransactionQuery
         ],
         queryContains: 'reactivated',
       },
+      {
+        kind: 'usesIndexes',
+        indexes: ['uq_conversation_messages__sender_idempotency_key'],
+        queryContains: 'createConversationMessage:replay',
+      },
     ],
   })
   await runAndCapture(
     'modmail-first-reply-last-slot',
     () =>
       withRolledBackCapture(transaction, async () => {
-        await replyToModmailThread(
-          moderator,
-          access,
-          { createdVia: 'system', oauthClientId: null },
-          'EXPLAIN first reply',
-          { query: transaction },
-        )
+        const reply = () =>
+          replyToModmailThread(
+            moderator,
+            access,
+            { createdVia: 'system', oauthClientId: null },
+            'EXPLAIN first reply',
+            { query: transaction, idempotencyKey: seedUuid(540_001, 'e9') },
+          )
+        const sent = await reply()
+        assert.equal((await reply()).id, sent.id)
         const names = getCapturedQueries().map(query => extractQueryName(query.text))
-        assert.equal(names.filter(name => name === 'admitConversationParticipants').length, 1)
-        assert.equal(names.filter(name => name === 'replyToModmailThread:current').length, 1)
+        assert.equal(names.filter(name => name === 'admitConversationParticipants').length, 2)
+        assert.equal(names.filter(name => name === 'replyToModmailThread:current').length, 2)
         const { rows } = await transaction<{ count: number }>(
           `/* verifyExplainModmailFirstReply */
       SELECT count(*)::integer AS count FROM conversation_participants WHERE conversation_id = $1::uuid`,
@@ -82,7 +90,11 @@ export async function runModmailFirstReplyScenario(transaction: TransactionQuery
         assert.equal(rows[0]?.count, limit)
       }),
     undefined,
-    ['replyToModmailThread:current', 'admitConversationParticipants'],
+    [
+      'replyToModmailThread:current',
+      'admitConversationParticipants',
+      'createConversationMessage:replay',
+    ],
     { transaction },
   )
 }

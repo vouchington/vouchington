@@ -1903,6 +1903,7 @@
     "conversation_messages.idx_conversation_messages__created_via_oauth_client_id",
     "conversation_messages.idx_conversation_messages__deleted_by_id",
     "conversation_messages.idx_conversation_messages__updated_by_id",
+    "conversation_messages.uq_conversation_messages__sender_idempotency_key",
     "conversation_participants.conversation_participants_pkey",
     "conversation_participants.idx_conversation_participants__conversation_slot",
     "conversation_participants.idx_conversation_participants__conversation_user",

@@ -484,6 +484,8 @@
         reason: Fixed inclusive UUIDv7 lower bound for a scoped identity cache sweep cycle.
       - object: column:classifier_runs.lease_token
         reason: Worker lease ownership token, rotated on each claim.
+      - object: column:conversation_messages.idempotency_key
+        reason: Client-supplied UUID replay identity, unique per conversation and sender.
       - object: column:copyright_dsa_statement_submissions.lease_token
         reason: Worker lease ownership token, rotated on each claim.
       - object: column:copyright_notice_cache_purge_work_items.lease_token

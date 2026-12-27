@@ -77,6 +77,7 @@ export async function sendMyConversationMessage(
   path: Record<string, string | undefined>,
   readBody: () => Promise<SendMessageRequest>,
   validate: MessageRequestValidation,
+  idempotencyKey: string | null = null,
 ) {
   const provenance = getRequestContentProvenance()
   assertNotSuspended(currentUser)
@@ -99,6 +100,7 @@ export async function sendMyConversationMessage(
     provenance,
     conversationId,
     body.text,
+    { idempotencyKey },
   )
   return { message }
 }

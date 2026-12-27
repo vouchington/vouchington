@@ -142,10 +142,25 @@ describe('messages client api helpers', () => {
 
       const result = await sendDirectMessage('conv-abc', 'Hello!')
 
-      expect(mockPost).toHaveBeenCalledWith('/api/v1/my/messages/conv-abc/messages', {
-        text: 'Hello!',
-      })
+      expect(mockPost).toHaveBeenCalledWith(
+        '/api/v1/my/messages/conv-abc/messages',
+        { text: 'Hello!' },
+        { headers: { 'Idempotency-Key': expect.any(String) } },
+      )
       expect(result).toEqual({ message })
+    })
+
+    it('reuses the key after a failed send and takes a new one after a successful send', async () => {
+      const { calls } = mockPost.mock
+      mockPost.mockRejectedValueOnce(new Error('timed out')).mockResolvedValue({ message: {} })
+
+      await expect(sendDirectMessage('conv-abc', 'ok')).rejects.toThrow('timed out')
+      await sendDirectMessage('conv-abc', 'ok')
+      await sendDirectMessage('conv-abc', 'ok')
+
+      expect(calls).toHaveLength(3)
+      expect(calls[1]).toEqual(calls[0])
+      expect(calls[2]).not.toEqual(calls[0])
     })
   })
 })

@@ -168,6 +168,8 @@ CREATE TABLE IF NOT EXISTS conversation_messages (
   kind conversation_message_kinds NOT NULL DEFAULT 'chat',
   content JSONB,
   body_text TEXT,
+  -- guardrails-disable-next-line uuid-must-be-key
+  idempotency_key UUID,
   CONSTRAINT chk_conversation_messages__kind_content
     CHECK (
       (kind = 'chat' AND content IS NOT NULL) OR
@@ -193,6 +195,11 @@ CREATE INDEX IF NOT EXISTS idx_conversation_messages__created_via_oauth_client_i
 ON conversation_messages (created_via_oauth_client_id)
 WHERE created_via_oauth_client_id IS NOT NULL;
 
+-- A resend with the same key finds the first message instead of storing a second one.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_conversation_messages__sender_idempotency_key
+ON conversation_messages (conversation_id, created_by_id, idempotency_key)
+WHERE idempotency_key IS NOT NULL;
+
 COMMENT ON TABLE conversation_messages IS 'Individual messages within a conversation, range-partitioned by conversation UUIDv7.';
 COMMENT ON COLUMN conversation_messages.conversation_id IS 'The conversation this message belongs to; also the partition key.';
 COMMENT ON COLUMN conversation_messages.created_by_id IS 'The registered user who sent this message. NULL when the sender is unavailable.';
@@ -201,6 +208,7 @@ COMMENT ON COLUMN conversation_messages.created_via_oauth_client_id IS 'Immutabl
 COMMENT ON COLUMN conversation_messages.kind IS 'Chat uses content and message uses body_text.';
 COMMENT ON COLUMN conversation_messages.content IS 'Message content stored as JSONB. Used for chat messages.';
 COMMENT ON COLUMN conversation_messages.body_text IS 'Plain text message body. Used for direct messages and moderator conversations.';
+COMMENT ON COLUMN conversation_messages.idempotency_key IS 'Key the sender''s client chose for this send; a retry with the same key returns this message. NULL when the client sent none.';
 
 -- Participant roles for multi-party conversations
 DO $$ BEGIN
