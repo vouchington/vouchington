@@ -1,12 +1,19 @@
 import { it, expect, describe } from 'vitest'
 import { invalidate } from '@services/entity-cache/invalidate'
 import { caches } from '@services/entity-cache/caches'
-import { createTestUser, softDeleteTopic, WEB_PROVENANCE } from '@voucha/test-helpers'
-import { createTopic } from '../create.mts'
+import { createTestUser, insertTestTopic, softDeleteTopic } from '@voucha/test-helpers'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { getTopicByAny } from '../get.mts'
-import type { Topic } from '../types.mts'
 
 const getTopicByAnyCached = caches.topics.cacheGetByAny(getTopicByAny)
+
+/** Inserts the row directly: createTopic evicts its keys, which blocks caching them for a minute. */
+async function insertTopicForCaching() {
+  const user = await createTestUser()
+  const slug = `test-topic-${Math.random().toString(36).slice(2, 15)}`
+  const id = await insertTestTopic({ name: slug, slug, createdById: user.id })
+  return { topic: { id, slug }, user }
+}
 
 describe('invalidate.generated (topics)', () => {
   it('invalidate.topics handles empty input', async () => {
@@ -25,66 +32,42 @@ describe('invalidate.generated (topics)', () => {
     await expect(invalidate.topics(...aliases)).resolves.toBeUndefined()
   })
 
-  it('invalidate.topics case-insensitive keys resolve to same cache and invalidate properly', async () => {
-    const user = await createTestUser({ administrator: true })
-    const random = Math.random().toString(36).slice(2, 15)
-    const topic = await createTopic(user!, WEB_PROVENANCE, {
-      name: `Test Topic ${random}`,
-      slug: `test-topic-${random}`,
-    })
-    // Populate cache with lowercase key
-    await getTopicByAnyCached(topic.id)
-    await getTopicByAnyCached(topic.slug)
+  it('invalidate.topics evicts the cached topic when given an upper-case id', async () => {
+    const { topic, user } = await insertTopicForCaching()
+    await settleCacheFills(() => getTopicByAnyCached(topic.id))
 
-    const cached1 = (await getTopicByAnyCached(topic.id.toUpperCase())) as Topic | null
-    expect(cached1!.id).toBe(topic.id)
+    // The helper writes past the cache, so the read still returns the stale topic.
+    await softDeleteTopic(topic.id, user.id)
+    expect(await getTopicByAnyCached(topic.id)).toMatchObject({ id: topic.id })
 
     await invalidate.topics(topic.id.toUpperCase())
 
-    const result1 = (await getTopicByAnyCached(topic.id)) as Topic | null
-    const result2 = (await getTopicByAnyCached(topic.id.toUpperCase())) as Topic | null
-
-    expect(result1!.id).toBe(topic.id)
-    expect(result2!.id).toBe(topic.id)
+    expect(await getTopicByAnyCached(topic.id)).toBeNull()
   })
 
   it('invalidate.topics clears slug cache for soft-deleted topic when invalidating by id', async () => {
-    const user = await createTestUser({ administrator: true })
-    const random = Math.random().toString(36).slice(2, 15)
-    const topic = await createTopic(user!, WEB_PROVENANCE, {
-      name: `Test Topic ${random}`,
-      slug: `test-topic-${random}`,
-    })
-    // Populate slug cache before deletion
-    const cached = (await getTopicByAnyCached(topic.slug)) as Topic | null
-    expect(cached!.id).toBe(topic.id)
+    const { topic, user } = await insertTopicForCaching()
+    await settleCacheFills(() => getTopicByAnyCached(topic.slug))
 
-    await softDeleteTopic(topic.id, user!.id)
+    // The helper writes past the cache, so the read still returns the stale topic.
+    await softDeleteTopic(topic.id, user.id)
+    expect(await getTopicByAnyCached(topic.slug)).toMatchObject({ id: topic.id })
 
-    // Invalidate by id only - slug cache must also be cleared
     await invalidate.topics(topic.id)
 
-    const result = await getTopicByAnyCached(topic.slug)
-    expect(result).toBeNull()
+    expect(await getTopicByAnyCached(topic.slug)).toBeNull()
   })
 
   it('invalidate.topics clears id cache for soft-deleted topic when invalidating by slug', async () => {
-    const user = await createTestUser({ administrator: true })
-    const random = Math.random().toString(36).slice(2, 15)
-    const topic = await createTopic(user!, WEB_PROVENANCE, {
-      name: `Test Topic ${random}`,
-      slug: `test-topic-${random}`,
-    })
-    // Populate id cache before deletion
-    const cached = (await getTopicByAnyCached(topic.id)) as Topic | null
-    expect(cached!.id).toBe(topic.id)
+    const { topic, user } = await insertTopicForCaching()
+    await settleCacheFills(() => getTopicByAnyCached(topic.id))
 
-    await softDeleteTopic(topic.id, user!.id)
+    // The helper writes past the cache, so the read still returns the stale topic.
+    await softDeleteTopic(topic.id, user.id)
+    expect(await getTopicByAnyCached(topic.id)).toMatchObject({ id: topic.id })
 
-    // Invalidate by slug only - id cache must also be cleared
     await invalidate.topics(topic.slug)
 
-    const result = await getTopicByAnyCached(topic.id)
-    expect(result).toBeNull()
+    expect(await getTopicByAnyCached(topic.id)).toBeNull()
   })
 })
