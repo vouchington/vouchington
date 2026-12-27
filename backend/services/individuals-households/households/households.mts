@@ -75,10 +75,13 @@ export async function addHouseholdMembership(
   assert(currentUser, 401, 'User not logged in')
   validateUUID(householdId)
   validateUUID(individualId)
+  // The primary: a lagging replica would refuse the owner of a household that was just created, and
+  // still allow someone who just stopped being the owner.
   const { access, individualExists } = await readHouseholdMemberManageAccess(
     currentUser,
     householdId,
     individualId,
+    { readOnly: false },
   )
   assert(access !== 'hidden', 404, 'Household not found')
   assert(access === 'allowed', 403, 'Only household owner can add members')
@@ -133,7 +136,10 @@ export async function removeHouseholdMembership(
   assert(currentUser, 401, 'User not logged in')
   validateUUID(householdId)
   validateUUID(membershipId)
-  const { access } = await readHouseholdMemberManageAccess(currentUser, householdId)
+  // The primary, for the same reason as in addHouseholdMembership.
+  const { access } = await readHouseholdMemberManageAccess(currentUser, householdId, null, {
+    readOnly: false,
+  })
   assert(access !== 'hidden', 404, 'Household not found')
   assert(access === 'allowed', 403, 'Only household owner can remove members')
 
