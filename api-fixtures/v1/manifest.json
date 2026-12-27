@@ -36063,6 +36063,112 @@
       "source": "backend/api/v1/my/email-preferences.mts",
       "statusKnowledge": "default"
     },
+    "GET:/api/v1/my/experience-subjects": {
+      "bodyKind": "content",
+      "hash": "4f5df8ca66d8ac3dab2a2f2f15a8b1dd76cc44f155c625b8462459fc3a2c2328",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/my/experience-subjects",
+      "schema": {
+        "definitions": {
+          "PageInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "end_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "has_next_page": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "start_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "page_info": {
+              "required": true,
+              "schema": {
+                "name": "PageInfo",
+                "type": "ref"
+              }
+            },
+            "results": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "awaiting_financial_access": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "individual_id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "name": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/my/financial-profile.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "default"
+    },
     "GET:/api/v1/my/export/topics#default": {
       "bodyKind": "content",
       "hash": "7f8475fa4b44a8c40bf5cec152645e3880d088a023e8836e08ec8a30e6280e1e",
@@ -36160,6 +36266,194 @@
         }
       },
       "source": "backend/api/v1/my/import-export.mts",
+      "statusKnowledge": "default"
+    },
+    "GET:/api/v1/my/financial-profile": {
+      "bodyKind": "content",
+      "hash": "bd3473a00c321ee99f91658df3080f871bd8630485be52e7fe2442373997d45b",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/my/financial-profile",
+      "schema": {
+        "definitions": {
+          "Money": {
+            "additionalProperties": false,
+            "properties": {
+              "amount": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "currency": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "UserFinancialProfile": {
+            "additionalProperties": false,
+            "properties": {
+              "cards_opened_24m": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                }
+              },
+              "credit_score_range": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "currency": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "hard_inquiries_12m": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                }
+              },
+              "individual_id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "stated_income_range": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "maximum": {
+                          "required": true,
+                          "schema": {
+                            "type": "union",
+                            "variants": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "name": "Money",
+                                "type": "ref"
+                              }
+                            ]
+                          }
+                        },
+                        "minimum": {
+                          "required": true,
+                          "schema": {
+                            "name": "Money",
+                            "type": "ref"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              },
+              "total_credit_limit": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "name": "Money",
+                      "type": "ref"
+                    }
+                  ]
+                }
+              },
+              "updated_at": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "years_of_credit_history": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "financial_profile": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "name": "UserFinancialProfile",
+                    "type": "ref"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/my/financial-profile.mts",
+      "statusCodes": [200],
       "statusKnowledge": "default"
     },
     "GET:/api/v1/my/friend-recommendations": {
@@ -97638,6 +97932,368 @@
       "source": "backend/api/oauth/native-session-tokens.mts",
       "statusKnowledge": "default"
     },
+    "POST:/api/v1/posts#experience": {
+      "bodyKind": "content",
+      "hash": "a8911ece5d9006a153e35b03bfe95406c8ce2961d5cacf0ec0f1d46623ec59bf",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/posts",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "post": {
+              "required": true,
+              "schema": {
+                "additionalProperties": {
+                  "type": "unknown"
+                },
+                "properties": {
+                  "ai_summary_markdown": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "approved_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "archived_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "archived_by_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "broadcast": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "clearance_reason": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "clearance_status": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "clearance_updated_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "community_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "created_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "created_by_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "deleted_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "deleted_by_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "experience_template_key": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "in_review_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "is_anonymous": {
+                    "required": true,
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  },
+                  "locked_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "locked_by_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "markdown": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "parent_post_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "post_type": {
+                    "required": true,
+                    "schema": {
+                      "type": "literal",
+                      "value": "experience"
+                    }
+                  },
+                  "privacy": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "rejected_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "root_post_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "slug": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "structured_data": {
+                    "required": true,
+                    "schema": {
+                      "additionalProperties": {
+                        "type": "unknown"
+                      },
+                      "properties": {
+                        "topic_ids": {
+                          "required": true,
+                          "schema": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "title": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "updated_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "updated_by_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/posts/posts-routes/posts-create-post.mts",
+      "statusCodes": [201],
+      "statusKnowledge": "explicit"
+    },
     "POST:/api/v1/posts#topic-recommendation": {
       "hash": "d0a22543b0fffd9f92af1f4f96a2aabbeb8d8a85bb2a17240b8746d16a878c10",
       "method": "POST",
@@ -101236,6 +101892,205 @@
       "source": "backend/api/v1/entity-relations/entity-relation-votes.mts",
       "statusKnowledge": "default"
     },
+    "PUT:/api/v1/my/experience-profile-records/:postId": {
+      "bodyKind": "content",
+      "hash": "76c182fac3cf61e444c3de401ae43fd9b9fb2f2d48ad0e6e50abbd51b01ed353",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "PUT",
+      "routeTemplate": "/api/v1/my/experience-profile-records/:postId",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/my/financial-profile.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "default"
+    },
+    "PUT:/api/v1/my/financial-profile": {
+      "bodyKind": "content",
+      "hash": "b99424ef0266e9b8360eb5440ab535790c0b03476ad3545bcfeec1540a2c36a4",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "PUT",
+      "routeTemplate": "/api/v1/my/financial-profile",
+      "schema": {
+        "definitions": {
+          "Money": {
+            "additionalProperties": false,
+            "properties": {
+              "amount": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "currency": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "UserFinancialProfile": {
+            "additionalProperties": false,
+            "properties": {
+              "cards_opened_24m": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                }
+              },
+              "credit_score_range": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "currency": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "hard_inquiries_12m": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                }
+              },
+              "individual_id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "stated_income_range": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "maximum": {
+                          "required": true,
+                          "schema": {
+                            "type": "union",
+                            "variants": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "name": "Money",
+                                "type": "ref"
+                              }
+                            ]
+                          }
+                        },
+                        "minimum": {
+                          "required": true,
+                          "schema": {
+                            "name": "Money",
+                            "type": "ref"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              },
+              "total_credit_limit": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "name": "Money",
+                      "type": "ref"
+                    }
+                  ]
+                }
+              },
+              "updated_at": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "years_of_credit_history": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "financial_profile": {
+              "required": true,
+              "schema": {
+                "name": "UserFinancialProfile",
+                "type": "ref"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/my/financial-profile.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "default"
+    },
     "PUT:/api/v1/my/landing-pages/:pageId/items": {
       "bodyKind": "content",
       "hash": "3073ecc6b7ca7a6567f42c2352da5285b1685a802de37548d7c7948a6e0bfd74",
@@ -101976,6 +102831,188 @@
     }
   },
   "fixtures": [
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/my/experience-subjects",
+      "bodyFile": "responses/native.my.experience-subjects.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.my.experience-subjects",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/posts.experience-subjects.test.mts"],
+      "path": "/api/v1/my/experience-subjects",
+      "responseSchema": {
+        "hash": "d68e25410c61f82efc7e2315f5e02e21f5d7d80c6e8d4875dd857c971ef2734a",
+        "key": "native.my.experience-subjects"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/my/experience-subjects"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-household-experience-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/my/financial-profile",
+      "bodyFile": "responses/native.my.financial-profile.self.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.my.financial-profile.self",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/posts.experience-subjects.test.mts"],
+      "path": "/api/v1/my/financial-profile",
+      "responseSchema": {
+        "hash": "72055e82766419fba855ce3a6632b7b59eb1c1ce2319c376cba163ea7fcb5364",
+        "key": "native.my.financial-profile.self"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/my/financial-profile"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-household-experience-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/my/financial-profile",
+      "bodyFile": "responses/native.my.financial-profile.member.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.my.financial-profile.member",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/posts.experience-subjects.test.mts"],
+      "path": "/api/v1/my/financial-profile",
+      "query": {
+        "subject_individual_id": "70000000-0000-7000-8000-000000005611"
+      },
+      "responseSchema": {
+        "hash": "81c6f5d966756a9d73101e62effad18f7cb2aa8bc00b45f66b30b31eb32bd25f",
+        "key": "native.my.financial-profile.member"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/my/financial-profile"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-household-experience-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/topics",
+      "bodyFile": "responses/native.topics.search.experience.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.topics.search.experience",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/topics/topics.mts"],
+      "path": "/api/v1/topics",
+      "query": {
+        "q": "card"
+      },
+      "responseSchema": {
+        "hash": "c9edc51e39e18f028599a5be4d181b1e26e5f542bddcd1e59f97ac387b5fd53d",
+        "key": "native.topics.search.experience"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/topics"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-household-experience-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/posts#experience",
+      "bodyFile": "responses/native.posts.experience.create.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.experience.create",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/posts.experience-subjects.test.mts"],
+      "path": "/api/v1/posts",
+      "requestBody": {
+        "experience_template_key": "credit_card",
+        "is_anonymous": false,
+        "markdown": "The application was approved.",
+        "post_type": "experience",
+        "structured_data": {
+          "application_date": "2026-11-12",
+          "attempt": "apply",
+          "credit_score_range": "740-799",
+          "currency": "usd",
+          "result": "approved",
+          "topic_ids": ["70000000-0000-7000-8000-000000005614"]
+        },
+        "subject_individual_id": "70000000-0000-7000-8000-000000005611",
+        "title": "Card application"
+      },
+      "requestHeaders": {
+        "Idempotency-Key": "70000000-0000-7000-8000-000000005615"
+      },
+      "responseSchema": {
+        "hash": "345ba3f98f9634adad08a9df90ea123de33f1398350ed5346e1461216e6d8dcd",
+        "key": "native.posts.experience.create"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/posts"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-household-experience-cases.mts"
+      },
+      "status": 201
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "PUT:/api/v1/my/financial-profile",
+      "bodyFile": "responses/native.my.financial-profile.update.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.my.financial-profile.update",
+      "method": "PUT",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/posts.experience-subjects.test.mts"],
+      "path": "/api/v1/my/financial-profile",
+      "query": {
+        "experience_post_id": "70000000-0000-7000-8000-000000005613"
+      },
+      "requestBody": {
+        "credit_score_range": "740-799"
+      },
+      "responseSchema": {
+        "hash": "81c6f5d966756a9d73101e62effad18f7cb2aa8bc00b45f66b30b31eb32bd25f",
+        "key": "native.my.financial-profile.update"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/my/financial-profile"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-household-experience-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "PUT:/api/v1/my/experience-profile-records/:postId",
+      "bodyFile": "responses/native.my.experience-profile-records.save.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.my.experience-profile-records.save",
+      "method": "PUT",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/posts.experience-profile-records.test.mts"],
+      "path": "/api/v1/my/experience-profile-records/70000000-0000-7000-8000-000000005613",
+      "requestBody": {},
+      "responseSchema": {
+        "hash": "efddc7bd8bbcef73a14eb1ace1ffdaec81e518ef1e13c1e9271d0b8acb694a49",
+        "key": "native.my.experience-profile-records.save"
+      },
+      "route": {
+        "pathParams": {
+          "postId": "70000000-0000-7000-8000-000000005613"
+        },
+        "routeTemplate": "/api/v1/my/experience-profile-records/:postId"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-household-experience-cases.mts"
+      },
+      "status": 200
+    },
     {
       "auth": "fixture-user",
       "backendResponseContractKey": "POST:/api/v1/posts#topic-recommendation",

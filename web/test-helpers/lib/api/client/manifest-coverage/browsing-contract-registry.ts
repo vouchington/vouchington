@@ -1,6 +1,50 @@
 import type { ManifestEndpoint } from './endpoint-registry'
 
 export const browsingContractEndpointRegistry = {
+  'native.my.experience-subjects': { method: 'GET', path: '/api/v1/my/experience-subjects' },
+  'native.my.financial-profile.self': { method: 'GET', path: '/api/v1/my/financial-profile' },
+  'native.my.financial-profile.member': {
+    method: 'GET',
+    path: '/api/v1/my/financial-profile',
+    query: { subject_individual_id: '70000000-0000-7000-8000-000000005611' },
+  },
+  'native.topics.search.experience': {
+    method: 'GET',
+    path: '/api/v1/topics',
+    query: { q: 'card' },
+  },
+  'native.posts.experience.create': {
+    method: 'POST',
+    path: '/api/v1/posts',
+    requestHeaders: { 'Idempotency-Key': '70000000-0000-7000-8000-000000005615' },
+    requestBody: {
+      post_type: 'experience',
+      title: 'Card application',
+      markdown: 'The application was approved.',
+      is_anonymous: false,
+      subject_individual_id: '70000000-0000-7000-8000-000000005611',
+      experience_template_key: 'credit_card',
+      structured_data: {
+        topic_ids: ['70000000-0000-7000-8000-000000005614'],
+        attempt: 'apply',
+        result: 'approved',
+        application_date: '2026-11-12',
+        currency: 'usd',
+        credit_score_range: '740-799',
+      },
+    },
+  },
+  'native.my.financial-profile.update': {
+    method: 'PUT',
+    path: '/api/v1/my/financial-profile',
+    query: { experience_post_id: '70000000-0000-7000-8000-000000005613' },
+    requestBody: { credit_score_range: '740-799' },
+  },
+  'native.my.experience-profile-records.save': {
+    method: 'PUT',
+    path: '/api/v1/my/experience-profile-records/70000000-0000-7000-8000-000000005613',
+    requestBody: {},
+  },
   'native.topics.experiences.list': {
     method: 'GET',
     path: '/api/v1/posts',

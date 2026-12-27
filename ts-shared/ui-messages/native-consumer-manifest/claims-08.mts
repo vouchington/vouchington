@@ -41,7 +41,7 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_08 = [
   { key: 'native.dotnet.postCompose.relatedUrlId', consumers: ['dotnet'] },
   { key: 'native.dotnet.postCompose.reviewRating', consumers: ['dotnet'] },
   { key: 'native.dotnet.postCompose.reviewTopicId', consumers: ['dotnet'] },
-  { key: 'native.dotnet.postCompose.structuredDataJson', consumers: ['dotnet'] },
+  { key: 'native.dotnet.postCompose.structuredDataJson', consumers: ['dotnet'], pending: true },
   { key: 'native.dotnet.postCompose.type', consumers: ['dotnet'] },
   { key: 'native.dotnet.postCompose.uploading', consumers: ['dotnet'] },
   { key: 'native.dotnet.postDetail.lock', consumers: ['dotnet'] },

@@ -1,3 +1,4 @@
+import { householdExperienceCases } from './native-household-experience-cases.mts'
 import { nativeTopicRecommendationCreateApiFixtureCases as createCases } from './native-topic-recommendation-create-cases.mts'
 import { nativeChatApiFixtureCases } from './native-chat-cases.mts'
 import { nativeContentContractApiFixtureCases as contentCases } from './native-content-contract-cases.mts'
@@ -59,6 +60,7 @@ import { webApiFixtureCases } from './web-cases.mts'
 import { webHostnameBlockingApiFixtureCases } from './web-hostname-blocking-cases.mts'
 const caseRoot = 'backend/test-helpers/api-fixtures/'
 export const apiFixtureCases: ResolvedApiFixtureCase[] = [
+  ...fromCaseFile(`${caseRoot}native-household-experience-cases.mts`, householdExperienceCases),
   ...fromCaseFile(`${caseRoot}native-topic-recommendation-create-cases.mts`, createCases),
   ...fromCaseFile(`${caseRoot}native-content-contract-cases.mts`, contentCases),
   ...fromCaseFile(`${caseRoot}native-comment-descendant-continuation-cases.mts`, descendantCases),
