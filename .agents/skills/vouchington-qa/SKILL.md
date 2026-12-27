@@ -50,7 +50,8 @@ not submit; no CAPTCHA locally). `/login` redirects signed-in users: sign out vi
 next persona, or use a fresh incognito window. Never-logged-in emails need a real-MX domain (`@voucha.ai`) and
 network, so run that first call with the sandbox disabled; afterward they are DNS-free. No user is seeded
 locally: `login-as` creates the account, so its id changes after `./dev/reset`; look users up by email, never
-by a fixed id. Every email code (sign-in, adding an email address, and the "Confirm it's you" step that guards
+by a fixed id. `login-as` accounts also start with `username: null`, so `/admin/modlog` renders
+`Unnamed user` for them. Every email code (sign-in, adding an email address, and the "Confirm it's you" step that guards
 actions such as changing sign-in methods or creating an API key) is also printed to the backend tab as
 `[local dev] email <purpose> code: <code>`; read it with `herdr pane read <backend pane> --source recent-unwrapped`.
 Source submit plus crawl needs IO/CPU workers; prefer `seed-source`.
@@ -78,14 +79,26 @@ thread. Submit from the older screen and compare its recipients, status, counts 
 a fresh visit. Check which actions remain available to owners and after archival.
 
 Sign in separately per browser. Reusing a saved session can revoke it. Accounts on one machine
-share IP limits alongside account limits. A new session's first write may get `403 BOT_CHALLENGE_REQUIRED`.
-Read the final response after the web client retries. If raw SQL inserts give 404s, run the matching
-Bloom filter backfills at `/admin/queues`. Missing moderation provider keys can leave posts pending.
+share IP limits alongside account limits. A new session's first write (including `PATCH /api/v1/users/:id`) may get `403 BOT_CHALLENGE_REQUIRED`.
+Wait for the retried `200` response after the web client retries before navigating away. If raw SQL
+inserts give 404s, run the matching Bloom filter backfills at `/admin/queues` (`/admin/valkey` only
+exposes 4 rebuild buttons: `url-blocklist`, `email-blocklist`, `embedding`, and `entity-cache`, each
+behind `data-pw="valkey-confirm-dialog-confirm"`, not the 5 `bloom-filters-*` backfills).
+When seeding fixtures directly, `insertTestTopicClaim` takes `claimantUserId` (not `userId`), and
+`insertTestReviewDispute` requires an existing `post_review_topic_ratings` row (via
+`insertTestPostReview`). `/article/*` legal and policy pages return 404 locally unless `Sync Articles`
+pulls them from S3 (`db:seed` does not seed `articles/*.md`). `GET /api/v1/my/user` does not exist
+(`404`); inspect `GET /api/v1/my/contribution-status` instead, and update profile fields via
+`PATCH /api/v1/users/:id`. Missing moderation provider keys can leave posts pending.
 
 Staff personas: `administrator` (not `admin`) reaches `/admin/*`, and `moderator` reaches the moderation
 tools, only after an authenticator is enrolled. Log in without the role, enroll at `/my/identity` (it asks for
-the "Confirm it's you" email code when setup starts and again when it verifies), then rerun `login-as` with the
-role and enter the authenticator code. `developer` reaches only `/admin/dynamic-config`.
+the "Confirm it's you" email code when setup starts via `data-pw="setup-flow-confirm-identity"` and again when
+it verifies), then rerun `login-as` with the role and enter the authenticator code. `InputOTP` renders an
+sr-only `<input>` (focus and type into it rather than waiting for `toBeVisible()`), and noisy backend pane
+logs can push `[local dev] email re_auth code:` out of `recent-unwrapped` scrollback. For disposable local
+QA, seeding a verified authenticator via `insertTestTotpAuthenticator` / `TEST_TOTP_SECRET` is deterministic.
+`developer` reaches only `/admin/dynamic-config`.
 
 Automated browsers: a `HeadlessChrome` user agent logs in with a 200 and then every request is anonymous. Open
 the browser context with a normal one. Do not set it through `setExtraHTTPHeaders`: some requests, such as
