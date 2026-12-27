@@ -252,7 +252,7 @@ describe('searchCommunityModerationQueue', () => {
     const post = {
       createdById: author.id,
       communityId: community.id,
-      title: 'Deleted target',
+      title: '',
       markdown: 'Deleted body',
     }
     const rootId = await insertTestPost({ ...post, slug: crypto.randomUUID() })
@@ -272,6 +272,8 @@ describe('searchCommunityModerationQueue', () => {
       entityId,
       reason: 'spam',
     })
+    const before = await searchCommunityModerationQueue(community.id, {})
+    expect(before.entries[0]?.target_content?.preview?.text).toBe(post.markdown)
     await deleteTestPost(entityId)
 
     const result = await searchCommunityModerationQueue(community.id, { limit: 50 })
@@ -285,10 +287,7 @@ describe('searchCommunityModerationQueue', () => {
 
 describe('encodeCommunityModerationQueueCursor', () => {
   it('encodes and produces a valid base64url string', () => {
-    const input = {
-      cursor_created_at: '2026-01-01T00:00:00.000000Z',
-      id: crypto.randomUUID(),
-    }
+    const input = { cursor_created_at: '2026-01-01T00:00:00.000000Z', id: crypto.randomUUID() }
     const cursor = encodeCommunityModerationQueueCursor(input)
     expect(JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'))).toEqual({
       created_at: input.cursor_created_at,

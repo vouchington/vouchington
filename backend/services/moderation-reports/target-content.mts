@@ -38,8 +38,17 @@ export function reportTargetContentSql(includePreview = false) {
     ELSE NULL
   END`
   if (!includePreview) return content
-  // NULL title metadata stays NULL. The body always belongs to the reported row.
-  return content.append(sql` || CASE
+  // Untitled posts and replies still have a body. Keep the existing fallback link label.
+  return sql`COALESCE(`.append(content).append(sql`,
+    CASE WHEN r.post_id IS NOT NULL AND target_post.deleted_at IS NULL
+      AND NULLIF(target_post.markdown, '') IS NOT NULL THEN jsonb_build_object(
+        'kind', r.entity_type,
+        'text', '',
+        'declared_language', NULL,
+        'lingua_rs_detected_language', NULL
+      )
+    END
+  ) || CASE
     WHEN target_post.deleted_at IS NULL AND NULLIF(target_post.markdown, '') IS NOT NULL
       THEN jsonb_build_object('preview', jsonb_build_object(
         'text', LEFT(target_post.markdown, 500),

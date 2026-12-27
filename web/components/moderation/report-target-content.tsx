@@ -14,7 +14,7 @@ export function ReportTargetContent({
   targetContent: ModerationReportTargetContent | null
 }) {
   const t = useTranslations()
-  if (!targetContent) return fallback
+  if (!targetContent?.text) return fallback
   return (
     <>
       {targetContent.kind === 'comment'

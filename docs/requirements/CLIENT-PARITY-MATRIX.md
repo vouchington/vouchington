@@ -125,6 +125,9 @@ the clients repository yet.
 
 ### Staff and MCP
 
+- Swift and .NET still need to show plain-text excerpts on community and staff report cards
+  and link to the full comment or post when the excerpt is truncated.
+
 - Show and filter report clusters by `about_community_moderator`.
 - Finish the copyright AI review flows
   ([clients #397](https://github.com/vouchington/vouchington-clients/issues/397)).

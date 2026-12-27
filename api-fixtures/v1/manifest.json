@@ -11592,7 +11592,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-queue": {
       "bodyKind": "content",
-      "hash": "d76be8b85cfd455f2536faccf42d3ca743ea718062582a517adc1f87edf5a6a1",
+      "hash": "08c2efce906706a8ab6f5ff6d84ee433ef8e4de8129d2f561a7863accbb8a25b",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -11834,6 +11834,27 @@
                       "type": "string"
                     }
                   ]
+                }
+              },
+              "preview": {
+                "required": false,
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "truncated": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
                 }
               },
               "text": {
@@ -15977,7 +15998,7 @@
     },
     "GET:/api/v1/communities/:idOrSlug/reports/pending": {
       "bodyKind": "content",
-      "hash": "adddc64d43ca32ae62681421370f72681982bc3b9e9d44a50e3a6600b9125992",
+      "hash": "04e9ce72c39cc898cb84ce19ada2dc30a1b26c1732364fa361d6744dbfda661b",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -16251,6 +16272,27 @@
                       "type": "string"
                     }
                   ]
+                }
+              },
+              "preview": {
+                "required": false,
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "truncated": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
                 }
               },
               "text": {
@@ -50680,7 +50722,7 @@
     },
     "GET:/api/v1/reports#clustered": {
       "bodyKind": "content",
-      "hash": "bfe7b811fa4d415223977af60637b43108847aa7e4cbfca708ab234fa4be7b5e",
+      "hash": "452691ea1a3869283685a5c67495f0aa0633c76f5d4347100f603aaf992f4ef1",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -50927,6 +50969,27 @@
                       "type": "string"
                     }
                   ]
+                }
+              },
+              "preview": {
+                "required": false,
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "truncated": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
                 }
               },
               "text": {
@@ -52565,7 +52628,7 @@
     },
     "GET:/api/v1/reports#staff": {
       "bodyKind": "content",
-      "hash": "184ef2a7e9befd5fbd8876450a1781296142c46f4e15d616981a755c185ec2da",
+      "hash": "79454ae69ceeef940e9dc7afd04a4404acfb196eaf0ece62fd2762750bc415d4",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -52859,6 +52922,27 @@
                       "type": "string"
                     }
                   ]
+                }
+              },
+              "preview": {
+                "required": false,
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "truncated": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
                 }
               },
               "text": {
@@ -115137,12 +115221,13 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/reports/reports.mts"],
       "path": "/api/v1/reports",
+      "pending": true,
       "query": {
         "limit": "25",
         "status": "pending"
       },
       "responseSchema": {
-        "hash": "473b0c9b401a9571df245de22f5ac8ad5209483591f7b4807e2ca8bbffd58a18",
+        "hash": "354ff8ddebd0397f99eb4b914903270c36ecb3abfc8801d2bd450bdda5b75b94",
         "key": "native.moderation.reports.default"
       },
       "route": {
