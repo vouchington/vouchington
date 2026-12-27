@@ -39,6 +39,10 @@ export const browsingContractEndpointRegistry = {
       action: 'reinstate',
     },
   },
+  'native.posts.experience-referral': {
+    method: 'GET',
+    path: '/api/v1/posts/experience-with-referral',
+  },
   'native.posts.review-linked-experiences': {
     method: 'GET',
     path: '/api/v1/posts/review-with-linked-experiences',

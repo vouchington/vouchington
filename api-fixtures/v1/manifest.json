@@ -111055,6 +111055,30 @@
     {
       "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
+      "bodyFile": "responses/native.posts.experience-referral.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.experience-referral",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/post.experience-referral-topics.test.mts"],
+      "path": "/api/v1/posts/experience-with-referral",
+      "responseSchema": {
+        "hash": "c1f40ebf86e73786058ba56622675d4a46c37727dd6f89dbd13a713a7307b938",
+        "key": "native.posts.experience-referral"
+      },
+      "route": {
+        "pathParams": {
+          "postIdOrSlug": "experience-with-referral"
+        },
+        "routeTemplate": "/api/v1/posts/:postIdOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-experience-referral-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
       "bodyFile": "responses/native.posts.review-linked-experiences.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "native.posts.review-linked-experiences",
