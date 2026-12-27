@@ -84,6 +84,7 @@ export async function applyAutomodReinstate(
     // matches nothing and the whole request is rolled back.
     const reinstateResult = await query<{
       input_sha256: Buffer | null
+      root_post_id: string | null
       reinstated: boolean
       returned_to_queue: boolean
     }>(
@@ -119,9 +120,10 @@ export async function applyAutomodReinstate(
           WHERE posts.id = inserted_change.post_id
             AND posts.id = target_post.id
             AND posts.clearance_version = target_post.clearance_version
-          RETURNING posts.id, posts.llm_moderation_content_sha256 AS input_sha256
+          RETURNING posts.id, posts.root_post_id, posts.llm_moderation_content_sha256 AS input_sha256
           )
-          SELECT reinstated_post.input_sha256, reinstated_post.id IS NOT NULL AS reinstated,
+          SELECT reinstated_post.input_sha256, reinstated_post.root_post_id,
+            reinstated_post.id IS NOT NULL AS reinstated,
             EXISTS (
               SELECT 1 FROM community_post_reviews
               WHERE community_id = ${input.communityId} AND post_id = ${context.post_id}
@@ -147,7 +149,10 @@ export async function applyAutomodReinstate(
       await recordPostPublicationChange(query, {
         scope: { type: 'post', postId: context.post_id },
         reason: 'post_clearance_changed',
-        footprint: { priorCommunityId: input.communityId },
+        footprint: {
+          priorCommunityId: input.communityId,
+          priorRootId: reinstated.root_post_id ?? undefined,
+        },
       })
     }
   }

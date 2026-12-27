@@ -1,4 +1,4 @@
-import { beginTransaction, read, write } from '@data-stores/psql'
+import { beginTransaction, read } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { getModerationSystemUserId } from '@services/users/system-users'
@@ -72,23 +72,18 @@ async function removeCommentInTransaction(input: {
   query: TransactionQuery
 }): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
   const { commentId, communityId, moderationSystemUserId, query } = input
-  let rowCount: number | null = null
-  await runSequentially([
-    async () => {
-      const result = await write(
-        sql`/* removeCommentAsAgent */
+  const { rows } = await query<{ root_post_id: string | null }>(
+    sql`/* removeCommentAsAgent */
       UPDATE posts
       SET deleted_at = CURRENT_TIMESTAMP,
           deleted_by_id = ${moderationSystemUserId}
       WHERE id = ${commentId}::uuid
         AND post_type = 'comment'
-        AND deleted_at IS NULL`,
-        { query },
-      )
-      rowCount = result.rowCount
-    },
-  ])
-  if ((rowCount ?? 0) === 0) return 'already-removed'
+        AND deleted_at IS NULL
+      RETURNING root_post_id`,
+  )
+  const removed = rows[0]
+  if (!removed) return 'already-removed'
   await runSequentially([
     () => rearmNextPostBanEvasionEmbedding(query, commentId),
     () => retirePostImagePlacements(commentId, query),
@@ -105,7 +100,10 @@ async function removeCommentInTransaction(input: {
         scope: { type: 'post', postId: commentId },
         reason: 'post_deleted',
         impactedPostIds: [commentId],
-        footprint: { priorCommunityId: communityId ?? undefined },
+        footprint: {
+          priorCommunityId: communityId ?? undefined,
+          priorRootId: removed.root_post_id ?? undefined,
+        },
       }),
     () =>
       recordModeratorAction(
