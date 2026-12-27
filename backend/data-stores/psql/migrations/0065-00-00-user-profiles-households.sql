@@ -106,7 +106,6 @@ CREATE TABLE IF NOT EXISTS individual_cards (
 
   note TEXT,
 
-  -- guardrails-disable-next-line uuid-must-be-key
   idempotency_key UUID,
 
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
@@ -154,7 +153,6 @@ CREATE TABLE IF NOT EXISTS individual_rewards_program_statuses (
   expires_on DATE,
   CHECK ((started_on IS NULL OR expires_on IS NULL) OR started_on <= expires_on),
 
-  -- guardrails-disable-next-line uuid-must-be-key
   idempotency_key UUID,
 
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
@@ -201,7 +199,6 @@ CREATE TABLE IF NOT EXISTS spending_entries (
 
   note TEXT,
 
-  -- guardrails-disable-next-line uuid-must-be-key
   idempotency_key UUID,
 
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
