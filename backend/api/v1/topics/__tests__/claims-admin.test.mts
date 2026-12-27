@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, insertTestTopic } from '@voucha/test-helpers'
+import { createTestUser, insertTestTopic, insertTestTopicClaim } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import { createTopicClaim } from '@services/topic-claims/create'
 import { adminVerifyTopicClaim } from '@services/topic-claims/admin-verify'
@@ -99,12 +99,44 @@ describe('GET /api/v1/admin/topic-claims', () => {
     await request.get('/api/v1/admin/topic-claims').expect(403)
   })
 
-  it('returns pending claims for staff', async () => {
-    const staffRequest = createRequest()
-    await staffRequest.authenticateAs(staffUser)
-    const response = await staffRequest.get('/api/v1/admin/topic-claims').expect(200)
-    expect(Array.isArray(response.body.claims)).toBe(true)
-  })
+  it.each([false, true])(
+    'pages submitted claims with verified_only=%s and rejects cross-list cursors',
+    async verified => {
+      const staffRequest = createRequest()
+      await staffRequest.authenticateAs(staffUser)
+      const topicId = await insertTestTopic({
+        name: `Queue test ${crypto.randomUUID()}`,
+        slug: `queue-${crypto.randomUUID()}`,
+        createdById: staffUser.id,
+      })
+      for (const claimantUserId of [staffUser.id, regularUser.id]) {
+        const id = await insertTestTopicClaim({ topicId, claimantUserId })
+        if (verified) await adminVerifyTopicClaim(staffUser.id, id)
+      }
+      const path = '/api/v1/admin/topic-claims'
+      const query = { verified_only: String(verified), limit: 1 }
+      const first = await staffRequest.get(path).query(query).expect(200)
+      expect(first.body.claims).toHaveLength(1)
+      expect(first.body.page_info.has_next_page).toBe(true)
+      const after = first.body.page_info.end_cursor
+      const next = await staffRequest
+        .get(path)
+        .query({ ...query, after })
+        .expect(200)
+      expect(next.body.claims).toHaveLength(1)
+      expect(next.body.claims[0].id.localeCompare(first.body.claims[0].id)).toBeLessThan(0)
+      for (const claim of [first.body.claims[0], next.body.claims[0]]) {
+        expect(Boolean(claim.verified_at)).toBe(verified)
+        expect(claim.revoked_at).toBeNull()
+        expect(claim.rejected_at).toBeNull()
+        expect(verified || Boolean(claim.submitted_at)).toBe(true)
+      }
+      await staffRequest
+        .get(path)
+        .query({ after, verified_only: String(!verified) })
+        .expect(400)
+    },
+  )
 })
 
 describe('POST /api/v1/admin/topic-claims/:id/verification and rejection and revocation', () => {

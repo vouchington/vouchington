@@ -25,5 +25,10 @@
       "verified_at": null,
       "verified_by_id": null
     }
-  ]
+  ],
+  "page_info": {
+    "end_cursor": null,
+    "has_next_page": false,
+    "start_cursor": null
+  }
 }

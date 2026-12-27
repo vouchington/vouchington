@@ -149,6 +149,8 @@ export function DomainVerificationPanel({
       data-pw='domain-verification-panel'
     >
       <DomainTabs
+        key={String(Boolean(claim.submitted_at))}
+        submitted={Boolean(claim.submitted_at)}
         hasHostname={hasHostname}
         token={state.token}
         evidence={state.evidence}

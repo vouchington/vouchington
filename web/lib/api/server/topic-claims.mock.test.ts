@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMyTopicClaims, getPendingTopicClaims, getTopicClaims } from './topic-claims'
+import { getMyTopicClaims, getStaffTopicClaims, getTopicClaims } from './topic-claims'
 import { expectApiWrapperCall } from '@/test-helpers/api-wrapper'
 import type { PageInfo } from '@voucha/types/pagination'
 
@@ -49,7 +49,7 @@ describe('topic-claims server api helpers', () => {
   })
 
   it('calls /api/v1/admin/topic-claims', async () => {
-    await getPendingTopicClaims()
+    await getStaffTopicClaims()
     expect(mockGet).toHaveBeenCalledWith('/api/v1/admin/topic-claims')
   })
 

@@ -7,7 +7,7 @@ import {
   getVerifiedTopicClaim,
   listTopicClaimsForTopic,
   listTopicClaimsForUser,
-  listPendingTopicClaims,
+  listStaffTopicClaims,
   getTopicClaimById,
 } from './get.mts'
 import { requireTopicClaimOnTopic } from './require-on-topic.mts'
@@ -244,7 +244,7 @@ describe('listTopicClaimsForUser', () => {
   })
 })
 
-describe('listPendingTopicClaims', () => {
+describe('listStaffTopicClaims', () => {
   let staff: PrivateUser
 
   beforeAll(async () => {
@@ -262,9 +262,9 @@ describe('listPendingTopicClaims', () => {
     const u = await createTestUser()
     await createTopicClaim(u.id, { topicId, claimedRole: 'Issuer', evidence: 'Proof' })
 
-    // listPendingTopicClaims only shows submitted (submitted_at IS NOT NULL) and unresolved
+    // listStaffTopicClaims only shows submitted (submitted_at IS NOT NULL) and unresolved
     // Our freshly created claim has no submitted_at, so it won't appear yet
-    const pending = await listPendingTopicClaims()
+    const { claims: pending } = await listStaffTopicClaims()
     // Verify the function runs without error and returns an array
     expect(Array.isArray(pending)).toBe(true)
     for (const c of pending) {
@@ -285,7 +285,7 @@ describe('listPendingTopicClaims', () => {
     const { claim } = await createTopicClaim(u.id, { topicId, claimedRole: 'Issuer', evidence: '' })
     await adminVerifyTopicClaim(staff.id, claim.id)
 
-    const pending = await listPendingTopicClaims()
+    const { claims: pending } = await listStaffTopicClaims()
     const found = pending.find(c => c.id === claim.id)
     expect(found).toBeUndefined()
   })

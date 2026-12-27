@@ -33,6 +33,8 @@ See also: [Native Client Strategy](../overview/architecture/native-clients.md),
 Each gap applies to both Swift and .NET unless it names a client. A gap with no link has no issue in
 the clients repository yet.
 
+- Topic claims need claimant status and retry, paginated staff review and revocation, and cursor support for the pending claims tool (#10408).
+
 - Swift and .NET are pending for community invitation notifications, previews, link copying, and accepting or declining by invitation ID.
 
 ### Post deletion

@@ -31,7 +31,7 @@ export default async function ClaimTopicPage({ params }: Props) {
 
   const [t, existingClaims] = await Promise.all([
     getTranslations(),
-    getTopicClaims(slug, true, true).catch(() => ({ results: [] })),
+    getTopicClaims(slug, false, true, 1),
   ])
   const existingClaim = existingClaims.results[0]
 
@@ -47,9 +47,11 @@ export default async function ClaimTopicPage({ params }: Props) {
         <h1 className='text-xl font-semibold'>
           {t('extracted.topicid.page.claimThisTopic_513ea018')}
         </h1>
-        <p className='text-sm text-muted-foreground'>
-          {t('extracted.topicid.page.verifyYourRelationshipToThisTopic_2c72fbba')}
-        </p>
+        {!existingClaim && (
+          <p className='text-sm text-muted-foreground'>
+            {t('extracted.topicid.page.verifyYourRelationshipToThisTopic_2c72fbba')}
+          </p>
+        )}
         <TopicClaimFlow
           topicIdOrSlug={slug}
           existingClaim={existingClaim}
