@@ -1,6 +1,6 @@
 import { read, type QueryOptions } from '@data-stores/psql'
 import { normalizeHashtagQuery } from '@ts-shared/utils'
-import { escapeLikePattern } from './search/query-builder-utils.mts'
+import { escapeLikePattern } from '@modules/search-utils/like'
 import { getTopicsWorkLimit, topicsWorkMaxValues } from './work-limits.mts'
 
 export type TopHashtagMapping = 'all' | 'linked' | 'unlinked'

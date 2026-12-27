@@ -330,15 +330,15 @@ WHERE (
   OR (gemini_embedding_2_input_sha256 != gemini_embedding_2_content_sha256)
 );
 
--- GiST trigram indexes keep selective ILIKE '%query%' searches index-served in both plan modes.
+-- Folded trigram indexes keep selective LIKE '%query%' searches index-served in both plan modes.
 -- Text search only reads active topics. Including merged sources here would also let exact-slug
--- reference lookups choose GiST and recheck thousands of candidates per input.
+-- reference lookups choose a trigram index and recheck thousands of candidates per input.
 CREATE INDEX IF NOT EXISTS idx_topics__name_trgm
-ON topics USING GiST (name gist_trgm_ops)
+ON topics USING GIN (fn_fold_name(name) gin_trgm_ops)
 WHERE deleted_at IS NULL AND merged_into_topic_id IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_topics__slug_trgm
-ON topics USING GiST (slug gist_trgm_ops)
+ON topics USING GIN (fn_fold_name(slug) gin_trgm_ops)
 WHERE deleted_at IS NULL AND merged_into_topic_id IS NULL;
 
 -- find topics pending language detection

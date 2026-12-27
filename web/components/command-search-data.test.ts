@@ -18,6 +18,11 @@ describe('getMatchingShortcuts', () => {
     t = createTranslator('en', enMessages)
   })
 
+  it('matches translated page names without accents', () => {
+    const translate: Translator = () => 'Configuración'
+    expect(getMatchingShortcuts(translate, 'configuracion', false).length).toBeGreaterThan(0)
+  })
+
   it('returns empty array for blank query', () => {
     expect(getMatchingShortcuts(t, '', false)).toEqual([])
   })

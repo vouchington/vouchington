@@ -14,6 +14,7 @@ import type {
 import { hashToken } from '@modules/token-secrets'
 type InsertTestCommunityOptions = QueryOptions & {
   name?: string
+  markdown?: string
   slug?: string
   createdById: string
   visibility?: CommunityVisibility
@@ -34,13 +35,13 @@ export async function insertTestCommunity(options: InsertTestCommunityOptions): 
   const { rows } = await write(
     sql`/* insertTestCommunity */
     INSERT INTO communities (
-      name, slug, visibility, member_roster_visibility, list_type,
+      name, markdown, slug, visibility, member_roster_visibility, list_type,
       post_approval_required_at, should_allow_review_posts, should_allow_experience_posts,
       member_invites_allowed_at, trusted_at, rules_markdown, created_by_id,
       created_via, created_via_oauth_client_id
     )
     VALUES (
-      ${name}, ${slug}, ${options.visibility ?? 'public'},
+      ${name}, ${options.markdown ?? null}, ${slug}, ${options.visibility ?? 'public'},
       ${options.member_roster_visibility ?? 'public'}, ${options.list_type ?? null},
       ${options.post_approval_required_at ?? null}, ${options.should_allow_review_posts ?? false},
       ${options.should_allow_experience_posts ?? false}, ${options.member_invites_allowed_at ?? null},
@@ -51,8 +52,7 @@ export async function insertTestCommunity(options: InsertTestCommunityOptions): 
     `,
     options,
   )
-  const community = rows[0] as Community
-  return community
+  return rows[0] as Community
 }
 export async function hardDeleteTestCommunity(communityId: string): Promise<void> {
   await write(sql`/* hardDeleteTestCommunity */

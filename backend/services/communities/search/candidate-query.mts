@@ -1,7 +1,7 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { CommunitySortMode } from '../search-types.mts'
 import { startTrendingCommunityCandidates } from './trending-candidates.mts'
-import { appendCommunityTextProbe } from './text-filter.mts'
+import { startCommunityTextCandidates } from './text-filter.mts'
 import type { CommunitySearchCursor } from './cursor.mts'
 
 type RankColumn = 'member_count' | 'discovery_score' | 'virtual_subscription_count'
@@ -17,12 +17,9 @@ export function startCommunityCandidates(
   search?: string,
   memberUserId?: string,
 ): SQLStatement {
-  if (sort === 'trending') return startTrendingCommunityCandidates(search, memberUserId)
+  if (search) return startCommunityTextCandidates(search, sort, memberUserId)
+  if (sort === 'trending') return startTrendingCommunityCandidates(memberUserId)
   const listedVirtual = hasListItems && sort === 'virtual_subscriptions'
-  // Viewer memberships stay a plain set. Text stays a correlated probe on the ordered walk
-  // so a common term stops at the page in both plan-cache modes.
-  const textFromMembers = Boolean(search) && Boolean(memberUserId) && !listedVirtual
-  const textFromCounts = Boolean(search) && !memberUserId && sort !== 'name' && !listedVirtual
   const query = sql` WITH `
   if (memberUserId)
     query.append(sql`member_matches AS (
@@ -43,42 +40,17 @@ export function startCommunityCandidates(
   }
   query.append(sql`, counts.list_item_count, counts.member_count, counts.discovery_score, counts.virtual_subscription_count,
     counts.proxy_follow_count, counts.proxy_mute_count`)
-  appendCandidateFrom(query, { listedVirtual, textFromMembers, textFromCounts, search })
-  if (memberUserId && !textFromMembers)
-    query.append(sql` JOIN member_matches member_match ON member_match.id = c.id`)
+  if (listedVirtual)
+    query.append(sql` FROM mv_community_search_counts counts
+      JOIN LATERAL (SELECT * FROM communities c WHERE c.id = counts.community_id) c ON TRUE`)
+  else query.append(sql` FROM communities c`)
+  if (memberUserId) query.append(sql` JOIN member_matches member_match ON member_match.id = c.id`)
   if (sort === 'name')
     query.append(sql` LEFT JOIN mv_community_search_counts counts ON counts.community_id = c.id`)
-  else if (!listedVirtual && !textFromCounts)
+  else if (!listedVirtual)
     query.append(sql` JOIN mv_community_search_counts counts ON counts.community_id = c.id`)
   query.append(sql` WHERE c.deleted_at IS NULL`)
   return query
-}
-
-function appendCandidateFrom(
-  query: SQLStatement,
-  options: {
-    listedVirtual: boolean
-    textFromMembers: boolean
-    textFromCounts: boolean
-    search?: string
-  },
-): void {
-  const { listedVirtual, textFromMembers, textFromCounts, search } = options
-  if (listedVirtual && !search) {
-    query.append(sql` FROM mv_community_search_counts counts
-      JOIN LATERAL (SELECT * FROM communities c WHERE c.id = counts.community_id) c ON TRUE`)
-    return
-  }
-  if (textFromMembers) {
-    query.append(sql` FROM member_matches member_match
-      JOIN communities c ON c.id = member_match.id`)
-  } else if (listedVirtual || textFromCounts) {
-    query.append(sql` FROM mv_community_search_counts counts
-      JOIN communities c ON c.id = counts.community_id`)
-  } else {
-    query.append(sql` FROM communities c`)
-  }
-  if (search) appendCommunityTextProbe(query, search)
 }
 
 export function appendNewCommunityCandidates(
@@ -88,18 +60,16 @@ export function appendNewCommunityCandidates(
     eligibility: SQLStatement
     limit: number
     cursor: CommunitySearchCursor
-    search?: string
     memberUserId?: string
   },
 ): void {
-  const { rankColumn, eligibility, limit, cursor, search, memberUserId } = input
+  const { rankColumn, eligibility, limit, cursor, memberUserId } = input
   query.append(sql`
     ) UNION ALL (
       SELECT c.id, c.name, 0 AS list_item_count, 0 AS member_count, 0 AS discovery_score,
         0 AS virtual_subscription_count, 0 AS proxy_follow_count, 0 AS proxy_mute_count
       FROM communities c`)
   if (memberUserId) query.append(sql` JOIN member_matches member_match ON member_match.id = c.id`)
-  if (search) appendCommunityTextProbe(query, search)
   query.append(sql`
       WHERE c.deleted_at IS NULL`)
   // Snapshot rows with zero counts are already ranked. Ids are not saved in id order, so seek

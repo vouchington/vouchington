@@ -1,3 +1,4 @@
+import { escapeLikePattern } from '@modules/search-utils/like'
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import type { RelationTableName } from './profile-collection-tables.mts'
@@ -95,9 +96,4 @@ export async function getRelationSubjectRows(
     entity_id: row.entity_id,
     created_us: Number(row.created_us),
   }))
-}
-
-// Escape LIKE metacharacters so they are treated as literals in the prefix-match filter above.
-function escapeLikePattern(pattern: string): string {
-  return pattern.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')
 }

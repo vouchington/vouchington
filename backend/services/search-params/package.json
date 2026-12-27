@@ -24,8 +24,8 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/psql": "workspace:^",
-    "@data-stores/valkey": "workspace:^",
     "@modules/pagination": "workspace:^",
+    "@modules/search-utils": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/comments": "workspace:^",
     "@services/entity-cache": "workspace:^",
@@ -37,8 +37,7 @@
     "@ts-shared/feed-capabilities": "workspace:^",
     "@ts-shared/utils": "workspace:^",
     "@vouchington/pagination": "^0.0.5",
-    "http-errors": "^2.0.1",
-    "valkyries": "^1.0.0"
+    "http-errors": "^2.0.1"
   },
   "devDependencies": {
     "@types/http-errors": "^2.0.5",

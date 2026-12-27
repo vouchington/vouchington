@@ -1,5 +1,4 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { appendCommunityTextProbe } from './text-filter.mts'
 
 /**
  * The candidate query for sort=trending: the materialized 30-day score joined to communities,
@@ -7,10 +6,7 @@ import { appendCommunityTextProbe } from './text-filter.mts'
  * q, member_id and has_list_items. The shared tail orders by (rank_score, id) with a keyset
  * cursor inside this CTE, so the ranking index on mv_trending_communities serves the page.
  */
-export function startTrendingCommunityCandidates(
-  search?: string,
-  memberUserId?: string,
-): SQLStatement {
+export function startTrendingCommunityCandidates(memberUserId?: string): SQLStatement {
   const query = sql` WITH `
   if (memberUserId)
     query.append(sql`member_matches AS (
@@ -24,6 +20,5 @@ export function startTrendingCommunityCandidates(
       JOIN communities c ON c.id = trending.id
       LEFT JOIN mv_community_search_counts counts ON counts.community_id = c.id`)
   if (memberUserId) query.append(sql` JOIN member_matches member_match ON member_match.id = c.id`)
-  if (search) appendCommunityTextProbe(query, search)
   return query.append(sql` WHERE c.deleted_at IS NULL`)
 }

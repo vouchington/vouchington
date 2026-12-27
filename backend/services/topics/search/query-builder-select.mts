@@ -1,10 +1,7 @@
+import { nameRank } from '@modules/search-utils/name'
 import type { TopicSearchOptions, TopicSearchSort } from './types.mts'
 import type { TopicSearchState, TopicSimilarityAnchorCte } from './query-builder-state.mts'
-import {
-  buildTopicSemanticRankingScoreSql,
-  escapeLikePattern,
-  normalizedSlugMatch,
-} from './query-builder-utils.mts'
+import { buildTopicSemanticRankingScoreSql } from './query-builder-utils.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 const SECONDARY_EMBEDDING_JOIN_SQL: Readonly<Record<TopicSimilarityAnchorCte, () => SQLStatement>> =
@@ -67,24 +64,10 @@ export function appendTopicSearchJoins(
   appendTopicSearchEmbeddingJoins(query, state)
 
   if (sort === 'relevance' && state.hasTextSearch) {
-    const trimmedTextSearchQuery = options.text_search_query!.trim()
-    const escaped = escapeLikePattern(trimmedTextSearchQuery)
     query
-      .append(sql`
-    CROSS JOIN LATERAL (
-      SELECT
-        CASE
-          WHEN LOWER(t.name) = LOWER(${trimmedTextSearchQuery}) THEN 0
-          WHEN (
-            t.name ILIKE ${escaped} || '%' ESCAPE '\\'
-            OR t.slug ILIKE ${escaped} || '%' ESCAPE '\\'
-            `)
-      .append(normalizedSlugMatch(trimmedTextSearchQuery, 'prefix')).append(sql`
-          ) THEN 1
-          ELSE 2
-        END AS relevance_tier
-    ) AS tier_calc
-    `)
+      .append(sql` CROSS JOIN LATERAL (SELECT `)
+      .append(nameRank('t.name', options.text_search_query!, 't.slug'))
+      .append(sql` AS relevance_tier) AS tier_calc `)
   }
 }
 

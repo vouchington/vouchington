@@ -412,6 +412,16 @@ END;
 $$;
 
 -- Text search configuration with diacritic folding for accented names (José, Beyoncé, etc.)
+-- The dictionary is fixed for the lifetime of these expression indexes. Rebuild
+-- them if the dictionary changes. Keep punctuation literal and mark word starts,
+-- including the first word, so even LIKE '% ha%' supplies padded trigrams.
+CREATE OR REPLACE FUNCTION fn_fold_name(value text) RETURNS text
+LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+AS $$
+  SELECT ' ' || regexp_replace(lower(public.unaccent('public.unaccent'::regdictionary, normalize(value))),
+    '([^[:alnum:][:space:]])(?=[[:alnum:]])', '\1 ', 'g')
+$$;
+
 -- unaccent() itself is STABLE, not IMMUTABLE, so it cannot be called directly in an index or
 -- generated-column expression. Mapping it as a dictionary inside a text search configuration is
 -- fine: to_tsvector(regconfig, text) is IMMUTABLE regardless of which dictionaries the config maps.
