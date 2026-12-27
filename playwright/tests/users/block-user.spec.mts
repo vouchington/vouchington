@@ -60,6 +60,7 @@ test('blocking hides profile posts and unblocking restores them in place', async
   // Start with an empty server page so cached rows cannot mask a missing refresh.
   await reloadPage(page)
   await expect(page.getByRole('heading', { name: 'You blocked this person' })).toBeVisible()
-  await page.getByRole('button', { name: 'Unblock', exact: true }).click()
+  await page.getByRole('button', { name: 'Unblock', exact: true }).press('Enter')
   await expect(post).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Posts', exact: true })).toBeFocused()
 })
