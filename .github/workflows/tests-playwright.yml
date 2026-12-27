@@ -293,7 +293,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Upload JUnit test results
-        # Retain passing test counts for no-skip evidence as well as failures and retries.
+        # Retain passing test counts for no-skip evidence as well as failures.
         if: ${{ !cancelled() }}
         timeout-minutes: 1
         continue-on-error: true
