@@ -1,3 +1,4 @@
+import { getCommentFoldReasons } from '@services/entity-relations'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { indexById } from '@modules/utils'
 import {
@@ -119,15 +120,33 @@ app.route('/api/v1/posts/:idOrSlug/descendants').get(async (ctx: Context) => {
   const output: Record<string, unknown> = {
     results,
     page_info: pageInfo,
-    posts: postsPromise.then(posts => {
+    posts: postsPromise.then(async posts => {
       const byId = indexById(posts)
       if (!currentUser) return byId
+      const authorByComment = new Map<string, string>()
+      if (communityMemberRole !== 'moderator' && communityMemberRole !== 'owner') {
+        for (const comment of Object.values(byId)) {
+          if (!comment.is_anonymous && !comment.placeholder_state && comment.created_by_id) {
+            authorByComment.set(comment.id, comment.created_by_id)
+          }
+        }
+      }
+      const reasons = await getCommentFoldReasons(currentUser.id, [
+        ...new Set(authorByComment.values()),
+      ])
       const contentEditNow = Date.now()
       return Object.fromEntries(
-        Object.entries(byId).map(([id, p]) => [
-          id,
-          withCommentPermissions(currentUser, p, communityMemberRole, contentEditNow),
-        ]),
+        Object.entries(byId).map(([id, p]) => {
+          const comment = withCommentPermissions(
+            currentUser,
+            p,
+            communityMemberRole,
+            contentEditNow,
+          )
+          const author = authorByComment.get(id)
+          const reason = author && reasons.get(author)
+          return [id, reason ? { ...comment, comment_fold_reason: reason } : comment]
+        }),
       )
     }),
     posts_metrics: Promise.all([postsPromise, getPostMetricsByAnyCachedBatch(commentIds)]).then(
