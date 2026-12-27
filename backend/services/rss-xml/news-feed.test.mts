@@ -116,7 +116,55 @@ describe('news feed sanitization', () => {
     expect(xml).toContain(titleB)
     expect([...xml.matchAll(/<item>/g)]).toHaveLength(2)
   })
+
+  describe('a requested filter that matches nothing', () => {
+    let title: string
+
+    beforeEach(async () => {
+      title = `Seeded Item ${randomHex()}`
+      await createFeedItem(feedId, title)
+    })
+
+    // The filter that does match would return the item if the missing one were dropped.
+    it.each([
+      { missing: 'topicSlugs', matching: 'sourceTopicSlugs' },
+      { missing: 'categoryTopicSlugs', matching: 'sourceTopicSlugs' },
+      { missing: 'sourceTopicSlugs', matching: 'topicSlugs' },
+    ] as const)('returns no items when no $missing exist', async ({ missing, matching }) => {
+      const matched = await buildNewsFeed({ [matching]: [sourceTopicSlug] })
+      const xml = await buildNewsFeed({
+        [matching]: [sourceTopicSlug],
+        [missing]: [`missing-${randomHex()}`],
+      })
+
+      expect(matched).toContain(title)
+      expect(countItems(xml)).toBe(0)
+    })
+
+    it('returns no items when the source topic has no feed', async () => {
+      const slug = `rss-no-feed-${randomHex()}`
+      const user = await createTestUserDirect({ username: `rssnofeed${randomHex()}` })
+      await insertTestTopic({ name: `No Feed ${randomHex()}`, slug, createdById: user.id })
+
+      const xml = await buildNewsFeed({ topicSlugs: [sourceTopicSlug], sourceTopicSlugs: [slug] })
+
+      expect(countItems(xml)).toBe(0)
+    })
+
+    it('still returns the items of the slugs in a list that do exist', async () => {
+      const xml = await buildNewsFeed({
+        sourceTopicSlugs: [sourceTopicSlug, `missing-${randomHex()}`],
+      })
+
+      expect(xml).toContain(title)
+      expect(countItems(xml)).toBe(1)
+    })
+  })
 })
+
+function countItems(xml: string): number {
+  return [...xml.matchAll(/<item>/g)].length
+}
 
 async function createFeedItem(rssFeedId: string, title: string): Promise<string> {
   const random = randomHex()

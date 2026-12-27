@@ -70,12 +70,20 @@ export async function buildNewsFeed(options: NewsFeedOptions): Promise<string> {
     }
   }
 
-  const { results } = await searchRssFeedItemsCached({
-    topic_ids: topicIds.length > 0 ? topicIds : undefined,
-    category_topic_ids: categoryTopicIds.length > 0 ? categoryTopicIds : undefined,
-    rss_feed_ids: rssFeedIds.length > 0 ? rssFeedIds : undefined,
-    limit,
-  })
+  // The search ignores an empty id list, so a filter that matched nothing must not reach it.
+  const hasUnmatchedFilter =
+    (!!topicSlugs?.length && topicIds.length === 0) ||
+    (!!categoryTopicSlugs?.length && categoryTopicIds.length === 0) ||
+    (!!sourceTopicSlugs?.length && rssFeedIds.length === 0)
+
+  const { results } = hasUnmatchedFilter
+    ? { results: [] }
+    : await searchRssFeedItemsCached({
+        topic_ids: topicIds.length > 0 ? topicIds : undefined,
+        category_topic_ids: categoryTopicIds.length > 0 ? categoryTopicIds : undefined,
+        rss_feed_ids: rssFeedIds.length > 0 ? rssFeedIds : undefined,
+        limit,
+      })
 
   if (results.length === 0) {
     const channel: RssChannel = {
