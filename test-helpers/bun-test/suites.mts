@@ -38,7 +38,50 @@ export const suites: Record<string, Suite> = {
   'lambdas-mocks': { isolate: true, timeoutMs: 5_000 },
   // Opt-in full-stack diagnostic. CI still uses Vitest for this project.
   'web-integration': { isolate: false, timeoutMs: 5_000, bail: 3 },
+  // Reuse one API graph across the shard while the Node parent owns the stores and emulator.
+  'web-api': { isolate: false, timeoutMs: 5_000, bail: 3, maxWorkers: 1 },
   web: { isolate: true, timeoutMs: 5_000 },
   // A Node project whose files render client components, some under a per-file jsdom comment.
   'web-storybook': { isolate: true, timeoutMs: 5_000, browserExports: true },
+}
+
+// Keep each supported Node coordinator next to the Vitest setup it replaces.
+type NodeSetup = {
+  command: string[]
+  globalSetup: string | string[]
+  runner?: string
+  requiredPreloads: string[]
+}
+
+const awsWrapper = 'test-helpers/bun-test/run-with-aws-emulator.mts'
+const awsSetup = './backend/test-helpers/vitest.setup.aws-emulator-server.mts'
+const awsPreload = './backend/test-helpers/vitest.setup.aws-emulator.mts'
+
+export function nodeSetup(project: string, suite: Suite): NodeSetup | undefined {
+  if (project === 'web-integration') {
+    return {
+      command: ['integration-tests/web/helpers/run-bun.mts'],
+      globalSetup: './integration-tests/web/helpers/global-setup.mts',
+      requiredPreloads: [],
+    }
+  }
+  if (project === 'web-api') {
+    // The shared scope preload reports caught violations under Bun. Other Vitest
+    // database runners have additional file or worker checks and remain unsupported.
+    return {
+      command: [awsWrapper, 'web-api'],
+      globalSetup: ['./test-helpers/vitest.setup.data-stores.mts', awsSetup],
+      runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
+      requiredPreloads: ['./test-helpers/vitest.setup.shared-db-scope-guard.mts', awsPreload],
+    }
+  }
+  if (!suite.emulators) return undefined
+  return {
+    command: [awsWrapper, suite.emulators],
+    globalSetup:
+      suite.emulators === 'aws-gcs'
+        ? [awsSetup, './backend/test-helpers/vitest.setup.gcs-emulator-server.mts']
+        : awsSetup,
+    requiredPreloads: [awsPreload],
+  }
 }

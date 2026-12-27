@@ -53,14 +53,14 @@ describe('ci-local', () => {
       const { stdout } = await execFileAsync('node', [scriptPath, 'web-integration', '--dry-run'])
 
       expect(api.stdout).toContain('cd backend && node data-stores/psql/migrate.mts')
-      expect(api.stdout).toContain('--project web-api')
+      expect(api.stdout).toContain('bun --no-env-file test-helpers/bun-test/run.mts web-api')
       expect(api.stdout).not.toContain('setup-web-integration')
-      expect(api.stdout).not.toContain('--project web-integration')
+      expect(api.stdout).not.toContain('web-integration')
       expect(api.stdout).not.toContain('--coverage')
       expect(stdout).toContain('node ci/setup-web-integration.mts')
       expect(stdout).toContain('unset CF_WORKER_SECRET')
       expect(stdout).toContain('--project web-integration')
-      expect(stdout).not.toContain('--project web-api')
+      expect(stdout).not.toContain('web-api')
       expect(stdout).not.toContain('--coverage')
     })
 

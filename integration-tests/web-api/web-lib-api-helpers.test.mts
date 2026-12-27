@@ -11,6 +11,7 @@ import { createTranslator } from '@ts-shared/ui-messages'
 import { setErrorTranslator } from '@/lib/api/error-translator'
 import { getRateLimitMessage } from '@/lib/api/rate-limit-error'
 import { buildWorkerSecretHeader } from '@/lib/api/worker-secret'
+import { MemoryLockManager } from '@/test-helpers/memory-lock-manager'
 import { clientFetch } from '@/test-helpers/api-fixture-fetch'
 import { recordCommunityAutomodFeedback } from '@/lib/api/client/community-automod'
 import { getCommunityAutomodRecentActions } from '@/lib/api/server/community-automod'
@@ -83,6 +84,19 @@ describe('web/lib/api utility helpers — integration', () => {
     run: () => Promise<T>,
     cookieHeader?: Record<string, string>,
   ): Promise<T> {
+    // Bun has no Web Locks. Exercise the real session PATCH instead of accepting a
+    // different 401 from the browser's missing-lock fallback.
+    const needsLocks = !navigator.locks
+    if (needsLocks) {
+      const locks = new MemoryLockManager()
+      Object.defineProperty(navigator, 'locks', {
+        configurable: true,
+        value: {
+          request: (name: string, _options: unknown, callback: () => Promise<boolean>) =>
+            locks.request(name, callback),
+        },
+      })
+    }
     clientRuntimeActive = true
     clientCookieValue = cookieHeader?.Cookie
     ;(globalThis as { window?: unknown }).window = {
@@ -92,6 +106,7 @@ describe('web/lib/api utility helpers — integration', () => {
     try {
       return await run()
     } finally {
+      if (needsLocks) Reflect.deleteProperty(navigator, 'locks')
       clientRuntimeActive = false
       clientCookieValue = undefined
 
@@ -205,7 +220,7 @@ describe('web/lib/api utility helpers — integration', () => {
             action: 'reinstate',
           }),
         ),
-      ).rejects.toMatchObject({ status: 401 })
+      ).rejects.toMatchObject({ status: 401, code: 'AUTH_REQUIRED' })
     })
   })
 })

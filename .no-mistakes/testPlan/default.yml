@@ -99,12 +99,19 @@ vitest:
           - backend-postgres-schema
           - web
           - web-storybook
+          - web-api
       - name: bun-emulators
         paths:
           - test-helpers/bun-test/run-with-aws-emulator.mts
+          - test-helpers/bun-test/web-child.mts
         targets:
           - backend-no-data-mocks
           - backend/data-stores/analytics
+          - web-api
+      - name: bun-setup-aliases
+        paths:
+          - test-helpers/bun-test/register-backend-aliases.mts
+        targets: [web-api, web-integration]
       # The planner misses test.runner paths (jongleberry/no-mistakes#10063).
       # Both the data-store and private cache runners extend the shared guard.
       - name: shared-db-guard

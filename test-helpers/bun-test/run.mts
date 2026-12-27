@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
-import { suites } from './suites.mts'
+import { nodeSetup, suites } from './suites.mts'
 
 const root = resolve(import.meta.dirname, '../..')
 const { values, positionals } = parseArgs({
@@ -58,27 +58,16 @@ const projectEntry = config.test?.projects?.find(
   (entry): entry is ProjectEntry => typeof entry !== 'string' && entry.test?.name === project,
 )
 const projectTest = projectEntry?.test
-// Preloads cannot run Vitest's file-level DB checks or transform stories into browser tests.
-// Browser mode can be disabled locally and enabled by CI for the same project.
-if (projectTest?.runner !== undefined || projectTest?.browser !== undefined) {
+// Reject drift before file selection. Preloads cannot replace arbitrary custom runners.
+const setup = nodeSetup(project, suite)
+if (projectTest?.runner !== setup?.runner || projectTest?.browser !== undefined) {
   console.error(`${project}: unsupported Vitest runner or browser in vitest.config.mts`)
   process.exit(2)
 }
-// The Node wrapper runs this exact global setup. Reject any unhandled change in either direction.
-const awsSetup = './backend/test-helpers/vitest.setup.aws-emulator-server.mts'
-const gcsSetup = './backend/test-helpers/vitest.setup.gcs-emulator-server.mts'
-const webIntegration = project === 'web-integration'
-const globalSetup = webIntegration
-  ? './integration-tests/web/helpers/global-setup.mts'
-  : suite.emulators === 'aws-gcs'
-    ? [awsSetup, gcsSetup]
-    : suite.emulators
-      ? awsSetup
-      : undefined
 if (
   !projectTest?.include ||
   projectTest.dir ||
-  !isDeepStrictEqual(projectTest.globalSetup, globalSetup)
+  !isDeepStrictEqual(projectTest.globalSetup, setup?.globalSetup)
 ) {
   console.error(`${project}: unsupported include, dir or globalSetup in vitest.config.mts`)
   process.exit(2)
@@ -87,11 +76,8 @@ if (
 const setupFiles = (projectTest.setupFiles ?? []).map(
   file => `./${relative(root, resolve(root, file))}`,
 )
-if (
-  suite.emulators &&
-  !setupFiles.includes('./backend/test-helpers/vitest.setup.aws-emulator.mts')
-) {
-  throw new Error('AWS Emulator projects must install the worker endpoint and credentials')
+for (const required of setup?.requiredPreloads ?? []) {
+  if (!setupFiles.includes(required)) throw new Error(`${project}: missing preload ${required}`)
 }
 const environment = projectTest.environment ?? 'node'
 // Pass Vite prefixes and serialized regular expressions to the shared preload.
@@ -159,16 +145,9 @@ const env = {
 }
 const options = { cwd: root, stdio: 'inherit', env } as const
 let run: { status: number | null }
-if (webIntegration) {
+if (setup) {
   const { runWebChild } = await import('./web-child.mts')
-  run = await runWebChild(
-    'node',
-    ['integration-tests/web/helpers/run-bun.mts', process.execPath, ...args],
-    options,
-  )
-} else if (suite.emulators) {
-  const wrapper = 'test-helpers/bun-test/run-with-aws-emulator.mts'
-  run = spawnSync('node', [wrapper, suite.emulators, process.execPath, ...args], options)
+  run = await runWebChild('node', [...setup.command, process.execPath, ...args], options)
 } else {
   run = spawnSync(process.execPath, args, options)
 }
