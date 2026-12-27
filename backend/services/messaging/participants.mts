@@ -3,14 +3,15 @@ import sql from 'sql-template-strings'
 import createHttpError from 'http-errors'
 import { anyPairAmongUsersBlockedOrMuted } from '@services/entity-relations/check-block-mute'
 import { currentUserCanMessageUsers } from './message-eligibility.mts'
-import type { ConversationParticipant } from './types.mts'
+import { getConversationParticipants } from './get.mts'
+import { CONVERSATION_PARTICIPANT_HARD_MAX } from './participant-limits.mts'
 import { admitConversationParticipants } from './participant-admission.mts'
 
 export async function addConversationParticipant(
   currentUserId: string,
   conversationId: string,
   newUserId: string,
-): Promise<ConversationParticipant> {
+) {
   await using query = await beginTransaction()
   // The conversation row and its active participants arrive together so the manage-participants
   // gate (creator, or any active participant under `all_members`) is decided from one read.
@@ -64,21 +65,17 @@ export async function addConversationParticipant(
     throw createHttpError(409, 'User is already a participant')
   }
 
-  const { rows } = await query<ConversationParticipant>(sql`/* addConversationParticipant */
-      SELECT cp.id, cp.conversation_id, cp.user_id, cp.role, cp.created_at, cp.removed_at,
-        u.username, u.profile_image_id, u.profile_image_placement
-      FROM conversation_participants cp
-      LEFT JOIN view_embedded_users u ON u.id = cp.user_id
-      WHERE cp.conversation_id = ${conversationId}
-        AND cp.user_id = ${newUserId}
-      LIMIT 1
-    `)
   await query(sql`/* addConversationParticipant:record_activity */
       UPDATE conversations SET last_activity_at = CURRENT_TIMESTAMP WHERE id = ${conversationId}
     `)
-  const result = rows[0]
+  const participants = await getConversationParticipants(conversationId, {
+    query,
+    limit: CONVERSATION_PARTICIPANT_HARD_MAX,
+  })
+  const participant = participants.find(row => row.user_id === newUserId)
+  if (!participant) throw new Error('Admitted participant missing from active roster')
   await query.commit()
-  return result
+  return { participant, participants }
 }
 
 export async function removeConversationParticipant(

@@ -36,7 +36,6 @@ describe('process-topic-row (rss-feed)', () => {
     const parentRow = await makeRow(admin, { slug: parentSlug, name: `Reimport Org ${suffix}` })
     await processTopicRow(admin, parentRow)
 
-    // First import with topic_type=rss_feed
     const row1 = await makeRow(admin, {
       slug: feedSlug,
       name: `Reimport Feed ${suffix}`,
@@ -66,11 +65,9 @@ describe('process-topic-row (rss-feed)', () => {
     const slug = `rss-update-${suffix}`
     const feedUrl = `https://rss-update-test-${suffix}.example.com/feed.xml`
 
-    // Create parent first
     const parentRow = await makeRow(admin, { slug: parentSlug, name: `Update Org ${suffix}` })
     await processTopicRow(admin, parentRow)
 
-    // First import
     const row1 = await makeRow(admin, {
       slug,
       name: `RSS Update Feed ${suffix}`,
@@ -81,7 +78,6 @@ describe('process-topic-row (rss-feed)', () => {
     })
     await processTopicRow(admin, row1)
 
-    // Second import with different title
     const row2 = await makeRow(admin, {
       slug,
       name: `RSS Update Feed ${suffix}`,

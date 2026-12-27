@@ -59,7 +59,6 @@ describe('create.reviews.generated (ratings management)', () => {
       post_type: 'review',
       review_topic_ratings: [{ topic_id: topicId1, rating: 3 }],
     })
-    // Adding topic2 with same rating as topic1 should fail
     await expect(
       addPostRating(user, post, { topic_id: topicId2, rating: 3, order_index: 1 }),
     ).rejects.toThrow('Ratings must not all be the same when comparing multiple topics')
@@ -86,7 +85,6 @@ describe('create.reviews.generated (ratings management)', () => {
         { topic_id: topicId2, rating: 3 },
       ],
     })
-    // Updating topic2 to match topic1's rating should fail
     await expect(updatePostRating(user, post, topicId2, { rating: 5 })).rejects.toThrow(
       'Ratings must not all be the same when comparing multiple topics',
     )

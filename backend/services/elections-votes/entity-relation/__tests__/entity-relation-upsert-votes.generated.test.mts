@@ -103,7 +103,6 @@ describe('upsert.generated (votes)', () => {
     expect(relations.length).toBe(1)
     expect(relations[0].id).toBeDefined()
 
-    // Verify vote was created
     const vote = await getEntityRelationElectionVote(user!.id, relations[0].id!)
     expect(vote).not.toBeNull()
     expect(vote!.choice).toBe('confirm')
@@ -124,7 +123,6 @@ describe('upsert.generated (votes)', () => {
     expect(relations.length).toBe(1)
     expect(relations[0].id).toBeDefined()
 
-    // Verify vote was NOT created
     const vote = await getEntityRelationElectionVote(user!.id, relations[0].id!)
     expect(vote).toBeNull()
   })
@@ -144,7 +142,6 @@ describe('upsert.generated (votes)', () => {
 
     expect(relations.length).toBe(2)
 
-    // Verify votes were created for both relations
     const electionIds = relations.flatMap(r => (r.id ? [r.id] : []))
     expect(electionIds.length).toBe(2)
 

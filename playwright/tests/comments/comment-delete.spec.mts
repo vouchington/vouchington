@@ -79,6 +79,13 @@ test.describe('Comment Delete', () => {
 
   test('comment author can delete comment; [deleted] placeholder shown', async ({ page }) => {
     const deleteSuffix = randomSuffix()
+    const postId = await insertTestPost({
+      title: `Published comment deletion ${deleteSuffix}`,
+      slug: `pw-comment-delete-published-${deleteSuffix}`,
+      createdById: TEST_USER_ID,
+      markdown: 'Root post with one published comment.',
+      postType: 'discussion',
+    })
     const commentMarkdown = `Comment to delete ${deleteSuffix}`
     await insertTestPost({
       title: '',
@@ -86,13 +93,15 @@ test.describe('Comment Delete', () => {
       createdById: commentAuthorId,
       markdown: commentMarkdown,
       postType: 'comment',
-      rootId: rootPostId,
-      parentId: rootPostId,
+      rootId: postId,
+      parentId: postId,
     })
 
     await loginAsUser(page, commentAuthorId)
-    await navigateTo(page, `/discussion/${rootPostId}`)
+    await navigateTo(page, `/discussion/${postId}`)
 
+    const commentsTab = page.getByTestId('post-detail-tab-comments')
+    await expect(commentsTab).toHaveText('Comments (1)')
     const targetComment = page.getByTestId('comment-node').filter({ hasText: commentMarkdown })
     await expect(targetComment.getByTestId('comment-node-content')).toBeVisible()
 
@@ -112,8 +121,8 @@ test.describe('Comment Delete', () => {
     // Confirm deletion
     await page.getByTestId('comment-delete-confirm-button').click()
 
-    // The comment text should be replaced with a [deleted] placeholder (multiple [deleted] elements may appear)
-    await expect(page.getByTestId('comment-deleted-placeholder').first()).toBeVisible()
+    await expect(commentsTab).toHaveText('Comments (0)')
+    await expect(page.getByTestId('comment-deleted-placeholder')).toBeVisible()
     await expect(page.getByTestId('comment-node').filter({ hasText: commentMarkdown })).toHaveCount(
       0,
     )
@@ -138,6 +147,15 @@ test.describe('Comment Delete', () => {
       postType: 'discussion',
     })
 
+    await insertTestPost({
+      title: '',
+      slug: `pw-comment-existing-${newSuffix}`,
+      createdById: commentAuthorId,
+      markdown: 'An existing published comment',
+      postType: 'comment',
+      rootId: postId,
+      parentId: postId,
+    })
     await loginAsUser(page, author.id)
     await navigateTo(page, `/discussion/${postId}`)
     await waitForCommentTree(page.getByTestId('comment-tree'))
@@ -153,10 +171,13 @@ test.describe('Comment Delete', () => {
     await expect(newComment.getByTestId('comment-reply-button')).toBeVisible()
     await newComment.getByTestId('post-lock-button-toggle').click()
     await expect(newComment.getByTestId('comment-reply-button')).toHaveCount(0)
+    const commentsTab = page.getByTestId('post-detail-tab-comments')
+    await expect(commentsTab).toHaveText('Comments (1)')
     await newComment.getByTestId('delete-comment-button').click()
     await page.getByTestId('comment-delete-confirm-button').click()
 
     await expect(newComment).toHaveCount(0)
+    await expect(commentsTab).toHaveText('Comments (1)')
     await expect(page.getByTestId('comment-deleted-placeholder')).toBeVisible()
   })
 })

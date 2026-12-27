@@ -21,7 +21,7 @@ vi.mock<typeof import('glide-mq')>(import('glide-mq'), importOriginal => importO
 
 /* no-mistakes: integration=nodeinfo */
 const fetchSpy = vi.hoisted(() => vi.fn<VitestLooseMock>())
-vi.mock<typeof import('undici')>(import('undici'), async importOriginal => {
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async importOriginal => {
   const actual = await importOriginal()
   return { ...actual, fetch: fetchSpy }
 })

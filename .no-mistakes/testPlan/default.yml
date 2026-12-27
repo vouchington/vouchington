@@ -85,8 +85,10 @@ vitest:
       - name: bun-runner
         paths:
           - test-helpers/bun-test/run.mts
+          - test-helpers/bun-test/suites.mts
           - test-helpers/bun-test/preload.mts
         targets:
+          - backend-no-data-mocks
           - backend-modules
           - backend-script-units
           - backend-test-helpers
@@ -101,7 +103,32 @@ vitest:
         paths:
           - test-helpers/bun-test/run-with-aws-emulator.mts
         targets:
+          - backend-no-data-mocks
           - backend/data-stores/analytics
+      # The planner misses test.runner paths (jongleberry/no-mistakes#10063).
+      # Both the data-store and private cache runners extend the shared guard.
+      - name: shared-db-guard
+        paths:
+          - test-helpers/vitest.runner.shared-db-scope-guard.mts
+        targets:
+          - backend/analytics-integration
+          - backend-data-stores
+          - backend-platform-stats-cache
+          - backend-mocks
+          - backend-migration-initializers
+          - backend-aws
+          - backend-openai
+          - backend-anthropic
+          - web-api
+      - name: backend-data-guards
+        paths:
+          - test-helpers/vitest.runner.backend-data-guards.mts
+        targets: [backend-data-stores]
+      - name: platform-stats-cache-runner
+        paths:
+          - test-helpers/vitest.runner.platform-stats-cache.mts
+          - test-helpers/vitest.platform-stats-cache-container.mts
+        targets: [backend-platform-stats-cache]
       - name: vitest-config-backend-no-data
         paths:
           - test-helpers/vitest-config/backend-no-data-unit-tests.mts

@@ -238,7 +238,6 @@ describe('deleteUser', () => {
 
     await deleteUserAndDrainForTest(user, user)
 
-    // All verification columns must be scrubbed / reset to defaults on the users row
     const state = await getUserVerificationState(user.id)
     expect(state?.verification_status).toBe('unverified')
     expect(state?.verification_provider).toBeNull()
@@ -251,7 +250,6 @@ describe('deleteUser', () => {
     expect(state?.pending_verification_session_id).toBeNull()
     expect(state?.pending_checkout_session_id).toBeNull()
 
-    // The verified_identities row must be revoked
     const identity = await getVerifiedIdentityByFingerprint(fingerprint)
     expect(identity?.status).toBe('revoked')
     expect(identity?.revoked_at).not.toBeNull()

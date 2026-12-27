@@ -5,7 +5,10 @@ import { withCleanUser } from '../../helpers/auth.mts'
 import { cookieOrigin } from '../../helpers/cookie-origin.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
-import { createTestMembership } from '../../../backend/test-helpers/entities/memberships.mts'
+import {
+  createTestMembership,
+  createTestSku,
+} from '../../../backend/test-helpers/entities/memberships.mts'
 import { seedMembershipCheckout } from '../../../backend/test-helpers/membership-checkout.mts'
 import { randomSuffix } from '@vouchington/playwright'
 
@@ -136,7 +139,23 @@ test.describe('Plans Page', () => {
     const plusYearlyProductId = await getCatalogProductId(page, 'plus', 'yearly')
     const plusMonthlyProductId = await getCatalogProductId(page, 'plus', 'monthly')
     expect(plusYearlyProductId).not.toBe(plusMonthlyProductId)
-    const checkoutId = await seedMembershipCheckout(user.id)
+    // Reuse the Playwright seed identity. The simulated paid event is always in test mode,
+    // while the browser catalog can be seeded in a different provider environment.
+    const price = await createTestSku({
+      plan: 'plus',
+      interval: 'yearly',
+      provider_environment: 'test',
+      provider_application_id: 'voucha-web',
+      stripe_price_id: 'price_playwright_plus_yearly',
+      sku_id: 'voucha_membership_v1_plus_yearly_usd',
+      price_minor_units: 5000,
+    })
+    expect(price.id).toBe(plusYearlyProductId)
+    const checkoutId = await seedMembershipCheckout(
+      user.id,
+      price.id,
+      price.membership_provider_product_id,
+    )
     const checkoutUrl = `https://checkout.stripe.test/c/pay/${checkoutId}`
     const stub = await stubStripePurchaseIntent(
       page,
@@ -150,6 +169,10 @@ test.describe('Plans Page', () => {
     await expect(page.getByTestId('plan-feature-label-trigger').first()).toBeAttached()
 
     await page.getByTestId('plan-billing-yearly-button').click()
+    const plusCard = page.getByTestId('paid-plan-card').filter({
+      has: page.getByTestId('subscribe-to-plus-button'),
+    })
+    await expect(plusCard.getByTestId('paid-plan-card-price')).toHaveText(/^\$50(?:\.00)?\/yr$/)
     const intentResponsePromise = waitForPurchaseIntentResponse(page)
     await page.getByTestId('subscribe-to-plus-button').click()
 

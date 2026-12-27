@@ -35,7 +35,6 @@ describe('get.generated', () => {
         pubDate: '2025-01-01T00:00:00Z',
       },
     ])
-    // RSS feed items cascade-delete with feed, no need to track separately
 
     const item = await getRssFeedItemById(upserted.id)
     expect(item!.rss_feed.id).toBe(feed.id)

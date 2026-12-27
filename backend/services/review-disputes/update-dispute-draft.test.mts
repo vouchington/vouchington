@@ -62,17 +62,14 @@ describe('updateReviewDisputeDraft', () => {
   it('updates public_response and clears approval', async () => {
     const { dispute } = await makeDisputeFixture(staff.id)
 
-    // First set a public response and approve it
     await updateReviewDisputeDraft(staff.id, dispute.id, {
       publicResponse: 'Initial response',
     })
     await approveReviewDispute(staff.id, dispute.id)
 
-    // Verify it is approved
     const approved = await getReviewDisputeById(dispute.id)
     expect(approved!.approved_at).not.toBeNull()
 
-    // Now edit the draft — should reset approval
     const updated = await updateReviewDisputeDraft(staff.id, dispute.id, {
       publicResponse: 'Edited response',
     })

@@ -33,12 +33,10 @@ describe('search.generated (pagination)', () => {
         pubDate: '2025-01-02T00:00:00Z',
       },
     ])
-    // Page 1: get the newest item (limit 1, sorted by published_at DESC)
     const page1 = await searchRssFeedItems({ rss_feed_ids: [feed.id], limit: 1 })
     expect(page1.results).toHaveLength(1)
     expect(page1.page_info.has_next_page).toBe(true)
     expect(page1.page_info.end_cursor).toBeTruthy()
-    // Page 2: use end_cursor to get the next (older) item
     const page2 = await searchRssFeedItems({
       rss_feed_ids: [feed.id],
       limit: 1,
@@ -46,11 +44,9 @@ describe('search.generated (pagination)', () => {
     })
     expect(page2.results).toHaveLength(1)
     expect(page2.page_info.has_next_page).toBe(false)
-    // Verify page 2 item is older than page 1 item
     expect(page2.results[0].published_at.getTime()).toBeLessThan(
       page1.results[0].published_at.getTime(),
     )
-    // Verify no overlap
     expect(page2.results[0].id).not.toBe(page1.results[0].id)
   })
 
@@ -89,7 +85,6 @@ describe('search.generated (pagination)', () => {
         pubDate: '2025-06-01T00:00:00Z',
       },
     ])
-    // Look up item IDs by guid using the view
     const [itemAKey, itemBKey, itemCKey, itemDKey, itemEKey] = await Promise.all([
       getRssFeedItemKeyByGuid(`a-${random}`),
       getRssFeedItemKeyByGuid(`b-${random}`),
@@ -162,7 +157,6 @@ describe('search.generated (pagination)', () => {
     const feed = await insertTestRssFeedDirect({})
     const random = Math.random().toString(36).slice(2, 15)
     const sharedDate = '2025-06-15T12:00:00Z'
-    // Create 3 items with identical published_at
     await upsertRssFeedItems(feed.id, [
       {
         link: `https://example.com/tie-a-${random}`,
@@ -184,12 +178,10 @@ describe('search.generated (pagination)', () => {
       },
     ])
     const seenIds = new Set<string>()
-    // Page 1
     const page1 = await searchRssFeedItems({ rss_feed_ids: [feed.id], limit: 1 })
     expect(page1.results).toHaveLength(1)
     expect(page1.page_info.has_next_page).toBe(true)
     seenIds.add(page1.results[0].id)
-    // Page 2
     const page2 = await searchRssFeedItems({
       rss_feed_ids: [feed.id],
       limit: 1,
@@ -199,7 +191,6 @@ describe('search.generated (pagination)', () => {
     expect(page2.page_info.has_next_page).toBe(true)
     expect(seenIds.has(page2.results[0].id)).toBe(false)
     seenIds.add(page2.results[0].id)
-    // Page 3
     const page3 = await searchRssFeedItems({
       rss_feed_ids: [feed.id],
       limit: 1,
@@ -209,19 +200,15 @@ describe('search.generated (pagination)', () => {
     expect(page3.page_info.has_next_page).toBe(false)
     expect(seenIds.has(page3.results[0].id)).toBe(false)
     seenIds.add(page3.results[0].id)
-    // All 3 items should have been returned exactly once
     expect(seenIds.size).toBe(3)
   })
 
   it('searchRssFeedItems validates cursor format', async () => {
-    // Invalid cursor (not base64)
     await expect(searchRssFeedItems({ after: 'not-base64!!!' })).rejects.toThrow(/Invalid cursor/)
 
-    // Valid base64 but not JSON
     const nonJsonBase64 = 'cGxhaW4tdGV4dA==' // "plain-text" in base64
     await expect(searchRssFeedItems({ after: nonJsonBase64 })).rejects.toThrow(Error)
 
-    // Valid JSON but wrong cursor shape (not timestamp cursor)
     const wrongShapeCursor = encodeCursor({ id: 'test' })
     await expect(searchRssFeedItems({ after: wrongShapeCursor })).rejects.toThrow(
       /expected scoped precise timestamp cursor/,
@@ -258,25 +245,21 @@ describe('search.generated (pagination)', () => {
         video_platform: 'youtube',
       },
     ])
-    // Filter audio only
     const audioResult = await searchRssFeedItems({
       rss_feed_ids: [feed.id],
       media_types: ['audio'],
     })
     expect(audioResult.results).toHaveLength(1)
-    // Filter video only
     const videoResult = await searchRssFeedItems({
       rss_feed_ids: [feed.id],
       media_types: ['video'],
     })
     expect(videoResult.results).toHaveLength(1)
-    // Filter article + audio (excludes video)
     const mixedResult = await searchRssFeedItems({
       rss_feed_ids: [feed.id],
       media_types: ['article', 'audio'],
     })
     expect(mixedResult.results).toHaveLength(2)
-    // No filter returns all three
     const allResult = await searchRssFeedItems({ rss_feed_ids: [feed.id] })
     expect(allResult.results).toHaveLength(3)
   })

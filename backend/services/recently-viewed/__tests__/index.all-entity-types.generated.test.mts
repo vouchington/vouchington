@@ -10,7 +10,6 @@ import {
 } from '@voucha/test-helpers'
 
 describe('index.all-entity-types.generated', () => {
-  // Tests for posts
   it('addRecentlyViewed adds a post to recently viewed', async () => {
     const user = await createTestUser({ administrator: true })
     const random = Math.random().toString(36).slice(2, 15)
@@ -59,7 +58,6 @@ describe('index.all-entity-types.generated', () => {
     expect(viewed).toEqual([])
   })
 
-  // Tests for rss_feed_items
   it('addRecentlyViewed adds an rss_feed_item to recently viewed', async () => {
     const user = await createTestUser({ administrator: true })
     const random = Math.random().toString(36).slice(2, 15)
@@ -115,7 +113,6 @@ describe('index.all-entity-types.generated', () => {
     expect(viewed).toEqual([])
   })
 
-  // Tests for users
   it('addRecentlyViewed adds a user to recently viewed', async () => {
     const user = await createTestUser({ administrator: true })
     const viewedUser = await createTestUser({ administrator: true })
@@ -145,7 +142,6 @@ describe('index.all-entity-types.generated', () => {
     expect(viewed).toEqual([])
   })
 
-  // Test session vs user context
   it('addRecentlyViewed stores session and user context when userId is provided', async () => {
     const user = await createTestUser({ administrator: true })
     const random = Math.random().toString(36).slice(2, 15)
@@ -160,16 +156,13 @@ describe('index.all-entity-types.generated', () => {
 
     await addRecentlyViewed(sessionId, userId, 'topic', topic.id)
 
-    // Should be able to query by just session
     const viewedBySession = await searchRecentlyViewed('topic', sessionId, null)
     expect(viewedBySession).toContain(topic.id)
 
-    // Should also be able to query by session + user
     const viewedByUser = await searchRecentlyViewed('topic', sessionId, userId)
     expect(viewedByUser).toContain(topic.id)
   })
 
-  // Tests for landing_pages
   it('addRecentlyViewed adds a landing page to recently viewed', async () => {
     const user = await createTestUser({ administrator: true })
     const { landingPageId } = await createTestLandingPage(user!.id, 'Test LP')

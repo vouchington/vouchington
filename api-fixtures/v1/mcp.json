@@ -496,7 +496,7 @@
                           "type": "string"
                         },
                         "created_by_id": {
-                          "$ref": "#/$defs/S1"
+                          "$ref": "#/$defs/S2"
                         },
                         "id": {
                           "type": "string"
@@ -559,16 +559,16 @@
                           "type": "string"
                         },
                         "created_by_id": {
-                          "$ref": "#/$defs/S1"
+                          "$ref": "#/$defs/S2"
                         },
                         "deleted_at": {
-                          "$ref": "#/$defs/S1"
+                          "$ref": "#/$defs/S2"
                         },
                         "id": {
                           "type": "string"
                         },
                         "sender_username": {
-                          "$ref": "#/$defs/S1"
+                          "$ref": "#/$defs/S2"
                         },
                         "updated_at": {
                           "type": "string"
@@ -593,72 +593,16 @@
                   "additionalProperties": false,
                   "properties": {
                     "participant": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "conversation_id": {
-                          "type": "string"
-                        },
-                        "created_at": {
-                          "type": "string"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "profile_image_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "profile_image_placement": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "additionalProperties": false,
-                              "properties": {
-                                "image_id": {
-                                  "type": "string"
-                                },
-                                "placement_id": {
-                                  "type": "string"
-                                },
-                                "placement_revision": {
-                                  "type": "number"
-                                }
-                              },
-                              "required": ["image_id", "placement_id", "placement_revision"],
-                              "type": "object"
-                            }
-                          ]
-                        },
-                        "removed_at": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "role": {
-                          "enum": ["admin", "member", "owner"],
-                          "type": "string"
-                        },
-                        "user_id": {
-                          "$ref": "#/$defs/S1"
-                        },
-                        "username": {
-                          "$ref": "#/$defs/S1"
-                        }
+                      "$ref": "#/$defs/S1"
+                    },
+                    "participants": {
+                      "items": {
+                        "$ref": "#/$defs/S1"
                       },
-                      "required": [
-                        "conversation_id",
-                        "created_at",
-                        "id",
-                        "profile_image_id",
-                        "profile_image_placement",
-                        "removed_at",
-                        "role",
-                        "user_id",
-                        "username"
-                      ],
-                      "type": "object"
+                      "type": "array"
                     }
                   },
-                  "required": ["participant"],
+                  "required": ["participant", "participants"],
                   "type": "object"
                 },
                 {
@@ -674,6 +618,99 @@
               ],
               "$defs": {
                 "S1": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "conversation_id": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "profile_image_id": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "profile_image_placement": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "image_id": {
+                              "type": "string"
+                            },
+                            "placement_id": {
+                              "type": "string"
+                            },
+                            "placement_revision": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["image_id", "placement_id", "placement_revision"],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "removed_at": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "role": {
+                      "enum": ["admin", "member", "owner"],
+                      "type": "string"
+                    },
+                    "user_id": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "username": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "conversation_id",
+                    "created_at",
+                    "id",
+                    "profile_image_id",
+                    "profile_image_placement",
+                    "removed_at",
+                    "role",
+                    "user_id",
+                    "username"
+                  ],
+                  "type": "object"
+                },
+                "S2": {
                   "anyOf": [
                     {
                       "type": "null"

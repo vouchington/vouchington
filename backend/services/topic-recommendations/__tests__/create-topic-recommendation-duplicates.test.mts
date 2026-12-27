@@ -16,7 +16,6 @@ describe('topic recommendation creation duplicate detection', () => {
     const random = `dup-rec-${Date.now()}`
     const topicSlug = `dup-rec-topic-${random}`
 
-    // Create the first recommendation successfully
     await createTestTopicRecommendation(
       prepareTopicRecommendation,
       user,

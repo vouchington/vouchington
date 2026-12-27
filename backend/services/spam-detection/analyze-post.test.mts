@@ -52,7 +52,6 @@ describe('analyzePostForSpam', () => {
     const post = (await getPostByAny(postId)) as Post
     const result = await analyzePostForSpam(post)
 
-    // Both keyword (from title) and link signals should fire
     const keywordSignal = result.signals.find(s => s.signal === 'spam_keywords')
     const linkSignal = result.signals.find(s => s.signal === 'excessive_links')
     const qualitySignal = result.signals.find(s => s.signal === 'low_quality_text')
@@ -75,7 +74,6 @@ describe('analyzePostForSpam', () => {
     const post = (await getPostByAny(postId)) as Post
     const result = await analyzePostForSpam(post)
 
-    // Verify composite_score is within valid range
     expect(result.composite_score).toBeGreaterThanOrEqual(0)
     expect(result.composite_score).toBeLessThanOrEqual(1)
     expect(typeof result.composite_score).toBe('number')

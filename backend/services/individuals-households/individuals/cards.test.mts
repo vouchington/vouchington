@@ -5,10 +5,36 @@ import {
   deleteIndividualDuringInsertForTest,
 } from '@voucha/test-helpers/postgres-fk-target-race'
 import { withPostgresQueryFailureForTest } from '@voucha/test-helpers/postgres-query-failure'
-import { createIndividualCard } from './cards.mts'
+import { createIndividualCard, updateIndividualCardById } from './cards.mts'
 import { getIndividualCards } from './cards-get.mts'
 
 describe('individual card storage errors', () => {
+  it('validates the resulting card dates on full and partial edits without requiring either date', async () => {
+    const user = await createTestUser()
+    const topic = await createTestTopic({ user, topic_type: 'card' })
+    const card = await createIndividualCard(user, user, topic.id)
+    const update = (dates: { opened_on?: string | null; closed_on?: string | null }) =>
+      updateIndividualCardById(user, user, card.id, dates)
+    const invalid = { status: 422, message: 'The closing date cannot be before the opening date.' }
+    const day = '2025-03-01'
+
+    await expect(update({ opened_on: day, closed_on: '2024-03-01' })).rejects.toMatchObject(invalid)
+    await expect(update({ opened_on: day })).resolves.toMatchObject({
+      opened_on: day,
+      closed_on: null,
+    })
+    await expect(update({ closed_on: '2025-02-28' })).rejects.toMatchObject(invalid)
+    await expect(update({ closed_on: day })).resolves.toMatchObject({
+      opened_on: day,
+      closed_on: day,
+    })
+    await expect(update({ opened_on: '2025-03-02' })).rejects.toMatchObject(invalid)
+    await expect(update({ opened_on: null })).resolves.toMatchObject({
+      opened_on: null,
+      closed_on: day,
+    })
+  })
+
   it('accepts active card topics without a card extension row', async () => {
     const user = await createTestUser()
     const topic = await createTestTopic({ user, topic_type: 'card' })

@@ -22,7 +22,6 @@ describe('searchModeratorActions', () => {
     targetA = await createTestUser()
     targetB = await createTestUser()
 
-    // Insert several actions for this community
     await recordModeratorAction(actor.id, {
       actionType: 'ban',
       communityId: community.id,
@@ -84,7 +83,6 @@ describe('searchModeratorActions', () => {
     })
     expect(page2.results.length).toBeGreaterThanOrEqual(1)
 
-    // No ID overlap between pages
     const ids1 = new Set(page1.results.map(r => r.id))
     for (const r of page2.results) {
       expect(ids1.has(r.id)).toBe(false)
@@ -113,7 +111,6 @@ describe('searchModeratorActions', () => {
   })
 
   it('filters to global actions (community_id IS NULL) when global: true', async () => {
-    // Insert a global action (no communityId)
     await recordModeratorAction(actor.id, {
       actionType: 'suspend',
       targetUserId: targetA.id,

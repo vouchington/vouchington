@@ -26,7 +26,6 @@ describe('upsert.generated', () => {
         isoDate: '2025-01-02T00:00:00Z',
       },
     ])
-    // RSS feed items cascade-delete with feed, no need to track separately
 
     expect(items.length).toBe(2)
     expect(items[0].id).toBeDefined()
@@ -220,7 +219,6 @@ describe('upsert.generated', () => {
         title: 'Article without date',
       },
     ])
-    // RSS feed items cascade-delete with feed, no need to track separately
 
     expect(items.length).toBe(1)
     const item = await getRssFeedItemById(items[0].id)

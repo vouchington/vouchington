@@ -63,7 +63,6 @@ describe('unmapped-categories', () => {
       const highCountCategory = `high-count-${suffix}`
       const lowCountCategory = `low-count-${suffix}`
 
-      // highCountCategory appears 3 times, lowCountCategory appears 1 time
       await insertUnmappedRssFeedItemCategory(item1.id, highCountCategory)
       await insertUnmappedRssFeedItemCategory(item2.id, highCountCategory)
       await insertUnmappedRssFeedItemCategory(item3.id, highCountCategory)
@@ -76,7 +75,6 @@ describe('unmapped-categories', () => {
 
       expect(highIdx).toBeGreaterThanOrEqual(0)
       expect(lowIdx).toBeGreaterThanOrEqual(0)
-      // highCountCategory should appear before lowCountCategory (higher item_count)
       expect(highIdx).toBeLessThan(lowIdx)
 
       const highItem = result.results[highIdx]
@@ -163,7 +161,6 @@ describe('unmapped-categories', () => {
         after: page1.page_info.end_cursor!,
       })
       expect(page2.results.length).toBe(1)
-      // The two pages must not return the same category
       expect(page2.results[0].category_text).not.toBe(page1.results[0].category_text)
     })
   })
@@ -178,7 +175,6 @@ describe('unmapped-categories', () => {
 
       await insertUnmappedRssFeedItemCategory(item.id, categoryText)
 
-      // Before rejection: not yet in rejected view
       const beforeRejected = await getUnmappedRssFeedItemCategories({
         status: 'rejected',
         limit: 100,
@@ -187,7 +183,6 @@ describe('unmapped-categories', () => {
 
       await rejectRssFeedItemCategory(adminUser, categoryText)
 
-      // After rejection: appears in rejected view (rejection table is the source, no pagination concern)
       const afterRejected = await getUnmappedRssFeedItemCategories({
         status: 'rejected',
         limit: 100,
@@ -225,13 +220,11 @@ describe('unmapped-categories', () => {
       await insertUnmappedRssFeedItemCategory(item.id, categoryText)
       await rejectRssFeedItemCategory(adminUser, categoryText)
 
-      // Confirm it's in the rejected view (the count row's rejected_at is the source)
       const afterReject = await getUnmappedRssFeedItemCategories({ status: 'rejected', limit: 100 })
       expect(afterReject.results.map(c => c.category_text)).toContain(categoryText)
 
       await unrejectRssFeedItemCategory(adminUser, categoryText)
 
-      // After unreject: no longer in rejected view
       const afterUnreject = await getUnmappedRssFeedItemCategories({
         status: 'rejected',
         limit: 100,
@@ -268,7 +261,6 @@ describe('unmapped-categories', () => {
 
       await insertUnmappedRssFeedItemCategory(item.id, categoryText)
 
-      // Confirm it appears in pending before assignment
       const before = await getUnmappedRssFeedItemCategories({ status: 'pending', limit: 100 })
       expect(before.results.map(c => c.category_text)).toContain(categoryText)
 
@@ -280,7 +272,6 @@ describe('unmapped-categories', () => {
       expect(typeof result.updated).toBe('number')
       expect(result.updated).toBeGreaterThanOrEqual(1)
 
-      // After assignment the category should no longer appear in unmapped pending
       const after = await getUnmappedRssFeedItemCategories({ status: 'pending', limit: 100 })
       expect(after.results.map(c => c.category_text)).not.toContain(categoryText)
     })

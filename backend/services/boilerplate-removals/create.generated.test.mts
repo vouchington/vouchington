@@ -57,7 +57,6 @@ describe('create.generated', () => {
     )
     expect(second.id).toBe(first.id)
 
-    // The latest should be returned by getLatestBoilerplateRemovalByHostnameAndPath
     const latest = await getLatestBoilerplateRemovalByHostnameAndPath(url!.hostname.id, '/docs')
     expect(latest).not.toBeNull()
     expect(latest!.id).toBe(second.id)
@@ -85,7 +84,6 @@ describe('create.generated', () => {
   it('getLatestBoilerplateRemovalByHostnameAndPath returns null when no record exists for path', async () => {
     const random = Math.random().toString(36).slice(2, 15)
     const url = await addUrl(null, `https://bp-none-${random}.example.com/foo/bar`)
-    // Query for a parent path that was never inserted
     const found = await getLatestBoilerplateRemovalByHostnameAndPath(
       url!.hostname.id,
       '/nonexistent',

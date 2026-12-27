@@ -94,5 +94,5 @@ app
     const message = await replyToModmailThread(currentUser, access, provenance, body.text as string)
 
     ctx.setStatus(201)
-    ctx.json({ message })
+    ctx.json({ message: { ...message, sender_username: currentUser.username } })
   })

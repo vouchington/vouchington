@@ -95,12 +95,10 @@ describe('searchRssFeedItems hashtag_topic_ids', () => {
       { rss_feed_item_id: itemBothId, topic_id: topicBId },
     ])
 
-    // Item categorized to A only
     const { id: itemAOnlyId } = await createTestRssFeedItemWithUrl(feedId)
     await addCategoryToRssFeedItem(itemAOnlyId, topicAId, 'cat-a')
     await createCategoryRelations([{ rss_feed_item_id: itemAOnlyId, topic_id: topicAId }])
 
-    // Single hashtag: both items returned
     const single = await searchRssFeedItems({ hashtag_topic_ids: [topicAId] })
     expect(single.results.map(r => r.id)).toContain(itemBothId)
     expect(single.results.map(r => r.id)).toContain(itemAOnlyId)

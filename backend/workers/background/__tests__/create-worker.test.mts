@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { closeAndUnregisterGlideMQInstance } from '@data-stores/valkey-glide-mq'
+import * as glideMq from '@data-stores/valkey-glide-mq'
 import * as recovery from '@data-stores/valkey-glide-mq/idle-ordering-group'
 import * as queueDomainControls from '@services/queue-domain-controls'
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
@@ -34,7 +34,7 @@ describe('background worker watchers', () => {
       expect(watch).toHaveBeenCalledExactlyOnceWith('background', 'vote-aggregation', prefix)
       expect(stop).not.toHaveBeenCalled()
     } finally {
-      await closeAndUnregisterGlideMQInstance(worker)
+      await glideMq.closeAndUnregisterGlideMQInstance(worker)
     }
     expect(stop).toHaveBeenCalledTimes(1)
   })
@@ -46,7 +46,7 @@ describe('background worker watchers', () => {
       vi.spyOn(queueDomainControls, 'watchQueueDomainControls').mockResolvedValue({ close })
       const worker = startWorker(concurrency)
 
-      await closeAndUnregisterGlideMQInstance(worker)
+      await glideMq.closeAndUnregisterGlideMQInstance(worker)
 
       expect(close).toHaveBeenCalledTimes(1)
       expect(sentryCaptureExceptionMock).not.toHaveBeenCalled()
@@ -58,7 +58,7 @@ describe('background worker watchers', () => {
     vi.spyOn(queueDomainControls, 'watchQueueDomainControls').mockRejectedValue(failure)
     const worker = startWorker()
 
-    await closeAndUnregisterGlideMQInstance(worker)
+    await glideMq.closeAndUnregisterGlideMQInstance(worker)
 
     expect(sentryCaptureExceptionMock).toHaveBeenCalledWith(failure, expect.anything())
   })
@@ -67,11 +67,30 @@ describe('background worker watchers', () => {
     vi.spyOn(queueDomainControls, 'watchQueueDomainControls').mockRejectedValue('subscribe refused')
     const worker = startWorker()
 
-    await closeAndUnregisterGlideMQInstance(worker)
+    await glideMq.closeAndUnregisterGlideMQInstance(worker)
 
     expect(sentryCaptureExceptionMock).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Pause watcher failed', cause: 'subscribe refused' }),
       expect.anything(),
     )
+  })
+})
+
+describe('background worker job limit', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    { environment: 'staging', expected: 16 },
+    { environment: 'production', expected: 124 },
+  ])('runs $expected jobs at once in $environment', async ({ environment, expected }) => {
+    vi.stubEnv('ENVIRONMENT', environment)
+    const createWorker = vi.spyOn(glideMq, 'createWorker')
+
+    await glideMq.closeAndUnregisterGlideMQInstance(startWorker())
+
+    expect(createWorker.mock.calls[0]?.[2]?.concurrency).toBe(expected)
   })
 })

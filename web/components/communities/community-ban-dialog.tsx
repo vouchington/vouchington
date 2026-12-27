@@ -84,11 +84,17 @@ export function BanDialog({ banLoading, community, member, state, username }: Pr
             <Label htmlFor={`ban-reason-${member.user_id}`}>
               {t('extracted.communities.communityBanDialog.reasonOptional_0f7d4664')}
             </Label>
-            <Textarea
-              id={`ban-reason-${member.user_id}`}
-              placeholder={t(
+            <p
+              id={`ban-reason-audience-${member.user_id}`}
+              className='text-sm text-muted-foreground'
+            >
+              {t(
                 'extracted.communities.communityBanDialog.enterAReasonVisibleToModerators_12946daf',
               )}
+            </p>
+            <Textarea
+              id={`ban-reason-${member.user_id}`}
+              aria-describedby={`ban-reason-audience-${member.user_id}`}
               value={reason}
               onChange={e => setReason(e.target.value)}
               data-pw='community-ban-reason'

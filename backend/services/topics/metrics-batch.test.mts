@@ -40,7 +40,6 @@ describe('metrics-batch', () => {
       topic_type: 'card',
       name: `Test Metrics Topic 3 ${random}`,
     })
-    // Fetch in specific order
     const results = await getTopicMetricsByAnyBatch([topic2.id, topic1.id, topic3.id])
 
     expect(results).toHaveLength(3)
@@ -74,7 +73,6 @@ describe('metrics-batch', () => {
       topic_type: 'card',
       name: `Test Metrics Slug 3 ${random}`,
     })
-    // Fetch in specific order using slugs
     const results = await getTopicMetricsByAnyBatch([slug2, slug1, slug3])
 
     expect(results).toHaveLength(3)

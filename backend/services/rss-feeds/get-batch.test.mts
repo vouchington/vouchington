@@ -50,7 +50,6 @@ describe('get-batch', () => {
       title: 'Test Feed 3',
       rss_feed_url: `https://example.com/feed3-${Date.now()}.xml`,
     })
-    // Fetch in specific order
     const results = await getRssFeedsByIdBatch([feed2.id, feed1.id, feed3.id])
 
     expect(results).toHaveLength(3)

@@ -97,11 +97,9 @@ describe('delete', () => {
         createdById: owner.id,
         slotAllocated: true,
       })
-      // Verify it was allocated before delete
       expect((await getCommunityAgentPrompt(p.id))?.is_slot_allocated).toBe(true)
 
       await deleteCommunityAgentPrompt(owner, p)
-      // After delete the prompt is soft-deleted (not visible via get)
       expect(await getCommunityAgentPrompt(p.id)).toBeNull()
       expect(await getUsedSlotsForUser(owner.id)).toBe(0)
     })

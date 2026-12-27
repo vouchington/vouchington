@@ -186,7 +186,6 @@ describe('getReportIntegrityFlags / getReportIntegrityFlagByIdFromPrimary', () =
       )
       expect(secondPage.page_info.has_next_page).toBe(false)
       expect(secondPage.page_info.end_cursor).toBeNull()
-      // IDs should not overlap with first page
       const firstIds = new Set(firstPage.results.map(f => f.id))
       for (const flag of secondPage.results) {
         expect(firstIds.has(flag.id)).toBe(false)

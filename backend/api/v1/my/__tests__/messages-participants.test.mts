@@ -68,6 +68,10 @@ describe('messages participants API', () => {
         .expect(201)
       expect(response.body.participant).toHaveProperty('user_id', newUser.id)
       expect(response.body.participant).toHaveProperty('role', 'member')
+      expect(response.body.participants).toContainEqual(response.body.participant)
+      expect(response.body.participants).toContainEqual(
+        expect.objectContaining({ user_id: owner.id }),
+      )
     })
 
     it('returns 403 for non-owner under owner_only policy', async () => {
