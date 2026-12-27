@@ -7438,6 +7438,7 @@
 {"id":"copy.shared.communityArchive.archiving","value":"Arquivando..."},
 {"id":"copy.shared.communityArchive.confirmArchive","value":"Confirmar arquivamento"},
 {"id":"copy.shared.communityArchive.confirmRestore","value":"Confirmar restauração"},
+{"id":"copy.shared.communityArchive.readOnly","value":"Comunidade arquivada. Apenas leitura."},
 {"id":"copy.shared.communityArchive.restore","value":"Restaurar comunidade"},
 {"id":"copy.shared.communityArchive.restoreHelp","value":"Restaurar uma comunidade permite voltar a publicar nela."},
 {"id":"copy.shared.communityArchive.restoring","value":"Restaurando..."},

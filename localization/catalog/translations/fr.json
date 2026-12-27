@@ -7438,6 +7438,7 @@
 {"id":"copy.shared.communityArchive.archiving","value":"Archivage..."},
 {"id":"copy.shared.communityArchive.confirmArchive","value":"Confirmer l’archivage"},
 {"id":"copy.shared.communityArchive.confirmRestore","value":"Confirmer la restauration"},
+{"id":"copy.shared.communityArchive.readOnly","value":"Communauté archivée en lecture seule."},
 {"id":"copy.shared.communityArchive.restore","value":"Restaurer la communauté"},
 {"id":"copy.shared.communityArchive.restoreHelp","value":"La restauration permet de publier à nouveau dans la communauté."},
 {"id":"copy.shared.communityArchive.restoring","value":"Restauration..."},

@@ -7438,6 +7438,7 @@
 {"id":"copy.shared.communityArchive.archiving","value":"Archivando..."},
 {"id":"copy.shared.communityArchive.confirmArchive","value":"Confirmar archivo"},
 {"id":"copy.shared.communityArchive.confirmRestore","value":"Confirmar restauración"},
+{"id":"copy.shared.communityArchive.readOnly","value":"Archivada. Esta comunidad es de solo lectura."},
 {"id":"copy.shared.communityArchive.restore","value":"Restaurar comunidad"},
 {"id":"copy.shared.communityArchive.restoreHelp","value":"Al restaurar una comunidad, se puede volver a escribir en ella."},
 {"id":"copy.shared.communityArchive.restoring","value":"Restaurando..."},
