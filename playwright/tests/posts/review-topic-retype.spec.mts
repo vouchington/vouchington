@@ -1,7 +1,6 @@
 import { randomSuffix, requireTestValue } from '@vouchington/playwright'
-import type { Page } from '@playwright/test'
 import { navigateTo } from '../../helpers/hydration.mts'
-import { test, expect } from '../../helpers/test.mts'
+import { test, expect, type Page } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import {
