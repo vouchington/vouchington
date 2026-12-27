@@ -27,6 +27,6 @@
     "@modules/request-client-info": "workspace:^",
     "@sentry/node": "^11.28.0",
     "@ts-shared/utils": "workspace:^",
-    "@vouchington/sentry": "^0.10.0"
+    "@vouchington/sentry": "^0.11.0"
   }
 }
