@@ -63,7 +63,11 @@ export function CopyrightEuNoticeDetail({
                 ) : (
                   <p>Hosted material is not visible to this viewer.</p>
                 )}
-                <p>Status: {copyrightRestrictionStatusLabel(target.restriction_status)}</p>
+                <p>
+                  {t('shared.copyrightRestrictionStatus.label', {
+                    status: copyrightRestrictionStatusLabel(target.restriction_status, t),
+                  })}
+                </p>
               </li>
             ))}
           </ul>

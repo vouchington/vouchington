@@ -72,7 +72,9 @@ export function CopyrightNoticeDetailView({
                 <p>Hosted material is not visible to this viewer.</p>
               )}
               <p className='text-sm text-muted-foreground'>
-                Status: {copyrightRestrictionStatusLabel(target.restriction_status)}
+                {t('shared.copyrightRestrictionStatus.label', {
+                  status: copyrightRestrictionStatusLabel(target.restriction_status, t),
+                })}
               </p>
             </li>
           ))}

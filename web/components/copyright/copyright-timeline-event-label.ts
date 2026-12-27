@@ -24,13 +24,16 @@ function isCaseFacingEventType(eventType: string): eventType is CaseFacingEventT
 }
 
 const restrictionStatusLabels = {
-  active: 'Active',
-  lifted: 'Lifted',
-  pending: 'Pending',
-} as const satisfies Record<'active' | 'lifted' | 'pending', string>
+  active: 'shared.copyrightRestrictionStatus.active',
+  lifted: 'shared.copyrightRestrictionStatus.lifted',
+  pending: 'shared.copyrightRestrictionStatus.pending',
+} as const satisfies Record<'active' | 'lifted' | 'pending', MessageKey>
 
-export function copyrightRestrictionStatusLabel(status: 'active' | 'lifted' | 'pending'): string {
-  return restrictionStatusLabels[status]
+export function copyrightRestrictionStatusLabel(
+  status: 'active' | 'lifted' | 'pending',
+  t: Translator,
+): string {
+  return t(restrictionStatusLabels[status])
 }
 
 export function copyrightTimelineEventLabel(eventType: string, t: Translator): string {
