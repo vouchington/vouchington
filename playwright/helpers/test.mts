@@ -11,10 +11,11 @@ import {
 } from '@vouchington/playwright/config'
 import {
   createBrowserErrorsFixture,
+  monitorUiErrors,
   withMonitoredPage as withBrowserIssueMonitoring,
   type BrowserIssueMonitor,
+  type ExpectedServerError,
 } from '@vouchington/playwright'
-import { monitorUiErrors, type ExpectedServerError } from './ui-error-monitor.mts'
 import { browserTestOptions } from './browser-test-options.mts'
 import { guardPlaywrightTestTimeouts, playwrightTestTimeout } from '../config/test-timeout.mts'
 
@@ -36,6 +37,10 @@ interface UiErrorOptions {
   allowErrorToasts: string | undefined
   expectedServerErrors: ExpectedServerError[]
 }
+
+// The route and global error boundaries render AppErrorPanel with these roots. Inline form validation
+// has other markers, so a test that triggers it on purpose is not flagged.
+const ERROR_PAGE_SELECTOR = '[data-pw="error-page"],[data-pw="global-error-page"]'
 
 export type WithMonitoredPage = <T>(callback: (page: Page) => Promise<T>) => Promise<T>
 
@@ -76,6 +81,7 @@ async function uiErrorsFixture(
   testInfo: TestInfo,
 ) {
   const monitor = await monitorUiErrors(context, {
+    errorPageSelector: ERROR_PAGE_SELECTOR,
     allowErrorPage,
     allowErrorToasts,
     expectedServerErrors,
@@ -115,6 +121,7 @@ export async function withMonitoredPageFixture(
       testInfo,
       async page => {
         const monitor = await monitorUiErrors(page.context(), {
+          errorPageSelector: ERROR_PAGE_SELECTOR,
           allowErrorPage,
           allowErrorToasts,
           expectedServerErrors,

@@ -10,7 +10,6 @@ import {
   insertTestDomainBlacklist,
 } from '@voucha/test-helpers'
 
-// Tests for valid domains with MX records - shares cache
 describe('valid domain validation', () => {
   installEmailDomainDnsMock()
   it('succeeds for gmail.com', async () => {
@@ -18,7 +17,6 @@ describe('valid domain validation', () => {
   })
 })
 
-// Tests for invalid domains - shares cache for the invalid domain
 describe('invalid domain validation', () => {
   installEmailDomainDnsMock()
 
@@ -31,7 +29,6 @@ describe('invalid domain validation', () => {
   })
 })
 
-// Tests for database emailable flag - needs fresh cache
 describe('database emailable flag', () => {
   installEmailDomainDnsMock()
   it('fails for domain marked as not emailable', async () => {
@@ -60,7 +57,6 @@ describe('database emailable flag', () => {
   })
 })
 
-// Tests for blacklist functionality - needs fresh cache
 describe('blacklist validation', () => {
   installEmailDomainDnsMock()
 
@@ -94,7 +90,6 @@ describe('blacklist validation', () => {
   })
 })
 
-// Tests that disposable email domains throw with reason='disposable'
 describe('disposable email blocking', () => {
   installEmailDomainDnsMock()
   it('throws EmailDomainInvalidError with reason=disposable for blacklisted domain', async () => {

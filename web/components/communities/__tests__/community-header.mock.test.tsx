@@ -94,6 +94,17 @@ describe('CommunityHeader', () => {
     expect(communityProxyBookmarkButton).toHaveBeenCalledOnce()
   })
 
+  it('replaces membership actions with read-only status until the community is restored', () => {
+    const { rerender } = render(
+      <CommunityHeader community={{ ...community, archived_at: '2026-02-01T00:00:00Z' }} />,
+    )
+    expect(screen.getByText('Archived. This community is read-only.')).toBeVisible()
+    expect(mockJoinButton).not.toHaveBeenCalled()
+    rerender(<CommunityHeader community={community} />)
+    expect(screen.queryByText('Archived. This community is read-only.')).toBeNull()
+    expect(mockJoinButton).toHaveBeenCalled()
+  })
+
   it('forwards hasPendingApplication to JoinButton', () => {
     communityProxyBookmarkButton.mockImplementation((props: { kind: string }) => (
       <button type='button'>{props.kind}</button>

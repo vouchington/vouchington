@@ -16,7 +16,6 @@ describe('cards', () => {
   beforeAll(async () => {
     adminUser = await createTestUser({ administrator: true })
 
-    // Create test topics
     const randomSuffix = Math.random().toString(36).slice(7)
     cardTopicId = await insertTestTopic({
       name: `Test Card ${randomSuffix}`,

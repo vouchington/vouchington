@@ -107,7 +107,11 @@ describe('Vitest project ownership <-> workflow --project commands', () => {
       vitest: { fullSuiteTriggers: { triggers: { paths: string[]; targets?: string[] }[] } }
     }
     expect(planned.size).toBeGreaterThan(0)
-    for (const file of [bunRunner, 'test-helpers/bun-test/preload.mts']) {
+    for (const file of [
+      bunRunner,
+      'test-helpers/bun-test/preload.mts',
+      'test-helpers/bun-test/suites.mts',
+    ]) {
       const trigger = config.vitest.fullSuiteTriggers.triggers.find(({ paths }) =>
         paths.includes(file),
       )

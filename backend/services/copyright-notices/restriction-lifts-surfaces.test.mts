@@ -86,7 +86,7 @@ describe('administrator lift for images without a live responder', () => {
           channel: 'in_app',
           recipient_user_id: otherOwner.id,
           recipient_role: 'informed_owner',
-          target_path: expect.stringMatching(/^\/communities\//),
+          target_path: `/communities/${fixture.ownerId}`,
         }),
         expect.objectContaining({
           channel: 'email',

@@ -2,7 +2,7 @@
 
 import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { useActionFocus } from '@/hooks/use-action-focus'
+import { useActionFocus } from '@vouchington/react-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ReportIntegrityFlagRow } from './report-integrity-flag-row'
 
@@ -11,7 +11,7 @@ export type { ReportIntegrityFlagsTableProps } from './report-integrity-flags-ta
 
 export function ReportIntegrityFlagsTable(props: ReportIntegrityFlagsTableProps) {
   const t = useTranslations()
-  const { listFocus, runAction } = useActionFocus()
+  const { listFocus, runAction } = useActionFocus({ fallbackAction: 'reconcile' })
   return (
     <div ref={listFocus}>
       <InfiniteScroll

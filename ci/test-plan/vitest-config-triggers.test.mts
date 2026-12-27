@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import picomatch from 'picomatch'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
+import vitestConfig from '../../vitest.config.mts'
 import { trackedFiles } from '../tracked-files.mts'
 
 const configDirectory = 'test-helpers/vitest-config/'
@@ -18,6 +19,24 @@ function loadTriggers(framework: Framework) {
 }
 
 describe('test-plan triggers', () => {
+  const sharedRunner = './test-helpers/vitest.runner.shared-db-scope-guard.mts'
+  const dataRunner = './test-helpers/vitest.runner.backend-data-guards.mts'
+  const cacheRunner = './test-helpers/vitest.runner.platform-stats-cache.mts'
+
+  it.each([
+    { file: sharedRunner, runners: [sharedRunner, dataRunner, cacheRunner] },
+    { file: dataRunner, runners: [dataRunner] },
+    { file: cacheRunner, runners: [cacheRunner] },
+  ])('selects the projects using $file or a subclass', ({ file, runners }) => {
+    const projects = vitestConfig.test?.projects as { test?: { runner?: string; name?: string } }[]
+    const expected = projects.flatMap(({ test }) =>
+      test?.name && test.runner && runners.includes(test.runner) ? [test.name] : [],
+    )
+    expect(expected.length).toBeGreaterThan(0)
+    const trigger = loadTriggers('vitest').find(({ paths }) => paths.includes(file.slice(2)))
+    expect(trigger?.targets?.toSorted()).toEqual(expected.toSorted())
+  })
+
   it('runs the web projects when only the route catalog changes', () => {
     const trigger = loadTriggers('vitest').find(({ paths }) =>
       paths.includes('localization/catalog/routes.json'),

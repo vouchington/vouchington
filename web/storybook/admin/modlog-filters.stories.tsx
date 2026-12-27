@@ -41,6 +41,7 @@ export const DeletedIdentities: Story = {
   args: {
     communityId: '00000000-0000-7000-8000-000000000101',
     actorId: '00000000-0000-7000-8000-000000000102',
+    actorLabel: 'Deleted user',
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

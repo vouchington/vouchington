@@ -12,6 +12,47 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 
+test.describe('Topic follow failure in Spanish', () => {
+  test.use({
+    locale: 'es',
+    viewport: { width: 390, height: 844 },
+    allowErrorToasts: 'The first follow fails so the member sees the Spanish failure message.',
+    expectedServerErrors: [
+      {
+        pattern: /\/bookmarks\/topic\/[^/]+\/follow$/,
+        reason: 'Injected failure on the first follow',
+      },
+    ],
+  })
+
+  test('rolls back a failed follow and persists the retry', async ({ page }) => {
+    const suffix = randomSuffix()
+    const topic = await insertTestTopic(`Ciencias ${suffix}`, `pw-ciencias-${suffix}`)
+    await withCleanUser(page)
+    await navigateTo(page, `/topic/${topic.id}/posts`)
+    const path = `/api/v1/bookmarks/topic/${topic.id}/follow`
+    await page.route(
+      `**${path}`,
+      route => route.fulfill({ status: 500, json: { message: 'Injected failure' } }),
+      { times: 1 },
+    )
+    const followButton = page.getByTestId('follow-button')
+    await followButton.click()
+    await expect(page.locator('[data-sonner-toast][data-type="error"]')).toContainText(
+      'Error al actualizar el seguimiento. Inténtalo de nuevo.',
+    )
+    await expect(followButton).toHaveAttribute('aria-pressed', 'false')
+
+    const retry = page.waitForResponse(
+      response => response.request().method() === 'PUT' && response.url().endsWith(path),
+    )
+    await followButton.click()
+    expect((await retry).ok()).toBe(true)
+    await reloadPage(page)
+    await expect(followButton).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
 test.describe('Topic relations and voting', () => {
   test('follows a topic, verifies it on /my/topics/following, and unfollows it', async ({
     page,

@@ -115,7 +115,6 @@ describe('containsReferralLinks', () => {
       pathname: '/ref/%',
     })
 
-    // Disable the program
     await disableReferralProgramByTopicId(fixture.referralProgramId)
 
     const result = await containsReferralLinks([`https://${fixture.hostname}/ref/code`])

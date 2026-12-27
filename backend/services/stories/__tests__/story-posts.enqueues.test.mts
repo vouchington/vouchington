@@ -120,10 +120,8 @@ describe('story-posts', () => {
       contentSha256: sha256(itemData2),
     })
     await setTestItemStoryId(itemId2, story.id)
-    // First call succeeds
     const prepared = await prepareStoryPost(story.id, testUser)
     await prepared.finalize()
-    // Second call should throw 409
     await expect(prepareStoryPost(story.id, testUser)).rejects.toMatchObject({ status: 409 })
   })
   it('prepareStoryPost — throws 404 for unknown story', async () => {

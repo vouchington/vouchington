@@ -67,7 +67,6 @@ describe('delete.generated', () => {
       predicate: 'related',
     })
 
-    // Should not throw
     await expect(softDeleteEntityRelation(user!, metadata, subject, [])).resolves.toBeUndefined()
   })
 
@@ -159,7 +158,6 @@ describe('delete.generated', () => {
 
     await upsertEntityRelationsForSubjects(user!, metadata, [subject1, subject2], objectTopic)
 
-    // Only delete subject1's relation
     await softDeleteEntityRelationsForSubjects(user!, metadata, [subject1], objectTopic)
 
     const rows1 = (await getEntityRelation(
@@ -169,7 +167,6 @@ describe('delete.generated', () => {
     )) as Array<{ deleted_at: Date | null }>
     expect(rows1[0].deleted_at).not.toBeNull()
 
-    // subject2's relation should remain active
     const rows2 = (await getEntityRelation(
       'relation__topic__related__topic',
       subject2.id,

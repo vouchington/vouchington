@@ -16,7 +16,7 @@ import { useState, useTransition } from 'react'
 import { CommunityAgentPromptStatus } from './community-agent-prompt-status'
 import { CommunityAgentPromptTestPanel } from './community-agent-prompt-test-panel'
 import { CommunityAgentPromptItemActions } from './community-agent-prompt-item-actions'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRowFocus } from '@vouchington/react-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {

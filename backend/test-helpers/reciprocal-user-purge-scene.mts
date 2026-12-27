@@ -75,7 +75,7 @@ export async function createReciprocalTestPurgeScene() {
   const targets: Target[] = []
   for (const [index, user] of users.entries()) {
     const witness = witnesses[index]!
-    const rows = await createReferralSignupNotification(user.id, witness.id, witness.username)
+    const rows = await createReferralSignupNotification(user.id, witness.id)
     if (!rows[0]) throw new Error('Owned purge notification was not created')
     onTestFinished(() => releaseOpenPreservationHoldsForTest([user.id], firstWitness.id))
     await createTestPreservationHold(user.id, firstWitness.id, 'synthetic retained purge evidence')

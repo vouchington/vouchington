@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { MfaReauthDialog } from '@/components/my/mfa-reauth-dialog'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRowFocus } from '@vouchington/react-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { MfaStatus } from '@/types/user'
 

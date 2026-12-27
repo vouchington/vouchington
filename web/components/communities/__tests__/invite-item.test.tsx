@@ -25,7 +25,7 @@ describe('InviteItem', () => {
         onRevoke={vi.fn<(inviteId: string) => void>()}
       />,
     )
-    expect(screen.getByRole('link', { name: 'Unknown user' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Unnamed user' })).toHaveAttribute(
       'href',
       '/user/user-2',
     )

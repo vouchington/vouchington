@@ -126,6 +126,7 @@ describe('modmail thread API', () => {
         .expect(201)
       expect(response.body.message).toHaveProperty('id')
       expect(response.body.message.body_text).toBe('Hello mod team')
+      expect(response.body.message.sender_username).toBe(member.username)
     })
 
     it('allows a mod to send a message', async () => {
@@ -135,6 +136,7 @@ describe('modmail thread API', () => {
         .post(`/api/v1/communities/${community.slug}/modmail/${threadId}/messages`)
         .send({ text: 'Hello from mod' })
         .expect(201)
+      expect(response.body.message.sender_username).toBe(mod.username)
       expect(response.body.message).toHaveProperty('id')
     })
 

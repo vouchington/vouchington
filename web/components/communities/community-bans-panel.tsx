@@ -124,9 +124,7 @@ export function CommunityBansPanel({ community, initialData }: Props) {
               >
                 <div className='space-y-1'>
                   <div className='flex items-center gap-2'>
-                    <span className='font-medium'>
-                      {getUserLabel(user, t('shared.user.deletedUser'))}
-                    </span>
+                    <span className='font-medium'>{getUserLabel(user, t)}</span>
                     <Badge
                       variant={isActive ? 'destructive' : 'secondary'}
                       suppressHydrationWarning
@@ -184,7 +182,7 @@ export function CommunityBansPanel({ community, initialData }: Props) {
                         : t('moderation.communityBans.liftBan')}
                     </Button>
                     <LiftAllBansDialog
-                      userLabel={getUserLabel(user, t('shared.user.deletedUser'))}
+                      userLabel={getUserLabel(user, t)}
                       disabled={liftingId !== null}
                       onConfirm={() => handleLiftBan(ban.user_id, true)}
                     />

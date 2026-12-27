@@ -8,6 +8,7 @@ import { VOTE_AGGREGATION_DOMAIN } from '@queues/background/enqueues/vote-aggreg
 import { createWorker } from '@data-stores/valkey-glide-mq'
 import { observeActivityPubInboxReservations } from '@data-stores/valkey-glide-mq/activitypub-inbox-reservations'
 import onError from '@modules/on-error'
+import { getDeployEnvironment } from '@vouchington/utils/deploy-environment'
 import { getWorkerConcurrency } from '@vouchington/utils/worker-concurrency'
 import { BACKGROUND_QUEUE_NAME, type BackgroundDomain } from '@queues/background/config'
 import { getBackgroundWorkerBaseline } from '@queues/background/enqueues/registry'
@@ -15,6 +16,10 @@ import type { BackgroundHandler } from '@queues/background/types'
 import { watchQueueDomainControls } from '@services/queue-domain-controls'
 import { buildHandlerMap } from '../processors/handler-map.mts'
 import { createBackgroundProcessor } from '../processors.mts'
+
+// A staging worker has 4 read and 4 write connections. Many more jobs at once, as after a schema
+// rebuild, wait too long for one and fail.
+const STAGING_CONCURRENCY = 16
 
 export type BackgroundWorkerOptions = {
   /** Every domain's handlers; the runtime definition passes `BACKGROUND_HANDLERS`. */
@@ -28,10 +33,11 @@ export type BackgroundWorkerOptions = {
 
 /**
  * One worker for every domain in the `background` queue. Its concurrency is the combined baseline of
- * the domains it replaced, and it follows pause changes published for those domains.
+ * the domains it replaced (less on staging), and it follows pause changes published for those domains.
  */
 export function createBackgroundWorker(options: BackgroundWorkerOptions) {
-  const baseline = getBackgroundWorkerBaseline()
+  const baseline =
+    getDeployEnvironment() === 'staging' ? STAGING_CONCURRENCY : getBackgroundWorkerBaseline()
   const processor = createBackgroundProcessor(buildHandlerMap(options.handlers, options.domains))
   const inboxEvents = observeActivityPubInboxReservations(BACKGROUND_QUEUE_NAME, options.prefix)
   const worker = createWorker(

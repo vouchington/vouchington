@@ -1,9 +1,8 @@
-import { randomSuffix } from '@vouchington/playwright'
+import { expectStableLayout, randomSuffix } from '@vouchington/playwright'
 import { insertTestRssFeed } from '../../../backend/test-helpers/entities/rss-feeds.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
-import { expectStableLayout } from '../../helpers/layout-shift.mts'
 import { cleanupTestRssFeedFixture } from '../../helpers/rss-article-fixture.mts'
 import { expect, test, type Page } from '../../helpers/test.mts'
 
@@ -107,7 +106,7 @@ async function assertSourceSidebar(
     expect(served.switchers.length).toBeGreaterThan(0)
     expect(served.switchers.every(text => text?.includes(label))).toBe(true)
 
-    await expectStableLayout(page)
+    await expectStableLayout(page, test.info())
     expect(footerPositions()).toHaveLength(1)
   } finally {
     await cleanupTestRssFeedFixture({ feedId, errorContext: 'source sidebar section' })

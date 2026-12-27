@@ -47,7 +47,6 @@ describe('banUserFromCommunity', () => {
     expect(ban.lifted_at).toBeNull()
     expect(ban.expires_at).toBeNull()
 
-    // Member should be kicked
     const { getCommunityMember } = await import('../../members/get.mts')
     const membership = await getCommunityMember(community.id, member.id)
     expect(membership).toBeNull()

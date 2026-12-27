@@ -261,7 +261,6 @@ describe('releaseModerationQueueItem', () => {
     await claimModerationQueueItem(mod1.id, { communityId: community.id, reportId })
     await releaseModerationQueueItem(mod1.id, { communityId: community.id, reportId })
 
-    // Re-claiming should succeed since the claim was released
     const result = await claimModerationQueueItem(mod2.id, { communityId: community.id, reportId })
     expect(result.claimed_by_other).toBe(false)
     expect(result.claim.claimed_by_id).toBe(mod2.id)

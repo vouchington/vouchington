@@ -16,6 +16,7 @@ export function validatePostForm({
   isUploading,
   title,
   titleLimitMessage,
+  markdownLimitMessage,
   markdown,
   postType,
   reviewContentValid,
@@ -26,6 +27,8 @@ export function validatePostForm({
   isUploading: boolean
   title: string
   titleLimitMessage: string
+  /** Set when the text is too long. */
+  markdownLimitMessage?: string
   markdown: string
   postType: PostType
   reviewContentValid: boolean
@@ -34,6 +37,10 @@ export function validatePostForm({
   if (isSubmitting || isUploading) return false
   if (codePointLength(title) > POST_TITLE_MAX_LENGTH) {
     toast.error(titleLimitMessage)
+    return false
+  }
+  if (markdownLimitMessage) {
+    toast.error(markdownLimitMessage)
     return false
   }
   if (!reviewContentValid) {

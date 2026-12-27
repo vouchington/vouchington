@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { useRemovalFocus } from '@/hooks/use-removal-focus'
+import { useRemovalFocus } from '@vouchington/react-focus'
 import { useOptionalAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ListResponse } from '@/types/api-responses'

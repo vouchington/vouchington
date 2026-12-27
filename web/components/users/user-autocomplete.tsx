@@ -37,7 +37,6 @@ export function UserAutocomplete({
   dataPw,
 }: Props) {
   const t = useTranslations()
-  const deletedUserLabel = t('shared.user.deletedUser')
   const search = (q: string, signal: AbortSignal) =>
     searchUsersExcluding(q, NO_EXCLUSIONS, { signal })
 
@@ -62,11 +61,11 @@ export function UserAutocomplete({
       }
       onSelect={(user: PublicUser, { setQuery }: { setQuery: (query: string) => void }) => {
         onChange(user.id, user.username ?? '')
-        setQuery(getUserLabel(user, deletedUserLabel))
+        setQuery(getUserLabel(user, t))
       }}
       renderItem={(user: PublicUser) => (
         <>
-          {getUserLabel(user, deletedUserLabel)}
+          {getUserLabel(user, t)}
           {user.username &&
             user.display_account?.name &&
             user.display_account.name !== user.username && (

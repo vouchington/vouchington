@@ -80,10 +80,8 @@ describe('recalculateUserVoteWeight', () => {
     const user = await createTestUserDirect({ username: randomUsername() })
     const userId = user!.id
 
-    // First recalculate to set the correct weight
     const first = await recalculateUserVoteWeight(userId)
 
-    // Second recalculate should find the weight unchanged
     const second = await recalculateUserVoteWeight(userId)
     expect(second.weight).toBe(first.weight)
     expect(second.changed).toBe(false)

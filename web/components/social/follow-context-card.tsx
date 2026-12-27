@@ -22,11 +22,10 @@ function hasSectionData(section: Section): section is Section & { data: FollowCo
 
 export function FollowContextUserList({ users }: { users: PublicUser[] }) {
   const t = useTranslations()
-  const deletedUserLabel = t('shared.user.deletedUser')
   return (
     <div className='space-y-2'>
       {users.map(user => {
-        const label = getUserLabel(user, deletedUserLabel)
+        const label = getUserLabel(user, t)
         const href = userHref(user)
         const content = (
           <div className='flex items-center gap-2 rounded-md border px-2 py-1.5'>

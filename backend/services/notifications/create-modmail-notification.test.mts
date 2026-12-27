@@ -7,6 +7,7 @@ import {
   getTestNotificationPushIntent,
 } from '@voucha/test-helpers'
 import { createModmailNotifications } from './create-modmail-notification.mts'
+import { listNotifications } from './list.mts'
 
 async function setupCommunityAndThread(ownerId: string, subjectId: string) {
   const community = await insertTestCommunity({ createdById: ownerId })
@@ -25,16 +26,19 @@ describe('create-modmail-notification', () => {
     const subject = await createTestUser()
     const { community, thread } = await setupCommunityAndThread(owner.id, subject.id)
 
-    const targetPath = `/communities/${community.slug}/settings/moderation`
-    const first = await createModmailNotifications([owner.id], thread.id, targetPath)
+    const first = await createModmailNotifications([owner.id], thread.id, community.id)
     expect(first).toHaveLength(1)
     expect(first[0]!.user_id).toBe(owner.id)
     expect(first[0]!.id).toBeTruthy()
 
-    const second = await createModmailNotifications([owner.id], thread.id, targetPath)
+    const second = await createModmailNotifications([owner.id], thread.id, community.id)
     expect(second).toHaveLength(1)
     expect(second[0]!.user_id).toBe(owner.id)
     expect(second[0]!.id).not.toBe(first[0]!.id)
+    const page = await listNotifications(owner.id)
+    expect(page.notifications[second[0]!.id]?.target_path).toBe(
+      `/messages/modmail/${community.id}/${thread.id}`,
+    )
     expect(await getTestNotificationPushIntent(owner.id, first[0]!.id)).toBeUndefined()
     expect(await getTestNotificationPushIntent(owner.id, second[0]!.id)).toMatchObject({
       status: 'pending',

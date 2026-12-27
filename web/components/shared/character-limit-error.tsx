@@ -14,11 +14,12 @@ export function CharacterLimitError({
 }: {
   /** Name it in the field's `aria-describedby`. */
   id: string
+  /** The text as it will be sent, trimmed when the form trims it. */
   value: string
   max: number
 }) {
   const t = useTranslations()
-  const count = codePointLength(value.trim())
+  const count = codePointLength(value)
   if (count <= max) return null
   return (
     <p

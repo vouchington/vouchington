@@ -33,14 +33,12 @@ describe('metrics-batch', () => {
       title: 'Metrics Test 3',
       markdown: 'Content 3',
     })
-    // Fetch in specific order
     const results = await getPostMetricsByAnyBatch([post2.id, post1.id, post3.id])
 
     expect(results).toHaveLength(3)
     expect(results[0]?.id).toBe(post2.id)
     expect(results[1]?.id).toBe(post1.id)
     expect(results[2]?.id).toBe(post3.id)
-    // Verify metrics fields exist
     expect(results[0]).toHaveProperty('count')
     expect(results[0]?.count).toHaveProperty('descendants')
     expect(results[0]?.count).toHaveProperty('children')

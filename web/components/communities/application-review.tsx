@@ -8,8 +8,7 @@ import { useRouter } from 'next/navigation'
 import { EmptyState } from '@/components/shared/empty-state'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
-import { useRemovalFocus } from '@/hooks/use-removal-focus'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRemovalFocus, useRowFocus } from '@vouchington/react-focus'
 import { approveApplication, rejectApplication } from '@/lib/api/client'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { CommunityApplicationStatus } from '@/types/api-responses'
@@ -176,10 +175,7 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
         <ApplicationDetailDialog
           communitySlug={communitySlug}
           applicationId={openApplication.id}
-          applicantLabel={getUserLabel(
-            users[openApplication.user_id],
-            t('shared.user.deletedUser'),
-          )}
+          applicantLabel={getUserLabel(users[openApplication.user_id], t)}
           appliedDate={t('extracted.communities.applicationReview.appliedDate_6e231f5e', {
             date: formatUtcDate(openApplication.created_at, uiLocale),
           })}

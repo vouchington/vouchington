@@ -79,7 +79,7 @@ describe('own profile, notification and preference read tools over MCP HTTP', ()
   it.each(KINDS)('%s reads the owner’s own data end to end', async kind => {
     const owner = await createTestUser()
     const actor = await createTestUser()
-    const [notification] = await createFollowNotification(owner.id, actor.id, actor.username)
+    const [notification] = await createFollowNotification(owner.id, actor.id)
     await setUserMarkdown(owner.id, 'My *bio*')
     const link = await createProfileLink(owner.id, {
       link_type: 'url',

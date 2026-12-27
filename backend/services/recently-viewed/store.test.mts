@@ -57,11 +57,9 @@ describe('searchRecentlyViewed — user+session merge', () => {
     await upsertRecentlyViewed(entityType, id3, sessionId, userId)
 
     const results = await searchRecentlyViewed(entityType, sessionId, userId)
-    // All three should appear — each is unique
     expect(results).toContain(id1)
     expect(results).toContain(id2)
     expect(results).toContain(id3)
-    // id3 was most recent, should appear first
     expect(results[0]).toBe(id3)
   })
 })

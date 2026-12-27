@@ -2,7 +2,7 @@
 
 import { AdminTableShell } from '@/components/admin/admin-table-shell'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { useActionFocus } from '@/hooks/use-action-focus'
+import { useActionFocus } from '@vouchington/react-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type {
   IntegrityPenaltiesState,
@@ -29,7 +29,7 @@ export function IntegrityPenaltiesTable<P extends IntegrityPenaltyRecord>(
   props: IntegrityPenaltiesTableProps<P>,
 ) {
   const t = useTranslations()
-  const { listFocus, runAction } = useActionFocus()
+  const { listFocus, runAction } = useActionFocus({ fallbackAction: 'reconcile' })
   const handleLoadMore = props.state.loadMore
   const list = (
     <AdminTableShell

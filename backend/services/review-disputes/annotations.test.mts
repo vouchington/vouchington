@@ -191,7 +191,6 @@ describe('removeReviewDisputeAnnotation', () => {
     expect(removed.removed_at).not.toBeNull()
     expect(removed.removed_by_id).toBe(staff.id)
 
-    // Should no longer be active
     const after = await getActiveAnnotationForPost(null, postId)
     expect(after).toBeNull()
   })

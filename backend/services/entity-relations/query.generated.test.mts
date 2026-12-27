@@ -41,10 +41,8 @@ describe('query.generated', () => {
   it('getEntityRelations returns empty array when no relations exist', async () => {
     const subject = await createTestTopic()
 
-    // No relations created for this topic
     const results = await getEntityRelations('topic', subject.id, 'related', 'post', asAnonymous)
 
-    // Should return empty (no matches for this specific subject)
     expect(results.filter(r => r.subject_id === subject.id)).toHaveLength(0)
   })
 

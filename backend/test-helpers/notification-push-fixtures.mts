@@ -9,11 +9,7 @@ import { claimNotificationPushIntent } from '../services/notifications-push/push
 
 export async function createDelivery(leaseSeconds = 120, endpointCount = 2) {
   const [recipient, follower] = await Promise.all([createTestUserDirect(), createTestUserDirect()])
-  const [notification] = await createFollowNotification(
-    recipient.id,
-    follower.id,
-    follower.username,
-  )
+  const [notification] = await createFollowNotification(recipient.id, follower.id)
   const endpoints = Array.from(
     { length: endpointCount },
     (_, index) => `https://push.example.com/${index}-${crypto.randomUUID()}`,

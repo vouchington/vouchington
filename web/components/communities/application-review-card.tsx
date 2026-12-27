@@ -50,7 +50,7 @@ export function ApplicationReviewCard({
     >
       <div className='flex items-start justify-between gap-3'>
         <div>
-          <p className='font-medium'>{getUserLabel(user, t('shared.user.deletedUser'))}</p>
+          <p className='font-medium'>{getUserLabel(user, t)}</p>
           <p className='text-xs text-muted-foreground'>
             {t('extracted.communities.applicationReview.appliedDate_6e231f5e', {
               date: formatUtcDate(application.created_at, uiLocale),

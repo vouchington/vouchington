@@ -129,7 +129,6 @@ describe('rss-feed categories', () => {
       const before = await getRssFeedCategories(feed.id)
       expect(before.find(r => r.category_text === slug)?.topic_id).toBeNull()
 
-      // Create the topic and run the backfill
       const topic = await createTestTopic({ slug, name: slug })
       const count = await backfillTopicTextFeedPage(topic.id)
       expect(count.updated).toBeGreaterThan(0)

@@ -111,7 +111,6 @@ describe('allocate', () => {
         insertTestCommunityAgentPrompt({ communityId: c4.id, createdById: plusUser.id }),
       ])
 
-      // Allocate all 3 allowed slots sequentially (each checks current used count)
       await allocateCommunityAgentPromptSlot(plusUser.id, p1)
       await allocateCommunityAgentPromptSlot(plusUser.id, p2)
       await allocateCommunityAgentPromptSlot(plusUser.id, p3)

@@ -43,6 +43,7 @@ describe('getPostContentLimitsConfig', () => {
       review_experience_links_max_items: 25,
       review_topic_ratings_max_items: 5,
       post_images_max: 20,
+      post_markdown_max_length: 40_000,
     })
     expect(captureException).not.toHaveBeenCalled()
   })
