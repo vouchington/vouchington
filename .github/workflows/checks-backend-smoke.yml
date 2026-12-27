@@ -183,6 +183,11 @@ jobs:
         timeout-minutes: 1
         working-directory: backend
         run: ./scripts/tests/smoke-test-worker.sh worker-cpu
+      - name: Interrupt compiled worker-cpu with SIGINT
+        if: matrix.runtime == 'bun'
+        timeout-minutes: 1
+        working-directory: backend
+        run: ./scripts/tests/smoke-test-worker.sh worker-cpu-sigint
       - if: failure()
         uses: ./.github/actions/valkey-info
         timeout-minutes: 1

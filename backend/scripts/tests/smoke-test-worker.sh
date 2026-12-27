@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Smoke test for worker - starts the worker, verifies it loads, then shuts it down gracefully
+# Test mode skips deployed signal handlers. Exercise ECS's SIGTERM by default.
 
 WORKER=${1:-worker-io}
+STOP_SIGNAL=TERM
 case "$WORKER" in
   worker-io) WORKER_OUTPUT_LOG=worker-output.log ;;
   worker-cpu) WORKER_OUTPUT_LOG=worker-cpu-output.log ;;
+  worker-cpu-sigint)
+    WORKER_OUTPUT_LOG=worker-cpu-sigint-output.log
+    STOP_SIGNAL=INT
+    ;;
   *) echo "Unknown worker: $WORKER" >&2; exit 1 ;;
 esac
 
@@ -20,7 +25,11 @@ POLL_INTERVAL_SECONDS=0.5
 STARTUP_POLL_ATTEMPTS=$((STARTUP_TIMEOUT_SECONDS * 2))
 
 # The compiled probes inherit the test bucket names from the Bun compile step.
-if [ "$WORKER" = worker-cpu ]; then
+if [ "$WORKER" = worker-cpu-sigint ]; then
+  # Bash ignores SIGINT for background jobs. Reset it in the child after Bash
+  # forks. GNU env execs the compiled worker, keeping $! as its PID (#4252).
+  NODE_ENV='test' env --default-signal=INT "${WORKER_CPU_EXECUTABLE:?}" serve.mts > "$WORKER_OUTPUT_LOG" 2>&1 &
+elif [ "$WORKER" = worker-cpu ]; then
   NODE_ENV='test' "${WORKER_CPU_EXECUTABLE:?}" serve.mts > "$WORKER_OUTPUT_LOG" 2>&1 &
 elif [ -n "${WORKER_IO_EXECUTABLE:-}" ]; then
   NODE_ENV='test' "$WORKER_IO_EXECUTABLE" serve.mts > "$WORKER_OUTPUT_LOG" 2>&1 &
@@ -104,25 +113,26 @@ if [ "$WORKER" = worker-io ]; then
   kill $ENQUEUE_PID 2>/dev/null || true
 fi
 
-# Send SIGTERM, the signal ECS stops tasks with. A non-interactive shell starts background jobs
-# with SIGINT ignored, and Bun keeps that disposition (#4252).
-kill -TERM $WORKER_PID
+kill -s "$STOP_SIGNAL" "$WORKER_PID"
 
 # Wait for process to exit with timeout
 SHUTDOWN_TIMEOUT=15
 for i in $(seq 1 $SHUTDOWN_TIMEOUT); do
   if ! kill -0 $WORKER_PID 2>/dev/null; then
     trap - EXIT
-    # Test mode skips the deployed signal handlers. Accept SIGTERM or a clean
-    # exit, but never pass a crash just because the PID disappeared.
     status=0
     wait "$WORKER_PID" || status=$?
-    if [ "$status" -ne 0 ] && [ "$status" -ne 143 ]; then
-      echo "✗ $WORKER exited with status $status"
-      cat "$WORKER_OUTPUT_LOG"
-      exit 1
-    fi
-    echo "✓ $WORKER started and stopped on SIGTERM"
+    # Require actual interruption for the SIGINT probe. A clean exit is also
+    # valid for the existing SIGTERM shutdown check.
+    case "$STOP_SIGNAL:$status" in
+      INT:130|TERM:143|TERM:0) ;;
+      *)
+        echo "✗ $WORKER exited with status $status after SIG$STOP_SIGNAL"
+        cat "$WORKER_OUTPUT_LOG"
+        exit 1
+        ;;
+    esac
+    echo "✓ $WORKER started and stopped on SIG$STOP_SIGNAL"
     exit 0
   fi
   sleep 1
