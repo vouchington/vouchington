@@ -3,6 +3,7 @@ import {
   VOTE_ENTITY_ID_COLUMN_IDENTIFIERS,
   VOTE_TABLE_IDENTIFIERS,
 } from '@data-stores/psql/config-driven/utils/election-sql-identifiers'
+import { ReplicaBehindError } from '@modules/queue-errors/replica-row-missing'
 import sql from 'sql-template-strings'
 import type { AggregatedElectionStats, EntityElectionConfig } from './types.mts'
 
@@ -14,17 +15,20 @@ import type { AggregatedElectionStats, EntityElectionConfig } from './types.mts'
  *
  * Intentionally reads the replica, not the primary: this recompute is a full idempotent
  * overwrite of an absolute value from an append-only vote table, run asynchronously with
- * throttle dedup and delayed through the throttle window plus a replica-lag safety margin
- * (`ELECTIONS_DEFAULTS.recomputeDelayMs`; see `backend/queues/vote-aggregation/config.mts` and
- * `enqueues/elections.mts`). A stale read under residual lag does NOT self-correct when the missed vote is
- * the last one in a throttle burst, since no later vote-triggered recompute follows it — there is
- * currently no reconciler for this case (#11113). See #7352 for the replica-read rationale.
+ * throttle dedup and delayed through the throttle window plus the configured replica delay
+ * (`backend/queues/vote-aggregation/enqueues/elections.mts`). No later recompute follows the last
+ * vote of a burst, so a replica without that vote throws `ReplicaBehindError` and the job retries.
  */
 export async function aggregateElectionVoteStatsFromReplica(
   config: EntityElectionConfig,
   entityId: string,
 ): Promise<AggregatedElectionStats> {
+  // The primary answers first, so a vote cast in between cannot look like lag.
+  const latestVoteId = await getLatestVoteIdFromPrimary(config, entityId)
   const { rows } = await read(buildAggregateElectionVoteStatsQuery(config, entityId))
+  const replicaVoteId = (rows[0]?.latest_vote_id as string | null | undefined) ?? ''
+  if (latestVoteId && replicaVoteId < latestVoteId)
+    throw new ReplicaBehindError(config.entityType, entityId)
   return getAggregatedElectionStats(rows)
 }
 
@@ -34,6 +38,36 @@ export async function aggregateElectionVoteStatsFromPrimary(
 ): Promise<AggregatedElectionStats> {
   const { rows } = await write(buildAggregateElectionVoteStatsQuery(config, entityId))
   return getAggregatedElectionStats(rows)
+}
+
+/**
+ * Reads the primary, because it is what the replica is checked against. Every vote table's primary
+ * key is the voted item, then the vote id, so this is one index lookup however many votes there are.
+ */
+async function getLatestVoteIdFromPrimary(
+  config: EntityElectionConfig,
+  entityId: string,
+): Promise<string | undefined> {
+  const query = sql`/* getLatestVoteIdFromPrimary */
+    SELECT election_vote.id
+    FROM `
+  query.append(
+    assertWhitelistedSqlIdentifier(config.voteTable, VOTE_TABLE_IDENTIFIERS, 'voteTable'),
+  )
+  query.append(sql` AS election_vote
+    WHERE election_vote.`)
+  query.append(
+    assertWhitelistedSqlIdentifier(
+      config.entityIdColumn,
+      VOTE_ENTITY_ID_COLUMN_IDENTIFIERS,
+      'entityIdColumn',
+    ),
+  )
+  query.append(sql` = ${entityId}
+    ORDER BY election_vote.id DESC
+    LIMIT 1`)
+  const { rows } = await write<{ id: string }>(query)
+  return rows[0]?.id
 }
 
 function buildAggregateElectionVoteStatsQuery(config: EntityElectionConfig, entityId: string) {
@@ -82,6 +116,7 @@ function buildAggregateElectionVoteStatsQuery(config: EntityElectionConfig, enti
     )
     SELECT
       aggregated_stats.*,
+      (SELECT id FROM current_votes ORDER BY id DESC LIMIT 1) AS latest_vote_id,
       snapshot_marker.xmax AS votes_snapshot_xmax,
       snapshot_marker.xip_count AS votes_snapshot_xip_count
     FROM aggregated_stats

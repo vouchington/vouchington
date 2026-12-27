@@ -165,7 +165,7 @@ function endThrottleWindow(queueName: string, job: DelayedJob): void {
 /**
  * Releases the jobs a test queue has parked by the `delay` option, so a test never waits out real
  * time. `glide-mq` 0.16's test queue honors `delay` with a real timer, and a debounce such as the
- * elections recompute (`ELECTIONS_DEFAULTS.recomputeDelayMs`, 6s) would otherwise outlast a poll.
+ * elections recompute (10s by default) would otherwise outlast a poll.
  *
  * A prioritized job also reports under `delayed` but is not parked: its worker promotes it, and
  * `promote()` rejects it, so only jobs whose state is exactly `delayed` are promoted. Returns the

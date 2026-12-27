@@ -171,6 +171,11 @@ limits, their ceilings and the quota they are derived from are in the
 
 ## Vote aggregation recovery
 
+A vote recount reads the replica, and no later recount follows the last vote of a burst. It therefore
+compares the item's latest vote with the primary first, and retries while the replica lacks it. If lag
+outlasts the retries, the job fails with a reported error and the total stays wrong until the next vote.
+A changed vote weight is not compared, so a recount can still use the old weight.
+
 GlideMQ can leave a group idle with a parked job after a long run of debounce skips
 ([#9143](https://github.com/vouchington/vouchington/issues/9143)), and its stalled-job recovery only
 sees claimed jobs. The worker therefore checks the vote-aggregation group on a timer and hands a stuck

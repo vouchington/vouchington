@@ -315,6 +315,7 @@
 {"file":"backend/services/batch-lookup/ordered-query.mts","key":"7543127ac26788f87a9565183427ce23#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"75c5e0f77bc54876fbafb05dde702d23#1","file":"backend/services/mfa/account-change.mts","category":"for-no-key-update"}
 {"key":"75f3a7b21931c986a0c4f5fb94bec8e1#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"for-update"}
+{"file":"backend/services/elections-votes/shared/vote-aggregation.mts","key":"7624162a384a96be9dd4719e1d24d975#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"7671550aae30a9b9769c5005e8a8189d#1","file":"backend/services/memberships/refund-reconciliation/dispatcher.mts","category":"for-update"}
 {"key":"7673996d7bc1482360a8d48c32dd5e72#1","file":"backend/services/users/delete-row-locks.mts","category":"for-no-key-update"}
 {"file":"backend/services/passkeys/get.mts","key":"77401d2d89758a7406436b42bde7ae8b#1","reason":"executor SQL could not be resolved","count":1}

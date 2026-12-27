@@ -153,7 +153,7 @@ export async function withOwnedVouchStats<Result>(targetId: string, action: () =
         recordFailure(err)
       }
     }
-    const data = { electionId: targetId, orderingKey: 'user_vouch' } // skip the 6s debounce
+    const data = { electionId: targetId, orderingKey: 'user_vouch' } // skip the recount delay
     if (ownedJobs.size) await promoteDelayedJobs(queue, { name: owned.name, data })
     deadline = AbortSignal.timeout(25_000)
     const observed = await Promise.allSettled(
