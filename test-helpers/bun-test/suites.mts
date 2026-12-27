@@ -36,7 +36,6 @@ export const suites: Record<string, Suite> = {
   'cloudflare-worker': { isolate: false, timeoutMs: 5_000 },
   lambdas: { isolate: false, timeoutMs: 5_000, bail: 3, emulators: 'aws' },
   'lambdas-mocks': { isolate: true, timeoutMs: 5_000 },
-  // Opt-in full-stack diagnostic. CI still uses Vitest for this project.
   'web-integration': { isolate: false, timeoutMs: 5_000, bail: 3 },
   web: { isolate: true, timeoutMs: 5_000 },
   // A Node project whose files render client components, some under a per-file jsdom comment.

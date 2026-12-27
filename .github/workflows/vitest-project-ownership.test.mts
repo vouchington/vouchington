@@ -42,6 +42,13 @@ for (const project of Object.keys(projectToJob())) {
     )
     continue
   }
+  if (project === 'web-integration') {
+    bunCommands.set(
+      `run_vitest_with_selection python3 node_modules/vouchington-tooling/scripts/run-bounded.py "$((budget < 210 ? budget : 210))" ./ci/with-node-test-options ${command}`,
+      project,
+    )
+    continue
+  }
   // Project names can contain slashes. Reports are flat files in the JUnit artifact.
   const reportName = project.replaceAll('/', '-')
   const reports = `--junit ${reportName}-bun-test-report.junit.xml \${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}`
