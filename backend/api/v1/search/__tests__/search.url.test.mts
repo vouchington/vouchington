@@ -32,9 +32,10 @@ async function article() {
   const user = await createTestUser()
   const topic = await createTestTopic({ user })
   const feed = await insertTestRssFeed({ topicId: topic.id, title: 'Search feed' })
-  // A website of its own, so another test's cached hostname cannot hide it.
+  // A domain of its own. The lookup also reads each parent domain from the cache, and another test
+  // that registers a shared one, such as example.com, evicts it and blocks its refill for a minute.
   const slug = createRandomString(12).toLowerCase()
-  const url = await insertTestUrlDirect(null, `https://news-${slug}.example.com/${slug}`)
+  const url = await insertTestUrlDirect(null, `https://news-${slug}.test/${slug}`)
   const id = await insertTestRssFeedItem({
     rssFeedId: feed,
     urlId: url!.id,
