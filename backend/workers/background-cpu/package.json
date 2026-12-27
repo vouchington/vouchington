@@ -45,6 +45,7 @@
     "@queues/gemini-embeddings-batch": "workspace:^",
     "@queues/image-uploads": "workspace:^",
     "@services/language-detection": "workspace:^",
+    "@services/urls": "workspace:^",
     "@voucha/test-helpers": "workspace:^",
     "uuid": "^14.0.3",
     "valkyries": "^1.0.0"

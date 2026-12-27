@@ -14419,6 +14419,9 @@ importers:
       '@services/language-detection':
         specifier: workspace:^
         version: link:../../services/language-detection
+      '@services/urls':
+        specifier: workspace:^
+        version: link:../../services/urls
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
