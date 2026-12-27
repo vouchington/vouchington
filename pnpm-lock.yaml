@@ -96,7 +96,7 @@ importers:
         version: 18.9.1
       eslint-plugin-no-mistakes:
         specifier: ^0.118.0
-        version: 0.118.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@6.0.3))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
+        version: 0.118.0(@typescript-eslint/parser@8.76.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-playwright:
         specifier: ^2.12.3
         version: 2.12.3(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
@@ -150,7 +150,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@typescript/typescript6@6.0.2)(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -218,7 +218,7 @@ importers:
         version: link:../../services/ai-usage
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -252,10 +252,10 @@ importers:
         version: link:../../services/users
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
-        specifier: ^7.79.0
-        version: 7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        specifier: ^7.80.0
+        version: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -304,7 +304,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@modules/eval-goldens':
         specifier: workspace:^
@@ -341,7 +341,7 @@ importers:
         version: link:../../services/classifiers
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -363,7 +363,7 @@ importers:
         version: link:../../services/classifiers
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
 
   backend/agents/community-moderation:
     dependencies:
@@ -486,7 +486,7 @@ importers:
         version: link:../../../ts-shared/utils
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -517,10 +517,10 @@ importers:
         version: link:../../services/topic-claims
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
-        specifier: ^7.79.0
-        version: 7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        specifier: ^7.80.0
+        version: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@services/users':
         specifier: workspace:^
@@ -560,7 +560,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -594,10 +594,10 @@ importers:
         version: link:../../services/moderation-reports
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
-        specifier: ^7.79.0
-        version: 7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        specifier: ^7.80.0
+        version: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -656,10 +656,10 @@ importers:
         version: link:../../services/stories
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
-        specifier: ^7.79.0
-        version: 7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        specifier: ^7.80.0
+        version: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@services/classifiers':
         specifier: workspace:^
@@ -1458,7 +1458,7 @@ importers:
         version: 0.83.0
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@typescript/typescript6@6.0.2)(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
 
   backend/data-stores/valkey:
     dependencies:
@@ -2457,7 +2457,7 @@ importers:
         version: link:../vertex
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -2466,8 +2466,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       openai:
-        specifier: ^7.79.0
-        version: 7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        specifier: ^7.80.0
+        version: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   backend/modules/on-error:
     dependencies:
@@ -2497,7 +2497,7 @@ importers:
         version: link:../utils
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/queue-errors':
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
@@ -2505,8 +2505,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       openai:
-        specifier: ^7.79.0
-        version: 7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        specifier: ^7.80.0
+        version: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   backend/modules/pagination:
     dependencies:
@@ -2655,7 +2655,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       undici:
         specifier: ^8.14.1
         version: 8.14.1
@@ -4046,7 +4046,7 @@ importers:
         version: link:../types
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/mcp-server':
         specifier: ^0.3.0
         version: 0.3.0(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
@@ -4375,7 +4375,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/postgres':
         specifier: ^0.11.0
         version: 0.11.0
@@ -6922,7 +6922,7 @@ importers:
         version: link:../../../ts-shared/deploy-environment
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/image-resize':
         specifier: ^0.2.0
         version: 0.2.0(@types/node@26.6.12)
@@ -7470,7 +7470,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -7531,7 +7531,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/postgres':
         specifier: ^0.11.0
         version: 0.11.0
@@ -10011,10 +10011,10 @@ importers:
         version: link:../ai-usage
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
-        specifier: ^7.79.0
-        version: 7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        specifier: ^7.80.0
+        version: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -13594,7 +13594,7 @@ importers:
         version: link:../types
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/aws':
         specifier: ^0.3.0
         version: 0.3.0(@aws-sdk/client-cloudwatch@3.1194.0)(@aws-sdk/client-firehose@3.1194.0)(@aws-sdk/client-iam@3.1194.0)(@aws-sdk/client-s3@3.1194.0)(@aws-sdk/client-ses@3.1194.0)(@aws-sdk/client-sqs@3.1194.0)(@smithy/node-http-handler@4.14.2)
@@ -13647,8 +13647,8 @@ importers:
         specifier: ^0.118.0
         version: 0.118.0(vitest@5.1.2)
       openai:
-        specifier: ^7.79.0
-        version: 7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        specifier: ^7.80.0
+        version: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
       otpauth:
         specifier: ^9.6.0
         version: 9.6.0
@@ -13675,7 +13675,7 @@ importers:
         version: 1.0.0
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@typescript/typescript6@6.0.2)(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
     devDependencies:
       '@apple/app-store-server-library':
         specifier: ^4.0.0
@@ -14048,7 +14048,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.7.0
-        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/queue-errors':
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
@@ -14059,8 +14059,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
       openai:
-        specifier: ^7.79.0
-        version: 7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        specifier: ^7.80.0
+        version: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
       p-map:
         specifier: ^7.1.2
         version: 7.1.2
@@ -15430,8 +15430,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       openai:
-        specifier: ^7.79.0
-        version: 7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        specifier: ^7.80.0
+        version: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   backend/workers/post-mentions:
     dependencies:
@@ -15928,7 +15928,7 @@ importers:
         version: 11.0.5
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@typescript/typescript6@6.0.2)(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
     devDependencies:
       '@types/picomatch':
         specifier: ^4.0.3
@@ -16127,7 +16127,7 @@ importers:
         version: 3.1194.0
       '@sentry/aws-serverless':
         specifier: ^11.28.0
-        version: 11.28.0
+        version: 11.28.0(rollup@4.63.4)
       '@ts-shared/deploy-environment':
         specifier: workspace:^
         version: link:../../ts-shared/deploy-environment
@@ -16204,7 +16204,7 @@ importers:
         version: 0.118.0(vitest@5.1.2)
       vouchington-tooling:
         specifier: ^9.0.0
-        version: 9.0.0(@typescript/typescript6@6.0.2)(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -23785,8 +23785,8 @@ packages:
   oniguruma-to-es@4.3.6:
     resolution: {integrity: sha512-csuQ9x3Yr0cEIs/Zgx/OEt9iBw9vqIunAPQkx19R/fiMq2oGVTgcMqO/V3Ybqefr1TBvosI6jU539ksaBULJyA==}
 
-  openai@7.79.0:
-    resolution: {integrity: sha512-7xnV6rv/rJjkCcC2KfMWVWAbsDP3n0nWm3z7AtJuigaCYBevxvTtQt5l/G+PC18hbG5fUVl3G/tHActX2SFpFA==}
+  openai@7.80.0:
+    resolution: {integrity: sha512-rC8hHxlGzmoMkXXA9W+2yGTvUev4tc4BxdFJA5y7Lv0PSP3r/4Smdok/acY2qD9W4kGMjteNaQzBIDHxLBkuUg==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
@@ -28812,7 +28812,7 @@ snapshots:
       domhandler: 5.0.3
       selderee: 0.12.0
 
-  '@sentry/aws-serverless@11.28.0':
+  '@sentry/aws-serverless@11.28.0(rollup@4.63.4)':
     dependencies:
       '@sentry/conventions': 0.38.0
       '@sentry/core': 11.28.0
@@ -29556,21 +29556,6 @@ snapshots:
       - supports-color
       - tsrs
 
-  '@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@6.0.3)':
-    dependencies:
-      '@typescript-eslint/scope-manager': 8.76.0
-      '@typescript-eslint/types': 8.76.0
-      '@typescript-eslint/typescript-estree': 8.76.0(supports-color@10.2.2)(tsrs@7.1.0)(typescript@6.0.3)
-      '@typescript-eslint/visitor-keys': 8.76.0
-      debug: 4.4.3(supports-color@10.2.2)
-      eslint: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
-      typescript: 6.0.3
-    transitivePeerDependencies:
-      - '@typescript/native'
-      - supports-color
-      - tsrs
-    optional: true
-
   '@typescript-eslint/project-service@8.76.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)':
     dependencies:
       '@typescript-eslint/tsconfig-utils': 8.76.0(@typescript/typescript6@6.0.2)
@@ -29580,16 +29565,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@typescript-eslint/project-service@8.76.0(supports-color@10.2.2)(typescript@6.0.3)':
-    dependencies:
-      '@typescript-eslint/tsconfig-utils': 8.76.0(typescript@6.0.3)
-      '@typescript-eslint/types': 8.76.0
-      debug: 4.4.3(supports-color@10.2.2)
-      typescript: 6.0.3
-    transitivePeerDependencies:
-      - supports-color
-    optional: true
-
   '@typescript-eslint/scope-manager@8.76.0':
     dependencies:
       '@typescript-eslint/types': 8.76.0
@@ -29598,11 +29573,6 @@ snapshots:
   '@typescript-eslint/tsconfig-utils@8.76.0(@typescript/typescript6@6.0.2)':
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
-
-  '@typescript-eslint/tsconfig-utils@8.76.0(typescript@6.0.3)':
-    dependencies:
-      typescript: 6.0.3
-    optional: true
 
   '@typescript-eslint/types@8.76.0': {}
 
@@ -29622,24 +29592,6 @@ snapshots:
       tsrs: 7.1.0
     transitivePeerDependencies:
       - supports-color
-
-  '@typescript-eslint/typescript-estree@8.76.0(supports-color@10.2.2)(tsrs@7.1.0)(typescript@6.0.3)':
-    dependencies:
-      '@typescript-eslint/project-service': 8.76.0(supports-color@10.2.2)(typescript@6.0.3)
-      '@typescript-eslint/tsconfig-utils': 8.76.0(typescript@6.0.3)
-      '@typescript-eslint/types': 8.76.0
-      '@typescript-eslint/visitor-keys': 8.76.0
-      debug: 4.4.3(supports-color@10.2.2)
-      minimatch: 11.0.13
-      semver: 7.8.6
-      tinyglobby: 0.2.17
-      ts-api-utils: 2.5.0(typescript@6.0.3)
-      typescript: 6.0.3
-    optionalDependencies:
-      tsrs: 7.1.0
-    transitivePeerDependencies:
-      - supports-color
-    optional: true
 
   '@typescript-eslint/visitor-keys@8.76.0':
     dependencies:
@@ -29835,12 +29787,12 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.0
 
-  '@vouchington/ai@0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))':
+  '@vouchington/ai@0.7.0(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))':
     dependencies:
       ajv: 8.20.0
     optionalDependencies:
       '@anthropic-ai/sdk': 1.23.0(zod@4.6.7)
-      openai: 7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+      openai: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   '@vouchington/api-client@0.3.1(react@19.3.1)':
     optionalDependencies:
@@ -30772,13 +30724,13 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-plugin-no-mistakes@0.118.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@6.0.3))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)):
+  eslint-plugin-no-mistakes@0.118.0(@typescript-eslint/parser@8.76.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)):
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
       eslint: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
       shell-quote: 1.12.0
     optionalDependencies:
-      '@typescript-eslint/parser': 8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0)(typescript@6.0.3)
+      '@typescript-eslint/parser': 8.76.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0)
       typescript: '@typescript/typescript6@6.0.2'
 
   eslint-plugin-playwright@2.12.3(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)):
@@ -32211,7 +32163,7 @@ snapshots:
       regex: 6.1.0
       regex-recursion: 6.0.2
 
-  openai@7.79.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7):
+  openai@7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7):
     optionalDependencies:
       '@aws-sdk/credential-provider-node': 3.973.2
       '@smithy/signature-v4': 5.7.6
@@ -33433,11 +33385,6 @@ snapshots:
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
 
-  ts-api-utils@2.5.0(typescript@6.0.3):
-    dependencies:
-      typescript: 6.0.3
-    optional: true
-
   ts-dedent@2.3.0: {}
 
   tsconfig-paths-webpack-plugin@4.2.0:
@@ -33704,7 +33651,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vouchington-tooling@9.0.0(@typescript/typescript6@6.0.2)(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2):
+  vouchington-tooling@9.0.0(@vouchington/postgres@0.11.0)(@vouchington/worker-runtime@0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.118.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2):
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
@@ -33714,6 +33661,7 @@ snapshots:
       picomatch: 4.0.7
       remark: 15.0.1(supports-color@10.2.2)
       remark-gfm: 4.0.1(supports-color@10.2.2)
+      typescript: '@typescript/typescript6@6.0.2'
       yaml: 2.9.1
     optionalDependencies:
       '@libpg-query/parser': 18.0.0
@@ -33721,7 +33669,6 @@ snapshots:
       '@vouchington/postgres': 0.11.0
       '@vouchington/worker-runtime': 0.4.0(@aws-sdk/client-sqs@3.1194.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       no-mistakes: 0.118.0(vitest@5.1.2)
-      typescript: '@typescript/typescript6@6.0.2'
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
     transitivePeerDependencies:
       - '@typescript/native'
