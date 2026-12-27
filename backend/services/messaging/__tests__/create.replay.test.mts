@@ -5,6 +5,7 @@ import { ENTITY_LISTENERS_CONVERSATION_MESSAGE_CREATED_JOB } from '@queues/backg
 import { backgroundQueue } from '@voucha/test-helpers/shared-background-queue'
 import { createConversationMessage, findOrCreateDirectConversation } from '../create.mts'
 import { getConversationMessages } from '../get.mts'
+import { removeConversationParticipant } from '../participants.mts'
 
 async function openConversation() {
   const sender = await createTestUser()
@@ -62,5 +63,18 @@ describe('createConversationMessage with an idempotency key', () => {
 
     expect(fromRecipient.id).not.toBe(fromSender.id)
     expect(fromRecipient.created_by_id).toBe(recipient.id)
+  })
+
+  it('refuses a resend from someone removed since the first send', async () => {
+    const { sender, recipient, conversation } = await openConversation()
+    const idempotencyKey = randomUUID()
+    const send = () =>
+      createConversationMessage(recipient.id, WEB_PROVENANCE, conversation.id, 'Bye', {
+        idempotencyKey,
+      })
+    await send()
+    await removeConversationParticipant(sender.id, conversation.id, recipient.id)
+
+    await expect(send()).rejects.toMatchObject({ status: 403 })
   })
 })
