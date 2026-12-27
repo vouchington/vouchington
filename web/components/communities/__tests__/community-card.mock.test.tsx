@@ -201,6 +201,17 @@ describe('CommunityCard', () => {
     expect(joinBtn).toHaveAttribute('data-has-pending-application', 'true')
   })
 
+  it('shows read-only status without a membership action on archived cards', () => {
+    render(
+      <CommunityCard
+        community={{ ...baseCommunity, archived_at: '2026-02-01T00:00:00Z' }}
+        membership={activeMembership}
+      />,
+    )
+    expect(screen.getByText('Archived. This community is read-only.')).toBeVisible()
+    expect(screen.queryByTestId('mock-join-button')).toBeNull()
+  })
+
   it('hides JoinButton when hideJoinButton is true', () => {
     render(
       <CommunityCard

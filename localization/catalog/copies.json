@@ -7444,6 +7444,7 @@
 {"descriptor":null,"id":"copy.shared.communityArchive.archiving"},
 {"descriptor":null,"id":"copy.shared.communityArchive.confirmArchive"},
 {"descriptor":null,"id":"copy.shared.communityArchive.confirmRestore"},
+{"descriptor":null,"id":"copy.shared.communityArchive.readOnly"},
 {"descriptor":null,"id":"copy.shared.communityArchive.restore"},
 {"descriptor":null,"id":"copy.shared.communityArchive.restoreHelp"},
 {"descriptor":null,"id":"copy.shared.communityArchive.restoring"},

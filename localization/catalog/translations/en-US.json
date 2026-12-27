@@ -7444,6 +7444,7 @@
 {"id":"copy.shared.communityArchive.archiving","value":"Archiving..."},
 {"id":"copy.shared.communityArchive.confirmArchive","value":"Confirm Archive"},
 {"id":"copy.shared.communityArchive.confirmRestore","value":"Confirm Restore"},
+{"id":"copy.shared.communityArchive.readOnly","value":"Archived. This community is read-only."},
 {"id":"copy.shared.communityArchive.restore","value":"Restore Community"},
 {"id":"copy.shared.communityArchive.restoreHelp","value":"Restoring a community makes it writable again."},
 {"id":"copy.shared.communityArchive.restoring","value":"Restoring..."},

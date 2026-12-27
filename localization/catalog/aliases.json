@@ -10770,6 +10770,7 @@
 {"alias":"shared.communityArchive.archiving","consumer":"web","copyId":"copy.shared.communityArchive.archiving"},
 {"alias":"shared.communityArchive.confirmArchive","consumer":"web","copyId":"copy.shared.communityArchive.confirmArchive"},
 {"alias":"shared.communityArchive.confirmRestore","consumer":"web","copyId":"copy.shared.communityArchive.confirmRestore"},
+{"alias":"shared.communityArchive.readOnly","consumer":"web","copyId":"copy.shared.communityArchive.readOnly"},
 {"alias":"shared.communityArchive.restore","consumer":"web","copyId":"copy.shared.communityArchive.restore"},
 {"alias":"shared.communityArchive.restoreHelp","consumer":"web","copyId":"copy.shared.communityArchive.restoreHelp"},
 {"alias":"shared.communityArchive.restoring","consumer":"web","copyId":"copy.shared.communityArchive.restoring"},
