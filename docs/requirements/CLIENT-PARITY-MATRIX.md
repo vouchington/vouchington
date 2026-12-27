@@ -65,6 +65,8 @@ the clients repository yet.
 ### Posts, feeds, and search
 
 - Handle `POST_TITLE_TOO_LONG`.
+- Read `post_markdown_max_length` from `GET /api/v1/content-limits` and warn before posting. Handle
+  `POST_MARKDOWN_TOO_LONG`, whose `limit` is the current maximum.
 - Handle `POST_WRITE_SERIALIZATION_CONFLICT` as a retryable write. Web has this gap too.
 - Show the retry time from `POSTING_COOLDOWN` and `CONTRIBUTION_QUOTA_EXCEEDED`, and the plans link
   when `can_upgrade` is true.

@@ -41,6 +41,7 @@ function ContentEditorStory({
         activeTab={activeTab}
         contentLocked={false}
         markdown={markdown}
+        markdownLimit={{ max: undefined, isTooLong: false }}
         postType='review'
         language={null}
         previewHtml={previewHtml}

@@ -7,6 +7,7 @@ import { createRequestClientInfoListener } from '@modules/request-client-info/li
 import {
   CONTRIBUTION_QUOTA_EXCEEDED,
   POSTING_COOLDOWN,
+  POST_MARKDOWN_TOO_LONG,
   STRUCTURED_DATA_FIELD_REQUIRED,
   STRUCTURED_DATA_INVALID,
 } from '@modules/on-error/error-codes'
@@ -133,7 +134,7 @@ app.errorHandler((ctx, error: unknown) => {
     })
   } else if (
     status === 422 &&
-    body.code === 'community_list_feed_limit_reached' &&
+    (body.code === 'community_list_feed_limit_reached' || body.code === POST_MARKDOWN_TOO_LONG) &&
     error instanceof Error &&
     'limit' in error &&
     typeof error.limit === 'number'

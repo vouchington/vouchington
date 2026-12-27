@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { MARKDOWN_CONTENT_FEATURES_RICH } from '@/components/shared/markdown-content-features'
 import { MarkdownContent } from '@/components/shared/markdown-content'
+import { CharacterLimitError } from '@/components/shared/character-limit-error'
 import { ReviewContentCounter } from '../review-content-counter'
 import type { PostType } from '@/types/posts'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -13,6 +14,7 @@ export function ContentEditor({
   activeTab,
   contentLocked,
   markdown,
+  markdownLimit,
   postType,
   language,
   previewHtml,
@@ -27,6 +29,7 @@ export function ContentEditor({
   activeTab: 'write' | 'preview'
   contentLocked: boolean
   markdown: string
+  markdownLimit: { max: number | undefined; isTooLong: boolean }
   postType: PostType
   language: string | null
   previewHtml: string
@@ -64,6 +67,8 @@ export function ContentEditor({
             rows={6}
             className='w-full resize-none'
             disabled={contentLocked}
+            aria-invalid={markdownLimit.isTooLong}
+            aria-describedby='post-markdown-limit'
             dir='auto'
             data-pw='post-form-content-textarea'
           />
@@ -96,6 +101,13 @@ export function ContentEditor({
           </div>
         </TabsContent>
       </Tabs>
+      {markdownLimit.max !== undefined && (
+        <CharacterLimitError
+          id='post-markdown-limit'
+          value={markdown}
+          max={markdownLimit.max}
+        />
+      )}
     </div>
   )
 }

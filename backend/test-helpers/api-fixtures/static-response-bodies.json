@@ -3059,6 +3059,7 @@
   },
   "native.content-limits.default": {
     "post_images_max": 20,
+    "post_markdown_max_length": 40000,
     "review_experience_links_max_items": 20,
     "copyright_claimant_targets_max": 20,
     "follower_distribution_recipients_max": 100
@@ -3185,15 +3186,16 @@
     "namespace": {
       "namespace": "post-content-limits-config",
       "label": "Post Content Limits",
-      "description": "Limits for experience topics, review links, ratings and images in post payloads.",
-      "field_count": 4,
+      "description": "Limits for text length, experience topics, review links, ratings and images in post payloads.",
+      "field_count": 5,
       "can_view": true,
       "can_update": false,
       "config": {
         "experience_topic_ids_max_items": 5,
         "review_experience_links_max_items": 20,
         "review_topic_ratings_max_items": 5,
-        "post_images_max": 20
+        "post_images_max": 20,
+        "post_markdown_max_length": 40000
       },
       "fields": [
         {
@@ -3234,6 +3236,16 @@
           "description": "Maximum images attached to one post. Lowering it rejects new writes above it; posts already stored above it stay readable.",
           "min_value": 1,
           "max_value": 50,
+          "integer": true
+        },
+        {
+          "name": "post_markdown_max_length",
+          "type": "number",
+          "value": 40000,
+          "default_value": 40000,
+          "description": "Maximum characters in the text of one post or comment. Lowering it rejects new or changed text above it; longer text already saved stays readable.",
+          "min_value": 1000,
+          "max_value": 250000,
           "integer": true
         }
       ]
