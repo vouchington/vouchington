@@ -9,6 +9,8 @@ import { toastSignedOut } from './toast-signed-out'
 
 interface OnErrorOptions {
   fallback: string
+  /** Use only local copy for sensitive requests, including rate limits. */
+  useServerMessage?: boolean
   /** Replaces server prose for known API error codes while preserving expected-error handling. */
   displayMessageByCode?: Readonly<Record<string, string>>
   tags?: Record<string, string>
@@ -23,7 +25,9 @@ export default function onError(err: unknown, options: OnErrorOptions): string {
   let message: string
   const codedMessage =
     err instanceof ApiError && err.code !== undefined ? displayMessageByCode?.[err.code] : undefined
-  if (codedMessage !== undefined) {
+  if (options.useServerMessage === false) {
+    message = isRateLimitError(err) ? getRateLimitMessage(err) : fallback
+  } else if (codedMessage !== undefined) {
     message = codedMessage
   } else if (isRateLimitError(err)) {
     message = getCodedRateLimitMessage(err) ?? getRateLimitMessage(err)
@@ -31,7 +35,7 @@ export default function onError(err: unknown, options: OnErrorOptions): string {
     message = apiErrorText(err, fallback)
   }
   if (options.display !== 'inline') {
-    if (isSignedOutError(err)) toastSignedOut(message)
+    if (options.useServerMessage !== false && isSignedOutError(err)) toastSignedOut(message)
     else toast.error(message)
   }
   if (!skipSentry) {

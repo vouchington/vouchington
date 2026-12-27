@@ -50,7 +50,12 @@ export function createEmailUnsubscribeUrl(
   category: EmailUnsubscribeCategory,
 ): string {
   const token = createEmailUnsubscribeToken(userId, category)
-  return getSiteUrl(`/email/unsubscribe?token=${encodeURIComponent(token)}`)
+  return getSiteUrl(emailUnsubscribePath(token))
+}
+
+export function emailUnsubscribePath(token: string): string {
+  const path = '/email/unsubscribe'
+  return token ? `${path}?token=${encodeURIComponent(token)}` : path
 }
 
 export function createListUnsubscribeHeaders(
@@ -64,6 +69,11 @@ export function createListUnsubscribeHeaders(
     )}>`,
     'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
   }
+}
+
+export function previewEmailUnsubscribe(token: string): { category: EmailUnsubscribeCategory } {
+  const { category } = parseEmailUnsubscribeToken(token)
+  return { category }
 }
 
 export async function unsubscribeEmailToken(token: string): Promise<EmailPreferences> {

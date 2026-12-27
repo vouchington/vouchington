@@ -1,15 +1,35 @@
 'use client'
 
+import Link from 'next/link'
+import { unsubscribeRequestError, type EmailCategory } from '@/lib/api/email-unsubscribe'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { unsubscribeEmailToken } from '@/lib/api/client/my'
 import onError, { onSuccess } from '@/lib/on-error'
 
-export function UnsubscribeForm({ token }: { token: string }) {
+export function UnsubscribeForm({
+  token,
+  category,
+}: {
+  token: string
+  category: EmailCategory | null
+}) {
   const t = useTranslations()
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
+
+  const description = {
+    community_digest: done
+      ? t('shared.unsubscribeEmail.communityStopped')
+      : t('shared.unsubscribeEmail.community'),
+    news_digest: done
+      ? t('shared.unsubscribeEmail.newsStopped')
+      : t('shared.unsubscribeEmail.news'),
+    outcome_emails: done
+      ? t('shared.unsubscribeEmail.suggestionsStopped')
+      : t('shared.unsubscribeEmail.suggestions'),
+  }
 
   async function submit() {
     if (!token || loading || done) return
@@ -19,8 +39,9 @@ export function UnsubscribeForm({ token }: { token: string }) {
       setDone(true)
       onSuccess(t('shared.unsubscribeEmail.done'))
     } catch (err) {
-      onError(err, {
+      onError(unsubscribeRequestError(err), {
         fallback: t('shared.unsubscribeEmail.error'),
+        useServerMessage: false,
         tags: { form: 'public-email-unsubscribe' },
       })
     } finally {
@@ -30,7 +51,9 @@ export function UnsubscribeForm({ token }: { token: string }) {
 
   return (
     <div className='space-y-4'>
-      {!token && (
+      {category ? (
+        <output className='block text-muted-foreground'>{description[category]}</output>
+      ) : (
         <p
           className='text-destructive text-sm'
           role='alert'
@@ -52,6 +75,16 @@ export function UnsubscribeForm({ token }: { token: string }) {
             ? t('shared.unsubscribeEmail.busy')
             : t('shared.unsubscribeEmail.action')}
       </Button>
+      <p>
+        <Link
+          className='underline'
+          href='/my/notification-settings'
+          referrerPolicy='no-referrer'
+          prefetch={false}
+        >
+          {t('shared.pageTitle.notificationSettings')}
+        </Link>
+      </p>
     </div>
   )
 }
