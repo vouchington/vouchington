@@ -11,6 +11,18 @@ describe('resolveNotificationTarget', () => {
       }),
     ).toBe('/my/household')
   })
+  it('opens the application queue for a new application', () => {
+    expect(
+      resolveNotificationTarget(
+        {
+          kind: 'community_application_received',
+          target_entity: { __entity_type: 'community', id: 'community-1' },
+          target_path: null,
+        },
+        { 'community-1': { id: 'community-1', slug: 'makers', name: 'Makers' } },
+      ),
+    ).toBe('/communities/makers/settings/applications')
+  })
   it('prefers a hydrated community target over intent and legacy path', () => {
     expect(
       resolveNotificationTarget(

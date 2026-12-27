@@ -160,13 +160,11 @@ describe('Community Agent Prompts Routes', () => {
         userId: mod2!.id,
         role: 'moderator',
       })
-      // mod creates a prompt
       const prompt = await insertTestCommunityAgentPrompt({
         communityId: community.id,
         createdById: mod!.id,
       })
 
-      // mod2 (a different moderator) tries to delete it — should fail
       const request = createRequest()
       await request.authenticateAs(mod2!)
       await request
@@ -267,11 +265,9 @@ describe('Community Agent Prompts Routes', () => {
 
       const request = createRequest()
       await request.authenticateAs(user)
-      // First allocate
       await request
         .post(`/api/v1/communities/${community.slug}/agent-prompts/${prompt.id}/allocations`)
         .expect(204)
-      // Then deallocate
       await request
         .delete(`/api/v1/communities/${community.slug}/agent-prompts/${prompt.id}/allocations`)
         .expect(204)

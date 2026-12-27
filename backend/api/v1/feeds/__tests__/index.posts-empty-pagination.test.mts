@@ -10,7 +10,6 @@ describe('GET /api/v1/feeds/posts/any', () => {
 
     const response = await request.get('/api/v1/feeds/posts/any').expect(200)
 
-    // Streaming pattern: posts, posts_metrics are objects, not arrays
     expect(response.body.posts).toEqual({})
     expect(response.body.posts_metrics).toEqual({})
     expect(response.body.results).toEqual([])

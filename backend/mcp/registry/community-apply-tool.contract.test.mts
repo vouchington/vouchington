@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { listNotifications } from '@services/notifications/list'
+import * as enqueues from '@queues/notifications/enqueues'
+import { describe, expect, it, vi } from 'vitest'
 import {
   archiveTestCommunity,
   createTestUser,
@@ -86,7 +88,14 @@ describe('apply_to_community — real store', () => {
   })
 
   it('replays the first result for the same key and request without writing again', async () => {
-    const { community, why } = await communityWithQuestions()
+    const { owner, community, why } = await communityWithQuestions()
+    let visibleAtEnqueue: string | undefined
+    using push = vi
+      .spyOn(enqueues, 'enqueueBulkDeliverNotificationPushIntents')
+      .mockImplementationOnce(async () => {
+        visibleAtEnqueue = Object.values((await listNotifications(owner.id)).notifications)[0]?.id
+        throw new Error('queue unavailable')
+      })
     const caller = await createTestPlusMcpCaller()
     const input = args(community.id, { [why]: 'Same' }, { message: 'Same request' })
     const first = await callStructuredMcpTool(caller, TOOL, input, SCOPES)
@@ -94,6 +103,10 @@ describe('apply_to_community — real store', () => {
 
     const second = await callStructuredMcpTool(caller, TOOL, input, SCOPES)
 
+    const [notice] = Object.values((await listNotifications(owner.id)).notifications)
+    expect(notice?.kind).toBe('community_application_received')
+    expect(visibleAtEnqueue).toBe(notice!.id)
+    expect(push).toHaveBeenCalledExactlyOnceWith([{ userId: owner.id, notificationId: notice!.id }])
     expect(second).toEqual(first)
     expect(await listTestDelegatedCreateReservations(caller.id)).toEqual(attempts)
     expect(attempts).toHaveLength(1)

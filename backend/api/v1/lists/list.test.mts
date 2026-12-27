@@ -189,7 +189,6 @@ describe('DELETE /api/v1/lists/:id', () => {
       .send({ name: `Delete ${createRandomString(8)}` })
     const id = r.body.list.id
     await request.delete(`/api/v1/lists/${id}`).expect(204)
-    // After soft-delete: private list returns 404 to owner
     await request.get(`/api/v1/lists/${id}`).expect(404)
   })
 

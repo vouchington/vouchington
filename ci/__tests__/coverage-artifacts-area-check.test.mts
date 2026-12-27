@@ -95,3 +95,67 @@ exit ${status}
     },
   )
 })
+
+describe('mixed coverage reports', () => {
+  const source = 'SF:web/page.tsx\n'
+  const vitestReport = `${source}DA:1,1\nDA:2,1\nBRF:0\nBRH:0\nend_of_record\n`
+  const partial = vitestReport.replace('DA:2,1', 'DA:2,0')
+  const bun = `${source}DA:1,1\nDA:2,0\nDA:3,0\nLF:3\nLH:1\nend_of_record\n`
+
+  it.each([
+    { name: 'ignores extra Bun lines', shard: vitestReport, modules: bun, passes: true },
+    {
+      name: 'counts a shared Bun hit',
+      shard: partial,
+      modules: bun.replace('DA:2,0', 'DA:2,1').replace('LH:1', 'LH:2'),
+      passes: true,
+    },
+    { name: 'rejects a shared miss', shard: partial, modules: bun, passes: false },
+    { name: 'rejects a Bun-only miss', shard: '', modules: bun, passes: false },
+  ])('$name', ({ shard, modules, passes }) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'coverage-diff-'))
+    onTestFinished(() => rmSync(cwd, { recursive: true, force: true }))
+    const commit = (args: string[]) => {
+      execFileSync('git', [
+        '-C',
+        cwd,
+        '-c',
+        'user.name=Fixture',
+        '-c',
+        'user.email=test@example.org',
+        ...args,
+      ])
+    }
+    commit(['init', '-q'])
+    commit(['commit', '--allow-empty', '-qm', 'base'])
+    mkdirSync(join(cwd, 'web'))
+    writeFileSync(
+      join(cwd, 'web/page.tsx'),
+      'export const a = 1\nexport const b = 2\nexport const c = 3\n',
+    )
+    commit(['add', 'web'])
+    commit(['commit', '-qm', 'head'])
+    symlinkSync(join(import.meta.dirname, '..'), join(cwd, 'ci'), 'dir')
+    for (const [producer, data] of Object.entries({ modules, shard })) {
+      if (!data) continue
+      const dir = join(cwd, 'coverage-artifacts', producer)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(join(dir, 'lcov.info'), data)
+    }
+    const result = spawnSync('bash', ['ci/coverage-artifacts.sh', 'area-check'], {
+      cwd,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${join(import.meta.dirname, '../../node_modules/.bin')}:${process.env.PATH}`,
+        COVERAGE_AREA: 'web',
+        COVERAGE_BASE: 'HEAD^',
+        COVERAGE_HEAD: 'HEAD',
+        COVERAGE_ALLOW_EMPTY: 'false',
+      },
+    })
+    const output = result.stdout + result.stderr
+    expect(result.status).toBe(passes ? 0 : 1)
+    expect(output.includes('coverage-patch web/page.tsx')).toBe(!passes)
+  })
+})

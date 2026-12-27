@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createTestUser, insertTestTopic, mergeTopicForTest } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import type { PrivateUser } from '@services/users/types'
 import { createTopicClaim } from './create.mts'
 import { adminVerifyTopicClaim } from './admin-verify.mts'
@@ -7,7 +8,7 @@ import {
   getVerifiedTopicClaim,
   listTopicClaimsForTopic,
   listTopicClaimsForUser,
-  listPendingTopicClaims,
+  listStaffTopicClaims,
   getTopicClaimById,
 } from './get.mts'
 import { requireTopicClaimOnTopic } from './require-on-topic.mts'
@@ -244,11 +245,16 @@ describe('listTopicClaimsForUser', () => {
   })
 })
 
-describe('listPendingTopicClaims', () => {
-  let staff: PrivateUser
-
-  beforeAll(async () => {
-    staff = await createTestUser()
+describe('listStaffTopicClaims', () => {
+  it('reads claimant and staff lists from the primary after a decision', async () => {
+    const topic = await observeTestPostgresQueryPools('/* listTopicClaimsForTopic */', () =>
+      listTopicClaimsForTopic(crypto.randomUUID()),
+    )
+    expect(topic.pools).toEqual(['write'])
+    const staff = await observeTestPostgresQueryPools('/* listStaffTopicClaims */', () =>
+      listStaffTopicClaims(),
+    )
+    expect(staff.pools).toEqual(['write'])
   })
 
   it('returns only submitted-but-unresolved claims', async () => {
@@ -258,15 +264,11 @@ describe('listPendingTopicClaims', () => {
       slug: `pending-claims-topic-${crypto.randomUUID().slice(0, 8)}`,
       createdById: creator.id,
     })
-    // User submits a claim (initially no submitted_at)
     const u = await createTestUser()
     await createTopicClaim(u.id, { topicId, claimedRole: 'Issuer', evidence: 'Proof' })
 
-    // listPendingTopicClaims only shows submitted (submitted_at IS NOT NULL) and unresolved
-    // Our freshly created claim has no submitted_at, so it won't appear yet
-    const pending = await listPendingTopicClaims()
-    // Verify the function runs without error and returns an array
-    expect(Array.isArray(pending)).toBe(true)
+    // The default list only shows submitted, unresolved claims.
+    const { claims: pending } = await listStaffTopicClaims()
     for (const c of pending) {
       expect(c.submitted_at).not.toBeNull()
       expect(c.verified_at).toBeNull()
@@ -283,9 +285,9 @@ describe('listPendingTopicClaims', () => {
     })
     const u = await createTestUser()
     const { claim } = await createTopicClaim(u.id, { topicId, claimedRole: 'Issuer', evidence: '' })
-    await adminVerifyTopicClaim(staff.id, claim.id)
+    await adminVerifyTopicClaim(creator.id, claim.id)
 
-    const pending = await listPendingTopicClaims()
+    const { claims: pending } = await listStaffTopicClaims()
     const found = pending.find(c => c.id === claim.id)
     expect(found).toBeUndefined()
   })

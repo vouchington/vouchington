@@ -16,6 +16,8 @@ export const myTopicClaimFilters = defineQueryContract({
   verified_only: queryBoolean(),
 })
 
+export const staffTopicClaimFilters = defineQueryContract({ verified_only: queryBoolean() })
+
 export const topicClaimFilters = defineQueryContract({
   active_only: queryBoolean(),
   mine_only: queryBoolean(),

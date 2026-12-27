@@ -1,10 +1,3 @@
-/**
- * Factory function for post comment permalink routes.
- *
- * Closes over a hardcoded postType/slug constant, eliminating the
- * runtime check that was needed in the old catch-all dynamic segment.
- */
-
 import { renderPostComments, startPostComments } from './post-comments-section'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -72,9 +65,11 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
         targetPost.created_by?.display_account?.name || targetPost.created_by?.username
       return createPageMetadata({
         title: getCommentPageTitle(rootPost, t),
-        description: createExcerpt(
-          ancestors.markdown_to_html?.[commentId] ?? targetPost.markdown ?? rootPost.markdown,
-        ),
+        description: targetPost.comment_fold_reason
+          ? getCommentPageTitle(rootPost, t)
+          : createExcerpt(
+              ancestors.markdown_to_html?.[commentId] ?? targetPost.markdown ?? rootPost.markdown,
+            ),
         path: `${rootPostPath}/comment/${commentId}`,
         noIndex:
           isRestrictedAudience ||
@@ -174,6 +169,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
         <Breadcrumbs items={breadcrumbItems} />
 
         <CommentPermalink
+          readerId={currentUser?.id ?? null}
           targetCommentId={commentId}
           rootPostId={rootPost.id}
           rootPostType={slug}

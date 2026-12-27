@@ -186,8 +186,10 @@ describe('ModmailThreadClient', () => {
     expect(mockOnError).not.toHaveBeenCalled()
   })
 
-  it('keeps a transient send failure retryable', async () => {
-    mockSendModmailMessage.mockRejectedValueOnce(new ApiError('Unavailable', 503))
+  it.each([409, 503])('keeps a failed send retryable on an open thread (%i)', async status => {
+    const failure = new ApiError('Failed to send', status)
+    mockSendModmailMessage.mockRejectedValueOnce(failure)
+    mockGetModmailThreadClient.mockResolvedValueOnce({ thread: makeThread() })
     mockSendModmailMessage.mockResolvedValueOnce({ message: makeMessage('retry') })
     render(
       <ModmailThreadClient
@@ -205,7 +207,10 @@ describe('ModmailThreadClient', () => {
     fireEvent.click(send)
     await waitFor(() => expect(send).toBeEnabled())
     expect(input).toHaveValue('Retry me')
-    expect(mockGetModmailThreadClient).not.toHaveBeenCalled()
+    expect(mockGetModmailThreadClient).toHaveBeenCalledTimes(status === 409 ? 1 : 0)
+    expect(mockOnError).toHaveBeenCalledWith(failure, expect.anything())
+    expect(input).not.toHaveAttribute('readonly')
+    expect(screen.queryByRole('alert')).toBeNull()
     fireEvent.click(send)
     expect(await screen.findByText('Message retry')).toBeInTheDocument()
   })

@@ -7,7 +7,9 @@ export function getRelationLimitMessage(
   predicate: string,
   t: Translator,
 ): string | null {
-  if (!(error instanceof ApiError) || error.code !== 'RELATION_LIMIT_REACHED') return null
+  if (!(error instanceof ApiError)) return null
+  if (error.code === 'USER_FOLLOW_BLOCKED') return t('shared.relationBlocked.follow')
+  if (error.code !== 'RELATION_LIMIT_REACHED') return null
   return predicate === 'follow'
     ? t('shared.relationLimit.follow')
     : t('shared.relationLimit.subscribe')

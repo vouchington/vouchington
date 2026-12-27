@@ -1,3 +1,4 @@
+import { USER_FOLLOW_BLOCKED } from '@modules/on-error/error-codes'
 import { isRelationLimitError } from '@services/entity-relations/relation-limits'
 import { repairEntityBloomKeys } from '@services/entity-cache/repair-entity-keys'
 import { invalidate } from '@services/entity-cache/invalidate'
@@ -41,6 +42,7 @@ export const processAutoFollowReferrer = async ({
   await upsertEntityRelation(creator, followRelation, { id: newUserId }, [{ id: referrerId }], {
     skipIfDeleted: true,
   }).catch((err: unknown) => {
+    if (err instanceof Error && 'code' in err && err.code === USER_FOLLOW_BLOCKED) return
     if (!isRelationLimitError(err)) throw err
   })
 }

@@ -195,7 +195,7 @@
       },
       "read_my_notifications": {
         "measured": {
-          "list": 8657,
+          "list": 8723,
           "core": 1290
         },
         "max": {
@@ -991,8 +991,8 @@
       },
       "list_pending_topic_claims": {
         "measured": {
-          "list": 2031,
-          "core": 200
+          "list": 2359,
+          "core": 278
         },
         "max": {
           "list": 3000,

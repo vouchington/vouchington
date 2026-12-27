@@ -27,4 +27,19 @@ describe('native review detail fixture', () => {
     ])
     expect(new Set(first!.series_preview!.map(member => member.id)).size).toBe(3)
   })
+
+  it('keeps the other anonymity out of the editable selection when clearing links', () => {
+    const detail = apiFixtureCases.find(c => c.id === 'native.posts.review-editable-experiences')!
+    const update = apiFixtureCases.find(c => c.id === 'native.posts.review-update-experiences')!
+    expect(validateApiResponseContract('GET:/api/v1/posts/:idOrSlug', detail.body)).toBeNull()
+    expect(update.body).toMatchObject({ post: { post_type: 'review', is_anonymous: false } })
+    expect(detail.body).toMatchObject({
+      post: { post_type: 'review', can_edit_content: true, is_anonymous: false },
+      review_editable_linked_experiences: [{ title: 'Applied' }],
+      review_other_anonymity_experiences: [{ title: '' }],
+      review_saved_experience_link_count: 2,
+    })
+    expect(update.path).toBe(detail.path)
+    expect(update.requestBody).toMatchObject({ review_experience_ids: [] })
+  })
 })

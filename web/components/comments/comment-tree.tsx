@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { CommentReveals } from './comment-fold'
 import { CommentNode } from './comment-node'
 import { CommentReplyForm } from './comment-reply-form'
 import { buildQuoteMarkdown } from './comment-tree-utils'
@@ -53,86 +54,88 @@ export function CommentTree({
   }
 
   return (
-    <div
-      data-pw='comment-tree'
-      data-hydrated={hydrated ? 'true' : 'false'}
-      className='space-y-4'
-    >
-      <div className='flex items-center justify-between'>
-        <h2
-          className='text-lg font-semibold'
-          data-pw='comments-heading'
-        >
-          {heading ?? t('extracted.comments.commentTree.comments_355f79f2')}
-        </h2>
-        <Select
-          value={comments.sort}
-          onValueChange={value => comments.setSort(value as 'new' | 'best')}
-        >
-          <SelectTrigger
-            aria-label={t('extracted.comments.commentTree.sortComments_dc63c010')}
-            className='h-11 w-32 sm:h-9'
-            data-pw='comments-sort-trigger'
+    <CommentReveals key={JSON.stringify([currentUserId, rootPostId])}>
+      <div
+        data-pw='comment-tree'
+        data-hydrated={hydrated ? 'true' : 'false'}
+        className='space-y-4'
+      >
+        <div className='flex items-center justify-between'>
+          <h2
+            className='text-lg font-semibold'
+            data-pw='comments-heading'
           >
-            <SelectValue placeholder={t('extracted.comments.commentTree.sort_bec69036')} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem
-              value='best'
-              data-pw='comments-sort-option-best'
+            {heading ?? t('extracted.comments.commentTree.comments_355f79f2')}
+          </h2>
+          <Select
+            value={comments.sort}
+            onValueChange={value => comments.setSort(value as 'new' | 'best')}
+          >
+            <SelectTrigger
+              aria-label={t('extracted.comments.commentTree.sortComments_dc63c010')}
+              className='h-11 w-32 sm:h-9'
+              data-pw='comments-sort-trigger'
             >
-              {t('extracted.comments.commentTree.best_c47d21c6')}
-            </SelectItem>
-            <SelectItem
-              value='new'
-              data-pw='comments-sort-option-new'
-            >
-              {t('extracted.comments.commentTree.new_18fdd549')}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+              <SelectValue placeholder={t('extracted.comments.commentTree.sort_bec69036')} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                value='best'
+                data-pw='comments-sort-option-best'
+              >
+                {t('extracted.comments.commentTree.best_c47d21c6')}
+              </SelectItem>
+              <SelectItem
+                value='new'
+                data-pw='comments-sort-option-new'
+              >
+                {t('extracted.comments.commentTree.new_18fdd549')}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
-      {!isThreadLocked && (
-        <CommentReplyForm
-          key='root-reply'
-          parentId={rootPostId}
-          rootId={rootPostId}
-          onSuccess={(comment, html) => comments.handleCommentAdded(rootPostId, comment, html)}
-          placeholder={t('extracted.comments.commentTree.whatAreYourThoughts_3c9256e9')}
-          initialMarkdown=''
-          dataPw='root-comment-textarea'
-        />
-      )}
-
-      <div className='space-y-1'>
-        {comments.commentNodes.map(node => (
-          <CommentNode
-            key={node.post.id}
-            node={node}
-            depth={0}
-            rootPostId={rootPostId}
-            rootPostSlug={rootPostSlug}
-            rootPostType={rootPostType}
-            collapsedIds={comments.collapsedIds}
-            replyToId={comments.replyToId}
-            quoteMarkdown={comments.quoteMarkdown}
-            onToggleCollapse={comments.handleToggleCollapse}
-            onToggleReply={id => {
-              comments.setReplyToId(id)
-              comments.setQuoteMarkdown('')
-            }}
-            onCommentAdded={comments.handleCommentAdded}
-            onCommentChanged={comments.handleCommentChanged}
-            onQuote={handleQuote}
-            isAdmin={isAdmin}
-            isThreadLocked={isThreadLocked}
-            hideDownCount={hideDownCount}
-            moreRepliesIds={comments.moreRepliesIds}
-            onLoadMoreReplies={comments.handleLoadMoreReplies}
+        {!isThreadLocked && (
+          <CommentReplyForm
+            key='root-reply'
+            parentId={rootPostId}
+            rootId={rootPostId}
+            onSuccess={(comment, html) => comments.handleCommentAdded(rootPostId, comment, html)}
+            placeholder={t('extracted.comments.commentTree.whatAreYourThoughts_3c9256e9')}
+            initialMarkdown=''
+            dataPw='root-comment-textarea'
           />
-        ))}
+        )}
+
+        <div className='space-y-1'>
+          {comments.commentNodes.map(node => (
+            <CommentNode
+              key={node.post.id}
+              node={node}
+              depth={0}
+              rootPostId={rootPostId}
+              rootPostSlug={rootPostSlug}
+              rootPostType={rootPostType}
+              collapsedIds={comments.collapsedIds}
+              replyToId={comments.replyToId}
+              quoteMarkdown={comments.quoteMarkdown}
+              onToggleCollapse={comments.handleToggleCollapse}
+              onToggleReply={id => {
+                comments.setReplyToId(id)
+                comments.setQuoteMarkdown('')
+              }}
+              onCommentAdded={comments.handleCommentAdded}
+              onCommentChanged={comments.handleCommentChanged}
+              onQuote={handleQuote}
+              isAdmin={isAdmin}
+              isThreadLocked={isThreadLocked}
+              hideDownCount={hideDownCount}
+              moreRepliesIds={comments.moreRepliesIds}
+              onLoadMoreReplies={comments.handleLoadMoreReplies}
+            />
+          ))}
+        </div>
       </div>
-    </div>
+    </CommentReveals>
   )
 }

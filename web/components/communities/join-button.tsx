@@ -41,6 +41,7 @@ export default function JoinButton({
   }
 
   if (!currentUser) {
+    if (hasActiveBan) return null
     const loginHref = `/login?next=${encodeURIComponent(pathname)}`
     return (
       <Button

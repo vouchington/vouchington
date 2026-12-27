@@ -165,7 +165,6 @@ describe('Community Applications Routes', () => {
           role: 'owner',
         })
 
-        // Create application as applicant
         const applicantRequest = createRequest()
         await applicantRequest.authenticateAs(applicant!)
         const appResponse = await applicantRequest
@@ -176,7 +175,6 @@ describe('Community Applications Routes', () => {
 
         const applicationId = appResponse.body.community_application.id
 
-        // Review as owner
         const ownerRequest = createRequest()
         await ownerRequest.authenticateAs(owner!)
         await ownerRequest
@@ -211,7 +209,6 @@ describe('Community Applications Routes', () => {
         role: 'member',
       })
 
-      // Create application as applicant
       const applicantRequest = createRequest()
       await applicantRequest.authenticateAs(applicant!)
       const appResponse = await applicantRequest
@@ -222,7 +219,6 @@ describe('Community Applications Routes', () => {
 
       const applicationId = appResponse.body.community_application.id
 
-      // Try reject as regular member
       const regularRequest = createRequest()
       await regularRequest.authenticateAs(regular!)
       await regularRequest

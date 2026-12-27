@@ -842,6 +842,7 @@
     "GET:/api/v1/admin/topic-claims": {
       "additionalProperties": false,
       "properties": {
+        "page_info": { "$ref": "#/components/schemas/PageInfo" },
         "claims": {
           "items": {
             "$ref": "#/components/schemas/TopicClaim"
@@ -849,7 +850,7 @@
           "type": "array"
         }
       },
-      "required": ["claims"],
+      "required": ["claims", "page_info"],
       "type": "object"
     },
     "GET:/api/v1/admin/warnings": {
@@ -26280,6 +26281,7 @@
           "enum": [
             "community_activity_digest",
             "community_application_decision",
+            "community_application_received",
             "community_ban",
             "community_invitation",
             "community_ownership_transfer",
@@ -26458,6 +26460,7 @@
           "enum": [
             "community_activity_digest",
             "community_application_approved",
+            "community_application_received",
             "community_application_rejected",
             "community_ban",
             "community_invitation",
@@ -43993,6 +43996,16 @@
           }
         },
         "required": ["username", "slug"],
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/admin/topic-claims": {
+      "query": {
+        "properties": {
+          "after": { "type": "string" },
+          "limit": { "default": 25, "maximum": 100, "minimum": 1, "type": "integer" },
+          "verified_only": { "type": "boolean" }
+        },
         "type": "object"
       }
     },

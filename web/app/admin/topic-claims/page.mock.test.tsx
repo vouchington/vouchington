@@ -2,8 +2,8 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockGetPendingTopicClaims } = vi.hoisted(() => ({
-  mockGetPendingTopicClaims: vi.fn<VitestLooseMock>(),
+const { mockGetStaffTopicClaims } = vi.hoisted(() => ({
+  mockGetStaffTopicClaims: vi.fn<VitestLooseMock>(),
 }))
 
 const mockUser = vi.hoisted(() => vi.fn<VitestLooseMock>())
@@ -16,7 +16,7 @@ vi.mock(import('next/navigation'), async importOriginal => ({
 }))
 
 vi.mock(import('@/lib/api/server/topic-claims'), () => ({
-  getPendingTopicClaims: mockGetPendingTopicClaims,
+  getStaffTopicClaims: mockGetStaffTopicClaims,
 }))
 
 vi.mock(import('@/components/ui/breadcrumb'), () => ({
@@ -59,7 +59,7 @@ function makeClaim(id: string) {
 describe('AdminTopicClaimsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockGetPendingTopicClaims.mockReset()
+    mockGetStaffTopicClaims.mockReset()
     mockUser.mockResolvedValue({ roles: ['administrator'] })
   })
 
@@ -67,36 +67,45 @@ describe('AdminTopicClaimsPage', () => {
     'redirects %j before loading claims or returning a title',
     async user => {
       mockUser.mockResolvedValue(user)
-      await expect(AdminTopicClaimsPage()).rejects.toThrow('redirect to /')
-      expect(mockGetPendingTopicClaims).not.toHaveBeenCalled()
+      await expect(AdminTopicClaimsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+        'redirect to /',
+      )
+      expect(mockGetStaffTopicClaims).not.toHaveBeenCalled()
       await expect(generateMetadata()).rejects.toThrow('redirect to /')
     },
   )
 
   it.each(['administrator', 'moderator'])('renders the heading and title for a %s', async role => {
     mockUser.mockResolvedValue({ roles: [role] })
-    mockGetPendingTopicClaims.mockResolvedValueOnce({ claims: [] })
+    mockGetStaffTopicClaims.mockResolvedValueOnce({
+      page_info: { has_next_page: false },
+      claims: [],
+    })
 
-    render(await AdminTopicClaimsPage())
+    render(await AdminTopicClaimsPage({ searchParams: Promise.resolve({}) }))
 
     expect((await generateMetadata()).title).toContain('Topic Claims')
     expect(screen.getByText('Topic Claims')).toBeVisible()
   })
 
   it('renders empty state when no claims', async () => {
-    mockGetPendingTopicClaims.mockResolvedValueOnce({ claims: [] })
+    mockGetStaffTopicClaims.mockResolvedValueOnce({
+      page_info: { has_next_page: false },
+      claims: [],
+    })
 
-    render(await AdminTopicClaimsPage())
+    render(await AdminTopicClaimsPage({ searchParams: Promise.resolve({}) }))
 
     expect(screen.getByText('No pending claims.')).toBeVisible()
   })
 
   it('renders TopicClaimReview for each claim', async () => {
-    mockGetPendingTopicClaims.mockResolvedValueOnce({
+    mockGetStaffTopicClaims.mockResolvedValueOnce({
+      page_info: { has_next_page: false },
       claims: [makeClaim('claim-1'), makeClaim('claim-2')],
     })
 
-    const { container } = render(await AdminTopicClaimsPage())
+    const { container } = render(await AdminTopicClaimsPage({ searchParams: Promise.resolve({}) }))
 
     const reviews = container.querySelectorAll('[data-pw="topic-claim-review"]')
     expect(reviews).toHaveLength(2)
@@ -104,10 +113,31 @@ describe('AdminTopicClaimsPage', () => {
     expect(reviews[1]).toHaveTextContent('claim-2')
   })
 
-  it('has data-pw on admin container', async () => {
-    mockGetPendingTopicClaims.mockResolvedValueOnce({ claims: [] })
+  it('keeps the verified filter when paging', async () => {
+    mockGetStaffTopicClaims.mockResolvedValueOnce({
+      page_info: { has_next_page: true, end_cursor: 'next' },
+      claims: [makeClaim('verified-claim')],
+    })
+    render(
+      await AdminTopicClaimsPage({
+        searchParams: Promise.resolve({ verified_only: 'true', after: 'start' }),
+      }),
+    )
+    expect(mockGetStaffTopicClaims).toHaveBeenCalledWith(true, 'start')
+    expect(screen.getByRole('link', { name: 'Verified' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Next page' })).toHaveAttribute(
+      'href',
+      '/admin/topic-claims?verified_only=true&after=next',
+    )
+  })
 
-    const { container } = render(await AdminTopicClaimsPage())
+  it('has data-pw on admin container', async () => {
+    mockGetStaffTopicClaims.mockResolvedValueOnce({
+      page_info: { has_next_page: false },
+      claims: [],
+    })
+
+    const { container } = render(await AdminTopicClaimsPage({ searchParams: Promise.resolve({}) }))
 
     expect(container.querySelector('[data-pw="admin-topic-claims"]')).not.toBeNull()
   })

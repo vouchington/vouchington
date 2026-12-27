@@ -27,20 +27,11 @@ import { runViewDrivenPostScenarios } from './view-driven-posts.mts'
 
 export async function runEntityAndCommunityScenarios() {
   // Vote aggregation — post and topic stats (reads from post_votes / topic_votes)
-  // Seeded votes take their ids from the real clock, and the recount skips votes newer than its own.
-  await runAndCapture(
-    'vote-aggregation-post',
-    () => aggregateElectionVoteStatsFromReplica(POST_ELECTION_CONFIG, seedPostId),
-    undefined,
-    undefined,
-    { useWallClock: true },
+  await runAndCapture('vote-aggregation-post', () =>
+    aggregateElectionVoteStatsFromReplica(POST_ELECTION_CONFIG, seedPostId),
   )
-  await runAndCapture(
-    'vote-aggregation-topic',
-    () => aggregateElectionVoteStatsFromReplica(TOPIC_ELECTION_CONFIG, seedTopicId),
-    undefined,
-    undefined,
-    { useWallClock: true },
+  await runAndCapture('vote-aggregation-topic', () =>
+    aggregateElectionVoteStatsFromReplica(TOPIC_ELECTION_CONFIG, seedTopicId),
   )
 
   await runPartitionPruningScenarios()

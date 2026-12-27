@@ -1,5 +1,5 @@
 import {
-  listPendingTopicClaims,
+  listStaffTopicClaims,
   adminVerifyTopicClaim,
   rejectTopicClaim,
   revokeTopicClaim,
@@ -9,15 +9,18 @@ import { adminRouteOutputSchema } from './output-schema.mts'
 
 const root = '/api/v1/admin/topic-claims'
 export const adminTopicClaimTools = [
-  createAdminTool<Record<string, never>>({
+  createAdminTool<{ after?: string; limit?: number }>({
     name: 'list_pending_topic_claims',
     description: 'List pending claims without domain verification secrets.',
     scope: 'moderation:read',
     api: { method: 'GET', path: root },
-    parameters: adminInput({}),
+    parameters: adminInput({
+      after: { type: 'string' },
+      limit: { type: 'integer', minimum: 1, maximum: 100 },
+    }),
     outputSchema: adminRouteOutputSchema({ method: 'GET', path: root }),
     annotations: { readOnlyHint: true, openWorldHint: false },
-    run: async () => ({ claims: await listPendingTopicClaims() }),
+    run: (_user, { after, limit }) => listStaffTopicClaims({ after, limit }),
   }),
   createAdminTool<{ id: string }>({
     name: 'verify_topic_claim',

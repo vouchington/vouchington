@@ -39,6 +39,16 @@ const pr9389Files = [
 
 describe('detect-changes path filters', () => {
   it.each([
+    'test-helpers/vitest.runner.shared-db-scope-guard.mts',
+    'test-helpers/vitest.setup.shared-db-scope-guard.mts',
+  ])('routes %s to every guarded test job', path => {
+    for (const job of ['backend', 'backend-credentialed', 'web-integration']) {
+      expect(filterMatches(primaryPathFilters[job], path)).toBe(true)
+    }
+    expect(filterMatches(runtimePathFilters['web-integration'], path, true)).toBe(true)
+  })
+
+  it.each([
     '.oxlintrc.json',
     '.oxlintrc.react.json',
     'web/.oxlintrc.json',
@@ -64,9 +74,10 @@ describe('detect-changes path filters', () => {
     expect(filterMatches(primaryPathFilters[suite], path)).toBe(true)
   })
 
-  it('routes moved shared CI action bodies through the original action selector', () => {
+  it('routes shared CI scripts through the workflow action selector', () => {
     const shared = loadDetectChangesFilters()['workflow-action-changes']
     for (const path of [
+      'ci/filter-bun-coverage.mts',
       'ci/build-infra/validate-shared-build-cache-mode.sh',
       'ci/build-infra/validate-restored-web-targets.sh',
       'ci/build-infra/build-web-targets.sh',

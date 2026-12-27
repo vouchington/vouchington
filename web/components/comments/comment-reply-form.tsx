@@ -114,6 +114,7 @@ export function CommentReplyForm({
       onError(err, {
         fallback: t('extracted.comments.commentReplyForm.failedToPostComment_791ab06b'),
         displayMessageByCode: {
+          USER_REPLY_BLOCKED: t('shared.relationBlocked.reply'),
           ...getPostMarkdownLimitDisplayMessages(t, err),
           ...getContributionLimitDisplayMessages(t, uiLocale, err, 'comment'),
         },
