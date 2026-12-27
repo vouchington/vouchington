@@ -33,12 +33,14 @@ export function useEntityBookmarkState({
   initialActive,
   resolvedErrorLabel,
   onChange,
+  onResolved,
 }: {
   entityType: string
   entityId: string
   resolvedPredicate: string
   initialActive?: boolean
   resolvedErrorLabel: string
+  onResolved?: (active: boolean) => void
   onChange?: (isActive: boolean) => void
 }) {
   const t = useTranslations()
@@ -62,6 +64,7 @@ export function useEntityBookmarkState({
     getEntityBookmarks(entityType, entityId)
       .then(response => {
         if (cancelled) return
+        onResolved?.(response.bookmarks[resolvedPredicate] === true)
         setStoredBookmarkState(state => ({
           ...state,
           key: bookmarkKey,
@@ -77,7 +80,7 @@ export function useEntityBookmarkState({
     return () => {
       cancelled = true
     }
-  }, [bookmarkKey, didLoadInitial, entityId, entityType, resolvedPredicate])
+  }, [bookmarkKey, didLoadInitial, entityId, entityType, resolvedPredicate, onResolved])
   useEffect(() => {
     let cancelFetch: (() => void) | undefined
     const unsubscribe = onBookmarkChange(entityType, entityId, (changedPredicate, sourceId) => {

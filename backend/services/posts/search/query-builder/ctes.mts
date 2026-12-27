@@ -14,6 +14,7 @@ export function buildPostSearchCtes({
   similar_topic_id,
   text_search_query,
   url_id,
+  user_id,
 }: PostSearchOptions & {
   hasSemanticSearch: boolean
   hasTextSearch: boolean
@@ -33,7 +34,7 @@ export function buildPostSearchCtes({
     }),
   )
   if (exclude_for_user_id) {
-    ctes.push(buildExcludedUsersCte(exclude_for_user_id))
+    ctes.push(buildExcludedUsersCte(exclude_for_user_id, !!user_id))
     ctes.push(buildExcludedTopicsCte(exclude_for_user_id))
   }
   return ctes
@@ -68,15 +69,15 @@ function buildTextSearchCte(textSearchQuery: string): SQLStatement {
     `
 }
 
-function buildExcludedUsersCte(userId: string): SQLStatement {
+function buildExcludedUsersCte(userId: string, singleAuthor: boolean): SQLStatement {
   return buildExcludedCTE(
     userId,
     {
-      relationTable: 'relation__user__mute__user',
+      relationTable: 'relation__user__block__user',
       idColumn: 'user_id',
       cteAlias: 'excluded_users',
     },
-    ['relation__user__block__user'],
+    singleAuthor ? [] : ['relation__user__mute__user'],
   )
 }
 

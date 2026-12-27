@@ -1,3 +1,4 @@
+import { ProfilePostsVisibility } from './profile-posts-visibility'
 import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { getPosts } from '@/lib/api/server'
@@ -32,12 +33,14 @@ export async function renderUserPostsPage({
   observeSectionRequest(request, 'profile-posts', viewer)
   const [currentUser, t] = await Promise.all([viewer, getTranslations()])
   const list = await renderStreamedSection(!!currentUser, request, t, data => (
-    <PostList
-      data={data}
-      nextPageEndpoint='/api/v1/posts'
-      nextPageParams={queryParams}
-      hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
-    />
+    <ProfilePostsVisibility>
+      <PostList
+        data={data}
+        nextPageEndpoint='/api/v1/posts'
+        nextPageParams={queryParams}
+        hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
+      />
+    </ProfilePostsVisibility>
   ))
 
   return (
