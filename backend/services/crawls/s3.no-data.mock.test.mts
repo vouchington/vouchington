@@ -184,7 +184,7 @@ describe('s3', () => {
         await uploadCrawlHtmlFileToS3(ownedHostname(), 'url-123', 'deadbeef', source.filePath)
         expectUnreadBodyClosed(captured)
         await expect(fsPromises.access(recordDirectory.mock.calls[0]![0])).rejects.toThrow(/ENOENT/)
-        await expect(fsPromises.access(source.filePath)).resolves.toBeUndefined()
+        expect(await fsPromises.readFile(source.filePath, 'utf8')).toBe(source.html)
       } finally {
         await fsPromises.rm(source.directory, { recursive: true, force: true })
       }
@@ -199,7 +199,7 @@ describe('s3', () => {
         ).rejects.toThrow('upload failed')
         expectUnreadBodyClosed(captured)
         await expect(fsPromises.access(recordDirectory.mock.calls[0]![0])).rejects.toThrow(/ENOENT/)
-        await expect(fsPromises.access(source.filePath)).resolves.toBeUndefined()
+        expect(await fsPromises.readFile(source.filePath, 'utf8')).toBe(source.html)
       } finally {
         await fsPromises.rm(source.directory, { recursive: true, force: true })
       }
@@ -228,10 +228,11 @@ describe('s3', () => {
     }
   })
 
-  function createSourceHtmlFile(): { directory: string; filePath: string } {
+  function createSourceHtmlFile(): { directory: string; filePath: string; html: string } {
     const directory = mkdtempSync(path.join(os.tmpdir(), 'crawl-html-source-'))
     const filePath = path.join(directory, 'page.html')
-    writeFileSync(filePath, '<html>file</html>')
-    return { directory, filePath }
+    const html = '<html>file</html>'
+    writeFileSync(filePath, html)
+    return { directory, filePath, html }
   }
 })
