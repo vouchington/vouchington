@@ -212,6 +212,32 @@ describe('community moderation reports routes', () => {
     expect(response.body.report.note).toBeUndefined()
   })
 
+  it('allows site moderators to resolve community-scoped reports without community membership', async () => {
+    const postId = await createCommunityPost(community.id)
+    const reportId = await insertTestModerationReport({
+      reporterUserId: reporter.id,
+      entityType: 'post',
+      entityId: postId,
+      note: 'Reporter note visible to site staff.',
+    })
+    const request = createRequest()
+    await request.authenticateAs(siteModerator)
+
+    const response = await request
+      .patch(`/api/v1/communities/${community.slug}/reports/${reportId}`)
+      .send({ status: 'reviewed' })
+      .expect(200)
+
+    expect(response.body.report).toEqual(
+      expect.objectContaining({
+        id: reportId,
+        status: 'reviewed',
+        resolved_by_id: siteModerator.id,
+        note: 'Reporter note visible to site staff.',
+      }),
+    )
+  })
+
   it('returns 403 when resolving a report outside the moderator community', async () => {
     const otherOwner = await createTestUser()
     const otherCommunity = await insertTestCommunity({ createdById: otherOwner.id })
