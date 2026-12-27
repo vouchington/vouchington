@@ -52,8 +52,9 @@ two one-second shutdown intervals and a one-second backoff.
   Keep the JavaScript plugins installed. Bun still loads them from the Oxlint configs.
 - `static-code-analysis.yml` uses `bun check` for its TypeScript projects. CI installs Bun with
   `oven-sh/setup-bun` at the version pinned in `.mise.toml` for local development.
-  `backend-web.yml` and `nightly.yml` also run `pnpm --dir backend run typecheck:bun`, which uses
-  `tsc` for `backend/tsconfig.bun.json`.
+  `backend-web.yml` and `nightly.yml` also run `pnpm --dir backend run typecheck:bun`. This checks
+  the full backend with Bun declarations from `backend/tsconfig.bun.json`, including files outside
+  the three executable entry points. The backend smoke job compiles all three with AOT.
 - Image workflows build validation-local images with no remote layer cache (backend, native and web),
   so they stay cheap and reproducible. Every measured variant (GHA cache, registry cache at mode=max
   and mode=min, a cached `deps` stage) cost more merge-group time than it saved pull requests; the

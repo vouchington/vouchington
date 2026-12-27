@@ -290,6 +290,12 @@
     sourceFile: .mise.toml
     sourceKey: tools.bun
     anchors:
+      - file: .github/workflows/backend-web.yml
+        pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
+        label: bun
+      - file: .github/workflows/nightly.yml
+        pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
+        label: bun
       - file: .github/workflows/static-code-analysis.yml
         pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
         label: bun
@@ -306,6 +312,9 @@
         pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
         label: bun
       - file: .github/workflows/tests-lambdas.yml
+        pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
+        label: bun
+      - file: .github/workflows/tests-postgres-schema.yml
         pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
         label: bun
       - file: .github/workflows/tests-tooling.yml
