@@ -21,9 +21,12 @@ export async function withResponseUsageSettlements<Result>(
   const spy = vi.spyOn(RateLimiter.prototype, 'add')
   spy.mockImplementation(function (this: RateLimiter, ids: string[]) {
     const operation = original.call(this, ids)
-    if (!users.some(user => ids.includes(`rest_user:user:${user.id}`))) return operation
-    const completion =
-      charge && ids.includes(`rest_user:user:${charge.userId}`) ? charge.hold(operation) : operation
+    const matchesOwner = (userId: string) =>
+      ids.some(
+        id => id === `rest_user:read:user:${userId}` || id === `rest_user:write:user:${userId}`,
+      )
+    if (!users.some(user => matchesOwner(user.id))) return operation
+    const completion = charge && matchesOwner(charge.userId) ? charge.hold(operation) : operation
     operations.push(completion)
     return completion
   })

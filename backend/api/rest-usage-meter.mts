@@ -55,7 +55,7 @@ export async function meterRestUsage(
   )
 
   if (isUsageQuotaExemptRoute(routeKey)) return
-  const check = await checkUsageQuota(surface, userId, quota)
+  const check = await checkUsageQuota(surface, userId, scopeClass, quota)
   if (!check.limited) return
   // The attempt limiter's counters describe a different limit; the usage 429 carries only the
   // authoritative Retry-After, exactly as an MCP 429 does.

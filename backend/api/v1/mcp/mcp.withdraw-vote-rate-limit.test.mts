@@ -131,7 +131,8 @@ describe('MCP withdraw vote shares the REST vote budget', () => {
       'rate_limited',
     ])
     expect(
-      (await checkUsageQuota('mcp_user', user.id, { limit: 1, windowSeconds: 900 })).limited,
+      (await checkUsageQuota('mcp_user', user.id, 'write', { limit: 1, windowSeconds: 900 }))
+        .limited,
     ).toBe(false)
   })
 
@@ -187,7 +188,8 @@ describe('MCP withdraw vote shares the REST vote budget', () => {
       'rate_limited',
     ])
     expect(
-      (await checkUsageQuota('mcp_user', user.id, { limit: 1, windowSeconds: 900 })).limited,
+      (await checkUsageQuota('mcp_user', user.id, 'write', { limit: 1, windowSeconds: 900 }))
+        .limited,
     ).toBe(true)
   })
 
@@ -205,7 +207,8 @@ describe('MCP withdraw vote shares the REST vote budget', () => {
       'rate_limited',
     ])
     expect(
-      (await checkUsageQuota('mcp_user', user.id, { limit: 1, windowSeconds: 900 })).limited,
+      (await checkUsageQuota('mcp_user', user.id, 'write', { limit: 1, windowSeconds: 900 }))
+        .limited,
     ).toBe(false)
   })
 })

@@ -207,6 +207,9 @@ describe('MCP tool calls and their REST route rate limit', () => {
     ])
   })
 
+  const isWriteLimited = async (userId: string, limit: number) =>
+    (await checkUsageQuota('mcp_user', userId, 'write', { limit, windowSeconds: 900 })).limited
+
   it('does not charge usage quota when its only call is refused', async () => {
     admitSensitiveCalls(0)
     const { user, token } = await callerWithToken()
@@ -214,9 +217,7 @@ describe('MCP tool calls and their REST route rate limit', () => {
     expect(refusalOf(await settleMeteredMcpResponses(() => reportOverMcp(token, postId)))).toEqual(
       IMPOSSIBLE_BATCH_REFUSAL,
     )
-    expect(
-      (await checkUsageQuota('mcp_user', user.id, { limit: 1, windowSeconds: 900 })).limited,
-    ).toBe(false)
+    expect(await isWriteLimited(user.id, 1)).toBe(false)
   })
 
   it('charges one usage unit for a batch with a refused and an admitted call', async () => {
@@ -227,12 +228,8 @@ describe('MCP tool calls and their REST route rate limit', () => {
     const results = response.body as ToolResponse[]
     expect(results[0]?.result.isError).toBeUndefined()
     expectWindowRefusal(results[1]!)
-    expect(
-      (await checkUsageQuota('mcp_user', user.id, { limit: 1, windowSeconds: 900 })).limited,
-    ).toBe(true)
-    expect(
-      (await checkUsageQuota('mcp_user', user.id, { limit: 2, windowSeconds: 900 })).limited,
-    ).toBe(false)
+    expect(await isWriteLimited(user.id, 1)).toBe(true)
+    expect(await isWriteLimited(user.id, 2)).toBe(false)
   })
 
   it('keeps duplicate-id route refusals at their message positions', async () => {
@@ -245,9 +242,7 @@ describe('MCP tool calls and their REST route rate limit', () => {
       'accepted',
       'rate_limited',
     ])
-    expect(
-      (await checkUsageQuota('mcp_user', user.id, { limit: 1, windowSeconds: 900 })).limited,
-    ).toBe(true)
+    expect(await isWriteLimited(user.id, 1)).toBe(true)
   })
 
   it('leaves a tool without a REST twin on the transport bucket alone', async () => {

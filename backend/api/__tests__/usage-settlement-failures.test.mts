@@ -20,6 +20,8 @@ describe('HTTP usage settlement failure isolation', () => {
     expect(response.body).toEqual({ ok: true })
     expect(await readApiUsageRows(user.id)).toEqual([])
     expect(observedQuotaKeys().filter(key => key.includes(user.id))).toEqual([])
-    expect(await usageQuotaKeys([`rest_user:user:${user.id}`])).toEqual([])
+    expect(
+      await usageQuotaKeys([`rest_user:read:user:${user.id}`, `rest_user:write:user:${user.id}`]),
+    ).toEqual([])
   })
 })

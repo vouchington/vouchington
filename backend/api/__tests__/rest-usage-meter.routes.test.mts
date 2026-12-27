@@ -23,21 +23,22 @@ async function signedIn(plan?: 'plus') {
   return user
 }
 
-async function userQuotaSize(userId: string) {
-  const key = (await usageQuotaKeys([`rest_user:user:${userId}`]))[0]
-  return rateLimiterValkeyClient.zcard(key!)
+async function userQuotaSize(userId: string, scopeClass: 'read' | 'write' = 'read') {
+  const key = (await usageQuotaKeys([`rest_user:${scopeClass}:user:${userId}`]))[0]
+  return key ? rateLimiterValkeyClient.zcard(key) : 0
 }
 
-async function spendWriteQuota(userId: string) {
-  const quota = selectUsageQuota({ surface: 'rest_user', plan: 'free', scopeClass: 'write' })
-  for (let charged = 0; charged < quota.limit; charged += 50) {
+async function spendQuota(userId: string, scopeClass: 'read' | 'write', count?: number) {
+  const quota = selectUsageQuota({ surface: 'rest_user', plan: 'free', scopeClass })
+  const target = count ?? quota.limit
+  for (let charged = 0; charged < target; charged += 50) {
     await Promise.all(
-      Array.from({ length: Math.min(50, quota.limit - charged) }, () =>
+      Array.from({ length: Math.min(50, target - charged) }, () =>
         settleUsage({
           surface: 'rest_user',
           identity: { credential: 'session', userId },
           plan: 'free',
-          scopeClass: 'write',
+          scopeClass,
           quota,
           statusCode: 200,
           durationMs: 1,
@@ -139,9 +140,19 @@ describe('REST usage metering for a signed-in user', () => {
     expect(await userQuotaSize(user.id)).toBe(1)
   })
 
+  it('does not block writes after read usage passes the write limit', async () => {
+    const user = await signedIn()
+    const writeQuota = selectUsageQuota({ surface: 'rest_user', plan: 'free', scopeClass: 'write' })
+    await spendQuota(user.id, 'read', writeQuota.limit + 10)
+
+    await withResponseUsageSettlements([user], async request => {
+      await request.post(`${BASE}/write`).send({}).expect(202)
+    })
+  })
+
   it('refuses with a Retry-After once spent, except on session routes', async () => {
     const user = await signedIn()
-    const quota = await spendWriteQuota(user.id)
+    const quota = await spendQuota(user.id, 'write')
 
     const limited = await withResponseUsageSettlements([user], async request =>
       request.post(`${BASE}/write`).send({}).expect(429),
