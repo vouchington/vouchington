@@ -13,25 +13,56 @@ export function nameMatches(
   column: NameColumn,
   query: string,
   limit: number,
-  options: { keyed?: boolean; description?: (word: string) => SQLStatement } = {},
+  options: {
+    keyed?: boolean
+    description?: (word: string) => { match: SQLStatement; stopWord: SQLStatement }
+  } = {},
 ): SQLStatement {
   const words = query.trim().normalize('NFC').split(/\s+/u)
   if (words.length > limit || !query.trim() || (!options.keyed && !/[\p{L}\p{N}]/u.test(query)))
     return sql`FALSE`
-  const condition = sql`(`
+  const names = sql`(`
+  const mixed = sql`(`
+  const descriptions = sql`(`
   for (const [index, word] of words.entries()) {
-    if (index) condition.append(' AND ')
-    if (options.description) condition.append('(')
-    const initial = /^[\p{L}\p{N}]{1,2}(?:[^\p{L}\p{N}]|$)/u.test(word)
-    const pattern = sql`fn_fold_name(${escapeLikePattern(word)})`
-    condition
-      .append(folded(column))
-      .append(" LIKE '%' || ")
-      .append(initial ? pattern : sql`substr(`.append(pattern).append(', 2)'))
-      .append(" || '%'")
-    if (options.description) condition.append(' OR ').append(options.description(word)).append(')')
+    const match = wordMatch(column, word)
+    if (index) names.append(' AND ')
+    names.append(match)
+    if (!options.description) continue
+    const { match: description, stopWord } = options.description(word)
+    if (index) {
+      descriptions.append(' OR ')
+      mixed.append(' AND ')
+    }
+    descriptions.append(description)
+    mixed.append('(').append(match).append(' OR ').append(description)
+    // Stop words can be skipped only in the branch with a real description hit.
+    if (/^[\p{L}]+$/u.test(word)) mixed.append(' OR ').append(stopWord)
+    mixed.append(')')
   }
-  return condition.append(')')
+  names.append(')')
+  if (!options.description) return names
+  descriptions.append(')')
+  if (words.length === 1)
+    return sql`(`.append(names).append(' OR ').append(descriptions).append(')')
+  // Keep the all-name conjunction together for GIN. A split match must
+  // hit the description at least once before checking every term.
+  return sql`(`
+    .append(names)
+    .append(' OR (')
+    .append(descriptions)
+    .append(' AND ')
+    .append(mixed)
+    .append(')))')
+}
+
+function wordMatch(column: NameColumn, word: string): SQLStatement {
+  const initial = /^[\p{L}\p{N}]{1,2}(?:[^\p{L}\p{N}]|$)/u.test(word)
+  const pattern = sql`fn_fold_name(${escapeLikePattern(word)})`
+  return folded(column)
+    .append(" LIKE '%' || ")
+    .append(initial ? pattern : sql`substr(`.append(pattern).append(', 2)'))
+    .append(" || '%'")
 }
 
 function namePrefix(column: NameColumn, query: string): SQLStatement {

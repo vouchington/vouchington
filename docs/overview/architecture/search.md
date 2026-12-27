@@ -62,7 +62,7 @@ a word boundary so each expression index can narrow the search with padded trigr
 Unscoped searches need a letter or digit. A topic slug can differ from its name
 (“Vouchington” has the slug “voucha”), so it has its own index and follows the same rule.
 Each community term can match the name or a whole word in the description through the
-English text index. “Harbor Club” with description “Sailing trips” matches `ha sailing`.
+English text index. English stop words such as “in” can be skipped when the description matches another term. “Harbor Club” with description “Sailing trips” matches `ha sailing`.
 
 Exact names rank first, then prefixes, then other matches in the existing sort order.
 Topic relevance also counts slug prefixes. Topic and community cursors carry the tier.

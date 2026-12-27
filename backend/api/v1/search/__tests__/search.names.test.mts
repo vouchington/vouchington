@@ -88,11 +88,15 @@ describe('name search', () => {
     const { id } = await insertTestCommunity({
       createdById,
       name: 'Harbor Club',
-      markdown: `Maritime ${scope}`,
+      markdown: `Maritime sailing in Boston ${scope}`,
     })
     const whole = await searchCommunities({ search: `maritime ${scope}` })
     const partial = await searchCommunities({ search: `marit ${scope}` })
     const mixed = await searchCommunities({ search: `harbor maritime ${scope}` })
+    const phrase = await searchCommunities({ search: `sailing in Boston ${scope}` })
+    expect(phrase.results.map(row => row.id)).toEqual([id])
+    const ignoredWords = await searchCommunities({ search: `the and ${scope}` })
+    expect(ignoredWords.results.map(row => row.id)).toEqual([id])
     expect(mixed.results.map(row => row.id)).toEqual([id])
     expect(whole.results.map(row => row.id)).toEqual([id])
     expect(partial.results).toEqual([])

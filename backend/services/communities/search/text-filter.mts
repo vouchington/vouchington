@@ -5,7 +5,13 @@ import type { CommunitySortMode } from '../search-types.mts'
 
 function textMatch(search: string): SQLStatement {
   return nameMatches('c.name', search, getNameWordLimit(), {
-    description: word => sql`c.search_vector @@ plainto_tsquery('voucha_english', ${word})`,
+    description: word => {
+      const term = sql`plainto_tsquery('voucha_english', ${word})`
+      return {
+        match: sql`c.search_vector @@ `.append(term),
+        stopWord: sql`numnode(`.append(term).append(') = 0'),
+      }
+    },
   })
 }
 
