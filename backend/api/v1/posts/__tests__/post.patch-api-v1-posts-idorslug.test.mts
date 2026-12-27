@@ -236,7 +236,6 @@ describe('post', () => {
           },
         )
 
-        // Verify it's deleted
         await request.get(`/api/v1/posts/${postId}`).expect(404)
       })
 

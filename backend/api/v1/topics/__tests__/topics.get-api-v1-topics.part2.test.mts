@@ -35,7 +35,6 @@ describe('topics', () => {
         const response = await request.get(`/api/v1/topics?slugs=${slug}&limit=1`).expect(200)
 
         expect(response.body.counts_are_minimum).toBe(true)
-        // Verify streaming pattern: always objects, never arrays
         expect(typeof response.body.topics).toBe('object')
         expect(Array.isArray(response.body.topics)).toBe(false)
         expect(typeof response.body.topics_metrics).toBe('object')
@@ -65,7 +64,6 @@ describe('topics', () => {
           .get(`/api/v1/topics?slugs=${topicSlugs.join(',')}&limit=100`)
           .expect(200)
 
-        // Verify all created topics are in the response as objects
         expect(typeof response.body.topics).toBe('object')
         expect(typeof response.body.topics_metrics).toBe('object')
         expect(Array.isArray(response.body.results)).toBe(true)
@@ -90,13 +88,11 @@ describe('topics', () => {
         await request.authenticateAs(user)
         const response = await request.get('/api/v1/topics').expect(200)
 
-        // Authenticated users should get bookmarks
         expect(response.body).toHaveProperty('topics')
         expect(response.body).toHaveProperty('topics_metrics')
         expect(response.body).toHaveProperty('results')
         expect(response.body).toHaveProperty('page_info')
 
-        // bookmarks are present for authenticated users
         expect(typeof response.body.bookmarks).toBe('object')
       })
 
@@ -157,7 +153,6 @@ describe('topics', () => {
         await request.authenticateAs(user)
         const response = await request.get('/api/v1/topics').expect(200)
 
-        // Should not have public cache-control header for authenticated users
         expect(
           !response.headers['cache-control'] ||
             !response.headers['cache-control'].includes('public'),
@@ -165,7 +160,6 @@ describe('topics', () => {
       })
 
       it('should return consistent structure across multiple pages', async () => {
-        // Create multiple topics for pagination
         for (let i = 0; i < 5; i++) {
           const random = Math.random().toString(36).slice(2, 8)
           await insertTestTopic({
@@ -177,25 +171,21 @@ describe('topics', () => {
 
         const request = createRequest()
 
-        // Get first page
         const firstPage = await request.get('/api/v1/topics?limit=2').expect(200)
         expect(typeof firstPage.body.topics).toBe('object')
         expect(typeof firstPage.body.topics_metrics).toBe('object')
         expect(Array.isArray(firstPage.body.results)).toBe(true)
 
-        // Get second page
         expect(firstPage.body.page_info.has_next_page).toBe(true)
         expect(firstPage.body.page_info.end_cursor).toBeTruthy()
         const secondPage = await request
           .get(`/api/v1/topics?limit=2&after=${firstPage.body.page_info.end_cursor}`)
           .expect(200)
 
-        // Structure should be consistent
         expect(typeof secondPage.body.topics).toBe('object')
         expect(typeof secondPage.body.topics_metrics).toBe('object')
         expect(Array.isArray(secondPage.body.results)).toBe(true)
 
-        // Pages should not overlap
         const firstPageIds = firstPage.body.results.map((r: { id: string }) => r.id)
         const secondPageIds = new Set(secondPage.body.results.map((r: { id: string }) => r.id))
         const overlap = firstPageIds.filter((id: string) => secondPageIds.has(id))

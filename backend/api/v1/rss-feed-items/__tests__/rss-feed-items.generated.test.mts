@@ -79,7 +79,6 @@ describe('rss-feed-items.generated', () => {
       .query({ rss_feed: feed.id, q: uniqueWord })
       .expect(200)
 
-    // Only the matching item should appear
     expect(response.body.results).toHaveLength(1)
     const item = response.body.rss_feed_items[response.body.results[0].id]
     expect(item?.data?.title).toContain(uniqueWord)
@@ -119,7 +118,6 @@ describe('rss-feed-items.generated', () => {
       expect(typeof response.body.rss_feed_item_elections).toBe('object')
       expect(Array.isArray(response.body.rss_feed_item_elections)).toBe(false)
 
-      // Our specific item must appear and have an election entry with vote fields
       expect(response.body.results.some((r: { id: string }) => r.id === rssFeedItem.id)).toBe(true)
       expect(response.body.rss_feed_items[rssFeedItem.id].election).toBeUndefined()
       expect(response.body.rss_feed_item_elections[rssFeedItem.id]).toBeDefined()
@@ -138,7 +136,6 @@ describe('rss-feed-items.generated', () => {
       const request = createRequest()
       await request.authenticateAs(user)
 
-      // Subscribe the user to the feed
       await request.put(`/api/v1/bookmarks/rss_feed/${feed.id}/subscribe`).expect(200)
 
       const response = await request.get(`/api/v1/rss-feed-items?rss_feed=${feed.id}`).expect(200)

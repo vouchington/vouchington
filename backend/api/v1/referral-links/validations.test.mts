@@ -108,7 +108,6 @@ describe('validations', () => {
       const ts = Date.now()
       const prefix = `cursor_pg_${ts}`
 
-      // Create 2 validations with a common prefix
       for (let i = 1; i <= 2; i++) {
         await request
           .post('/api/v1/referral-link-validations')
@@ -116,7 +115,6 @@ describe('validations', () => {
           .expect(201)
       }
 
-      // Fetch page 1 of size 1
       const publicRequest = createRequest()
       const page1 = await publicRequest
         .get(`/api/v1/referral-link-validations?limit=1&search=${encodeURIComponent(prefix)}`)
@@ -126,7 +124,6 @@ describe('validations', () => {
       expect(page1.body.page_info.has_next_page).toBe(true)
       const cursor = page1.body.page_info.end_cursor
 
-      // Fetch page 2 using the cursor (cursor-only, no search)
       const page2 = await publicRequest
         .get(`/api/v1/referral-link-validations?limit=1&after=${encodeURIComponent(cursor)}`)
         .expect(200)
@@ -141,7 +138,6 @@ describe('validations', () => {
       const ts = Date.now()
       const prefix = `srch_cursor_${ts}`
 
-      // Create 2 validations with a common prefix
       for (let i = 1; i <= 2; i++) {
         await request
           .post('/api/v1/referral-link-validations')
@@ -150,7 +146,6 @@ describe('validations', () => {
       }
 
       const publicRequest2 = createRequest()
-      // Get first page with search
       const page1 = await publicRequest2
         .get(`/api/v1/referral-link-validations?limit=1&search=${encodeURIComponent(prefix)}`)
         .expect(200)
@@ -159,7 +154,6 @@ describe('validations', () => {
       expect(page1.body.page_info.has_next_page).toBe(true)
       const cursor = page1.body.page_info.end_cursor
 
-      // Get second page with search + cursor
       const page2 = await publicRequest2
         .get(
           `/api/v1/referral-link-validations?limit=1&search=${encodeURIComponent(prefix)}&after=${encodeURIComponent(cursor)}`,

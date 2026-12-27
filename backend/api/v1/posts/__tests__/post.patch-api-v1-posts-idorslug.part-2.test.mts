@@ -75,7 +75,6 @@ describe('post', () => {
           .expect(204)
         await onceElectionVoteStatsCompleted({ electionId: postId, orderingKey: 'post' })
 
-        // Admin should see real downvote counts
         const adminRequest = createRequest()
         await adminRequest.authenticateAs(admin)
         const response = await adminRequest.get(`/api/v1/posts/${postId}`).expect(200)

@@ -70,13 +70,11 @@ describe('PATCH /api/v1/rss-feeds/:id — should_ignore_robots_txt admin field',
     const request = createRequest()
     await request.authenticateAs(admin!)
 
-    // First set it
     await request
       .patch(`/api/v1/rss-feeds/${feedId}`)
       .send({ should_ignore_robots_txt: true })
       .expect(200)
 
-    // Then clear it
     await request
       .patch(`/api/v1/rss-feeds/${feedId}`)
       .send({ should_ignore_robots_txt: null })

@@ -78,7 +78,6 @@ describe('Session Routes', () => {
       expect(response.body.session.st).toBeDefined()
       expect(response.body.session.st).not.toBe(sessionToken)
       expect(response.body.session.sid).toBeDefined()
-      // New session should have different sid
       expect(response.body.session.sid).not.toBe(sid)
       expect(response.body.session.uid).toBeNull()
     })

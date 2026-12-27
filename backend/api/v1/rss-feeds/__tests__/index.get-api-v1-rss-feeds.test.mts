@@ -215,7 +215,6 @@ describe('index', () => {
         expect(page2.body.page_info.has_next_page).toBe(false)
         expect(page2.body.page_info.end_cursor).toBeNull()
 
-        // Together both pages cover all three feeds (no duplicates, no skips)
         const allIds = [
           ...page1.body.results.map((f: { id: string }) => f.id),
           ...page2.body.results.map((f: { id: string }) => f.id),

@@ -104,13 +104,11 @@ describe('posts', () => {
         await request.authenticateAs(user!)
         const response = await request.get('/api/v1/posts').expect(200)
 
-        // Authenticated users should get bookmarks and election_votes
         expect(response.body).toHaveProperty('posts')
         expect(response.body).toHaveProperty('posts_metrics')
         expect(response.body).toHaveProperty('results')
         expect(response.body).toHaveProperty('page_info')
 
-        // bookmarks and election_votes are present for authenticated users
         expect(typeof response.body.bookmarks).toBe('object')
         expect(typeof response.body.election_votes).toBe('object')
         expect(response.body).not.toHaveProperty('post_moderations')
@@ -122,7 +120,6 @@ describe('posts', () => {
       })
 
       it('should return consistent structure across multiple pages', async () => {
-        // Create multiple posts for pagination
         for (let i = 0; i < 5; i++) {
           await insertTestPost({
             title: `Pagination Consistency Post ${i}`,
@@ -134,25 +131,21 @@ describe('posts', () => {
 
         const request = createRequest()
 
-        // Get first page
         const firstPage = await request.get('/api/v1/posts?limit=2').expect(200)
         expect(typeof firstPage.body.posts).toBe('object')
         expect(typeof firstPage.body.posts_metrics).toBe('object')
         expect(Array.isArray(firstPage.body.results)).toBe(true)
 
-        // Get second page
         expect(firstPage.body.page_info.has_next_page).toBe(true)
         expect(firstPage.body.page_info.end_cursor).toBeTruthy()
         const secondPage = await request
           .get(`/api/v1/posts?limit=2&after=${firstPage.body.page_info.end_cursor}`)
           .expect(200)
 
-        // Structure should be consistent
         expect(typeof secondPage.body.posts).toBe('object')
         expect(typeof secondPage.body.posts_metrics).toBe('object')
         expect(Array.isArray(secondPage.body.results)).toBe(true)
 
-        // Pages should not overlap
         const firstPageIds = firstPage.body.results.map((r: { id: string }) => r.id)
         const secondPageIds = new Set(secondPage.body.results.map((r: { id: string }) => r.id))
         const overlap = firstPageIds.filter((id: string) => secondPageIds.has(id))

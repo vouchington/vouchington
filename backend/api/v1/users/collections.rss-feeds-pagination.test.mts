@@ -77,7 +77,6 @@ describe('GET /api/v1/users/:idOrSlug/rss-feeds — pagination and feed_type fil
     const ownerRequest = createRequest()
     await ownerRequest.authenticateAs(owner)
 
-    // Create 3 feeds; stagger follow created_at so ordering is deterministic
     const feedIds = await Promise.all(
       [1, 2, 3].map(async n => {
         const topic = await insertTestTopic({
@@ -112,7 +111,6 @@ describe('GET /api/v1/users/:idOrSlug/rss-feeds — pagination and feed_type fil
     expect(page2.body.page_info.has_next_page).toBe(false)
     expect(page2.body.page_info.end_cursor).toBeNull()
 
-    // Both pages together cover all three feeds with no duplicates or gaps
     const allIds = [
       ...page1.body.results.map((f: { id: string }) => f.id),
       ...page2.body.results.map((f: { id: string }) => f.id),

@@ -103,7 +103,6 @@ describe('post-images', () => {
       let otherUserImageId: string
 
       beforeAll(async () => {
-        // Create all posts and images upfront in parallel
         const [postIds, imgIds, otherImg] = await Promise.all([
           Promise.all(
             Array.from({ length: 8 }, (_, i) =>
@@ -148,13 +147,11 @@ describe('post-images', () => {
         const request = createRequest()
         await request.authenticateAs(creator)
 
-        // Set initial images
         await request
           .put(`/api/v1/posts/${putPostIds[1]}/images`)
           .send({ images: [{ image_id: creatorImageIds[0], order_index: 0 }] })
           .expect(200)
 
-        // Replace with new set
         const response = await request
           .put(`/api/v1/posts/${putPostIds[1]}/images`)
           .send({ images: [{ image_id: creatorImageIds[1], order_index: 0 }] })
