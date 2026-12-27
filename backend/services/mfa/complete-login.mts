@@ -1,6 +1,7 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { lockLoginCredentialAdmission } from '@services/oauth-accounts/login-admission'
 import createHttpError from 'http-errors'
+import { LOGIN_ATTEMPT_EXPIRED } from '@modules/on-error/error-codes'
 import {
   createDeviceAndSessionTokens,
   getEnrichedSessionClaims,
@@ -38,7 +39,9 @@ export async function completeMfaLoginWithContext(
   await using query = await beginTransaction()
   const user = await readAdmittedMfaUser(attempt, factor, fetchUser, query)
   if (!user || user.id !== attempt.userId) {
-    throw createHttpError(401, 'Login attempt expired or invalid')
+    throw createHttpError(401, 'Login attempt expired or invalid', {
+      code: LOGIN_ATTEMPT_EXPIRED,
+    })
   }
   const tokens = await mintVerifiedMfaSession(user, attempt, factor, deviceContext, query, login)
   await query.commit()

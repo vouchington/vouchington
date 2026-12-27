@@ -6,7 +6,6 @@ import {
   type PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser'
 import { getMfaPasskeyOptions, verifyMfaPasskey, verifyMfaTotp } from '@/lib/api/client'
-import { ApiError } from '@vouchington/api-client'
 import onError, { onSuccess as notifySuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/components/ui/input-otp'
@@ -30,18 +29,14 @@ export default function MfaStep({ loginAttemptId, onSuccess, onBack }: Props) {
   }, [])
 
   function reportTotpError(err: unknown) {
-    if (err instanceof ApiError && err.status === 401) {
-      onError(new Error('Invalid verification code'), {
-        fallback: t('extracted.auth.mfaStep.invalidVerificationCode_4ed23ad3'),
-        tags: { form: 'auth-mfa' },
-        skipSentry: true,
-      })
-    } else {
-      onError(err, {
-        fallback: t('extracted.auth.mfaStep.unableToVerifyPleaseTryAgain_b7979b96'),
-        tags: { form: 'auth-mfa' },
-      })
-    }
+    onError(err, {
+      fallback: t('extracted.auth.mfaStep.unableToVerifyPleaseTryAgain_b7979b96'),
+      displayMessageByCode: {
+        MFA_CODE_INVALID: t('extracted.auth.mfaStep.invalidVerificationCode_4ed23ad3'),
+        LOGIN_ATTEMPT_EXPIRED: t('shared.loginAttemptExpired'),
+      },
+      tags: { form: 'auth-mfa' },
+    })
     setTotpCode('')
     setLoading(false)
   }
@@ -81,7 +76,10 @@ export default function MfaStep({ loginAttemptId, onSuccess, onBack }: Props) {
         onError(err, {
           fallback: tryAgain,
           // The server gives no reason for a rejected passkey, so say what to do next.
-          displayMessageByCode: { PASSKEY_VERIFICATION_FAILED: tryAgain },
+          displayMessageByCode: {
+            PASSKEY_VERIFICATION_FAILED: tryAgain,
+            LOGIN_ATTEMPT_EXPIRED: t('shared.loginAttemptExpired'),
+          },
           tags: { form: 'auth-mfa' },
         })
       }

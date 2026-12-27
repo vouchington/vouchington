@@ -7713,6 +7713,7 @@
 {"id":"copy.shared.login.subtitle","value":"Use seu e-mail ou um provedor de login para começar. É grátis."},
 {"id":"copy.shared.login.vote","value":"Entre para votar. Você voltará a esta página."},
 {"id":"copy.shared.login.write","value":"Entre para escrever. Você voltará a esta página."},
+{"id":"copy.shared.loginAttemptExpired","value":"Seu login expirou. Volte ao login e comece de novo."},
 {"id":"copy.shared.membership.acceptInvite","value":"Aceitar o convite"},
 {"id":"copy.shared.membership.applicationPending","value":"Sua solicitação está aguardando análise. Você poderá ver as publicações quando ela for aprovada."},
 {"id":"copy.shared.membership.joining","value":"Entrando..."},

@@ -7713,6 +7713,7 @@
 {"id":"copy.shared.login.subtitle","value":"Pour commencer, utilisez votre adresse e-mail ou un service de connexion. C’est gratuit."},
 {"id":"copy.shared.login.vote","value":"Connectez-vous pour voter. Vous reviendrez ensuite sur cette page."},
 {"id":"copy.shared.login.write","value":"Connectez-vous pour écrire. Vous reviendrez ensuite sur cette page."},
+{"id":"copy.shared.loginAttemptExpired","value":"Votre connexion a expiré. Revenez à la connexion et recommencez."},
 {"id":"copy.shared.membership.acceptInvite","value":"Accepter l’invitation"},
 {"id":"copy.shared.membership.applicationPending","value":"Votre demande est en attente d’examen. Vous pourrez voir les publications une fois qu’elle sera acceptée."},
 {"id":"copy.shared.membership.joining","value":"Adhésion en cours..."},

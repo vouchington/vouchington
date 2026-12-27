@@ -27,6 +27,30 @@ describe('MFA login verification - request contract validation', () => {
     }
   })
 
+  it('names a wrong code differently from an expired login attempt', async () => {
+    const { attemptId } = await createTotpMfaLoginAttempt('coded-failures')
+    const verify = (loginAttemptId: string) =>
+      createRequest()
+        .post('/api/v1/auth/mfa/totp/verification')
+        .send({ login_attempt_id: loginAttemptId, code: '000000' })
+        .expect(401)
+
+    expect((await verify(attemptId)).body.code).toBe('MFA_CODE_INVALID')
+    expect((await verify(v7())).body.code).toBe('LOGIN_ATTEMPT_EXPIRED')
+  })
+
+  it.each([
+    { route: '/api/v1/auth/mfa/passkeys/authentication/options', fields: {} },
+    { route: '/api/v1/auth/mfa/passkeys/authentication/verification', fields: { response: {} } },
+  ])('names an expired login attempt on POST $route', async ({ route, fields }) => {
+    const response = await createRequest()
+      .post(route)
+      .send({ login_attempt_id: v7(), ...fields })
+      .expect(401)
+
+    expect(response.body.code).toBe('LOGIN_ATTEMPT_EXPIRED')
+  })
+
   it('does not charge malformed passkey requests, while a valid-shaped failed factor still counts', async () => {
     const attempt = {
       userId: v7(),

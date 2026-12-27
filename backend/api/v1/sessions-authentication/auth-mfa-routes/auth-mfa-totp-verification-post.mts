@@ -1,4 +1,5 @@
 import type { Context } from '@jongleberry/api-server'
+import { LOGIN_ATTEMPT_EXPIRED, MFA_CODE_INVALID } from '@modules/on-error/error-codes'
 import { peekLoginAttempt, countMfaLoginAttempt } from '@services/mfa'
 import { verifyTotpCode } from '@services/totp'
 import app from '../../../app.mts'
@@ -19,12 +20,12 @@ app.route('/api/v1/auth/mfa/totp/verification').post(async (ctx: Context) => {
   validateRequestContract(ctx, 'POST:/api/v1/auth/mfa/totp/verification', { body })
 
   const attempt = await peekLoginAttempt(loginAttemptId)
-  ctx.assert(attempt, 401, 'Login attempt expired or invalid')
+  if (!attempt) ctx.throw(401, 'Login attempt expired or invalid', LOGIN_ATTEMPT_EXPIRED)
   const alreadyLimited = await countMfaLoginAttempt(loginAttemptId, attempt)
   if (alreadyLimited) ctx.throw(429, 'Too many invalid verification codes. Please try again later.')
 
   const valid = await verifyTotpCode(attempt.userId, body.code)
-  ctx.assert(valid, 401, 'Invalid verification code')
+  if (!valid) ctx.throw(401, 'Invalid verification code', MFA_CODE_INVALID)
 
   ctx.json(
     await completeMfaVerification(ctx, loginAttemptId, {

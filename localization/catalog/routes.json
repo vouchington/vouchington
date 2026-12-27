@@ -37020,6 +37020,7 @@
 {"alias":"shared.login.subtitle","consumer":"web","pattern":"/login"},
 {"alias":"shared.login.vote","consumer":"web","pattern":"/login"},
 {"alias":"shared.login.write","consumer":"web","pattern":"/login"},
+{"alias":"shared.loginAttemptExpired","consumer":"web","pattern":"/login"},
 {"alias":"shared.oauthButton.connecting","consumer":"web","pattern":"/login"},
 {"alias":"shared.oauthButton.continueWith","consumer":"web","pattern":"/login"},
 {"alias":"shared.requestError.authentication","consumer":"web","pattern":"/login"},
