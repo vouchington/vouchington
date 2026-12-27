@@ -1,3 +1,9 @@
+export const API_KEY_LABEL_MAX_LENGTH = 100
+
+// hostname_crawler_configurations.priority is a signed PostgreSQL integer.
+export const CRAWLER_PRIORITY_MIN = -2_147_483_648
+export const CRAWLER_PRIORITY_MAX = 2_147_483_647
+
 export const POST_TITLE_MAX_LENGTH = 255
 
 // PostgreSQL char_length counts Unicode code points.
