@@ -45,7 +45,7 @@ export async function getPostModerationInputs(
       const { active, ...image } = attachment
       images.push(image)
     }
-    return { post: { ...postFromView(row), images }, attachments }
+    return { post: Object.assign(postFromView(row), { images }), attachments }
   })
 }
 
