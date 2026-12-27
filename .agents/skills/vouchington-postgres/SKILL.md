@@ -25,6 +25,7 @@ Default to `read()`. A SELECT on the primary needs a comment naming what a laggi
 
 - Read-after-write, locking reads, and the lookup of the winner after a unique violation or an empty `ON CONFLICT DO NOTHING`.
 - Payments, sign-in and moderation, including the queue jobs that serve them.
+- A check before a write that can refuse the request ("already suspended", "already in progress", "no such account"): a lagging replica refuses a valid request made right after another change. If it may lag, say why in a comment.
 - The fill and refresh of a cache that writes evict: a lagging replica puts the old row back until the TTL ends. Wrap the loader in `fillFromPrimary` (`@services/entity-cache/fill-from-primary`) and add a case to `cache-fill-primary.test.mts`.
 - The lookup of which cache keys to evict after a write (`entity-cache/keys.mts`).
 - Leases, cursors and other work state, and checks where a stale answer grants access. Read only that check from the primary, not the list or search around it. [Accepted visibility limits](../../../docs/overview/architecture/feeds.md#accepted-visibility-limits) names the checks that may lag.
