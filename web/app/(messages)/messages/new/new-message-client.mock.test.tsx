@@ -188,13 +188,23 @@ describe('NewMessageClient', () => {
     })
     const form = container.querySelector('[data-pw="new-message-form"]') as HTMLFormElement
     fireEvent.submit(form)
-    await waitFor(() => expect(mockSendDirectMessage).toHaveBeenCalledWith('conv-first', 'Hello!', expect.any(String)))
+    await waitFor(() =>
+      expect(mockSendDirectMessage).toHaveBeenCalledWith(
+        'conv-first',
+        'Hello!',
+        expect.any(String),
+      ),
+    )
     await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled())
 
     fireEvent.click(screen.getByTestId('add-second-recipient'))
     fireEvent.submit(form)
     await waitFor(() => expect(mockNav.push).toHaveBeenCalledWith('/messages/conv-second'))
     expect(mockCreateDirectConversation).toHaveBeenLastCalledWith(['u-2', 'u-3'])
-    expect(mockSendDirectMessage).toHaveBeenLastCalledWith('conv-second', 'Hello!', expect.any(String))
+    expect(mockSendDirectMessage).toHaveBeenLastCalledWith(
+      'conv-second',
+      'Hello!',
+      expect.any(String),
+    )
   })
 })
