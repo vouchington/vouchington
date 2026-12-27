@@ -108,14 +108,14 @@ export function ParticipantsPanel({
             data-pw='participant-item'
             className='flex items-center justify-between gap-2'
           >
-            <div className='flex items-center gap-2'>
+            <div className='flex min-w-0 items-center gap-2'>
               <UserAvatar
                 profileImagePlacement={participant.profile_image_placement}
                 username={participant.username ?? ''}
                 size='sm'
               />
-              <div>
-                <p className='text-sm'>
+              <div className='min-w-0'>
+                <p className='text-sm wrap-anywhere'>
                   {participant.username
                     ? `@${participant.username}`
                     : t('extracted.messages.participantsPanel.member_7c968fb7')}
@@ -127,7 +127,7 @@ export function ParticipantsPanel({
             </div>
             {isOwner && participant.user_id !== currentUserId ? (
               pendingRemoveId === participant.id ? (
-                <div className='flex gap-1'>
+                <div className='flex shrink-0 gap-1'>
                   <Button
                     size='sm'
                     variant='destructive'

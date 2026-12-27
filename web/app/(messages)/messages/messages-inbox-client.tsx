@@ -116,15 +116,15 @@ export function MessagesInboxClient({
             key={conversation.id}
             href={messagesHref(conversation)}
             prefetch={false}
-            className='flex items-center justify-between p-4 hover:bg-muted/50'
+            className='flex items-center justify-between gap-3 p-4 hover:bg-muted/50'
             data-pw='messages-inbox-item'
           >
-            <span className='font-medium'>
+            <span className='min-w-0 font-medium wrap-anywhere'>
               {conversation.participant_usernames?.filter(Boolean).join(', ') ||
                 conversation.title ||
                 t('extracted.messages.messagesInboxClient.directMessage_2b3c4d5e')}
             </span>
-            <span className='text-sm text-muted-foreground'>
+            <span className='shrink-0 text-sm text-muted-foreground'>
               <TimeAgo date={conversation.updated_at} />
             </span>
           </Link>
