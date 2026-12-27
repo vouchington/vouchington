@@ -12,6 +12,8 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 
 let ownerUserId = ''
+let ownerUsername = ''
+let resolveMemberId = ''
 let staffUserId = ''
 let memberUserId = ''
 let communitySlug = ''
@@ -29,6 +31,7 @@ test.beforeAll(async () => {
     'Failed to create owner user',
   )
   ownerUserId = owner.id
+  ownerUsername = `modmail-owner-${suffix}`
 
   const staff = requireTestValue(
     await createTestUser({ username: `modmail-staff-${suffix}`, administrator: true }),
@@ -54,6 +57,7 @@ test.beforeAll(async () => {
     'Failed to create resolveMember user',
   )
 
+  resolveMemberId = resolveMember.id
   communitySlug = `modmail-test-${suffix}`
   const community = await insertTestCommunity({
     createdById: owner.id,
@@ -163,22 +167,40 @@ test.describe('Modmail — mod side', () => {
     )
     await page.getByTestId('modmail-send-button').click()
     await responsePromise
+    await expect(page.getByTestId('modmail-thread-messages')).toContainText(`@${ownerUsername}`)
   })
 
-  test('mod can resolve a modmail thread', async ({ page }) => {
-    await loginAsUser(page, ownerUserId)
-    await navigateTo(
-      page,
-      `/communities/${communitySlug}/settings/moderation/modmail/${resolveThreadId}`,
-    )
+  test('a member keeps an unsent draft when a mod resolves the thread', async ({
+    page,
+    withMonitoredPage,
+  }) => {
+    await loginAsUser(page, resolveMemberId)
+    await navigateTo(page, `/messages/modmail/${communitySlug}/${resolveThreadId}`)
+    const input = page.getByTestId('modmail-compose-input')
+    await input.pressSequentially('Unsaved reply')
+    await withMonitoredPage(async modPage => {
+      await loginAsUser(modPage, ownerUserId)
+      await navigateTo(
+        modPage,
+        `/communities/${communitySlug}/settings/moderation/modmail/${resolveThreadId}`,
+      )
 
-    await expect(page.getByTestId('modmail-resolve-button')).toBeVisible()
-    const responsePromise = page.waitForResponse(
-      res => res.url().includes('/modmail/') && res.status() === 200,
+      await modPage.getByTestId('modmail-resolve-button').click()
+      await expect(modPage.getByTestId('modmail-resolve-button')).toBeHidden()
+    })
+    const conflict = page.waitForResponse(
+      res =>
+        res.url().includes(`/modmail/${resolveThreadId}/messages`) &&
+        res.request().method() === 'POST',
     )
-    await page.getByTestId('modmail-resolve-button').click()
-    await responsePromise
-    await expect(page.getByTestId('modmail-resolve-button')).toBeHidden()
+    await page.getByTestId('modmail-send-button').click()
+    expect((await conflict).status()).toBe(409)
+    await expect(page.getByTestId('modmail-thread-view').getByRole('alert')).toContainText(
+      /resolved/i,
+    )
+    await expect(input).toHaveValue('Unsaved reply')
+    await expect(input).not.toBeEditable()
+    await expect(page.getByTestId('modmail-send-button')).toBeHidden()
   })
 
   test('send-modmail button is visible for site staff', async ({ page }) => {
