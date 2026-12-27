@@ -43,6 +43,7 @@ describe('CopyrightNoticeDetailView', () => {
     )
 
     expect(screen.getByText(/US DMCA · .* · Current claimant/)).toBeInTheDocument()
+    expect(screen.getByText('Status: Active')).toBeInTheDocument()
     expect(screen.getByText('Notice received', { exact: false })).toBeInTheDocument()
     expect(screen.getByText('Material withheld', { exact: false })).toBeInTheDocument()
     expect(screen.queryByText(/notice_received/)).not.toBeInTheDocument()
@@ -107,13 +108,19 @@ describe('CopyrightNoticeDetailView', () => {
               event_type: 'guest_capability_issued',
               created_at: '2026-01-04T00:00:00.000Z',
             },
+            {
+              id: 'event-126',
+              event_type: 'submission_assessed',
+              created_at: '2026-01-05T00:00:00.000Z',
+            },
           ],
         }}
         responseEligibility={{ viewer_role: 'staff', respondable_target_ids: [] }}
       />,
     )
 
-    expect(screen.getByText('guest capability issued', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('Guest capability issued', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('Submission assessed', { exact: false })).toBeInTheDocument()
   })
   it('renders stored statements only when available', () => {
     const notice = {

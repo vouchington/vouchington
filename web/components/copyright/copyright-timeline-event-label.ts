@@ -23,8 +23,18 @@ function isCaseFacingEventType(eventType: string): eventType is CaseFacingEventT
   return Object.hasOwn(caseFacingEventLabels, eventType)
 }
 
+const restrictionStatusLabels = {
+  active: 'Active',
+  lifted: 'Lifted',
+  pending: 'Pending',
+} as const satisfies Record<'active' | 'lifted' | 'pending', string>
+
+export function copyrightRestrictionStatusLabel(status: 'active' | 'lifted' | 'pending'): string {
+  return restrictionStatusLabels[status]
+}
+
 export function copyrightTimelineEventLabel(eventType: string, t: Translator): string {
-  return isCaseFacingEventType(eventType)
-    ? t(caseFacingEventLabels[eventType])
-    : eventType.replaceAll('_', ' ')
+  if (isCaseFacingEventType(eventType)) return t(caseFacingEventLabels[eventType])
+  const label = eventType.replaceAll('_', ' ')
+  return label ? `${label[0]!.toUpperCase()}${label.slice(1)}` : label
 }

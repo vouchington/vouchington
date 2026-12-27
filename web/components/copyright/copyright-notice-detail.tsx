@@ -9,7 +9,10 @@ import {
   type CopyrightParticipantNoticeDetail,
 } from '@/types/copyright-notices'
 import { CopyrightNoticeStatements } from './copyright-notice-statements'
-import { copyrightTimelineEventLabel } from './copyright-timeline-event-label'
+import {
+  copyrightRestrictionStatusLabel,
+  copyrightTimelineEventLabel,
+} from './copyright-timeline-event-label'
 import { TextLink } from '@/components/ui/text-link'
 import { copyrightCaseLabel } from './copyright-case-label'
 
@@ -68,7 +71,9 @@ export function CopyrightNoticeDetailView({
               ) : (
                 <p>Hosted material is not visible to this viewer.</p>
               )}
-              <p className='text-sm text-muted-foreground'>Status: {target.restriction_status}</p>
+              <p className='text-sm text-muted-foreground'>
+                Status: {copyrightRestrictionStatusLabel(target.restriction_status)}
+              </p>
             </li>
           ))}
         </ul>
