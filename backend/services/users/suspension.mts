@@ -22,7 +22,8 @@ export async function suspendUser(
 ): Promise<PrivateUser> {
   if (!isAdminUser(currentUser)) throw createHttpError(403, 'Forbidden')
 
-  const user = await getPrivateUserByAny(userId)
+  // A lagging replica could refuse this from a suspension state that has since changed.
+  const user = await getPrivateUserByAny(userId, { readOnly: false })
   if (!user) throw createHttpError(404, 'User not found')
   assertSuspensionTarget(currentUser!, user, staffTargets)
   if (user.suspended_at) throw createCodedError(409, 'User is already suspended', CONFLICT)
@@ -92,7 +93,8 @@ export async function unsuspendUser(
 ): Promise<PrivateUser> {
   if (!isAdminUser(currentUser)) throw createHttpError(403, 'Forbidden')
 
-  const user = await getPrivateUserByAny(userId)
+  // A lagging replica could refuse this from a suspension state that has since changed.
+  const user = await getPrivateUserByAny(userId, { readOnly: false })
   if (!user) throw createHttpError(404, 'User not found')
   if (!user.suspended_at) throw createCodedError(409, 'User is not suspended', CONFLICT)
 

@@ -1,7 +1,11 @@
 import { v7 } from 'uuid'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { createTestUser, insertTestOAuthAccount } from '@voucha/test-helpers'
-import { answerPostgresReadsForTest } from '@voucha/test-helpers/injected-failures'
+import {
+  createRandomEmailAddress,
+  createTestUser,
+  insertTestOAuthAccount,
+} from '@voucha/test-helpers'
+import { answerPostgresWritesForTest } from '@voucha/test-helpers/injected-failures'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { upsertUser } from './create.mts'
 import {
@@ -21,9 +25,8 @@ describe('user reads after a write use the primary', () => {
     const unsuspended = await observeTestPostgresQueryPools('/* getPrivateUserByAny */', () =>
       unsuspendUser(admin, user.id),
     )
-    // The first read only checks the target; the transaction rechecks it.
-    expect(suspended.pools).toEqual(['read', 'write'])
-    expect(unsuspended.pools).toEqual(['read', 'write'])
+    expect(suspended.pools).toEqual(['write'])
+    expect(unsuspended.pools).toEqual(['write'])
     expect(suspended.result.suspended_at).toBeTruthy()
     expect(unsuspended.result.suspended_at).toBeNull()
   })
@@ -44,6 +47,29 @@ describe('user reads after a write use the primary', () => {
     expect(updated.result.is_engagement_emails_enabled).toBe(false)
   })
 
+  it('sign-in finds an existing account on the primary', async () => {
+    const providerUserId = `test-facebook-${v7()}`
+    const account = await insertTestOAuthAccount('facebook', providerUserId, null)
+    const session = { sessionId: v7(), deviceId: v7() }
+    const oauth = { oauthAccount: { provider: 'facebook' as const, account }, ...session }
+    const email = { emailAddress: createRandomEmailAddress(), ...session }
+    const oauthUser = await upsertUser(oauth)
+    const emailUser = await upsertUser(email)
+
+    const byOAuth = await observeTestPostgresQueryPools(
+      '/* getOAuthAccountByProviderUserId */',
+      () => upsertUser(oauth),
+    )
+    const byEmail = await observeTestPostgresQueryPools('/* getPrivateUserByAny */', () =>
+      upsertUser(email),
+    )
+
+    expect(byOAuth.result.id).toBe(oauthUser.id)
+    expect(byOAuth.pools).toEqual(['write'])
+    expect(byEmail.result.id).toBe(emailUser.id)
+    expect(byEmail.pools).toEqual(['write'])
+  })
+
   it('a lost OAuth sign-up race signs in the winner', async () => {
     const providerUserId = `test-facebook-${v7()}`
     const account = await insertTestOAuthAccount('facebook', providerUserId, null)
@@ -54,7 +80,7 @@ describe('user reads after a write use the primary', () => {
     }
     const winner = await upsertUser(options)
     // The first lookup runs before the winner commits; only the recovery lookup may find it.
-    onTestFinished(answerPostgresReadsForTest('/* getOAuthAccountByProviderUserId */', [[]]))
+    onTestFinished(answerPostgresWritesForTest('/* getOAuthAccountByProviderUserId */', [[]]))
 
     const { pools, result } = await observeTestPostgresQueryPools(
       '/* getOAuthAccountByProviderUserId */',

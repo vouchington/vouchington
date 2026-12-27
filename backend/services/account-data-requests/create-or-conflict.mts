@@ -14,7 +14,8 @@ export async function createDataRequestOrConflict(
   userId: string,
   requestedById: string,
 ): Promise<CreateDataRequestOrConflictResult> {
-  const existing = await readLatestDataRequest(userId, requestedById)
+  // On a lagging replica a finished request still looks active and would block a new one.
+  const existing = await withPrimaryReads(() => readLatestDataRequest(userId, requestedById))
   if (existing && isActiveDataRequest(existing)) {
     return { type: 'conflict', existing }
   }

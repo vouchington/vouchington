@@ -322,6 +322,7 @@
 {"key":"7792c44e243ee6b6a834755912110ae6#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"for-update"}
 {"file":"backend/services/posts/metrics-batch.mts","key":"77d80013336cd6044956bdb7fdda7a34#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"77dd99fef025364e5dc59646798c4067#1","file":"backend/services/account-data-requests/recovery.mts","category":"skip-locked"}
+{"file":"backend/services/oauth-accounts/connect.mts","key":"784203a1c544e559c72ebc349e3b9ed2#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"78ef698171dde959d3f73e239035a747#1","file":"backend/services/oauth-authorization-server/authorization-code-tokens.mts","category":"for-update"}
 {"file":"backend/services/comments/descendant-probe.mts","key":"792c4a7071f17bb0f6fbc323f0948f28#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/comments/descendant-probe.mts","key":"792c4a7071f17bb0f6fbc323f0948f28#2","reason":"executor SQL could not be resolved","count":1}
@@ -635,7 +636,6 @@
 {"file":"backend/services/review-disputes/resolve.mts","key":"d7d7b1fe09d93ea7b9789a788e7c23f7#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"d82141d5c5a0419a7677d0be3700de04#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"skip-locked"}
 {"key":"d83ad315c9277dd935ca4d9e64b9d102#1","file":"backend/services/topics/aliases.mts","category":"for-update"}
-{"file":"backend/services/oauth-accounts/connect.mts","key":"d905387b009d218b5dc2820553b4f7e6#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"d9ee1a927d824d4413a219ce06e7b093#1","file":"backend/services/topics/unlink-topic-alias-category-phase.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/read-models-staff-email-intakes.mts","key":"da3f89a7b897c03b2f17099928a04cdc#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/urls-hostnames/search.mts","key":"da60a4434d39968b828084275e4f9bb3#1","reason":"executor SQL could not be resolved","count":1}

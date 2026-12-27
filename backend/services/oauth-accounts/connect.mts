@@ -1,7 +1,7 @@
 import { invalidate } from '@services/entity-cache/invalidate'
 import {
-  read,
   withTransactionOptions,
+  write,
   type QueryOptions,
   type TransactionQuery,
 } from '@data-stores/psql'
@@ -151,12 +151,13 @@ export async function runOAuthAccountConnectionPostCommitEffects(userId: string)
   }
 }
 
+/** Sign-in reads the primary: a lagging replica would miss a connection just made and refuse it. */
 export async function getOAuthAccountByProviderUserId(
   provider: OAuthProvider,
   providerUserId: string,
 ): Promise<OAuthAccount | null> {
   const config = providerTableConfigs[provider]
-  const { rows } = await read<OAuthAccount>(
+  const { rows } = await write<OAuthAccount>(
     `/* getOAuthAccountByProviderUserId */ SELECT
       ${config.accountIdColumn ? `${config.accountIdColumn} AS account_id,` : ''}
       user_id,
