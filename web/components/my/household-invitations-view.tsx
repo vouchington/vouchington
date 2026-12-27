@@ -64,7 +64,6 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
             label=''
             placeholder={t('settings.householdInvitations.searchByUsername')}
             ariaLabel={t('settings.householdInvitations.username')}
-            clearOnTextEdit
             onChange={props.onSelectUser}
             disabled={props.pending}
             dataPw={{ input: 'household-invitation-user' }}

@@ -7485,6 +7485,7 @@
 {"descriptor":null,"id":"copy.shared.dialogLoadError.description"},
 {"descriptor":null,"id":"copy.shared.dialogLoadError.reload"},
 {"descriptor":null,"id":"copy.shared.dialogLoadError.title"},
+{"descriptor":null,"id":"copy.shared.discussionTopicNotChosen"},
 {"descriptor":null,"id":"copy.shared.emailList.empty"},
 {"descriptor":null,"id":"copy.shared.emailNeeded.body"},
 {"descriptor":null,"id":"copy.shared.emailNeeded.title"},

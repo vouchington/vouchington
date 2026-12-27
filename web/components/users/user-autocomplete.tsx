@@ -11,14 +11,13 @@ const NO_EXCLUSIONS: ReadonlySet<string> = new Set()
 interface Props {
   value: string | null
   label: string
+  /** Editing the text of a chosen user clears the choice: both arguments are empty. */
   onChange: (id: string, username: string) => void
   placeholder?: string
   id?: string
   disabled?: boolean
   /** Accessible name; defaults to the generic search label. Include any visible label text. */
   ariaLabel?: string
-  /** Clear the stored id when the user edits the search text without re-selecting a result. */
-  clearOnTextEdit?: boolean
   dataPw?: {
     input?: string
     item?: string
@@ -33,7 +32,6 @@ export function UserAutocomplete({
   id,
   disabled,
   ariaLabel,
-  clearOnTextEdit,
   dataPw,
 }: Props) {
   const t = useTranslations()
@@ -52,13 +50,9 @@ export function UserAutocomplete({
       id={id}
       disabled={disabled}
       dataPw={dataPw}
-      onQueryChange={
-        clearOnTextEdit
-          ? () => {
-              if (value) onChange('', '')
-            }
-          : undefined
-      }
+      onQueryChange={() => {
+        if (value) onChange('', '')
+      }}
       onSelect={(user: PublicUser, { setQuery }: { setQuery: (query: string) => void }) => {
         onChange(user.id, user.username ?? '')
         setQuery(getUserLabel(user, t))

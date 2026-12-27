@@ -69,7 +69,6 @@ export function CopyrightEmailApprovalOwnerPicker({
         label=''
         value={target.user_id || null}
         onChange={onUser}
-        clearOnTextEdit
       />
     )
   if (target.surface === 'topic-logo-image' || target.surface === 'topic-hero-image')
@@ -79,7 +78,6 @@ export function CopyrightEmailApprovalOwnerPicker({
         label=''
         value={target.topic_id || null}
         onChange={onTopic}
-        clearOnTextEdit
       />
     )
   if (target.surface === 'community-profile-image' || target.surface === 'community-banner-image')

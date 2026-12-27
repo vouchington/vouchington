@@ -140,7 +140,6 @@ export function MergeClient({ topic }: { topic: Topic }) {
               value={destinationTopicId || null}
               excludeIds={[topic.id]}
               disabled={submitting}
-              clearOnTextEdit
               onChange={handleDestinationChange}
             />
             {!destinationTopicName && (

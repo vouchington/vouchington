@@ -21,7 +21,6 @@ export function TopHashtagLinkForm({
       <TopicAutocomplete
         value={selectedTopic?.id ?? null}
         label={selectedTopic?.name ?? ''}
-        clearOnTextEdit
         onChange={(id, name) => onSelect(id ? { id, name } : null)}
       />
       <div className='flex gap-2'>

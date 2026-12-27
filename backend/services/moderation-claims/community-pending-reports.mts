@@ -105,7 +105,7 @@ async function fetchPostCommentReports(
       r.entity_type,
       r.entity_id,
   `
-  appendReportTargetColumns(query, { includeAvailable: true })
+  appendReportTargetColumns(query, { includePreview: true })
   query.append(sql`,
       r.reason,
       r.note,

@@ -1,3 +1,4 @@
+import { isCheckViolation } from '@vouchington/postgres'
 import type { TransactionQuery } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
@@ -15,8 +16,7 @@ export async function lockActivePostAuthorImageAdmission(
         // lock-reason: prevents: admitting an authored post after the account deletion fence; writer: post creation and account deletion.
         await lockActiveUserSubjectsForMutation(query, [creatorId])
       } catch (err) {
-        if ((err as { code?: string }).code === '23514')
-          throw createHttpError(409, 'Author is not active')
+        if (isCheckViolation(err)) throw createHttpError(409, 'Author is not active')
         throw err
       }
     },

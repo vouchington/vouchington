@@ -4,7 +4,7 @@ import type { ContentProvenance } from '@voucha/types/entities/content-provenanc
 import { userHasLiveCommunityStaffRole } from '@services/community-member-vacations/live-staff'
 import type { DirectMessage } from './types.mts'
 import { admitConversationParticipants } from './participant-admission.mts'
-import { conversationMessageInsert } from './conversation-message-insert.mts'
+import { insertConversationMessage } from './conversation-message-insert.mts'
 
 /**
  * First post in a staff-only thread. The caller already found no active participant row.
@@ -73,8 +73,8 @@ async function createLiveStaffMessage(
   await admitConversationParticipants(query, conversationId, [
     { userId: currentUserId, role: 'admin' },
   ])
-  const { rows: messageRows } = await query(
-    conversationMessageInsert(currentUserId, provenance, conversationId, bodyText),
+  return (
+    (await insertConversationMessage(currentUserId, provenance, conversationId, bodyText, query)) ??
+    null
   )
-  return (messageRows[0] as DirectMessage | undefined) ?? null
 }

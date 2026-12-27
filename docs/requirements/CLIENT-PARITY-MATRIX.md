@@ -130,6 +130,11 @@ the clients repository yet.
 
 ### Staff and MCP
 
+- Swift and .NET still need to show plain-text excerpts on community and staff report cards
+  and link to the full comment or post when the excerpt is truncated.
+- Swift and .NET need to use `preview.declared_language` and `preview.lingua_rs_detected_language`
+  for the excerpt independently of the title.
+
 - Show and filter report clusters by `about_community_moderator`.
 - Finish the copyright AI review flows
   ([clients #397](https://github.com/vouchington/vouchington-clients/issues/397)).

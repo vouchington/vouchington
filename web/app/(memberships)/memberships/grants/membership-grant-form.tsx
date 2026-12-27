@@ -73,7 +73,6 @@ export function MembershipGrantForm({
           value={state.userId}
           onChange={id => dispatch({ userId: id })}
           placeholder={t('extracted.grants.membershipsAdminClient.searchUsers_beb0e209')}
-          clearOnTextEdit
           dataPw={{
             input: 'memberships-grant-user-input',
             item: 'memberships-grant-user-item',
