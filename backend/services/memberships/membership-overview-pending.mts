@@ -44,6 +44,7 @@ export async function getMembershipPendingState(userId: string) {
       kind:
         | 'cancel_source'
         | 'automatic_refund'
+        | 'administrator_refund'
         | 'ineligible_purchase_reversal'
         | 'collision_resolution'
       status: 'pending' | 'failed'
