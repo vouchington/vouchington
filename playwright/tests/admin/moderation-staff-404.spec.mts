@@ -61,7 +61,7 @@ function trackConsoleIssues(page: Page, expected404Paths: readonly string[]): st
   return issues
 }
 
-test.describe('Staff 404 titles and 404 console cleanliness', () => {
+test.describe('Staff page access, 404 titles and console cleanliness', () => {
   test('non-staff member opening staff routes gets the generic 404 title without React key or script-tag console errors', async ({
     page,
   }) => {
@@ -104,20 +104,20 @@ test.describe('Staff 404 titles and 404 console cleanliness', () => {
     expect(consoleIssues).toStrictEqual([])
   })
 
-  test('site moderator without community role opening community moderation gets the generic 404 title', async ({
+  test('site moderator without community role opens community moderation without the community settings', async ({
     page,
   }) => {
     const moderator = await createSiteModeratorUser()
-    const communityModerationPath = '/communities/voucha-platform/settings/moderation'
-    const consoleIssues = trackConsoleIssues(page, [communityModerationPath])
+    const consoleIssues = trackConsoleIssues(page, [])
 
     await loginAsUser(page, moderator.id)
-    await navigateTo(page, communityModerationPath)
+    await navigateTo(page, '/communities/voucha-platform/settings/moderation')
 
-    const statusTitle = page.getByTestId('status-page-title')
-    await expect(statusTitle).toBeVisible()
-    await expect(statusTitle).toContainText('Page not found')
-    await expect(page).toHaveTitle('Vouchington')
+    await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
+    await expect(page.getByTestId('modmail-inbox')).toBeVisible()
+    await expect(page.getByTestId('community-post-type-settings-form-save-post-types')).toHaveCount(
+      0,
+    )
     expect(consoleIssues).toStrictEqual([])
   })
 
