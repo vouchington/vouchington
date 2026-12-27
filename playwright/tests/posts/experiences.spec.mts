@@ -110,7 +110,6 @@ test.describe('Create Experience Page', () => {
   test('redirects to login when not authenticated', async ({ page }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/experiences/create')
-    // Should redirect to login
     await page.waitForURL(/\/login/)
     expect(page.url()).toContain('/login')
   })

@@ -28,7 +28,6 @@ test.beforeAll(async () => {
   )
   ownerUserId = owner.id
 
-  // Community with automod actions seeded
   communitySlug = `automod-panel-${suffix}`
   const community = await insertTestCommunity({
     createdById: owner.id,

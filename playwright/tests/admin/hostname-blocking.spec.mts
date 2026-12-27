@@ -15,7 +15,6 @@ test.describe('Admin Hostname Blocking', () => {
 
     await navigateTo(page, '/')
 
-    // Block the hostname via API
     const blockResult = await page.evaluate(async (id: string) => {
       const response = await fetch(`/api/v1/hostnames/${id}`, {
         method: 'PATCH',
@@ -33,7 +32,6 @@ test.describe('Admin Hostname Blocking', () => {
       totals: null,
     })
 
-    // Verify it appears in the blocked hostnames list
     const blockedList = await page.evaluate(findBlockedHostnameInList, hostnameId)
 
     expect(blockedList.status).toBe(200)
@@ -48,7 +46,6 @@ test.describe('Admin Hostname Blocking', () => {
       is_blocked: true,
     })
 
-    // Navigate as non-logged-in user — no login
     await page.context().clearCookies()
     await navigateTo(page, '/')
 
@@ -79,7 +76,6 @@ test.describe('Admin Hostname Blocking', () => {
       hostname: `pw-401-${rand()}.example.com`,
     })
 
-    // No login — unauthenticated request
     await page.context().clearCookies()
     await navigateTo(page, '/')
 

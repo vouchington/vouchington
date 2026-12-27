@@ -8,10 +8,6 @@ import { insertTestCommunityListItem } from '../../../backend/test-helpers/entit
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
 import { createTopicRevision } from '../../../backend/services/topic-revisions/index.mts'
 
-/**
- * Topic aside tests — TopicCommunitiesAside & TopicDescriptionAside
- */
-
 let topicId: string
 let topicSlug: string
 let communitySlug: string

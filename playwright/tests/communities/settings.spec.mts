@@ -11,11 +11,6 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
 
-/**
- * Community settings page tests.
- * Tests settings form, moderation queue, applications, and invites pages.
- */
-
 let COMMUNITY_SLUG = ''
 let COMMUNITY_NAME = ''
 let COMMUNITY_ID = ''

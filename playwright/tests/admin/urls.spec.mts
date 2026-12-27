@@ -112,14 +112,12 @@ test.describe('Admin URLs', () => {
     await page.context().clearCookies()
     await navigateTo(page, '/urls')
 
-    // Should redirect to login
     await expect(page).toHaveURL('/login?next=%2Furls')
   })
 
   test('should allow admin to view URLs list', async ({ page }) => {
     await navigateTo(page, '/urls')
 
-    // Check page title
     await expect(page.getByTestId('page-header-title')).toContainText('URLs')
 
     // Search for this spec's URL so pagination cannot hide it.
@@ -129,12 +127,10 @@ test.describe('Admin URLs', () => {
     await searchInput.pressSequentially(page1Url)
     await page.getByTestId('client-search-submit').click()
 
-    // Check that test URL is visible
     await expect(page.locator('main')).toContainText(page1Url)
     const nextPageLinks = page.locator('a').filter({ hasText: 'Next Page' })
     await expect(nextPageLinks).toHaveCount(0)
 
-    // URL text opens externally
     const urlExternalLink = page
       .getByTestId('url-list-page-external-link')
       .filter({ hasText: page1Url })
@@ -143,7 +139,6 @@ test.describe('Admin URLs', () => {
     await expect(urlExternalLink).toHaveAttribute('target', '_blank')
     await expect(page.getByTestId('url-list-page-view').first()).toBeVisible()
 
-    // Hostname links to the in-app domain page
     await expect(page.getByTestId('url-hostname-link').first()).toHaveAttribute(
       'href',
       `/domain/${hostname}`,
@@ -181,7 +176,6 @@ test.describe('Admin URLs', () => {
 
     await expect(page).toHaveURL(`/url/${encodeURIComponent(page1Url)}`)
 
-    // h1 is the URL string itself
     await expect(page.getByRole('heading', { level: 1 })).toContainText(page1Url)
 
     // Breadcrumbs: Web Search (link), Domains (link), URL (current page — span)
@@ -191,11 +185,9 @@ test.describe('Admin URLs', () => {
     await expect(breadcrumbNav.locator('a').filter({ hasText: 'Domains' })).toBeVisible()
     await expect(breadcrumbNav.locator('[aria-current="page"]')).toContainText('URL')
 
-    // Inline crawls table renders with data
     await expect(page.locator('tbody tr').first()).toBeVisible()
     await expect(page.locator('tbody tr').first()).toContainText('200')
 
-    // Trigger Crawl button is in the aside (complementary region)
     const triggerCrawlBtn = page.getByTestId('trigger-url-crawl-button-crawl')
     await expect(triggerCrawlBtn).toBeVisible()
   })
@@ -209,7 +201,6 @@ test.describe('Admin URLs', () => {
     await navigateTo(page, `/url/${encodeURIComponent(page1Url)}`)
     await expect(page).toHaveURL(`/url/${encodeURIComponent(page1Url)}`)
 
-    // Click trigger crawl button
     const triggerCrawlBtn = page.locator('button').filter({ hasText: /trigger crawl/i })
     await triggerCrawlBtn.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
@@ -220,9 +211,7 @@ test.describe('Admin URLs', () => {
       page.locator('[data-sonner-toast]').filter({ hasText: 'Crawl enqueued' }),
     ).toBeVisible()
 
-    // URL should not have changed
     await expect(page).toHaveURL(`/url/${encodeURIComponent(page1Url)}`)
-    // h1 still shows the URL
     await expect(page.getByRole('heading', { level: 1 })).toContainText(page1Url)
   })
 
@@ -231,7 +220,6 @@ test.describe('Admin URLs', () => {
 
     await expect(page).toHaveURL(`/url/${encodeURIComponent(page1Url)}/crawls/${crawlId}`)
 
-    // Check crawl detail page
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Crawl Details')
     await expect(page.locator('main').filter({ hasText: '200' }).first()).toBeVisible()
 
@@ -243,7 +231,6 @@ test.describe('Admin URLs', () => {
     await expect(breadcrumbNav.locator('a').filter({ hasText: 'URL' })).toBeVisible()
     await expect(breadcrumbNav.locator('[aria-current="page"]')).toContainText('Crawl')
 
-    // Check content section
     const contentHeading = page.getByRole('heading', { level: 2 }).filter({ hasText: 'Content' })
     await expect(contentHeading).toBeVisible()
     await expect(

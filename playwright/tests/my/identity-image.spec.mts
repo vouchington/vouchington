@@ -66,16 +66,13 @@ test.describe('Identity Profile Image', () => {
     await loginAsUser(page, user.id)
     await navigateTo(page, '/my/identity')
 
-    // Remove button should be visible (image is seeded)
     await expect(page.getByTestId('identity-profile-image-remove')).toBeVisible()
 
-    // Click remove
     await page.getByTestId('identity-profile-image-remove').click()
     await expect(page.locator('[data-sonner-toast][data-type="success"]')).toContainText(
       /profile image removed/i,
     )
 
-    // Remove button should be gone
     await expect(page.getByTestId('identity-profile-image-remove')).toBeHidden()
   })
 })

@@ -37,7 +37,6 @@ test.describe('Cookie Consent Banner', () => {
     await expect(page.getByTestId('cookie-consent-accept-all-button')).toBeVisible()
     await expect(page.getByTestId('cookie-consent-essential-only-button')).toBeVisible()
 
-    // GTM script should not be injected when no consent
     const gtmScript = page.locator(gtmScriptSelector)
     await expect(gtmScript).toHaveCount(0)
   })
@@ -50,10 +49,8 @@ test.describe('Cookie Consent Banner', () => {
 
     await page.getByTestId('cookie-consent-accept-all-button').click()
 
-    // Banner should disappear
     await expect(banner).toBeHidden()
 
-    // Consent stored in localStorage
     const consent = await page.evaluate(() => localStorage.getItem('cookie-consent'))
     expect(consent).toBe('all')
   })
@@ -77,14 +74,11 @@ test.describe('Cookie Consent Banner', () => {
 
     await page.getByTestId('cookie-consent-essential-only-button').click()
 
-    // Banner should disappear
     await expect(banner).toBeHidden()
 
-    // Consent stored as essential
     const consent = await page.evaluate(() => localStorage.getItem('cookie-consent'))
     expect(consent).toBe('essential')
 
-    // GTM script should NOT be injected
     const gtmScript = page.locator(gtmScriptSelector)
     await expect(gtmScript).toHaveCount(0)
   })

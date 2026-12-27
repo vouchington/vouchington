@@ -23,11 +23,9 @@ async function openPaletteAndNavigate(
   await waitForBelowFoldHydration(page)
   await searchButton.click()
 
-  // Wait for the command dialog input to appear
   const input = page.getByTestId('search-input')
   await expect(input).toBeVisible()
 
-  // Type the label to match shortcuts
   await input.pressSequentially(label)
 
   // Wait for the matching item inside the "Pages" group.

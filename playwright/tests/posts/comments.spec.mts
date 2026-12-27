@@ -50,10 +50,8 @@ test.describe('Comments', () => {
   test('comment tree renders on discussion page', async ({ page }) => {
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
 
-    // Comments section should appear
     await expect(page.getByTestId('comments-heading')).toBeVisible()
 
-    // Seeded comments should be visible
     const commentBodies = page.getByTestId('comment-node-content')
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
     await expect(commentBodies.filter({ hasText: 'This is Reply B' })).toBeVisible()
@@ -74,7 +72,6 @@ test.describe('Comments', () => {
     const commentA = commentANode(page)
     await commentA.getByTestId('comment-collapse-button').first().click()
 
-    // Children should be hidden
     await expect(commentBodies.filter({ hasText: 'This is Reply B' })).toBeHidden()
     await expect(commentBodies.filter({ hasText: 'This is Reply C' })).toBeHidden()
 
@@ -90,11 +87,9 @@ test.describe('Comments', () => {
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
     await waitForCommentTree(page.getByTestId('comment-tree'))
 
-    // Click Reply on the first comment
     const replyButton = page.getByTestId('comment-reply-button').first()
     await replyButton.click()
 
-    // Reply form should appear
     await expect(page.getByTestId('comment-reply-textarea')).toBeVisible()
     await expect(page.getByTestId('comment-reply-cancel')).toBeVisible()
     const replyForm = page
@@ -110,12 +105,10 @@ test.describe('Comments', () => {
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
     await waitForCommentTree(page.getByTestId('comment-tree'))
 
-    // Open reply form
     const replyButton = page.getByTestId('comment-reply-button').first()
     await replyButton.click()
     await expect(page.getByTestId('comment-reply-textarea')).toBeVisible()
 
-    // Cancel
     await page.getByTestId('comment-reply-cancel').click()
     await expect(page.getByTestId('comment-reply-textarea')).toBeHidden()
   })
@@ -154,7 +147,6 @@ test.describe('Comments', () => {
     // Should show the root discussion link (exclude breadcrumb nav)
     await expect(page.locator('main').getByTestId('comment-permalink-root-link')).toBeVisible()
 
-    // Should show Reply D as descendant
     const commentBodies = page.getByTestId('comment-node-content')
     await expect(commentBodies.filter({ hasText: 'This is Reply D' })).toBeVisible()
   })
@@ -162,14 +154,12 @@ test.describe('Comments', () => {
   test('permalink link navigates to comment page', async ({ page }) => {
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
 
-    // Wait for Comment A to load
     const commentBodies = page.getByTestId('comment-node-content')
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
 
     const commentA = commentANode(page)
     await commentA.getByTestId('comment-permalink-link').first().click()
 
-    // Should navigate to the comment permalink page
     await expect(page).toHaveURL(`/discussion/${DISCUSSION_ID}/comment/${COMMENT_A_ID}`)
   })
 
@@ -247,7 +237,6 @@ test.describe('Comments', () => {
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
     await waitForCommentTree(page.getByTestId('comment-tree'))
 
-    // Type markdown bold text into the root reply textarea
     const textarea = page.getByTestId('root-comment-textarea')
     await textarea.pressSequentially(`**${replyText}**`)
 
@@ -262,12 +251,10 @@ test.describe('Comments', () => {
     await page.context().clearCookies()
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
 
-    // Sign in to comment link should appear in the top-level reply area
     await expect(page.getByTestId('comment-sign-in-link')).toBeVisible()
   })
 
   test('comment form is always shown even on posts with no comments', async ({ page }) => {
-    // Create a fresh post with no comments
     const unique = randomSuffix()
     const user = requireTestValue(
       await createTestUser({ username: `pw-nocomments-${unique}` }),
@@ -283,10 +270,8 @@ test.describe('Comments', () => {
 
     await navigateTo(page, `/discussion/${postId}`)
 
-    // Comments section heading should appear
     await expect(page.locator('main').getByTestId('comments-heading')).toBeVisible()
 
-    // Comment form should be visible even with no comments
     await expect(page.getByTestId('root-comment-textarea')).toBeVisible()
   })
 })

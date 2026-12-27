@@ -9,10 +9,6 @@ import {
   insertTestCommunityApplication,
 } from '../../../backend/test-helpers/index.mts'
 
-/**
- * End-to-end community application review (approve / reject) and resulting member state tests.
- */
-
 async function seedPrivateCommunityWithApplication(options: { prefix: string; message: string }) {
   const suffix = randomSuffix()
   const owner = requireTestValue(

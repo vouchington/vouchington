@@ -112,11 +112,9 @@ test.describe('/my/bans — appeal filing', () => {
 
     await expect(page.getByTestId('my-bans-list')).toBeVisible()
 
-    // Open the appeal dialog
     await page.getByTestId('appeal-dialog-trigger').first().click()
     await expect(page.getByTestId('appeal-form')).toBeVisible()
 
-    // Select a reason
     await page.getByRole('combobox').click()
     await page.getByRole('listbox').getByTestId('appeal-reason-option-incorrect_facts').click()
     await expect(page.getByRole('listbox')).toBeHidden()
@@ -130,7 +128,6 @@ test.describe('/my/bans — appeal filing', () => {
     await expect(page.getByTestId('appeal-submit-button')).toBeEnabled()
     await statement.press('ControlOrMeta+Enter')
 
-    // Dialog closes on success.
     await expect(page.getByTestId('appeal-form')).toBeHidden()
   })
 })
@@ -142,11 +139,9 @@ test.describe('/my/removed-posts — appeal filing', () => {
 
     await expect(page.getByTestId('my-removed-posts-list')).toBeVisible()
 
-    // Open the appeal dialog
     await page.getByTestId('appeal-dialog-trigger').first().click()
     await expect(page.getByTestId('appeal-form')).toBeVisible()
 
-    // Select a reason
     await page.getByRole('combobox').click()
     await page.getByRole('listbox').getByTestId('appeal-reason-option-context_missing').click()
     await expect(page.getByRole('listbox')).toBeHidden()
@@ -162,7 +157,6 @@ test.describe('/my/removed-posts — appeal filing', () => {
     await expect(page.getByTestId('appeal-submit-button')).toBeEnabled()
     await statement.press('ControlOrMeta+Enter')
 
-    // Dialog closes on success.
     await expect(page.getByTestId('appeal-form')).toBeHidden()
   })
 })

@@ -136,7 +136,6 @@ test.describe('User profile page', () => {
   test('Posts tab dropdown shows sub-navigation and supports navigation', async ({ page }) => {
     await navigateTo(page, `/user/${TEST_USER_USERNAME}`)
 
-    // Open the Posts dropdown
     await page.getByTestId('user-profile-tab-posts').click()
 
     // Sub-pills rendered inside the open dropdown (Radix MenubarContent mounts on open)

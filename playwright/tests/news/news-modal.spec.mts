@@ -104,7 +104,6 @@ test.describe('News page modal and layout checks', () => {
       })
       .toBeGreaterThan(0)
 
-    // Measure page width before opening modal
     const widthBefore = await page.evaluate(() => document.documentElement.clientWidth)
 
     await showMore.first().click()

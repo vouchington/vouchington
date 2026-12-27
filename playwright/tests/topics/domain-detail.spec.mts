@@ -39,14 +39,11 @@ test.describe('Domain Detail Page', () => {
 
     await expect(page.getByTestId('domain-detail-heading')).toHaveText(SEEDED_HOSTNAME)
 
-    // Moderation and Crawlers items should be visible
     await expect(page.getByTestId('domain-tab-moderation')).toBeVisible()
     await expect(page.getByTestId('domain-tab-crawlers')).toBeVisible()
 
-    // Overview tab is the default
     await expect(page.getByTestId('domain-tab-overview')).toBeVisible()
 
-    // Click Moderation tab — moderation controls should appear
     await page.getByTestId('domain-tab-moderation').click()
     await expect(page.getByTestId('hostname-moderation-controls')).toBeVisible()
   })

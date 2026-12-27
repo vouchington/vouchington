@@ -101,10 +101,8 @@ test.describe('Discuss — IDENTITY_REQUIRED gate (community)', () => {
     await loginAsUser(page, userId)
     await navigateTo(page, `/communities/${PLAYWRIGHT_COMMUNITY_SLUG}/news`)
 
-    // Open the NewsDiscussMenu dropdown on the first eligible card
     await page.getByTestId('news-discuss-button').first().click()
 
-    // Dropdown shows both the global Discuss create item and the community item
     await expect(page.getByTestId('news-discuss-create-item').first()).toBeVisible()
 
     // Click "Discuss in <community>" which opens NewsCommunityDiscussionDialog

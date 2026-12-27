@@ -92,7 +92,6 @@ test.describe('User Warnings — /my/warnings page', () => {
     const items = page.getByTestId('my-warning-item')
     await expect(items).not.toHaveCount(0)
 
-    // Verify date and public message selectors
     await expect(page.getByTestId('my-warning-date').first()).toBeVisible()
     await expect(page.getByTestId('my-warning-public-message').first()).toBeVisible()
   })
@@ -130,7 +129,6 @@ test.describe('User Warnings — Admin Panel', () => {
     const items = page.getByTestId('user-admin-warning-item')
     await expect(items).not.toHaveCount(0)
 
-    // Verify individual item sub-selectors
     await expect(page.getByTestId('user-admin-warning-reason').first()).toBeVisible()
     await expect(page.getByTestId('user-admin-warning-date').first()).toBeVisible()
     await expect(page.getByTestId('user-admin-warning-public-message').first()).toBeVisible()
@@ -167,24 +165,19 @@ test.describe('User Warnings — Admin Panel', () => {
 
     await navigateTo(page, `/user/${targetUserId}/admin`)
 
-    // Open dialog
     const trigger = page.getByTestId('issue-warning-trigger')
     await trigger.click()
     await expect(page.getByTestId('issue-warning-dialog')).toBeVisible()
 
-    // Fill in reason
     const reasonField = page.getByTestId('issue-warning-reason')
     await reasonField.pressSequentially(reason)
 
-    // Submit
     const submitButton = page.getByTestId('issue-warning-submit')
     await expect(submitButton).toBeEnabled()
     await submitButton.click()
 
-    // Dialog should close after success
     await expect(page.getByTestId('issue-warning-dialog')).toBeHidden()
 
-    // Warning should appear in the list
     await expect(page.getByTestId('user-admin-warnings-list')).toBeVisible()
     await expect(page.getByText(reason)).toBeVisible()
   })

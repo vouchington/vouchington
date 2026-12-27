@@ -56,7 +56,6 @@ test.describe('My Identity Page', () => {
   test('facebook option in display name source is disabled when no Facebook account connected', async ({
     page,
   }) => {
-    // Open the select to reveal options
     await page.getByTestId('identity-display-name-source-trigger').click()
     await expect(page.getByTestId('identity-display-name-source-option-facebook')).toBeDisabled()
   })

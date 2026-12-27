@@ -58,10 +58,8 @@ test.describe('Post Save', () => {
     await saveButton.click()
     await savePromise
 
-    // Button should reflect active/saved state
     await expect(saveButton).toHaveAttribute('aria-pressed', 'true')
 
-    // Reload and verify persistence
     await reloadPage(page)
     await expect(page.getByTestId('post-save-button')).toHaveAttribute('aria-pressed', 'true')
   })
@@ -114,19 +112,16 @@ test.describe('Post Save', () => {
     const saveButton = page.getByTestId('post-save-button')
     await expect(saveButton).toBeVisible()
 
-    // Save first
     const savePromise = waitForPostSaveResponse(page)
     await saveButton.click()
     await savePromise
     await expect(saveButton).toHaveAttribute('aria-pressed', 'true')
 
-    // Unsave
     const unsavePromise = waitForPostSaveResponse(page)
     await saveButton.click()
     await unsavePromise
     await expect(saveButton).toHaveAttribute('aria-pressed', 'false')
 
-    // Reload and verify inactive
     await reloadPage(page)
     await expect(page.getByTestId('post-save-button')).toHaveAttribute('aria-pressed', 'false')
   })

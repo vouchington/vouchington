@@ -34,7 +34,6 @@ test.beforeAll(async () => {
   if (!nonClaimant) throw new Error('Failed to create non-claimant user')
   nonClaimantUserId = nonClaimant.id
 
-  // Create a topic and a review post rating that topic
   const topicId = await insertTestTopic({
     name: `Dispute Test Topic ${suffix}`,
     slug: `dispute-test-topic-${suffix}`,
@@ -51,7 +50,6 @@ test.beforeAll(async () => {
     markdown: 'A review for testing dispute filing.',
   })
 
-  // Create and verify a topic claim for the claimant user
   const { claim } = await createTopicClaim(claimantUserId, {
     topicId,
     claimedRole: 'Owner',
@@ -106,10 +104,8 @@ test.describe('/review/[id] — dispute filing for verified topic claimant', () 
     // Initially disabled — no reason, no text, no token
     await expect(page.getByTestId('dispute-submit')).toBeDisabled()
 
-    // Select a reason
     await page.getByTestId('dispute-reason-select').click()
     await page.getByRole('listbox').getByRole('option', { name: 'Factually inaccurate' }).click()
-    // Wait for listbox to close
     await expect(page.getByRole('listbox')).toBeHidden()
 
     // Still disabled — no claim text yet
@@ -132,10 +128,8 @@ test.describe('/review/[id] — dispute filing for verified topic claimant', () 
     await page.getByTestId('dispute-review-button').click()
     await expect(page.getByTestId('dispute-form')).toBeVisible()
 
-    // Select a reason via Radix Select
     await page.getByTestId('dispute-reason-select').click()
     await page.getByRole('listbox').getByRole('option', { name: 'Factually inaccurate' }).click()
-    // Wait for listbox to close before continuing
     await expect(page.getByRole('listbox')).toBeHidden()
 
     // Fill in the claim text; Cmd/Ctrl+Enter submits via submitOnCmdEnter in <Textarea>.
@@ -153,7 +147,6 @@ test.describe('/review/[id] — dispute filing for verified topic claimant', () 
     await expect(page.getByTestId('dispute-submit')).toBeEnabled()
     await claimText.press('ControlOrMeta+Enter')
 
-    // Confirm submitted state is shown
     await expect(page.getByTestId('dispute-submitted')).toBeVisible()
     await expect(page.getByTestId('dispute-form-close')).toBeVisible()
   })

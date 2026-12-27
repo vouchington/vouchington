@@ -49,7 +49,6 @@ test.describe('Login Page', () => {
     await navigateTo(page, '/my/preferences')
     await expect(page).toHaveURL(/\/my\/preferences/)
 
-    // Cookies should be set
     const cookies = await page.context().cookies()
     const deviceToken = cookies.find(c => c.name === 'dt')
     const sessionToken = cookies.find(c => c.name === 'st')
@@ -61,10 +60,8 @@ test.describe('Login Page', () => {
   test('should redirect to home if already logged in', async ({ page }) => {
     await loginAsTestUser(page)
 
-    // Try to visit login page again
     await navigateTo(page, '/login')
 
-    // Should redirect to feed
     await expect(page).toHaveURL(/\/feed\/news/)
   })
 
@@ -255,7 +252,6 @@ test.describe('Login Page', () => {
     await navigateTo(page, '/my/preferences')
     await expect(page).toHaveURL(/\/my\/preferences/)
 
-    // Verify cookies are set before logout
     const cookiesBeforeLogout = await page.context().cookies()
     const dtBefore = cookiesBeforeLogout.find(c => c.name === 'dt')
     const stBefore = cookiesBeforeLogout.find(c => c.name === 'st')
@@ -268,7 +264,6 @@ test.describe('Login Page', () => {
     await expect(page.getByTestId('profile-menu-signout')).toBeVisible()
     await page.getByTestId('profile-menu-signout').click()
 
-    // Should redirect to login page
     await expect(page).toHaveURL('/login?next=%2Fmy%2Fpreferences')
     await expect(page.getByTestId('login-form')).toBeVisible()
 

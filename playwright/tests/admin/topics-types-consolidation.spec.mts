@@ -39,7 +39,6 @@ test.describe('Topic types consolidation', () => {
     for (const value of SURVIVING_TYPE_VALUES) {
       await expect(page.getByTestId(`topic-type-option-${value}`)).toBeVisible()
     }
-    // Exactly 6 options, no more.
     await expect(page.getByRole('option')).toHaveCount(SURVIVING_TYPE_VALUES.length)
 
     for (const value of REMOVED_TYPE_VALUES) {
@@ -122,7 +121,6 @@ test.describe('Topic types consolidation', () => {
     await page.getByTestId('save-topic-flags').click()
     await savePersisted
 
-    // Reload and confirm the toggles persisted.
     const topicId = topic.id
     await expect(page).toHaveURL(`/topic/${topicId}/settings/behavior`)
     await reloadPage(page)

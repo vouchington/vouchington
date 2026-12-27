@@ -44,14 +44,12 @@ test.describe('Sidebar slide animation', () => {
     await page.setViewportSize(VIEWPORT)
     await navigateTo(page, '/')
 
-    // Confirm sidebar is expanded before collapsing
     const sidebarPeer = page.getByTestId('sidebar-peer')
     await expect(sidebarPeer).toBeVisible()
 
     // The inner content div is the direct content region inside the sidebar peer.
     const sidebarInner = sidebarPeer.locator('[data-sidebar="sidebar"]')
 
-    // Opacity must be '1' before toggling
     const opacityBefore = await sidebarInner.evaluate(el => window.getComputedStyle(el).opacity)
     expect(opacityBefore).toBe('1')
 
@@ -72,7 +70,6 @@ test.describe('Sidebar slide animation', () => {
     await page.keyboard.press('ControlOrMeta+/')
     await collapsed
 
-    // Re-open
     await page.keyboard.press('ControlOrMeta+/')
 
     // Wait for React state to reflect the expansion (data-state is set synchronously on toggle)

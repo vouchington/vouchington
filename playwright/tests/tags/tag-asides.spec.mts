@@ -60,7 +60,6 @@ test.describe('Tag Asides', () => {
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
     await page.setViewportSize({ width: 1280, height: 720 })
 
-    // Should show Related Posts heading
     await expect(page.getByTestId('post-related-posts-heading')).toBeVisible()
 
     // Should show Review 1 (seeded relation)
@@ -87,7 +86,6 @@ test.describe('Tag Asides', () => {
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
     await page.setViewportSize({ width: 1280, height: 720 })
 
-    // Manage button should be visible
     const manageButton = page
       .getByTestId('post-related-topics-aside')
       .getByRole('button', { name: 'Manage' })
@@ -99,7 +97,6 @@ test.describe('Tag Asides', () => {
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
     await page.setViewportSize({ width: 1280, height: 720 })
 
-    // Manage button should NOT be visible when logged out
     await expect(page.getByTestId('post-related-topics-aside')).toBeVisible()
     await expect(
       page.getByTestId('post-related-topics-aside').getByRole('button', { name: 'Manage' }),
@@ -111,7 +108,6 @@ test.describe('Tag Asides', () => {
     await page.setViewportSize({ width: 1280, height: 720 })
     const startingUrl = page.url()
 
-    // Click Manage button
     const manageButton = page
       .getByTestId('post-related-topics-aside')
       .getByRole('button', { name: 'Manage' })
@@ -138,7 +134,6 @@ test.describe('Tag Asides', () => {
     await navigateTo(page, `/card/${CHASE_TOPIC_ID}`)
     await page.setViewportSize({ width: 1280, height: 720 })
 
-    // Should show Related Topics heading
     await expect(page.getByTestId('topic-related-topics-heading')).toBeVisible()
 
     // Should show American Express Gold (seeded relation) - scope to aside to avoid strict mode
@@ -154,7 +149,6 @@ test.describe('Tag Asides', () => {
     await navigateTo(page, `/card/${CHASE_TOPIC_ID}`)
     await page.setViewportSize({ width: 1280, height: 720 })
 
-    // Should show FAQ Posts heading
     await expect(page.getByTestId('topic-faq-posts-heading')).toBeVisible()
 
     // Should show Discussion 1 (seeded FAQ relation) - scope to aside to avoid strict mode violation

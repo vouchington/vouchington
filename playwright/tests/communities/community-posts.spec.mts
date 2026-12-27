@@ -130,7 +130,6 @@ test.describe('Community Posts', () => {
     await expect(page.getByTestId('post-detail-heading')).toContainText(postTitle)
     await waitForBelowFoldHydration(page)
 
-    // Open the overflow kebab to reveal the unpublish trigger
     await page.getByTestId('post-detail-overflow-trigger').click()
 
     const unpublishTrigger = page.getByTestId('post-unpublish-from-community-trigger')

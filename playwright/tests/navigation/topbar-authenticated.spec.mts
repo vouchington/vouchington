@@ -16,10 +16,8 @@ test.describe('Topbar - authenticated', () => {
   test('shows profile avatar button instead of Sign In', async ({ page }) => {
     await navigateTo(page, '/')
 
-    // Sign In should not exist for authenticated users
     await expect(page.getByTestId('navbar-signin-link')).toHaveCount(0)
 
-    // Avatar button should be visible with its accessible name
     await expect(page.getByTestId('navbar-profile-menu-button')).toBeVisible()
   })
 

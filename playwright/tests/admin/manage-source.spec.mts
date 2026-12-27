@@ -96,7 +96,6 @@ test.describe('Admin Manage Source', () => {
     ).toBeVisible()
     await expect(page.getByTestId(`additional-domain-row-${additionalHostname}`)).toBeVisible()
 
-    // Remove it
     await clickAfterBelowFoldHydration(
       page,
       page.getByTestId(`additional-domain-remove-${additionalHostname}`),
@@ -141,7 +140,6 @@ test.describe('Admin Manage Source', () => {
   })
 
   test('should enable and disable an RSS feed', async ({ page }) => {
-    // Insert a fresh RSS feed to toggle
     const suffix = randomSuffix()
     const { id: feedTopicId, urlSlug: feedTopicSlug } = await insertTestTopic(
       `Toggle Test Topic ${suffix}`,
@@ -153,16 +151,13 @@ test.describe('Admin Manage Source', () => {
     await navigateTo(page, `/${feedTopicSlug}/${feedTopicId}/settings/source`)
     await expect(page.getByTestId('update-source-heading')).toBeVisible()
 
-    // Should initially be enabled (Metadata shows "Enabled")
     await expect(page.getByTestId('feed-status')).toHaveText('Enabled')
 
-    // Click Disable
     await clickAfterBelowFoldHydration(page, page.getByTestId('feed-disable'))
     await expect(
       page.locator('[data-sonner-toast]').filter({ hasText: 'Source disabled' }),
     ).toBeVisible()
 
-    // Click Enable
     await clickAfterBelowFoldHydration(page, page.getByTestId('feed-enable'))
     await expect(
       page.locator('[data-sonner-toast]').filter({ hasText: 'Source enabled' }),
@@ -181,7 +176,6 @@ test.describe('Admin Manage Source', () => {
     await navigateTo(page, `/${discoveryTopicSlug}/${discoveryTopicId}/settings/source`)
     await expect(page.getByTestId('update-source-heading')).toBeVisible()
 
-    // Initially discoverable
     await expect(page.getByTestId('feed-discoverability')).toHaveText('Discoverable')
 
     await clickAfterBelowFoldHydration(page, page.getByTestId('feed-hide-discovery'))
@@ -198,7 +192,6 @@ test.describe('Admin Manage Source', () => {
   })
 
   test('should start RSS feed deletion with confirmation', async ({ page }) => {
-    // Insert a fresh topic + RSS feed to delete
     const suffix = randomSuffix()
     const { id: deleteTopicId, urlSlug: deleteTopicSlug } = await insertTestTopic(
       `Delete Test Topic ${suffix}`,
@@ -210,11 +203,9 @@ test.describe('Admin Manage Source', () => {
     await navigateTo(page, `/${deleteTopicSlug}/${deleteTopicId}/settings/source`)
     await expect(page.getByTestId('update-source-heading')).toBeVisible()
 
-    // Click Delete to show confirmation
     await clickAfterBelowFoldHydration(page, page.getByTestId('feed-delete'))
     await expect(page.getByTestId('feed-delete-confirm-row')).toContainText('Are you sure?')
 
-    // Confirm delete
     await clickAfterBelowFoldHydration(page, page.getByTestId('feed-delete-confirm'))
     await expect(
       page.locator('[data-sonner-toast]').filter({ hasText: 'Source deletion started' }),
@@ -234,7 +225,6 @@ test.describe('Admin Manage Source', () => {
   })
 
   test('settings dropdown is hidden for non-admin users', async ({ page }) => {
-    // Not logged in
     await page.context().clearCookies()
     await navigateTo(page, `/${SEEDED_TOPIC_TYPE}/${SEEDED_TOPIC_ID}`)
 
@@ -246,7 +236,6 @@ test.describe('Admin Manage Source', () => {
     await navigateTo(page, `/${SEEDED_TOPIC_TYPE}/${SEEDED_TOPIC_ID}/settings/about`)
 
     await expect(page.getByTestId('topic-detail-tab-settings')).toBeVisible()
-    // RSS Feed heading should be gone from edit page
     await expect(
       page.getByRole('heading', { level: 2 }).filter({ hasText: /^RSS Feed$/ }),
     ).toBeHidden()

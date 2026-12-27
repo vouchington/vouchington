@@ -40,7 +40,6 @@ test.describe('Save button on /news cards — toggle persistence', () => {
     await expect(unsavedBtn).toBeVisible()
     await expect(unsavedBtn).toHaveAttribute('aria-pressed', 'false')
 
-    // Click to save
     const savePromise = page.waitForResponse(response =>
       /\/api\/v1\/bookmarks\/rss_feed_item\/[^/]+\/save/.test(response.url()),
     )
@@ -61,7 +60,6 @@ test.describe('Save button on /news cards — toggle persistence', () => {
       .first()
     await expect(savedAfterReload).toHaveAttribute('aria-pressed', 'true')
 
-    // Click to unsave
     const unsavePromise = page.waitForResponse(response =>
       /\/api\/v1\/bookmarks\/rss_feed_item\/[^/]+\/save/.test(response.url()),
     )

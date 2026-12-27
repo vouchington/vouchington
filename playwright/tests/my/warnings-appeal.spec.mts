@@ -56,10 +56,8 @@ test.describe('/my/warnings — appeal filing', () => {
     await page.getByTestId('appeal-dialog-trigger').first().click()
     await expect(page.getByTestId('appeal-form')).toBeVisible()
 
-    // Select a reason via the Radix Select
     await page.getByRole('combobox').click()
     await page.getByRole('listbox').getByTestId('appeal-reason-option-incorrect_facts').click()
-    // Wait for listbox to close before continuing
     await expect(page.getByRole('listbox')).toBeHidden()
 
     // Fill in the statement; Cmd/Ctrl+Enter submits via submitOnCmdEnter in <Textarea>.
@@ -77,7 +75,6 @@ test.describe('/my/warnings — appeal filing', () => {
     await expect(page.getByTestId('appeal-submit-button')).toBeEnabled()
     await appealStatement.press('ControlOrMeta+Enter')
 
-    // Dialog closes on success
     await expect(page.getByTestId('appeal-form')).toBeHidden()
   })
 
@@ -139,7 +136,6 @@ test.describe('/my/warnings — appeal filing', () => {
       publicMessage: 'Test warning for appeal tracking.',
     })
 
-    // File the appeal via the UI
     await loginAsUser(page, appealUser.id)
     await navigateTo(page, '/my/warnings')
 
@@ -162,7 +158,6 @@ test.describe('/my/warnings — appeal filing', () => {
     await expect(page.getByTestId('appeal-submit-button')).toBeEnabled()
     await appealStatement2.press('ControlOrMeta+Enter')
 
-    // Dialog closes on success
     await expect(page.getByTestId('appeal-form')).toBeHidden()
 
     // Navigate to /my/appeals via the Settings Moderation menu and confirm the filed appeal is listed

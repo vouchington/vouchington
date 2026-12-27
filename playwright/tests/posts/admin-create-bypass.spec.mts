@@ -20,7 +20,6 @@ test.describe('Admin post creation bypass', () => {
   test('admin can see and use the slug field on post creation', async ({ page }) => {
     await navigateTo(page, '/articles/create')
 
-    // The admin-only slug field must be visible
     await expect(page.getByTestId('post-form-slug-input')).toBeVisible()
   })
 

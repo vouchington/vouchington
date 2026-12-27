@@ -8,11 +8,6 @@ import {
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
 import { setTestCommunityMarkdown } from '../../helpers/community-fixtures.mts'
 
-/**
- * Community detail page tests.
- * Tests the community header, navigation tabs, and page structure.
- */
-
 let COMMUNITY_SLUG = ''
 let COMMUNITY_NAME = ''
 

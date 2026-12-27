@@ -50,7 +50,6 @@ test.describe('Report submission', () => {
   test('user submits report on a post via dedicated report button', async ({ page }) => {
     await navigateTo(page, `/discussion/${targetPostId}`)
 
-    // Open the unified overflow kebab to access the report item
     const overflowTrigger = page.getByTestId('post-detail-overflow-trigger')
     await expect(overflowTrigger).toBeVisible()
     await overflowTrigger.click()

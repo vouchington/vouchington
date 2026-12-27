@@ -45,7 +45,6 @@ test.describe('Feed media rendering', () => {
   test('audio item modal shows podcast player', async ({ page }) => {
     await navigateTo(page, '/feed/podcasts')
 
-    // Find podcast card by episode player widget
     const podcastCard = page
       .getByTestId('news-item-card')
       .filter({ has: page.getByTestId('podcast-episode-player') })
@@ -57,7 +56,6 @@ test.describe('Feed media rendering', () => {
     const dialog = page.getByTestId('rss-feed-item-modal')
     await expect(dialog).toBeVisible()
 
-    // Modal should also show the episode player widget
     await expect(dialog.getByTestId('podcast-episode-player')).toBeVisible()
   })
 

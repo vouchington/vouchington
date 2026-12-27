@@ -140,14 +140,12 @@ test.describe('Community Pinned Posts', () => {
     expect(reorderResponse.ok()).toBe(true)
     await expect(moveUpButton).toBeEnabled()
 
-    // Navigate to community feed and verify both pins appear in the updated order
     await page.getByTestId('community-nav-posts').click()
     await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}`)
     await expect(page.getByTestId('community-feed-pinned-badge')).toHaveCount(2)
     await expect(page.getByTestId('post-card-root').nth(0)).toContainText(secondPinnedTitle)
     await expect(page.getByTestId('post-card-root').nth(1)).toContainText(firstPinnedTitle)
 
-    // Reload and confirm the reordered pins persist
     await reloadPage(page)
     await expect(page.getByTestId('community-feed-pinned-badge')).toHaveCount(2)
     await expect(page.getByTestId('post-card-root').nth(0)).toContainText(secondPinnedTitle)

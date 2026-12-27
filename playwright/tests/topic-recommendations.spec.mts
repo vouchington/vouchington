@@ -160,7 +160,6 @@ test.describe('Topic Recommendations', () => {
     const topicTitle = `Vouch Topic ${stamp}`
     const topicSlug = `vouch-topic-${stamp}`
 
-    // User A creates the recommendation
     await loginAsUser(page, userA.id)
     await navigateTo(page, '/topic-recommendations/create')
     await page.getByTestId('topic-recommendation-form-topic-title').fill(topicTitle)

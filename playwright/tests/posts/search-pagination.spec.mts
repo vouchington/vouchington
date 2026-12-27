@@ -194,7 +194,6 @@ test.describe('Post search and pagination', () => {
       await expect(page.getByTestId('list-filters-sort-option-relevance')).toBeHidden()
       await page.keyboard.press('Escape')
 
-      // Search
       const searchInput = page.getByTestId('list-filters-search-input')
       await searchInput.pressSequentially('test')
       await searchInput.press('Enter')

@@ -52,7 +52,6 @@ test.describe('Landing page content editing', () => {
 
     await page.getByTestId('landing-page-add-item-button').click()
 
-    // The item should appear in the draft list before saving
     await expect(page.getByText('My Website')).toBeVisible()
     await expect(page.getByTestId('draft-items-list-move-item-up').first()).toBeAttached()
     await expect(page.getByTestId('draft-items-list-move-item-down').first()).toBeAttached()
@@ -130,14 +129,11 @@ test.describe('Landing page content editing', () => {
 
     await expect(page.getByTestId('landing-page-editor')).toBeVisible()
 
-    // Add item should be disabled when fields are empty
     await expect(page.getByTestId('landing-page-add-item-button')).toBeDisabled()
 
-    // Fill only label, still disabled
     await page.getByTestId('landing-page-add-link-label').pressSequentially('Some Label')
     await expect(page.getByTestId('landing-page-add-item-button')).toBeDisabled()
 
-    // Fill URL too, now enabled
     await page.getByTestId('landing-page-add-link-url').pressSequentially('https://example.com')
     await expect(page.getByTestId('landing-page-add-item-button')).toBeEnabled()
   })

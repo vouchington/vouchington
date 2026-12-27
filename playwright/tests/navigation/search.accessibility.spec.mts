@@ -47,12 +47,10 @@ test.describe('Accessibility', () => {
     const allButton = page.getByTestId('search-tab-all')
     const topicsButton = page.getByTestId('search-tab-topics')
 
-    // Focus the All tab and arrow right to Topics
     await allButton.focus()
     await page.keyboard.press('ArrowRight')
     await expect(topicsButton).toBeFocused()
 
-    // Arrow left returns to All
     await page.keyboard.press('ArrowLeft')
     await expect(allButton).toBeFocused()
   })
@@ -64,13 +62,11 @@ test.describe('Accessibility', () => {
     const allButton = page.getByTestId('search-tab-all')
     const topicsButton = page.getByTestId('search-tab-topics')
 
-    // All tab should be active initially
     await expect(allButton).toHaveAttribute('aria-pressed', 'true')
 
     // Press ArrowRight while input is focused (natural cmdk state)
     await page.keyboard.press('ArrowRight')
 
-    // Topics tab should now be active
     await expect(topicsButton).toHaveAttribute('aria-pressed', 'true')
     await expect(allButton).toHaveAttribute('aria-pressed', 'false')
   })
@@ -139,7 +135,6 @@ test.describe('Accessibility', () => {
     const allButton = page.getByTestId('search-tab-all')
     const pagesButton = page.getByTestId('search-tab-pages')
 
-    // All tab should be active initially
     await expect(allButton).toHaveAttribute('aria-pressed', 'true')
 
     // Press ArrowLeft - should wrap to Pages (last tab)

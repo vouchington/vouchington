@@ -31,7 +31,6 @@ test.describe('Post Edit', () => {
     await loginAsTestUser(page)
     await navigateTo(page, `/discussion/${postId}`)
 
-    // Open the overflow kebab to reveal the edit link
     await page.getByTestId('post-detail-overflow-trigger').click()
 
     const editButton = page.getByTestId('post-edit-button')
@@ -46,7 +45,6 @@ test.describe('Post Edit', () => {
     await loginAsTestUser(page)
     await navigateTo(page, `/article/${SEEDED_ARTICLE_ID}`)
 
-    // Open the overflow kebab to reveal the edit link
     await page.getByTestId('post-detail-overflow-trigger').click()
 
     const editButton = page.getByTestId('post-edit-button')
@@ -63,7 +61,6 @@ test.describe('Post Edit', () => {
     await loginAsTestUser(page)
     await navigateTo(page, `/blog-post/${SEEDED_BLOG_POST_ID}`)
 
-    // Open the overflow kebab to reveal the edit link
     await page.getByTestId('post-detail-overflow-trigger').click()
 
     const editButton = page.getByTestId('post-edit-button')
@@ -80,7 +77,6 @@ test.describe('Post Edit', () => {
     await loginAsTestUser(page)
     await navigateTo(page, `/review/${SEEDED_REVIEW_ID}`)
 
-    // Open the overflow kebab to reveal the edit link
     await page.getByTestId('post-detail-overflow-trigger').click()
 
     const editButton = page.getByTestId('post-edit-button')

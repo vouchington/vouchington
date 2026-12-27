@@ -10,11 +10,6 @@ import { insertTestTopic } from '../../../backend/test-helpers/entities/topics.m
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
 import { SHORT_WAIT_TIMEOUT_MS } from '../../helpers/timeouts.mts'
 
-/**
- * Community lists page tests.
- * Tests the Lists tab, subtab navigation, and empty state rendering.
- */
-
 let COMMUNITY_SLUG = ''
 
 const createCommunityFixture = () => {

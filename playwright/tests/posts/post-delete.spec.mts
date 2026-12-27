@@ -22,7 +22,6 @@ test.describe('Post Delete', () => {
     await loginAsTestUser(page)
     await navigateTo(page, `/discussion/${postId}`)
 
-    // Open the overflow kebab to reveal the delete trigger
     await page.getByTestId('post-detail-overflow-trigger').click()
 
     const deleteButton = page.getByTestId('post-delete-trigger')
@@ -30,7 +29,6 @@ test.describe('Post Delete', () => {
 
     await deleteButton.click()
 
-    // Dialog should open
     await expect(page.getByRole('alertdialog')).toBeVisible()
 
     await page.keyboard.press('Escape')
@@ -40,10 +38,8 @@ test.describe('Post Delete', () => {
     await trigger.click()
     await deleteButton.click()
 
-    // Confirm deletion
     await page.getByTestId('post-delete-confirm').click()
 
-    // Should redirect away from the post
     await expect(page).not.toHaveURL(`/discussion/${postId}`)
   })
 })

@@ -26,7 +26,6 @@ export async function insertTestRssFeed(topicId: string, suffix: string): Promis
   )
   const hostnameId = hostnameResult.rows[0].id as string
 
-  // Insert URLs for the feed
   const rssFeedUrlResult = await write(
     allowUnannotatedQuery(`INSERT INTO urls (url, hostname_id, pathname, search_params)
      VALUES ($1, $2, $3, '{}'::JSONB)

@@ -115,10 +115,8 @@ test.describe('Comment Delete', () => {
 
     await deleteButton.click()
 
-    // Confirm dialog should appear
     await expect(page.getByRole('alertdialog')).toBeVisible()
 
-    // Confirm deletion
     await page.getByTestId('comment-delete-confirm-button').click()
 
     await expect(commentsTab).toHaveText('Comments (0)')

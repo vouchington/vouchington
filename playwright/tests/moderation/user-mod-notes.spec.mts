@@ -81,7 +81,6 @@ test.describe('User Mod Notes — Reports Page', () => {
     const submitButton = page.getByTestId('mod-note-submit').first()
     await submitButton.click()
 
-    // Note should appear in the list
     await expect(page.getByTestId('mod-note-item').first()).toContainText(noteBody)
   })
 
@@ -95,7 +94,6 @@ test.describe('User Mod Notes — Reports Page', () => {
 
     await expect(page.getByTestId('user-mod-notes-panel')).toBeVisible()
 
-    // Add a note first
     const noteBody = `Delete me ${suffix}`
     const textarea = page.getByTestId('mod-note-body').first()
     await textarea.pressSequentially(noteBody)
@@ -103,17 +101,14 @@ test.describe('User Mod Notes — Reports Page', () => {
     const submitButton = page.getByTestId('mod-note-submit').first()
     await submitButton.click()
 
-    // Wait for the note to appear
     const noteItem = page.getByTestId('mod-note-item').filter({ hasText: noteBody })
     await expect(noteItem).toHaveCount(1)
 
-    // Delete the note
     const deleteButton = noteItem.getByTestId('mod-note-delete')
     await expect(deleteButton).toBeEnabled()
     await deleteButton.scrollIntoViewIfNeeded()
     await deleteButton.click()
 
-    // The note should be gone
     await expect(page.getByTestId('mod-note-item').filter({ hasText: noteBody })).toHaveCount(0)
   })
 })
