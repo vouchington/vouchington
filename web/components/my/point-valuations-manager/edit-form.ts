@@ -6,7 +6,7 @@ import {
   type CurrencyCode,
   type ScaledMoney,
 } from '@ts-shared/money'
-import { normalizeLocalizedMajorUnitDraft } from '@/lib/money-input-draft'
+import { normalizeLocalizedMajorUnitDraft } from '@vouchington/utils/money-format'
 
 export type PointValuationEditForm = {
   value_per_point: string
@@ -20,9 +20,12 @@ export const emptyPointValuationEditForm: PointValuationEditForm = {
   note: '',
 }
 
-export function pointValuationEditForm(valuation: PointValuation): PointValuationEditForm {
+export function pointValuationEditForm(
+  valuation: PointValuation,
+  locale: string,
+): PointValuationEditForm {
   return {
-    value_per_point: majorUnitsInputValue(valuation.value_per_point),
+    value_per_point: majorUnitsInputValue(valuation.value_per_point, locale),
     currency: valuation.value_per_point.currency,
     note: valuation.note ?? '',
   }

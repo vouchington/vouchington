@@ -2,14 +2,14 @@ import type { IndividualCard, UpdateMyCardBody } from '@/types/my'
 import type { CardEditForm } from './types'
 import { majorUnitsInputValue } from '@/lib/money'
 import { parseMajorUnitsToMoney } from '@ts-shared/money'
-import { normalizeLocalizedMajorUnitDraft } from '@/lib/money-input-draft'
+import { normalizeLocalizedMajorUnitDraft } from '@vouchington/utils/money-format'
 
-export function cardToEditForm(card: IndividualCard): CardEditForm {
+export function cardToEditForm(card: IndividualCard, locale: string): CardEditForm {
   return {
     opened_on: card.opened_on ?? '',
     closed_on: card.closed_on ?? '',
     received_sign_up_bonus_on: card.received_sign_up_bonus_on ?? '',
-    credit_limit: card.credit_limit ? majorUnitsInputValue(card.credit_limit) : '',
+    credit_limit: card.credit_limit ? majorUnitsInputValue(card.credit_limit, locale) : '',
     currency: card.credit_limit?.currency ?? 'usd',
     is_authorized_user: card.is_authorized_user,
     authorized_user_of_card_id: card.authorized_user_of_card_id ?? '',

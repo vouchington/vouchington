@@ -68,7 +68,7 @@ export function CardsManager({ initialData }: Props) {
 
   function startEdit(card: IndividualCard) {
     setEditingId(card.id)
-    setEditForm(cardToEditForm(card))
+    setEditForm(cardToEditForm(card, uiLocale))
   }
 
   async function handleSave(id: string) {

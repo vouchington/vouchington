@@ -18,11 +18,11 @@ const card: IndividualCard = {
 
 describe('buildCardUpdatePayload', () => {
   it('returns null for a no-op edit', () => {
-    expect(buildCardUpdatePayload(card, cardToEditForm(card), 'en')).toBeNull()
+    expect(buildCardUpdatePayload(card, cardToEditForm(card, 'en'), 'en')).toBeNull()
   })
 
   it('rejects malformed and negative credit limits without clearing the original', () => {
-    const form = cardToEditForm(card)
+    const form = cardToEditForm(card, 'en')
     expect(buildCardUpdatePayload(card, { ...form, credit_limit: '12oops' }, 'en')).toBe(
       'invalid-credit-limit',
     )
@@ -34,7 +34,9 @@ describe('buildCardUpdatePayload', () => {
   it('treats an unchanged zero credit limit as a no-op', () => {
     const zeroLimitCard = { ...card, credit_limit: { amount: 0, currency: 'usd' } as const }
 
-    expect(buildCardUpdatePayload(zeroLimitCard, cardToEditForm(zeroLimitCard), 'en')).toBeNull()
+    expect(
+      buildCardUpdatePayload(zeroLimitCard, cardToEditForm(zeroLimitCard, 'en'), 'en'),
+    ).toBeNull()
   })
 
   it('clears a zero credit limit when the draft is emptied', () => {
@@ -44,7 +46,7 @@ describe('buildCardUpdatePayload', () => {
       buildCardUpdatePayload(
         zeroLimitCard,
         {
-          ...cardToEditForm(zeroLimitCard),
+          ...cardToEditForm(zeroLimitCard, 'en'),
           credit_limit: '',
         },
         'en',
@@ -54,7 +56,11 @@ describe('buildCardUpdatePayload', () => {
 
   it('parses a comma-decimal credit limit using the active locale', () => {
     expect(
-      buildCardUpdatePayload(card, { ...cardToEditForm(card), credit_limit: '1234,56' }, 'pt'),
+      buildCardUpdatePayload(
+        card,
+        { ...cardToEditForm(card, 'pt'), credit_limit: '1234,56' },
+        'pt',
+      ),
     ).toEqual({ credit_limit: { amount: 123_456, currency: 'usd' } })
   })
 })
