@@ -33,7 +33,6 @@ vi.mock(
         onValueChange?: (value: string) => void
         value?: string
       }) => (
-        // ast-grep-ignore: web-no-raw-form-elements -- test double forwards the select the identity verification tests query
         <select
           aria-label='name-display-select'
           data-pw='name-display-select'

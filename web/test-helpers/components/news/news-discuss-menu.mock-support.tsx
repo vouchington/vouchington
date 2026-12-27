@@ -67,7 +67,6 @@ vi.mock(
         onSelect?: (event: { preventDefault: () => void }) => void
         'data-pw'?: string
       }) => (
-        // ast-grep-ignore: web-no-raw-form-elements -- test double replaces menu items with native buttons the discuss tests click
         <button
           type='button'
           data-pw={dataPw}
@@ -86,7 +85,6 @@ vi.mock(import('@/components/news/use-viewer-has-community'), () => ({
 
 vi.mock(import('@/components/news/news-community-discussion-action'), () => ({
   NewsCommunityDiscussionAction: ({ fixedCommunity }: { fixedCommunity?: { name: string } }) => (
-    // ast-grep-ignore: web-no-raw-form-elements -- test double replaces menu items with native buttons the discuss tests click
     <button
       type='button'
       data-testid='community-discussion-action'

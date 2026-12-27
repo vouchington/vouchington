@@ -25,7 +25,6 @@ vi.mock(
         onValueChange?: (value: string) => void
         value?: string
       }) => (
-        // ast-grep-ignore: web-no-raw-form-elements -- test double replaces the crawler type Select with a native select the edit tests change by label
         <select
           aria-label='Crawler Type'
           value={value}

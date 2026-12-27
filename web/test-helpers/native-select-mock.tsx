@@ -16,7 +16,6 @@ export function nativeSelectMock() {
         child => isValidElement(child) && (child.props as { id?: string }).id,
       ) as ReactElement<{ id: string }> | undefined
       return (
-        // ast-grep-ignore: web-no-raw-form-elements -- test double gives selection tests native change semantics
         <select
           id={trigger?.props.id}
           value={value}

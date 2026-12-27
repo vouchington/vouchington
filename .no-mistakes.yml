@@ -4,3 +4,6 @@ queues:
   factories:
     enqueueAndWaitPatterns: ['^enqueue\w*AndWait$']
     forbidEnqueueAndWaitDeclarations: true
+reactTraits:
+  frontendRoot: .
+  assertNoFetch: true
