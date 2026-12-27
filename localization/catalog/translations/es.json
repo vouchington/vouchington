@@ -7744,6 +7744,7 @@
 {"id":"copy.shared.moderation.deletedCommunity","value":"Comunidad eliminada"},
 {"id":"copy.shared.moderation.deletedContent","value":"Contenido eliminado"},
 {"id":"copy.shared.moderation.privateContent","value":"Contenido privado"},
+{"id":"copy.shared.modmail.replyRejected","value":"La conversación se resolvió. Tu respuesta no se envió."},
 {"id":"copy.shared.navigation.community","value":"Navegación de la comunidad"},
 {"id":"copy.shared.navigation.communityNewsFilter","value":"Seleccionar filtro de noticias de la comunidad"},
 {"id":"copy.shared.navigation.findFriends","value":"Navegación para encontrar amigos"},

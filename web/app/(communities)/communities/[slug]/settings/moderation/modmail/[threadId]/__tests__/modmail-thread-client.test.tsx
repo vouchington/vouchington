@@ -1,10 +1,14 @@
 import {
   makeMessage,
   makeThread,
+  mockGetModmailThreadClient,
+  mockOnError,
   mockGetModmailMessagesClient,
+  mockResolveModmailThread,
   mockSendModmailMessage,
 } from '@/test-helpers/app/communities/modmail-thread-client.mock-support'
 
+import { ApiError } from '@vouchington/api-client'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ModmailThreadClient } from '../modmail-thread-client'
@@ -127,6 +131,83 @@ describe('ModmailThreadClient', () => {
         'Hello there',
       )
     })
+  })
+
+  it('keeps a local draft without reporting a failed send when the moderator resolves', async () => {
+    mockResolveModmailThread.mockResolvedValueOnce({
+      thread: makeThread({ resolved_at: '2026-02-02T00:00:00Z' }),
+    })
+    render(
+      <ModmailThreadClient
+        communitySlug='test-community'
+        thread={makeThread()}
+        initialMessages={[]}
+        initialHasMore={false}
+        initialEndCursor={null}
+        isMod
+      />,
+    )
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'Unsent note' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Resolve' }))
+    await waitFor(() => expect(input).toHaveAttribute('readonly'))
+    expect(input).toHaveValue('Unsent note')
+    expect(screen.getByText('resolved')).toBeVisible()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+    expect(mockSendModmailMessage).not.toHaveBeenCalled()
+  })
+
+  it('keeps the rejected draft read-only after confirming resolution', async () => {
+    mockSendModmailMessage.mockRejectedValueOnce(new ApiError('Conflict', 409))
+    mockGetModmailThreadClient.mockResolvedValueOnce({
+      thread: makeThread({ resolved_at: '2026-02-02T00:00:00Z' }),
+    })
+    render(
+      <ModmailThreadClient
+        communitySlug='test-community'
+        thread={makeThread()}
+        initialMessages={[]}
+        initialHasMore={false}
+        initialEndCursor={null}
+        isMod
+      />,
+    )
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: ' Draft to keep ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This thread was resolved. Your reply was not sent.',
+    )
+    expect(input).toHaveValue(' Draft to keep ')
+    expect(input).toHaveAttribute('readonly')
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Resolve' })).toBeNull()
+    expect(mockOnError).not.toHaveBeenCalled()
+  })
+
+  it('keeps a transient send failure retryable', async () => {
+    mockSendModmailMessage.mockRejectedValueOnce(new ApiError('Unavailable', 503))
+    mockSendModmailMessage.mockResolvedValueOnce({ message: makeMessage('retry') })
+    render(
+      <ModmailThreadClient
+        communitySlug='test-community'
+        thread={makeThread()}
+        initialMessages={[]}
+        initialHasMore={false}
+        initialEndCursor={null}
+        isMod={false}
+      />,
+    )
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'Retry me' } })
+    const send = screen.getByRole('button', { name: 'Send' })
+    fireEvent.click(send)
+    await waitFor(() => expect(send).toBeEnabled())
+    expect(input).toHaveValue('Retry me')
+    expect(mockGetModmailThreadClient).not.toHaveBeenCalled()
+    fireEvent.click(send)
+    expect(await screen.findByText('Message retry')).toBeInTheDocument()
   })
 
   it('shows load more button when initialHasMore is true', () => {
