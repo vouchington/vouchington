@@ -13,8 +13,6 @@ import {
 } from '@voucha/test-helpers'
 import * as diffFiles from './diff-files.mts'
 import * as domainDiff from './sync-db-domain-diff.mts'
-import * as replicaSourceVersion from './replica-source-version.mts'
-import { ReplicaBehindError } from './replica-freshness.mts'
 import { syncDomainsWithDatabase } from './sync-db.mts'
 
 vi.mock<typeof import('node:fs')>(import('node:fs'), async importOriginal => {
@@ -22,43 +20,9 @@ vi.mock<typeof import('node:fs')>(import('node:fs'), async importOriginal => {
   return { ...fs, mkdtempSync: vi.fn<VitestLooseMock>(fs.mkdtempSync) }
 })
 
-const readReplicaSourceVersion = replicaSourceVersion.readReplicaSourceVersionFromClient
 const persistDomainDiff = domainDiff.persistDomainDiff
 
 describe('blocklist membership faults', () => {
-  it('refuses a stale replica version on the connection that would copy membership', async () => {
-    const suffix = sourceNameSuffix()
-    const kept = `kept-${suffix}.example`
-    const name = `stale-snapshot-${suffix}`
-    const sourceId = await createTestBlacklistSource({
-      type: 'url',
-      name,
-      url: 'https://example.com/stale-snapshot.txt',
-    })
-    await insertTestDomainBlacklist(kept, name)
-    let sawCopyClient = false
-    const version = vi
-      .spyOn(replicaSourceVersion, 'readReplicaSourceVersionFromClient')
-      .mockImplementation(async (client, sourceIdForCopy) => {
-        sawCopyClient = typeof client.query === 'function'
-        const current = await readReplicaSourceVersion(client, sourceIdForCopy)
-        return precedingSourceVersion(current)
-      })
-    try {
-      vi.mocked(mkdtempSync).mockClear()
-      await expect(
-        syncDomainsWithDatabase(sourceId, new Response(`stale-${suffix}.example\n`), 'url'),
-      ).rejects.toBeInstanceOf(ReplicaBehindError)
-      expect(sawCopyClient).toBe(true)
-      await expect(listBlacklistDomainsBySource(sourceId)).resolves.toEqual([kept])
-      await expect(getTestBlacklistMembershipDiffAppliedAt(sourceId)).resolves.toBeNull()
-      expectRemovedBlocklistDiffDirectories(1)
-    } finally {
-      version.mockRestore()
-      await deleteTestBlacklistSource(sourceId)
-    }
-  })
-
   it('leaves the source unchanged when comm fails', async () => {
     const suffix = sourceNameSuffix()
     const kept = `kept-${suffix}.example`
@@ -157,12 +121,6 @@ describe('blocklist membership faults', () => {
     }
   })
 })
-
-function precedingSourceVersion(version: string | null): string {
-  if (version === null) return '2'
-  const previous = (BigInt(version) - 1n) & 0xffffffffn
-  return previous === 0n ? '4294967295' : previous.toString()
-}
 
 function sourceNameSuffix(): string {
   return Array.from(crypto.randomUUID().replaceAll('-', ''), digit =>

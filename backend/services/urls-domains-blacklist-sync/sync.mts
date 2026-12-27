@@ -18,7 +18,6 @@ import {
 } from './sync-utils.mts'
 import { syncDomainsWithDatabase } from './sync-db.mts'
 import type { SyncBlacklistSourceResult } from './sync-types.mts'
-import { ReplicaBehindError } from './replica-freshness.mts'
 
 type UndiciResponse = Awaited<ReturnType<typeof undici.fetch>>
 
@@ -35,7 +34,7 @@ export async function syncBlacklistSourceById(sourceId: DomainBlacklistSourceId)
   try {
     await syncBlacklistSource(sourceId, source.url, source.type)
   } catch (err) {
-    if (err instanceof ReplicaBehindError || err instanceof UnrecoverableError) throw err
+    if (err instanceof UnrecoverableError) throw err
     onError(err instanceof Error ? err : createSyncFailedError(source.url, err))
   }
 }

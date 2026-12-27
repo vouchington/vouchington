@@ -16,12 +16,9 @@ import {
   createTestBlacklistSource,
   deleteTestBlacklistSource,
   getTestBlacklistSourceLastFetchedAt,
-  insertTestDomainBlacklist,
   listBlacklistDomainsBySource,
 } from '@voucha/test-helpers'
 import { createFetchSafeTestServer } from '@voucha/test-helpers/fetch-safe-test-server'
-import { ReplicaBehindError } from './replica-freshness.mts'
-import * as replicaSourceVersion from './replica-source-version.mts'
 import { syncBlacklistSourceById } from './sync.mts'
 import { sentryCaptureExceptionMock as captureException } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 
@@ -226,26 +223,6 @@ describe('syncBlacklistSourceById', () => {
     },
   )
 
-  it('rethrows replica lag so the source sync backs off', async () => {
-    const suffix = sourceNameSuffix()
-    const { url } = await serveSource((_request, response) => {
-      response.writeHead(200, { 'Content-Type': 'text/plain' })
-      response.end(`stale-${suffix}.example\n`)
-    })
-    const name = `stale-snapshot-${suffix}`
-    const sourceId = await createSource('url', url('/list.txt'), name)
-    const kept = `kept-${suffix}.example`
-    await insertTestDomainBlacklist(kept, name)
-    const readVersion = replicaSourceVersion.readReplicaSourceVersionFromClient
-    vi.spyOn(replicaSourceVersion, 'readReplicaSourceVersionFromClient').mockImplementation(
-      async (client, sourceIdForCopy) =>
-        precedingSourceVersion(await readVersion(client, sourceIdForCopy)),
-    )
-
-    await expect(syncBlacklistSourceById(sourceId)).rejects.toBeInstanceOf(ReplicaBehindError)
-    await expect(listBlacklistDomainsBySource(sourceId)).resolves.toEqual([kept])
-  })
-
   it('fetches nothing for a missing source and does not fail the job', async () => {
     const fetchSpy = vi.spyOn(undici, 'fetch')
 
@@ -254,9 +231,3 @@ describe('syncBlacklistSourceById', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 })
-
-function precedingSourceVersion(version: string | null): string {
-  if (version === null) return '2'
-  const previous = (BigInt(version) - 1n) & 0xffffffffn
-  return previous === 0n ? '4294967295' : previous.toString()
-}

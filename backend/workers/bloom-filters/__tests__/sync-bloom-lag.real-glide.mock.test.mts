@@ -124,7 +124,6 @@ describe('sync bloom lag on real GlideMQ', () => {
       expect(await bloomValkeyClient.get(readyKey)).toBeNull()
       const followUp = await bloomQueue.getJob(URL_BLOCKLIST_REBUILD_FOLLOW_UP_JOB_ID)
       expect(await followUp?.getState()).toBe('group-waiting')
-      await bumpBlocklistBloomGeneration('url-blocklist', '999999999999999')
       await (await bloomQueue.getJob(URL_BLOCKLIST_REBUILD_FOLLOW_UP_JOB_ID))?.remove()
       await held.release()
       await onceTerminal(requireWorker(), URL_BLOCKLIST_REBUILD_JOB_ID, 'completed')

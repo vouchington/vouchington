@@ -2,7 +2,7 @@ import { readPool, write, writePool, type TransactionQuery } from '@data-stores/
 import type { DomainBlacklistSourceId } from '@services/urls-domains-blacklist/sources'
 import { writeCommDiff } from './diff-files.mts'
 import type { MembershipDiffPaths } from './membership-diff-stage.mts'
-import { copyFreshSourceMembership, copySourceMembership } from './reader-membership-copy.mts'
+import { copySourceMembership } from './reader-membership-copy.mts'
 
 const MAX_MEMBERSHIP_PREPARATIONS = 3
 
@@ -30,14 +30,9 @@ async function prepareVersionedMembership(
   index: number,
 ): Promise<string | null> {
   const version = await sourceVersion(sourceId)
-  // Copy and diff stay outside the source lock. The first attempt uses the replica and
-  // refuses a snapshot older than the version just read on the writer. A mismatch retries
-  // from the writer.
-  if (index === 0) {
-    await copyFreshSourceMembership(sourceId, paths.membershipPath, version, readPool)
-  } else {
-    await copySourceMembership(sourceId, paths.membershipPath, writePool)
-  }
+  // Copy and diff stay outside the source lock. The first attempt copies from the replica. When
+  // another sync changed the source meanwhile, the next attempt copies from the writer.
+  await copySourceMembership(sourceId, paths.membershipPath, index === 0 ? readPool : writePool)
   await writeCommDiff(paths)
   return version
 }

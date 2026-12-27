@@ -436,7 +436,6 @@
 {"file":"backend/services/oauth/provider-reauth-challenge.mts","key":"9ad22f8da7e4609ccf15c29dd713e7d8#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"9b28458d61f9f009bdbeffe7e21f7bef#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"for-update"}
 {"key":"9b4abdbf55dd6a79174c3e8ca33f1600#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"for-update"}
-{"file":"backend/services/urls-domains-blacklist/bloom-rebuild.mts","key":"9beda392ee6d2d77574fd121fbd9e53e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/individuals-households/household-invitations/invitations.mts","key":"9c1064fc7b816bfda71ddc662f51e081#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/reporting-daily-rollups/read-growth.mts","key":"9cae97528a0752e95002b0e115f0e2cb#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"9cc127098f2badfef0c2285ea5653006#1","file":"backend/services/memberships/provider-source.mts","category":"for-update"}

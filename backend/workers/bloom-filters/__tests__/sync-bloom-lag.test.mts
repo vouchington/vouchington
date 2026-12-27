@@ -4,8 +4,9 @@ import * as urlBlocklistBatches from '@services/urls-domains-blacklist/bloom-fil
 import { bloomValkeyClient } from '@data-stores/valkey/clients'
 import { blocklistBloomReadyKey } from '@services/urls-domains-blacklist/ready-marker'
 import { guardedProcessors } from '@data-stores/valkey-glide-mq/guarded-worker-processors'
+import { replicaReadJobsConfig } from '@data-stores/valkey-glide-mq/replica-read-jobs'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
-  BLOOM_FILTER_DEFAULTS,
   bloomFilterRebuildFollowUpJobId,
   bloomFilterRebuildJobId,
   QUEUE_NAME,
@@ -26,6 +27,9 @@ import {
 import { processRebuildBloomFilter } from '../processors.mts'
 import { bloomFilters as bloomWorker } from '../workers.mts'
 
+// Shorter than the default, so the delayed rebuild finishes within the test.
+const replicaDelayMs = 250
+
 // One url-blocklist filter and one rebuild job id are shared by every fork.
 const URL_BLOCKLIST_REBUILD_LOCK = { namespace: 0x424c4f4d, key: 3517 } as const
 
@@ -37,8 +41,12 @@ const URL_BLOCKLIST_REBUILD_FOLLOW_UP_JOB_ID = bloomFilterRebuildFollowUpJobId(
 describe('sync bloom lag', () => {
   let rebuildLock: TestPostgresAdvisoryLock | undefined
   let restoreSnapshotPause: (() => void) | undefined
+  let restoreReplicaDelay: (() => void) | undefined
 
   beforeAll(async () => {
+    restoreReplicaDelay = overrideDynamicConfigFieldsForTest(replicaReadJobsConfig, {
+      delay_ms: replicaDelayMs,
+    })
     restoreSnapshotPause = installUrlBlocklistBloomSnapshotPause(urlBlocklistBatches)
     rebuildLock = await acquireTestPostgresAdvisoryLock({
       ...URL_BLOCKLIST_REBUILD_LOCK,
@@ -48,6 +56,7 @@ describe('sync bloom lag', () => {
 
   afterAll(async () => {
     restoreSnapshotPause?.()
+    restoreReplicaDelay?.()
     await rebuildLock?.release()
   })
 
@@ -66,7 +75,7 @@ describe('sync bloom lag', () => {
         await syncDomainsWithDatabase(sourceId, new Response(`${domain}\n`))
         const job = await bloomQueue.getJob(URL_BLOCKLIST_REBUILD_JOB_ID)
         if (!job) throw new Error('url blocklist rebuild was not enqueued')
-        expect(job.opts.delay).toBe(BLOOM_FILTER_DEFAULTS.replicaLagSafetyMarginMs)
+        expect(job.opts.delay).toBe(replicaDelayMs)
         await completed.done
       } finally {
         completed.stop()

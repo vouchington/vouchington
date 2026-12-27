@@ -7,7 +7,6 @@ import * as bloomEnqueues from '@queues/bloom-filters/enqueues'
 import { bloomFilters } from '@queues/bloom-filters/queues'
 import * as urlBloomFilter from '@services/urls-domains-blacklist/bloom-filter'
 import * as emailBloomFilter from '@services/urls-domains-blacklist/email-bloom-filter'
-import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { rebuildBloomForSource } from './sync-bloom.mts'
 
 const blocklistRebuildJobIds = [
@@ -67,17 +66,13 @@ describe('rebuildBloomForSource', () => {
     async sourceType => {
       const filter = `${sourceType}-blocklist` as const
       const bumpFailure = new Error('bump failed')
-      const restoreWrite = rejectPostgresWriteForTest(
-        '/* bumpBlocklistBloomGeneration */',
+      vi.spyOn(urlBloomFilter, 'invalidateUrlBlocklistReadyMarker').mockRejectedValue(bumpFailure)
+      vi.spyOn(emailBloomFilter, 'invalidateEmailBlocklistReadyMarker').mockRejectedValue(
         bumpFailure,
       )
       const enqueue = vi.spyOn(bloomEnqueues, 'enqueueRebuildBloomFilter')
 
-      try {
-        await expect(rebuildBloomForSource(sourceType)).rejects.toBe(bumpFailure)
-      } finally {
-        restoreWrite()
-      }
+      await expect(rebuildBloomForSource(sourceType)).rejects.toBe(bumpFailure)
 
       expect(enqueue).toHaveBeenCalledExactlyOnceWith({ filter })
     },

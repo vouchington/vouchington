@@ -94,7 +94,7 @@ export async function rebuildBloomFilter(): Promise<void> {
   await rebuildCurrentBlocklistBloomFilter({
     filter: 'url-blocklist',
     readyKey: BLOOM_READY_KEY,
-    stream: client => getBloomFilter().rebuildFromStream(urlBlocklistBatchesFromDb(client)),
+    stream: () => getBloomFilter().rebuildFromStream(urlBlocklistBatchesFromDb()),
   })
 }
 

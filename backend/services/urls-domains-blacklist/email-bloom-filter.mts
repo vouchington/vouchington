@@ -1,6 +1,6 @@
 import { getUrlsDomainsBlacklistWorkLimit } from './work-limits.mts'
 import { ValkeyBloomFilter, bloomValkeyClient } from '@data-stores/valkey'
-import { createAsyncGeneratorFromCursor, read, type PoolClient } from '@data-stores/psql'
+import { createAsyncGeneratorFromCursor, read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { enqueueRebuildBloomFilter } from '@queues/bloom-filters/enqueues'
 import { invalidateBlocklistReadyMarker } from './bloom-generation.mts'
@@ -96,7 +96,7 @@ export async function addDomainsToEmailBloomFilter(
   )
 }
 
-async function* emailBlocklistBatchesFromDb(client: PoolClient): AsyncGenerator<string[]> {
+async function* emailBlocklistBatchesFromDb(): AsyncGenerator<string[]> {
   const BATCH_SIZE = getUrlsDomainsBlacklistWorkLimit('email_bloom_batch_size')
   const batch: string[] = []
 
@@ -107,7 +107,7 @@ async function* emailBlocklistBatchesFromDb(client: PoolClient): AsyncGenerator<
       INNER JOIN domain_blocklist_sources dbs ON dbs.id = db.source_id
       WHERE dbs.type = 'email'::domain_blocklist_types
     `,
-    { batchSize: BATCH_SIZE, client },
+    { batchSize: BATCH_SIZE },
   )) {
     batch.push(row.domain)
     if (batch.length >= BATCH_SIZE) {
@@ -124,7 +124,7 @@ export async function rebuildEmailBloomFilter(): Promise<void> {
   await rebuildCurrentBlocklistBloomFilter({
     filter: 'email-blocklist',
     readyKey: BLOOM_READY_KEY,
-    stream: client => getEmailBloomFilter().rebuildFromStream(emailBlocklistBatchesFromDb(client)),
+    stream: () => getEmailBloomFilter().rebuildFromStream(emailBlocklistBatchesFromDb()),
   })
 }
 

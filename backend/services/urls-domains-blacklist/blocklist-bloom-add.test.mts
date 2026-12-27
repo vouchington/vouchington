@@ -58,10 +58,8 @@ describe('blocklist bloom add recovery', () => {
   it('removes the ready marker at once and queues the rebuild after a failed generation bump', async () => {
     await withOwnedBlocklistBloomFilter('url-blocklist', async ({ readyKey, addTarget }) => {
       await bloomValkeyClient.set(readyKey, 'stale-ready')
-      vi.spyOn(bloomValkeyClient, 'invokeScript')
-        // The add, then the first bump.
-        .mockRejectedValueOnce(new Error('script refused'))
-        .mockRejectedValueOnce(new Error('script refused'))
+      vi.spyOn(bloomValkeyClient, 'invokeScript').mockRejectedValueOnce(new Error('add refused'))
+      vi.spyOn(bloomValkeyClient, 'set').mockRejectedValueOnce(new Error('bump refused'))
 
       await expect(
         addDomainsToBlocklistBloomFilter(['blocked.com'], addTarget),

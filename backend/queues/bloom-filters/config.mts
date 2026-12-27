@@ -1,4 +1,5 @@
 import type { JobOptions } from 'glide-mq'
+import { replicaReadJobOptions } from '@data-stores/valkey-glide-mq/replica-read-jobs'
 import type {
   BackfillBloomFilterData,
   BackfillUserBookmarkBloomFilterData,
@@ -22,12 +23,6 @@ export const BLOOM_FILTER_ORDERING = {
   backfill_communities: { key: 'entity-cache:communities', concurrency: 1 },
   backfill_rss_feed_items: { key: 'entity-cache:rss_feed_items', concurrency: 1 },
 } as const
-
-const replicaLagSafetyMarginMs = 1_000
-
-export const BLOOM_FILTER_DEFAULTS = {
-  replicaLagSafetyMarginMs,
-}
 
 const BLOOM_FILTER_JOB_DEFAULTS = {
   attempts: 3,
@@ -103,15 +98,14 @@ export function rebuildBloomFilterJobOptions(
   data: RebuildBloomFilterData,
   priority?: number,
 ): Partial<JobOptions> {
-  const delay = blocklistReplicaLagDelay(data.filter)
   return {
     ...BLOOM_FILTER_JOB_DEFAULTS,
+    ...(isBlocklistRebuild(data) ? replicaReadJobOptions() : {}),
     priority: priority ?? PRIORITY_DEFAULT,
     ordering: rebuildBloomFilterOrdering(data),
     jobId: bloomFilterRebuildJobId(data.filter),
     removeOnComplete: true,
     removeOnFail: true,
-    ...(delay === undefined ? {} : { delay }),
   } satisfies Partial<JobOptions>
 }
 
@@ -124,10 +118,12 @@ export function bloomFilterRebuildFollowUpJobId(jobId: string): string {
   return `${jobId}__next`
 }
 
-function blocklistReplicaLagDelay(filter: RebuildBloomFilterData['filter']): number | undefined {
-  if (filter === 'url-blocklist' || filter === 'email-blocklist')
-    return BLOOM_FILTER_DEFAULTS.replicaLagSafetyMarginMs
-  return undefined
+export type BlocklistRebuildData = RebuildBloomFilterData & {
+  filter: 'url-blocklist' | 'email-blocklist'
+}
+
+export function isBlocklistRebuild(data: RebuildBloomFilterData): data is BlocklistRebuildData {
+  return data.filter === 'url-blocklist' || data.filter === 'email-blocklist'
 }
 
 const rebuildBloomFilterOrderings: Record<
