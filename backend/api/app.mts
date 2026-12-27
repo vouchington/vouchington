@@ -94,6 +94,16 @@ async function verifyRequestDeviceIdentity(
   return { did: verified.did, dc: verified.dc }
 }
 
+function readRetryAfterSeconds(error: unknown): number | undefined {
+  return error instanceof Error &&
+    'retryAfterSeconds' in error &&
+    typeof error.retryAfterSeconds === 'number' &&
+    Number.isSafeInteger(error.retryAfterSeconds) &&
+    error.retryAfterSeconds > 0
+    ? error.retryAfterSeconds
+    : undefined
+}
+
 applyContext(app)
 applyRateLimitContext(app)
 applyRequestVerificationContext(app)
@@ -107,15 +117,7 @@ app.errorHandler((ctx, error: unknown) => {
     exposeDetails: !isDeployedEnvironment(),
     requestId,
   })
-  const retryAfterSeconds =
-    status === 429 &&
-    error instanceof Error &&
-    'retryAfterSeconds' in error &&
-    typeof error.retryAfterSeconds === 'number' &&
-    Number.isSafeInteger(error.retryAfterSeconds) &&
-    error.retryAfterSeconds > 0
-      ? error.retryAfterSeconds
-      : undefined
+  const retryAfterSeconds = status === 429 ? readRetryAfterSeconds(error) : undefined
   if (retryAfterSeconds !== undefined) {
     ctx.set('Retry-After', String(retryAfterSeconds))
   }
