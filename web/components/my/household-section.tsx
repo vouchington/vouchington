@@ -144,6 +144,7 @@ export function HouseholdSectionView({
                     )}
                   </div>
                   {section.isOwner &&
+                    membership.individual.user_id !== section.household.owner_user_id &&
                     (confirmingKey === requestKey ? (
                       <div
                         className='flex flex-wrap gap-2'
