@@ -57,7 +57,6 @@ describe('ModQueue bulk pending report actions', () => {
   it('rejects a reported pending post even when it is absent from the loaded post page', async () => {
     mockUsePaginatedList.mockReturnValue(makePaginatedListState(makeEmptyPostsResponse()))
     mockRejectPost.mockResolvedValueOnce(undefined)
-    mockResolveCommunityModerationReport.mockResolvedValueOnce(undefined)
 
     render(
       <ModQueue
@@ -80,18 +79,13 @@ describe('ModQueue bulk pending report actions', () => {
       }),
     )
     expect(mockUnpublishCommunityPost).not.toHaveBeenCalled()
-    expect(mockResolveCommunityModerationReport).toHaveBeenCalledWith(
-      'credit-cards',
-      'report-1',
-      'reviewed',
-    )
+    expect(mockResolveCommunityModerationReport).not.toHaveBeenCalled()
   })
 
-  it('removes the rejected post when resolving its report subsequently fails', async () => {
+  it('removes the rejected post and report together', async () => {
     const posts = makePostsResponse()
     mockUsePaginatedList.mockReturnValue(makePaginatedListState(posts))
     mockRejectPost.mockResolvedValueOnce(undefined)
-    mockResolveCommunityModerationReport.mockRejectedValueOnce(new Error('resolution failed'))
     render(
       <ModQueue
         data={posts}
@@ -106,7 +100,7 @@ describe('ModQueue bulk pending report actions', () => {
     toolbar = getBulkToolbar()
     fireEvent.click(within(toolbar).getByRole('button', { name: 'Confirm' }))
 
-    await waitFor(() => expect(mockResolveCommunityModerationReport).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(mockRejectPost).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(screen.queryByText('Pending post')).not.toBeInTheDocument())
   })
 })

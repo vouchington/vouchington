@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
@@ -29,6 +29,7 @@ vi.mock(import('@/lib/api/client/reports'), () => ({
   resolveCommunityModerationReport: vi.fn<VitestLooseMock>(),
 }))
 
+import { useModQueueData } from '../use-mod-queue-data'
 import { ModQueue } from '../mod-queue'
 
 const emptyPosts = {
@@ -44,6 +45,31 @@ describe('ModQueue continuation', () => {
   afterEach(() => {
     vi.clearAllMocks()
     mockNav.reset()
+  })
+
+  it('resolves reports loaded while removal is in flight, preserving proof and later reports', () => {
+    const reports = [{ id: 'first', entity_id: 'post', reason: 'spam' }]
+    mockUsePaginatedList.mockImplementation((_page, endpoint) => ({
+      pages: endpoint.endsWith('/reports/pending') ? [{ reports }] : [emptyPosts],
+    }))
+    const { result, rerender } = renderHook(() =>
+      useModQueueData({
+        communitySlug: 'cards',
+        data: emptyPosts,
+        isStaff: true,
+        reportSort: 'created_at_desc',
+      }),
+    )
+    const started = result.current.dispatch
+    reports.push(
+      { id: 'second', entity_id: 'post', reason: 'spam' },
+      { id: 'proof', entity_id: 'post', reason: 'proof' },
+    )
+    rerender()
+    act(() => started({ type: 'content-removed', id: 'post' }))
+    reports.push({ id: 'later', entity_id: 'post', reason: 'spam' })
+    rerender()
+    expect(result.current.reports.map(report => report.id)).toEqual(['proof', 'later'])
   })
 
   it('loads the next page when the current pending-post page is empty', () => {

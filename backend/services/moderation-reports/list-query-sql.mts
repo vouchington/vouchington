@@ -65,6 +65,7 @@ export function buildListModerationReportsQuery(
   `
   appendReportTargetColumns(query, {
     includeAvailable: true,
+    includeRemoval: true,
     omitUnpublishedCommunityPath: allowUnpublishedCommunityPosts,
   })
   query.append(sql`,

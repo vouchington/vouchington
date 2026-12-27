@@ -10815,7 +10815,7 @@
           "tool": {
             "name": "delete_post",
             "title": "Delete Post",
-            "description": "Delete a post or comment when you have the same delete permission as on the website. A deleted or missing target is not found.",
+            "description": "Delete a post or comment with website permissions. For another author’s published or Automod-held community post, an administrator first removes it from the community. The author can appeal. To delete it permanently, use Delete again on the website.",
             "inputSchema": {
               "type": "object",
               "properties": {
@@ -10832,15 +10832,22 @@
               "properties": {
                 "success": {
                   "const": true
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": ["deleted", "removed_from_community"]
+                },
+                "message": {
+                  "type": "string"
                 }
               },
-              "required": ["success"],
+              "required": ["success", "outcome", "message"],
               "additionalProperties": false
             },
             "annotations": {
               "readOnlyHint": false,
               "destructiveHint": true,
-              "idempotentHint": true
+              "idempotentHint": false
             },
             "_meta": {
               "voucha/requiredScopes": ["posts:read", "posts:write"]
@@ -26852,6 +26859,9 @@
                                           "target_is_anonymous": {
                                             "type": "boolean"
                                           },
+                                          "removed_from_community": {
+                                            "type": "boolean"
+                                          },
                                           "target_is_restricted": {
                                             "type": "boolean"
                                           },
@@ -26999,6 +27009,9 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "removed_from_community": {
+                                      "type": "boolean"
                                     },
                                     "target_is_restricted": {
                                       "type": "boolean"
@@ -27650,6 +27663,9 @@
                                     "target_is_anonymous": {
                                       "type": "boolean"
                                     },
+                                    "removed_from_community": {
+                                      "type": "boolean"
+                                    },
                                     "target_is_restricted": {
                                       "type": "boolean"
                                     },
@@ -27797,6 +27813,9 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "removed_from_community": {
+                                "type": "boolean"
                               },
                               "target_is_restricted": {
                                 "type": "boolean"
@@ -28594,6 +28613,9 @@
                                 ]
                               },
                               "target_is_anonymous": {
+                                "type": "boolean"
+                              },
+                              "removed_from_community": {
                                 "type": "boolean"
                               },
                               "target_is_restricted": {

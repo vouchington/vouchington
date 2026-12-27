@@ -139,6 +139,7 @@ export function useFlatReportsState({ canBulkRemove, data, viewerTier }: FlatRep
 
   function handleBulkConfirm(action: ModerationBulkAction) {
     return runFlatReportsBulk({
+      t,
       action,
       canBulkRemove,
       pendingRerunEntities,

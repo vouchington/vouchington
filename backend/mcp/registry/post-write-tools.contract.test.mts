@@ -101,6 +101,8 @@ describe('post and comment MCP writes — real services', () => {
     expect((await getPostByAny(comment.id, { readOnly: false }))?.markdown).toBe('Edited reply')
     expect(await callStructuredMcpTool(user, 'delete_post', { id: comment.id }, SCOPES)).toEqual({
       success: true,
+      outcome: 'deleted',
+      message: 'Deleted.',
     })
     expect(await getPostByAny(comment.id, { readOnly: false })).toBeNull()
   })
@@ -216,6 +218,8 @@ describe('post and comment MCP writes — real services', () => {
     const post = await createTestPost({ user: author })
     expect(await callStructuredMcpTool(admin, 'delete_post', { id: post.id }, SCOPES)).toEqual({
       success: true,
+      outcome: 'deleted',
+      message: 'Deleted.',
     })
     expect(await getPostByAny(post.id, { readOnly: false })).toBeNull()
   })

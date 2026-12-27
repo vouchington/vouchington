@@ -45,6 +45,7 @@ export const moderateCommunityPost: CommunityModerationHandler = async (user, ar
     await overridePublication(user, community.id, postId, {
       action,
       reasonCode: args.reason_code,
+      trainingEvidence: 'agent',
       privateNote: args.private_note,
       reviewVersion: args.review_version,
     })

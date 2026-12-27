@@ -41,7 +41,7 @@ describe('post proof legal hold retention', () => {
     await adminRequest.post(path).send({ caseReference: 'Other matter' }).expect(409)
     await authorRequest.delete(`/api/v1/posts/${postId}`).expect(409)
     await adminRequest.delete(path).expect(204)
-    await authorRequest.delete(`/api/v1/posts/${postId}`).expect(204)
+    await authorRequest.delete(`/api/v1/posts/${postId}`).expect(200)
     const hold = await getTestPostProofHold(holdId!)
     expect(hold).toMatchObject({
       post_id: postId,

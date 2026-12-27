@@ -25,8 +25,17 @@ See also:
   notifies the author without identifying the reporter.
 - Staff see full report rows. Community owners and moderators see community-scoped summaries
   without reporter identity, reporter notes, or note-derived AI judgements.
-- Pending queues hide reports whose target was deleted, and deleting a post or comment dismisses its
-  pending reports.
+- When authors delete their own posts or comments, the system dismisses pending reports without
+  sending the author a removal notice.
+- When a moderator removes a post or comment, pending reports on it close together.
+  Each is marked `actioned` by that moderator. The modlog records one removal and reporters still
+  get the report-reviewed notice. The author sees neither the reporter nor the moderator's identity.
+  Each report a human moderator changes to `actioned` contributes one accepted `report_resolved` training example
+  recording the moderator, target, reason and community. Author deletions and agent actions contribute none.
+  Site proof requests stay open across community removal and restoration.
+- When an administrator deletes a published post outside a community, the author receives a
+  moderator removal notice in the inbox. As with deleted comments, there is no appeal.
+  Deleting never-published content sends no removal notice.
 
 ## Automod feedback and staff decisions
 

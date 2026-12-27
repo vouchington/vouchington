@@ -97,6 +97,13 @@ describe('renderNotificationText', () => {
       'You have been banned from Makers',
     )
     expect(render('post_removed', { community_id: 'community-1' }).body).toBe('Makers')
+    expect(
+      render('post_removed', { community_id: 'community-1', target_intent: 'notifications_inbox' }),
+    ).toEqual({ title: 'A moderator removed your comment', body: 'Makers' })
+    expect(render('post_removed', { target_path: '/my/notifications' })).toEqual({
+      title: 'A moderator removed your post',
+      body: '',
+    })
     expect(render('post_removed').title).toBe('Your post has been removed')
     expect(render('post_proof_requested')).toEqual({
       title: 'Proof requested for your post',

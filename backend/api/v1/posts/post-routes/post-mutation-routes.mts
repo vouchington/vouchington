@@ -63,7 +63,10 @@ app.route('/api/v1/posts/:idOrSlug').patch(async (ctx: Context) => {
 app.route('/api/v1/posts/:idOrSlug').delete(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'DELETE:/api/v1/posts/:idOrSlug')
   assertNotSuspended(currentUser)
-  validateRequestContract(ctx, 'DELETE:/api/v1/posts/:idOrSlug', { path: ctx.params })
+  validateRequestContract(ctx, 'DELETE:/api/v1/posts/:idOrSlug', {
+    path: ctx.params,
+    query: ctx.query,
+  })
 
   const { post, root } = await getRoutePostByAnyCached(ctx.params.idOrSlug!)
   ctx.assert(post, 404, 'Post not found')
@@ -91,8 +94,11 @@ app.route('/api/v1/posts/:idOrSlug').delete(async (ctx: Context) => {
     'Post not found',
   )
 
-  await deletePostWrite(currentUser, post, { communityMemberRole })
-  ctx.setStatus(204)
+  const outcome = await deletePostWrite(currentUser, post, {
+    communityMemberRole,
+    expectedRemoved: ctx.query.expected_removed === 'true',
+  })
+  ctx.json({ outcome })
 })
 
 app.route('/api/v1/posts/:idOrSlug/lock').post(async (ctx: Context) => {

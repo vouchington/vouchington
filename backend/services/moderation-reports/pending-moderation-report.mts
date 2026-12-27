@@ -15,6 +15,7 @@ export type PendingModerationReport = ModerationReport & {
   target_path: string | null
   target_user_id: string | null
   target_available: boolean | null
+  removed_from_community?: boolean
   /** True when the target is a private-community or non-public (followers-only/private) post/comment. */
   target_is_restricted: boolean
   report_count: number

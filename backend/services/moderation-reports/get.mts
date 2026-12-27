@@ -29,6 +29,7 @@ export type RedactedModerationReport = Omit<
   | 'resolver_display_name'
   | 'admin_action_path'
   | 'target_is_restricted'
+  | 'removed_from_community'
   | 'target_user_id'
   | 'judgement'
   | 'community_ban_evasion'

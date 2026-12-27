@@ -66,11 +66,14 @@ describe('posts client', () => {
 
   describe('deletePost', () => {
     it('deletes the encoded post identifier', async () => {
-      mockDelete.mockResolvedValueOnce(undefined)
+      mockDelete.mockResolvedValueOnce({ outcome: 'removed_from_community' })
 
-      await deletePost('post 1')
+      expect(await deletePost('post 1')).toEqual({ outcome: 'removed_from_community' })
 
       expect(mockDelete).toHaveBeenCalledWith('/api/v1/posts/post%201')
+      mockDelete.mockResolvedValueOnce({ outcome: 'deleted' })
+      expect(await deletePost('post 1', true)).toEqual({ outcome: 'deleted' })
+      expect(mockDelete).toHaveBeenLastCalledWith('/api/v1/posts/post%201?expected_removed=true')
     })
 
     it('rejects path separators before deleting', async () => {

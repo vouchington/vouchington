@@ -148,12 +148,12 @@ describe('experience series community feeds', () => {
     await createExperience('Private community update', { community: privateCommunity, anchor })
     await followerRequest.put(`/api/v1/bookmarks/experience_series/${anchor}/follow`).expect(200)
     await followerRequest.put(`/api/v1/bookmarks/experience_series/${anchor}/subscribe`).expect(200)
-    await authorRequest.delete(`/api/v1/posts/${anchor}`).expect(204)
+    await authorRequest.delete(`/api/v1/posts/${anchor}`).expect(200)
     const visible = await followerRequest.get(management).expect(200)
     expect(visible.body.results).toEqual([
       expect.objectContaining({ title: 'Public community update', declared_language: 'fr' }),
     ])
-    await authorRequest.delete(`/api/v1/posts/${publicId}`).expect(204)
+    await authorRequest.delete(`/api/v1/posts/${publicId}`).expect(200)
     const hidden = await followerRequest.get(management).expect(200)
     const id = hidden.body.results[0].id as string
     expect(id).not.toBe(anchor)
@@ -180,7 +180,7 @@ describe('experience series community feeds', () => {
     const series = '/api/v1/bookmarks/experience_series'
     const deleted = await seedExperienceSeries(author.id, 'Earlier application experience')
     await followerRequest.put(`${series}/${deleted}/subscribe`).expect(200)
-    await authorRequest.delete(`/api/v1/posts/${deleted}`).expect(204)
+    await authorRequest.delete(`/api/v1/posts/${deleted}`).expect(200)
     const hidden = await followerRequest.get(management).expect(200)
     const id = hidden.body.results[0].id as string
     const other = await seedExperienceSeries(author.id, 'Another application')

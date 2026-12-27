@@ -37,6 +37,7 @@ export interface MemberModerationReport extends ModerationReportListItem {
 export interface StaffModerationReport extends ModerationReportListItem {
   admin_action_path: string | null
   target_user_id: string | null
+  removed_from_community?: boolean
   target_is_restricted: boolean
   reporter_user_id: string
   reporter_username: string | null
@@ -101,6 +102,7 @@ export interface StaffModerationReportCluster {
   admin_action_path: string | null
   target_user_id: string | null
   target_available: boolean | null
+  removed_from_community?: boolean
   target_is_restricted: boolean
   /** The reported post or comment was written by the owner of its community. */
   about_community_moderator: boolean

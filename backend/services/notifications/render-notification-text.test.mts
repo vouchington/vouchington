@@ -4,6 +4,8 @@ import { renderNotificationText } from './render-notification-text.mts'
 import type { Notification, NotificationHydration } from './types.mts'
 
 const none = {
+  target_path: null,
+  target_intent: null,
   post_id: null,
   top_post_id: null,
   rss_feed_item_id: null,
@@ -94,6 +96,18 @@ describe('renderNotificationText', () => {
     expect(body).toContain('You still have your Pro membership.')
   })
 
+  it.each([
+    ['en', 'A moderator removed your post'],
+    ['es', 'Un moderador eliminó tu publicación'],
+    ['fr', 'Un modérateur a supprimé votre publication'],
+    ['pt', 'Um moderador removeu a sua publicação'],
+  ])('renders a deleted post without an appeal in %s', (locale, title) => {
+    expect(render({ kind: 'post_removed', target_path: '/my/notifications' }, locale)).toEqual({
+      title,
+      body: '',
+    })
+  })
+
   it('names only the visible community for a removed post', () => {
     expect(render({ kind: 'post_removed', community_id: 'c1', post_id: 'p1' }).body).toBe(
       'Book Club',
@@ -102,6 +116,9 @@ describe('renderNotificationText', () => {
       notificationTranslator('en')('notifications.kind.fallbackCommunity'),
     )
     expect(render({ kind: 'post_removed' }).body).toBe('')
+    expect(
+      render({ kind: 'post_removed', community_id: 'c1', target_intent: 'notifications_inbox' }),
+    ).toEqual({ title: 'A moderator removed your comment', body: 'Book Club' })
   })
 
   it('names the live author and quotes the live snippet of a new post', () => {

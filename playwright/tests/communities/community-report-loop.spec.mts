@@ -176,14 +176,8 @@ test.describe('Community moderation report loop', () => {
             .includes(`/api/v1/communities/${fixture.communitySlug}/posts/${fixture.postId}`) &&
           response.request().method() === 'PATCH',
       )
-      const resolveResponse = page.waitForResponse(
-        response =>
-          response.url().includes(`/api/v1/communities/${fixture.communitySlug}/reports/`) &&
-          response.request().method() === 'PATCH',
-      )
       await confirmButton.click()
       expect((await unpublishResponse).ok()).toBe(true)
-      expect((await resolveResponse).ok()).toBe(true)
 
       await expect(reportCard).toBeHidden()
       await expect(

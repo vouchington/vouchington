@@ -24,6 +24,17 @@ Both approval lists show the post that entered the queue last first, so a hold p
 the top. A post enters when it is submitted, when a rule holds it, and when an accepted appeal or
 automod feedback returns it unpublished. Editing or escalating a waiting post does not move it.
 
+Removing a published community post from the queue or through moderator deletion unpublishes it.
+The notice names the community and opens My Removed Posts. An accepted appeal restores the post.
+For published and Automod-held posts, the first administrator Delete returns
+`removed_from_community`. The site explains the appeal and leaves the post available for a
+second Delete. MCP directs the administrator to the website because delegated access ends on
+removal. Deleting the already removed post returns `deleted` without another notice.
+Deleting a published post outside a community sends a moderator removal notice without an appeal.
+Removing a comment published to its audience, including a private community, keeps replies in place. The notice names the community
+when there is one and opens the notifications inbox. Deleted comments cannot be appealed.
+Authors receive no removal notice for their own deletions or for content that was never published.
+
 A held post was public, so a community moderator or platform staff rejecting it is a removal: the
 author gets the removal notice, finds it under My Removed Posts and can appeal it. An accepted appeal
 publishes it again and records the reinstated text as approved, as reinstating from automod feedback

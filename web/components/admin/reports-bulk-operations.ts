@@ -1,3 +1,4 @@
+import type { DeletePostResponseBody } from '@/types/api-responses'
 import type { ModerationBulkAction } from '@/components/moderation/bulk-action-toolbar'
 import type { ModerationBulkOperation } from '@/components/moderation/bulk-operations'
 import type { AdminModerationReport } from './reports-client-types'
@@ -9,7 +10,7 @@ interface BuildReportBulkOperationsOptions {
   selectedIds: ReadonlySet<string>
   pendingRerunEntities?: ReadonlySet<string>
   reports: AdminModerationReport[]
-  deleteEntityOnce: (entityId: string) => Promise<void>
+  deleteEntityOnce: (report: AdminModerationReport) => Promise<DeletePostResponseBody>
   resolveReport: (reportId: string, status: 'dismissed') => Promise<unknown>
   onResolved: (reportId: string) => void
 }
@@ -79,7 +80,8 @@ function buildReportBulkOperation({
   return {
     id: report.id,
     run: async () => {
-      await deleteEntityOnce(report.entity_id)
+      const { outcome } = await deleteEntityOnce(report)
+      if (outcome === 'removed_from_community' && report.reason === 'proof') return
       onResolved(report.id)
     },
   }

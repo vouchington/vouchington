@@ -6,6 +6,7 @@ export async function createPostRemovedNotification(
   authorUserId: string,
   postId: string,
   removal: { query: TransactionQuery } & (
+    | { deleted: 'post' | 'comment'; communityId: string | null; disputeId?: never }
     | { communityId: string; changeId: string; disputeId?: never }
     | { communityId?: never; disputeId?: string }
   ),
@@ -14,7 +15,13 @@ export async function createPostRemovedNotification(
   // rejected state starts a new interval. The caller already holds the post write lock.
   // Accepted limit: after 72 months, retention can purge the last non-reject
   // change. The site key can then change or repeat, duplicating or suppressing a notice.
-  const communityKey = removal.communityId ? `post-removed:${removal.changeId}` : null
+  const deleted = 'deleted' in removal ? removal.deleted : null
+  const eventKey =
+    'deleted' in removal
+      ? `${removal.deleted}-deleted:${postId}`
+      : removal.communityId
+        ? `post-removed:${removal.changeId}`
+        : null
   const { disputeId } = removal
   const { rows } = await removal.query<{
     user_id: string
@@ -29,6 +36,7 @@ export async function createPostRemovedNotification(
       kind,
       delivery_type,
       target_path,
+      target_intent,
       event_key
     )
     VALUES (
@@ -39,8 +47,9 @@ export async function createPostRemovedNotification(
       ${disputeId ?? null}::uuid,
       ${disputeId ? 'review_actioned_removed' : 'post_removed'},
       'subscription',
-      '/my/removed-posts',
-      COALESCE(${communityKey}::text,
+      ${deleted === 'comment' ? null : deleted ? '/my/notifications' : '/my/removed-posts'},
+      ${deleted === 'comment' ? 'notifications_inbox' : null},
+      COALESCE(${eventKey}::text,
         'post-removed:site:' || ${postId}::text || ':' || COALESCE((
           SELECT id::text FROM post_clearance_changes
           WHERE post_id = ${postId} AND change_type <> 'reject'

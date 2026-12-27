@@ -11,6 +11,8 @@ export type NotificationText = { title: string; body: string }
 export type Source = Pick<
   Notification,
   | 'kind'
+  | 'target_intent'
+  | 'target_path'
   | 'params'
   | 'post_id'
   | 'top_post_id'

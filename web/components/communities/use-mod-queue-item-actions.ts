@@ -88,8 +88,6 @@ export function useModQueueItemActions({
 
   async function handleRemoveReportedContent(report: CommunityModerationReport) {
     dispatch({ type: 'start', id: report.id })
-    // Set once the content is gone, so a failed resolve is not reported as a failed removal.
-    let contentRemoved = false
     try {
       if (report.entity_type === 'comment') {
         // Deleting the comment closes its pending reports.
@@ -100,40 +98,23 @@ export function useModQueueItemActions({
           text: '',
           reviewVersion: report.target_review_version ?? undefined,
         })
-        contentRemoved = true
-        dispatch({ type: 'post-resolved', postId: report.entity_id })
-        await resolveCommunityModerationReport(communitySlug, report.id, 'reviewed')
       } else {
         await unpublishCommunityPost(communitySlug, report.entity_id)
-        contentRemoved = true
-        await resolveCommunityModerationReport(communitySlug, report.id, 'reviewed')
       }
-      dispatch({ type: 'report-resolved', reportId: report.id })
+      dispatch({ type: 'content-removed', id: report.entity_id })
       clearSelected(`report:${report.id}`)
       onSuccess(t('extracted.communities.modQueueReports.contentRemoved_c6d085f3'))
       startTransition(refresh)
     } catch (err) {
-      if (contentRemoved) {
-        const fallback = t(
-          'extracted.communities.modQueueReports.contentRemovedReportOpen_7d3e5a91',
-        )
-        const reason = onError(err, { fallback, display: 'inline' })
-        dispatch({
-          type: 'fail',
-          message: reason === fallback ? fallback : `${fallback} ${reason}`,
-        })
-        startTransition(refresh)
-      } else {
-        dispatch({
-          type: 'fail',
-          message: onError(err, {
-            display: 'inline',
-            fallback: t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
-            displayMessageByCode: changedMessageByCode,
-          }),
-        })
-        await reloadAfterConflict(err)
-      }
+      dispatch({
+        type: 'fail',
+        message: onError(err, {
+          display: 'inline',
+          fallback: t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
+          displayMessageByCode: changedMessageByCode,
+        }),
+      })
+      await reloadAfterConflict(err)
     } finally {
       dispatch({ type: 'stop' })
     }

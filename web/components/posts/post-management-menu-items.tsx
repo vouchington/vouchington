@@ -46,6 +46,7 @@ export function PostManagementMenuItems({
       {visible.showDelete && (
         <DeletePostMenuItem
           onDeleted={onDeleted}
+          expectedRemoved={post.removed_from_community}
           postIdOrSlug={post.slug ?? post.id}
         />
       )}

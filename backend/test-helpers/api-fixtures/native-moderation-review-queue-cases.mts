@@ -8,6 +8,21 @@ export const reviewQueueFixture = {
 } as const
 
 export const nativeModerationReviewQueueApiFixtureCases = [
+  ...(['deleted', 'removed_from_community'] as const).map(outcome =>
+    fixtureCase({
+      id: `native.moderation.delete-post.${outcome.replaceAll('_', '-')}`,
+      method: 'DELETE',
+      ...(outcome === 'deleted' ? { query: { expected_removed: 'true' } } : {}),
+      path: `/api/v1/posts/${reviewQueueFixture.inReviewPostId}`,
+      route: {
+        routeTemplate: '/api/v1/posts/:idOrSlug',
+        pathParams: { idOrSlug: reviewQueueFixture.inReviewPostId },
+      },
+      pending: true,
+      body: { outcome },
+      migratedFrom: ['backend/api/v1/posts/post-routes/post-mutation-routes.mts'],
+    }),
+  ),
   fixtureCase({
     id: 'native.moderation.review-queue.default',
     method: 'GET',

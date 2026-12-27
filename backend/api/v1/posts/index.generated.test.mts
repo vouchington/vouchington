@@ -169,7 +169,7 @@ describe('index.generated', () => {
         })
         .expect(201)
 
-      await requestAsUser.delete(`/api/v1/posts/${createResponse.body.post.id}`).expect(204)
+      await requestAsUser.delete(`/api/v1/posts/${createResponse.body.post.id}`).expect(200)
 
       expect(await getPostByAny(createResponse.body.post.id)).toBeNull()
       const listResponse = await requestAsUser
@@ -230,7 +230,7 @@ describe('index.generated', () => {
         })
         .expect(201)
 
-      await requestAsAdmin.delete(`/api/v1/posts/${createResponse.body.post.id}`).expect(204)
+      await requestAsAdmin.delete(`/api/v1/posts/${createResponse.body.post.id}`).expect(200)
 
       expect(await getPostByAny(createResponse.body.post.id)).toBeNull()
     })

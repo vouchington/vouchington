@@ -12,7 +12,7 @@ export type ModerationReportStatusSqlAlias = 'mr' | 'r' | 'rc' | 'rr'
 
 export function appendReportTargetColumns(
   query: SQLStatement,
-  { includeAvailable = false, omitUnpublishedCommunityPath = false } = {},
+  { includeAvailable = false, includeRemoval = false, omitUnpublishedCommunityPath = false } = {},
 ) {
   query.append(sql`
       `)
@@ -40,6 +40,12 @@ export function appendReportTargetColumns(
       `)
     query.append(reportTargetAvailableSql())
     query.append(sql` AS target_available`)
+  }
+  if (includeRemoval) {
+    query.append(sql`,
+      EXISTS (SELECT 1 FROM community_post_reviews publication
+        WHERE publication.post_id = target_post.id AND publication.unpublished_at IS NOT NULL
+      ) AS removed_from_community`)
   }
 }
 

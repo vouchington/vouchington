@@ -13,7 +13,6 @@ vi.mock(
 import { ModQueue } from '../mod-queue'
 
 const POST_PATH = '/api/v1/communities/credit-cards/posts/post-2'
-const REPORT_PATH = '/api/v1/communities/credit-cards/reports/report-post'
 const UNPUBLISH = { status: 'unpublished', reason_code: 'staff_unpublished' }
 const COMMENT_NOTICE = 'Selected comments will not keep this note.'
 const AUTHOR_SEES_REASON = 'The author will see this reason on the rejected post.'
@@ -59,11 +58,8 @@ describe('ModQueue bulk removal staff notes', () => {
       fireEvent.change(within(getBulkToolbar()).getByRole('textbox'), { target: { value: typed } })
       fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Confirm' }))
 
-      await waitFor(() => expect(sentPatches()).toHaveLength(2))
-      expect(sentPatches()).toEqual([
-        [POST_PATH, body],
-        [REPORT_PATH, { status: 'reviewed' }],
-      ])
+      await waitFor(() => expect(sentPatches()).toHaveLength(1))
+      expect(sentPatches()).toEqual([[POST_PATH, body]])
     },
   )
 

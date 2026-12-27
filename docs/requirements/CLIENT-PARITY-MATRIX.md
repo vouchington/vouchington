@@ -35,6 +35,13 @@ the clients repository yet.
 
 - Swift and .NET are pending for community invitation notifications, previews, link copying, and accepting or declining by invitation ID.
 
+### Post deletion
+
+- Swift and .NET still need to tell administrators when Delete only removes a post from the
+  community, explain the author’s appeal and offer a separate, explicit second Delete.
+  Send `expected_removed=true` only after observing `removed_from_community` on the post or
+  staff report. Refresh on HTTP 409 and require a new decision.
+
 ### Calls that fail today
 
 - Send RSS feed, RSS item, and landing page views and clicks as a batch to `POST /api/v1/events`.

@@ -100,7 +100,12 @@ export function postManualSend(input: NotificationTextInput): NotificationText {
 
 export function postRemoved(input: NotificationTextInput): NotificationText {
   return {
-    title: input.t('notifications.kind.post_removed.title'),
+    title:
+      input.notification.target_intent === 'notifications_inbox'
+        ? input.t('notifications.kind.post_removed.comment')
+        : input.notification.target_path === '/my/notifications'
+          ? input.t('notifications.kind.post_removed.deleted')
+          : input.t('notifications.kind.post_removed.title'),
     body: input.notification.community_id ? hydratedCommunityName(input) : '',
   }
 }

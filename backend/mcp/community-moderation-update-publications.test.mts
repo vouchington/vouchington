@@ -1,7 +1,9 @@
+import { getModerationReportById } from '@services/moderation-reports/get-by-id'
 import { describe, expect, it } from 'vitest'
 import {
   createTestUser,
   insertTestCommunity,
+  insertTestModerationReport,
   insertTestCommunityMember,
   insertTestPost,
   getTestPostReviewVersion,
@@ -65,6 +67,11 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
           submittedById: author.id,
         })
       }
+      const reportId = await insertTestModerationReport({
+        entityType: 'post',
+        entityId: postId,
+        reporterUserId: moderator.id,
+      })
       expect(await readAdminWorkflowTraining(moderator.id)).toEqual([])
 
       if (status === 'approved') {
@@ -96,6 +103,9 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
       )
 
       expect(result).toEqual({ success: true })
+      expect(await getModerationReportById(reportId)).toMatchObject({
+        status: status === 'approved' ? 'pending' : 'actioned',
+      })
       expect(await getPublicationReview(community.id, postId)).toMatchObject({
         ...expected,
         ...(status !== 'unpublished'
@@ -196,6 +206,26 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
     expect(await getPublicationReview(community.id, postId)).toMatchObject({
       platform_override_action: 'approve',
       platform_override_by_id: moderator.id,
+    })
+    const reportId = await insertTestModerationReport({
+      entityType: 'post',
+      entityId: postId,
+      reporterUserId: moderator.id,
+    })
+    await callStructuredMcpTool(
+      moderator,
+      'update_community_moderation',
+      optionArgs('moderate_post', {
+        community: community.slug,
+        postId,
+        status: 'unpublished',
+        reason_code: 'staff_unpublished',
+      }),
+      scopes,
+    )
+    expect(await getModerationReportById(reportId)).toMatchObject({
+      status: 'actioned',
+      resolved_by_id: moderator.id,
     })
     expect(await readAdminWorkflowTraining(moderator.id)).toEqual([])
   })

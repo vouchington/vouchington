@@ -40,7 +40,7 @@ describe('delete', () => {
         ENTITY_LISTENERS_POST_DELETED_JOB.name,
         data => typeof data === 'object' && data !== null && 'id' in data && data.id === postId,
       )
-      let deleting: Promise<void> | undefined
+      let deleting: ReturnType<typeof deletePost> | undefined
       let settled = false
       let entered = false
       void gate.entered.then(() => {

@@ -79,6 +79,7 @@ export async function listClusteredModerationReports(
       admin_action_path: labelled.admin_action_path,
       target_user_id: targetUserId,
       target_available: row.target_available,
+      removed_from_community: row.removed_from_community,
       target_is_restricted: row.target_is_restricted,
       // A hidden author must not be narrowed down to the community's moderators.
       about_community_moderator: row.about_community_moderator && targetUserId !== null,

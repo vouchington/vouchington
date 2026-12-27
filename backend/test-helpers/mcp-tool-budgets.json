@@ -285,8 +285,8 @@
       },
       "delete_post": {
         "measured": {
-          "list": 606,
-          "core": 314
+          "list": 850,
+          "core": 437
         },
         "max": {
           "list": 1000,
@@ -921,7 +921,7 @@
       },
       "list_moderation_reports": {
         "measured": {
-          "list": 23297,
+          "list": 23517,
           "core": 529
         },
         "max": {

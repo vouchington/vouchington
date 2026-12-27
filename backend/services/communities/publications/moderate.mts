@@ -109,6 +109,7 @@ export async function rejectPublication(
   if (access.isPlatformModerator) {
     await overridePublication(currentUser, communityId, postId, {
       action: 'reject',
+      trainingEvidence: options.trainingEvidence,
       reasonCode: 'staff_rejected',
       privateNote: reason,
     })
@@ -169,6 +170,7 @@ export async function rejectPublication(
     postId,
     actorUserId: currentUser.id,
     action: removed ? 'unpublish' : 'reject',
+    closeReports: { trainingEvidence: options.trainingEvidence ?? 'staff_or_user' },
   })
   await recordCommunityPublicationChange(query, communityId, postId)
   await query.commit()

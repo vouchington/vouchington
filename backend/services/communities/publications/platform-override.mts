@@ -1,4 +1,5 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import type { ModerationTrainingEvidence } from '@services/moderation-training/types'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { createCodedError } from '@vouchington/sentry'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -16,6 +17,7 @@ export type PlatformPublicationOverrideAction = Exclude<PublicationReviewAction,
 
 export type PlatformPublicationOverride = {
   action: PlatformPublicationOverrideAction
+  trainingEvidence?: ModerationTrainingEvidence
   reasonCode: string
   privateNote?: string
   /** The `review_version` of the post that was reviewed. Required to approve. */
@@ -39,10 +41,48 @@ export async function overridePublication(
   assert(await getPublicationReview(communityId, postId), 404, 'Community post review not found')
 
   await using query = await beginTransaction()
+  const applied = await applyPublicationOverride(
+    query,
+    currentUser.id,
+    communityId,
+    postId,
+    override,
+    approvedVersion,
+  )
+  await query.commit()
+
+  const actionType =
+    applied === 'reject' ? 'reject' : applied === 'unpublish' ? 'remove' : 'approve'
+  await recordModeratorAction(currentUser.id, {
+    actionType,
+    communityId,
+    postId,
+    reason: override.reasonCode,
+  })
+  void enqueueRefreshTopHashtags()
+}
+
+export async function applyPublicationOverride(
+  query: TransactionQuery,
+  actorId: string,
+  communityId: string,
+  postId: string,
+  override: PlatformPublicationOverride,
+  approvedVersion: string | null,
+  delegated = false,
+) {
   const { rows } = await write<{ already_unpublished: boolean; removed_held: boolean }>(
-    createPlatformOverrideUpdate(communityId, postId, currentUser.id, override, approvedVersion),
+    createPlatformOverrideUpdate(
+      communityId,
+      postId,
+      actorId,
+      override,
+      approvedVersion,
+      delegated,
+    ),
     { query },
   )
+  assert(!delegated || rows[0], 401, 'Delegated post removal was not applied')
   if (!rows[0] && approvedVersion) {
     throw await createReviewConflictError(query, postId, approvedVersion, 'approve')
   }
@@ -57,33 +97,24 @@ export async function overridePublication(
   await recordPublicationReviewChange(query, {
     communityId,
     postId,
-    actorUserId: currentUser.id,
+    actorUserId: actorId,
     action: applied,
+    closeReports: { trainingEvidence: override.trainingEvidence ?? 'staff_or_user' },
     platformOverride: true,
     alreadyUnpublished: rows[0].already_unpublished,
     reasonCode: override.reasonCode,
     privateNote: override.privateNote,
   })
   await recordCommunityPublicationChange(query, communityId, postId)
-  await query.commit()
-
-  const actionType =
-    applied === 'reject' ? 'reject' : applied === 'unpublish' ? 'remove' : 'approve'
-  await recordModeratorAction(currentUser.id, {
-    actionType,
-    communityId,
-    postId,
-    reason: override.reasonCode,
-  })
-  void enqueueRefreshTopHashtags()
+  return applied
 }
-
 function createPlatformOverrideUpdate(
   communityId: string,
   postId: string,
   actorUserId: string,
   override: PlatformPublicationOverride,
   approvedVersion: string | null,
+  delegated = false,
 ) {
   const action = override.action
   const isApprove = action === 'approve' || action === 'restore'
@@ -131,6 +162,14 @@ function createPlatformOverrideUpdate(
         platform_override_private_note = ${override.privateNote ?? null}
     WHERE community_id = ${communityId}
       AND post_id = ${postId}
+      AND (NOT ${delegated} OR EXISTS (
+        SELECT 1 FROM users actor
+        WHERE actor.id = ${actorUserId} AND actor.deleted_at IS NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM user_suspensions suspension
+            WHERE suspension.user_id = actor.id AND suspension.lifted_at IS NULL
+          )
+      ))
       AND (NOT ${isReject} OR (approved_at IS NULL AND unpublished_at IS NULL))
       AND (NOT ${action === 'approve'}
         OR (approved_at IS NULL AND rejected_at IS NULL AND unpublished_at IS NULL))

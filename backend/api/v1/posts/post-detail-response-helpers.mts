@@ -35,6 +35,7 @@ export async function getPostDetailPermissions(
   }
   if (!isReadOnlyReview && currentUserCanDeletePost(currentUser, post, { communityMemberRole })) {
     fields.can_delete = true
+    if (review?.unpublished_at) fields.removed_from_community = true
   }
   if (currentUserCanUnpublishFromCommunity(currentUser, post, { communityMemberRole })) {
     if (review?.approved_at && !review.rejected_at && !review.unpublished_at) {

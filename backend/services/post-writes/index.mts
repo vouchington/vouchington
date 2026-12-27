@@ -142,9 +142,11 @@ export async function deletePostWrite(
   options?: Parameters<typeof deletePost>[2],
 ) {
   const recommendation = asTopicRecommendationPost(post)
-  if (recommendation)
-    return deletePendingRecommendation(currentUser, recommendation, {
+  if (recommendation) {
+    await deletePendingRecommendation(currentUser, recommendation, {
       delegated: options?.delegated,
     })
+    return 'deleted' as const
+  }
   return deletePost(currentUser, post, options)
 }

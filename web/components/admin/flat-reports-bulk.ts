@@ -4,12 +4,14 @@ import {
   formatModerationBulkMessage,
   runModerationBulkOperations,
 } from '@/components/moderation/bulk-operations'
-import { deletePost } from '@/lib/api/client/post-mutations'
+import { onSuccess } from '@/lib/on-error'
+import { formatDeleteResults, deleteReportTarget } from './delete-results'
 import { resolveModerationReport, type MemberModerationReport } from '@/lib/api/client/reports'
 import { buildReportBulkOperations } from './reports-bulk-operations'
 import type { AdminModerationReport } from './reports-client-types'
 
 export async function runFlatReportsBulk({
+  t,
   action,
   canBulkRemove,
   pendingRerunEntities,
@@ -23,6 +25,7 @@ export async function runFlatReportsBulk({
   setSelectedIds,
   viewerTier,
 }: {
+  t: Parameters<typeof formatDeleteResults>[0]
   action: ModerationBulkAction
   canBulkRemove: boolean
   pendingRerunEntities: ReadonlySet<string>
@@ -38,11 +41,12 @@ export async function runFlatReportsBulk({
 }) {
   if (viewerTier !== 'staff') return
 
-  const deletePromises = new Map<string, Promise<void>>()
-  const deleteEntityOnce = (entityId: string) => {
+  const deletePromises = new Map<string, ReturnType<typeof deleteReportTarget>>()
+  const deleteEntityOnce = (report: AdminModerationReport) => {
+    const entityId = report.entity_id
     const existing = deletePromises.get(entityId)
     if (existing) return existing
-    const promise = deletePost(entityId)
+    const promise = deleteReportTarget(report)
     deletePromises.set(entityId, promise)
     return promise
   }
@@ -64,6 +68,8 @@ export async function runFlatReportsBulk({
     const succeeded = operations.length - failedIds.size
     setSelectedIds(remaining)
     setBulkAction(null)
+    const summary = formatDeleteResults(t, await Promise.allSettled(deletePromises.values()))
+    if (summary) onSuccess(summary)
     setBulkMessage(
       formatModerationBulkMessage({
         succeeded,
@@ -71,7 +77,7 @@ export async function runFlatReportsBulk({
         skipped: skippedIds.size,
       }),
     )
-    if (succeeded > 0) refresh()
+    if (succeeded > 0 || deletePromises.size > 0) refresh()
   } finally {
     setBulkLoading(false)
   }

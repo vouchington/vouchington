@@ -170,6 +170,7 @@ export interface Post extends ExperienceSeriesPostFields, PendingPostQueueFields
   lingua_rs_detected_language?: string | null
   can_edit_content?: boolean
   can_delete?: boolean
+  removed_from_community?: boolean
   can_unpublish_from_community?: boolean
   can_lock?: boolean
 }

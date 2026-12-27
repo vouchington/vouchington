@@ -453,16 +453,6 @@
         "idempotentHint": false
       }
     },
-    "F44": {
-      "scopes": ["posts:read", "posts:write"],
-      "roles": null,
-      "plan": "plus",
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": true,
-        "idempotentHint": true
-      }
-    },
     "F45": {
       "scopes": ["referral-links:read", "referral-links:write"],
       "roles": null,
@@ -3024,7 +3014,7 @@
     "DELETE:/api/v1/posts/:idOrSlug": [
       {
         "audience": "user",
-        "facts": "F44",
+        "facts": "F74",
         "inputFields": "I001",
         "requestBodyFields": null,
         "operation": {

@@ -14,6 +14,7 @@ export type PostOverflowViewModel = Pick<
   | 'created_by_id'
   | 'can_edit_content'
   | 'can_delete'
+  | 'removed_from_community'
   | 'can_lock'
   | 'can_unpublish_from_community'
   | 'community_id'

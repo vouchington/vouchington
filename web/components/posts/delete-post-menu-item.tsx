@@ -18,10 +18,15 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface DeletePostMenuItemProps {
   onDeleted?: () => void
+  expectedRemoved?: boolean
   postIdOrSlug: string
 }
 
-export function DeletePostMenuItem({ onDeleted, postIdOrSlug }: DeletePostMenuItemProps) {
+export function DeletePostMenuItem({
+  onDeleted,
+  postIdOrSlug,
+  expectedRemoved,
+}: DeletePostMenuItemProps) {
   const t = useTranslations()
   const menu = useMenuDialog()
   return (
@@ -32,6 +37,7 @@ export function DeletePostMenuItem({ onDeleted, postIdOrSlug }: DeletePostMenuIt
           <DeletePostDialog
             postIdOrSlug={postIdOrSlug}
             onDeleted={onDeleted}
+            expectedRemoved={expectedRemoved}
           />,
         )
       }
@@ -43,13 +49,18 @@ export function DeletePostMenuItem({ onDeleted, postIdOrSlug }: DeletePostMenuIt
   )
 }
 
-function DeletePostDialog({ onDeleted, postIdOrSlug }: DeletePostMenuItemProps) {
+function DeletePostDialog({ onDeleted, postIdOrSlug, expectedRemoved }: DeletePostMenuItemProps) {
   const t = useTranslations()
   const menu = useMenuDialog()
-  const { isDeleting, handleDelete } = useDeletePost(postIdOrSlug, () => {
-    menu.handleClose()
-    onDeleted?.()
-  })
+  const { isDeleting, handleDelete } = useDeletePost(
+    postIdOrSlug,
+    () => {
+      menu.handleClose()
+      onDeleted?.()
+    },
+    menu.handleClose,
+    expectedRemoved,
+  )
 
   return (
     <AlertDialog

@@ -1,3 +1,4 @@
+import { onSuccess } from '@/lib/on-error'
 import { makeReport, makeReportsResponse } from '@/test-helpers/admin-reports'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -107,14 +108,19 @@ describe('ReportsClient bulk actions', () => {
   })
 
   it('bulk removes selected pending post reports and skips unsupported or closed reports', async () => {
-    mockDeletePost.mockResolvedValueOnce(undefined)
+    mockDeletePost.mockResolvedValueOnce({ outcome: 'deleted' })
     mockResolveModerationReport.mockResolvedValueOnce(undefined)
     render(
       <ReportsClient
         viewerTier='staff'
         data={{
           results: [
-            makeReport({ id: 'report-post', entity_id: 'post-1', target_label: 'Reported post' }),
+            makeReport({
+              id: 'report-post',
+              entity_id: 'post-1',
+              target_label: 'Reported post',
+              removed_from_community: true,
+            }),
             makeReport({
               id: 'report-user',
               entity_type: 'user',
@@ -146,12 +152,13 @@ describe('ReportsClient bulk actions', () => {
     toolbar = getBulkToolbar()
     fireEvent.click(within(toolbar).getByRole('button', { name: 'Confirm' }))
 
-    await waitFor(() => expect(mockDeletePost).toHaveBeenCalledWith('post-1'))
+    await waitFor(() => expect(mockDeletePost).toHaveBeenCalledWith('post-1', true))
     expect(mockResolveModerationReport).not.toHaveBeenCalled()
     await waitFor(() => expect(screen.queryByText('Reported post')).not.toBeInTheDocument())
     expect(screen.getByText('@spammer')).toBeVisible()
     expect(screen.getByText('Reviewed post')).toBeVisible()
     expect(screen.getByText('1 succeeded, 2 skipped')).toBeVisible()
+    expect(onSuccess).toHaveBeenCalledWith('Deleted: 1. Removed from the community: 0.')
   })
 
   it('skips system-generated reports without ban-evasion context for every bulk action', async () => {
@@ -176,7 +183,7 @@ describe('ReportsClient bulk actions', () => {
   })
 
   it('dedupes bulk remove target deletion for duplicate report targets', async () => {
-    mockDeletePost.mockResolvedValue(undefined)
+    mockDeletePost.mockResolvedValue({ outcome: 'removed_from_community' })
     mockResolveModerationReport.mockResolvedValue(undefined)
     render(
       <ReportsClient
@@ -184,7 +191,12 @@ describe('ReportsClient bulk actions', () => {
         data={{
           results: [
             makeReport({ id: 'report-a', entity_id: 'post-1', target_label: 'First report' }),
-            makeReport({ id: 'report-b', entity_id: 'post-1', target_label: 'Second report' }),
+            makeReport({
+              id: 'report-b',
+              entity_id: 'post-1',
+              target_label: 'Second report',
+              reason: 'proof',
+            }),
           ],
           page_info: {
             has_next_page: false,
@@ -204,6 +216,13 @@ describe('ReportsClient bulk actions', () => {
     fireEvent.click(within(toolbar).getByRole('button', { name: 'Confirm' }))
 
     await waitFor(() => expect(mockDeletePost).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(onSuccess).toHaveBeenCalledWith(
+        expect.stringContaining('Removed from the community: 1. Authors can appeal'),
+      ),
+    )
+    expect(screen.getByText('Second report')).toBeVisible()
+    expect(screen.queryByText('First report')).not.toBeInTheDocument()
     expect(mockDeletePost).toHaveBeenCalledWith('post-1')
     expect(mockResolveModerationReport).not.toHaveBeenCalled()
   })

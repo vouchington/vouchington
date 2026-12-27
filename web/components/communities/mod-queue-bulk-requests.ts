@@ -44,6 +44,8 @@ export function createModQueueBulkRequests({
         unpublishCommunityPost(communitySlug, postId, { isStaff, text }),
       ),
     deleteCommentOnce: (commentId: string) =>
-      once(deletePromises, commentId, () => deletePost(commentId)),
+      once(deletePromises, commentId, async () => {
+        await deletePost(commentId)
+      }),
   }
 }

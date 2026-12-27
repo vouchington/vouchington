@@ -5955,6 +5955,7 @@
                             }
                           ]
                         },
+                        "removed_from_community": { "type": "boolean" },
                         "target_is_restricted": {
                           "type": "boolean"
                         },
@@ -6217,6 +6218,7 @@
                       }
                     ]
                   },
+                  "removed_from_community": { "type": "boolean" },
                   "target_is_restricted": {
                     "type": "boolean"
                   },
@@ -28208,6 +28210,7 @@
         "target_is_anonymous": {
           "type": "boolean"
         },
+        "removed_from_community": { "type": "boolean" },
         "target_is_restricted": {
           "type": "boolean"
         },
@@ -41717,6 +41720,7 @@
         "target_is_anonymous": {
           "type": "boolean"
         },
+        "removed_from_community": { "type": "boolean" },
         "target_is_restricted": {
           "type": "boolean"
         },
@@ -43253,6 +43257,12 @@
       }
     },
     "DELETE:/api/v1/posts/:idOrSlug": {
+      "query": {
+        "properties": {
+          "expected_removed": { "enum": ["true"], "type": "string" }
+        },
+        "type": "object"
+      },
       "path": {
         "properties": {
           "idOrSlug": {

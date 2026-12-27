@@ -43,6 +43,7 @@ const pendingReport = () => {
     [
       'is_system_generated',
       'target_is_restricted',
+      'removed_from_community',
       'target_is_anonymous',
       'post_moderation_context',
       'case_id',

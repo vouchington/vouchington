@@ -31,7 +31,7 @@ describe('DELETE /api/v1/posts/:idOrSlug community moderation', () => {
 
     const request = createRequest()
     await request.authenticateAs(moderator)
-    await request.delete(`/api/v1/posts/${comment.id}`).expect(204)
+    await request.delete(`/api/v1/posts/${comment.id}`).expect(200)
 
     await expect(getTestPostDeletedAt(comment.id)).resolves.not.toBeNull()
   })

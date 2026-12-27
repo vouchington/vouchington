@@ -483,6 +483,41 @@
       "statusCodes": [204],
       "statusKnowledge": "explicit"
     },
+    "DELETE:/api/v1/posts/:idOrSlug": {
+      "bodyKind": "content",
+      "hash": "df2222b0d575b0d989f57855364268d42d3d42911402ee6ee6a6cca7cdd0c877",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "DELETE",
+      "routeTemplate": "/api/v1/posts/:idOrSlug",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "outcome": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "literal",
+                    "value": "deleted"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "removed_from_community"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/posts/post-routes/post-mutation-routes.mts",
+      "statusKnowledge": "default"
+    },
     "DELETE:/api/v1/report-integrity/penalties/:id": {
       "bodyKind": "content",
       "hash": "201de00b32abc05762e50271bed8f4d539506de0d6f2dc02251d07b7c63da301",
@@ -113954,6 +113989,59 @@
         "caseFile": "backend/test-helpers/api-fixtures/native-moderation-cases.mts"
       },
       "status": 202
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "DELETE:/api/v1/posts/:idOrSlug",
+      "bodyFile": "responses/native.moderation.delete-post.deleted.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.moderation.delete-post.deleted",
+      "method": "DELETE",
+      "migratedFrom": ["backend/api/v1/posts/post-routes/post-mutation-routes.mts"],
+      "path": "/api/v1/posts/019e8300-5e60-7000-8000-000000000000",
+      "pending": true,
+      "query": {
+        "expected_removed": "true"
+      },
+      "responseSchema": {
+        "hash": "d3c3f37a774ee343aba9546aae621fabc7e4e325fa467bac66b084dc6b606e4e",
+        "key": "native.moderation.delete-post.deleted"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "019e8300-5e60-7000-8000-000000000000"
+        },
+        "routeTemplate": "/api/v1/posts/:idOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-moderation-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "DELETE:/api/v1/posts/:idOrSlug",
+      "bodyFile": "responses/native.moderation.delete-post.removed-from-community.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.moderation.delete-post.removed-from-community",
+      "method": "DELETE",
+      "migratedFrom": ["backend/api/v1/posts/post-routes/post-mutation-routes.mts"],
+      "path": "/api/v1/posts/019e8300-5e60-7000-8000-000000000000",
+      "pending": true,
+      "responseSchema": {
+        "hash": "d3c3f37a774ee343aba9546aae621fabc7e4e325fa467bac66b084dc6b606e4e",
+        "key": "native.moderation.delete-post.removed-from-community"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "019e8300-5e60-7000-8000-000000000000"
+        },
+        "routeTemplate": "/api/v1/posts/:idOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-moderation-cases.mts"
+      },
+      "status": 200
     },
     {
       "auth": "fixture-admin",

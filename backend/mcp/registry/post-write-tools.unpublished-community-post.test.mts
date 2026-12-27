@@ -80,6 +80,8 @@ describe.each(['waiting', 'held'] as const)('MCP tools on a %s community post', 
     })
     expect(await callStructuredMcpTool(author, 'delete_post', { id: postId }, SCOPES)).toEqual({
       success: true,
+      outcome: 'deleted',
+      message: 'Deleted.',
     })
     expect(await getTestPostDeletedAt(postId)).not.toBeNull()
   })
