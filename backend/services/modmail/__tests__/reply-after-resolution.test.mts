@@ -33,19 +33,25 @@ describe('modmail reply after resolution', () => {
     expect(await getConversationMessages(thread.id)).toEqual([])
   })
 
-  it('returns a reply saved before the resolve when it is resent, and refuses a new one', async () => {
-    const { owner, subject, community, thread } = await openThread()
-    const access = await loadModmailReplyAccess(subject, community.id, thread.id)
-    const reply = (idempotencyKey: string) =>
-      replyToModmailThread(subject, access, WEB_PROVENANCE, 'Member reply', { idempotencyKey })
-    const key = randomUUID()
-    const sent = await reply(key)
-    await resolveModmailThread(thread.id, owner.id)
+  it.each(['member', 'moderator'])(
+    'returns the saved %s reply after resolution and refuses a new one',
+    async role => {
+      const { owner, subject, community, thread } = await openThread()
+      const sender = role === 'moderator' ? owner : subject
+      const access = await loadModmailReplyAccess(sender, community.id, thread.id)
+      const reply = (idempotencyKey: string) =>
+        replyToModmailThread(sender, access, WEB_PROVENANCE, 'Reply', { idempotencyKey })
+      const key = randomUUID()
+      const sent = await reply(key)
+      await resolveModmailThread(thread.id, owner.id)
 
-    expect(await reply(key)).toEqual(sent)
-    await expect(reply(randomUUID())).rejects.toMatchObject({ status: 409 })
-    expect((await getConversationMessages(thread.id)).map(message => message.id)).toEqual([sent.id])
-  })
+      expect(await reply(key)).toEqual(sent)
+      await expect(reply(randomUUID())).rejects.toMatchObject({ status: 409 })
+      expect((await getConversationMessages(thread.id)).map(message => message.id)).toEqual([
+        sent.id,
+      ])
+    },
+  )
 
   it('rolls back first moderator admission if resolution wins just before insertion', async () => {
     const { owner, subject, community, thread } = await openThread()

@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { RecipientPicker } from '@/components/messages/recipient-picker'
 import { createDirectConversation, sendDirectMessage } from '@/lib/api/client/messages'
-import { useSendMessageOnce } from '@/hooks/use-send-message-once'
+import { useAddOnce } from '@/hooks/use-add-once'
 import { useOptionalMessagesSidebar } from '@/lib/messages-sidebar-context'
 import { useResolvedBreadcrumbs } from '@/lib/navigation/use-resolved-breadcrumbs'
 import onError from '@/lib/on-error'
@@ -38,7 +38,10 @@ export function NewMessageClient({ currentUserId }: Props) {
   const [recipients, setRecipients] = useState<UserSearchResult[]>([])
   const [body, setBody] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const sendMessageOnce = useSendMessageOnce()
+  const sendMessageOnce = useAddOnce(
+    ({ conversationId, text }: { conversationId: string; text: string }, key) =>
+      sendDirectMessage(conversationId, text, key),
+  )
   // A group create always makes a new group, so a retry after a failed send must reuse this one.
   const createdRef = useRef<{
     recipientIds: string
@@ -59,9 +62,7 @@ export function NewMessageClient({ currentUserId }: Props) {
       }
       const conversationId = conversation.id
       const text = body.trim()
-      await sendMessageOnce(text, idempotencyKey =>
-        sendDirectMessage(conversationId, text, idempotencyKey),
-      )
+      await sendMessageOnce({ conversationId, text })
       sidebar?.prependConversation(conversation)
       router.push(`/messages/${conversation.id}`)
     } catch (err) {

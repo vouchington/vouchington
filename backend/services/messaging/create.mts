@@ -170,8 +170,6 @@ async function createMessageWithExistingParticipant(
   observedTime?: Date | null,
   query?: TransactionQuery,
 ): Promise<StoredConversationMessage | undefined> {
-  // Direct messages use the single-statement participant check. Mod-internal messages
-  // retain their existing live-staff fallback.
   return (
     (await insertConversationMessage(input, query)) ??
     (await createModInternalMessageForLiveStaff(input, observedTime, query))

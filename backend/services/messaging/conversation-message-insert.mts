@@ -24,7 +24,8 @@ export async function insertConversationMessage(
 ): Promise<StoredConversationMessage | undefined> {
   const { currentUserId, provenance, conversationId, bodyText, idempotencyKey } = input
   // Resolution writes this same conversation row. If it wins, the update returns no row to insert
-  // from. A key that is already stored skips the update, so a resend does not move the thread.
+  // from. A key visible when the statement starts skips the update. Overlapping sends can both
+  // move the conversation, but ON CONFLICT stores only one message.
   const { rows } = await (query ?? write)<
     DirectMessage | { id: null }
   >(sql`/* createConversationMessage */

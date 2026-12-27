@@ -4,7 +4,7 @@ import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { sendDirectMessage } from '@/lib/api/client/messages'
-import { useSendMessageOnce } from '@/hooks/use-send-message-once'
+import { useAddOnce } from '@/hooks/use-add-once'
 import onError from '@/lib/on-error'
 import type { DirectMessage } from '@/types/messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -21,7 +21,9 @@ export function DirectMessageComposeForm({
   const t = useTranslations()
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
-  const sendMessageOnce = useSendMessageOnce()
+  const sendMessageOnce = useAddOnce((body: string, key) =>
+    sendDirectMessage(conversationId, body, key),
+  )
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   async function handleSend() {
@@ -42,9 +44,7 @@ export function DirectMessageComposeForm({
     // An empty form disables the Send button, which would drop the keyboard focus.
     inputRef.current?.focus()
     try {
-      const result = await sendMessageOnce(trimmed, idempotencyKey =>
-        sendDirectMessage(conversationId, trimmed, idempotencyKey),
-      )
+      const result = await sendMessageOnce(trimmed)
       setMessages(prev =>
         prev.map(message =>
           message.id === optimistic.id

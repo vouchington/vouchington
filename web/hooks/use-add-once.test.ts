@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useAddOnce } from './use-add-once'
 
 type Attempt = { body: string; key: string }
@@ -51,5 +51,21 @@ describe('useAddOnce', () => {
     await after.add('card A')
 
     expect(after.attempts[0]?.key).not.toBe(before.attempts[0]?.key)
+  })
+
+  it('keeps the newer key when an earlier send finishes late', async () => {
+    const earlier = Promise.withResolvers<string>()
+    const send = vi
+      .fn<(text: string, key: string) => Promise<string>>()
+      .mockReturnValueOnce(earlier.promise)
+      .mockRejectedValueOnce(new Error('timed out'))
+      .mockResolvedValue('stored')
+    const { result } = renderHook(() => useAddOnce(send))
+    const pending = result.current('first')
+    await expect(result.current('second')).rejects.toThrow('timed out')
+    earlier.resolve('stored')
+    await pending
+    await expect(result.current('second')).resolves.toBe('stored')
+    expect(send.mock.calls[2]).toEqual(send.mock.calls[1])
   })
 })

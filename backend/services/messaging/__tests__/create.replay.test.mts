@@ -1,6 +1,7 @@
+import { waitForContendingWrite } from '@voucha/test-helpers/commit-during-write'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
-import { createTestUser, WEB_PROVENANCE } from '@voucha/test-helpers'
+import { beginTransaction, createTestUser, WEB_PROVENANCE } from '@voucha/test-helpers'
 import { ENTITY_LISTENERS_CONVERSATION_MESSAGE_CREATED_JOB } from '@queues/background/enqueues/entity-listeners-jobs'
 import { backgroundQueue } from '@voucha/test-helpers/shared-background-queue'
 import { createConversationMessage, findOrCreateDirectConversation } from '../create.mts'
@@ -15,16 +16,22 @@ async function openConversation() {
 }
 
 describe('createConversationMessage with an idempotency key', () => {
-  it('stores one message, notifies once and moves the conversation once when the same send arrives twice at once', async () => {
+  it('stores and notifies once for overlapping sends and preserves order on a later retry', async () => {
     const { sender, conversation } = await openConversation()
     const idempotencyKey = randomUUID()
+    await using holder = await beginTransaction()
     const add = vi.spyOn(backgroundQueue, 'add')
-    const send = () =>
+    const send = (query?: typeof holder) =>
       createConversationMessage(sender.id, WEB_PROVENANCE, conversation.id, 'See you at 6', {
+        query,
         idempotencyKey,
       })
     try {
-      const [first, second] = await Promise.all([send(), send()])
+      const first = await send(holder)
+      const contender = send()
+      await waitForContendingWrite(holder, 'createConversationMessage', contender)
+      await holder.commit()
+      const second = await contender
       const [sorted] = await getMyDirectConversations(sender.id)
       const third = await send()
 
