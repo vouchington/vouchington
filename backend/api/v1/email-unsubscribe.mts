@@ -9,6 +9,7 @@ import { UNSUBSCRIBE_MEDIA_TYPES } from './unsubscribe-media-types.mts'
 app.route('/api/v1/email-unsubscribe').get(async (ctx: Context) => {
   await ctx.applyRouteRateLimit('GET:/api/v1/email-unsubscribe')
   const token = typeof ctx.query.token === 'string' ? ctx.query.token : ''
+  validateRequestContract(ctx, 'GET:/api/v1/email-unsubscribe', { query: { token } })
   ctx.setStatus(302)
   ctx.set('Cache-Control', 'private, no-store')
   ctx.set('Referrer-Policy', 'no-referrer')

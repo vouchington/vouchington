@@ -45653,6 +45653,15 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/email-unsubscribe": {
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "token": { "type": "string" }
+        },
+        "type": "object"
+      }
+    },
     "GET:/api/v1/embedding-calibration": {
       "query": {
         "additionalProperties": false,
