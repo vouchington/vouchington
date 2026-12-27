@@ -10,7 +10,11 @@ import {
   enqueueBulkUpdateTopicElectionVoteStats,
   enqueueBulkUpdateUserVouchElectionVoteStats,
 } from './elections.mts'
-import { ELECTIONS_DEFAULTS } from '../config.mts'
+import {
+  replicaReadJobOptions,
+  replicaReadJobsConfig,
+} from '@data-stores/valkey-glide-mq/replica-read-jobs'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   VOTE_AGGREGATION_UPDATE_ELECTION_JOB,
   type ElectionLane,
@@ -44,16 +48,17 @@ describe('election enqueue options', () => {
     return jobs[0]!.opts
   }
 
-  it('runs after the throttle window plus the replica-lag safety margin', async () => {
+  it('runs after the throttle window plus the configured replica delay, and retries', async () => {
+    await replicaReadJobsConfig.waitForInitialization()
+    onTestFinished(overrideDynamicConfigFieldsForTest(replicaReadJobsConfig, { delay_ms: 7_654 }))
+
     const opts = await admittedPostOptions()
 
-    expect(ELECTIONS_DEFAULTS.deduplicationTtlMs).toBe(5_000)
-    expect(ELECTIONS_DEFAULTS.replicaLagSafetyMarginMs).toBe(1_000)
-    expect(ELECTIONS_DEFAULTS.recomputeDelayMs).toBe(6_000)
-    expect(ELECTIONS_DEFAULTS.recomputeDelayMs).toBe(
-      ELECTIONS_DEFAULTS.deduplicationTtlMs + ELECTIONS_DEFAULTS.replicaLagSafetyMarginMs,
-    )
-    expect(opts.delay).toBe(ELECTIONS_DEFAULTS.recomputeDelayMs)
+    expect(opts).toMatchObject({
+      delay: 12_654,
+      attempts: 3,
+      backoff: replicaReadJobOptions().backoff,
+    })
   })
 
   it('throttles each election ID for five seconds', async () => {

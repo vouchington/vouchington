@@ -50,5 +50,8 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_25 = [
   { key: 'settings.language.noCountryPreference', consumers: ['dotnet', 'swift'] },
   { key: 'settings.language.supportedCount', consumers: ['dotnet'] },
   { key: 'settings.language.useSiteDefault', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.commandSearch.groups.lists', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.commandSearch.groups.people', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.commandSearch.groups.sources', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.countLabel.format', consumers: ['dotnet', 'swift'] },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 import type { JobOptions, Queue } from 'glide-mq'
 import { sentryCaptureExceptionMock as captureException } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
 
@@ -38,11 +38,6 @@ const {
   }
 })
 
-vi.mock<typeof import('glide-mq')>(import('glide-mq'), () => ({
-  Worker: mockWorker,
-  Queue: mockQueue,
-  FlowProducer: mockFlowProducer,
-}))
 vi.mock<typeof import('@glidemq/speedkey')>(import('@glidemq/speedkey'), async importOriginal => ({
   ...(await importOriginal()),
   GlideClient: {
@@ -85,14 +80,23 @@ function createEventualSuccessQueueStub<TData>(failCount: number, successResult:
 }
 
 describe('glide-mq-factory shared client injection', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules()
+    // Spy on the resolved test adapter before the runtime imports its constructors.
+    const mq = await import('glide-mq')
+    vi.spyOn(mq, 'Worker').mockImplementation(mockWorker)
+    vi.spyOn(mq, 'Queue').mockImplementation(mockQueue)
+    vi.spyOn(mq, 'FlowProducer').mockImplementation(mockFlowProducer)
     mockWorker.mockClear()
     mockQueue.mockClear()
     mockFlowProducer.mockClear()
     mockTrackJobEnqueue.mockClear()
     mockSpeedkeyClient.close.mockClear()
     mockCreateSpeedkeyClient.mockClear()
+  })
+
+  afterAll(() => {
+    vi.restoreAllMocks()
   })
 
   it('does not create the real Speedkey client on import', async () => {

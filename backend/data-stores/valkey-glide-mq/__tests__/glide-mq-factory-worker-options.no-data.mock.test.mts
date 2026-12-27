@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 
 type WorkerConstructor = typeof import('glide-mq').Worker
 
@@ -13,9 +13,6 @@ const { mockWorker, mockSpeedkeyClient, mockCreateSpeedkeyClient } = vi.hoisted(
   }
 })
 
-vi.mock<typeof import('glide-mq')>(import('glide-mq'), () => ({
-  Worker: mockWorker,
-}))
 vi.mock<typeof import('@glidemq/speedkey')>(import('@glidemq/speedkey'), async importOriginal => ({
   ...(await importOriginal()),
   GlideClient: {
@@ -34,6 +31,8 @@ function lastWorkerOptions(): CapturedWorkerOptions {
 }
 
 async function importFactory() {
+  // Spy on the resolved test adapter before the runtime imports its constructors.
+  vi.spyOn(await import('glide-mq'), 'Worker').mockImplementation(mockWorker)
   const [factory, { workerQueueCommandClient }, registry] = await Promise.all([
     import('../glide-mq-factory.mts'),
     import('../glide-mq-shared-client.mts'),
@@ -42,10 +41,18 @@ async function importFactory() {
   return { ...factory, workerQueueCommandClient, ...registry }
 }
 
-describe('createWorker stall budget', () => {
+describe('createWorker', () => {
   beforeEach(() => {
     vi.resetModules()
+    vi.unstubAllEnvs()
     mockWorker.mockClear()
+    mockSpeedkeyClient.close.mockClear()
+    mockCreateSpeedkeyClient.mockClear()
+    vi.mocked(mockWorker.prototype.close).mockReset()
+  })
+
+  afterAll(() => {
+    vi.restoreAllMocks()
   })
 
   it.each([
@@ -53,7 +60,7 @@ describe('createWorker stall budget', () => {
     ['an explicit undefined', { maxStalledCount: undefined }, 2],
     ['a stricter budget', { maxStalledCount: 1 }, 1],
     ['a looser budget', { maxStalledCount: 5 }, 5],
-  ])('uses the factory default for %s', async (_label, options, expected) => {
+  ])('uses the expected stall budget for %s', async (_label, options, expected) => {
     const { createWorker } = await importFactory()
 
     createWorker('stall-budget-queue', processor, options)
@@ -72,17 +79,6 @@ describe('createWorker stall budget', () => {
       maxStalledCount: 2,
       batch: { size: 3, timeout: 100 },
     })
-  })
-})
-
-describe('createWorker command client', () => {
-  beforeEach(() => {
-    vi.resetModules()
-    vi.unstubAllEnvs()
-    mockWorker.mockClear()
-    mockSpeedkeyClient.close.mockClear()
-    mockCreateSpeedkeyClient.mockClear()
-    vi.mocked(mockWorker.prototype.close).mockReset()
   })
 
   it('shares the process command client unless a dedicated one is requested', async () => {

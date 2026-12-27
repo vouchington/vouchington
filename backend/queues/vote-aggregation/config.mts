@@ -1,8 +1,2 @@
-const deduplicationTtlMs = 5_000
-const replicaLagSafetyMarginMs = 1_000
-
-export const ELECTIONS_DEFAULTS = {
-  deduplicationTtlMs,
-  replicaLagSafetyMarginMs,
-  recomputeDelayMs: deduplicationTtlMs + replicaLagSafetyMarginMs,
-}
+/** A burst of votes on one item shares one recount, which must start after this window closes. */
+export const ELECTIONS_DEDUPLICATION_TTL_MS = 5_000

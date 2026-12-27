@@ -28601,6 +28601,19 @@
       "required": ["hostname", "id"],
       "type": "object"
     },
+    "OmnisearchList": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "name"],
+      "type": "object"
+    },
     "OmnisearchNewsItem": {
       "additionalProperties": false,
       "properties": {
@@ -28618,6 +28631,19 @@
         }
       },
       "required": ["feed_title", "id", "title", "url"],
+      "type": "object"
+    },
+    "OmnisearchPerson": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "username"],
       "type": "object"
     },
     "OmnisearchPost": {
@@ -28688,15 +28714,36 @@
           },
           "type": "array"
         },
+        "lists": {
+          "items": {
+            "$ref": "#/components/schemas/OmnisearchList"
+          },
+          "type": "array"
+        },
         "news": {
           "items": {
             "$ref": "#/components/schemas/OmnisearchNewsItem"
           },
           "type": "array"
         },
+        "people": {
+          "items": {
+            "$ref": "#/components/schemas/OmnisearchPerson"
+          },
+          "type": "array"
+        },
         "posts": {
           "items": {
             "$ref": "#/components/schemas/OmnisearchPost"
+          },
+          "type": "array"
+        },
+        "posts_page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/components/schemas/OmnisearchSource"
           },
           "type": "array"
         },
@@ -28707,7 +28754,70 @@
           "type": "array"
         }
       },
-      "required": ["communities", "domains", "news", "posts", "topics"],
+      "required": [
+        "communities",
+        "domains",
+        "lists",
+        "news",
+        "people",
+        "posts",
+        "posts_page_info",
+        "sources",
+        "topics"
+      ],
+      "type": "object"
+    },
+    "OmnisearchSource": {
+      "additionalProperties": false,
+      "properties": {
+        "feed_type": {
+          "type": "string"
+        },
+        "home_page_url": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": ["url"],
+              "type": "object"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "rss_feed_url": {
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": ["url"],
+          "type": "object"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "topic": {
+          "$ref": "#/components/schemas/OmnisearchTopic"
+        }
+      },
+      "required": ["feed_type", "home_page_url", "id", "rss_feed_url", "title", "topic"],
       "type": "object"
     },
     "OmnisearchTopic": {
@@ -47872,6 +47982,9 @@
     "GET:/api/v1/search": {
       "query": {
         "properties": {
+          "after": {
+            "type": "string"
+          },
           "group": {
             "enum": ["people", "sources", "lists"],
             "type": "string"
@@ -55487,6 +55600,9 @@
         "proofVerified"
       ],
       "type": "object"
+    },
+    "GET:/api/v1/search": {
+      "$ref": "#/components/schemas/OmnisearchResult"
     }
   },
   "source": "checked-in-request-contracts",

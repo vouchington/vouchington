@@ -16,9 +16,9 @@ async function compileFixture(dir: string, name: string, specifier: string) {
 
 const dir = mkdtempSync(join(tmpdir(), 'undici-'))
 try {
-  // Resolve the API workspace’s installed dependencies without writing to the checkout.
+  // Use the shared HTTP utilities’ production dependency without writing to the checkout.
   symlinkSync(
-    join(import.meta.dirname, '../../entrypoints/api/node_modules'),
+    join(import.meta.dirname, '../../modules/utils/node_modules'),
     join(dir, 'node_modules'),
     'dir',
   )

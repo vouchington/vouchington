@@ -6,8 +6,8 @@ import { CACHE_PURGE_SECRET_HEADER, MAX_TAGS_PER_REQUEST } from '@ts-shared/cach
 import { primaryCacheValkeyClient } from '@data-stores/valkey'
 
 const fetchSpy = vi.hoisted(() => vi.fn<VitestLooseMock>())
-vi.mock<typeof import('undici')>(import('undici'), async () => {
-  const actual = await vi.importActual<typeof import('undici')>('undici')
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async () => {
+  const actual = await vi.importActual<typeof import('undici/index.js')>('undici/index.js')
   return { ...actual, fetch: fetchSpy }
 })
 
