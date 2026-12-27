@@ -1,7 +1,7 @@
 'use client'
 
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { useActionFocus } from '@/hooks/use-action-focus'
+import { useActionFocus } from '@vouchington/react-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { CommunityModlogPost } from './community-modlog-post'
 import { useModlogReinstate } from './use-modlog-reinstate'

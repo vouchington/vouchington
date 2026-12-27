@@ -3,7 +3,7 @@ language: Tsx
 severity: error
 # Reads one file at a time. When the rows render in another component that keeps the focus, add an
 # ignore that names that component.
-message: 'Keep the keyboard focus when a row leaves this list. Use RelationPages, or useActionFocus, useRemovalFocus or useRowFocus from @/hooks. Otherwise the focus drops to the page and the next Tab starts at the top.'
+message: 'Keep the keyboard focus when a row leaves this list. Use RelationPages, or useActionFocus, useRemovalFocus or useRowFocus from @vouchington/react-focus. Otherwise the focus drops to the page and the next Tab starts at the top.'
 files:
   - '**/web/{app,components,hooks}/**/*.{ts,tsx}'
 ignores:

@@ -11,7 +11,7 @@ import { CommentNodeEditForm } from './comment-node-edit-form'
 import type { CommentNodeProps } from './comment-node-types'
 import { useAuth } from '@/lib/auth/context'
 import { Button } from '@/components/ui/button'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRowFocus } from '@vouchington/react-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 const MAX_DEPTH = 5
