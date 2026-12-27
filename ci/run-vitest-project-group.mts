@@ -8,6 +8,7 @@ const dockerFreeBackendProjects = [
   'backend/services/analytics',
   'backend-modules',
   'backend-no-data-mocks',
+  'backend-script-units',
   'backend-test-helpers',
   'backend-email-templates',
 ] as const

@@ -120,6 +120,8 @@ describe('Vitest CLI command boundary', () => {
       '--project',
       'backend-no-data-mocks',
       '--project',
+      'backend-script-units',
+      '--project',
       'backend-test-helpers',
       '--project',
       'backend-email-templates',

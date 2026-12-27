@@ -10,7 +10,7 @@ import { waitForRealGlideEvent } from '../../test-helpers/real-glide-terminal-de
 const fixture = fileURLToPath(new URL('./fixtures/local-explain-lock-child.mts', import.meta.url))
 
 function startLockProcess(lockPath: string, eventPath: string, role: 'holder' | 'waiter') {
-  const child = spawn(process.execPath, [fixture, lockPath, eventPath, role], {
+  const child = spawn('node', [fixture, lockPath, eventPath, role], {
     env: { ...process.env, CI: 'false' },
   })
   const acquired = once(child.stdout, 'data').then(([line]) => String(line))

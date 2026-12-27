@@ -126,6 +126,19 @@ jobs:
           source ci/test-plan/vitest-args.sh
           run_vitest_with_selection bun --no-env-file test-helpers/bun-test/run.mts backend-test-helpers --junit backend-test-helpers-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
         timeout-minutes: 2
+      - name: Run backend script unit tests under bun test
+        if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
+        shell: bash
+        env:
+          CI_TEST_SELECTION: ${{ inputs.test_selection }}
+          VITEST_CI_REPORTERS: run
+          GIT_COMMIT: ${{ github.sha }}
+          IMAGE_ORIGIN: http://127.0.0.1:3100
+          COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/backend-script-units' || '' }}
+        run: |
+          source ci/test-plan/vitest-args.sh
+          run_vitest_with_selection bun --no-env-file test-helpers/bun-test/run.mts backend-script-units --junit backend-script-units-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
+        timeout-minutes: 2
       - name: Run analytics data store tests under bun test
         if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
         shell: bash
@@ -164,6 +177,7 @@ jobs:
             backend-email-templates-bun-test-report.junit.xml
             backend-contract-artifacts-bun-test-report.junit.xml
             backend-test-helpers-bun-test-report.junit.xml
+            backend-script-units-bun-test-report.junit.xml
             backend-data-stores-analytics-bun-test-report.junit.xml
             backend-services-analytics-bun-test-report.junit.xml
           retention-days: 7

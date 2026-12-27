@@ -86,6 +86,7 @@ vitest:
         targets:
           - backend-modules
           - backend-no-data-mocks
+          - backend-script-units
           - backend-data-stores
       - name: vitest-config-backend-core
         paths:
@@ -96,6 +97,7 @@ vitest:
           - backend-test-helpers
           - backend-contract-artifacts
           - backend-no-data-mocks
+          - backend-script-units
           - backend-email-templates
           - backend/data-stores/analytics
           - backend/services/analytics

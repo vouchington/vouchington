@@ -657,6 +657,8 @@
         workflows: *vitestWorkflows
       - project: backend-postgres-schema
         workflows: *vitestWorkflows
+      - project: backend-script-units
+        workflows: *vitestWorkflows
       - project: backend-test-helpers
         workflows: *vitestWorkflows
       - project: backend/data-stores/analytics

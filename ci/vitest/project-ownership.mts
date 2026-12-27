@@ -56,6 +56,7 @@ export const VITEST_OWNERSHIP: readonly VitestJobOwnership[] = [
       'backend/services/analytics',
       'backend-modules',
       'backend-no-data-mocks',
+      'backend-script-units',
       'backend-test-helpers',
       'backend-contract-artifacts',
       'backend-email-templates',
