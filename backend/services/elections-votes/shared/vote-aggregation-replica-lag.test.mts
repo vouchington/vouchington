@@ -8,69 +8,74 @@ import {
 } from '@voucha/test-helpers'
 import { answerPostgresReadsForTest } from '@voucha/test-helpers/injected-failures'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
-import { replicaReadJobOptions } from '@data-stores/valkey-glide-mq/replica-read-jobs'
-import { getMinUuidv7ForDate, mintUuidv7 } from '@modules/utils/ids'
+import { mintUuidv7 } from '@modules/utils/ids'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { POST_ELECTION_CONFIG } from '../post/config.mts'
 import { updatePostElectionVoteStats } from '../post/vote-stats.mts'
 import { aggregateElectionVoteStatsFromReplica } from './vote-aggregation.mts'
 
+const COUNT_QUERY = '/* aggregateElectionVoteStats */'
+
 describe('recounting votes on a lagging replica', () => {
   it('fails while the last vote is missing, then counts it without another vote', async () => {
     const { postId, voterIds } = await createPostAndVoters(2)
-    const firstVoteId = settledVoteId(2_000)
-    await insertPostElectionVote(voterIds[0]!, postId, 1, firstVoteId)
-    const withoutLastVote = await readReplicaRow(postId, firstVoteId)
-    await insertPostElectionVote(voterIds[1]!, postId, 1, settledVoteId(1_000))
-    onTestFinished(
-      answerPostgresReadsForTest('/* aggregateElectionVoteStats */', [[withoutLastVote]]),
-    )
+    await insertPostElectionVote(voterIds[0]!, postId, 1, mintUuidv7())
+    const withoutLastVote = await readReplicaRow(postId, 1)
+    await insertPostElectionVote(voterIds[1]!, postId, 1, mintUuidv7())
+    onTestFinished(answerPostgresReadsForTest(COUNT_QUERY, [[withoutLastVote]]))
 
-    await expect(updatePostElectionVoteStats(postId)).rejects.toBeInstanceOf(ReplicaBehindError)
-    await updatePostElectionVoteStats(postId)
+    await expect(recount(postId)).rejects.toBeInstanceOf(ReplicaBehindError)
+    await recount(postId)
 
     await expect(getPersistedPostVoteStats(postId)).resolves.toMatchObject({ votes_count_up: 2 })
   })
 
-  it('fails while the replica has none of the votes', async () => {
-    const { postId, voterIds } = await createPostAndVoters(1)
-    const withoutVotes = await readReplicaRow(postId, null)
-    await insertPostElectionVote(voterIds[0]!, postId, 1, settledVoteId(1_000))
-    onTestFinished(answerPostgresReadsForTest('/* aggregateElectionVoteStats */', [[withoutVotes]]))
+  it('fails while a vote that committed after a newer one is missing, then counts it', async () => {
+    const { postId, voterIds } = await createPostAndVoters(2)
+    const [lowerId, higherId] = [mintUuidv7(), mintUuidv7()].toSorted()
+    await insertPostElectionVote(voterIds[0]!, postId, 1, higherId!)
+    const withoutLowerId = await readReplicaRow(postId, 1)
+    await insertPostElectionVote(voterIds[1]!, postId, 1, lowerId!)
+    onTestFinished(answerPostgresReadsForTest(COUNT_QUERY, [[withoutLowerId]]))
 
-    await expect(updatePostElectionVoteStats(postId)).rejects.toBeInstanceOf(ReplicaBehindError)
+    await expect(recount(postId)).rejects.toBeInstanceOf(ReplicaBehindError)
+    await recount(postId)
+
+    await expect(getPersistedPostVoteStats(postId)).resolves.toMatchObject({ votes_count_up: 2 })
   })
 
-  it('leaves a vote younger than the replica delay to its own recount', async () => {
+  it('leaves a vote cast after its window to the recount of that vote', async () => {
     const { postId, voterIds } = await createPostAndVoters(1)
-    const withoutVotes = await readReplicaRow(postId, null)
+    const withoutVotes = await readReplicaRow(postId, 0)
     await insertPostElectionVote(voterIds[0]!, postId, 1, mintUuidv7())
-    onTestFinished(answerPostgresReadsForTest('/* aggregateElectionVoteStats */', [[withoutVotes]]))
+    onTestFinished(answerPostgresReadsForTest(COUNT_QUERY, [[withoutVotes]]))
 
-    await expect(updatePostElectionVoteStats(postId)).resolves.toBeUndefined()
+    await expect(
+      updatePostElectionVoteStats(postId, new Date(Date.now() - 60_000)),
+    ).resolves.toBeUndefined()
   })
 
-  it('looks up the latest vote on the primary and counts on the replica', async () => {
+  it('looks up recent votes on the primary and counts on the replica', async () => {
     const { postId } = await createPostAndVoters(0)
-    const recount = () => aggregateElectionVoteStatsFromReplica(POST_ELECTION_CONFIG, postId)
+    const count = () => aggregateElectionVoteStatsFromReplica(POST_ELECTION_CONFIG, postId)
 
-    const latest = await observeTestPostgresQueryPools('getLatestSettledVoteIdFromPrimary', recount)
-    const count = await observeTestPostgresQueryPools('aggregateElectionVoteStats', recount)
+    const recent = await observeTestPostgresQueryPools('getRecentVoteIdsFromPrimary', count)
+    const counted = await observeTestPostgresQueryPools('aggregateElectionVoteStats', count)
 
-    expect(latest.pools).toEqual(['write'])
-    expect(count.pools).toEqual(['read'])
+    expect(recent.pools).toEqual(['write'])
+    expect(counted.pools).toEqual(['read'])
   })
 })
 
-/** A vote cast long enough ago that the recount must include it. */
-function settledVoteId(msBeforeDelay: number): string {
-  return getMinUuidv7ForDate(new Date(Date.now() - replicaReadJobOptions().delay - msBeforeDelay))
+/** Recounts with a window that closes after every vote the test cast. */
+function recount(postId: string): Promise<void> {
+  return updatePostElectionVoteStats(postId, new Date(Date.now() + 1_000))
 }
 
 /** The recount's row as a replica returns it now, to replay after newer votes exist. */
 async function readReplicaRow(
   postId: string,
-  latestVoteId: string | null,
+  recentVotesFound: number,
 ): Promise<Record<string, unknown>> {
   const { snapshot, ...stats } = await aggregateElectionVoteStatsFromReplica(
     POST_ELECTION_CONFIG,
@@ -80,7 +85,7 @@ async function readReplicaRow(
     ...stats,
     votes_snapshot_xmax: snapshot.xmax,
     votes_snapshot_xip_count: snapshot.xipCount,
-    latest_vote_id: latestVoteId,
+    recent_votes_found: recentVotesFound,
   }
 }
 

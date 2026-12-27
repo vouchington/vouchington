@@ -145,11 +145,13 @@ export function enqueuePostNotificationReconciliationIfUpdated(
 
 export async function updateEntityRelationElectionVoteStats(
   target: EntityRelationElectionTarget,
+  votesBefore?: Date,
 ): Promise<void> {
   // ast-grep-ignore: no-three-sequential-awaits -- replica aggregate output feeds persistence; await persistence before cache invalidation, then settle invalidation before publisher and notification follow-ups
   const stats = await aggregateElectionVoteStatsFromReplica(
     getEntityRelationElectionConfig(target.relationTable),
     target.entityRelationId,
+    votesBefore,
   )
   const updated = await persistEntityRelationVoteStats(target, stats)
   await invalidate.entity_relation_elections(target)
