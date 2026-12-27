@@ -14,17 +14,66 @@ import {
   recordHostnameNetworkFailure,
   resetHostnameFailures,
 } from '@services/urls-hostnames/network-backoff'
+import { assertUrlAllowedByWebRisk } from '@services/web-risk/check'
+import { isHttpError } from 'http-errors'
 import { isRssParseFeedError } from './is-permanent-fetch-error.mts'
 import * as rssRateLimit from './domain-rate-limit.mts'
 import { resolveFetchOutcomeAction } from '@services/crawls/fetch-outcome'
+import { getFetchHostnameId } from './fetch-hostname.mts'
+import { stampRssFeedFetchOutcome } from './fetch-state.mts'
+import type { checkRssFeedCrawlable } from './fetch-robots-check.mts'
+import type { RssFeedToFetch } from './get-to-fetch.mts'
+
+type RssFetchPreflightHealth =
+  | { kind: 'deferred' }
+  | { kind: 'not_crawlable' }
+  | { kind: 'ready'; claimProbe: () => Promise<boolean> }
+
+/** Runs crawlability, rate-limit, backoff, Web Risk, robots.txt, and probe checks; returns the target hostname ID when ready to fetch. */
+export async function runRssFetchPreflight(params: {
+  rssFeedId: string
+  rssFeed: RssFeedToFetch
+  feedUrl: string
+  crawlableCheck: typeof checkRssFeedCrawlable
+}): Promise<string | null> {
+  const { rssFeedId, rssFeed, feedUrl, crawlableCheck } = params
+  if (!rssFeed.crawlable) {
+    await stampRssFeedFetchOutcome(rssFeedId, { kind: 'skipped' })
+    return null
+  }
+  const fetchHostnameId = await getFetchHostnameId(rssFeed.url_hostname_id, rssFeed.url, feedUrl)
+  const preflight = await loadRssFetchPreflightHealth(fetchHostnameId, feedUrl)
+  if (preflight.kind === 'deferred') return null
+  if (preflight.kind === 'not_crawlable') {
+    await stampRssFeedFetchOutcome(rssFeedId, { kind: 'skipped' })
+    return null
+  }
+  try {
+    await assertUrlAllowedByWebRisk(feedUrl)
+  } catch (err) {
+    if (isHttpError(err) && err.status === 400) {
+      await stampRssFeedFetchOutcome(rssFeedId, { kind: 'skipped' })
+      return null
+    }
+    throw err
+  }
+  if (!(await crawlableCheck(feedUrl, rssFeed))) {
+    await stampRssFeedFetchOutcome(rssFeedId, { kind: 'skipped' })
+    return null
+  }
+  if (!(await preflight.claimProbe())) return null
+  return fetchHostnameId
+}
 
 /**
- * Loads the fetch hostname's network backoff. `isOpen` is a read-only skip check; `claimProbe`
- * claims an expired backoff's single probe and runs only once the feed would actually be fetched.
+ * Loads the fetch hostname's crawlability and network backoff. `isOpen` is a read-only skip check;
+ * `claimProbe` claims an expired backoff's single probe and runs only once the feed would actually be fetched.
  */
 export async function loadRssFetchHostnameNetworkBackoff(fetchHostnameId: string) {
   const hostname = await getUrlHostnameCrawlerDetailsById(fetchHostnameId)
   return {
+    isBlocked: hostname ? hostname.is_blocked : false,
+    isCrawlable: hostname ? hostname.is_crawlable : true,
     isOpen: hostname ? isHostnameNetworkBackoffOpen(hostname) : false,
     claimProbe: async () => !hostname || (await isOutsideHostnameNetworkBackoff(hostname)),
   }
@@ -61,21 +110,26 @@ export async function handleRssFetchRateLimitError(
   return !action.rethrow
 }
 
-/** Preflight rate-limit + network-backoff load; returns null when the Valkey lock defers the job cleanly. */
-export async function loadRssFetchPreflightHealth(fetchHostnameId: string, feedUrl: string) {
+/** Preflight rate-limit + hostname crawlability/network-backoff load. */
+async function loadRssFetchPreflightHealth(
+  fetchHostnameId: string,
+  feedUrl: string,
+): Promise<RssFetchPreflightHealth> {
   try {
     const [, backoff] = await Promise.all([
       rssRateLimit.assertRssFetchHostnameNotRateLimited(fetchHostnameId, feedUrl),
       loadRssFetchHostnameNetworkBackoff(fetchHostnameId),
     ])
-    return backoff
+    if (!backoff.isCrawlable || backoff.isBlocked) return { kind: 'not_crawlable' }
+    if (backoff.isOpen) return { kind: 'deferred' }
+    return { kind: 'ready', claimProbe: backoff.claimProbe }
   } catch (err) {
     if (err instanceof CrawlerRateLimitError) {
       const action = resolveFetchOutcomeAction({ kind: 'rate_limited' })
       if (action.recordHostnameRateLimit) {
         await rssRateLimit.recordDeferredRssFetchRateLimit(err, fetchHostnameId)
       }
-      if (!action.rethrow) return null
+      if (!action.rethrow) return { kind: 'deferred' }
     }
     throw err
   }

@@ -1,7 +1,6 @@
 import { upsertRssFeedItems } from '@services/rss-feed-items'
-import { resolveFetchOutcomeAction, type FetchOutcome } from '@services/crawls/fetch-outcome'
 import onError from '@modules/on-error'
-import { stampRssFeedFetchFailedAt } from './fetch-state.mts'
+import { stampRssFeedFetchOutcome } from './fetch-state.mts'
 import { reclassifyRssFeedTypeIfNeeded } from './reclassify-feed-type.mts'
 import {
   persistRssFeedCrawlAndMetadata,
@@ -14,13 +13,10 @@ import * as fetchFailures from './fetch-failures.mts'
 import { checkRssFeedCrawlable } from './fetch-robots-check.mts'
 import {
   handleRssFetchRateLimitError,
-  loadRssFetchPreflightHealth,
   recordRssFetchHostnameFailure,
   recordRssFetchHostnameSuccess,
+  runRssFetchPreflight,
 } from './fetch-hostname-health.mts'
-import { getFetchHostnameId } from './fetch-hostname.mts'
-import { assertUrlAllowedByWebRisk } from '@services/web-risk/check'
-import { isHttpError } from 'http-errors'
 import { persistFeedMetadataAndReconcileLanguage } from './reconcile-item-language.mts'
 import { buildRssFetchOptions } from './fetch-options.mts'
 import { buildTrackedRssFeedItemsFromFeed } from './fetch-items.mts'
@@ -31,12 +27,36 @@ type FetchRssFeedDependencies = {
   resolveDnsCanary: () => Promise<void>
   upsertRssFeedItems: typeof upsertRssFeedItems
 }
-type FetchRssFeedOptions = { isFinalAttempt?: boolean }
+type FetchRssFeedOptions = { isFinalAttempt?: boolean; visitedUrls?: Set<string> }
+type LatestRssFeedCrawl = Awaited<ReturnType<typeof getLatestRssFeedCrawlForFeedWithOptions>>
+type FetchedFeedResponse = Pick<
+  Awaited<ReturnType<typeof CrawlerRss>>,
+  'responseCode' | 'feed' | 'contentSha256'
+>
 
-async function stampFetchOutcome(rssFeedId: string, outcome: FetchOutcome): Promise<void> {
-  if (resolveFetchOutcomeAction(outcome).timestampColumn === 'last_fetch_failed_at') {
-    await stampRssFeedFetchFailedAt(rssFeedId)
-  }
+async function resolveFetchedFeedContent(
+  rssFeedId: string,
+  data: FetchedFeedResponse,
+  latestCrawlSummary: LatestRssFeedCrawl,
+): Promise<{
+  parsedFeed: NonNullable<FetchedFeedResponse['feed']>
+  contentSha256: Buffer
+  feedUnchanged: boolean
+} | null> {
+  const latestCrawl =
+    data.responseCode === 304
+      ? await getLatestRssFeedCrawlForFeedWithOptions(rssFeedId, { includeFeedData: true })
+      : latestCrawlSummary
+  const parsedFeed =
+    data.feed ?? (data.responseCode === 304 ? (latestCrawl?.feed_data ?? null) : null)
+  const contentSha256 =
+    data.contentSha256 ??
+    (data.responseCode === 304 ? (latestCrawl?.feed_data_sha256 ?? null) : null)
+  if (parsedFeed == null || contentSha256 == null) return null
+  const feedUnchanged = Boolean(
+    latestCrawl?.feed_data_sha256 && latestCrawl.feed_data_sha256.equals(contentSha256),
+  )
+  return { parsedFeed, contentSha256, feedUnchanged }
 }
 
 export async function fetchRssFeed(
@@ -48,6 +68,7 @@ export async function fetchRssFeed(
   fetchOptions: FetchRssFeedOptions = {},
 ) {
   const isFinalAttempt = fetchOptions.isFinalAttempt ?? true
+  const visitedUrls = fetchOptions.visitedUrls ?? new Set<string>()
   const crawlableCheck = dependencies.checkRssFeedCrawlable ?? checkRssFeedCrawlable
   const fetchCrawlerRss = dependencies.crawlerRss ?? CrawlerRss
   const upsertItems = dependencies.upsertRssFeedItems ?? upsertRssFeedItems
@@ -56,27 +77,14 @@ export async function fetchRssFeed(
     const rssFeed = await getRssFeedByIdToFetch(rssFeedId, { ttl })
     if (!rssFeed) return []
     const feedUrl = overrideUrl ?? rssFeed.url
-    if (!rssFeed.crawlable) {
-      await stampFetchOutcome(rssFeedId, { kind: 'skipped' })
-      return []
-    }
-    const fetchHostnameId = await getFetchHostnameId(rssFeed.url_hostname_id, rssFeed.url, feedUrl)
-    const networkBackoff = await loadRssFetchPreflightHealth(fetchHostnameId, feedUrl)
-    if (!networkBackoff || networkBackoff.isOpen) return []
-    try {
-      await assertUrlAllowedByWebRisk(feedUrl)
-    } catch (err) {
-      if (isHttpError(err) && err.status === 400) {
-        await stampFetchOutcome(rssFeedId, { kind: 'skipped' })
-        return []
-      }
-      throw err
-    }
-    if (!(await crawlableCheck(feedUrl, rssFeed))) {
-      await stampFetchOutcome(rssFeedId, { kind: 'skipped' })
-      return []
-    }
-    if (!(await networkBackoff.claimProbe())) return []
+    visitedUrls.add(feedUrl)
+    const fetchHostnameId = await runRssFetchPreflight({
+      rssFeedId,
+      rssFeed,
+      feedUrl,
+      crawlableCheck,
+    })
+    if (!fetchHostnameId) return []
     const latestCrawlSummary = await getLatestRssFeedCrawlForFeedWithOptions(rssFeedId, {
       includeFeedData: false,
     })
@@ -118,6 +126,8 @@ export async function fetchRssFeed(
       const action = await handleRssFeedRedirect({
         rssFeedId,
         rssFeed: rssFeed as RssFeedToFetch,
+        currentUrl: feedUrl,
+        visitedUrls,
         data,
         hopCount,
         maxHops: MAX_REDIRECT_HOPS,
@@ -125,34 +135,21 @@ export async function fetchRssFeed(
       })
       if (action.type === 'follow') {
         skipFinalFailureStamp = true
-        return await fetchRssFeed(
-          rssFeedId,
-          0,
-          action.url,
-          hopCount + 1,
-          dependencies,
-          fetchOptions,
-        )
+        return await fetchRssFeed(rssFeedId, 0, action.url, hopCount + 1, dependencies, {
+          ...fetchOptions,
+          visitedUrls,
+        })
       }
       return []
     }
-    const latestCrawl =
-      data.responseCode === 304
-        ? await getLatestRssFeedCrawlForFeedWithOptions(rssFeedId, { includeFeedData: true })
-        : latestCrawlSummary
-    const parsedFeed =
-      data.feed ?? (data.responseCode === 304 ? (latestCrawl?.feed_data ?? null) : null)
-    const contentSha256 =
-      data.contentSha256 ??
-      (data.responseCode === 304 ? (latestCrawl?.feed_data_sha256 ?? null) : null)
-    if (parsedFeed == null || contentSha256 == null) {
+    const resolved = await resolveFetchedFeedContent(rssFeedId, data, latestCrawlSummary)
+    if (!resolved) {
       await persistFetchResult({ responseCode: data.responseCode, headers: data.headers })
       return []
     }
-    const feedUnchanged = Boolean(
-      latestCrawl?.feed_data_sha256 && latestCrawl.feed_data_sha256.equals(contentSha256),
-    )
-    const shouldPersistFeedData = data.responseCode !== 304
+    const { parsedFeed, contentSha256, feedUnchanged } = resolved
+    const persistedFeedData =
+      data.responseCode !== 304 ? { feedData: parsedFeed, feedDataSha256: contentSha256 } : {}
     const languageChanged = await persistFeedMetadataAndReconcileLanguage(
       rssFeedId,
       parsedFeed,
@@ -167,8 +164,7 @@ export async function fetchRssFeed(
       await persistFetchResult({
         responseCode: data.responseCode,
         headers: data.headers,
-        feedData: shouldPersistFeedData ? parsedFeed : undefined,
-        feedDataSha256: shouldPersistFeedData ? contentSha256 : undefined,
+        ...persistedFeedData,
       })
       return []
     }
@@ -183,13 +179,12 @@ export async function fetchRssFeed(
     await persistFetchResult({
       responseCode: data.responseCode,
       headers: data.headers,
-      feedData: shouldPersistFeedData ? parsedFeed : undefined,
-      feedDataSha256: shouldPersistFeedData ? contentSha256 : undefined,
+      ...persistedFeedData,
     })
     return items
   } catch (err) {
     if (!skipFinalFailureStamp) {
-      await stampFetchOutcome(rssFeedId, { kind: 'error', isFinalAttempt }).catch(onError)
+      await stampRssFeedFetchOutcome(rssFeedId, { kind: 'error', isFinalAttempt }).catch(onError)
     }
     throw err
   }
