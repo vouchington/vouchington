@@ -132,7 +132,26 @@ vitest_status=0
   if [ "${CI_BUDGET_SHARD:-0}" = "$shard_index" ]; then
     pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-platform-stats-cache
   else
-    pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend/analytics-integration --project backend-data-stores --project backend-mocks --project backend-migration-initializers --project backend-real-glide-mq "${shard_args[@]}"
+    # The queue files are a subset of the timing-balanced list. With no list, split
+    # that project independently across the same non-budget shards as Vitest.
+    queue_list=$(node "$GITHUB_WORKSPACE/ci/vitest/backend-queue.mts" "${shard_args[@]}") || exit 1
+    read -r -a queue_files <<<"$queue_list"
+    mixed=0
+    if [ -z "${CI_SHARD_FILES:-}" ] || [ "${#shard_args[@]}" -gt "${#queue_files[@]}" ]; then
+      pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend/analytics-integration --project backend-data-stores --project backend-mocks --project backend-migration-initializers "${shard_args[@]}" || exit $?
+      mixed=1
+    fi
+    if [ "${#queue_files[@]}" -gt 0 ]; then
+      export VITEST_MAX_WORKERS="$vitest_workers"
+      coverage_args=()
+      if [ "$VITEST_COVERAGE_ENABLED" = true ]; then
+        coverage_args=(--coverage-dir coverage-bun/backend-real-glide-mq)
+      fi
+      queue_status=0
+      bun --no-env-file test-helpers/bun-test/run.mts backend-real-glide-mq --junit queue.junit.xml "${coverage_args[@]}" "${queue_files[@]}" || queue_status=$?
+      python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" "$mixed" || exit 1
+      exit "$queue_status"
+    fi
   fi
 ) 2>&1 | tee backend-unit-output.log | console_filter || vitest_status=$?
 # Fails the shard when the tests left state their rules forbid (ci/backend-leak-check.sql) and names

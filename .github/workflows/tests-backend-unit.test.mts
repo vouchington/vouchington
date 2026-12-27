@@ -91,6 +91,91 @@ describe('backend uncredentialed Docker test workflow', () => {
     }
   })
 
+  const queue = 'backend/worker.real-glide.mock.test.mts'
+  const ordinary = 'backend/service.test.mts'
+  it.each([
+    [queue, 1, false],
+    [`${queue} ${ordinary}`, 2, false],
+    [`${queue} ${ordinary}`, 1, true],
+  ] as const)(
+    'reports the selected queue shard %s with %i tests, missing Bun report %s',
+    (files, count, missing) => {
+      const directory = mkdtempSync(join(tmpdir(), 'queue-shard-'))
+      try {
+        const result = spawnSync(
+          'bash',
+          [
+            '-c',
+            `
+        node() {
+          case "$1" in
+            --input-type=module) echo 3 ;;
+            */backend-queue.mts) command node "$@" ;;
+            *) echo "profile $*" ;;
+          esac
+        }
+        psql() { echo "posts_after_2200|0"; }
+        pnpm() {
+          printf '%s' '<testsuites><testsuite name="vitest" tests="1" time="1"/></testsuites>' > report.xml
+          printf '%s' '{"modules":[{"moduleId":"vitest","milliseconds":1000}]}' > timings.json
+          mkdir coverage
+          printf 'SF:vitest\nend_of_record' > coverage/lcov.info
+        }
+        bun() {
+          echo "native $*"
+          if [ "$MISSING" = true ]; then return 1; fi
+          printf '%s' '<testsuites><testsuite file="${queue}" tests="1" time="2"><testsuite time="1"/></testsuite></testsuites>' > queue.junit.xml
+          mkdir -p coverage-bun/backend-real-glide-mq
+          printf 'SF:bun\nend_of_record\n' > coverage-bun/backend-real-glide-mq/lcov.info
+        }
+        ${runBackendTestsScript}
+      `,
+          ],
+          {
+            cwd: directory,
+            encoding: 'utf8',
+            env: {
+              ...process.env,
+              CI_SHARD: '1/1',
+              CI_BUDGET_SHARD: '0',
+              CI_SHARD_FILES: files,
+              GITHUB_WORKSPACE: process.cwd(),
+              VITEST_DIAGNOSTICS: '0',
+              VITEST_JUNIT_OUTPUT_FILE: 'report.xml',
+              VITEST_TIMINGS_REPORT_FILE: 'timings.json',
+              VITEST_COVERAGE_ENABLED: 'true',
+              DEADLINE_DUMP_AFTER_SECONDS: '420',
+              MISSING: String(missing),
+            },
+          },
+        )
+        expect(result.status).toBe(missing ? 1 : 0)
+        expect(result.stdout).toContain(
+          `--coverage-dir coverage-bun/backend-real-glide-mq ${queue}\n`,
+        )
+        expect(result.stdout).toContain('Backend leak check passed')
+        const report = readFileSync(join(directory, 'report.xml'), 'utf8')
+        expect(report).toContain(missing ? 'name="vitest"' : `<testsuites tests="${count}"`)
+        expect(result.stdout).toContain(
+          missing ? 'Missing real GlideMQ Bun JUnit report' : '--collect 1/1',
+        )
+        if (missing) return
+        const data = JSON.parse(readFileSync(join(directory, 'timings.json'), 'utf8'))
+        expect(data.modules).toHaveLength(count)
+        expect(data.modules.at(-1)).toEqual({
+          moduleId: join(directory, queue),
+          milliseconds: 2000,
+        })
+        const coverage = readFileSync(join(directory, 'coverage/lcov.info'), 'utf8')
+        expect(coverage).toBe(
+          `${count === 2 ? 'SF:vitest\nend_of_record\n' : ''}SF:bun\nend_of_record\n`,
+        )
+      } finally {
+        rmSync(directory, { force: true, recursive: true })
+      }
+    },
+  )
+
   // Runs the real step script in an empty directory against a stub `pnpm` that records its argv.
   // The script's later steps (workers lookup, hit collection) fail there, which does not matter.
   function vitestArgs(env: {
@@ -111,7 +196,7 @@ describe('backend uncredentialed Docker test workflow', () => {
         CI_SHARD_FILES: '',
         CI_BUDGET_SHARD: '0',
         ...env,
-        GITHUB_WORKSPACE: directory,
+        GITHUB_WORKSPACE: process.cwd(),
         VITEST_DIAGNOSTICS: '0',
         DEADLINE_DUMP_AFTER_SECONDS: '420',
         PATH: `${directory}:${process.env['PATH'] ?? ''}`,

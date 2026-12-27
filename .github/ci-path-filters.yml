@@ -4,6 +4,7 @@ backend:
   - 'ci/backend-leak-check.sql'
   - 'ci/backend-unit-pg-waits.sql'
   - 'ci/backend-unit-unfinished-files.mts'
+  - 'ci/vitest/backend-queue.mts'
   - 'ci/timeout-headroom.mts'
   - 'ci/check-live-mcp-catalog.mjs'
   - 'ci/mcp-tool-file-registration.mts'
