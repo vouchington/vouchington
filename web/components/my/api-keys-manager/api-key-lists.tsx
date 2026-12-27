@@ -43,9 +43,9 @@ export function ActiveApiKeysList({
           data-pw='api-key-active-row'
         >
           <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
-            <div className='space-y-1'>
+            <div className='min-w-0 space-y-1'>
               <div className='flex flex-wrap items-center gap-2'>
-                <span className='font-medium'>{key.label}</span>
+                <span className='min-w-0 font-medium wrap-anywhere'>{key.label}</span>
                 <Badge
                   variant='outline'
                   className='font-mono text-xs'
@@ -167,7 +167,9 @@ export function RevokedApiKeysList({ keys }: { keys: ApiKey[] }) {
             data-pw='api-key-revoked-row'
           >
             <div className='flex flex-wrap items-center gap-2'>
-              <span className='text-sm font-medium line-through'>{key.label}</span>
+              <span className='min-w-0 text-sm font-medium wrap-anywhere line-through'>
+                {key.label}
+              </span>
               <code className='rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground'>
                 {key.prefix}...
               </code>
