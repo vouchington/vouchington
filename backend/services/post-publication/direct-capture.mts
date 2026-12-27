@@ -57,14 +57,17 @@ export function enqueueBulkCapturedPublicationChangesAfterCommit(
   )
   // Detail reads use the resolved ID. Expire captured discussion totals before a reload
   // can race the effects worker, which also reconciles aliases and live relationships.
-  const postIds = captures.flatMap(capture =>
-    capture.keys.flatMap(key => (key.kind === 'impact_post' ? [key.uuidValue] : [])),
-  )
+  const rootIds = captures.flatMap(({ scope, keys }) => {
+    if (scope.type !== 'post') return []
+    return keys.flatMap(key =>
+      key.kind === 'impact_post' && key.uuidValue !== scope.postId ? [key.uuidValue] : [],
+    )
+  })
   // Register on this query's action scope, so a rolled-back nested transaction drops its jobs.
   registerPostCommitAction(query, async () => {
     await Promise.all([
       enqueueBulkPostPublicationEffects(payloads),
-      postIds.length > 0 ? invalidate.post_metrics_by_id(postIds) : undefined,
+      rootIds.length > 0 ? invalidate.post_metrics_by_id(rootIds) : undefined,
       authorIds.length > 0 ? invalidate.profile_metrics_by_id(...authorIds) : undefined,
       communityIds.length > 0 ? invalidate.community_metrics(...new Set(communityIds)) : undefined,
     ])
