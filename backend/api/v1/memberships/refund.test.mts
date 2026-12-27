@@ -73,6 +73,18 @@ describe('POST /api/v1/memberships/refunds', () => {
     const body = refundRequest(fixture)
 
     const first = await request.post('/api/v1/memberships/refunds').send(body).expect(202)
+    const member = createRequest()
+    await member.authenticateAs(fixture.target)
+    const overview = await member.get('/api/v1/memberships/me').expect(200)
+    expect(overview.body.pending.financial_operations).toEqual([
+      {
+        id: expect.any(String),
+        provider: 'stripe',
+        kind: 'administrator_refund',
+        status: 'pending',
+      },
+    ])
+
     await createTestMembership({
       user_id: fixture.target.id,
       stripe_subscription_id: `sub_replacement_${randomUUID()}`,

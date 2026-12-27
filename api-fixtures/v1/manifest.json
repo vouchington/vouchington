@@ -32404,7 +32404,7 @@
     },
     "GET:/api/v1/memberships/me": {
       "bodyKind": "content",
-      "hash": "db261a165ca4b147d82c7f95a30cf082d6f60cbe1cdadfd398af2ef83bb331f5",
+      "hash": "44ce794b59291abf83f9ddee2c04ed35a39e2a64850d57c01ad0c4c10b3c2a07",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -32788,6 +32788,10 @@
                                 "schema": {
                                   "type": "union",
                                   "variants": [
+                                    {
+                                      "type": "literal",
+                                      "value": "administrator_refund"
+                                    },
                                     {
                                       "type": "literal",
                                       "value": "automatic_refund"
@@ -33293,6 +33297,10 @@
                                 "schema": {
                                   "type": "union",
                                   "variants": [
+                                    {
+                                      "type": "literal",
+                                      "value": "administrator_refund"
+                                    },
                                     {
                                       "type": "literal",
                                       "value": "automatic_refund"

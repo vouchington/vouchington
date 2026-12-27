@@ -1238,6 +1238,1712 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug/moderation-queue"].schema.definitions.CommunityModerationQueueSource.variants.[].value'
         minSize: 2
+      - name: 'MODEL_PROVIDERS'
+        file: 'backend/modules/model-providers/types.mts'
+        kind: ts-array-literal
+        target: 'MODEL_PROVIDERS'
+        minSize: 2
+      - name: 'GET:/api/v1/admin/classifiers StaffClassifierModelProvider'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/admin/classifiers"].schema.definitions.StaffClassifierModelProvider.variants.[].value'
+        minSize: 2
+      - name: 'AccountType'
+        file: 'ts-shared/utils/account-type.mts'
+        kind: ts-string-union
+        target: 'AccountType'
+        minSize: 2
+      - name: 'GET:/api/v1/admin/oauth-clients AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/admin/oauth-clients"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:communitySlug AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/fediverse/instances AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/fediverse/instances"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/fediverse/instances/:id AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/fediverse/instances/:id"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/feeds/referral_links/:feed_type AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/feeds/referral_links/:feed_type"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/hostnames AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/hostnames"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/hostnames/:id#public AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/hostnames/:id#public"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/friend-recommendations AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/friend-recommendations"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/identity AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/identity"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/referral-clicks AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/referral-clicks"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/rss-feeds AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/rss-feeds"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/stories/:id AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/:idOrSlug/follow-context AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/:idOrSlug/follow-context"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/:topicId/prioritized-referral-links AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/:topicId/prioritized-referral-links"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/top-hashtags AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/top-hashtags"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:id/vouch-context AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:id/vouch-context"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug#self AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug#self"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/communities/:listType AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/communities/:listType"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/posts/:listType AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/posts/:listType"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feeds/:listType"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/topics/:listType AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/topics/:listType"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/users/:listType AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/users/:listType"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/topics AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/topics"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/fediverse/instances BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/fediverse/instances"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/fediverse/instances/:id BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/fediverse/instances/:id"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/hostnames BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/hostnames"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/hostnames/:id#public BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/hostnames/:id#public"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/friend-recommendations Omit<BasicUser,individual_id>.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/friend-recommendations"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/identity BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/identity"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/referral-clicks Omit<BasicUser,individual_id>.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/referral-clicks"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts Omit<BasicUser,individual_id>.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/rss-feeds BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/rss-feeds"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/stories/:id BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/:idOrSlug/follow-context Omit<BasicUser,individual_id>.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/:idOrSlug/follow-context"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/top-hashtags BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/top-hashtags"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search Omit<BasicUser,individual_id>.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:id/vouch-context Omit<BasicUser,individual_id>.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:id/vouch-context"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug Omit<BasicUser,individual_id>.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug#self BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug#self"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/posts/:listType BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/posts/:listType"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feeds/:listType"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/topics/:listType BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/topics/:listType"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/users/:listType Omit<BasicUser,individual_id>.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/users/:listType"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/topics BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/topics"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/fediverse/instances BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/fediverse/instances"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/fediverse/instances/:id BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/fediverse/instances/:id"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/hostnames BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/hostnames"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/hostnames/:id#public BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/hostnames/:id#public"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/friend-recommendations Omit<BasicUser,individual_id>.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/friend-recommendations"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/identity BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/identity"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/referral-clicks Omit<BasicUser,individual_id>.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/referral-clicks"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts Omit<BasicUser,individual_id>.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/rss-feeds BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/rss-feeds"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/stories/:id BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/:idOrSlug/follow-context Omit<BasicUser,individual_id>.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/:idOrSlug/follow-context"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/top-hashtags BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/top-hashtags"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search Omit<BasicUser,individual_id>.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:id/vouch-context Omit<BasicUser,individual_id>.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:id/vouch-context"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug Omit<BasicUser,individual_id>.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug#self BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug#self"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/posts/:listType BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/posts/:listType"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feeds/:listType"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/topics/:listType BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/topics/:listType"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/users/:listType Omit<BasicUser,individual_id>.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/users/:listType"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/topics BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/topics"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'PublicVerifiedNameDisplay'
+        file: 'backend/types/entities/user.mts'
+        kind: ts-literal-union
+        target: 'PublicVerifiedNameDisplay'
+        minSize: 2
+      - name: 'GET:/api/v1/admin/oauth-clients results.[].owner.#0.#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/admin/oauth-clients"].schema.root.properties.results.schema.items.properties.owner.schema.variants.0.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/friend-recommendations Record.additionalProperties.#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/friend-recommendations"].schema.definitions.["Record<string,PublicUser>"].additionalProperties.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/identity identity.#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/identity"].schema.root.properties.identity.schema.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/referral-clicks Record.additionalProperties.#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/referral-clicks"].schema.definitions.["Record<string,PublicUser>"].additionalProperties.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts Record.additionalProperties.#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts"].schema.definitions.["Record<string,PublicUser>"].additionalProperties.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/:idOrSlug/follow-context PublicUser.#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/:idOrSlug/follow-context"].schema.definitions.PublicUser.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search results.#0.[].#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.root.properties.results.schema.variants.0.items.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search results.#1.[].#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.root.properties.results.schema.variants.1.items.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:id/vouch-context FollowContextUsers.users.[].#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:id/vouch-context"].schema.definitions.FollowContextUsers.properties.users.schema.items.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug user.#0.#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.root.properties.user.schema.variants.0.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug user.#1.#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.root.properties.user.schema.variants.1.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug#self user.#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug#self"].schema.root.properties.user.schema.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/users/:listType results.[].#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/users/:listType"].schema.root.properties.results.schema.items.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'TOPIC_CLAIM_VERIFICATION_METHODS'
+        file: 'backend/services/topic-claims/config.mts'
+        kind: ts-array-literal
+        target: 'TOPIC_CLAIM_VERIFICATION_METHODS'
+        minSize: 2
+      - name: 'GET:/api/v1/admin/topic-claims claims.[].verification_method'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/admin/topic-claims"].schema.root.properties.claims.schema.items.properties.verification_method.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/topic-claims TopicClaimWithState.verification_method'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/topic-claims"].schema.definitions.TopicClaimWithState.properties.verification_method.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/:idOrSlug/claims TopicClaimWithState.verification_method'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/:idOrSlug/claims"].schema.definitions.TopicClaimWithState.properties.verification_method.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/admin/topic-claims/:id/rejection claim.verification_method'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/admin/topic-claims/:id/rejection"].schema.root.properties.claim.schema.properties.verification_method.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/admin/topic-claims/:id/revocation claim.verification_method'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/admin/topic-claims/:id/revocation"].schema.root.properties.claim.schema.properties.verification_method.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/admin/topic-claims/:id/verification claim.verification_method'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/admin/topic-claims/:id/verification"].schema.root.properties.claim.schema.properties.verification_method.schema.variants.[].value'
+        minSize: 2
+      - name: 'LandingPageAnalyticsStatus'
+        file: 'backend/services/landing-page-analytics/types.mts'
+        kind: ts-literal-union
+        target: 'LandingPageAnalyticsStatus'
+        minSize: 2
+      - name: 'GET:/api/v1/admin/users/:username/landing-pages/:slug/analytics analytics.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/admin/users/:username/landing-pages/:slug/analytics"].schema.root.properties.analytics.schema.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/landing-pages/:pageId/analytics analytics.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/landing-pages/:pageId/analytics"].schema.root.properties.analytics.schema.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'moderation_appeal_post_removal_kinds'
+        file: 'backend/data-stores/psql/migrations/0450-00-00-moderation-appeals.sql'
+        kind: sql-enum
+        target: 'moderation_appeal_post_removal_kinds'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals#member RedactedModerationAppealSummary.post_removal_kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals#member"].schema.definitions.RedactedModerationAppealSummary.properties.post_removal_kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals#member RedactedModerationAppealSummary.target_context.#2.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals#member"].schema.definitions.RedactedModerationAppealSummary.properties.target_context.schema.variants.2.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals#staff ModerationAppealSummary.post_removal_kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals#staff"].schema.definitions.ModerationAppealSummary.properties.post_removal_kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals#staff ModerationAppealSummary.target_context.#2.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals#staff"].schema.definitions.ModerationAppealSummary.properties.target_context.schema.variants.2.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals/:id#member RedactedModerationAppeal.post_removal_kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals/:id#member"].schema.definitions.RedactedModerationAppeal.properties.post_removal_kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals/:id#member RedactedModerationAppeal.target_context.#2.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals/:id#member"].schema.definitions.RedactedModerationAppeal.properties.target_context.schema.variants.2.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals/:id#staff ModerationAppeal.post_removal_kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals/:id#staff"].schema.definitions.ModerationAppeal.properties.post_removal_kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals/:id#staff appeal.#0.target_context.#2.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals/:id#staff"].schema.root.properties.appeal.schema.variants.0.properties.target_context.schema.variants.2.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/removed-posts#include-platform removed_posts.[].post_removal_kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/removed-posts#include-platform"].schema.root.properties.removed_posts.schema.items.properties.post_removal_kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/appeals/:id#staff ModerationAppeal.post_removal_kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/appeals/:id#staff"].schema.definitions.ModerationAppeal.properties.post_removal_kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/appeals/:id#staff appeal.#0.target_context.#2.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/appeals/:id#staff"].schema.root.properties.appeal.schema.variants.0.properties.target_context.schema.variants.2.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals#member RedactedModerationAppeal.post_removal_kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals#member"].schema.definitions.RedactedModerationAppeal.properties.post_removal_kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals#member RedactedModerationAppeal.target_context.#2.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals#member"].schema.definitions.RedactedModerationAppeal.properties.target_context.schema.variants.2.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/approval#staff ModerationAppeal.post_removal_kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/approval#staff"].schema.definitions.ModerationAppeal.properties.post_removal_kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/approval#staff appeal.#0.target_context.#2.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/approval#staff"].schema.root.properties.appeal.schema.variants.0.properties.target_context.schema.variants.2.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/delivery#staff ModerationAppeal.post_removal_kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/delivery#staff"].schema.definitions.ModerationAppeal.properties.post_removal_kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/delivery#staff appeal.#0.target_context.#2.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/delivery#staff"].schema.root.properties.appeal.schema.variants.0.properties.target_context.schema.variants.2.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/resolution#staff ModerationAppeal.post_removal_kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/resolution#staff"].schema.definitions.ModerationAppeal.properties.post_removal_kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/resolution#staff appeal.#0.target_context.#2.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/resolution#staff"].schema.root.properties.appeal.schema.variants.0.properties.target_context.schema.variants.2.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'MODERATION_APPEAL_ACTIONS'
+        file: 'ts-shared/utils/moderation-catalogs.mts'
+        kind: ts-array-literal
+        target: 'MODERATION_APPEAL_ACTIONS'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals#member RedactedModerationAppealSummary.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals#member"].schema.definitions.RedactedModerationAppealSummary.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals#staff ModerationAppealSummary.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals#staff"].schema.definitions.ModerationAppealSummary.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals#staff ModerationAppealSummary.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals#staff"].schema.definitions.ModerationAppealSummary.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals/:id#member RedactedModerationAppeal.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals/:id#member"].schema.definitions.RedactedModerationAppeal.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals/:id#staff ModerationAppeal.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals/:id#staff"].schema.definitions.ModerationAppeal.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals/:id#staff ModerationAppeal.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals/:id#staff"].schema.definitions.ModerationAppeal.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/appeals/:id#staff ModerationAppeal.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/appeals/:id#staff"].schema.definitions.ModerationAppeal.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/appeals/:id#staff ModerationAppeal.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/appeals/:id#staff"].schema.definitions.ModerationAppeal.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals#member RedactedModerationAppeal.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals#member"].schema.definitions.RedactedModerationAppeal.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/approval#staff ModerationAppeal.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/approval#staff"].schema.definitions.ModerationAppeal.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/approval#staff ModerationAppeal.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/approval#staff"].schema.definitions.ModerationAppeal.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/delivery#staff ModerationAppeal.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/delivery#staff"].schema.definitions.ModerationAppeal.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/delivery#staff ModerationAppeal.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/delivery#staff"].schema.definitions.ModerationAppeal.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/resolution#staff ModerationAppeal.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/resolution#staff"].schema.definitions.ModerationAppeal.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/resolution#staff ModerationAppeal.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/resolution#staff"].schema.definitions.ModerationAppeal.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'MODERATION_APPEAL_STATUSES'
+        file: 'ts-shared/utils/moderation-catalogs.mts'
+        kind: ts-array-literal
+        target: 'MODERATION_APPEAL_STATUSES'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals#member RedactedModerationAppealSummary.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals#member"].schema.definitions.RedactedModerationAppealSummary.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals#staff ModerationAppealSummary.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals#staff"].schema.definitions.ModerationAppealSummary.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals/:id#member RedactedModerationAppeal.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals/:id#member"].schema.definitions.RedactedModerationAppeal.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals/:id#staff ModerationAppeal.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals/:id#staff"].schema.definitions.ModerationAppeal.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'REVIEW_DISPUTE_STATUSES'
+        file: 'ts-shared/utils/moderation-catalogs.mts'
+        kind: ts-array-literal
+        target: 'REVIEW_DISPUTE_STATUSES'
+        minSize: 2
+      - name: 'GET:/api/v1/disputes#member RedactedReviewDisputeSummary.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/disputes#member"].schema.definitions.RedactedReviewDisputeSummary.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/disputes#staff ReviewDisputeSummary.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/disputes#staff"].schema.definitions.ReviewDisputeSummary.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/disputes/:id#member RedactedReviewDispute.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/disputes/:id#member"].schema.definitions.RedactedReviewDispute.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/disputes/:id#staff ReviewDispute.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/disputes/:id#staff"].schema.definitions.ReviewDispute.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/appeals/:id#staff ModerationAppeal.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/appeals/:id#staff"].schema.definitions.ModerationAppeal.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/disputes/:id#staff ReviewDispute.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/disputes/:id#staff"].schema.definitions.ReviewDispute.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals#member RedactedModerationAppeal.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals#member"].schema.definitions.RedactedModerationAppeal.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/approval#staff ModerationAppeal.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/approval#staff"].schema.definitions.ModerationAppeal.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/delivery#staff ModerationAppeal.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/delivery#staff"].schema.definitions.ModerationAppeal.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/resolution#staff ModerationAppeal.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/resolution#staff"].schema.definitions.ModerationAppeal.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/disputes/:id/approval#staff ReviewDispute.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/disputes/:id/approval#staff"].schema.definitions.ReviewDispute.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/disputes/:id/delivery#staff ReviewDispute.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/disputes/:id/delivery#staff"].schema.definitions.ReviewDispute.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/disputes/:id/resolution#staff ReviewDispute.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/disputes/:id/resolution#staff"].schema.definitions.ReviewDispute.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'moderation_ai_rerun_statuses'
+        file: 'backend/data-stores/psql/migrations/0390-00-00-report-judgements.sql'
+        kind: sql-enum
+        target: 'moderation_ai_rerun_statuses'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals/:id#staff ModerationAppeal.ai_draft_requested_run_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals/:id#staff"].schema.definitions.ModerationAppeal.properties.ai_draft_requested_run_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/appeals/:id/resolution-drafts/:runId#staff status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/appeals/:id/resolution-drafts/:runId#staff"].schema.root.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/disputes/:id#staff ReviewDispute.ai_draft_requested_run_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/disputes/:id#staff"].schema.definitions.ReviewDispute.properties.ai_draft_requested_run_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/reports/:id/judgements/:runId status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/reports/:id/judgements/:runId"].schema.root.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/appeals/:id#staff ModerationAppeal.ai_draft_requested_run_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/appeals/:id#staff"].schema.definitions.ModerationAppeal.properties.ai_draft_requested_run_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/disputes/:id#staff ReviewDispute.ai_draft_requested_run_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/disputes/:id#staff"].schema.definitions.ReviewDispute.properties.ai_draft_requested_run_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/approval#staff ModerationAppeal.ai_draft_requested_run_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/approval#staff"].schema.definitions.ModerationAppeal.properties.ai_draft_requested_run_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/delivery#staff ModerationAppeal.ai_draft_requested_run_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/delivery#staff"].schema.definitions.ModerationAppeal.properties.ai_draft_requested_run_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/appeals/:id/resolution#staff ModerationAppeal.ai_draft_requested_run_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/appeals/:id/resolution#staff"].schema.definitions.ModerationAppeal.properties.ai_draft_requested_run_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/disputes/:id/approval#staff ReviewDispute.ai_draft_requested_run_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/disputes/:id/approval#staff"].schema.definitions.ReviewDispute.properties.ai_draft_requested_run_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/disputes/:id/delivery#staff ReviewDispute.ai_draft_requested_run_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/disputes/:id/delivery#staff"].schema.definitions.ReviewDispute.properties.ai_draft_requested_run_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/disputes/:id/resolution#staff ReviewDispute.ai_draft_requested_run_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/disputes/:id/resolution#staff"].schema.definitions.ReviewDispute.properties.ai_draft_requested_run_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'BROKER_LOGIN_PURPOSES'
+        file: 'backend/services/oauth/broker-config.mts'
+        kind: ts-array-literal
+        target: 'BROKER_LOGIN_PURPOSES'
+        minSize: 2
+      - name: 'GET:/api/v1/auth/oauth/providers Record.facebook.purposes.[]'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/auth/oauth/providers"].schema.definitions.["Record<\"facebook\" | \"x\" | \"github\" | \"linkedin\" | \"microsoft\" | \"google\",{ version: 1; modes: Record<\"web\" | \"native\", boolean>; purposes: readonly (\"authenticate\" | \"connect\")[]; }>"].properties.facebook.schema.properties.purposes.schema.items.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/auth/oauth/providers Record.github.purposes.[]'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/auth/oauth/providers"].schema.definitions.["Record<\"facebook\" | \"x\" | \"github\" | \"linkedin\" | \"microsoft\" | \"google\",{ version: 1; modes: Record<\"web\" | \"native\", boolean>; purposes: readonly (\"authenticate\" | \"connect\")[]; }>"].properties.github.schema.properties.purposes.schema.items.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/auth/oauth/providers Record.google.purposes.[]'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/auth/oauth/providers"].schema.definitions.["Record<\"facebook\" | \"x\" | \"github\" | \"linkedin\" | \"microsoft\" | \"google\",{ version: 1; modes: Record<\"web\" | \"native\", boolean>; purposes: readonly (\"authenticate\" | \"connect\")[]; }>"].properties.google.schema.properties.purposes.schema.items.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/auth/oauth/providers Record.linkedin.purposes.[]'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/auth/oauth/providers"].schema.definitions.["Record<\"facebook\" | \"x\" | \"github\" | \"linkedin\" | \"microsoft\" | \"google\",{ version: 1; modes: Record<\"web\" | \"native\", boolean>; purposes: readonly (\"authenticate\" | \"connect\")[]; }>"].properties.linkedin.schema.properties.purposes.schema.items.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/auth/oauth/providers Record.microsoft.purposes.[]'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/auth/oauth/providers"].schema.definitions.["Record<\"facebook\" | \"x\" | \"github\" | \"linkedin\" | \"microsoft\" | \"google\",{ version: 1; modes: Record<\"web\" | \"native\", boolean>; purposes: readonly (\"authenticate\" | \"connect\")[]; }>"].properties.microsoft.schema.properties.purposes.schema.items.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/auth/oauth/providers Record.x.purposes.[]'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/auth/oauth/providers"].schema.definitions.["Record<\"facebook\" | \"x\" | \"github\" | \"linkedin\" | \"microsoft\" | \"google\",{ version: 1; modes: Record<\"web\" | \"native\", boolean>; purposes: readonly (\"authenticate\" | \"connect\")[]; }>"].properties.x.schema.properties.purposes.schema.items.variants.[].value'
+        minSize: 2
+      - name: 'privacy_types'
+        file: 'backend/data-stores/psql/migrations/0010-00-00-users-auth-oauth.sql'
+        kind: sql-enum
+        target: 'privacy_types'
+        minSize: 2
+      - name: 'GET:/api/v1/my/identity UserPrivacySettings.default_post_privacy'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/identity"].schema.definitions.UserPrivacySettings.properties.default_post_privacy.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search UserPrivacySettings.default_post_privacy'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.definitions.UserPrivacySettings.properties.default_post_privacy.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug UserPrivacySettings.default_post_privacy'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.definitions.UserPrivacySettings.properties.default_post_privacy.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug#self UserPrivacySettings.default_post_privacy'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug#self"].schema.definitions.UserPrivacySettings.properties.default_post_privacy.schema.variants.[].value'
+        minSize: 2
+      - name: 'OAuthContentCreationChannel'
+        file: 'backend/types/entities/content-provenance.mts'
+        kind: ts-string-union
+        target: 'OAuthContentCreationChannel'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:communitySlug OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/fediverse/instances OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/fediverse/instances"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/fediverse/instances/:id OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/fediverse/instances/:id"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/hostnames OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/hostnames"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/hostnames/:id#public OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/hostnames/:id#public"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/lists OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/lists"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/rss-feeds OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/rss-feeds"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/stories/:id OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/top-hashtags OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/top-hashtags"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/communities/:listType OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/communities/:listType"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/posts/:listType OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/posts/:listType"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feeds/:listType"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/topics/:listType OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/topics/:listType"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/communities/:communitySlug OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/communities/:communitySlug"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/communities/:communitySlug/post-type-settings OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/communities/:communitySlug/post-type-settings"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/posts#topic-recommendation OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/posts#topic-recommendation"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/topics OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/topics"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'CommunityListType'
+        file: 'backend/types/entities/community.mts'
+        kind: ts-literal-union
+        target: 'CommunityListType'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:communitySlug #0.community.list_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug"].schema.root.variants.0.properties.community.schema.properties.list_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/communities/:listType Community.list_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/communities/:listType"].schema.definitions.Community.properties.list_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/communities/:communitySlug community.list_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/communities/:communitySlug"].schema.root.properties.community.schema.properties.list_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/communities/:communitySlug/post-type-settings community.list_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/communities/:communitySlug/post-type-settings"].schema.root.properties.community.schema.properties.list_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'MODERATION_JUDGEMENT_ACTIONS'
+        file: 'ts-shared/utils/moderation-policy-data.mts'
+        kind: ts-array-literal
+        target: 'MODERATION_JUDGEMENT_ACTIONS'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:communitySlug/moderation-queue FullJudgementSummary.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug/moderation-queue"].schema.definitions.FullJudgementSummary.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:idOrSlug/reports/pending FullJudgementSummary.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:idOrSlug/reports/pending"].schema.definitions.FullJudgementSummary.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/reports#clustered FullJudgementSummary.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/reports#clustered"].schema.definitions.FullJudgementSummary.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/reports#staff FullJudgementSummary.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/reports#staff"].schema.definitions.FullJudgementSummary.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/reports/:id judgement.#0.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/reports/:id"].schema.root.properties.judgement.schema.variants.0.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'MODERATION_REPORT_STATUSES'
+        file: 'ts-shared/utils/moderation-catalogs.mts'
+        kind: ts-array-literal
+        target: 'MODERATION_REPORT_STATUSES'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:communitySlug/moderation-queue entries.#0.[].status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug/moderation-queue"].schema.root.properties.entries.schema.variants.0.items.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:communitySlug/moderation-queue entries.#1.[].#0.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug/moderation-queue"].schema.root.properties.entries.schema.variants.1.items.variants.0.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:communitySlug/moderation-queue entries.#1.[].#1.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug/moderation-queue"].schema.root.properties.entries.schema.variants.1.items.variants.1.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:idOrSlug/reports/pending reports.[].#0.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:idOrSlug/reports/pending"].schema.root.properties.reports.schema.items.variants.0.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:idOrSlug/reports/pending reports.[].#1.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:idOrSlug/reports/pending"].schema.root.properties.reports.schema.items.variants.1.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/reports#clustered Omit<PendingModerationReport,\"cursor_created_at\" | \"cursor_report_count\" | \"cursor_severity_rank\">.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/reports#clustered"].schema.definitions.["Omit<PendingModerationReport,\"cursor_created_at\" | \"cursor_report_count\" | \"cursor_severity_rank\">"].properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/reports#member Omit<RedactedModerationReport,\"cursor_created_at\" | \"cursor_report_count\" | \"cursor_severity_rank\">.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/reports#member"].schema.definitions.["Omit<RedactedModerationReport,\"cursor_created_at\" | \"cursor_report_count\" | \"cursor_severity_rank\">"].properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/reports#staff Omit<PendingModerationReport,\"cursor_created_at\" | \"cursor_report_count\" | \"cursor_severity_rank\">.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/reports#staff"].schema.definitions.["Omit<PendingModerationReport,\"cursor_created_at\" | \"cursor_report_count\" | \"cursor_severity_rank\">"].properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/reports/:id report.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/reports/:id"].schema.root.properties.report.schema.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/reports/:id ModerationReport.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/reports/:id"].schema.definitions.ModerationReport.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'COPYRIGHT_COUNTER_NOTICE_GUIDANCE_ELEMENTS'
+        file: 'ts-shared/utils/copyright-submission-guidance.mts'
+        kind: ts-array-literal
+        target: 'COPYRIGHT_COUNTER_NOTICE_GUIDANCE_ELEMENTS'
+        minSize: 2
+      - name: 'GET:/api/v1/copyright-notices/review-queue CopyrightCounterNoticeGuidance.elements.[].element'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/copyright-notices/review-queue"].schema.definitions.CopyrightCounterNoticeGuidance.properties.elements.schema.items.properties.element.schema.variants.[].value'
+        minSize: 2
+      - name: 'CopyrightGuidanceStatus'
+        file: 'ts-shared/utils/copyright-submission-guidance.mts'
+        kind: ts-literal-union
+        target: 'CopyrightGuidanceStatus'
+        minSize: 2
+      - name: 'GET:/api/v1/copyright-notices/review-queue CopyrightGuidanceStatus'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/copyright-notices/review-queue"].schema.definitions.CopyrightGuidanceStatus.variants.[].value'
+        minSize: 2
+      - name: 'copyright_notice_form_screening_attempt_states'
+        file: 'backend/data-stores/psql/migrations/0636-00-00-copyright-form-intakes.sql'
+        kind: sql-enum
+        target: 'copyright_notice_form_screening_attempt_states'
+        minSize: 2
+      - name: 'GET:/api/v1/copyright-notices/review-queue copyright_notices.[].form_review.#0.screening.#0.state'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/copyright-notices/review-queue"].schema.root.properties.copyright_notices.schema.items.properties.form_review.schema.variants.0.properties.screening.schema.variants.0.properties.state.schema.variants.[].value'
+        minSize: 2
+      - name: 'REVIEW_DISPUTE_ACTIONS'
+        file: 'ts-shared/utils/moderation-catalogs.mts'
+        kind: ts-array-literal
+        target: 'REVIEW_DISPUTE_ACTIONS'
+        minSize: 2
+      - name: 'GET:/api/v1/disputes#member RedactedReviewDisputeSummary.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/disputes#member"].schema.definitions.RedactedReviewDisputeSummary.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/disputes#staff ReviewDisputeSummary.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/disputes#staff"].schema.definitions.ReviewDisputeSummary.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/disputes#staff ReviewDisputeSummary.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/disputes#staff"].schema.definitions.ReviewDisputeSummary.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/disputes/:id#member RedactedReviewDispute.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/disputes/:id#member"].schema.definitions.RedactedReviewDispute.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/disputes/:id#staff ReviewDispute.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/disputes/:id#staff"].schema.definitions.ReviewDispute.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/disputes/:id#staff ReviewDispute.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/disputes/:id#staff"].schema.definitions.ReviewDispute.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/disputes/:id#staff ReviewDispute.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/disputes/:id#staff"].schema.definitions.ReviewDispute.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/disputes/:id#staff ReviewDispute.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/disputes/:id#staff"].schema.definitions.ReviewDispute.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/disputes/:id/approval#staff ReviewDispute.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/disputes/:id/approval#staff"].schema.definitions.ReviewDispute.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/disputes/:id/approval#staff ReviewDispute.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/disputes/:id/approval#staff"].schema.definitions.ReviewDispute.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/disputes/:id/delivery#staff ReviewDispute.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/disputes/:id/delivery#staff"].schema.definitions.ReviewDispute.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/disputes/:id/delivery#staff ReviewDispute.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/disputes/:id/delivery#staff"].schema.definitions.ReviewDispute.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/disputes/:id/resolution#staff ReviewDispute.recommended_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/disputes/:id/resolution#staff"].schema.definitions.ReviewDispute.properties.recommended_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/disputes/:id/resolution#staff ReviewDispute.resolution_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/disputes/:id/resolution#staff"].schema.definitions.ReviewDispute.properties.resolution_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'HACKER_NEWS_POST_TIME_RANGES'
+        file: 'backend/services/urls/hacker-news-visibility-config.mts'
+        kind: ts-array-literal
+        target: 'HACKER_NEWS_POST_TIME_RANGES'
+        minSize: 2
+      - name: 'GET:/api/v1/hacker-news-config HackerNewsConfigResponse.post_time_range_cap'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/hacker-news-config"].schema.definitions.HackerNewsConfigResponse.properties.post_time_range_cap.schema.variants.[].value'
+        minSize: 2
+      - name: 'podcast_itunes_types'
+        file: 'backend/data-stores/psql/migrations/0480-00-00-podcasts.sql'
+        kind: sql-enum
+        target: 'podcast_itunes_types'
+        minSize: 2
+      - name: 'GET:/api/v1/hostnames/:id#public PodcastShow.itunes_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/hostnames/:id#public"].schema.definitions.PodcastShow.properties.itunes_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/rss-feeds PodcastShow.itunes_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/rss-feeds"].schema.definitions.PodcastShow.properties.itunes_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/stories/:id PodcastShow.itunes_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.PodcastShow.properties.itunes_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType PodcastShow.itunes_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.PodcastShow.properties.itunes_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType PodcastShow.itunes_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feeds/:listType"].schema.definitions.PodcastShow.properties.itunes_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'rss_feed_content_types'
+        file: 'backend/data-stores/psql/migrations/0080-00-00-rss-feeds-items.sql'
+        kind: sql-enum
+        target: 'rss_feed_content_types'
+        minSize: 2
+      - name: 'GET:/api/v1/hostnames/:id#public ViewRssFeed.feed_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/hostnames/:id#public"].schema.definitions.ViewRssFeed.properties.feed_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/rss-feeds ViewRssFeed.feed_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/rss-feeds"].schema.definitions.ViewRssFeed.properties.feed_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/stories/:id ViewRssFeed.feed_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.ViewRssFeed.properties.feed_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ViewRssFeed.feed_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.ViewRssFeed.properties.feed_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType ViewRssFeed.feed_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feeds/:listType"].schema.definitions.ViewRssFeed.properties.feed_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/me #0.pending.switches.[].provider'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/me"].schema.root.variants.0.properties.pending.schema.properties.switches.schema.items.properties.provider.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/me #0.sources.[].provider'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/me"].schema.root.variants.0.properties.sources.schema.items.properties.provider.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/me #1.pending.switches.[].provider'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/me"].schema.root.variants.1.properties.pending.schema.properties.switches.schema.items.properties.provider.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/me #1.sources.[].provider'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/me"].schema.root.variants.1.properties.sources.schema.items.properties.provider.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/me #0.pending.switches.[].plan'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/me"].schema.root.variants.0.properties.pending.schema.properties.switches.schema.items.properties.plan.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/me #0.sources.[].plan'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/me"].schema.root.variants.0.properties.sources.schema.items.properties.plan.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/me #1.pending.switches.[].plan'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/me"].schema.root.variants.1.properties.pending.schema.properties.switches.schema.items.properties.plan.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/me #1.sources.[].plan'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/me"].schema.root.variants.1.properties.sources.schema.items.properties.plan.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/identity identity.#0.membership_plan'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/identity"].schema.root.properties.identity.schema.variants.0.properties.membership_plan.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search results.#0.[].#0.membership_plan'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.root.properties.results.schema.variants.0.items.variants.0.properties.membership_plan.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug user.#0.#0.membership_plan'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.root.properties.user.schema.variants.0.variants.0.properties.membership_plan.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug#self user.#0.membership_plan'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug#self"].schema.root.properties.user.schema.variants.0.properties.membership_plan.schema.variants.[].value'
+        minSize: 2
+      - name: 'membership_operation_kinds'
+        file: 'backend/data-stores/psql/migrations/0160-00-00-memberships-lifecycle.sql'
+        kind: sql-enum
+        target: 'membership_operation_kinds'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/me #0.pending.financial_operations.[].kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/me"].schema.root.variants.0.properties.pending.schema.properties.financial_operations.schema.items.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/me #1.pending.financial_operations.[].kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/me"].schema.root.variants.1.properties.pending.schema.properties.financial_operations.schema.items.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'membership_source_kinds'
+        file: 'backend/data-stores/psql/migrations/0160-00-00-memberships-lifecycle.sql'
+        kind: sql-enum
+        target: 'membership_source_kinds'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/me #0.sources.[].kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/me"].schema.root.variants.0.properties.sources.schema.items.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/me #1.sources.[].kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/me"].schema.root.variants.1.properties.sources.schema.items.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'MembershipBenefitPlacement'
+        file: 'ts-shared/utils/membership-benefit-catalog.mts'
+        kind: ts-literal-union
+        target: 'MembershipBenefitPlacement'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/plans MembershipBenefitPlacement'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/plans"].schema.definitions.MembershipBenefitPlacement.variants.[].value'
+        minSize: 2
+      - name: 'membership_provider_environments'
+        file: 'backend/data-stores/psql/migrations/0160-00-00-memberships-lifecycle.sql'
+        kind: sql-enum
+        target: 'membership_provider_environments'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/plans MembershipCatalogProviderReference.environment'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/plans"].schema.definitions.MembershipCatalogProviderReference.properties.environment.schema.variants.[].value'
+        minSize: 2
+      - name: 'api_key_types'
+        file: 'backend/data-stores/psql/migrations/0030-00-00-user-security-mfa-api-keys.sql'
+        kind: sql-enum
+        target: 'api_key_types'
+        minSize: 2
+      - name: 'GET:/api/v1/my/api-keys ApiKey.type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/api-keys"].schema.definitions.ApiKey.properties.type.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/my/api-keys ApiKey.type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/my/api-keys"].schema.definitions.ApiKey.properties.type.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/my/api-keys/:id/rotate ApiKey.type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/my/api-keys/:id/rotate"].schema.definitions.ApiKey.properties.type.schema.variants.[].value'
+        minSize: 2
+      - name: 'moderation_email_cadences'
+        file: 'backend/data-stores/psql/migrations/0010-00-00-users-auth-oauth.sql'
+        kind: sql-enum
+        target: 'moderation_email_cadences'
+        minSize: 2
+      - name: 'GET:/api/v1/my/email-preferences EmailPreferences.moderation_email_cadence'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/email-preferences"].schema.definitions.EmailPreferences.properties.moderation_email_cadence.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/identity UserPrivacySettings.moderation_email_cadence'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/identity"].schema.definitions.UserPrivacySettings.properties.moderation_email_cadence.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search UserPrivacySettings.moderation_email_cadence'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.definitions.UserPrivacySettings.properties.moderation_email_cadence.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug UserPrivacySettings.moderation_email_cadence'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.definitions.UserPrivacySettings.properties.moderation_email_cadence.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug#self UserPrivacySettings.moderation_email_cadence'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug#self"].schema.definitions.UserPrivacySettings.properties.moderation_email_cadence.schema.variants.[].value'
+        minSize: 2
+      - name: 'broadcast_types'
+        file: 'backend/data-stores/psql/migrations/0010-00-00-users-auth-oauth.sql'
+        kind: sql-enum
+        target: 'broadcast_types'
+        minSize: 2
+      - name: 'GET:/api/v1/my/identity UserPrivacySettings.default_post_broadcast'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/identity"].schema.definitions.UserPrivacySettings.properties.default_post_broadcast.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search UserPrivacySettings.default_post_broadcast'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.definitions.UserPrivacySettings.properties.default_post_broadcast.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug UserPrivacySettings.default_post_broadcast'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.definitions.UserPrivacySettings.properties.default_post_broadcast.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug#self UserPrivacySettings.default_post_broadcast'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug#self"].schema.definitions.UserPrivacySettings.properties.default_post_broadcast.schema.variants.[].value'
+        minSize: 2
+      - name: 'conversation_participant_add_policies'
+        file: 'backend/data-stores/psql/migrations/0110-00-00-conversations.sql'
+        kind: sql-enum
+        target: 'conversation_participant_add_policies'
+        minSize: 2
+      - name: 'GET:/api/v1/my/messages results.[].participant_add_policy'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/messages"].schema.root.properties.results.schema.items.properties.participant_add_policy.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/messages/:conversationId DirectConversation.participant_add_policy'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/messages/:conversationId"].schema.definitions.DirectConversation.properties.participant_add_policy.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/messages/:conversationId conversation.#0.participant_add_policy'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/messages/:conversationId"].schema.root.properties.conversation.schema.variants.0.properties.participant_add_policy.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/my/messages/:conversationId participant_add_policy'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/my/messages/:conversationId"].schema.root.properties.participant_add_policy.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/my/messages DirectConversation.participant_add_policy'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/my/messages"].schema.definitions.DirectConversation.properties.participant_add_policy.schema.variants.[].value'
+        minSize: 2
+      - name: 'conversation_participant_roles'
+        file: 'backend/data-stores/psql/migrations/0110-00-00-conversations.sql'
+        kind: sql-enum
+        target: 'conversation_participant_roles'
+        minSize: 2
+      - name: 'GET:/api/v1/my/messages/:conversationId/participants ConversationParticipant.role'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/messages/:conversationId/participants"].schema.definitions.ConversationParticipant.properties.role.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/my/messages/:conversationId/participants ConversationParticipant.role'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/my/messages/:conversationId/participants"].schema.definitions.ConversationParticipant.properties.role.schema.variants.[].value'
+        minSize: 2
+      - name: 'spending_frequencies'
+        file: 'backend/data-stores/psql/migrations/0000-00-00-core-functions-sites.sql'
+        kind: sql-enum
+        target: 'spending_frequencies'
+        minSize: 2
+      - name: 'GET:/api/v1/my/spending-categories HouseholdSpendingCategory.spending_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/spending-categories"].schema.definitions.HouseholdSpendingCategory.properties.spending_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/my/spending-categories/:id HouseholdSpendingCategory.spending_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/my/spending-categories/:id"].schema.definitions.HouseholdSpendingCategory.properties.spending_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/my/spending-categories HouseholdSpendingCategory.spending_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/my/spending-categories"].schema.definitions.HouseholdSpendingCategory.properties.spending_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'TopicClaimState'
+        file: 'backend/services/topic-claims/config.mts'
+        kind: ts-literal-union
+        target: 'TopicClaimState'
+        minSize: 2
+      - name: 'GET:/api/v1/my/topic-claims TopicClaimWithState.state'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/topic-claims"].schema.definitions.TopicClaimWithState.properties.state.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/:idOrSlug/claims TopicClaimWithState.state'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/:idOrSlug/claims"].schema.definitions.TopicClaimWithState.properties.state.schema.variants.[].value'
+        minSize: 2
+      - name: 'rss_feed_item_media_types'
+        file: 'backend/data-stores/psql/migrations/0080-00-00-rss-feeds-items.sql'
+        kind: sql-enum
+        target: 'rss_feed_item_media_types'
+        minSize: 2
+      - name: 'GET:/api/v1/posts UrlEmbed.media_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts"].schema.definitions.UrlEmbed.properties.media_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/stories/:id RssFeedItemToUpsert.media_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.RssFeedItemToUpsert.properties.media_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/stories/:id UrlEmbed.media_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.UrlEmbed.properties.media_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/stories/:id ViewRssFeedItem.media_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.ViewRssFeedItem.properties.media_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType RssFeedItemToUpsert.media_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.RssFeedItemToUpsert.properties.media_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType UrlEmbed.media_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.UrlEmbed.properties.media_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ViewRssFeedItem.media_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.ViewRssFeedItem.properties.media_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'PostModerationDisposition'
+        file: 'backend/services/post-clearance/moderation-ledger-types.mts'
+        kind: ts-literal-union
+        target: 'PostModerationDisposition'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/review-queue ReviewQueuePost.moderation_summary.disposition'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/review-queue"].schema.definitions.ReviewQueuePost.properties.moderation_summary.schema.properties.disposition.schema.variants.[].value'
+        minSize: 2
+      - name: 'families'
+        file: 'backend/data-stores/psql/partition-sizes.mts'
+        kind: ts-const-object-keys
+        target: 'families'
+        minSize: 2
+      - name: 'GET:/api/v1/psql/partitions PartitionTable.split_operator'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/psql/partitions"].schema.definitions.PartitionTable.properties.split_operator.schema.variants.[].value'
+        minSize: 2
+      - name: 'report_integrity_resolutions'
+        file: 'backend/data-stores/psql/migrations/0420-00-00-report-integrity.sql'
+        kind: sql-enum
+        target: 'report_integrity_resolutions'
+        minSize: 2
+      - name: 'GET:/api/v1/report-integrity/flags ReportIntegrityFlag.resolution'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/report-integrity/flags"].schema.definitions.ReportIntegrityFlag.properties.resolution.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/report-integrity/flags/:id ReportIntegrityFlag.resolution'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/report-integrity/flags/:id"].schema.definitions.ReportIntegrityFlag.properties.resolution.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/report-integrity/flags/:id ReportIntegrityFlag.resolution'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/report-integrity/flags/:id"].schema.definitions.ReportIntegrityFlag.properties.resolution.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/report-integrity/flags/:id/penalties ReportIntegrityFlag.resolution'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/report-integrity/flags/:id/penalties"].schema.definitions.ReportIntegrityFlag.properties.resolution.schema.variants.[].value'
+        minSize: 2
+      - name: 'TopicMergeOperationStatus'
+        file: 'backend/services/topics/merge-operations.mts'
+        kind: ts-literal-union
+        target: 'TopicMergeOperationStatus'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/:sourceIdOrSlug/merges/:operationId topic_merge.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/:sourceIdOrSlug/merges/:operationId"].schema.root.properties.topic_merge.schema.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/topics/:sourceIdOrSlug/merges topic_merge.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/topics/:sourceIdOrSlug/merges"].schema.root.properties.topic_merge.schema.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'USER_TAGS'
+        file: 'backend/types/entities/user-tags.mts'
+        kind: ts-const-array-property
+        target: 'USER_TAGS'
+        property: 'slug'
+        minSize: 2
+      - name: 'GET:/api/v1/topics/user-tags UserTagTopic.slug'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/topics/user-tags"].schema.definitions.UserTagTopic.properties.slug.schema.variants.[].value'
+        minSize: 2
+      - name: 'CrawlNetworkError'
+        file: 'backend/types/entities/crawl.mts'
+        kind: ts-literal-union
+        target: 'CrawlNetworkError'
+        minSize: 2
+      - name: 'GET:/api/v1/urls/:id/crawls#privileged UrlCrawlHistory.network_error'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/urls/:id/crawls#privileged"].schema.definitions.UrlCrawlHistory.properties.network_error.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/urls/:id/crawls/:crawlId#privileged CrawlBasic.network_error'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/urls/:id/crawls/:crawlId#privileged"].schema.definitions.CrawlBasic.properties.network_error.schema.variants.[].value'
+        minSize: 2
+      - name: 'guestFilingKinds'
+        file: 'backend/services/copyright-notices/guest-filings.mts'
+        kind: ts-array-literal
+        target: 'guestFilingKinds'
+        minSize: 2
+      - name: 'POST:/api/v1/copyright-notices/:id/guest-filings copyright_submission.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/copyright-notices/:id/guest-filings"].schema.root.properties.copyright_submission.schema.properties.kind.schema.variants.[].value'
+        minSize: 2
     comparisons:
       - left: 'notification_entity_types'
         right: 'GET:/api/v1/my/notifications Notification.entity_type'
@@ -1607,3 +3313,601 @@
         right: 'POST:/api/v1/membership-verifications MembershipVerificationStatus'
       - left: 'CommunityModerationQueueSource'
         right: 'GET:/api/v1/communities/:communitySlug/moderation-queue CommunityModerationQueueSource'
+      - left: 'MODEL_PROVIDERS'
+        right: 'GET:/api/v1/admin/classifiers StaffClassifierModelProvider'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/admin/oauth-clients AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/communities/:communitySlug AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/fediverse/instances AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/fediverse/instances/:id AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/feeds/referral_links/:feed_type AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/hostnames AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/hostnames/:id#public AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/my/friend-recommendations AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/my/identity AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/my/referral-clicks AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/posts AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/rss-feeds AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/stories/:id AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/topics/:idOrSlug/follow-context AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/topics/:topicId/prioritized-referral-links AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/topics/top-hashtags AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/users#search AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/users/:id/vouch-context AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/users/:idOrSlug AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/users/:idOrSlug#self AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/users/:idOrSlug/communities/:listType AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/users/:idOrSlug/posts/:listType AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/users/:idOrSlug/topics/:listType AccountType'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/users/:idOrSlug/users/:listType AccountType'
+      - left: 'AccountType'
+        right: 'POST:/api/v1/topics AccountType'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/fediverse/instances BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/fediverse/instances/:id BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/hostnames BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/hostnames/:id#public BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/my/friend-recommendations Omit<BasicUser,individual_id>.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/my/identity BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/my/referral-clicks Omit<BasicUser,individual_id>.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/posts BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/posts Omit<BasicUser,individual_id>.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/rss-feeds BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/stories/:id BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/topics/:idOrSlug/follow-context Omit<BasicUser,individual_id>.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/topics/top-hashtags BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/users#search BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/users#search Omit<BasicUser,individual_id>.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/users/:id/vouch-context Omit<BasicUser,individual_id>.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/users/:idOrSlug BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/users/:idOrSlug Omit<BasicUser,individual_id>.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/users/:idOrSlug#self BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/users/:idOrSlug/posts/:listType BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/users/:idOrSlug/topics/:listType BasicUser.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/users/:idOrSlug/users/:listType Omit<BasicUser,individual_id>.use_display_name_from'
+      - left: 'DisplayNameSource'
+        right: 'POST:/api/v1/topics BasicUser.use_display_name_from'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/fediverse/instances BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/fediverse/instances/:id BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/hostnames BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/hostnames/:id#public BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/my/friend-recommendations Omit<BasicUser,individual_id>.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/my/identity BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/my/referral-clicks Omit<BasicUser,individual_id>.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/posts BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/posts Omit<BasicUser,individual_id>.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/rss-feeds BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/stories/:id BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/topics/:idOrSlug/follow-context Omit<BasicUser,individual_id>.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/topics/top-hashtags BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/users#search BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/users#search Omit<BasicUser,individual_id>.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/users/:id/vouch-context Omit<BasicUser,individual_id>.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/users/:idOrSlug BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/users/:idOrSlug Omit<BasicUser,individual_id>.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/users/:idOrSlug#self BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/users/:idOrSlug/posts/:listType BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/users/:idOrSlug/topics/:listType BasicUser.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/users/:idOrSlug/users/:listType Omit<BasicUser,individual_id>.verification_status'
+      - left: 'IdentityVerificationStatus'
+        right: 'POST:/api/v1/topics BasicUser.verification_status'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/admin/oauth-clients results.[].owner.#0.#0.public_verified_name_display'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/my/friend-recommendations Record.additionalProperties.#0.public_verified_name_display'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/my/identity identity.#0.public_verified_name_display'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/my/referral-clicks Record.additionalProperties.#0.public_verified_name_display'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/posts Record.additionalProperties.#0.public_verified_name_display'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/topics/:idOrSlug/follow-context PublicUser.#0.public_verified_name_display'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/users#search results.#0.[].#0.public_verified_name_display'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/users#search results.#1.[].#0.public_verified_name_display'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/users/:id/vouch-context FollowContextUsers.users.[].#0.public_verified_name_display'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/users/:idOrSlug user.#0.#0.public_verified_name_display'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/users/:idOrSlug user.#1.#0.public_verified_name_display'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/users/:idOrSlug#self user.#0.public_verified_name_display'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/users/:idOrSlug/users/:listType results.[].#0.public_verified_name_display'
+      - left: 'TOPIC_CLAIM_VERIFICATION_METHODS'
+        right: 'GET:/api/v1/admin/topic-claims claims.[].verification_method'
+      - left: 'TOPIC_CLAIM_VERIFICATION_METHODS'
+        right: 'GET:/api/v1/my/topic-claims TopicClaimWithState.verification_method'
+      - left: 'TOPIC_CLAIM_VERIFICATION_METHODS'
+        right: 'GET:/api/v1/topics/:idOrSlug/claims TopicClaimWithState.verification_method'
+      - left: 'TOPIC_CLAIM_VERIFICATION_METHODS'
+        right: 'POST:/api/v1/admin/topic-claims/:id/rejection claim.verification_method'
+      - left: 'TOPIC_CLAIM_VERIFICATION_METHODS'
+        right: 'POST:/api/v1/admin/topic-claims/:id/revocation claim.verification_method'
+      - left: 'TOPIC_CLAIM_VERIFICATION_METHODS'
+        right: 'POST:/api/v1/admin/topic-claims/:id/verification claim.verification_method'
+      - left: 'LandingPageAnalyticsStatus'
+        right: 'GET:/api/v1/admin/users/:username/landing-pages/:slug/analytics analytics.status'
+      - left: 'LandingPageAnalyticsStatus'
+        right: 'GET:/api/v1/my/landing-pages/:pageId/analytics analytics.status'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'GET:/api/v1/appeals#member RedactedModerationAppealSummary.post_removal_kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'GET:/api/v1/appeals#member RedactedModerationAppealSummary.target_context.#2.kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'GET:/api/v1/appeals#staff ModerationAppealSummary.post_removal_kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'GET:/api/v1/appeals#staff ModerationAppealSummary.target_context.#2.kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'GET:/api/v1/appeals/:id#member RedactedModerationAppeal.post_removal_kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'GET:/api/v1/appeals/:id#member RedactedModerationAppeal.target_context.#2.kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'GET:/api/v1/appeals/:id#staff ModerationAppeal.post_removal_kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'GET:/api/v1/appeals/:id#staff appeal.#0.target_context.#2.kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'GET:/api/v1/my/removed-posts#include-platform removed_posts.[].post_removal_kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'PATCH:/api/v1/appeals/:id#staff ModerationAppeal.post_removal_kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'PATCH:/api/v1/appeals/:id#staff appeal.#0.target_context.#2.kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'POST:/api/v1/appeals#member RedactedModerationAppeal.post_removal_kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'POST:/api/v1/appeals#member RedactedModerationAppeal.target_context.#2.kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'POST:/api/v1/appeals/:id/approval#staff ModerationAppeal.post_removal_kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'POST:/api/v1/appeals/:id/approval#staff appeal.#0.target_context.#2.kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'POST:/api/v1/appeals/:id/delivery#staff ModerationAppeal.post_removal_kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'POST:/api/v1/appeals/:id/delivery#staff appeal.#0.target_context.#2.kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'POST:/api/v1/appeals/:id/resolution#staff ModerationAppeal.post_removal_kind'
+      - left: 'moderation_appeal_post_removal_kinds'
+        right: 'POST:/api/v1/appeals/:id/resolution#staff appeal.#0.target_context.#2.kind'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'GET:/api/v1/appeals#member RedactedModerationAppealSummary.resolution_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'GET:/api/v1/appeals#staff ModerationAppealSummary.recommended_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'GET:/api/v1/appeals#staff ModerationAppealSummary.resolution_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'GET:/api/v1/appeals/:id#member RedactedModerationAppeal.resolution_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'GET:/api/v1/appeals/:id#staff ModerationAppeal.recommended_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'GET:/api/v1/appeals/:id#staff ModerationAppeal.resolution_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'PATCH:/api/v1/appeals/:id#staff ModerationAppeal.recommended_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'PATCH:/api/v1/appeals/:id#staff ModerationAppeal.resolution_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'POST:/api/v1/appeals#member RedactedModerationAppeal.resolution_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'POST:/api/v1/appeals/:id/approval#staff ModerationAppeal.recommended_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'POST:/api/v1/appeals/:id/approval#staff ModerationAppeal.resolution_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'POST:/api/v1/appeals/:id/delivery#staff ModerationAppeal.recommended_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'POST:/api/v1/appeals/:id/delivery#staff ModerationAppeal.resolution_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'POST:/api/v1/appeals/:id/resolution#staff ModerationAppeal.recommended_action'
+      - left: 'MODERATION_APPEAL_ACTIONS'
+        right: 'POST:/api/v1/appeals/:id/resolution#staff ModerationAppeal.resolution_action'
+      - left: 'MODERATION_APPEAL_STATUSES'
+        right: 'GET:/api/v1/appeals#member RedactedModerationAppealSummary.status'
+      - left: 'MODERATION_APPEAL_STATUSES'
+        right: 'GET:/api/v1/appeals#staff ModerationAppealSummary.status'
+      - left: 'MODERATION_APPEAL_STATUSES'
+        right: 'GET:/api/v1/appeals/:id#member RedactedModerationAppeal.status'
+      - left: 'MODERATION_APPEAL_STATUSES'
+        right: 'GET:/api/v1/appeals/:id#staff ModerationAppeal.status'
+      - left: 'REVIEW_DISPUTE_STATUSES'
+        right: 'GET:/api/v1/disputes#member RedactedReviewDisputeSummary.status'
+      - left: 'REVIEW_DISPUTE_STATUSES'
+        right: 'GET:/api/v1/disputes#staff ReviewDisputeSummary.status'
+      - left: 'REVIEW_DISPUTE_STATUSES'
+        right: 'GET:/api/v1/disputes/:id#member RedactedReviewDispute.status'
+      - left: 'REVIEW_DISPUTE_STATUSES'
+        right: 'GET:/api/v1/disputes/:id#staff ReviewDispute.status'
+      - left: 'MODERATION_APPEAL_STATUSES'
+        right: 'PATCH:/api/v1/appeals/:id#staff ModerationAppeal.status'
+      - left: 'REVIEW_DISPUTE_STATUSES'
+        right: 'PATCH:/api/v1/disputes/:id#staff ReviewDispute.status'
+      - left: 'MODERATION_APPEAL_STATUSES'
+        right: 'POST:/api/v1/appeals#member RedactedModerationAppeal.status'
+      - left: 'MODERATION_APPEAL_STATUSES'
+        right: 'POST:/api/v1/appeals/:id/approval#staff ModerationAppeal.status'
+      - left: 'MODERATION_APPEAL_STATUSES'
+        right: 'POST:/api/v1/appeals/:id/delivery#staff ModerationAppeal.status'
+      - left: 'MODERATION_APPEAL_STATUSES'
+        right: 'POST:/api/v1/appeals/:id/resolution#staff ModerationAppeal.status'
+      - left: 'REVIEW_DISPUTE_STATUSES'
+        right: 'POST:/api/v1/disputes/:id/approval#staff ReviewDispute.status'
+      - left: 'REVIEW_DISPUTE_STATUSES'
+        right: 'POST:/api/v1/disputes/:id/delivery#staff ReviewDispute.status'
+      - left: 'REVIEW_DISPUTE_STATUSES'
+        right: 'POST:/api/v1/disputes/:id/resolution#staff ReviewDispute.status'
+      - left: 'moderation_ai_rerun_statuses'
+        right: 'GET:/api/v1/appeals/:id#staff ModerationAppeal.ai_draft_requested_run_status'
+      - left: 'moderation_ai_rerun_statuses'
+        right: 'GET:/api/v1/appeals/:id/resolution-drafts/:runId#staff status'
+      - left: 'moderation_ai_rerun_statuses'
+        right: 'GET:/api/v1/disputes/:id#staff ReviewDispute.ai_draft_requested_run_status'
+      - left: 'moderation_ai_rerun_statuses'
+        right: 'GET:/api/v1/reports/:id/judgements/:runId status'
+      - left: 'moderation_ai_rerun_statuses'
+        right: 'PATCH:/api/v1/appeals/:id#staff ModerationAppeal.ai_draft_requested_run_status'
+      - left: 'moderation_ai_rerun_statuses'
+        right: 'PATCH:/api/v1/disputes/:id#staff ReviewDispute.ai_draft_requested_run_status'
+      - left: 'moderation_ai_rerun_statuses'
+        right: 'POST:/api/v1/appeals/:id/approval#staff ModerationAppeal.ai_draft_requested_run_status'
+      - left: 'moderation_ai_rerun_statuses'
+        right: 'POST:/api/v1/appeals/:id/delivery#staff ModerationAppeal.ai_draft_requested_run_status'
+      - left: 'moderation_ai_rerun_statuses'
+        right: 'POST:/api/v1/appeals/:id/resolution#staff ModerationAppeal.ai_draft_requested_run_status'
+      - left: 'moderation_ai_rerun_statuses'
+        right: 'POST:/api/v1/disputes/:id/approval#staff ReviewDispute.ai_draft_requested_run_status'
+      - left: 'moderation_ai_rerun_statuses'
+        right: 'POST:/api/v1/disputes/:id/delivery#staff ReviewDispute.ai_draft_requested_run_status'
+      - left: 'moderation_ai_rerun_statuses'
+        right: 'POST:/api/v1/disputes/:id/resolution#staff ReviewDispute.ai_draft_requested_run_status'
+      - left: 'BROKER_LOGIN_PURPOSES'
+        right: 'GET:/api/v1/auth/oauth/providers Record.facebook.purposes.[]'
+      - left: 'BROKER_LOGIN_PURPOSES'
+        right: 'GET:/api/v1/auth/oauth/providers Record.github.purposes.[]'
+      - left: 'BROKER_LOGIN_PURPOSES'
+        right: 'GET:/api/v1/auth/oauth/providers Record.google.purposes.[]'
+      - left: 'BROKER_LOGIN_PURPOSES'
+        right: 'GET:/api/v1/auth/oauth/providers Record.linkedin.purposes.[]'
+      - left: 'BROKER_LOGIN_PURPOSES'
+        right: 'GET:/api/v1/auth/oauth/providers Record.microsoft.purposes.[]'
+      - left: 'BROKER_LOGIN_PURPOSES'
+        right: 'GET:/api/v1/auth/oauth/providers Record.x.purposes.[]'
+      - left: 'privacy_types'
+        right: 'GET:/api/v1/my/identity UserPrivacySettings.default_post_privacy'
+      - left: 'privacy_types'
+        right: 'GET:/api/v1/users#search UserPrivacySettings.default_post_privacy'
+      - left: 'privacy_types'
+        right: 'GET:/api/v1/users/:idOrSlug UserPrivacySettings.default_post_privacy'
+      - left: 'privacy_types'
+        right: 'GET:/api/v1/users/:idOrSlug#self UserPrivacySettings.default_post_privacy'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/communities/:communitySlug OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/fediverse/instances OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/fediverse/instances/:id OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/hostnames OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/hostnames/:id#public OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/lists OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/posts OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/rss-feeds OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/stories/:id OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/topics/top-hashtags OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/users/:idOrSlug/communities/:listType OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/users/:idOrSlug/posts/:listType OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/users/:idOrSlug/topics/:listType OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'PATCH:/api/v1/communities/:communitySlug OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'PATCH:/api/v1/communities/:communitySlug/post-type-settings OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'POST:/api/v1/posts#topic-recommendation OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'POST:/api/v1/topics OAuthContentCreationChannel'
+      - left: 'CommunityListType'
+        right: 'GET:/api/v1/communities/:communitySlug #0.community.list_type'
+      - left: 'CommunityListType'
+        right: 'GET:/api/v1/users/:idOrSlug/communities/:listType Community.list_type'
+      - left: 'CommunityListType'
+        right: 'PATCH:/api/v1/communities/:communitySlug community.list_type'
+      - left: 'CommunityListType'
+        right: 'PATCH:/api/v1/communities/:communitySlug/post-type-settings community.list_type'
+      - left: 'MODERATION_JUDGEMENT_ACTIONS'
+        right: 'GET:/api/v1/communities/:communitySlug/moderation-queue FullJudgementSummary.recommended_action'
+      - left: 'MODERATION_JUDGEMENT_ACTIONS'
+        right: 'GET:/api/v1/communities/:idOrSlug/reports/pending FullJudgementSummary.recommended_action'
+      - left: 'MODERATION_JUDGEMENT_ACTIONS'
+        right: 'GET:/api/v1/reports#clustered FullJudgementSummary.recommended_action'
+      - left: 'MODERATION_JUDGEMENT_ACTIONS'
+        right: 'GET:/api/v1/reports#staff FullJudgementSummary.recommended_action'
+      - left: 'MODERATION_JUDGEMENT_ACTIONS'
+        right: 'GET:/api/v1/reports/:id judgement.#0.recommended_action'
+      - left: 'MODERATION_REPORT_STATUSES'
+        right: 'GET:/api/v1/communities/:communitySlug/moderation-queue entries.#0.[].status'
+      - left: 'MODERATION_REPORT_STATUSES'
+        right: 'GET:/api/v1/communities/:communitySlug/moderation-queue entries.#1.[].#0.status'
+      - left: 'MODERATION_REPORT_STATUSES'
+        right: 'GET:/api/v1/communities/:communitySlug/moderation-queue entries.#1.[].#1.status'
+      - left: 'MODERATION_REPORT_STATUSES'
+        right: 'GET:/api/v1/communities/:idOrSlug/reports/pending reports.[].#0.status'
+      - left: 'MODERATION_REPORT_STATUSES'
+        right: 'GET:/api/v1/communities/:idOrSlug/reports/pending reports.[].#1.status'
+      - left: 'MODERATION_REPORT_STATUSES'
+        right: 'GET:/api/v1/reports#clustered Omit<PendingModerationReport,\"cursor_created_at\" | \"cursor_report_count\" | \"cursor_severity_rank\">.status'
+      - left: 'MODERATION_REPORT_STATUSES'
+        right: 'GET:/api/v1/reports#member Omit<RedactedModerationReport,\"cursor_created_at\" | \"cursor_report_count\" | \"cursor_severity_rank\">.status'
+      - left: 'MODERATION_REPORT_STATUSES'
+        right: 'GET:/api/v1/reports#staff Omit<PendingModerationReport,\"cursor_created_at\" | \"cursor_report_count\" | \"cursor_severity_rank\">.status'
+      - left: 'MODERATION_REPORT_STATUSES'
+        right: 'GET:/api/v1/reports/:id report.status'
+      - left: 'MODERATION_REPORT_STATUSES'
+        right: 'PATCH:/api/v1/reports/:id ModerationReport.status'
+      - left: 'COPYRIGHT_COUNTER_NOTICE_GUIDANCE_ELEMENTS'
+        right: 'GET:/api/v1/copyright-notices/review-queue CopyrightCounterNoticeGuidance.elements.[].element'
+      - left: 'CopyrightGuidanceStatus'
+        right: 'GET:/api/v1/copyright-notices/review-queue CopyrightGuidanceStatus'
+      - left: 'copyright_notice_form_screening_attempt_states'
+        right: 'GET:/api/v1/copyright-notices/review-queue copyright_notices.[].form_review.#0.screening.#0.state'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'GET:/api/v1/disputes#member RedactedReviewDisputeSummary.resolution_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'GET:/api/v1/disputes#staff ReviewDisputeSummary.recommended_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'GET:/api/v1/disputes#staff ReviewDisputeSummary.resolution_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'GET:/api/v1/disputes/:id#member RedactedReviewDispute.resolution_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'GET:/api/v1/disputes/:id#staff ReviewDispute.recommended_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'GET:/api/v1/disputes/:id#staff ReviewDispute.resolution_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'PATCH:/api/v1/disputes/:id#staff ReviewDispute.recommended_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'PATCH:/api/v1/disputes/:id#staff ReviewDispute.resolution_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'POST:/api/v1/disputes/:id/approval#staff ReviewDispute.recommended_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'POST:/api/v1/disputes/:id/approval#staff ReviewDispute.resolution_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'POST:/api/v1/disputes/:id/delivery#staff ReviewDispute.recommended_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'POST:/api/v1/disputes/:id/delivery#staff ReviewDispute.resolution_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'POST:/api/v1/disputes/:id/resolution#staff ReviewDispute.recommended_action'
+      - left: 'REVIEW_DISPUTE_ACTIONS'
+        right: 'POST:/api/v1/disputes/:id/resolution#staff ReviewDispute.resolution_action'
+      - left: 'HACKER_NEWS_POST_TIME_RANGES'
+        right: 'GET:/api/v1/hacker-news-config HackerNewsConfigResponse.post_time_range_cap'
+      - left: 'podcast_itunes_types'
+        right: 'GET:/api/v1/hostnames/:id#public PodcastShow.itunes_type'
+      - left: 'podcast_itunes_types'
+        right: 'GET:/api/v1/rss-feeds PodcastShow.itunes_type'
+      - left: 'podcast_itunes_types'
+        right: 'GET:/api/v1/stories/:id PodcastShow.itunes_type'
+      - left: 'podcast_itunes_types'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType PodcastShow.itunes_type'
+      - left: 'podcast_itunes_types'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType PodcastShow.itunes_type'
+      - left: 'rss_feed_content_types'
+        right: 'GET:/api/v1/hostnames/:id#public ViewRssFeed.feed_type'
+      - left: 'rss_feed_content_types'
+        right: 'GET:/api/v1/rss-feeds ViewRssFeed.feed_type'
+      - left: 'rss_feed_content_types'
+        right: 'GET:/api/v1/stories/:id ViewRssFeed.feed_type'
+      - left: 'rss_feed_content_types'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ViewRssFeed.feed_type'
+      - left: 'rss_feed_content_types'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType ViewRssFeed.feed_type'
+      - left: 'MembershipPurchaseProvider'
+        right: 'GET:/api/v1/memberships/me #0.pending.switches.[].provider'
+      - left: 'MembershipPurchaseProvider'
+        right: 'GET:/api/v1/memberships/me #0.sources.[].provider'
+      - left: 'MembershipPurchaseProvider'
+        right: 'GET:/api/v1/memberships/me #1.pending.switches.[].provider'
+      - left: 'MembershipPurchaseProvider'
+        right: 'GET:/api/v1/memberships/me #1.sources.[].provider'
+      - left: 'MembershipPlanSlug'
+        right: 'GET:/api/v1/memberships/me #0.pending.switches.[].plan'
+      - left: 'MembershipPlanSlug'
+        right: 'GET:/api/v1/memberships/me #0.sources.[].plan'
+      - left: 'MembershipPlanSlug'
+        right: 'GET:/api/v1/memberships/me #1.pending.switches.[].plan'
+      - left: 'MembershipPlanSlug'
+        right: 'GET:/api/v1/memberships/me #1.sources.[].plan'
+      - left: 'MembershipPlanSlug'
+        right: 'GET:/api/v1/my/identity identity.#0.membership_plan'
+      - left: 'MembershipPlanSlug'
+        right: 'GET:/api/v1/users#search results.#0.[].#0.membership_plan'
+      - left: 'MembershipPlanSlug'
+        right: 'GET:/api/v1/users/:idOrSlug user.#0.#0.membership_plan'
+      - left: 'MembershipPlanSlug'
+        right: 'GET:/api/v1/users/:idOrSlug#self user.#0.membership_plan'
+      - left: 'membership_operation_kinds'
+        right: 'GET:/api/v1/memberships/me #0.pending.financial_operations.[].kind'
+      - left: 'membership_operation_kinds'
+        right: 'GET:/api/v1/memberships/me #1.pending.financial_operations.[].kind'
+      - left: 'membership_source_kinds'
+        right: 'GET:/api/v1/memberships/me #0.sources.[].kind'
+      - left: 'membership_source_kinds'
+        right: 'GET:/api/v1/memberships/me #1.sources.[].kind'
+      - left: 'MembershipBenefitPlacement'
+        right: 'GET:/api/v1/memberships/plans MembershipBenefitPlacement'
+      - left: 'membership_provider_environments'
+        right: 'GET:/api/v1/memberships/plans MembershipCatalogProviderReference.environment'
+      - left: 'api_key_types'
+        right: 'GET:/api/v1/my/api-keys ApiKey.type'
+      - left: 'api_key_types'
+        right: 'POST:/api/v1/my/api-keys ApiKey.type'
+      - left: 'api_key_types'
+        right: 'POST:/api/v1/my/api-keys/:id/rotate ApiKey.type'
+      - left: 'moderation_email_cadences'
+        right: 'GET:/api/v1/my/email-preferences EmailPreferences.moderation_email_cadence'
+      - left: 'moderation_email_cadences'
+        right: 'GET:/api/v1/my/identity UserPrivacySettings.moderation_email_cadence'
+      - left: 'moderation_email_cadences'
+        right: 'GET:/api/v1/users#search UserPrivacySettings.moderation_email_cadence'
+      - left: 'moderation_email_cadences'
+        right: 'GET:/api/v1/users/:idOrSlug UserPrivacySettings.moderation_email_cadence'
+      - left: 'moderation_email_cadences'
+        right: 'GET:/api/v1/users/:idOrSlug#self UserPrivacySettings.moderation_email_cadence'
+      - left: 'broadcast_types'
+        right: 'GET:/api/v1/my/identity UserPrivacySettings.default_post_broadcast'
+      - left: 'broadcast_types'
+        right: 'GET:/api/v1/users#search UserPrivacySettings.default_post_broadcast'
+      - left: 'broadcast_types'
+        right: 'GET:/api/v1/users/:idOrSlug UserPrivacySettings.default_post_broadcast'
+      - left: 'broadcast_types'
+        right: 'GET:/api/v1/users/:idOrSlug#self UserPrivacySettings.default_post_broadcast'
+      - left: 'conversation_participant_add_policies'
+        right: 'GET:/api/v1/my/messages results.[].participant_add_policy'
+      - left: 'conversation_participant_add_policies'
+        right: 'GET:/api/v1/my/messages/:conversationId DirectConversation.participant_add_policy'
+      - left: 'conversation_participant_add_policies'
+        right: 'GET:/api/v1/my/messages/:conversationId conversation.#0.participant_add_policy'
+      - left: 'conversation_participant_add_policies'
+        right: 'PATCH:/api/v1/my/messages/:conversationId participant_add_policy'
+      - left: 'conversation_participant_add_policies'
+        right: 'POST:/api/v1/my/messages DirectConversation.participant_add_policy'
+      - left: 'conversation_participant_roles'
+        right: 'GET:/api/v1/my/messages/:conversationId/participants ConversationParticipant.role'
+      - left: 'conversation_participant_roles'
+        right: 'POST:/api/v1/my/messages/:conversationId/participants ConversationParticipant.role'
+      - left: 'spending_frequencies'
+        right: 'GET:/api/v1/my/spending-categories HouseholdSpendingCategory.spending_frequency'
+      - left: 'spending_frequencies'
+        right: 'PATCH:/api/v1/my/spending-categories/:id HouseholdSpendingCategory.spending_frequency'
+      - left: 'spending_frequencies'
+        right: 'POST:/api/v1/my/spending-categories HouseholdSpendingCategory.spending_frequency'
+      - left: 'TopicClaimState'
+        right: 'GET:/api/v1/my/topic-claims TopicClaimWithState.state'
+      - left: 'TopicClaimState'
+        right: 'GET:/api/v1/topics/:idOrSlug/claims TopicClaimWithState.state'
+      - left: 'rss_feed_item_media_types'
+        right: 'GET:/api/v1/posts UrlEmbed.media_type'
+      - left: 'rss_feed_item_media_types'
+        right: 'GET:/api/v1/stories/:id RssFeedItemToUpsert.media_type'
+      - left: 'rss_feed_item_media_types'
+        right: 'GET:/api/v1/stories/:id UrlEmbed.media_type'
+      - left: 'rss_feed_item_media_types'
+        right: 'GET:/api/v1/stories/:id ViewRssFeedItem.media_type'
+      - left: 'rss_feed_item_media_types'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType RssFeedItemToUpsert.media_type'
+      - left: 'rss_feed_item_media_types'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType UrlEmbed.media_type'
+      - left: 'rss_feed_item_media_types'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ViewRssFeedItem.media_type'
+      - left: 'PostModerationDisposition'
+        right: 'GET:/api/v1/posts/review-queue ReviewQueuePost.moderation_summary.disposition'
+      - left: 'families'
+        right: 'GET:/api/v1/psql/partitions PartitionTable.split_operator'
+      - left: 'report_integrity_resolutions'
+        right: 'GET:/api/v1/report-integrity/flags ReportIntegrityFlag.resolution'
+      - left: 'report_integrity_resolutions'
+        right: 'GET:/api/v1/report-integrity/flags/:id ReportIntegrityFlag.resolution'
+      - left: 'report_integrity_resolutions'
+        right: 'PATCH:/api/v1/report-integrity/flags/:id ReportIntegrityFlag.resolution'
+      - left: 'report_integrity_resolutions'
+        right: 'POST:/api/v1/report-integrity/flags/:id/penalties ReportIntegrityFlag.resolution'
+      - left: 'TopicMergeOperationStatus'
+        right: 'GET:/api/v1/topics/:sourceIdOrSlug/merges/:operationId topic_merge.status'
+      - left: 'TopicMergeOperationStatus'
+        right: 'POST:/api/v1/topics/:sourceIdOrSlug/merges topic_merge.status'
+      - left: 'USER_TAGS'
+        right: 'GET:/api/v1/topics/user-tags UserTagTopic.slug'
+      - left: 'CrawlNetworkError'
+        right: 'GET:/api/v1/urls/:id/crawls#privileged UrlCrawlHistory.network_error'
+      - left: 'CrawlNetworkError'
+        right: 'GET:/api/v1/urls/:id/crawls/:crawlId#privileged CrawlBasic.network_error'
+      - left: 'guestFilingKinds'
+        right: 'POST:/api/v1/copyright-notices/:id/guest-filings copyright_submission.kind'
