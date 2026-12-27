@@ -1,6 +1,6 @@
 import { randomSuffix } from '@vouchington/playwright'
 import { createSiteModeratorUser, loginAsUser, withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage, waitForHydrated } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { insertTestTopic } from '../../../backend/test-helpers/index.mts'
 
@@ -53,4 +53,9 @@ test('a claimant follows a topic action through staff verification and revocatio
   await expect(page.getByText(reason)).toHaveAttribute('lang', '')
   await expect(page.getByText(reason)).toHaveAttribute('dir', 'auto')
   await expect(page.getByTestId('claim-submit')).toBeVisible()
+  await waitForHydrated(page)
+  await page.getByLabel('Your role').fill('New owner')
+  await expect(page.getByTestId('claim-submit')).toBeEnabled()
+  await page.getByTestId('claim-submit').press('Enter')
+  await expect(page.getByTestId('domain-verification-panel')).toBeFocused()
 })

@@ -18,13 +18,17 @@ interface TopicClaimFlowProps {
 export function TopicClaimFlow({ topicIdOrSlug, existingClaim }: TopicClaimFlowProps) {
   const router = useRouter()
   const submitted = useRef(false)
+  const createdClaimId = useRef<string | null>(null)
 
   const t = useTranslations()
   const locale = useUiLocale()
   const form = (
     <ClaimTopicForm
       topicIdOrSlug={topicIdOrSlug}
-      onSuccess={() => router.refresh()}
+      onSuccess={claimId => {
+        createdClaimId.current = claimId
+        router.refresh()
+      }}
     />
   )
   if (!existingClaim) return form
@@ -60,6 +64,11 @@ export function TopicClaimFlow({ topicIdOrSlug, existingClaim }: TopicClaimFlowP
   const panel = (
     <DomainVerificationPanel
       key={existingClaim.id}
+      ref={node => {
+        if (!node || createdClaimId.current !== existingClaim.id) return
+        createdClaimId.current = null
+        focusIfLost(node)
+      }}
       topicIdOrSlug={topicIdOrSlug}
       claim={existingClaim}
       onVerified={() => {
