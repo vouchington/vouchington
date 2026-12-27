@@ -225,6 +225,22 @@ describe('BankAccountMoneyInput', () => {
     expect(screen.queryByText('JPY')).toBeNull()
   })
 
+  it('shows saved money with the decimal separator of the active locale', () => {
+    render(
+      <LocaleProvider locale='es'>
+        <BankAccountMoneyInput
+          id='localized-amount'
+          label='Localized amount'
+          money={{ amount: 1234, currency: 'usd' }}
+          currency='usd'
+          onChange={() => {}}
+        />
+      </LocaleProvider>,
+    )
+
+    expect(screen.getByLabelText('Localized amount')).toHaveValue('12,34')
+  })
+
   it('resets a localized incomplete draft when the active locale changes', () => {
     const onChange = vi.fn<(money: Money | null) => void>()
     const { rerender } = render(

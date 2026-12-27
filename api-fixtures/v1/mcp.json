@@ -8412,6 +8412,7 @@
                         "enum": [
                           "community_activity_digest",
                           "community_application_decision",
+                          "community_application_received",
                           "community_ban",
                           "community_invitation",
                           "community_ownership_transfer",
@@ -8430,6 +8431,7 @@
                           "referral_signup",
                           "review_dispute",
                           "rss_feed_item",
+                          "topic_claim",
                           "user_warning"
                         ],
                         "type": "string"
@@ -8580,6 +8582,7 @@
                         "enum": [
                           "community_activity_digest",
                           "community_application_approved",
+                          "community_application_received",
                           "community_application_rejected",
                           "community_ban",
                           "community_invitation",
@@ -8615,6 +8618,9 @@
                           "review_dispute_resolved",
                           "rss_item_manual_send",
                           "rss_item_new",
+                          "topic_claim_rejected",
+                          "topic_claim_revoked",
+                          "topic_claim_verified",
                           "user_warning"
                         ],
                         "type": "string"
@@ -20155,6 +20161,30 @@
                                   "lingua_rs_detected_language": {
                                     "$ref": "#/$defs/S2"
                                   },
+                                  "preview": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "declared_language": {
+                                        "$ref": "#/$defs/S2"
+                                      },
+                                      "lingua_rs_detected_language": {
+                                        "$ref": "#/$defs/S2"
+                                      },
+                                      "text": {
+                                        "$ref": "#/$defs/S3"
+                                      },
+                                      "truncated": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "declared_language",
+                                      "lingua_rs_detected_language",
+                                      "text",
+                                      "truncated"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "text": {
                                     "$ref": "#/$defs/S3"
                                   }
@@ -26897,6 +26927,51 @@
                                                       }
                                                     ]
                                                   },
+                                                  "preview": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "declared_language": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "null"
+                                                          },
+                                                          {
+                                                            "type": "string"
+                                                          }
+                                                        ]
+                                                      },
+                                                      "lingua_rs_detected_language": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "null"
+                                                          },
+                                                          {
+                                                            "type": "string"
+                                                          }
+                                                        ]
+                                                      },
+                                                      "text": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string"
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      },
+                                                      "truncated": {
+                                                        "type": "boolean"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "declared_language",
+                                                      "lingua_rs_detected_language",
+                                                      "text",
+                                                      "truncated"
+                                                    ],
+                                                    "type": "object"
+                                                  },
                                                   "text": {
                                                     "anyOf": [
                                                       {
@@ -27050,6 +27125,51 @@
                                                   "type": "string"
                                                 }
                                               ]
+                                            },
+                                            "preview": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "declared_language": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "null"
+                                                    },
+                                                    {
+                                                      "type": "string"
+                                                    }
+                                                  ]
+                                                },
+                                                "lingua_rs_detected_language": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "null"
+                                                    },
+                                                    {
+                                                      "type": "string"
+                                                    }
+                                                  ]
+                                                },
+                                                "text": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "truncated": {
+                                                  "type": "boolean"
+                                                }
+                                              },
+                                              "required": [
+                                                "declared_language",
+                                                "lingua_rs_detected_language",
+                                                "text",
+                                                "truncated"
+                                              ],
+                                              "type": "object"
                                             },
                                             "text": {
                                               "anyOf": [
@@ -27701,6 +27821,51 @@
                                                 }
                                               ]
                                             },
+                                            "preview": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "declared_language": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "null"
+                                                    },
+                                                    {
+                                                      "type": "string"
+                                                    }
+                                                  ]
+                                                },
+                                                "lingua_rs_detected_language": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "null"
+                                                    },
+                                                    {
+                                                      "type": "string"
+                                                    }
+                                                  ]
+                                                },
+                                                "text": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "truncated": {
+                                                  "type": "boolean"
+                                                }
+                                              },
+                                              "required": [
+                                                "declared_language",
+                                                "lingua_rs_detected_language",
+                                                "text",
+                                                "truncated"
+                                              ],
+                                              "type": "object"
+                                            },
                                             "text": {
                                               "anyOf": [
                                                 {
@@ -27854,6 +28019,51 @@
                                             "type": "string"
                                           }
                                         ]
+                                      },
+                                      "preview": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "declared_language": {
+                                            "anyOf": [
+                                              {
+                                                "type": "null"
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "lingua_rs_detected_language": {
+                                            "anyOf": [
+                                              {
+                                                "type": "null"
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "text": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "truncated": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "declared_language",
+                                          "lingua_rs_detected_language",
+                                          "text",
+                                          "truncated"
+                                        ],
+                                        "type": "object"
                                       },
                                       "text": {
                                         "anyOf": [
@@ -28157,6 +28367,51 @@
                                             "type": "string"
                                           }
                                         ]
+                                      },
+                                      "preview": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "declared_language": {
+                                            "anyOf": [
+                                              {
+                                                "type": "null"
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "lingua_rs_detected_language": {
+                                            "anyOf": [
+                                              {
+                                                "type": "null"
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "text": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "truncated": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "declared_language",
+                                          "lingua_rs_detected_language",
+                                          "text",
+                                          "truncated"
+                                        ],
+                                        "type": "object"
                                       },
                                       "text": {
                                         "anyOf": [
@@ -28652,6 +28907,51 @@
                                             "type": "string"
                                           }
                                         ]
+                                      },
+                                      "preview": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "declared_language": {
+                                            "anyOf": [
+                                              {
+                                                "type": "null"
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "lingua_rs_detected_language": {
+                                            "anyOf": [
+                                              {
+                                                "type": "null"
+                                              },
+                                              {
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "text": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "truncated": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "declared_language",
+                                          "lingua_rs_detected_language",
+                                          "text",
+                                          "truncated"
+                                        ],
+                                        "type": "object"
                                       },
                                       "text": {
                                         "anyOf": [
@@ -29488,13 +29788,38 @@
             "description": "List pending claims without domain verification secrets.",
             "inputSchema": {
               "type": "object",
-              "properties": {},
+              "properties": {
+                "after": {
+                  "type": "string"
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              },
               "required": [],
               "additionalProperties": false
             },
             "outputSchema": {
               "additionalProperties": false,
               "properties": {
+                "page_info": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "end_cursor": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "has_next_page": {
+                      "type": "boolean"
+                    },
+                    "start_cursor": {
+                      "$ref": "#/$defs/S1"
+                    }
+                  },
+                  "required": ["end_cursor", "has_next_page", "start_cursor"],
+                  "type": "object"
+                },
                 "claims": {
                   "items": {
                     "additionalProperties": false,
@@ -29612,7 +29937,7 @@
                   "type": "array"
                 }
               },
-              "required": ["claims"],
+              "required": ["claims", "page_info"],
               "type": "object",
               "$defs": {
                 "S1": {

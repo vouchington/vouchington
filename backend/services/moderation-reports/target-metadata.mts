@@ -12,14 +12,14 @@ export type ModerationReportStatusSqlAlias = 'mr' | 'r' | 'rc' | 'rr'
 
 export function appendReportTargetColumns(
   query: SQLStatement,
-  { includeAvailable = false, includeRemoval = false, omitUnpublishedCommunityPath = false } = {},
+  { includePreview = false, includeRemoval = false, omitUnpublishedCommunityPath = false } = {},
 ) {
   query.append(sql`
       `)
   query.append(reportTargetLabelSql())
   query.append(sql` AS target_label,
       `)
-  query.append(reportTargetContentSql())
+  query.append(reportTargetContentSql(includePreview))
   query.append(sql` AS target_content,
       `)
   query.append(
@@ -34,13 +34,9 @@ export function appendReportTargetColumns(
   query.append(sql` AS admin_action_path,
       `)
   query.append(reportTargetUserIdSql())
-  query.append(sql` AS target_user_id`)
-  if (includeAvailable) {
-    query.append(sql`,
-      `)
-    query.append(reportTargetAvailableSql())
-    query.append(sql` AS target_available`)
-  }
+  query.append(sql` AS target_user_id, `)
+  query.append(reportTargetAvailableSql())
+  query.append(sql` AS target_available`)
   if (includeRemoval) {
     query.append(sql`,
       EXISTS (SELECT 1 FROM community_post_reviews publication
@@ -152,6 +148,7 @@ export function reportTargetIsRestrictedSql({
   allowUnpublished = false,
 } = {}) {
   const stmt = sql`CASE
+    WHEN target_post.id IS NOT NULL AND target_post.deleted_at IS NULL AND target_post.approved_at IS NULL THEN true
     WHEN r.post_id IS NOT NULL AND target_post.post_type = 'comment' THEN (
       root_post.broadcast <> 'everyone' OR root_post.privacy <> 'public'
       OR EXISTS(SELECT 1 FROM communities c WHERE c.id = root_post.community_id AND c.visibility = 'private')

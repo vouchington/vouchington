@@ -27,6 +27,7 @@ export type ListModerationReportsQueryOptions = {
   sort?: ModerationReportSort
   beforeCursor?: ModerationReportCursor
   cursorDirection?: 'after' | 'before'
+  includePreview?: boolean
   excludeSystemGenerated?: boolean
   reporterUserId?: string
   allowUnpublishedCommunityPosts?: boolean
@@ -64,7 +65,7 @@ export function buildListModerationReportsQuery(
       r.entity_id,
   `
   appendReportTargetColumns(query, {
-    includeAvailable: true,
+    includePreview: options.includePreview ?? true,
     includeRemoval: true,
     omitUnpublishedCommunityPath: allowUnpublishedCommunityPosts,
   })

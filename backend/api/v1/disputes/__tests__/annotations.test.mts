@@ -266,7 +266,6 @@ describe('DELETE /api/v1/disputes/:id/annotation', () => {
     const fixture = await makeAnnotatedPostFixture(staffUser.id)
     const postId = fixture.postId
 
-    // First get the annotation
     const getRequest = createRequest()
     const getResponse = await getRequest
       .get(`/api/v1/posts/${postId}/dispute-annotation`)
@@ -283,7 +282,6 @@ describe('DELETE /api/v1/disputes/:id/annotation', () => {
       .send({ annotation_id: annotationId })
       .expect(204)
 
-    // Annotation should now be gone
     const afterGet = await getRequest.get(`/api/v1/posts/${postId}/dispute-annotation`).expect(200)
     expect(afterGet.body.annotation).toBeNull()
   })

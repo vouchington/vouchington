@@ -19,13 +19,7 @@ vi.mock(import('@/lib/api/client/topics'), () => ({
 }))
 vi.mock(import('@/lib/on-error'), () => ({ default: onErrorMock }))
 vi.mock(import('@/components/posts/topic-autocomplete'), () => ({
-  TopicAutocomplete: ({
-    clearOnTextEdit,
-    onChange,
-  }: {
-    clearOnTextEdit?: boolean
-    onChange: (id: string, name: string) => void
-  }) => (
+  TopicAutocomplete: ({ onChange }: { onChange: (id: string, name: string) => void }) => (
     <>
       <button
         type='button'
@@ -33,14 +27,12 @@ vi.mock(import('@/components/posts/topic-autocomplete'), () => ({
       >
         Choose Banking
       </button>
-      {clearOnTextEdit ? (
-        <button
-          type='button'
-          onClick={() => onChange('', 'Banking')}
-        >
-          Edit topic text
-        </button>
-      ) : null}
+      <button
+        type='button'
+        onClick={() => onChange('', 'Banking')}
+      >
+        Edit topic text
+      </button>
     </>
   ),
 }))

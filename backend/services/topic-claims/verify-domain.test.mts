@@ -1,3 +1,4 @@
+import { listNotifications } from '@services/notifications/list'
 import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest'
 import {
   createTestUser,
@@ -89,6 +90,13 @@ describe('verifyTopicClaimDomain', () => {
     expect(resolveTxtRecords).toHaveBeenCalledWith(`${TOPIC_CLAIM_DNS_TXT_PREFIX}.${hostname}`)
     expect(verified.verified_at).not.toBeNull()
     expect(verified.verification_method).toBe('dns_txt')
+    const inbox = await listNotifications(claimant.id)
+    expect(Object.values(inbox.notifications)).toContainEqual(
+      expect.objectContaining({
+        kind: 'topic_claim_verified',
+        target_path: `/topic-claims/${claim.topic_id}`,
+      }),
+    )
     expect(verified.domain_verified_at).not.toBeNull()
     expect(verified).not.toHaveProperty('verification_token_hash')
     expect(fetchWellKnownToken).not.toHaveBeenCalled()

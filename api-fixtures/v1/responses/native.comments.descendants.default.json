@@ -111,6 +111,7 @@
       "clearance_reason": null,
       "clearance_status": null,
       "clearance_updated_at": null,
+      "comment_fold_reason": "muted",
       "community_id": null,
       "created_at": "2026-01-01T00:00:00Z",
       "created_by": {

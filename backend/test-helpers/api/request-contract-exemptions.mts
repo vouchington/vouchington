@@ -23,7 +23,6 @@ export const REQUEST_CONTRACT_EXEMPTIONS: Readonly<Record<string, RequestContrac
     'GET:/api/v1/community-moderation/mcp': 'fixed-status',
     'GET:/api/v1/legal/mcp': 'fixed-status',
     'GET:/api/v1/admin/postgresql/stream': 'no-input',
-    'GET:/api/v1/admin/topic-claims': 'no-input',
     'GET:/api/v1/admin/valkey/stream': 'no-input',
     'GET:/api/v1/auth/bluesky/callback': 'protocol-parser',
     'GET:/api/v1/auth/me': 'no-input',

@@ -10,9 +10,8 @@ import {
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
 import { onSuccess } from '@/lib/on-error/on-success'
-import { majorUnitsInputValue } from '@/lib/money'
+import { majorUnitsInputValue, parseMajorUnitMoneyDraft } from '@/lib/money'
 import type { SpendingCategory } from '@/types/my'
-import { parseMajorUnitMoneyDraft } from '@/lib/money-input-draft'
 import type { CurrencyCode, Money } from '@ts-shared/money'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import type { EditForm } from './category-list'
@@ -99,7 +98,7 @@ export function useSpendingCategoryManagement({
   function startEdit(category: SpendingCategory) {
     setEditingId(category.id)
     setEditForm({
-      amount: majorUnitsInputValue(category.amount),
+      amount: majorUnitsInputValue(category.amount, uiLocale),
       currency: category.amount.currency,
       spending_frequency: category.spending_frequency,
       note: category.note ?? '',

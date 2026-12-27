@@ -53,6 +53,7 @@ function reducer(state: State, action: Action): State {
 }
 
 interface DomainVerificationPanelProps {
+  ref?: React.Ref<HTMLDivElement>
   topicIdOrSlug: string
   claim: TopicClaim
   onVerified: (claim: TopicClaim) => void
@@ -60,6 +61,7 @@ interface DomainVerificationPanelProps {
 }
 
 export function DomainVerificationPanel({
+  ref,
   topicIdOrSlug,
   claim,
   onVerified,
@@ -146,9 +148,13 @@ export function DomainVerificationPanel({
   return (
     <div
       className='space-y-4'
+      ref={ref}
+      tabIndex={-1}
       data-pw='domain-verification-panel'
     >
       <DomainTabs
+        key={String(Boolean(claim.submitted_at))}
+        submitted={Boolean(claim.submitted_at)}
         hasHostname={hasHostname}
         token={state.token}
         evidence={state.evidence}

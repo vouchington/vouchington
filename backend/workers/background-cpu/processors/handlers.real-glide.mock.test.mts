@@ -3,11 +3,15 @@ import { once } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 import { requireBackgroundCpuJob } from '@queues/background-cpu/enqueues/registry'
 import {
+  createTestTopic,
   createTestUserDirect,
   deleteTestPost,
   getLanguageDetectionStateForTest,
   insertTestPost,
+  insertTestRssFeed,
+  insertTestRssFeedItem,
 } from '@voucha/test-helpers'
+import { addUrl } from '@services/urls'
 import { waitForQueueDomainTestResult } from '@voucha/test-helpers/queue-domain-controls'
 import { useRealGlideRoutingWorker } from '@voucha/test-helpers/real-glide-routing-worker'
 import { BACKGROUND_CPU_QUEUE_NAME, type BackgroundCpuDomain } from '@queues/background-cpu/config'
@@ -61,6 +65,40 @@ describe('background-cpu production routing through real GlideMQ', () => {
       } finally {
         await deleteTestPost(postId)
       }
+    })
+
+    it('detects the language of every RSS item in one batch job', async ({ signal }) => {
+      const suffix = randomUUID()
+      const itemIds = await trackMutation(signal, async () => {
+        const topic = await createTestTopic()
+        const rssFeedId = await insertTestRssFeed({ topicId: topic.id, title: `CPU ${suffix}` })
+        return Promise.all(
+          ['a', 'b'].map(async name => {
+            const url = await addUrl(null, `https://cpu-rss-${name}-${suffix}.example.com/item`)
+            return insertTestRssFeedItem({
+              rssFeedId,
+              urlId: url!.id,
+              guid: `cpu-rss-${name}-${suffix}`,
+              itemData: { title: 'This is an English language article with enough words' },
+              contentSha256: Buffer.alloc(32, 0),
+            })
+          }),
+        )
+      })
+      const { queue, events } = await startWorker(signal)
+      const completed = waitForQueueDomainTestResult(once(events, 'completed', { signal }), signal)
+      const definition = requireBackgroundCpuJob('content-analysis.rss_feed_items')
+      const job = await trackMutation(signal, () =>
+        queue.add(definition.name, { ids: itemIds }, definition.options),
+      )
+      if (!job) throw new Error('Expected RSS language detection job')
+
+      const [event] = await completed
+      expect(event).toMatchObject({ jobId: job.id })
+      const states = await Promise.all(
+        itemIds.map(id => getLanguageDetectionStateForTest('rss_feed_items', id)),
+      )
+      expect(states.map(state => state.lingua_rs_detected_language)).toEqual(['en', 'en'])
     })
 
     it('rejects a staydown hash job without its image id', async ({ signal }) => {

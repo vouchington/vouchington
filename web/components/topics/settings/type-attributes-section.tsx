@@ -12,7 +12,7 @@ import {
 import { AttributeFields } from './type-attributes-section-fields'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
-import { parseMajorUnitMoneyDraft } from '@/lib/money-input-draft'
+import { parseMajorUnitMoneyDraft } from '@/lib/money'
 import { isCurrencyCode } from '@ts-shared/money'
 
 type IdOverrides = Partial<Record<TopicIdField, string>>

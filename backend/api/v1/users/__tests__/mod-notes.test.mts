@@ -25,14 +25,12 @@ describe('GET /api/v1/users/:userId/mod-notes', () => {
     const request = createRequest()
     await request.authenticateAs(admin)
 
-    // Create a global note
     await request
       .post(`/api/v1/users/${target.id}/mod-notes`)
       .send({ body: 'Global note' })
       .set('Content-Type', 'application/json')
       .expect(201)
 
-    // Create a community note
     await request
       .post(`/api/v1/users/${target.id}/mod-notes`)
       .send({ body: 'Community note', community_id: community.id })
@@ -65,14 +63,12 @@ describe('GET /api/v1/users/:userId/mod-notes', () => {
       .set('Content-Type', 'application/json')
       .expect(201)
 
-    // Note in mod's community
     await adminRequest
       .post(`/api/v1/users/${target.id}/mod-notes`)
       .send({ body: 'Community note', community_id: community.id })
       .set('Content-Type', 'application/json')
       .expect(201)
 
-    // Note in other community
     await adminRequest
       .post(`/api/v1/users/${target.id}/mod-notes`)
       .send({ body: 'Other community note', community_id: otherCommunity.id })
@@ -83,7 +79,6 @@ describe('GET /api/v1/users/:userId/mod-notes', () => {
     await modRequest.authenticateAs(mod)
     const response = await modRequest.get(`/api/v1/users/${target.id}/mod-notes`).expect(200)
 
-    // Should only see the note from their community
     expect(response.body.notes.length).toBe(1)
     expect(response.body.notes[0].community_id).toBe(community.id)
     expect(response.body.notes[0].body).toBe('Community note')

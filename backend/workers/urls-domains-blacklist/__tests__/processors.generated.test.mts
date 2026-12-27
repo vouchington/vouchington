@@ -28,8 +28,6 @@ describe('processors.generated', () => {
     await server?.close()
   })
 
-  // -- processBlacklistSourceSync --
-
   it('processBlacklistSourceSync syncs domains for a valid source', async () => {
     serverStatus = 200
     serverBody = 'sync-test-1.com\nsync-test-2.com\n'

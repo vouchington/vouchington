@@ -6,6 +6,19 @@ import { nativeFediverseApiFixtureCases } from './native-fediverse-cases.mts'
 import { nativeBlueskyApiFixtureCases } from './native-bluesky-cases.mts'
 import type { ApiFixtureCase } from './types.mts'
 
+const claimNotices = ['topic_claim_verified', 'topic_claim_rejected', 'topic_claim_revoked'].map(
+  (kind, index) => ({
+    ...swiftNotification,
+    id: `00000000-0000-7000-8000-00000000011${index}`,
+    entity_type: 'topic_claim',
+    kind,
+    event_key: `${kind}:00000000-0000-7000-8000-000000000401`,
+    post_id: null,
+    actor_user_id: null,
+    target_path: '/topic-claims/00000000-0000-7000-8000-000000000301',
+  }),
+)
+
 export const swiftFeedNotificationApiFixtureCases: ApiFixtureCase[] = [
   ...nativeFediverseApiFixtureCases,
   ...nativeBlueskyApiFixtureCases,
@@ -36,6 +49,28 @@ export const swiftFeedNotificationApiFixtureCases: ApiFixtureCase[] = [
     ],
   },
   {
+    id: 'native.notifications.topic-claims',
+    pending: true,
+    method: 'GET',
+    path: '/api/v1/my/notifications',
+    route: { routeTemplate: '/api/v1/my/notifications' },
+    auth: 'fixture-user',
+    status: 200,
+    body: {
+      results: claimNotices.map(({ id }) => ({ __entity_type: 'notification', id, read_at: null })),
+      notifications: Object.fromEntries(claimNotices.map(row => [row.id, row])),
+      page_info: pageInfo,
+      communities: {},
+      actors: {},
+      posts: {},
+      rss_feed_items: {},
+      copyright_notices: {},
+      public_texts: {},
+    },
+    consumers: ['swift-ui', 'dotnet-core'],
+    migratedFrom: ['backend/services/notifications/create-topic-claim-notification.mts'],
+  },
+  {
     id: 'swift.notifications.default',
     method: 'GET',
     path: '/api/v1/my/notifications',
@@ -53,6 +88,11 @@ export const swiftFeedNotificationApiFixtureCases: ApiFixtureCase[] = [
         },
         {
           __entity_type: 'notification',
+          id: '00000000-0000-7000-8000-000000000103',
+          read_at: null,
+        },
+        {
+          __entity_type: 'notification',
           id: '00000000-0000-7000-8000-000000000102',
           read_at: null,
         },
@@ -65,6 +105,17 @@ export const swiftFeedNotificationApiFixtureCases: ApiFixtureCase[] = [
           id: '00000000-0000-7000-8000-000000000101',
           entity_type: 'community_application_decision',
           kind: 'community_application_approved',
+          community_id: community.id,
+          target_path: null,
+          target_entity: { __entity_type: 'community', id: community.id },
+        },
+        '00000000-0000-7000-8000-000000000103': {
+          ...swiftNotification,
+          id: '00000000-0000-7000-8000-000000000103',
+          entity_type: 'community_application_received',
+          kind: 'community_application_received',
+          post_id: null,
+          actor_user_id: null,
           community_id: community.id,
           target_path: null,
           target_entity: { __entity_type: 'community', id: community.id },

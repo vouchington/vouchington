@@ -79,7 +79,6 @@ describe('search-posts tool', () => {
     const user = await createTestUser()
     if (!user) throw new Error('Failed to create test user')
     testUser = user
-    // Create a test topic for review posts
     const topicSuffix = crypto.randomUUID().slice(0, 8)
     testTopicId = await insertTestTopic({
       name: `Test Topic ${topicSuffix}`,
@@ -87,7 +86,6 @@ describe('search-posts tool', () => {
       createdById: testUser.id,
       topicType: 'card',
     })
-    // Create test posts
     matchingIds.push(
       (
         await publishPost({
@@ -208,7 +206,6 @@ describe('search-posts tool', () => {
   })
   it('should filter by post_type when provided', async () => {
     const typeToken = `types${crypto.randomUUID().replaceAll('-', '')}`
-    // Create posts of different types
     const discussion = await publishPost({
       title: `${typeToken} Discussion About Travel`,
       markdown: 'This is a discussion post about travel rewards.',
@@ -236,18 +233,15 @@ describe('search-posts tool', () => {
       },
     })
     const tool = searchPage(testUser)
-    // Test filtering by 'discussion'
     const discussionResult = await tool({
       text_search_query: typeToken,
       post_type: 'discussion',
     })
     expect(discussionResult.results.every(r => r.post_type === 'discussion')).toBe(true)
     expect(discussionResult.results.map(row => row.id)).toEqual([discussion.id])
-    // Test filtering by 'review'
     const reviewResult = await tool({ text_search_query: typeToken, post_type: 'review' })
     expect(reviewResult.results.every(r => r.post_type === 'review')).toBe(true)
     expect(reviewResult.results.map(row => row.id)).toEqual([review.id])
-    // Test filtering by 'experience'
     const experienceResult = await tool({
       text_search_query: typeToken,
       post_type: 'experience',

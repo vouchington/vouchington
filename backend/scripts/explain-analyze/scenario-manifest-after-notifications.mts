@@ -22,6 +22,8 @@ export const AFTER_NOTIFICATIONS_SCENARIO_IDS: readonly string[] = [
   'conversation-messages-at-cap',
   'notifications-inbox-at-cap',
   'notifications-mark-all-read-at-cap',
+  'topic-claims-staff-pending',
+  'topic-claims-staff-verified',
   'topic-claims-for-topic-at-live-cap',
   'topic-claims-for-user-at-live-cap',
   'rss-feed-crawls-at-page-cap',

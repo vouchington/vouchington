@@ -1,3 +1,4 @@
+import { API_KEY_LABEL_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
@@ -96,9 +97,9 @@ app.route('/api/v1/my/api-keys').post(async (ctx: Context) => {
     'label is required',
   )
   ctx.assert(
-    typeof body.label === 'string' && body.label.trim().length <= 100,
+    typeof body.label === 'string' && body.label.trim().length <= API_KEY_LABEL_MAX_LENGTH,
     400,
-    'label must be 100 characters or fewer',
+    `label must be ${API_KEY_LABEL_MAX_LENGTH} characters or fewer`,
   )
   ctx.assert(Array.isArray(body.permissions), 400, 'permissions must be an array')
   ctx.assert((body.permissions as unknown[]).length > 0, 400, 'permissions must not be empty')

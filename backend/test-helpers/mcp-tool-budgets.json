@@ -195,7 +195,7 @@
       },
       "read_my_notifications": {
         "measured": {
-          "list": 8657,
+          "list": 8805,
           "core": 1290
         },
         "max": {
@@ -717,7 +717,7 @@
     "community_moderation": {
       "read_community_moderation": {
         "measured": {
-          "list": 43661,
+          "list": 43969,
           "core": 6225
         },
         "max": {
@@ -921,11 +921,11 @@
       },
       "list_moderation_reports": {
         "measured": {
-          "list": 23517,
+          "list": 25797,
           "core": 529
         },
         "max": {
-          "list": 24000,
+          "list": 27000,
           "core": 1000
         }
       },
@@ -991,8 +991,8 @@
       },
       "list_pending_topic_claims": {
         "measured": {
-          "list": 2035,
-          "core": 200
+          "list": 2363,
+          "core": 278
         },
         "max": {
           "list": 3000,

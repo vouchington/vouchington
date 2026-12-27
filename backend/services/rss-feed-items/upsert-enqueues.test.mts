@@ -2,11 +2,9 @@ import { backgroundCpu } from '@queues/background-cpu/queues'
 import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { ai_agents } from '@queues/ai-agents/queues'
-import { PRIORITY_DEFAULT } from '@queues/content-analysis/config'
 import { background } from '@queues/background/queues'
 import { insertTestRssFeedDirect } from '@voucha/test-helpers'
 import { upsertRssFeedItems } from './upsert.mts'
-import { rssFeedItemsWorkConfig } from './work-limits.mts'
 import {
   GEMINI_BATCH_MAX_VALUES,
   geminiEmbeddingsBatchConfig,
@@ -15,13 +13,15 @@ import {
   closeScopedDynamicConfigContext,
   overrideDynamicConfigFieldsForTest,
 } from '@voucha/test-helpers/dynamic-config'
-import { observeAddedJobs, rssFeedItemLanguageJobFor } from '@voucha/test-helpers/added-jobs'
+import {
+  observeAddedJobs,
+  rssFeedItemLanguageJobFor,
+  searchRssFeedItemLanguageJobs,
+} from '@voucha/test-helpers/added-jobs'
+import { languageDetectionWorkConfig } from '@services/language-detection/work-limits'
 
 async function removeOwnedLanguageJobs(id: string) {
-  const jobs = await backgroundCpu.searchJobs({
-    name: 'content-analysis.rss_feed_item',
-    data: { id },
-  })
+  const jobs = await searchRssFeedItemLanguageJobs(id)
   await Promise.all(jobs.map(job => job.remove()))
 }
 
@@ -63,7 +63,10 @@ describe('RSS feed item post-upsert enqueue fanout', () => {
   })
 
   afterAll(async () => {
-    await closeScopedDynamicConfigContext([geminiEmbeddingsBatchConfig, rssFeedItemsWorkConfig])
+    await closeScopedDynamicConfigContext([
+      geminiEmbeddingsBatchConfig,
+      languageDetectionWorkConfig,
+    ])
   })
 
   it('enqueues embedding, autotagger, notification, and language detection jobs', async () => {
@@ -88,10 +91,7 @@ describe('RSS feed item post-upsert enqueue fanout', () => {
             name: 'notifications.processReconcileRssFeedItemNotifications',
             data: { rssFeedItemId: result.id },
           }),
-          backgroundCpu.searchJobs({
-            name: 'content-analysis.rss_feed_item',
-            data: { id: result.id },
-          }),
+          searchRssFeedItemLanguageJobs(result.id),
         ])
       expect({
         aiAgent: aiAgentJobs.length > 0,
@@ -128,10 +128,7 @@ describe('RSS feed item post-upsert enqueue fanout', () => {
       await expect(upsertRssFeedItems(secondFeed.id, [item])).resolves.toEqual([])
       await language.waitFor(rssFeedItemLanguageJobFor(created.id))
       expect(notification.added.some(notificationJobFor(created.id))).toBe(true)
-      const jobs = await backgroundCpu.searchJobs({
-        name: 'content-analysis.rss_feed_item',
-        data: { id: created.id },
-      })
+      const jobs = await searchRssFeedItemLanguageJobs(created.id)
       expect(jobs.length).toBeGreaterThan(0)
     } finally {
       language.close()
@@ -139,9 +136,9 @@ describe('RSS feed item post-upsert enqueue fanout', () => {
     }
   })
 
-  it('bulk-enqueues language detection for every row with per-item options across chunks', async () => {
-    const restoreBatchSize = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
-      enqueue_batch_size: 2,
+  it('batches language detection for every row by the configured size', async () => {
+    const restoreBatchSize = overrideDynamicConfigFieldsForTest(languageDetectionWorkConfig, {
+      rss_import_batch_size: 2,
     })
     const feed = await insertTestRssFeedDirect({})
     const hostname = `language-chunks-${randomUUID()}.example.com`
@@ -154,20 +151,12 @@ describe('RSS feed item post-upsert enqueue fanout', () => {
       ])
       expect(rows).toHaveLength(3)
       await Promise.all(rows.map(row => language.waitFor(rssFeedItemLanguageJobFor(row.id))))
-      for (const row of rows) {
-        const jobs = await backgroundCpu.searchJobs({
-          name: 'content-analysis.rss_feed_item',
-          data: { id: row.id },
-        })
-        expect(jobs).toHaveLength(1)
-        expect(jobs[0]?.opts).toMatchObject({
-          priority: PRIORITY_DEFAULT,
-          deduplication: {
-            id: `content-analysis:language:rss_feed_item:${row.id}`,
-            mode: 'debounce',
-          },
-        })
-      }
+      const ids = new Set(rows.map(row => row.id))
+      const batches = language.added
+        .filter(job => rows.some(row => rssFeedItemLanguageJobFor(row.id)(job)))
+        .map(job => (job.data as { ids: string[] }).ids)
+      expect(batches.map(batch => batch.length)).toEqual([2, 1])
+      expect(new Set(batches.flat())).toEqual(ids)
     } finally {
       language.close()
       restoreBatchSize()

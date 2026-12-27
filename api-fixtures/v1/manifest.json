@@ -3407,13 +3407,54 @@
     },
     "GET:/api/v1/admin/topic-claims": {
       "bodyKind": "content",
-      "hash": "427ff7a9053c1563ca24533a311da6f78124f77477d2db6636dd79fe4815ffcf",
+      "hash": "7fed10122446c0ebbd9c41ed28fb8a390cb2bb9e1f8974aeffee08c2f5e9d7a3",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
       "routeTemplate": "/api/v1/admin/topic-claims",
       "schema": {
-        "definitions": {},
+        "definitions": {
+          "PageInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "end_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "has_next_page": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "start_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
         "root": {
           "additionalProperties": false,
           "properties": {
@@ -3694,6 +3735,13 @@
                   "type": "object"
                 },
                 "type": "array"
+              }
+            },
+            "page_info": {
+              "required": true,
+              "schema": {
+                "name": "PageInfo",
+                "type": "ref"
               }
             }
           },
@@ -11592,7 +11640,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-queue": {
       "bodyKind": "content",
-      "hash": "d76be8b85cfd455f2536faccf42d3ca743ea718062582a517adc1f87edf5a6a1",
+      "hash": "1801393337b2661deb95687e51b7f57ca2693be241e250b23925d2961a83092b",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -11834,6 +11882,55 @@
                       "type": "string"
                     }
                   ]
+                }
+              },
+              "preview": {
+                "required": false,
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "declared_language": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "lingua_rs_detected_language": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "truncated": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
                 }
               },
               "text": {
@@ -15977,7 +16074,7 @@
     },
     "GET:/api/v1/communities/:idOrSlug/reports/pending": {
       "bodyKind": "content",
-      "hash": "adddc64d43ca32ae62681421370f72681982bc3b9e9d44a50e3a6600b9125992",
+      "hash": "00cdcd1ec8dac5c4371d0c112e1dc86cf0a5f939269db1f1cedae1616c4f1683",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -16251,6 +16348,55 @@
                       "type": "string"
                     }
                   ]
+                }
+              },
+              "preview": {
+                "required": false,
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "declared_language": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "lingua_rs_detected_language": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "truncated": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
                 }
               },
               "text": {
@@ -40971,7 +41117,7 @@
     },
     "GET:/api/v1/my/notifications": {
       "bodyKind": "content",
-      "hash": "e6d2a9ee077e258d010962bd43e435fa733beaa202ae819f47d08aa4dc17b741",
+      "hash": "c0d47771edc75f796a6ed2ccbb397ebeaf274cf5e09cc7f3059f96bd8c2eb423",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -41093,6 +41239,10 @@
                     },
                     {
                       "type": "literal",
+                      "value": "community_application_received"
+                    },
+                    {
+                      "type": "literal",
                       "value": "community_ban"
                     },
                     {
@@ -41165,6 +41315,10 @@
                     },
                     {
                       "type": "literal",
+                      "value": "topic_claim"
+                    },
+                    {
+                      "type": "literal",
                       "value": "user_warning"
                     }
                   ]
@@ -41216,6 +41370,10 @@
                     {
                       "type": "literal",
                       "value": "community_application_approved"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "community_application_received"
                     },
                     {
                       "type": "literal",
@@ -41356,6 +41514,18 @@
                     {
                       "type": "literal",
                       "value": "rss_item_new"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "topic_claim_rejected"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "topic_claim_revoked"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "topic_claim_verified"
                     },
                     {
                       "type": "literal",
@@ -50686,7 +50856,7 @@
     },
     "GET:/api/v1/reports#clustered": {
       "bodyKind": "content",
-      "hash": "bfe7b811fa4d415223977af60637b43108847aa7e4cbfca708ab234fa4be7b5e",
+      "hash": "828f2305a3fb2b4aae6b2c4c47faad36f6b2b0ec9eea74af9026f1cac0fdd364",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -50933,6 +51103,55 @@
                       "type": "string"
                     }
                   ]
+                }
+              },
+              "preview": {
+                "required": false,
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "declared_language": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "lingua_rs_detected_language": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "truncated": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
                 }
               },
               "text": {
@@ -52571,7 +52790,7 @@
     },
     "GET:/api/v1/reports#staff": {
       "bodyKind": "content",
-      "hash": "184ef2a7e9befd5fbd8876450a1781296142c46f4e15d616981a755c185ec2da",
+      "hash": "65040faf9f1d946144583e8eff29603ce18bbe19a96254730489e356b7290263",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -52865,6 +53084,55 @@
                       "type": "string"
                     }
                   ]
+                }
+              },
+              "preview": {
+                "required": false,
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "declared_language": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "lingua_rs_detected_language": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "truncated": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
                 }
               },
               "text": {
@@ -84436,6 +84704,79 @@
       "source": "backend/api/v1/my/spending-categories.mts",
       "statusKnowledge": "default"
     },
+    "PATCH:/api/v1/posts/:idOrSlug": {
+      "bodyKind": "content",
+      "hash": "8ff6587a470babd0942bd1dcb09a9d2a944969971b67cdcf8eff7bac57ad69c6",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "PATCH",
+      "routeTemplate": "/api/v1/posts/:idOrSlug",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "post": {
+              "required": true,
+              "schema": {
+                "additionalProperties": {
+                  "type": "unknown"
+                },
+                "properties": {
+                  "created_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "created_by_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "is_anonymous": {
+                    "required": true,
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  },
+                  "markdown": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "post_type": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "updated_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/posts/post-routes/post-mutation-routes.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "explicit"
+    },
     "PATCH:/api/v1/report-integrity/flags/:id": {
       "bodyKind": "content",
       "hash": "d9a2bbe00f0becdf42299d0717382397b099e0bb59e5528e77089e0f1f2d7297",
@@ -104933,8 +105274,9 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/admin/topic-claims.mts"],
       "path": "/api/v1/admin/topic-claims",
+      "pending": true,
       "responseSchema": {
-        "hash": "41388a7f6f96d7a4f8cc53cef775905bf8618ec1e4b6a17df8cdbfb7b8aea3a8",
+        "hash": "24764285ccfeb0eb2d59747a07155eaa63f552a3f0f1f0b5943d83b54a9471ad",
         "key": "native.moderation.topic-claims.pending"
       },
       "route": {
@@ -112644,6 +112986,28 @@
     {
       "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/my/notifications",
+      "bodyFile": "responses/native.notifications.topic-claims.json",
+      "consumers": ["swift-ui", "dotnet-core"],
+      "id": "native.notifications.topic-claims",
+      "method": "GET",
+      "migratedFrom": ["backend/services/notifications/create-topic-claim-notification.mts"],
+      "path": "/api/v1/my/notifications",
+      "pending": true,
+      "responseSchema": {
+        "hash": "016492db17a4f5c525d5df71b4063482d17eba92511dec6b5254f1ab60eb1d65",
+        "key": "native.notifications.topic-claims"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/my/notifications"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/swift-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/my/notifications",
       "bodyFile": "responses/swift.notifications.default.json",
       "consumers": ["swift-ui", "dotnet-core"],
       "id": "swift.notifications.default",
@@ -112657,7 +113021,7 @@
         "limit": "20"
       },
       "responseSchema": {
-        "hash": "aee975b4e09bd34b330123dd881fd2ad8619f67f4edef2a470d4917003184de0",
+        "hash": "6a7947c614e35526ab269c3820f7572a7ea9ef3308373d403fa2e52ac79ee040",
         "key": "swift.notifications.default"
       },
       "route": {
@@ -113308,6 +113672,58 @@
     {
       "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
+      "bodyFile": "responses/native.posts.review-editable-experiences.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.review-editable-experiences",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/posts.review-experience-links.test.mts"],
+      "path": "/api/v1/posts/70000000-0000-7000-8000-000000005605",
+      "responseSchema": {
+        "hash": "b7c6489ca27aeb9a8211b8719bff6b891c4fda2ed16132f12cc931a8ecab2bb9",
+        "key": "native.posts.review-editable-experiences"
+      },
+      "route": {
+        "pathParams": {
+          "postIdOrSlug": "70000000-0000-7000-8000-000000005605"
+        },
+        "routeTemplate": "/api/v1/posts/:postIdOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-review-linked-experiences-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "PATCH:/api/v1/posts/:idOrSlug",
+      "bodyFile": "responses/native.posts.review-update-experiences.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.review-update-experiences",
+      "method": "PATCH",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/posts.review-experience-links.test.mts"],
+      "path": "/api/v1/posts/70000000-0000-7000-8000-000000005605",
+      "requestBody": {
+        "markdown": "Here is how my application went.",
+        "review_experience_ids": []
+      },
+      "responseSchema": {
+        "hash": "639005e746999f29f552c1ca66244b87322930e7bde5667cbdf2ea5b9f2b8fd9",
+        "key": "native.posts.review-update-experiences"
+      },
+      "route": {
+        "pathParams": {
+          "postIdOrSlug": "70000000-0000-7000-8000-000000005605"
+        },
+        "routeTemplate": "/api/v1/posts/:postIdOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-review-linked-experiences-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
       "bodyFile": "responses/native.posts.author-community-review.pending-approval.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "native.posts.author-community-review.pending-approval",
@@ -113466,11 +113882,12 @@
       "method": "GET",
       "migratedFrom": ["predecessor-issue#6573"],
       "path": "/api/v1/posts/70000000-0000-7000-8000-000000005400/descendants",
+      "pending": true,
       "query": {
         "limit": "3"
       },
       "responseSchema": {
-        "hash": "b13f5a61c816768288b5f9a9f2b7afd33296d9e53e670989d974a04e1495398b",
+        "hash": "c58d1b31bd504263b757b1a34abd861b2ed8303f7d990a5468b2e9388e9679ad",
         "key": "native.comments.descendants.default"
       },
       "route": {
@@ -113493,8 +113910,9 @@
       "method": "GET",
       "migratedFrom": ["predecessor-issue#6573"],
       "path": "/api/v1/posts/70000000-0000-7000-8000-000000005402/ancestors",
+      "pending": true,
       "responseSchema": {
-        "hash": "293e6955fd9ed2042549a836a1baf84b134f69d6fea7e4391158647cddc51289",
+        "hash": "7ea4dbd1f0e6ae42070f3778b76b3430cebb49b2da60a25989a4637af8533d78",
         "key": "native.comments.ancestors.permalink"
       },
       "route": {
@@ -115143,12 +115561,13 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/reports/reports.mts"],
       "path": "/api/v1/reports",
+      "pending": true,
       "query": {
         "limit": "25",
         "status": "pending"
       },
       "responseSchema": {
-        "hash": "473b0c9b401a9571df245de22f5ac8ad5209483591f7b4807e2ca8bbffd58a18",
+        "hash": "2e64552efbd157ac5166ac09986a68cc5dccdf419c3f0b48bd628c9ad00acd87",
         "key": "native.moderation.reports.default"
       },
       "route": {

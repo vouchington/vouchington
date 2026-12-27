@@ -16,6 +16,7 @@ describe('post length limits', () => {
       postType: 'discussion' as const,
       reviewContentValid: true,
       reviewTopics: [],
+      discussionCategories: [],
     }
     const title = '😀'.repeat(255)
     expect(validatePostForm({ ...input, title })).toBe(true)
@@ -35,7 +36,34 @@ describe('post length limits', () => {
         postType: 'discussion',
         reviewContentValid: true,
         reviewTopics: [],
+        discussionCategories: [],
       }),
     ).toBe(false)
+  })
+})
+
+describe('discussion topics', () => {
+  const entry = { key: 'entry', topicId: '', topicName: '', hashtag: '' }
+
+  it.each([
+    ['blocks text without a chosen topic', { topicName: 'Garden' }, false],
+    ['allows a chosen topic', { topicId: 'topic-1', topicName: 'Garden' }, true],
+    ['allows a hashtag', { topicName: 'Garden', hashtag: '#garden' }, true],
+    ['allows an empty entry', {}, true],
+  ])('%s', (_name, fields, valid) => {
+    expect(
+      validatePostForm({
+        t,
+        title: 'Title',
+        titleLimitMessage: 'Title limit',
+        isSubmitting: false,
+        isUploading: false,
+        markdown: 'Body',
+        postType: 'discussion',
+        reviewContentValid: true,
+        reviewTopics: [],
+        discussionCategories: [{ ...entry, ...fields }],
+      }),
+    ).toBe(valid)
   })
 })

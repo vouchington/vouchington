@@ -45,8 +45,12 @@ self.getPushUrl = function (data) {
   if (
     data.target_entity?.__entity_type === 'community' &&
     typeof data.target_entity.slug === 'string'
-  )
-    return `/communities/${encodeURIComponent(data.target_entity.slug)}`
+  ) {
+    const community = `/communities/${encodeURIComponent(data.target_entity.slug)}`
+    return data.target_intent === 'community_applications'
+      ? `${community}/settings/applications`
+      : community
+  }
   return typeof data.url === 'string' ? data.url : '/'
 }
 

@@ -1,5 +1,5 @@
 import type { QueryOptions } from '@data-stores/psql/types'
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { ModmailThread } from './types.mts'
 
@@ -86,7 +86,8 @@ export async function getModmailThread(
   conversationId: string,
   options: QueryOptions = {},
 ): Promise<ModmailThread | null> {
-  const { rows } = await read<ModmailThread>(
+  // After a rejected reply a lagging replica could still show the resolved thread as open.
+  const { rows } = await write<ModmailThread>(
     sql`/* getModmailThread */
     SELECT
       id, channel_type, title, community_id, subject_user_id,

@@ -4,7 +4,7 @@ import { ApiError } from '@vouchington/api-client'
 import type { CreateMembershipRefundBody } from '@/lib/api/client/memberships'
 import type { RefundableCharge } from '@/types/api-responses'
 import type { MembershipRefundFormState } from './membership-refund-form.types.ts'
-import { normalizeLocalizedMajorUnitDraft } from '@/lib/money-input-draft'
+import { normalizeLocalizedMajorUnitDraft } from '@vouchington/utils/money-format'
 import { parseMajorUnitsToMoney } from '@ts-shared/money'
 
 export type RefundRequest = Omit<CreateMembershipRefundBody, 'idempotency_key'>

@@ -168,6 +168,7 @@ export interface Post extends ExperienceSeriesPostFields, PendingPostQueueFields
   structured_data?: unknown
   declared_language?: string | null
   lingua_rs_detected_language?: string | null
+  comment_fold_reason?: 'blocked' | 'muted'
   can_edit_content?: boolean
   can_delete?: boolean
   removed_from_community?: boolean

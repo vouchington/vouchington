@@ -228,7 +228,6 @@ describe('PATCH /api/v1/my/cards/:id', () => {
       .post('/api/v1/my/cards')
       .send({ card_topic_id: cardBId })
       .expect(201)
-    // Set card A as an authorized user of card B
     await request
       .patch(`/api/v1/my/cards/${createdA.body.card.id}`)
       .send({ is_authorized_user: true, authorized_user_of_card_id: createdB.body.card.id })
@@ -257,7 +256,6 @@ describe('PATCH /api/v1/my/cards/:id', () => {
       .send({ is_authorized_user: true, authorized_user_of_card_id: createdB.body.card.id })
       .expect(200)
 
-    // Sending both fields clears the relationship correctly
     const response = await request
       .patch(`/api/v1/my/cards/${createdA.body.card.id}`)
       .send({ is_authorized_user: false, authorized_user_of_card_id: null })

@@ -34,13 +34,11 @@ describe('topic.referral-program', () => {
           .send({ company_topic_id: null })
           .expect(200)
 
-        // Link first
         await adminRequest
           .post(`/api/v1/topics/${topicId}/referral-program/link-validations`)
           .send({ validation_id: validationId })
           .expect(204)
 
-        // Then unlink
         await adminRequest
           .delete(`/api/v1/topics/${topicId}/referral-program/link-validations/${validationId}`)
           .expect(204)
@@ -107,7 +105,6 @@ describe('topic.referral-program', () => {
         })
         expect(res.body.validation.id).toBeDefined()
 
-        // Verify the validation is linked via GET
         const listRes = await adminRequest
           .get(`/api/v1/topics/${topicId}/referral-program/validations`)
           .expect(200)

@@ -1,4 +1,5 @@
 import {
+  communityInvitationTitle,
   communityName,
   planLabel,
   roleOf,
@@ -28,6 +29,9 @@ const FIXED_COPY_KINDS = [
   'review_dispute_resolved',
   'review_actioned_removed',
   'review_actioned_note',
+  'topic_claim_rejected',
+  'topic_claim_revoked',
+  'topic_claim_verified',
   'moderation_appeal_resolved',
   'direct_message',
   'modmail',
@@ -108,6 +112,7 @@ export function renderNotificationText(
       return { title: withUser(`${PREFIX}${kind}`, notification.actor_user_id), body: '' }
     case 'referral_signup':
       return referralSignupText(t, notification, base => withUser(base, notification.actor_user_id))
+    case 'community_application_received':
     case 'community_application_approved':
       return {
         title: tk(`${kind}.title`, { community }),
@@ -159,13 +164,4 @@ function postText(
   const postType = post && POST_TYPES.has(post.post_type) ? post.post_type : 'other'
   const key = kind === 'post_reply' ? kind : `${kind}.${postType}`
   return { title: withUser(`${PREFIX}${key}`, actorId), body: post?.snippet ?? '' }
-}
-
-function communityInvitationTitle(
-  t: NotificationTranslate,
-  { community, username }: Source['params'],
-) {
-  if (typeof username !== 'string' || typeof community !== 'string')
-    return t('notifications.kind.community_invitation.fallback')
-  return t('notifications.kind.community_invitation.title', { community, username })
 }

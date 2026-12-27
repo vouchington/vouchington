@@ -207,14 +207,13 @@ describe('TopicAutocomplete', () => {
     )
   })
 
-  it('clears the stored id when text is edited and clearOnTextEdit + a value are set', () => {
+  it('clears the stored id when the text of a chosen value is edited', () => {
     const onTopicChange = vi.fn<VitestLooseMock>()
     render(
       <TopicAutocomplete
         value='topic-1'
         label='Chase Sapphire'
         onChange={onTopicChange}
-        clearOnTextEdit
       />,
     )
     const input = screen.getByPlaceholderText('Search topics...')
@@ -229,24 +228,10 @@ describe('TopicAutocomplete', () => {
         value={null}
         label=''
         onChange={onTopicChange}
-        clearOnTextEdit
       />,
     )
     const input = screen.getByPlaceholderText('Search topics...')
     fireEvent.change(input, { target: { value: 'chase' } })
-    expect(onTopicChange).not.toHaveBeenCalled()
-  })
-  it('does not clear on text edit when clearOnTextEdit is off', () => {
-    const onTopicChange = vi.fn<VitestLooseMock>()
-    render(
-      <TopicAutocomplete
-        value='topic-1'
-        label='Chase Sapphire'
-        onChange={onTopicChange}
-      />,
-    )
-    const input = screen.getByPlaceholderText('Search topics...')
-    fireEvent.change(input, { target: { value: 'Chase Sapphir' } })
     expect(onTopicChange).not.toHaveBeenCalled()
   })
 })

@@ -1,3 +1,4 @@
+import { assertFollowsAllowed } from './user-block.mts'
 import type { BasicUser } from '@voucha/types/entities/user'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import { getEntityRelationMetadataOrThrow, type EntityRelationMetadata } from './metadata.mts'
@@ -44,6 +45,11 @@ export async function writeEntityRelations(
     pairs.map(pair => pair.object.id),
     relation.subject_type === 'user' ? pairs.map(pair => pair.subject.id) : [],
     async transactionQuery => {
+      if (relation.table_name === 'relation__user__follow__user')
+        await assertFollowsAllowed(
+          transactionQuery,
+          pairs.map(({ subject, object }) => ({ subject_id: subject.id, object_id: object.id })),
+        )
       if (relation.table_name === 'relation__post__related__url')
         await assertRelationLimits(
           groups.map(({ subject, objects }) => ({

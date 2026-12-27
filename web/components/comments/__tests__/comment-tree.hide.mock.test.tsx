@@ -66,6 +66,42 @@ describe('comment collapse for a signed-in viewer', () => {
     expect(unbookmarkEntity).toHaveBeenCalledWith('post', '1', 'hide')
   })
 
+  it('moves focus to Show comment when expanding a hidden thread from a muted author', () => {
+    const parent = makeComment('1', 'root-1', 'alice')
+    renderTree({
+      ...makeData([{ ...parent, comment_fold_reason: 'muted' }]),
+      bookmarks: { '1': { hide: true } },
+    })
+    const expand = screen.getByRole('button', { name: 'Expand comment thread' })
+    expand.focus()
+    fireEvent.click(expand)
+    expect(screen.getByRole('button', { name: 'Show comment' })).toHaveFocus()
+  })
+
+  it.each([true, false])(
+    'restores lost focus after failed expansion when the reader moved away = %s',
+    async moved => {
+      const pending = Promise.withResolvers<void>()
+      vi.mocked(unbookmarkEntity).mockReturnValueOnce(pending.promise)
+      renderTree({
+        ...makeData([
+          { ...makeComment('1', 'root-1', 'alice'), comment_fold_reason: 'blocked' },
+          makeComment('2', 'root-1', 'bob'),
+        ]),
+        bookmarks: { '1': { hide: true } },
+      })
+      const expand = screen.getByRole('button', { name: 'Expand comment thread' })
+      expand.focus()
+      fireEvent.click(expand)
+      expect(screen.getByRole('button', { name: 'Show comment' })).toHaveFocus()
+      const other = screen.getByRole('button', { name: 'Collapse comment thread' })
+      if (moved) other.focus()
+      await act(async () => pending.reject(new Error('offline')))
+      const restored = screen.getByRole('button', { name: 'Expand comment thread' })
+      expect(moved ? other : restored).toHaveFocus()
+    },
+  )
+
   it('loads the replies of a hidden comment when it opens', async () => {
     const parent = makeComment('1', 'root-1', 'alice')
     const child = makeComment('2', '1', 'bob')

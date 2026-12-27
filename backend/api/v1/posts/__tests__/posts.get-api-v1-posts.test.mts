@@ -140,7 +140,6 @@ describe('posts', () => {
       })
 
       it('should support pagination with limit', async () => {
-        // Create multiple posts
         for (let i = 0; i < 5; i++) {
           await insertTestPost({
             title: `Pagination Post ${i}`,
@@ -160,7 +159,6 @@ describe('posts', () => {
       it('should support pagination with end_cursor', async () => {
         const paginationUser = await createTestUser()
         const baseMs = Date.now() - 1000
-        // Create first post
         const firstPostId = await insertTestPost({
           title: 'First Post',
           slug: uniqueSlug('first-post'),
@@ -169,7 +167,6 @@ describe('posts', () => {
           createdAt: new Date(baseMs),
         })
 
-        // Create second post
         const secondPostId = await insertTestPost({
           title: 'Second Post',
           slug: uniqueSlug('second-post'),
@@ -215,7 +212,6 @@ describe('posts', () => {
         const request = createRequest()
         const response = await request.get(`/api/v1/posts?limit=1&creator=${user!.id}`).expect(200)
 
-        // Verify streaming pattern: always objects, never arrays
         expect(typeof response.body.posts).toBe('object')
         expect(Array.isArray(response.body.posts)).toBe(false)
         expect(typeof response.body.posts_metrics).toBe('object')
@@ -223,7 +219,6 @@ describe('posts', () => {
         expect(Array.isArray(response.body.results)).toBe(true)
         expect(response.body.page_info).toHaveProperty('has_next_page')
 
-        // Verify all results are in the posts object
         expect(response.body.results.length).toBeGreaterThan(0)
         response.body.results.forEach((result: { id: string }) => {
           expect(response.body.posts[result.id]).toBeDefined()
@@ -256,7 +251,6 @@ describe('posts', () => {
           .get(`/api/v1/posts?creator=${datasetUser.id}&limit=10`)
           .expect(200)
 
-        // Verify all created posts are in the response as objects
         expect(typeof response.body.posts).toBe('object')
         expect(typeof response.body.posts_metrics).toBe('object')
         expect(Array.isArray(response.body.results)).toBe(true)

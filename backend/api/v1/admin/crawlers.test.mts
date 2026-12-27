@@ -164,7 +164,6 @@ describe('crawlers', () => {
         `https://admin-upsert-update-${suffix}.example.com/ref/abc`,
       )
 
-      // Create an initial crawler
       const request = createRequest()
       await request.authenticateAs(admin)
       const first = await request
@@ -178,7 +177,6 @@ describe('crawlers', () => {
 
       const firstId = first.body.crawler.id
 
-      // Upsert again — should update the same crawler
       const second = await request
         .put('/api/v1/crawlers/referral-program')
         .send({

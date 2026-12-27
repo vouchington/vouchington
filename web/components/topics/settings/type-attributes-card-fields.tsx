@@ -32,7 +32,7 @@ export function CardFields({
   const annualFee = typeAttributes?.annual_fee
   const [annualFeeCurrency, setAnnualFeeCurrency] = useState(annualFee?.currency ?? 'usd')
   const [annualFeeAmount, setAnnualFeeAmount] = useState(
-    annualFee ? majorUnitsInputValue(annualFee) : '',
+    annualFee ? majorUnitsInputValue(annualFee, uiLocale) : '',
   )
   return (
     <>

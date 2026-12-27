@@ -6,7 +6,7 @@ import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatNumber } from '@ts-shared/utils/format'
 import type { Revenue } from '@/types/growth-metrics'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { formatScaledMoneyAggregateList } from '@/lib/money'
+import { formatMoneyList } from '@/lib/money'
 
 interface Props {
   revenue: Revenue
@@ -53,9 +53,7 @@ export function RevenueChart({ revenue }: Props) {
           <span className='text-muted-foreground'>
             {t('extracted.growth.revenueChart.mrr_dc8fda3a')}{' '}
           </span>
-          <span className='font-bold'>
-            {formatScaledMoneyAggregateList(revenue.mrr_by_currency, uiLocale)}
-          </span>
+          <span className='font-bold'>{formatMoneyList(revenue.mrr_by_currency, uiLocale)}</span>
         </div>
         <div>
           <span className='text-muted-foreground'>

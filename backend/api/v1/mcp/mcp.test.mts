@@ -1,9 +1,3 @@
-/**
- * Tests for POST /api/v1/mcp
- *
- * The MCP endpoint uses Bearer API-key auth (not session cookies).
- * We use real DB/Valkey and real API keys, mocking nothing.
- */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {

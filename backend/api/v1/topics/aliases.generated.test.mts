@@ -11,7 +11,6 @@ describe('GET /api/v1/topics/aliases', () => {
     topicId = topic.id
     aliasPrefix = `test-alias-search-${createRandomString(12).toLowerCase()}`
 
-    // Create an alias via the API
     const request = createRequest()
     await request.authenticateAs(user!)
     await request
@@ -217,7 +216,6 @@ describe('DELETE /api/v1/topics/:idOrSlug/aliases/:aliasId', () => {
     const topic = await createTestTopic({ user: admin! })
     const aliasValue = `test-alias-delete-${topic.id}`
 
-    // Create alias first
     const createReq = createRequest()
     await createReq.authenticateAs(admin!)
     const created = await createReq
@@ -225,7 +223,6 @@ describe('DELETE /api/v1/topics/:idOrSlug/aliases/:aliasId', () => {
       .send({ aliases: aliasValue })
       .expect(201)
 
-    // Delete alias
     const deleteReq = createRequest()
     await deleteReq.authenticateAs(admin!)
     const deleted = await deleteReq
@@ -237,7 +234,6 @@ describe('DELETE /api/v1/topics/:idOrSlug/aliases/:aliasId', () => {
       status: 'unlinking',
     })
 
-    // Verify deleted
     const readReq = createRequest()
     await readReq.authenticateAs(admin!)
     const response = await readReq.get(`/api/v1/topics/${topic.id}/aliases`).expect(200)

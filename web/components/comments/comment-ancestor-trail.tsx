@@ -1,5 +1,6 @@
 'use client'
 
+import { PermalinkComment } from './comment-fold'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ListContinuation } from '@/components/shared/list-continuation'
@@ -11,6 +12,7 @@ import { mergePostAncestorPages } from '@/lib/api/merge-post-descendant-pages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
 import { CommentPendingReviewLabel } from './comment-pending-review-label'
+import { getPermalinkAuthorLabel } from './permalink-author-label'
 import type { PostsResponseBody } from '@/types/api-responses'
 import type { Post } from '@/types/posts'
 
@@ -91,46 +93,41 @@ export function CommentAncestorTrail({
 
 function AncestorComment({ ancestor, html, href }: { ancestor: Post; html: string; href: string }) {
   const t = useTranslations()
-  const authorName = ancestor.created_by?.display_account?.name || ancestor.created_by?.username
-  const author =
-    ancestor.placeholder_state === 'unmoderated'
-      ? t('extracted.comments.commentPermalink.pendingReview_f1c45f3f')
-      : ancestor.deleted_at
-        ? t('extracted.comments.commentPermalink.deleted_dd5f43ed')
-        : authorName
-          ? authorName
-          : ancestor.is_anonymous
-            ? t('extracted.comments.commentPermalink.anonymous_e7a8aa2d')
-            : t('extracted.comments.commentPermalink.deleted_dd5f43ed')
+  const author = getPermalinkAuthorLabel(ancestor, t)
 
   return (
     <div className='border-l-2 border-muted pl-4'>
       <div className='rounded-md border border-muted bg-muted/30 p-4 text-sm'>
-        <div className='mb-1 text-xs text-muted-foreground'>
-          <Link
-            prefetch={false}
-            href={href}
-            className='hover:underline'
-          >
-            {author}
-          </Link>
-        </div>
-        {ancestor.deleted_at || ancestor.placeholder_state ? (
-          <p className='italic text-muted-foreground'>{author}</p>
-        ) : (
-          <>
-            <CommentPendingReviewLabel post={ancestor} />
-            <MarkdownContent
-              html={html}
-              className='prose prose-sm max-w-none dark:prose-invert'
-              features={MARKDOWN_CONTENT_FEATURES_RICH}
-              lang={getEffectiveContentLanguage({
-                declaredLanguage: ancestor.declared_language,
-                detectedLanguage: ancestor.lingua_rs_detected_language,
-              })}
-            />
-          </>
-        )}
+        <PermalinkComment
+          id={ancestor.id}
+          reason={ancestor.is_anonymous ? undefined : ancestor.comment_fold_reason}
+        >
+          <div className='mb-1 text-xs text-muted-foreground'>
+            <Link
+              prefetch={false}
+              href={href}
+              className='hover:underline'
+            >
+              {author}
+            </Link>
+          </div>
+          {ancestor.deleted_at || ancestor.placeholder_state ? (
+            <p className='italic text-muted-foreground'>{author}</p>
+          ) : (
+            <>
+              <CommentPendingReviewLabel post={ancestor} />
+              <MarkdownContent
+                html={html}
+                className='prose prose-sm max-w-none dark:prose-invert'
+                features={MARKDOWN_CONTENT_FEATURES_RICH}
+                lang={getEffectiveContentLanguage({
+                  declaredLanguage: ancestor.declared_language,
+                  detectedLanguage: ancestor.lingua_rs_detected_language,
+                })}
+              />
+            </>
+          )}
+        </PermalinkComment>
       </div>
       <div className='ml-4 mt-1 text-muted-foreground'>│</div>
     </div>

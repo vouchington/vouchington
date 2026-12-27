@@ -72,6 +72,9 @@ function fakeTrivy(fixture: ReturnType<typeof createFixture>, exitCode: string):
   )
 }
 
+// A login that exits without reading the piped password breaks the pipe: exit 141.
+const readLogin = 'if [ "$1" = login ]; then cat > /dev/null; fi'
+
 function fakeDocker(fixture: ReturnType<typeof createFixture>, failPushes = 0): void {
   executable(fixture.bin, 'sleep', 'exit 0')
   executable(fixture.bin, 'timeout', 'shift\nexec "$@"')
@@ -79,6 +82,7 @@ function fakeDocker(fixture: ReturnType<typeof createFixture>, failPushes = 0): 
     fixture.bin,
     'docker',
     [
+      readLogin,
       'printf \'%s\\n\' "$*" >> "$TRIVY_LOG"',
       'if [ "$1" = push ]; then',
       '  n=$(cat "$TRIVY_LOG.pushes" 2>/dev/null || echo 0); echo $((n + 1)) > "$TRIVY_LOG.pushes"',
@@ -246,7 +250,7 @@ describe('image Trivy and publication shell programs', () => {
   it('fails when the push output carries no digest', () => {
     const fixture = createFixture()
     fakeDocker(fixture)
-    executable(fixture.bin, 'docker', 'if [ "$1" = push ]; then echo pushed; fi')
+    executable(fixture.bin, 'docker', `${readLogin}\nif [ "$1" = push ]; then echo pushed; fi`)
     const result = execute(
       runFile('.github/actions/build-web-images', 'publish-image.sh'),
       fixture,

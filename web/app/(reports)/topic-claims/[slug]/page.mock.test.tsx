@@ -2,6 +2,7 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@vouchington/api-client'
 import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import type { TopicClaim } from '@/types/topic-claims'
 
@@ -68,18 +69,25 @@ vi.mock(import('@/components/topic-claims/claim-topic-form'), () => ({
 
 vi.mock(import('@/components/topic-claims/domain-verification-panel'), () => ({
   DomainVerificationPanel: ({
+    ref,
     claim,
     onVerified,
   }: {
+    ref?: React.Ref<HTMLDivElement>
     claim: TopicClaim
     onVerified: (claim: TopicClaim) => void
   }) => (
-    <button
-      type='button'
+    <div
+      ref={ref}
+      tabIndex={-1}
       data-pw='domain-verification-panel'
-      aria-label='Complete verification'
-      onClick={() => onVerified(claim)}
-    />
+    >
+      <button
+        type='button'
+        aria-label='Complete verification'
+        onClick={() => onVerified(claim)}
+      />
+    </div>
   ),
 }))
 
@@ -92,6 +100,23 @@ describe('ClaimTopicPage', () => {
   beforeEach(() => {
     mockNav.reset()
     vi.clearAllMocks()
+    mockGetTopicClaims.mockResolvedValue({ results: [] })
+  })
+
+  it('propagates a claims read failure instead of offering a new claim', async () => {
+    mockGetCurrentUser.mockResolvedValueOnce(signedInUser)
+    mockGetTopicClaims.mockRejectedValueOnce(new Error('Claims unavailable'))
+    await expect(ClaimTopicPage({ params: Promise.resolve({ slug: 'my-topic' }) })).rejects.toThrow(
+      'Claims unavailable',
+    )
+  })
+
+  it('shows not found for a slug with no topic', async () => {
+    mockGetCurrentUser.mockResolvedValueOnce(signedInUser)
+    mockGetTopicClaims.mockRejectedValueOnce(new ApiError('Topic not found', 404))
+    await expect(ClaimTopicPage({ params: Promise.resolve({ slug: 'missing' }) })).rejects.toThrow(
+      'NOT_FOUND',
+    )
   })
 
   it('redirects to login when not signed in', async () => {
@@ -156,7 +181,7 @@ describe('ClaimTopicPage', () => {
     expect(mockNav.refresh).toHaveBeenCalledOnce()
   })
 
-  it('requests only the caller’s active claims', async () => {
+  it('requests only the caller’s latest claim including past decisions', async () => {
     mockGetCurrentUser.mockResolvedValueOnce(signedInUser)
     mockGetTopicClaims.mockResolvedValueOnce({ results: [] })
 
@@ -165,7 +190,77 @@ describe('ClaimTopicPage', () => {
     )
 
     expect(container.querySelector('[data-pw="claim-topic-form"]')).not.toBeNull()
-    expect(mockGetTopicClaims).toHaveBeenCalledWith('topic-abc', true, true)
+    expect(mockGetTopicClaims).toHaveBeenCalledWith('topic-abc', false, true, 1)
+  })
+
+  it.each([
+    ['Verified', { verified_at: '2026-01-01' }, null],
+    ['Rejected', { rejected_at: '2026-01-01', rejection_reason: 'Missing proof' }, 'Missing proof'],
+    [
+      'Revoked',
+      {
+        verified_at: '2026-01-01',
+        revoked_at: '2026-02-01',
+        revocation_reason: 'Ownership changed',
+      },
+      'Ownership changed',
+    ],
+  ] as const)(
+    'shows %s and offers a fresh claim only after a negative decision',
+    async (label, claim, reason) => {
+      mockGetCurrentUser.mockResolvedValueOnce(signedInUser)
+      mockGetTopicClaims.mockResolvedValueOnce({ results: [claim] })
+      render(await ClaimTopicPage({ params: Promise.resolve({ slug: 'acme' }) }))
+      expect(screen.getByText(label)).toBeVisible()
+      expect(screen.queryByRole('button', { name: 'Complete verification' })).toBeNull()
+      const retry = screen.queryByRole('button', { name: 'Complete claim' })
+      expect(Boolean(retry)).toBe(reason !== null)
+      expect(screen.getByRole('heading', { name: label }).parentElement?.textContent).toBe(
+        label + (reason ?? ''),
+      )
+    },
+  )
+
+  it.each(['rejected_at', 'revoked_at'])('focuses the replacement panel after %s', async field => {
+    const params = Promise.resolve({ slug: 'acme' })
+    mockGetCurrentUser.mockResolvedValueOnce(signedInUser).mockResolvedValueOnce(signedInUser)
+    mockGetTopicClaims
+      .mockResolvedValueOnce({ results: [{ id: 'previous', [field]: '2026-03-01' }] })
+      .mockResolvedValueOnce({ results: [] })
+      .mockResolvedValueOnce({ results: [{ id: 'claim-1' }] })
+    const { rerender } = render(await ClaimTopicPage({ params }))
+    const retry = screen.getByRole('button', { name: 'Complete claim' })
+    retry.focus()
+    fireEvent.click(retry)
+    rerender(await ClaimTopicPage({ params }))
+    expect(
+      screen.getByRole('button', { name: 'Complete verification' }).parentElement,
+    ).toHaveFocus()
+  })
+
+  it('prefers a live claim when a topic merge brings in newer rejected history', async () => {
+    mockGetCurrentUser.mockResolvedValueOnce(signedInUser)
+    mockGetTopicClaims
+      .mockResolvedValueOnce({
+        results: [{ rejected_at: '2026-03-01', rejection_reason: 'Missing proof' }],
+      })
+      .mockResolvedValueOnce({ results: [{ verified_at: '2026-01-01' }] })
+    render(await ClaimTopicPage({ params: Promise.resolve({ slug: 'acme' }) }))
+    expect(mockGetTopicClaims).toHaveBeenNthCalledWith(2, 'acme', true, true, 1)
+    expect(screen.getByText('Verified')).toBeVisible()
+    expect(screen.queryByText('Missing proof')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Complete claim' })).toBeNull()
+  })
+
+  it('confirms the date and evidence instead of asking for another submission', async () => {
+    mockGetCurrentUser.mockResolvedValueOnce(signedInUser)
+    const claim = { submitted_at: '2026-02-12T12:00:00Z', evidence: 'Proof of ownership' }
+    mockGetTopicClaims.mockResolvedValueOnce({ results: [claim] })
+    render(await ClaimTopicPage({ params: Promise.resolve({ slug: 'acme' }) }))
+    expect(screen.getByText('Pending review')).toBeVisible()
+    expect(screen.getByText('Proof of ownership')).toBeVisible()
+    expect(screen.getByText(/Feb 12, 2026/)).toHaveAttribute('datetime', claim.submitted_at)
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('redirects a signed-in UUID lookup to the topic claim slug', async () => {

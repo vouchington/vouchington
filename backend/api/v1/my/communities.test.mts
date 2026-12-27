@@ -46,7 +46,6 @@ describe('GET /api/v1/my/communities', () => {
       userId: leaverUser.id,
     })
 
-    // Soft-remove the membership via the test helper
     await removeTestCommunityMember(community.id, leaverUser.id)
 
     const request = createRequest()

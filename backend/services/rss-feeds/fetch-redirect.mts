@@ -28,6 +28,8 @@ type RedirectHandleResult = { type: 'done' } | { type: 'follow'; url: string }
 export async function handleRssFeedRedirect(params: {
   rssFeedId: string
   rssFeed: RssFeedToFetch
+  currentUrl: string
+  visitedUrls: ReadonlySet<string>
   data: CrawlerRssRedirect
   hopCount: number
   maxHops: number
@@ -38,12 +40,19 @@ export async function handleRssFeedRedirect(params: {
     outcome: FetchOutcome
   }) => Promise<void>
 }): Promise<RedirectHandleResult> {
-  const { rssFeedId, rssFeed, data, hopCount, maxHops, persistFetchResult } = params
+  const {
+    rssFeedId,
+    rssFeed,
+    currentUrl,
+    visitedUrls,
+    data,
+    hopCount,
+    maxHops,
+    persistFetchResult,
+  } = params
 
   if (hopCount >= maxHops) {
-    onError(
-      new Error(`RSS feed redirect hop limit exceeded for feed ${rssFeedId} (${rssFeed.url})`),
-    )
+    onError(new Error(`RSS feed redirect hop limit exceeded for feed ${rssFeedId} (${currentUrl})`))
     await persistFetchResult({
       responseCode: data.responseCode,
       headers: data.headers,
@@ -52,7 +61,7 @@ export async function handleRssFeedRedirect(params: {
     return { type: 'done' }
   }
 
-  const resolvedUrl = safeResolveUrl(data.redirect.location, rssFeed.url)
+  const resolvedUrl = safeResolveUrl(data.redirect.location, currentUrl)
   if (!resolvedUrl) {
     await persistFetchResult({
       responseCode: data.responseCode,
@@ -62,8 +71,8 @@ export async function handleRssFeedRedirect(params: {
     return { type: 'done' }
   }
 
-  if (resolvedUrl === rssFeed.url) {
-    // Self-redirect: record and stop
+  if (resolvedUrl === currentUrl || resolvedUrl === rssFeed.url || visitedUrls.has(resolvedUrl)) {
+    // Self-redirect or redirect cycle: record and stop
     await persistFetchResult({
       responseCode: data.responseCode,
       headers: data.headers,
@@ -101,11 +110,14 @@ export async function handleRssFeedRedirect(params: {
     // Permanent redirect: canonicalize + disable source + enqueue canonical fetch
     const rssFeedUrlId = await getRssFeedUrlId(rssFeedId)
 
-    try {
-      await setCanonicalUrl(rssFeedUrlId, targetUrl.id)
-    } catch (err) {
-      if (!(err instanceof CircularCanonicalReferenceError)) {
-        onError(err instanceof Error ? err : new Error(String(err)))
+    // A redirect that differs only by tracking params normalizes to one row, so there is nothing to link.
+    if (rssFeedUrlId !== targetUrl.id) {
+      try {
+        await setCanonicalUrl(rssFeedUrlId, targetUrl.id)
+      } catch (err) {
+        if (!(err instanceof CircularCanonicalReferenceError)) {
+          onError(err instanceof Error ? err : new Error(String(err)))
+        }
       }
     }
 

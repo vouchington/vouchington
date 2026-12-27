@@ -16,7 +16,6 @@ const topics: readonly CardTopicFixture[] = [
 ]
 
 const experiences: readonly CardTopicExperienceFixture[] = [
-  // Topic A: 2 approved, 1 denied
   {
     title: `Compare A Approved 1 ${suffix}`,
     slug: `cmp-a-approved-1-${suffix}`,
@@ -40,7 +39,6 @@ const experiences: readonly CardTopicExperienceFixture[] = [
     vertical: 'credit_card',
     result: 'denied',
   },
-  // Topic B: 1 approved, 2 denied
   {
     title: `Compare B Approved ${suffix}`,
     slug: `cmp-b-approved-${suffix}`,

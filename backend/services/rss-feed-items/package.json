@@ -46,6 +46,7 @@
     "@services/embeddings": "workspace:^",
     "@services/entity-cache": "workspace:^",
     "@services/entity-relations": "workspace:^",
+    "@services/language-detection": "workspace:^",
     "@services/moderator-actions": "workspace:^",
     "@services/pagination": "workspace:^",
     "@services/post-publication": "workspace:^",
@@ -62,7 +63,7 @@
     "sql-template-strings": "^2.2.2",
     "ssrf-guard": "^2.3.0",
     "uuid": "^14.0.3",
-    "valkyries": "^1.0.0"
+    "valkyries": "^1.0.1"
   },
   "devDependencies": {
     "@queues/background": "workspace:^",

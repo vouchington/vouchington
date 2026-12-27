@@ -152,13 +152,11 @@ describe('discussion', () => {
       const request = createRequest()
       await request.authenticateAs(user)
 
-      // First call succeeds
       await request
         .post('/api/v1/posts')
         .send({ post_type: 'story', story_id: story.id })
         .expect(201)
 
-      // Second call returns 409
       await request
         .post('/api/v1/posts')
         .send({ post_type: 'story', story_id: story.id })

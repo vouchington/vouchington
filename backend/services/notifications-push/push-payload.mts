@@ -26,7 +26,9 @@ export function buildNotificationPushPayload(
     notification.target_intent ??
     (notification.target_entity && !notification.community_slug && !isHousehold
       ? 'notifications_inbox'
-      : null)
+      : notification.entity_type === 'community_application_received'
+        ? 'community_applications'
+        : null)
   const targetEntity =
     notification.target_entity && notification.community_slug
       ? { ...(notification.target_entity as object), slug: notification.community_slug }
@@ -60,8 +62,12 @@ function getStructuredPushFallbackUrl(targetIntent: string | null, targetEntity:
     targetEntity.__entity_type === 'community' &&
     'slug' in targetEntity &&
     typeof targetEntity.slug === 'string'
-  )
-    return `/communities/${encodeURIComponent(targetEntity.slug)}`
+  ) {
+    const community = `/communities/${encodeURIComponent(targetEntity.slug)}`
+    return targetIntent === 'community_applications'
+      ? `${community}/settings/applications`
+      : community
+  }
   return '/'
 }
 

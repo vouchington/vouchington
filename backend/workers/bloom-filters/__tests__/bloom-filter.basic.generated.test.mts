@@ -100,14 +100,12 @@ describe('bloom-filter.generated (basic)', () => {
       slug: `bloom-unbookmark-topic-${random}`,
       createdById: fixture.user.id,
     })
-    // Bookmark then backfill so the filter is ready with the topic in it
     await bookmarkEntity(fixture.user, 'topic', { id: topicId }, 'follow')
     await backfillUserBookmarkBloomFilter(fixture.user.id)
 
     // Unbookmark — the bloom filter still has the entry (false positive)
     await unbookmarkEntity(fixture.user, 'topic', { id: topicId }, 'follow')
 
-    // The bloom filter should still report the topic as a candidate (false positive)
     const bloomCandidates = await checkBookmarkBloomCandidatesByRelations(
       fixture.user.id,
       [fixture.topicFollowRelationTableName],
@@ -116,7 +114,6 @@ describe('bloom-filter.generated (basic)', () => {
     expect(bloomCandidates[fixture.topicFollowRelationTableName]?.ready).toBe(true)
     expect(bloomCandidates[fixture.topicFollowRelationTableName]?.results[0]).toBe(true)
 
-    // But the DB lookup should confirm it's actually not bookmarked
     const bookmarks = await getBookmarksForEntities(fixture.user, 'topic', [topicId])
     expect(bookmarks[topicId]).toBeUndefined()
   })

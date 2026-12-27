@@ -16,10 +16,14 @@ for framework in vitest playwright; do
   fi
   started=$(date +%s%3N)
   code=0
-  timeout --kill-after=5s 160s "$runner/node_modules/.bin/no-mistakes" \
-    --timeout 150 --lock-timeout 10 tests plan "$framework" \
-    --base "$BASE_SHA" --head HEAD --environment pullRequest --format json --timings \
-    > "$PLANS_DIR/$framework.json" || code=$?
+  # A plan for a wide dependency bump can outgrow the runner's 16 GB, which kills the whole job
+  # before the fallback below. The cap (in KiB) makes the planner fail alone instead.
+  (
+    ulimit -v 12000000 &&
+      exec timeout --kill-after=5s 160s "$runner/node_modules/.bin/no-mistakes" \
+        --timeout 150 --lock-timeout 10 tests plan "$framework" \
+        --base "$BASE_SHA" --head HEAD --environment pullRequest --format json --timings
+  ) > "$PLANS_DIR/$framework.json" || code=$?
   elapsed=$(($(date +%s%3N) - started))
   printf '{"wallTimeMs":%s,"exitCode":%s}\n' "$elapsed" "$code" > "$PLANS_DIR/$framework.metrics"
   if [ "$code" -ne 0 ]; then

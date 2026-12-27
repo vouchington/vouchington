@@ -190,7 +190,6 @@ describe('GET /api/v1/topics/:idOrSlug/claims', () => {
     const response = await request.get(`/api/v1/topics/${topicSlug}/claims`).expect(200)
     expect(Array.isArray(response.body.results)).toBe(true)
     expect(response.body.results.length).toBeGreaterThan(0)
-    // Each claim has a state field
     expect(response.body.results[0].state).toBeDefined()
   })
 

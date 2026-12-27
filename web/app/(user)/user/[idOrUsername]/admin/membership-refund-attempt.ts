@@ -12,6 +12,7 @@ import type { MembershipRefundFormState } from './membership-refund-form.types.t
 import type { RefundRequest } from './membership-refund-request.ts'
 import type { RefundableCharge } from '@/types/api-responses'
 import { majorUnitsInputValue } from '@/lib/money'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 
 const STORAGE_KEY_PREFIX = 'voucha:membership-refund-attempt:v2:'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -99,6 +100,7 @@ export function useMembershipRefundAttempt(
   scope: MembershipRefundAttemptScope,
   charges: RefundableCharge[],
 ) {
+  const uiLocale = useUiLocale()
   const storedValue = useSyncExternalStore(
     subscribeToMembershipRefundAttempt,
     () => readStoredValue(scope),
@@ -114,7 +116,9 @@ export function useMembershipRefundAttempt(
     formState: {
       reason: attempt.request.reason,
       cancel: attempt.request.cancel,
-      amountStr: attempt.request.amount ? majorUnitsInputValue(attempt.request.amount) : '',
+      amountStr: attempt.request.amount
+        ? majorUnitsInputValue(attempt.request.amount, uiLocale)
+        : '',
       note: attempt.request.note ?? '',
     } satisfies MembershipRefundFormState,
     reconciliationRetryAt: attempt.reconciliationRetryAt,

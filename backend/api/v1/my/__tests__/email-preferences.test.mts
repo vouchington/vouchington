@@ -108,7 +108,33 @@ describe('POST /api/v1/email-unsubscribe', () => {
     vi.unstubAllEnvs()
   })
 
-  it('does not require login to unsubscribe from outcome emails', async () => {
+  it.each(['outcome_emails', 'news_digest', 'community_digest'] as const)(
+    'redirects and previews only the %s category without changing preferences',
+    async category => {
+      const user = await createTestUser()
+      const before = await getEmailPreferences(user.id)
+      const token = emailUnsubscribeToken(user.id, category)
+      const query = `?token=${encodeURIComponent(token)}`
+      await createRequest()
+        .get(`/api/v1/email-unsubscribe${query}`)
+        .expect(302)
+        .expect('Location', `/email/unsubscribe${query}`)
+      await createRequest()
+        .post('/api/v1/email-unsubscribe/preview')
+        .send({ token })
+        .expect(200, { category })
+      await expect(getEmailPreferences(user.id)).resolves.toEqual(before)
+    },
+  )
+
+  it('rejects invalid previews', async () => {
+    await createRequest()
+      .post('/api/v1/email-unsubscribe/preview')
+      .send({ token: 'invalid' })
+      .expect(400)
+  })
+
+  it('accepts a signed one-click form without login', async () => {
     const user = await createTestUser()
     const token = emailUnsubscribeToken(user.id, 'outcome_emails')
     const request = createRequest()
@@ -117,7 +143,7 @@ describe('POST /api/v1/email-unsubscribe', () => {
       .post(`/api/v1/email-unsubscribe?token=${encodeURIComponent(token)}`)
       .set('Content-Type', 'application/x-www-form-urlencoded')
       .send('List-Unsubscribe=One-Click')
-      .expect(200)
+      .expect(200, { ok: true })
 
     await expect(getEmailPreferences(user.id)).resolves.toMatchObject({
       is_engagement_emails_enabled: false,

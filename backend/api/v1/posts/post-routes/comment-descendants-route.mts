@@ -18,7 +18,7 @@ import {
 } from '@services/posts'
 import type { CommunityMemberRole } from '@services/communities/types'
 import app from '../../../app.mts'
-import { withCommentPermissions } from '../comment-permissions.mts'
+import { prepareCommentPage } from '../comment-permissions.mts'
 import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import { getRouteAccessPost } from '@services/posts/route-access'
@@ -126,14 +126,7 @@ app.route('/api/v1/posts/:idOrSlug/ancestors').get(async (ctx: Context) => {
     page_info: pageInfo,
     posts: postsPromise.then(postBatch => {
       const byId = indexById(postBatch)
-      if (!currentUser) return byId
-      const contentEditNow = Date.now()
-      return Object.fromEntries(
-        Object.entries(byId).map(([id, post]) => [
-          id,
-          withCommentPermissions(currentUser, post, communityMemberRole, contentEditNow),
-        ]),
-      )
+      return currentUser ? prepareCommentPage(currentUser, byId, communityMemberRole) : byId
     }),
     posts_metrics: Promise.all([postsPromise, getPostMetricsByAnyCachedBatch(ancestorIds)]).then(
       ([postBatch, metrics]) => indexById(maskPlaceholderMetrics(postBatch, metrics)),

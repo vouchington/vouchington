@@ -5,7 +5,6 @@ import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-que
 import { detectCommunityLanguage } from '../entities/communities.mts'
 import { detectCrawlLanguage } from '../entities/crawls.mts'
 import { detectPostLanguage } from '../entities/posts.mts'
-import { detectRssFeedItemLanguage } from '../entities/rss-feed-items.mts'
 import { detectTopicLanguage } from '../entities/topics.mts'
 import { detectUserLanguage } from '../entities/users.mts'
 
@@ -14,7 +13,6 @@ describe('single-entity language detection reads the replica and fails when the 
     ['detectCommunityLanguage', detectCommunityLanguage],
     ['detectCrawlLanguage', detectCrawlLanguage],
     ['detectPostLanguage', detectPostLanguage],
-    ['detectRssFeedItemLanguage', detectRssFeedItemLanguage],
     ['detectTopicLanguage', detectTopicLanguage],
     ['detectUserLanguage', detectUserLanguage],
   ])('%s', async (marker, detect) => {

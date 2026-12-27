@@ -86,9 +86,9 @@ export function ReviewTopicsFieldset({
               rating={entry.rating}
               onChange={r => onReviewRatingChange(index, r)}
               label={
-                entry.topicName ||
-                (entry.topicId ? t('shared.topic.unavailable') : '') ||
-                t('extracted.posts.postFormSections.topicIndex_f447ddc0', { index: index + 1 })
+                entry.topicId
+                  ? entry.topicName || t('shared.topic.unavailable')
+                  : t('extracted.posts.postFormSections.topicIndex_f447ddc0', { index: index + 1 })
               }
             />
           </div>

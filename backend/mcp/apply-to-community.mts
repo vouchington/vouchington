@@ -1,8 +1,9 @@
+import { enqueueCommunityLifecycleNotificationPush } from '@services/notifications/create-community-lifecycle-notification'
 import assert from 'http-assert'
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
 import { isUUID } from '@modules/utils'
 import {
-  createApplication,
+  insertApplication,
   getCommunityOrThrow,
   validateCommunitySlug,
 } from '@services/communities'
@@ -98,7 +99,8 @@ const tool: Tool<Args, Result> = {
       422,
       'message must be 5000 characters or fewer',
     )
-    return admitDelegatedCreate({
+    let notifications: Array<{ userId: string; notificationId: string }> = []
+    const result = await admitDelegatedCreate({
       authority,
       currentUser: user,
       idempotencyKey: args.idempotency_key,
@@ -107,14 +109,15 @@ const tool: Tool<Args, Result> = {
       intent: { community_id: communityRef, answers: args.answers, message: message ?? null },
       execute: async query => {
         const community = await getCommunityOrThrow(communityRef, { query })
-        const application = await createApplication(
+        const { application, notifications: inserted } = await insertApplication(
+          query,
           user.id,
           getRequestContentProvenance(),
           community.id,
           args.answers,
           message,
-          { query },
         )
+        notifications = inserted
         return {
           success: true as const,
           application: {
@@ -126,6 +129,8 @@ const tool: Tool<Args, Result> = {
         }
       },
     })
+    await enqueueCommunityLifecycleNotificationPush(notifications)
+    return result
   },
 }
 

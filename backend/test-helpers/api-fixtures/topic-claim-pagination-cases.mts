@@ -1,3 +1,4 @@
+import { encodeCursor } from '@modules/pagination'
 import type { ApiFixtureCase } from './types.mts'
 
 const claim = {
@@ -70,7 +71,18 @@ export const topicClaimPaginationApiFixtureCases: ApiFixtureCase[] = [
     route: { routeTemplate: '/api/v1/admin/topic-claims' },
     auth: 'fixture-admin',
     status: 200,
-    body: { claims: [adminClaim] },
+    body: {
+      claims: [adminClaim],
+      page_info: {
+        has_next_page: false,
+        start_cursor: encodeCursor({
+          id: adminClaim.id,
+          scope: 'topic-claims:staff:pending:id-desc',
+        }),
+        end_cursor: null,
+      },
+    },
+    pending: true,
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
     migratedFrom: ['backend/api/v1/admin/topic-claims.mts'],
   },

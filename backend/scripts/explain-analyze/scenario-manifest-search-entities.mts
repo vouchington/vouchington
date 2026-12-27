@@ -4,7 +4,6 @@ import { RELATION_SCENARIOS } from './relation-scenarios.mts'
 export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'active-community-agent-prompts',
   'autotagger-agent-candidate-topics',
-  'detect-rss-feed-item-language',
   'detect-rss-feed-item-language-batch',
   'import-community-list',
   'identity-verification-attempt-membership-gate',

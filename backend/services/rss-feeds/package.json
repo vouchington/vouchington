@@ -64,12 +64,12 @@
     "@ts-shared/utils": "workspace:^",
     "@voucha/config": "workspace:^",
     "@vouchington/http-transport": "^0.2.2",
-    "@vouchington/postgres": "^0.11.0",
+    "@vouchington/postgres": "^0.12.0",
     "http-assert": "^1.5.0",
     "http-errors": "^2.0.1",
     "sql-template-strings": "^2.2.2",
     "uuid": "^14.0.3",
-    "valkyries": "^1.0.0"
+    "valkyries": "^1.0.1"
   },
   "devDependencies": {
     "@data-stores/valkey-core": "workspace:^",

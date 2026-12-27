@@ -8,7 +8,6 @@ export type LanguageDetectionJob = Extract<
   {
     name:
       | 'content-analysis.post'
-      | 'content-analysis.rss_feed_item'
       | 'content-analysis.crawl'
       | 'content-analysis.community'
       | 'content-analysis.user'

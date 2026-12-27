@@ -1,5 +1,5 @@
 import type { QueryOptions } from '@data-stores/psql/types'
-import { read, type QueryExecutor } from '@data-stores/psql'
+import { read, write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { createHash } from 'node:crypto'
 import assert from 'http-assert'
@@ -14,18 +14,19 @@ import { isUUID } from '@modules/utils'
 import type { TopicClaim } from './config.mts'
 import { CANONICAL_TOPIC_LABEL_SQL, canonicalTopicLabelJoins } from '@modules/topic-labels'
 
-const CLAIM_SELECT = sql`
-  tc.id, tc.topic_id, tc.claimant_user_id, tc.verification_method, tc.claimed_role, tc.evidence, tc.submitted_at, tc.verified_at, tc.verified_by_id, tc.rejected_at, tc.rejected_by_id, tc.rejection_reason, tc.revoked_at, tc.revoked_by_id, tc.revocation_reason, tc.verification_hostname_id, tc.verification_token_issued_at, tc.domain_verified_at, tc.created_at, tc.updated_at,
-  `.append(CANONICAL_TOPIC_LABEL_SQL).append(sql` AS topic_name,
+const CLAIM_COLUMNS = sql`
+  tc.id, tc.topic_id, tc.claimant_user_id, tc.verification_method, tc.claimed_role, tc.evidence, tc.submitted_at, tc.verified_at, tc.verified_by_id, tc.rejected_at, tc.rejected_by_id, tc.rejection_reason, tc.revoked_at, tc.revoked_by_id, tc.revocation_reason, tc.verification_hostname_id, tc.verification_token_issued_at, tc.domain_verified_at, tc.created_at, tc.updated_at`
+const CLAIM_SELECT = sql``.append(CLAIM_COLUMNS).append(', ').append(CANONICAL_TOPIC_LABEL_SQL)
+  .append(sql` AS topic_name,
   claimant_profile.username AS claimant_username,
   claimant_profile.verified_display_name AS claimant_display_name
 `)
 
-const CLAIM_FROM = sql`
-  FROM topic_claims tc
-  `.append(canonicalTopicLabelJoins('claim')).append(sql`
+const CLAIM_JOINS = sql` `.append(canonicalTopicLabelJoins('claim')).append(sql`
   LEFT JOIN view_users_public claimant_profile ON claimant_profile.id = tc.claimant_user_id
 `)
+
+const CLAIM_FROM = sql` FROM topic_claims tc `.append(CLAIM_JOINS)
 
 export async function getTopicClaimById(
   id: string,
@@ -90,7 +91,8 @@ export async function listTopicClaimsForTopic(
     } else query.append(sql` AND tc.id < ${afterId}`)
   }
   query.append(sql` ORDER BY tc.id DESC LIMIT ${limit + 1}`)
-  const { rows } = await read<TopicClaim>(query, options)
+  // The claim page refreshes immediately after creation, evidence submission and verification.
+  const { rows } = await write<TopicClaim>(query, options)
   return buildClaimPage(rows, limit, scope)
 }
 
@@ -136,17 +138,31 @@ function buildClaimPage(rows: TopicClaim[], limit: number, scope: string): Topic
   }
 }
 
-export async function listPendingTopicClaims(): Promise<TopicClaim[]> {
-  const { rows } = await read<TopicClaim>(
-    sql`/* listPendingTopicClaims */
-    SELECT `
-      .append(CLAIM_SELECT)
-      .append(CLAIM_FROM).append(sql`
-    WHERE tc.submitted_at IS NOT NULL
-      AND tc.verified_at IS NULL
-      AND tc.rejected_at IS NULL
-    ORDER BY tc.submitted_at DESC
-  `),
-  )
-  return rows
+export async function listStaffTopicClaims(
+  options: TopicClaimPageOptions & QueryOptions & { verified?: boolean } = {},
+) {
+  const limit = parseBoundedIntegerLimit(options.limit, { min: 1, ...getPaginationLimits() })
+  const scope = `topic-claims:staff:${options.verified ? 'verified' : 'pending'}:id-desc`
+  const afterId = options.after
+    ? decodeScopedUuidCursor(options.after, scope, 'Invalid claim cursor').id
+    : undefined
+  const query = sql`/* listStaffTopicClaims */ SELECT `
+    .append(CLAIM_SELECT)
+    .append(sql` FROM (SELECT `)
+    .append(CLAIM_COLUMNS)
+    .append(sql` FROM topic_claims tc`)
+    .append(
+      options.verified
+        ? sql` WHERE tc.verified_at IS NOT NULL AND tc.revoked_at IS NULL`
+        : sql` WHERE tc.submitted_at IS NOT NULL AND tc.verified_at IS NULL AND tc.rejected_at IS NULL`,
+    )
+  if (afterId) query.append(sql` AND tc.id < ${afterId}`)
+  query
+    .append(sql` ORDER BY tc.id DESC LIMIT ${limit + 1}) tc`)
+    .append(CLAIM_JOINS)
+    .append(sql` ORDER BY tc.id DESC`)
+  // A queue refresh immediately after a decision must reflect the new state.
+  const { rows } = await write<TopicClaim>(query, options)
+  const { results, page_info } = buildClaimPage(rows, limit, scope)
+  return { claims: results, page_info }
 }

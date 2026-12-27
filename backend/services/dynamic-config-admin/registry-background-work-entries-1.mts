@@ -52,6 +52,7 @@ export const backgroundWorkEntries1 = [
       backfill_batch_size: 'Backfill batch size for language detection processing.',
       backfill_max_rows_per_run:
         'Maximum language detection rows read by one retained backfill pass.',
+      rss_import_batch_size: 'Imported RSS items whose language one queued job detects.',
     },
   }),
   defineBoundedWorkNamespace({

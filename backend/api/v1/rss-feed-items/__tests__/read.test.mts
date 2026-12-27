@@ -66,9 +66,7 @@ describe('DELETE /api/v1/rss-feed-items/:id/read', () => {
   it('marks an rss_feed_item as unread (204)', async () => {
     const request = createRequest()
     await request.authenticateAs(user)
-    // First mark read
     await request.put(`/api/v1/rss-feed-items/${rssFeedItemId}/read`).expect(204)
-    // Then unread
     await request.delete(`/api/v1/rss-feed-items/${rssFeedItemId}/read`).expect(204)
   })
 

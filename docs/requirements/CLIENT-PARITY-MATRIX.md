@@ -33,6 +33,7 @@ See also: [Native Client Strategy](../overview/architecture/native-clients.md),
 Each gap applies to both Swift and .NET unless it names a client. A gap with no link has no issue in
 the clients repository yet.
 
+- Swift and .NET are pending for `community_application_received`, its localized title and body, and opening the community applications page.
 - Swift and .NET are pending for community invitation notifications, previews, link copying, and accepting or declining by invitation ID.
 
 ### Post deletion
@@ -41,6 +42,10 @@ the clients repository yet.
   community, explain the author’s appeal and offer a separate, explicit second Delete.
   Send `expected_removed=true` only after observing `removed_from_community` on the post or
   staff report. Refresh on HTTP 409 and require a new decision.
+
+### Folded comments
+
+- Swift and .NET still need to honor `comment_fold_reason` in threads and permalink trails and remember revealed comments for the page view.
 
 ### Calls that fail today
 
@@ -94,6 +99,11 @@ the clients repository yet.
 - Read topic asides from `GET /api/v1/topics/:idOrSlug/relation-previews`.
 - Page a topic's parents and children independently, and show each total.
 
+### Topic claims
+
+- Topic claim links and decision notices need native support for the `topic_claim` entity and `topic_claim_verified`, `topic_claim_rejected` and `topic_claim_revoked` kinds (#10408).
+- Topic claims need claimant status and retry, paginated staff review and revocation, and cursor support for the pending claims tool (#10408).
+
 ### Communities
 
 - Send `review_version`, or a report's `target_review_version`, when a community moderator rejects a
@@ -129,6 +139,11 @@ the clients repository yet.
 - Swift: poll pending analytics in the inline admin rows.
 
 ### Staff and MCP
+
+- Swift and .NET still need to show plain-text excerpts on community and staff report cards
+  and link to the full comment or post when the excerpt is truncated.
+- Swift and .NET need to use `preview.declared_language` and `preview.lingua_rs_detected_language`
+  for the excerpt independently of the title.
 
 - Show and filter report clusters by `about_community_moderator`.
 - Finish the copyright AI review flows

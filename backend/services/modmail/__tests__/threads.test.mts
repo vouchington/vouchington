@@ -9,7 +9,8 @@ import {
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { openModmailThread, assignModmailThread, resolveModmailThread } from '../threads.mts'
-import { getCommunityModmailInbox, getMyModmailThreads } from '../threads-get.mts'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
+import { getCommunityModmailInbox, getModmailThread, getMyModmailThreads } from '../threads-get.mts'
 import { loadModmailReplyAccess, replyToModmailThread } from '../member-actions.mts'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -210,6 +211,29 @@ describe('resolveModmailThread', () => {
     const fields = await getTestConversationThreadFields(thread.id)
     expect(fields.resolved_at).not.toBeNull()
     expect(fields.resolved_by_id).toBe(owner.id)
+  })
+})
+
+describe('getModmailThread', () => {
+  it('reads the resolution from the writer after a moderator reply loses the race', async () => {
+    const owner = await createTestUser()
+    const moderator = await createTestUser()
+    const subject = await createTestUser()
+    const community = await createTestCommunity(owner.id)
+    await addModToCommunity(community.id, moderator.id)
+    const thread = await openModmailThread(subject.id, community.id, subject.id)
+    const access = await loadModmailReplyAccess(moderator, community.id, thread.id)
+
+    await resolveModmailThread(thread.id, owner.id)
+    await expect(
+      replyToModmailThread(moderator, access, WEB_PROVENANCE, 'Late reply'),
+    ).rejects.toMatchObject({ status: 409 })
+
+    const { result, pools } = await observeTestPostgresQueryPools('/* getModmailThread */', () =>
+      getModmailThread(thread.id),
+    )
+    expect(pools).toEqual(['write'])
+    expect(result).toMatchObject({ resolved_by_id: owner.id, resolved_at: expect.anything() })
   })
 })
 

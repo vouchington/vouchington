@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { backgroundCpu } from '@queues/background-cpu/queues'
 import { insertTestRssFeedDirect } from '@voucha/test-helpers'
-import { observeAddedJobs, rssFeedItemLanguageJobFor } from '@voucha/test-helpers/added-jobs'
+import {
+  observeAddedJobs,
+  rssFeedItemLanguageJobFor,
+  searchRssFeedItemLanguageJobs,
+} from '@voucha/test-helpers/added-jobs'
 import { getRssFeedItemSourceHash } from '@voucha/test-helpers/entities/rss-feed-item-storage'
 import { rssFeedItemSourceHash } from '../content-markdown.mts'
 import { getRssFeedItemById } from '../get.mts'
@@ -58,9 +62,6 @@ async function crawlOnce(fields: Partial<CrawledRssFeedItem> = {}) {
   return { feedId: feed.id, item, id: created!.id }
 }
 
-const searchLanguageJobs = (id: string) =>
-  backgroundCpu.searchJobs({ name: 'content-analysis.rss_feed_item', data: { id } })
-
 describe('upsertRssFeedItems when only discarded HTML changed', () => {
   it('saves the new source hash and queues nothing', async () => {
     const added = observeAddedJobs(backgroundCpu)
@@ -69,14 +70,14 @@ describe('upsertRssFeedItems when only discarded HTML changed', () => {
     // Creation queues language detection without waiting, so wait for it before clearing.
     await added.waitFor(rssFeedItemLanguageJobFor(id))
     added.close()
-    await Promise.all((await searchLanguageJobs(id)).map(job => job.remove()))
+    await Promise.all((await searchRssFeedItemLanguageJobs(id)).map(job => job.remove()))
     const recrawled = { ...item, body_html: LAZY }
 
     expect(await upsertRssFeedItems(feedId, [recrawled])).toEqual([])
 
     expect(await getRssFeedItemSourceHash(id)).toEqual(rssFeedItemSourceHash(recrawled))
     expect((await getRssFeedItemById(id))!.data).toEqual(stored!.data)
-    expect(await searchLanguageJobs(id)).toEqual([])
+    expect(await searchRssFeedItemLanguageJobs(id)).toEqual([])
   })
 
   it.each(CHANGES)('writes a changed %s', async (_field, change) => {

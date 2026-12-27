@@ -147,7 +147,6 @@ describe('recommended-rss-feeds', () => {
         title: `Already Followed Feed ${random}`,
       })
 
-      // Both the user and their friend follow this feed
       await insertEntityRelation(
         'relation__user__follow__rss_feed',
         selfFriend.id,

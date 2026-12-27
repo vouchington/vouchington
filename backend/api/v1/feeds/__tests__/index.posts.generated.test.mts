@@ -33,12 +33,10 @@ describe('GET /api/v1/feeds/posts/:feed_type', () => {
 
     const response = await findFeedPost(request, '/api/v1/feeds/posts/follow_users', post.id)
 
-    // Streaming pattern: posts, posts_metrics are objects
     expect(typeof response.body.posts).toBe('object')
     expect(typeof response.body.posts_metrics).toBe('object')
     expect(Array.isArray(response.body.results)).toBe(true)
 
-    // Find post in the results array, then check the posts object
     const foundResult = response.body.results.find((r: { id: string }) => r.id === post.id)
     expect(foundResult).toBeDefined()
     expect(response.body.posts[post.id]).toBeDefined()
@@ -104,7 +102,6 @@ describe('GET /api/v1/feeds/posts/:feed_type', () => {
 
     const post = await createTestPost({ user: postCreator })
 
-    // Relate post to topic
     await relatePostToTopic(postCreator, post, topic)
     await readCommittedFollowTopicsFeedPost(user, post.id, getPostFeedIds)
 
@@ -158,7 +155,6 @@ describe('GET /api/v1/feeds/posts/:feed_type', () => {
       .query({ limit: '5', post_types: 'discussion' })
       .expect(200)
 
-    // Streaming pattern: posts should be an object
     expect(typeof response.body.posts).toBe('object')
     expect(Array.isArray(response.body.posts)).toBe(false)
   })
@@ -168,7 +164,6 @@ describe('GET /api/v1/feeds/posts/:feed_type', () => {
     const followedUser = await createTestUser()
     await followUser(user, followedUser)
 
-    // Create multiple posts
     const posts = []
     for (let i = 0; i < 3; i++) {
       const post = await createTestPost({ user: followedUser })
@@ -180,14 +175,12 @@ describe('GET /api/v1/feeds/posts/:feed_type', () => {
 
     const response = await findFeedPost(request, '/api/v1/feeds/posts/follow_users', posts[0]!.id)
 
-    // Verify streaming pattern structure
     expect(typeof response.body.posts).toBe('object')
     expect(typeof response.body.posts_metrics).toBe('object')
     expect(Array.isArray(response.body.posts)).toBe(false)
     expect(Array.isArray(response.body.posts_metrics)).toBe(false)
     expect(Array.isArray(response.body.results)).toBe(true)
 
-    // Verify each result has corresponding entities
     expect(response.body.results.length).toBeGreaterThan(0)
     response.body.results.forEach((result: { id: string }) => {
       expect(response.body.posts[result.id]).toBeDefined()
@@ -228,7 +221,6 @@ describe('GET /api/v1/feeds/posts/:feed_type', () => {
     expect(typeof response.body.post_elections).toBe('object')
     expect(Array.isArray(response.body.post_elections)).toBe(false)
 
-    // If our post appears in the results, verify its election entry has vote fields
     const foundResult = response.body.results.find((r: { id: string }) => r.id === post.id)
     expect(foundResult).toBeDefined()
     expect(response.body.post_elections[post.id]).toHaveProperty('votes_score_net')

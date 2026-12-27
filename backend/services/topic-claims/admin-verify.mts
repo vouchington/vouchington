@@ -1,5 +1,5 @@
 import { recordModeratorAction } from '@services/moderator-actions'
-import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
+import { commitTopicClaimDecision } from './decision.mts'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { TopicClaim } from './config.mts'
@@ -18,7 +18,7 @@ export async function adminVerifyTopicClaim(
   staffUserId: string,
   claimId: string,
 ): Promise<TopicClaim> {
-  return runWithTransaction(undefined, async (transaction: TransactionQuery) => {
+  return commitTopicClaimDecision('verified', async transaction => {
     const { rows } = await transaction<TopicClaim>(
       sql`/* adminVerifyTopicClaim */
     UPDATE topic_claims
@@ -50,7 +50,7 @@ export async function rejectTopicClaim(
   rejectionReason: string,
 ): Promise<TopicClaim> {
   assert(rejectionReason.trim().length > 0, 422, 'rejection_reason is required')
-  return runWithTransaction(undefined, async (transaction: TransactionQuery) => {
+  return commitTopicClaimDecision('rejected', async transaction => {
     const { rows } = await transaction<TopicClaim>(
       sql`/* rejectTopicClaim */
     UPDATE topic_claims

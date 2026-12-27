@@ -6,6 +6,7 @@ export const nativeModerationReportApiFixtureCases = [
   ...nativeModerationReportDetailApiFixtureCases,
   fixtureCase({
     id: 'native.moderation.reports.default',
+    pending: true,
     backendResponseContractKey: 'GET:/api/v1/reports#staff',
     method: 'GET',
     path: '/api/v1/reports',

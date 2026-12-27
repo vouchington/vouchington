@@ -90,6 +90,40 @@
       "user_id": "user-1",
       "user_warning_id": null
     },
+    "00000000-0000-7000-8000-000000000103": {
+      "__entity_type": "notification",
+      "actor_user_id": null,
+      "community_application_id": null,
+      "community_id": "community-1",
+      "conversation_id": null,
+      "copyright_notice_delivery_work_item_id": null,
+      "copyright_notice_id": null,
+      "created_at": "2026-01-01T00:00:00Z",
+      "entity_type": "community_application_received",
+      "event_key": null,
+      "household_id": null,
+      "id": "00000000-0000-7000-8000-000000000103",
+      "kind": "community_application_received",
+      "moderation_appeal_id": null,
+      "moderation_report_id": null,
+      "params": {},
+      "post_id": null,
+      "pushed_at": null,
+      "read_at": null,
+      "review_dispute_id": null,
+      "rss_feed_item_id": null,
+      "sent_by_id": null,
+      "target_entity": {
+        "__entity_type": "community",
+        "id": "community-1"
+      },
+      "target_intent": null,
+      "target_path": null,
+      "top_post_id": null,
+      "updated_at": "2026-01-01T00:00:00Z",
+      "user_id": "user-1",
+      "user_warning_id": null
+    },
     "n1": {
       "__entity_type": "notification",
       "actor_user_id": "user-1",
@@ -146,6 +180,11 @@
     {
       "__entity_type": "notification",
       "id": "00000000-0000-7000-8000-000000000101",
+      "read_at": null
+    },
+    {
+      "__entity_type": "notification",
+      "id": "00000000-0000-7000-8000-000000000103",
       "read_at": null
     },
     {

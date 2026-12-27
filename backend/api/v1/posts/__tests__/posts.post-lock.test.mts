@@ -229,7 +229,6 @@ describe('POST/DELETE /api/v1/posts/:idOrSlug/lock', () => {
         isAnonymous: true,
       })
 
-      // Author locks their own anonymous post
       const lockReq = createRequest()
       await lockReq.authenticateAs(anonAuthor)
       await lockReq.post(`/api/v1/posts/${anonPostId}/lock`).expect(204)

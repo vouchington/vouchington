@@ -1,48 +1,46 @@
 import { describe, expect, it } from 'vitest'
 import {
-  formatMoney,
-  formatScaledMoney,
-  formatScaledMoneyAggregate,
-  formatScaledMoneyAggregateList,
-  majorUnitsInputValue,
   compatibleMoneyInputValue,
+  formatMoney,
+  formatMoneyList,
+  majorUnitsInputValue,
   monthlyEquivalent,
+  parseMajorUnitMoneyDraft,
 } from './money'
 
 describe('web money formatting', () => {
-  it('formats ordinary USD minor units without floating-point arithmetic', () => {
+  it('formats and parses each currency at its catalog precision', () => {
     expect(formatMoney({ amount: 12_345, currency: 'usd' }, 'en-US')).toBe('$123.45')
-  })
-
-  it('formats zero-decimal JPY', () => {
     expect(formatMoney({ amount: 12_345, currency: 'jpy' }, 'en-US')).toBe('¥12,345')
+    expect(parseMajorUnitMoneyDraft('12.34', 'usd', 'en')).toEqual({
+      accepted: true,
+      money: { amount: 1234, currency: 'usd' },
+    })
+    expect(parseMajorUnitMoneyDraft('12.34', 'jpy', 'en')).toEqual({ accepted: false })
   })
 
-  it('formats a six-decimal point value exactly', () => {
-    expect(formatScaledMoney({ amount: 35_000, currency: 'usd', scale: 6 }, 'en-US')).toBe('$0.035')
-  })
+  it.each(['en', 'es', 'fr', 'pt'])(
+    'fills an input with a value that parses back in %s',
+    locale => {
+      const money = { amount: 123_456, currency: 'usd' } as const
+      expect(parseMajorUnitMoneyDraft(majorUnitsInputValue(money, locale), 'usd', locale)).toEqual({
+        accepted: true,
+        money,
+      })
+    },
+  )
 
-  it('preserves all scale-six digits at the JSON safe integer maximum', () => {
+  it('joins the totals of several currencies and shows zero when there are none', () => {
     expect(
-      formatScaledMoney({ amount: Number.MAX_SAFE_INTEGER, currency: 'usd', scale: 6 }, 'en-US'),
-    ).toBe('$9,007,199,254.740991')
-  })
-
-  it('formats exact scaled aggregates beyond the JSON-safe integer range', () => {
-    expect(
-      formatScaledMoneyAggregate(
-        { amount: '180143985094819820000', currency: 'usd', scale: 6 },
+      formatMoneyList(
+        [
+          { amount: '180143985094819820000', currency: 'usd', scale: 6 },
+          { amount: '5000000', currency: 'jpy', scale: 6 },
+        ],
         'en-US',
       ),
-    ).toBe('$180,143,985,094,819.82')
-    expect(formatScaledMoneyAggregateList([], 'en-US')).toBe('0')
-  })
-
-  it('returns canonical major-unit input strings', () => {
-    expect(majorUnitsInputValue({ amount: 35_000, currency: 'usd', scale: 6 })).toBe('0.035')
-    expect(majorUnitsInputValue({ amount: 12_300, currency: 'usd' })).toBe('123')
-    expect(majorUnitsInputValue({ amount: 12_345, currency: 'usd' })).toBe('123.45')
-    expect(majorUnitsInputValue({ amount: 12_345, currency: 'jpy' })).toBe('12345')
+    ).toBe('$180,143,985,094,819.82, ¥5')
+    expect(formatMoneyList([], 'en-US')).toBe('0')
   })
 
   it('derives input precision and clears drafts unsupported by a selected currency', () => {

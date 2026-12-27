@@ -33,8 +33,6 @@ describe('MFA API Routes', () => {
     user = await createTestUser()
   })
 
-  // ─── GET /api/v1/auth/mfa/status ──────────────────────────────────────────
-
   describe('GET /api/v1/auth/mfa/status', () => {
     it('returns MFA status for authenticated user', async () => {
       const req = createRequest()
@@ -76,8 +74,6 @@ describe('MFA API Routes', () => {
       expect(res.body.has_mfa).toBe(true)
     })
   })
-
-  // ─── POST /api/v1/auth/mfa/totp/verification ──────────────────────────────
 
   describe('POST /api/v1/auth/mfa/totp/verification', () => {
     it('returns 415 without JSON content-type', async () => {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { toast, Toaster } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
@@ -55,7 +55,8 @@ describe('error messages in Spanish', () => {
       expect(onError(error, { fallback: 'Fallback' })).toBe(SIGNED_OUT)
     })
 
-    expect(await screen.findByText(SIGNED_OUT)).toBeVisible()
+    // Sonner adds the message before it makes it visible.
+    await waitFor(() => expect(screen.getByText(SIGNED_OUT)).toBeVisible())
     const signIn = screen.getByRole('link', { name: 'Iniciar sesión' })
     expect(signIn).toHaveAttribute('href', '/login')
     expect(signIn).toHaveAttribute('target', '_blank')

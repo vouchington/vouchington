@@ -78,6 +78,12 @@ async function runCpuJob(rawJob: Job<unknown>): Promise<unknown> {
     await processStaydownHash(id)
     return { success: true }
   }
+  if (route === 'rss-language-detection' && job.name === 'content-analysis.rss_feed_items') {
+    const { processRssFeedItemsLanguageDetection } =
+      await import('@workers/content-analysis/processors')
+    await processRssFeedItemsLanguageDetection(job.data.ids)
+    return { success: true }
+  }
   if (route === 'language-backfill' || route === 'language-detection') {
     const localName = job.name.slice('content-analysis.'.length)
     if (isLanguageBackfillJob(job))

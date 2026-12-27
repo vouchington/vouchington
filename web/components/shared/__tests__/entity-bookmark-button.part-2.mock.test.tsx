@@ -38,6 +38,27 @@ describe('EntityBookmarkButton', () => {
     mockToastError.mockReset()
   })
 
+  it('restores the follow button when the person has blocked the viewer', async () => {
+    mockBookmarkEntity.mockRejectedValueOnce(
+      new ApiError('Forbidden', 403, { code: 'USER_FOLLOW_BLOCKED' }),
+    )
+    render(
+      <EntityBookmarkButton
+        entityType='user'
+        entityId='user-1'
+        predicate='follow'
+        inactiveLabel='Follow'
+        activeLabel='Following'
+        initialActive={false}
+      />,
+    )
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Follow' }))
+    })
+    expect(screen.getByRole('button', { name: 'Follow' })).toHaveAttribute('aria-pressed', 'false')
+    expect(mockToastError).toHaveBeenCalledWith('You cannot follow this person.')
+  })
+
   it.each([
     [
       'follow',

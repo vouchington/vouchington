@@ -1,5 +1,18 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
+const pendingFields = [
+  'shared.experienceTemplate.form.freeForm',
+  'shared.experienceTemplate.form.freeFormOnly',
+  'shared.experienceTemplate.form.reportFormat',
+  'shared.experienceTemplate.form.selectAttempt',
+  'shared.experienceTemplate.form.selectOutcome',
+  'shared.experienceTemplate.form.topicRequired',
+].map(key => ({
+  key,
+  consumers: ['dotnet', 'swift'] as const,
+  pending: true as const,
+}))
+
 /** Experience form fields and household profile choices for vouchington-clients#1077. */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_73_EXPERIENCE_FIELDS = [
   'extracted.actions.thePostWasSavedTheCard_abfaafff',
@@ -37,8 +50,6 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_73_EXPERIENCE_FIELDS = [
   'shared.experienceTemplate.form.date',
   'shared.experienceTemplate.form.datePrecision',
   'shared.experienceTemplate.form.day',
-  'shared.experienceTemplate.form.freeForm',
-  'shared.experienceTemplate.form.freeFormOnly',
   'shared.experienceTemplate.form.householdMember',
   'shared.experienceTemplate.form.maximum',
   'shared.experienceTemplate.form.minimum',
@@ -52,14 +63,10 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_73_EXPERIENCE_FIELDS = [
   'shared.experienceTemplate.form.profileLoading',
   'shared.experienceTemplate.form.profileRetry',
   'shared.experienceTemplate.form.removeTopic',
-  'shared.experienceTemplate.form.reportFormat',
   'shared.experienceTemplate.form.saveProfile',
   'shared.experienceTemplate.form.saveSubjectProfile',
-  'shared.experienceTemplate.form.selectAttempt',
-  'shared.experienceTemplate.form.selectOutcome',
   'shared.experienceTemplate.form.self',
   'shared.experienceTemplate.form.subject',
-  'shared.experienceTemplate.form.topicRequired',
   'shared.experienceTemplate.form.yes',
   'shared.experienceTemplate.hard_inquiries_12m',
   'shared.experienceTemplate.is_business_application',
@@ -67,8 +74,9 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_73_EXPERIENCE_FIELDS = [
   'shared.experienceTemplate.stated_income_range',
   'shared.experienceTemplate.total_credit_limit_all_cards',
   'shared.experienceTemplate.years_of_credit_history',
-].map(key => ({
-  key,
-  consumers: ['dotnet', 'swift'],
-  pending: true,
-})) satisfies readonly NativeConsumerManifestEntry[]
+]
+  .map(key => ({
+    key,
+    consumers: ['dotnet', 'swift'] as const,
+  }))
+  .concat(pendingFields) satisfies readonly NativeConsumerManifestEntry[]

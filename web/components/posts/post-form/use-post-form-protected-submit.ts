@@ -164,6 +164,7 @@ export function usePostFormProtectedSubmit({
       postType,
       reviewContentValid: reviewMetrics.valid,
       reviewTopics: reviews.reviewTopics,
+      discussionCategories: discussions.discussionCategories,
     })
     if (!valid || isSubmittingRef.current) return
     isSubmittingRef.current = true

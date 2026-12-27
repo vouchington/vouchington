@@ -4,8 +4,7 @@ import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CurrencyCode, Money } from '@ts-shared/money'
-import { majorUnitsInputValue } from '@/lib/money'
-import { parseMajorUnitMoneyDraft } from '@/lib/money-input-draft'
+import { majorUnitsInputValue, parseMajorUnitMoneyDraft } from '@/lib/money'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useState } from 'react'
 
@@ -23,7 +22,7 @@ export function BankAccountMoneyInput({ id, label, disabled, money, currency, on
   const uiLocale = useUiLocale()
   const currencyIndicator = currency.toUpperCase()
   const currencyDescriptionId = `${id}-currency`
-  const externalValue = money ? majorUnitsInputValue(money) : ''
+  const externalValue = money ? majorUnitsInputValue(money, uiLocale) : ''
   const [inputState, setInputState] = useState(() => ({
     externalValue,
     currency,
@@ -64,7 +63,7 @@ export function BankAccountMoneyInput({ id, label, disabled, money, currency, on
             const parsedDraft = parseMajorUnitMoneyDraft(nextDraft, currency, uiLocale)
             if (!parsedDraft.accepted) return
             const nextExternalValue = parsedDraft.money
-              ? majorUnitsInputValue(parsedDraft.money)
+              ? majorUnitsInputValue(parsedDraft.money, uiLocale)
               : ''
             setInputState({
               externalValue: nextExternalValue,
