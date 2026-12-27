@@ -5,7 +5,10 @@ import Link from 'next/link'
 import { ExternalLinkIcon, ShieldAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { ReportTargetContent } from '@/components/moderation/report-target-content'
+import {
+  ReportTargetContent,
+  ReportTargetPreview,
+} from '@/components/moderation/report-target-content'
 import { ReportCountBadge } from '@/components/moderation/moderation-queue-badges'
 import { getUserLabel } from '@/lib/users/user-helpers'
 import { communityHref, createUserPathname } from '@/lib/links/entity-href'
@@ -61,6 +64,10 @@ export function AdminReportTargetCell({
             />
           </span>
         )}
+        <ReportTargetPreview
+          targetContent={report.target_content}
+          href={report.target_path}
+        />
         {canOpenAdmin &&
         report.admin_action_path &&
         report.admin_action_path !== report.target_path ? (

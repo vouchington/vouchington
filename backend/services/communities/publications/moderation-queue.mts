@@ -96,7 +96,15 @@ export async function searchCommunityModerationQueue(
     source === undefined || source === candidate
   const parts: SQLStatement[] = []
   if (wants('report'))
-    parts.push(buildCommunityReportQueueQuery(communityId, status, page, excludeReportAuthorUserId))
+    parts.push(
+      buildCommunityReportQueueQuery(
+        communityId,
+        status,
+        page,
+        excludeReportAuthorUserId,
+        viewerTier === 'moderator',
+      ),
+    )
   // Reviews expose unpublished post titles/paths; moderator only.
   if (includeModeratorSources && wants('community_review')) {
     parts.push(buildCommunityReviewQueueQuery(communityId, page))

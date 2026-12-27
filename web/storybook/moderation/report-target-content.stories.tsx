@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
-import { ReportTargetContent } from '@/components/moderation/report-target-content'
+import {
+  ReportTargetContent,
+  ReportTargetPreview,
+} from '@/components/moderation/report-target-content'
 import { StoryFrame } from '@/storybook/story-frame'
 
 const meta = {
@@ -70,4 +73,21 @@ export const Removed: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText('Content unavailable')).toBeVisible()
   },
+}
+
+export const TruncatedComment: Story = {
+  render: () => (
+    <StoryFrame>
+      <ReportTargetPreview
+        href='/discussion/rewards/comment/123'
+        targetContent={{
+          kind: 'comment',
+          text: 'Travel rewards',
+          preview: { text: 'The new rates apply to flights booked after June.', truncated: true },
+          declared_language: 'en',
+          lingua_rs_detected_language: null,
+        }}
+      />
+    </StoryFrame>
+  ),
 }

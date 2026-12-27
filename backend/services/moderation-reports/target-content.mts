@@ -3,6 +3,7 @@ import sql from 'sql-template-strings'
 export type ModerationReportTargetContent = {
   kind: 'post' | 'comment'
   text: string
+  preview?: { text: string; truncated: boolean }
   declared_language: string | null
   lingua_rs_detected_language: string | null
 }
@@ -18,8 +19,8 @@ export function reportTargetLabelSql() {
   END`
 }
 
-export function reportTargetContentSql() {
-  return sql`CASE
+export function reportTargetContentSql(includePreview = false) {
+  const content = sql`CASE
     WHEN r.post_id IS NOT NULL AND target_post.post_type = 'comment' AND NULLIF(BTRIM(root_post.title), '') IS NOT NULL
       THEN jsonb_build_object(
         'kind', 'comment',
@@ -36,4 +37,14 @@ export function reportTargetContentSql() {
       )
     ELSE NULL
   END`
+  if (!includePreview) return content
+  // NULL title metadata stays NULL. The body always belongs to the reported row.
+  return content.append(sql` || CASE
+    WHEN target_post.deleted_at IS NULL AND NULLIF(target_post.markdown, '') IS NOT NULL
+      THEN jsonb_build_object('preview', jsonb_build_object(
+        'text', LEFT(target_post.markdown, 500),
+        'truncated', SUBSTRING(target_post.markdown FROM 501 FOR 1) <> ''
+      ))
+    ELSE '{}'::jsonb
+  END`)
 }

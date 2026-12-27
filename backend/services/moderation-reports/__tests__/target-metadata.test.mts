@@ -127,7 +127,7 @@ describe('moderation-reports/target-metadata — communityPostNotApprovedSql', (
         createdById: author.id,
         slug: `comment-child-${suffix}`,
         title: 'Comment title',
-        markdown: 'comment',
+        markdown: `${'🍐'.repeat(500)}hidden tail`,
         postType: 'comment',
         rootId: rootPostId,
         parentId: rootPostId,
@@ -142,6 +142,7 @@ describe('moderation-reports/target-metadata — communityPostNotApprovedSql', (
       const { reports } = await listModerationReports({ limit: 1000, sort: 'created_at_desc' })
       expect(reports.find(report => report.entity_id === commentId)?.target_content).toEqual({
         kind: 'comment',
+        preview: { text: '🍐'.repeat(500), truncated: true },
         text: `Root title ${suffix}`,
         declared_language: 'ar',
         lingua_rs_detected_language: null,
@@ -233,6 +234,7 @@ describe('moderation-reports/target-metadata — communityPostNotApprovedSql', (
       expect(staffEntry!.target_is_restricted).toBe(false)
       expect(staffEntry!.target_content).toEqual({
         kind: 'post',
+        preview: { text: 'body', truncated: false },
         text: `App Comm Post ${suffix}`,
         declared_language: null,
         lingua_rs_detected_language: null,

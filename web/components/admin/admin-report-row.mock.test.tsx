@@ -157,12 +157,23 @@ describe('AdminReportRow', () => {
             onResolve={vi.fn<VitestLooseMock>()}
             onRerun={vi.fn<VitestLooseMock>()}
             onSelectionToggle={vi.fn<VitestLooseMock>()}
-            report={baseReport}
+            report={{
+              ...baseReport,
+              target_content: {
+                kind: 'post',
+                text: 'Test post',
+                declared_language: null,
+                lingua_rs_detected_language: null,
+                preview: { text: '![photo](https://example.org/a.png)', truncated: false },
+              },
+            }}
             selected={false}
           />
         </tbody>
       </table>,
     )
+    expect(screen.getByText('![photo](https://example.org/a.png)')).toBeVisible()
+    expect(screen.queryByRole('link', { name: /read more/i })).not.toBeInTheDocument()
     expect(screen.getByText('Test post')).toBeInTheDocument()
     expect(screen.getByText('Spam')).toBeInTheDocument()
   })

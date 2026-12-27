@@ -34,6 +34,7 @@ describe('ModQueueReports authored language', () => {
       target_label: 'Test Post',
       target_content: {
         kind: 'comment',
+        preview: { text: '<img src=x> **reply**', truncated: true },
         text: 'عنوان الجذر',
         declared_language: 'ar',
         lingua_rs_detected_language: 'en',
@@ -54,6 +55,13 @@ describe('ModQueueReports authored language', () => {
     )
 
     const title = screen.getByText('عنوان الجذر')
+    expect(title.closest('a')).toHaveAttribute('href', '/posts/post-1')
+    expect(screen.getByText('<img src=x> **reply**')).toBeVisible()
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /read more/i })).toHaveAttribute(
+      'href',
+      '/posts/post-1',
+    )
     expect(title).toHaveAttribute('lang', 'ar')
     expect(title).toHaveAttribute('dir', 'rtl')
     expect(screen.getByText(/Comment on/)).not.toHaveAttribute('lang')

@@ -25685,6 +25685,15 @@
             }
           ]
         },
+        "preview": {
+          "additionalProperties": false,
+          "properties": {
+            "text": { "type": "string" },
+            "truncated": { "type": "boolean" }
+          },
+          "required": ["text", "truncated"],
+          "type": "object"
+        },
         "text": {
           "type": "string"
         }

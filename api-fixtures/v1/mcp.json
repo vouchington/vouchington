@@ -20148,6 +20148,19 @@
                                   "lingua_rs_detected_language": {
                                     "$ref": "#/$defs/S2"
                                   },
+                                  "preview": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "$ref": "#/$defs/S3"
+                                      },
+                                      "truncated": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": ["text", "truncated"],
+                                    "type": "object"
+                                  },
                                   "text": {
                                     "$ref": "#/$defs/S3"
                                   }
@@ -26869,6 +26882,26 @@
                                                       }
                                                     ]
                                                   },
+                                                  "preview": {
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "text": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string"
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      },
+                                                      "truncated": {
+                                                        "type": "boolean"
+                                                      }
+                                                    },
+                                                    "required": ["text", "truncated"],
+                                                    "type": "object"
+                                                  },
                                                   "text": {
                                                     "anyOf": [
                                                       {
@@ -27022,6 +27055,26 @@
                                                   "type": "string"
                                                 }
                                               ]
+                                            },
+                                            "preview": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "text": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "truncated": {
+                                                  "type": "boolean"
+                                                }
+                                              },
+                                              "required": ["text", "truncated"],
+                                              "type": "object"
                                             },
                                             "text": {
                                               "anyOf": [
@@ -27673,6 +27726,26 @@
                                                 }
                                               ]
                                             },
+                                            "preview": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "text": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "truncated": {
+                                                  "type": "boolean"
+                                                }
+                                              },
+                                              "required": ["text", "truncated"],
+                                              "type": "object"
+                                            },
                                             "text": {
                                               "anyOf": [
                                                 {
@@ -27826,6 +27899,26 @@
                                             "type": "string"
                                           }
                                         ]
+                                      },
+                                      "preview": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "text": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "truncated": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": ["text", "truncated"],
+                                        "type": "object"
                                       },
                                       "text": {
                                         "anyOf": [
@@ -28129,6 +28222,26 @@
                                             "type": "string"
                                           }
                                         ]
+                                      },
+                                      "preview": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "text": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "truncated": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": ["text", "truncated"],
+                                        "type": "object"
                                       },
                                       "text": {
                                         "anyOf": [
@@ -28624,6 +28737,26 @@
                                             "type": "string"
                                           }
                                         ]
+                                      },
+                                      "preview": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "text": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "truncated": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": ["text", "truncated"],
+                                        "type": "object"
                                       },
                                       "text": {
                                         "anyOf": [
