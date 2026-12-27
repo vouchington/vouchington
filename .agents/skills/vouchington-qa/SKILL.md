@@ -6,12 +6,20 @@ user-invocable: true
 
 # Vouchington QA
 
-Load `claude-in-chrome` first. Local stack startup: [vouchington-local-dev](../vouchington-local-dev/SKILL.md).
+Load `claude-in-chrome` when available. For local QA without it, use Playwright as described below.
+Local stack startup: [vouchington-local-dev](../vouchington-local-dev/SKILL.md).
 Never mix targets: local is `https://localhost:$WORKER_PORT` (`http` when `dev/certs/localhost.pem` and
 `localhost-key.pem` are absent); staging is `https://staging.voucha.ai`. Never use a direct Next.js or ALB
 origin; the Cloudflare Worker is the only browser entry.
 
 ## Scope and recording
+
+For site-wide write QA, map the [route groups](../../../web/app) against the
+[browser suites](../../../playwright/tests) before choosing flows. The three matrices below
+cover only part of the site. Track account and privacy settings, households, messaging,
+community membership and moderation, publishing, personal lists and landing pages, reports,
+appeals and billing. Record which were exercised manually, covered by tests, or skipped and why.
+Distinguish real writes from provider stubs and navigation checks.
 
 Read the flow matrices instead of copying them: [user-flows](../../../docs/requirements/user-flows/README.md)
 (Sources, Topics, Posts) and [signed-out actions](../../../docs/requirements/navigation/SIGNED_OUT_ACTIONS.md).
@@ -19,7 +27,7 @@ Persona coverage collapses by entity: Sources and Topics use Anon / RU / SA; Pos
 Record each cell as ✅ works, ❌ broken, ⚠️ rough edge, 📄 doc mismatch. Impossible persona cells are skipped
 with a reason, not ❌.
 
-Open tabs with `tabs_context_mcp` then `tabs_create_mcp`; never reuse tab IDs from a prior session.
+In Claude in Chrome, open tabs with `tabs_context_mcp` then `tabs_create_mcp`. Never reuse tab IDs from a prior session.
 
 File only independently verified ❌ product bugs through `ratchet-github:github-issue`; search first. Do not file
 skipped cells, empty data, or 📄 unless the mismatch is itself a docs bug.
@@ -47,11 +55,27 @@ actions such as changing sign-in methods or creating an API key) is also printed
 `[local dev] email <purpose> code: <code>`; read it with `herdr pane read <backend pane> --source recent-unwrapped`.
 Source submit plus crawl needs IO/CPU workers; prefer `seed-source`.
 
+Test the new-account posting wait first. To reach the composer without waiting seven days, use
+an aged fixture in the disposable worktree database. After sourcing `.env`, check that
+`DATABASE_URL` names the database printed by `./dev/initialize web`. Run from the repo root,
+then pass the printed email to `pnpm run login-as -- <email>` in a separate browser profile.
+
+```bash
+node --input-type=module -e "
+import { createTestUserWithAge } from './backend/test-helpers/entities/users-direct.mts'
+const user = await createTestUserWithAge(30 * 86400000)
+console.log(user.email_address)
+process.exit(0)"
+```
+
 Each round, try a brand-new account and a second language. Return 500 for a write, then drop the
 network for another. Check for errors on the page, in toasts and inside any open window or dialog.
 After each write, compare totals and lists as the author, another member and a signed-out visitor.
 Follow each thing you create to its last state (accepted, declined, removed, expired, withdrawn), and
 open the page its notice links to as the person who received it. Open lists past the first page.
+Keep a second browser on the original screen while the first changes membership or resolves a
+thread. Submit from the older screen and compare its recipients, status, counts and draft with
+a fresh visit. Check which actions remain available to owners and after archival.
 
 Sign in separately per browser. Reusing a saved session can revoke it. Accounts on one machine
 share IP limits alongside account limits. A new session's first write may get `403 BOT_CHALLENGE_REQUIRED`.
@@ -68,11 +92,14 @@ the browser context with a normal one. Do not set it through `setExtraHTTPHeader
 those for `/admin`, then bounce to `/login`.
 
 ```js
-const probe = await chromium.launch()
+// If Playwright reports a missing executable and Chrome is installed, use { channel: 'chrome' } here.
+const launchOptions = {}
+const probe = await chromium.launch(launchOptions)
 const page = await probe.newPage()
 const userAgent = await page.evaluate(() => navigator.userAgent.replace('HeadlessChrome', 'Chrome'))
 await probe.close()
 const context = await chromium.launchPersistentContext(profileDir, {
+  ...launchOptions,
   userAgent,
   ignoreHTTPSErrors: true,
 })
@@ -81,12 +108,22 @@ const context = await chromium.launchPersistentContext(profileDir, {
 Give each persona its own `profileDir`, and close its context before the script exits. Session cookies rotate; a
 run that exits first loses the new one, and the next run revokes the session.
 
+Wait for `html[data-hydrated="true"]` after document navigation and for the control to be ready
+before clicking. See the [hydration helpers](../../../playwright/helpers/hydration.mts).
+For a broad [Playwright run](../../../docs/development/testing/playwright/README.md), stop the
+dev servers with `./dev/stop-services --keep-valkey` first. Run related suites in batches.
+If unrelated controls disappear, check the final URL for a login redirect. Compare a fresh
+run of the affected specs with the original order before attributing a failure to the site.
+
 Before calling a write broken:
 
 - Wait for its last response that is not the `403` bot challenge, then for the page the form opens. In a
   development build that page can take five seconds, and the form stays on screen until then.
 - Check the author. Accounts made by `createTestUser*` skip the users Bloom filter and show as "Unknown user";
   sign up through the site when names matter.
+- For a public edit or deletion, compare the still-open tab with a fresh signed-in visit. Recheck
+  the signed-out page after [anonymous cache expiry](../../../docs/overview/architecture/reference-caching-strategy-client-side-personalization.md#cache-invalidation).
+  A new browser profile can still receive the same cached public response.
 
 ### Volume
 
