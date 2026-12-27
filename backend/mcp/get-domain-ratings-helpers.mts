@@ -6,7 +6,7 @@ import {
 import { getRssFeedByIdCached } from '@services/entity-fetch'
 import { getRssFeedByArticleUrlId, getRssFeedByUrlId } from '@services/rss-feeds/get'
 import { getTopicMetricsByAny } from '@services/topics/metrics'
-import { markExternalName } from './external-name.mts'
+import { markExternalName } from './untrusted-output.mts'
 
 export type ToolResult =
   | {

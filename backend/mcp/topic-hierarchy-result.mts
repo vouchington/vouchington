@@ -2,7 +2,7 @@ import { getTopicParentsPage, getTopicChildrenPage } from '@services/topics/hier
 import type { PageInfo } from '@voucha/types/pagination'
 import type { Topic } from '@services/topics/types'
 import { objectSchema } from '@vouchington/mcp-server/schema'
-import { markExternalName } from './external-name.mts'
+import { markExternalName } from './untrusted-output.mts'
 import { componentPropertySchema, componentSchema } from './route-response-schema.mts'
 
 const HIERARCHY_DIRECTIONS = ['parents', 'children', 'both'] as const

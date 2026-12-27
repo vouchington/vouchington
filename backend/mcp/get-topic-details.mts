@@ -12,7 +12,7 @@ import type { Topic } from '@services/topics/types'
 import type { Money } from '@ts-shared/money'
 import { sanitizePromptInjection, wrapExternalContent } from '@jongleberry/vurst-prompt'
 import { nullable, outcomeSchema } from '@vouchington/mcp-server/schema'
-import { markExternalName } from './external-name.mts'
+import { markExternalName } from './untrusted-output.mts'
 import { componentPropertySchema, componentSchema } from './route-response-schema.mts'
 import {
   getTopicHierarchyResult,
