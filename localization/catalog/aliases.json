@@ -6383,6 +6383,7 @@
 {"alias":"extracted.communities.createCommunityForm.selectVisibility_50cfa8c8","consumer":"web","copyId":"copy.extracted.communities.communitySettingsFields.selectVisibility_50cfa8c8"},
 {"alias":"extracted.communities.createCommunityForm.slug_d15387ec","consumer":"web","copyId":"copy.extracted.communities.communitySettingsFields.slug_d15387ec"},
 {"alias":"extracted.communities.createCommunityForm.visibility_7448611d","consumer":"web","copyId":"copy.extracted.communities.communitySettingsFields.visibility_7448611d"},
+{"alias":"extracted.communities.invitation.declineFailed","consumer":"web","copyId":"copy.extracted.communities.invitation.declineFailed"},
 {"alias":"extracted.communities.invitation.join","consumer":"web","copyId":"copy.extracted.communities.invitation.join"},
 {"alias":"extracted.communities.invitation.linkNotice","consumer":"web","copyId":"copy.extracted.communities.invitation.linkNotice"},
 {"alias":"extracted.communities.inviteItem.accepted_a00fb0c5","consumer":"web","copyId":"copy.extracted.communities.inviteItem.accepted_a00fb0c5"},

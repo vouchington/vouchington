@@ -17,11 +17,11 @@ export function InviteRedemption({ code, communityName }: InviteRedemptionProps)
   const invitationId = code.startsWith('id-') ? code.slice(3) : null
   const t = useTranslations()
   const { push } = useRouter()
-  const [loading, setLoading] = useState(false)
+  const [pending, setPending] = useState<'accept' | 'decline' | null>(null)
   const [completed, setCompleted] = useState<'accept' | 'decline' | null>(null)
 
   async function handleRedeem(decision: 'accept' | 'decline') {
-    setLoading(true)
+    setPending(decision)
     try {
       const communityId = invitationId
         ? (await decideCommunityInvite(invitationId, decision)).community_id
@@ -29,9 +29,14 @@ export function InviteRedemption({ code, communityName }: InviteRedemptionProps)
       setCompleted(decision)
       push(communityId ? createCommunityPathname(communityId) : '/my/notifications')
     } catch (err: unknown) {
-      onError(err, { fallback: t('extracted.actions.failedToRedeemInvitePleaseTry_64a0e808') })
+      onError(err, {
+        fallback:
+          decision === 'decline'
+            ? t('extracted.communities.invitation.declineFailed')
+            : t('extracted.actions.failedToRedeemInvitePleaseTry_64a0e808'),
+      })
     } finally {
-      setLoading(false)
+      setPending(null)
     }
   }
 
@@ -60,16 +65,19 @@ export function InviteRedemption({ code, communityName }: InviteRedemptionProps)
       <Button
         data-pw='invite-redemption-redeem'
         onClick={() => handleRedeem('accept')}
-        loading={loading}
-        disabled={loading}
+        loading={pending === 'accept'}
+        disabled={pending !== null}
         size='lg'
       >
-        {loading ? t('shared.membership.joining') : t('shared.membership.acceptInvite')}
+        {pending === 'accept'
+          ? t('shared.membership.joining')
+          : t('shared.membership.acceptInvite')}
       </Button>
       {invitationId && (
         <Button
           variant='outline'
-          disabled={loading}
+          loading={pending === 'decline'}
+          disabled={pending !== null}
           onClick={() => handleRedeem('decline')}
         >
           {t('settings.householdInvitations.decline')}

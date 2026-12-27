@@ -48,6 +48,29 @@ describe('InviteRedemption', () => {
     },
   )
 
+  it('keeps Accept idle while declining and lets the recipient retry a failed decline', async () => {
+    const request = Promise.withResolvers<never>()
+    decide.mockReturnValueOnce(request.promise)
+    render(<InviteRedemption code='id-invitation' />)
+    const accept = screen.getByRole('button', { name: 'Accept Invite' })
+    const decline = screen.getByRole('button', { name: 'Decline' })
+    fireEvent.click(decline)
+    expect(accept).toBeDisabled()
+    expect(accept).toHaveTextContent('Accept Invite')
+    expect(accept).not.toHaveAttribute('aria-busy')
+    expect(decline).toBeDisabled()
+    expect(decline).toHaveAttribute('aria-busy', 'true')
+    request.reject(new TypeError('Failed to fetch'))
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Could not decline the invitation. Please try again.',
+      ),
+    )
+    expect(accept).toBeEnabled()
+    expect(decline).toBeEnabled()
+    expect(decline).not.toHaveAttribute('aria-busy')
+  })
+
   it('shows the server message when the invite cannot be redeemed', async () => {
     mockRedeemInviteCode.mockRejectedValueOnce(
       new ApiError('You are already a member of this community', 409),

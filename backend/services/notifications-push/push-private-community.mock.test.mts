@@ -4,8 +4,12 @@ import {
   createTestUserDirect,
   insertTestCommunity,
   insertTestCommunityBan,
+  insertTestCommunityInvite,
+  muteUser,
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
+import { createCommunityInviteNotification } from '@services/notifications/create-community-invite-notification'
+import { createFollowNotification } from '@services/notifications/create-follow-notification'
 import { createCommunityLifecycleNotifications } from '@services/notifications'
 import { upsertWebPushSubscription } from '@services/notifications/push-subscriptions'
 import { deliverClaimedNotificationPushIntent } from './push-intent-delivery.mts'
@@ -57,14 +61,7 @@ describe('push link to a private community', () => {
       ],
       {},
     )
-    await upsertWebPushSubscription({
-      userId: recipient.id,
-      endpoint: `https://push.example.com/private-community-${crypto.randomUUID()}`,
-      p256dh: 'private-community-p256dh-secret',
-      auth: 'private-community-auth-secret',
-      expirationTimeMs: null,
-      userAgent: 'vitest',
-    })
+    await subscribe(recipient.id)
 
     const intent = await claimNotificationPushIntent(
       { user_id: recipient.id, notification_id: notification!.notificationId },
@@ -77,4 +74,68 @@ describe('push link to a private community', () => {
       url: banned ? '/my/notifications' : `/communities/${encodeURIComponent(community.slug)}`,
     })
   })
+
+  it('delivers a pending invitation to the recipient', async () => {
+    const { intent, invite } = await claimInvitation()
+    await expect(deliverClaimedNotificationPushIntent(intent!)).resolves.toEqual({
+      delivered: 1,
+      suppressed: false,
+    })
+    expect(sendWebPushNotification).toHaveBeenCalledOnce()
+    expect(JSON.parse(vi.mocked(sendWebPushNotification).mock.calls[0]![1])).toMatchObject({
+      url: `/communities/invite/id-${invite.id}`,
+      unread_count: 1,
+    })
+  })
+
+  it('suppresses an invitation muted after claim and excludes it from the next badge', async () => {
+    const { intent, owner, recipient } = await claimInvitation()
+    await muteUser(recipient, owner)
+    await expect(deliverClaimedNotificationPushIntent(intent!)).resolves.toEqual({
+      delivered: 0,
+      suppressed: true,
+    })
+    expect(sendWebPushNotification).not.toHaveBeenCalled()
+
+    const follower = await createTestUserDirect()
+    const [follow] = await createFollowNotification(recipient.id, follower.id, follower.username)
+    const next = await claimNotificationPushIntent(
+      { user_id: recipient.id, notification_id: follow!.id },
+      120,
+    )
+    await deliverClaimedNotificationPushIntent(next!)
+    expect(sendWebPushNotification).toHaveBeenCalledOnce()
+    expect(JSON.parse(vi.mocked(sendWebPushNotification).mock.calls[0]![1])).toMatchObject({
+      unread_count: 1,
+    })
+  })
 })
+
+async function claimInvitation() {
+  const owner = await createTestUserDirect()
+  const recipient = await createTestUserDirect()
+  const community = await insertTestCommunity({ createdById: owner.id, visibility: 'private' })
+  const invite = await insertTestCommunityInvite({
+    communityId: community.id,
+    invitedUserId: recipient.id,
+    invitedById: owner.id,
+  })
+  const [notification] = await createCommunityInviteNotification(invite.id, recipient.id, {})
+  await subscribe(recipient.id)
+  const intent = await claimNotificationPushIntent(
+    { user_id: recipient.id, notification_id: notification!.notificationId },
+    120,
+  )
+  return { intent, invite, recipient, owner }
+}
+
+async function subscribe(userId: string) {
+  await upsertWebPushSubscription({
+    userId,
+    endpoint: `https://push.example.com/private-community-${crypto.randomUUID()}`,
+    p256dh: 'private-community-p256dh-secret',
+    auth: 'private-community-auth-secret',
+    expirationTimeMs: null,
+    userAgent: 'vitest',
+  })
+}

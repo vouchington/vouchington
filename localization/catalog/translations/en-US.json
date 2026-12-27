@@ -1784,6 +1784,7 @@
 {"id":"copy.extracted.communities.createCommunityForm.myAwesomeCommunity_1ede3c3e","value":"My Awesome Community"},
 {"id":"copy.extracted.communities.createCommunityForm.myAwesomeCommunity_83104213","value":"my-awesome-community"},
 {"id":"copy.extracted.communities.createCommunityForm.newCommunitiesCanHostMemberPosts_43645b9d","value":"New communities can host member posts and curated lists as soon as they are created."},
+{"id":"copy.extracted.communities.invitation.declineFailed","value":"Could not decline the invitation. Please try again."},
 {"id":"copy.extracted.communities.invitation.join","value":"You’re invited to join {community}."},
 {"id":"copy.extracted.communities.invitation.linkNotice","value":"Copy this invite link now. You won’t see it again."},
 {"id":"copy.extracted.communities.inviteItem.accepted_a00fb0c5","value":"Accepted"},

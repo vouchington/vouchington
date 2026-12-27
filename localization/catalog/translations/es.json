@@ -1778,6 +1778,7 @@
 {"id":"copy.extracted.communities.createCommunityForm.myAwesomeCommunity_1ede3c3e","value":"Mi comunidad impresionante"},
 {"id":"copy.extracted.communities.createCommunityForm.myAwesomeCommunity_83104213","value":"my-awesome-community"},
 {"id":"copy.extracted.communities.createCommunityForm.newCommunitiesCanHostMemberPosts_43645b9d","value":"Las nuevas comunidades pueden alojar publicaciones de miembros y listas curadas tan pronto como se crean."},
+{"id":"copy.extracted.communities.invitation.declineFailed","value":"No se pudo rechazar la invitación. Inténtalo de nuevo."},
 {"id":"copy.extracted.communities.invitation.join","value":"Te invitaron a unirte a {community}."},
 {"id":"copy.extracted.communities.invitation.linkNotice","value":"Copia este enlace de invitación ahora. No volverás a verlo."},
 {"id":"copy.extracted.communities.inviteItem.accepted_a00fb0c5","value":"Aceptado"},

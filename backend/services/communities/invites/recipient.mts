@@ -9,6 +9,7 @@ export async function previewCommunityInvite(userId: string, token: string) {
   const id = token.startsWith('id-') ? token.slice(3) : null
   if (id !== null) validateUUID(id)
   const hash = id === null ? hashCommunityInviteCode(token) : null
+  // A link can be opened immediately after sending, before the replica catches up.
   const { rows } = await write<{ name: string }>(
     sql`/* previewCommunityInvite */
     SELECT c.name FROM community_invites i
