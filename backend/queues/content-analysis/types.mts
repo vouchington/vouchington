@@ -1,10 +1,4 @@
-export type LanguageDetectionEntityType =
-  | 'post'
-  | 'rss_feed_item'
-  | 'crawl'
-  | 'community'
-  | 'user'
-  | 'topic'
+export type LanguageDetectionEntityType = 'post' | 'crawl' | 'community' | 'user' | 'topic'
 
 export type LanguageDetectionBackfillJobName =
   | 'backfill_posts'

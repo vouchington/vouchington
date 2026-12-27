@@ -1,3 +1,4 @@
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import type {
   LanguageDetectionBackfillCursor,
   LanguageDetectionBackfillJobName,
@@ -16,7 +17,6 @@ import {
 import { detectCommunityLanguage } from '@services/language-detection/entities/communities'
 import { detectCrawlLanguage } from '@services/language-detection/entities/crawls'
 import { detectPostLanguage } from '@services/language-detection/entities/posts'
-import { detectRssFeedItemLanguage } from '@services/language-detection/entities/rss-feed-items'
 import { detectTopicLanguage } from '@services/language-detection/entities/topics'
 import { detectUserLanguage } from '@services/language-detection/entities/users'
 import {
@@ -36,8 +36,6 @@ export function processLanguageDetection(
   switch (entityType) {
     case 'post':
       return detectPostLanguage(id)
-    case 'rss_feed_item':
-      return detectRssFeedItemLanguage(id)
     case 'crawl':
       return detectCrawlLanguage(id)
     case 'community':
@@ -51,6 +49,12 @@ export function processLanguageDetection(
       throw new Error(`Unknown language detection entity type: ${String(_exhaustive)}`)
     }
   }
+}
+
+/** Saves every item the replica has, then fails the job when some are missing so the queue retries. */
+export async function processRssFeedItemsLanguageDetection(ids: string[]): Promise<void> {
+  const { missingIds } = await detectRssFeedItemLanguageBatch(ids)
+  if (missingIds.length > 0) throw new ReplicaRowMissingError('rss_feed_item', missingIds[0]!)
 }
 
 /**

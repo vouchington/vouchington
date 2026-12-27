@@ -140,8 +140,8 @@ describe('batch-detect — posts, rss-feed-items, crawls', () => {
   })
 
   describe('detectRssFeedItemLanguageBatch', () => {
-    it('returns { updated: 0 } for empty ids array', async () => {
-      expect(await detectRssFeedItemLanguageBatch([])).toEqual({ updated: 0 })
+    it('updates nothing for an empty ids array', async () => {
+      expect(await detectRssFeedItemLanguageBatch([])).toEqual({ updated: 0, missingIds: [] })
     })
 
     it('detects language from the first visible rss text field and writes results', async () => {
@@ -161,13 +161,22 @@ describe('batch-detect — posts, rss-feed-items, crawls', () => {
         contentSha256: Buffer.alloc(32, 0),
       })
 
-      expect(await detectRssFeedItemLanguageBatch([itemId])).toEqual({ updated: 1 })
+      expect(await detectRssFeedItemLanguageBatch([itemId])).toEqual({
+        updated: 1,
+        missingIds: [],
+      })
 
       const result = await getLanguageDetectionResultForTest('rss_feed_items', itemId)
       expect(result.lingua_rs_detected_language).toBe('de')
       expect(result.lingua_rs_content_sha256).toEqual(
         createHash('sha256').update(`Batch Item\n\n${GERMAN}`, 'utf8').digest(),
       )
+
+      expect(await detectRssFeedItemLanguageBatch([itemId])).toEqual({
+        updated: 0,
+        missingIds: [],
+      })
+      expect(await getLanguageDetectionResultForTest('rss_feed_items', itemId)).toEqual(result)
     })
   })
 })

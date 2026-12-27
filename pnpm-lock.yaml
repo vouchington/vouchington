@@ -11444,6 +11444,9 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
+      '@services/language-detection':
+        specifier: workspace:^
+        version: link:../language-detection
       '@services/moderator-actions':
         specifier: workspace:^
         version: link:../moderator-actions
@@ -13562,6 +13565,9 @@ importers:
       '@queues/background':
         specifier: workspace:^
         version: link:../queues/background
+      '@queues/background-cpu':
+        specifier: workspace:^
+        version: link:../queues/background-cpu
       '@queues/content-analysis':
         specifier: workspace:^
         version: link:../queues/content-analysis
@@ -14407,6 +14413,9 @@ importers:
       '@services/language-detection':
         specifier: workspace:^
         version: link:../../services/language-detection
+      '@services/urls':
+        specifier: workspace:^
+        version: link:../../services/urls
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -14483,6 +14492,9 @@ importers:
 
   backend/workers/content-analysis:
     dependencies:
+      '@modules/queue-errors':
+        specifier: workspace:^
+        version: link:../../modules/queue-errors
       '@queues/content-analysis':
         specifier: workspace:^
         version: link:../../queues/content-analysis

@@ -2,13 +2,12 @@ import { randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { afterEach, describe, expect, it } from 'vitest'
 import { PRIORITY_DEFAULT } from './config.mts'
-import { enqueueBulkLanguageDetection, enqueueLanguageDetection } from './enqueues.mts'
+import { enqueueLanguageDetection, enqueueRssFeedItemsLanguageDetection } from './enqueues.mts'
 import { backgroundCpu } from '@queues/background-cpu/queues'
 import type { LanguageDetectionEntityType } from './types.mts'
 
 const ENTITY_TYPES = [
   'post',
-  'rss_feed_item',
   'crawl',
   'community',
   'user',
@@ -26,18 +25,22 @@ describe('language-detection enqueues', () => {
     )
   })
 
-  it('enqueues multiple jobs through one bulk call with per-ID deduplication', async () => {
-    const ids = [randomUUID(), randomUUID()]
+  it('enqueues one RSS item job per batch of ids', async () => {
+    const batches = [[randomUUID(), randomUUID()], [randomUUID()]]
 
-    const jobs = await enqueueBulkLanguageDetection('rss_feed_item', ids, 3)
+    const jobs = await enqueueRssFeedItemsLanguageDetection(batches)
     ownedJobs.push(...jobs.map(job => job.id))
 
-    expect(jobs).toHaveLength(2)
-    expect(jobs.map(job => job.data)).toEqual(ids.map(id => ({ id })))
-    expect(jobs.map(job => job.opts.priority)).toEqual([3, 3])
-    expect(jobs.map(job => job.opts.deduplication?.id)).toEqual(
-      ids.map(id => `content-analysis:language:rss_feed_item:${id}`),
-    )
+    expect(jobs.map(job => job.data)).toEqual(batches.map(ids => ({ ids })))
+    for (const job of jobs) {
+      expect(job.name).toBe('content-analysis.rss_feed_items')
+      expect(job.opts).toMatchObject({
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 5000, jitter: 0.5 },
+        delay: 5000,
+        priority: PRIORITY_DEFAULT,
+      })
+    }
   })
 
   it.each(ENTITY_TYPES)('enqueues %s jobs through the shared enqueue helper', async entityType => {

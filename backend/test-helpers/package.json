@@ -56,6 +56,7 @@
     "@modules/utils": "workspace:^",
     "@modules/worker-queue-inventory": "workspace:^",
     "@queues/background": "workspace:^",
+    "@queues/background-cpu": "workspace:^",
     "@queues/content-analysis": "workspace:^",
     "@queues/notifications": "workspace:^",
     "@queues/psql": "workspace:^",

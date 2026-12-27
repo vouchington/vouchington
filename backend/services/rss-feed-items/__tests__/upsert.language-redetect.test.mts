@@ -7,15 +7,9 @@ import { insertTestRssFeedDirect } from '@voucha/test-helpers'
 import {
   observeAddedJobs,
   rssFeedItemLanguageJobFor as languageJobFor,
+  searchRssFeedItemLanguageJobs as searchLanguageJobs,
 } from '@voucha/test-helpers/added-jobs'
 import { upsertRssFeedItems } from '../upsert.mts'
-
-function searchLanguageJobs(id: string) {
-  return backgroundCpu.searchJobs({
-    name: 'content-analysis.rss_feed_item',
-    data: { id },
-  })
-}
 
 describe('upsertRssFeedItems language redetection', () => {
   const ownedIds: string[] = []
@@ -53,14 +47,8 @@ describe('upsertRssFeedItems language redetection', () => {
       await upsertRssFeedItems(feed.id, [item], { redetectLanguage: true })
       const admitted = await searchLanguageJobs(created.id)
       expect(admitted).toHaveLength(1)
-      expect(admitted[0]?.data).toEqual({ id: created.id })
-      expect(admitted[0]?.opts).toMatchObject({
-        priority: PRIORITY_DEFAULT,
-        deduplication: {
-          id: `content-analysis:language:rss_feed_item:${created.id}`,
-          mode: 'debounce',
-        },
-      })
+      expect(admitted[0]?.data).toEqual({ ids: [created.id] })
+      expect(admitted[0]?.opts).toMatchObject({ priority: PRIORITY_DEFAULT })
     } finally {
       language.close()
     }

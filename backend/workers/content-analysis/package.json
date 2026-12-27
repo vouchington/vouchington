@@ -15,6 +15,7 @@
   },
   "scripts": {},
   "dependencies": {
+    "@modules/queue-errors": "workspace:^",
     "@queues/content-analysis": "workspace:^",
     "@services/copyright-notices": "workspace:^",
     "@services/images": "workspace:^",

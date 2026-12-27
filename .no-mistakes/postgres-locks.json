@@ -635,6 +635,7 @@
 {"file":"backend/services/entity-cache/keys.mts","key":"d73e4f8c61d0dc97903adfed48b377c9#1","reason":"executor SQL alternatives are incomplete","count":1}
 {"file":"backend/services/crawlers/refresh-candidates.mts","key":"d7657670fad2d8b296289e17945b4c2c#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/review-disputes/resolve.mts","key":"d7d7b1fe09d93ea7b9789a788e7c23f7#1","reason":"executor SQL could not be resolved","count":1}
+{"key":"d7ee45ac2c473951002a832f0dd81cca#1","file":"backend/services/language-detection/write-results.mts","category":"for-no-key-update"}
 {"key":"d82141d5c5a0419a7677d0be3700de04#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"skip-locked"}
 {"key":"d83ad315c9277dd935ca4d9e64b9d102#1","file":"backend/services/topics/aliases.mts","category":"for-update"}
 {"key":"d9ee1a927d824d4413a219ce06e7b093#1","file":"backend/services/topics/unlink-topic-alias-category-phase.mts","category":"for-update"}

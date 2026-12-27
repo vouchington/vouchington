@@ -1,7 +1,8 @@
 import { getRssFeedItemsWorkLimit } from './work-limits.mts'
 import { enqueueBulkCreateRssFeedItemEmbeddings } from '@queues/gemini-embeddings/enqueues'
 import { enqueueBulkAutotaggerRssFeedItems } from '@queues/ai-agents/enqueues/autotagger'
-import { enqueueBulkLanguageDetection } from '@queues/content-analysis/enqueues'
+import { enqueueRssFeedItemsLanguageDetection } from '@queues/content-analysis/enqueues'
+import { getLanguageDetectionWorkLimit } from '@services/language-detection/work-limits'
 import { normalizeKey } from '@ts-shared/utils/strings'
 import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
 import { invalidate } from '@services/entity-cache'
@@ -146,12 +147,11 @@ async function invalidateRssFeedItemsInChunks(rssFeedItemIds: string[]) {
 }
 
 export async function enqueueRssFeedItemLanguageDetection(rows: RssFeedItemEnqueueRow[]) {
-  await enqueueChunks(
+  const batches = chunkArray(
     rows.map(row => row.id),
-    async ids => {
-      await enqueueBulkLanguageDetection('rss_feed_item', ids)
-    },
+    getLanguageDetectionWorkLimit('rss_import_batch_size'),
   )
+  await enqueueChunks(batches, enqueueRssFeedItemsLanguageDetection)
 }
 
 async function enqueueChunks<T>(items: T[], enqueue: (chunk: T[]) => unknown) {

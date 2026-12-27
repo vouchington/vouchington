@@ -30,7 +30,10 @@ export async function detectPostLanguageBatch(ids: string[]): Promise<{ updated:
   })
 }
 
-export async function detectRssFeedItemLanguageBatch(ids: string[]): Promise<{ updated: number }> {
+/** `missingIds` are the ids the replica has no live row for. */
+export async function detectRssFeedItemLanguageBatch(
+  ids: string[],
+): Promise<{ updated: number; missingIds: string[] }> {
   const { rows } = await read<{
     id: string
     data: Record<string, unknown>
@@ -50,7 +53,7 @@ export async function detectRssFeedItemLanguageBatch(ids: string[]): Promise<{ u
       AND rfi.deleted_at IS NULL
   `),
   )
-  return runBatch({
+  const { updated } = await runBatch({
     table: 'rss_feed_items',
     rows: rows.map(r => {
       const d = r.data
@@ -65,6 +68,8 @@ export async function detectRssFeedItemLanguageBatch(ids: string[]): Promise<{ u
       }
     }),
   })
+  const foundIds = new Set(rows.map(row => row.id))
+  return { updated, missingIds: ids.filter(id => !foundIds.has(id)) }
 }
 
 export async function detectCrawlLanguageBatch(ids: string[]): Promise<{ updated: number }> {

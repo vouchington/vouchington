@@ -83,7 +83,12 @@ async function executeLanguageDetectionUpdate(
     case 'rss_feed_items': {
       const { rows, ids, langs, contentShas, inputShas, results } = packCommonColumns(batch.rows)
       const { rows: updated } = await write<{ id: string }>(
+        // lock-reason: prevents: two batches that share items locking them in opposite orders and deadlocking; writer: another updateLanguageDetection:rss_feed_items batch.
         sql`/* updateLanguageDetection:rss_feed_items */
+        WITH locked AS (
+          SELECT id FROM rss_feed_items WHERE id = ANY(${ids}::uuid[])
+          ORDER BY id FOR NO KEY UPDATE
+        )
         UPDATE rss_feed_items AS t
         SET lingua_rs_detected_language = v.lang, lingua_rs_content_sha256 = v.content_sha,
             lingua_rs_input_sha256 = v.input_sha, lingua_rs_results = v.results,
@@ -92,6 +97,7 @@ async function executeLanguageDetectionUpdate(
           ${ids}::uuid[], ${langs}::text[], ${contentShas}::bytea[], ${inputShas}::bytea[],
           ${results}::jsonb[], ${rows.map(r => JSON.stringify(r.data))}::jsonb[]
         ) AS v(id, lang, content_sha, input_sha, results, data)
+        JOIN locked ON locked.id = v.id
         WHERE t.id = v.id AND t.id = ANY(${ids}::uuid[]) AND t.data IS NOT DISTINCT FROM v.data
         RETURNING t.id`,
       )

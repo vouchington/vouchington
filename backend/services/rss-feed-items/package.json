@@ -46,6 +46,7 @@
     "@services/embeddings": "workspace:^",
     "@services/entity-cache": "workspace:^",
     "@services/entity-relations": "workspace:^",
+    "@services/language-detection": "workspace:^",
     "@services/moderator-actions": "workspace:^",
     "@services/pagination": "workspace:^",
     "@services/post-publication": "workspace:^",
