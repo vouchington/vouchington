@@ -62,7 +62,7 @@ async function captureNotificationUpsert(
   const scope = [senderId, ...recipients]
   const oldRecipients = recipients.filter((_, index) => index % 2 === 0)
   const existingPath =
-    kind === 'modmail' ? `/messages/modmail/prior-community-slug/${conversationId}` : targetPath
+    kind === 'modmail' ? `/messages/modmail/prior-community/${conversationId}` : targetPath
 
   // The separate modmail capture cost is tracked in #6400.
   registerScenarioContract(scenario, {
@@ -177,17 +177,17 @@ async function runModmailNotifications() {
     query: transaction,
   })
   assert.equal(context?.channel_type, 'modmail')
-  assert.ok(context.community_slug)
-  const recipients = context.participant_user_ids
+  const { community_id: communityId, participant_user_ids: recipients } = context
+  assert.ok(communityId)
   assert.deepEqual(recipients.toSorted(), expectedRecipients.toSorted())
-  const targetPath = `/messages/modmail/${context.community_slug}/${conversationId}`
+  const targetPath = `/messages/modmail/${communityId}/${conversationId}`
   await captureNotificationUpsert(transaction, {
     conversationId,
     kind: 'modmail',
     recipients,
     targetPath,
     upsert: () =>
-      createModmailNotifications(recipients, conversationId, targetPath, { query: transaction }),
+      createModmailNotifications(recipients, conversationId, communityId, { query: transaction }),
   })
 }
 export async function runMessageNotificationWriteCapacity() {

@@ -37,9 +37,7 @@ describe('notification push delivery concurrency', () => {
     const followers = await Promise.all(
       Array.from({ length: UNREAD_SUMMARY_MAX_PAGE_SIZE }, () => createTestUserDirect()),
     )
-    await Promise.all(
-      followers.map(actor => createFollowNotification(recipientId, actor.id, actor.username)),
-    )
+    await Promise.all(followers.map(actor => createFollowNotification(recipientId, actor.id)))
     vi.mocked(sendWebPushNotification).mockResolvedValue(successfulSendResult())
     await notificationsWorkConfig.waitForInitialization()
     const restore = overrideDynamicConfigFieldsForTest(notificationsWorkConfig, {
@@ -113,11 +111,7 @@ describe('notification push delivery concurrency', () => {
 async function createDelivery(endpointCount: number) {
   const recipient = await createTestUserDirect()
   const follower = await createTestUserDirect()
-  const [notification] = await createFollowNotification(
-    recipient.id,
-    follower.id,
-    follower.username,
-  )
+  const [notification] = await createFollowNotification(recipient.id, follower.id)
   const endpoints = Array.from(
     { length: endpointCount },
     (_, index) => `https://push.example.com/${index}-${crypto.randomUUID()}`,

@@ -24,7 +24,7 @@ describe('unread notification count cap — REST and MCP', () => {
     const actors = await Promise.all(Array.from({ length: UNREAD + 2 }, () => createTestUser()))
     const ids: string[] = []
     for (const actor of actors) {
-      const [follow] = await createFollowNotification(owner.id, actor.id, actor.username)
+      const [follow] = await createFollowNotification(owner.id, actor.id)
       ids.push(follow!.id)
     }
     // A read and a deleted notification never count.

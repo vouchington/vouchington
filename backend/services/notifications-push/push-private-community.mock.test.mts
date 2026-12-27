@@ -98,7 +98,7 @@ describe('push link to a private community', () => {
     expect(sendWebPushNotification).not.toHaveBeenCalled()
 
     const follower = await createTestUserDirect()
-    const [follow] = await createFollowNotification(recipient.id, follower.id, follower.username)
+    const [follow] = await createFollowNotification(recipient.id, follower.id)
     const next = await claimNotificationPushIntent(
       { user_id: recipient.id, notification_id: follow!.id },
       120,

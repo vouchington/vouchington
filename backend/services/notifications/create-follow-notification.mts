@@ -4,12 +4,12 @@ import sql from 'sql-template-strings'
 export async function createFollowNotification(
   followeeId: string,
   followerId: string,
-  followerUsername: string | null | undefined,
   options?: { isReferralSignup?: boolean },
 ) {
   const isReferralSignup = options?.isReferralSignup ?? false
   const kind = isReferralSignup ? 'follow_referral_signup' : 'follow'
-  const targetPath = followerUsername ? `/user/${followerUsername}` : '/'
+  // The id, not the username: this path is stored, and a username can change or be missing.
+  const targetPath = `/user/${followerId}`
 
   const { rows } = await write(sql`/* createFollowNotification */
     INSERT INTO notifications (

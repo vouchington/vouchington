@@ -5,7 +5,7 @@ import { getNotificationsWorkLimit } from './work-limits.mts'
 
 export type ConversationNotificationContext = {
   channel_type: 'direct_message' | 'modmail' | 'mod_internal'
-  community_slug: string | null
+  community_id: string | null
   subject_user_id: string | null
   participant_user_ids: string[]
 }
@@ -17,9 +17,8 @@ export async function getConversationNotificationContext(
 ): Promise<ConversationNotificationContext | null> {
   const { rows: convRows } = await read(
     sql`/* getConversationNotificationContext:conversation */
-    SELECT c.channel_type, comm.slug AS community_slug, c.community_id, c.subject_user_id
+    SELECT c.channel_type, c.community_id, c.subject_user_id
     FROM conversations c
-    LEFT JOIN communities comm ON comm.id = c.community_id
     WHERE c.id = ${conversationId}
       AND c.deleted_at IS NULL
     LIMIT 1
@@ -31,7 +30,6 @@ export async function getConversationNotificationContext(
 
   const conv = convRows[0] as {
     channel_type: string
-    community_slug: string | null
     community_id: string | null
     subject_user_id: string | null
   }
@@ -122,7 +120,7 @@ export async function getConversationNotificationContext(
 
   return {
     channel_type: conv.channel_type as ConversationNotificationContext['channel_type'],
-    community_slug: conv.community_slug,
+    community_id: conv.community_id,
     subject_user_id: conv.subject_user_id,
     participant_user_ids: participantRows.map(r => r.user_id),
   }
