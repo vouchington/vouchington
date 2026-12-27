@@ -2002,6 +2002,9 @@ importers:
       '@services/lists':
         specifier: workspace:^
         version: link:../services/lists
+      '@services/localization':
+        specifier: workspace:^
+        version: link:../services/localization
       '@services/memberships':
         specifier: workspace:^
         version: link:../services/memberships

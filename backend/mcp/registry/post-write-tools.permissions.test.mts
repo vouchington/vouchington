@@ -1,3 +1,4 @@
+import { updateTestUserUiLocale } from '@voucha/test-helpers/entities/users'
 import { listNotifications } from '@services/notifications/list'
 import { describe, expect, it } from 'vitest'
 import {
@@ -127,12 +128,14 @@ describe('delegated post permissions against REST', () => {
     const [restId, mcpId] = await Promise.all([comment(), comment()])
     const request = createRequest()
     await request.authenticateAs(moderator)
-    await request.delete(`/api/v1/posts/${restId}`).expect(204)
+    await request.delete(`/api/v1/posts/${restId}`).expect(200)
     const { result, queries } = await withCapturedTestQueries(() =>
       callStructuredMcpTool(moderator, 'delete_post', { id: mcpId }, SCOPES),
     )
     expect(result).toEqual({
       success: true,
+      outcome: 'deleted',
+      message: 'Deleted.',
     })
     expect(queries.filter(item => item.text.includes('getCommunityMember'))).toHaveLength(2)
     expect(
@@ -153,6 +156,49 @@ describe('delegated post permissions against REST', () => {
     await request.delete(`/api/v1/posts/${rootId}`).expect(403)
     expect(await rejectedStatus(moderator, 'delete_post', { id: rootId })).toBe(403)
   })
+
+  it.each([
+    ['REST', 'en', ''],
+    ['MCP', 'en', 'on the website'],
+    ['MCP', 'fr', 'sur le site'],
+    ['MCP', 'es', 'en el sitio web'],
+    ['MCP', 'pt', 'no site'],
+  ] as const)(
+    'distinguishes removal from permanent deletion through %s in %s',
+    async (transport, locale, text) => {
+      const admin = await caller(true)
+      await updateTestUserUiLocale(admin.id, locale)
+      const author = await caller()
+      const community = await insertTestCommunity({ createdById: author.id })
+      const id = await insertTestPost({
+        createdById: author.id,
+        communityId: community.id,
+        slug: crypto.randomUUID(),
+        title: 'Two steps',
+        markdown: 'Discussion',
+        clearanceStatus: 'approved',
+      })
+      await insertTestCommunityPostReview({
+        communityId: community.id,
+        postId: id,
+        submittedById: author.id,
+      })
+      const request = createRequest()
+      await request.authenticateAs(admin)
+      const remove = async () =>
+        transport === 'REST'
+          ? (await request.delete(`/api/v1/posts/${id}`).expect(200)).body
+          : callStructuredMcpTool(admin, 'delete_post', { id }, SCOPES)
+      const first = await remove()
+      expect(first).toMatchObject({ outcome: 'removed_from_community' })
+      expect(first.message ?? '').toContain(text)
+      expect(await rejectedStatus(admin, 'delete_post', { id })).toBe(404)
+      expect((await request.delete(`/api/v1/posts/${id}`).expect(200)).body).toEqual({
+        outcome: 'deleted',
+      })
+      expect(await getPostByAny(id, { readOnly: false })).toBeNull()
+    },
+  )
 
   it('uses the REST story edit result for a reachable story root', async () => {
     const admin = await caller(true)
@@ -177,9 +223,11 @@ describe('delegated post permissions against REST', () => {
         SCOPES,
       ),
     ).toMatchObject({ post: { id: mcpId, title: 'MCP story' } })
-    await request.delete(`/api/v1/posts/${restId}`).expect(204)
+    await request.delete(`/api/v1/posts/${restId}`).expect(200)
     expect(await callStructuredMcpTool(admin, 'delete_post', { id: mcpId }, SCOPES)).toEqual({
       success: true,
+      outcome: 'deleted',
+      message: 'Deleted.',
     })
   })
 })

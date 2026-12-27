@@ -97,7 +97,9 @@ describe('ReportsClient clustered staff reports', () => {
   })
 
   it('removes every post in a duplicate cluster once', async () => {
-    mockDeletePost.mockResolvedValue(undefined)
+    mockDeletePost
+      .mockResolvedValueOnce({ outcome: 'removed_from_community' })
+      .mockResolvedValue({ outcome: 'deleted' })
     renderStaffReports(
       makeClusteredReportsResponse({ duplicatePostIds: ['post-1', 'post-2', 'post-3'] }),
     )
@@ -109,6 +111,9 @@ describe('ReportsClient clustered staff reports', () => {
     expect(mockDeletePost).toHaveBeenCalledWith('post-1')
     expect(mockDeletePost).toHaveBeenCalledWith('post-2')
     expect(mockDeletePost).toHaveBeenCalledWith('post-3')
+    expect(mockOnSuccess).toHaveBeenCalledWith(
+      expect.stringContaining('Deleted: 2. Removed from the community: 1.'),
+    )
     await waitFor(() => expect(screen.queryByText('Reported post')).not.toBeInTheDocument())
   })
 
@@ -184,30 +189,29 @@ describe('ReportsClient clustered staff reports', () => {
     expect(screen.getByText('Reported post')).toBeInTheDocument()
   })
 
-  it('removes comment targets from a cluster', async () => {
-    mockDeletePost.mockResolvedValue(undefined)
+  it.each([
+    ['comment', 'deleted', 'Deleted.'],
+    ['post', 'removed_from_community', 'Its author can appeal'],
+  ] as const)('shows the %s outcome for a single cluster', async (kind, outcome, message) => {
+    mockDeletePost.mockResolvedValueOnce({ outcome })
+    const entity_id = `${kind}-1`
     renderStaffReports({
       ...makeClusteredReportsResponse({ duplicatePostIds: [] }),
-      results: [
-        makeCluster({
-          entity_type: 'comment',
-          entity_id: 'comment-1',
-          id: 'comment:comment-1',
-        }),
-      ],
+      results: [makeCluster({ entity_type: kind, entity_id, id: `${kind}:${entity_id}` })],
     })
-
     fireEvent.click(screen.getByRole('button', { name: /remove target/i }))
-
-    await waitFor(() => expect(mockDeletePost).toHaveBeenCalledWith('comment-1'))
+    await waitFor(() =>
+      expect(mockOnSuccess).toHaveBeenCalledWith(expect.stringContaining(message)),
+    )
+    expect(mockDeletePost).toHaveBeenCalledWith(entity_id)
     await waitFor(() => expect(screen.queryByText('Reported post')).not.toBeInTheDocument())
   })
 
   it('refreshes after partial duplicate removal failure', async () => {
     mockDeletePost
-      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ outcome: 'removed_from_community' })
       .mockRejectedValueOnce(new Error('gone'))
-      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ outcome: 'deleted' })
     renderStaffReports(
       makeClusteredReportsResponse({ duplicatePostIds: ['post-1', 'post-2', 'post-3'] }),
     )

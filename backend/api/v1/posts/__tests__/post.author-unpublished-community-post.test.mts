@@ -212,7 +212,7 @@ describe.each([
     const { postId } = await insert()
     const author = await signedIn(fixture.author)
 
-    await author.delete(`/api/v1/posts/${postId}`).expect(204)
+    await author.delete(`/api/v1/posts/${postId}`).expect(200)
     expect(await getTestPostDeletedAt(postId)).not.toBeNull()
     await author.get(`/api/v1/posts/${postId}`).expect(404)
   })

@@ -44,7 +44,7 @@ describe('experience series membership cache', () => {
       { inSeries: true },
     ])
     await caches.experience_series_membership.set(member, { inSeries: true })
-    await request.delete(`/api/v1/posts/${member}`).expect(204)
+    await request.delete(`/api/v1/posts/${member}`).expect(200)
     expect(await getExperienceSeriesMembership([anchor, member])).toEqual([
       { inSeries: true },
       { inSeries: false },

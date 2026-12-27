@@ -135,7 +135,7 @@ describe('topic recommendation write tools contract — real DB', () => {
 
     expect(
       await callStructuredMcpTool(caller, 'delete_post', { id: recommendation.id }, SCOPES),
-    ).toEqual({ success: true })
+    ).toEqual({ success: true, outcome: 'deleted', message: 'Deleted.' })
 
     expect(await stored(recommendation.id)).toBeNull()
     await expect(deletePostTool.function(caller)({ id: recommendation.id })).rejects.toMatchObject({

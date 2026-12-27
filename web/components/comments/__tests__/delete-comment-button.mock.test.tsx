@@ -62,7 +62,7 @@ describe('DeleteCommentButton', () => {
   })
 
   it('shows success toast and calls onDeleted on successful delete', async () => {
-    mockedDeletePost.mockResolvedValueOnce(undefined)
+    mockedDeletePost.mockResolvedValueOnce({ outcome: 'deleted' })
     const onDeleted = vi.fn<VitestLooseMock>()
 
     render(

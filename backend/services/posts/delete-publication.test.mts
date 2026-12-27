@@ -26,6 +26,7 @@ import {
   unpublishPost,
 } from '@services/communities/publications/index'
 import { getPostByAny } from './get.mts'
+import { reportFeedbackForPost } from '@voucha/test-helpers/entities/moderation-training-feedbacks'
 import { deletePost } from './delete.mts'
 
 async function fixture(
@@ -69,6 +70,11 @@ describe('administrator deletion and publication', () => {
     async first => {
       const { owner, admin, communityId, postId, post, notices, removed } =
         await fixture('published')
+      const initial = await insertTestModerationReport({
+        entityType: 'post',
+        entityId: postId,
+        reporterUserId: admin.id,
+      })
       if (first === 'community removal') await unpublishPost(owner, communityId, postId)
       else await deletePost(admin, post)
       expect(await getTestPostDeletedAt(postId)).toBeNull()
@@ -82,6 +88,11 @@ describe('administrator deletion and publication', () => {
       expect(await getTestPostDeletedAt(postId)).toBeInstanceOf(Date)
       expect(await getPostDeletedById(postId)).toMatchObject({ deleted_by_id: admin.id })
       expect(await removed()).toEqual([])
+      expect(await reportFeedbackForPost(postId)).toMatchObject(
+        [initial, reportId]
+          .toSorted()
+          .map(moderation_report_id => ({ moderation_report_id, human_action: 'report_actioned' })),
+      )
       expect(await notices()).toHaveLength(1)
       expect(await getModerationReportById(reportId)).toMatchObject({
         status: 'actioned',
@@ -109,7 +120,7 @@ describe('administrator deletion and publication', () => {
       entityId: postId,
       reporterUserId: owner.id,
     })
-    await deletePost(admin, post)
+    expect(await deletePost(admin, post)).toBe('removed_from_community')
     expect(await getModerationReportById(reportId)).toMatchObject({
       status: 'actioned',
       resolved_by_id: admin.id,
@@ -171,6 +182,18 @@ describe('administrator deletion and publication', () => {
       )
       expect(await getTestPostDeletedAt(postId)).toBeInstanceOf(Date)
       expect(await removed()).toEqual([])
+      expect(await reportFeedbackForPost(postId)).toMatchObject(
+        scenario === 'author'
+          ? []
+          : [
+              {
+                moderation_report_id: reportId,
+                actor_user_id: admin.id,
+                community_id: null,
+                label: 'accepted',
+              },
+            ],
+      )
       expect(await notices()).toMatchObject(
         scenario === 'admin'
           ? [

@@ -1,3 +1,4 @@
+import { onSuccess } from '@/lib/on-error'
 import { makeReport, makeReportsResponse } from '@/test-helpers/admin-reports'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -107,7 +108,7 @@ describe('ReportsClient bulk actions', () => {
   })
 
   it('bulk removes selected pending post reports and skips unsupported or closed reports', async () => {
-    mockDeletePost.mockResolvedValueOnce(undefined)
+    mockDeletePost.mockResolvedValueOnce({ outcome: 'deleted' })
     mockResolveModerationReport.mockResolvedValueOnce(undefined)
     render(
       <ReportsClient
@@ -152,6 +153,7 @@ describe('ReportsClient bulk actions', () => {
     expect(screen.getByText('@spammer')).toBeVisible()
     expect(screen.getByText('Reviewed post')).toBeVisible()
     expect(screen.getByText('1 succeeded, 2 skipped')).toBeVisible()
+    expect(onSuccess).toHaveBeenCalledWith('Deleted: 1. Removed from the community: 0.')
   })
 
   it('skips system-generated reports without ban-evasion context for every bulk action', async () => {
@@ -176,7 +178,7 @@ describe('ReportsClient bulk actions', () => {
   })
 
   it('dedupes bulk remove target deletion for duplicate report targets', async () => {
-    mockDeletePost.mockResolvedValue(undefined)
+    mockDeletePost.mockResolvedValue({ outcome: 'removed_from_community' })
     mockResolveModerationReport.mockResolvedValue(undefined)
     render(
       <ReportsClient
@@ -204,6 +206,11 @@ describe('ReportsClient bulk actions', () => {
     fireEvent.click(within(toolbar).getByRole('button', { name: 'Confirm' }))
 
     await waitFor(() => expect(mockDeletePost).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(onSuccess).toHaveBeenCalledWith(
+        expect.stringContaining('Removed from the community: 1. Authors can appeal'),
+      ),
+    )
     expect(mockDeletePost).toHaveBeenCalledWith('post-1')
     expect(mockResolveModerationReport).not.toHaveBeenCalled()
   })

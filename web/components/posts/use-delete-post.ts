@@ -6,7 +6,11 @@ import { useRouter } from 'next/navigation'
 import { deletePost } from '@/lib/api/client/post-mutations'
 import onError, { onSuccess } from '@/lib/on-error'
 
-export function useDeletePost(postIdOrSlug: string, onDeleted?: () => void) {
+export function useDeletePost(
+  postIdOrSlug: string,
+  onDeleted?: () => void,
+  onRemoved?: () => void,
+) {
   const t = useTranslations()
   const { push } = useRouter()
   const [isDeleting, setIsDeleting] = useState(false)
@@ -15,7 +19,13 @@ export function useDeletePost(postIdOrSlug: string, onDeleted?: () => void) {
     if (isDeleting) return
     setIsDeleting(true)
     try {
-      await deletePost(postIdOrSlug)
+      const { outcome } = await deletePost(postIdOrSlug)
+      if (outcome === 'removed_from_community') {
+        onSuccess(t('shared.postDeletion.removed'))
+        setIsDeleting(false)
+        onRemoved?.()
+        return
+      }
       onSuccess(t('extracted.actions.postDeleted_4352dab4'))
       onDeleted?.()
       push('/')

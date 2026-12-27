@@ -66,7 +66,7 @@ describe('experience series', () => {
     // The author can pick any earlier member. It still appends to the existing series.
     const followUp = await createExperience('Series experience 13', second)
     members.push(followUp)
-    await request.delete(`/api/v1/posts/${members[3]}`).expect(204)
+    await request.delete(`/api/v1/posts/${members[3]}`).expect(200)
     const anchor = members[7]
     const latestNextSlug = await insertTestPostSlugsInOneMillisecond(members[8])
     const detail = await anonymous.get(`/api/v1/posts/${anchor}`).expect(200)
@@ -145,7 +145,7 @@ describe('experience series', () => {
         expect.objectContaining({ object_type: 'post', predicate: 'subscribe', object_id: first }),
       ]),
     )
-    await authorRequest.delete(`/api/v1/posts/${first}`).expect(204)
+    await authorRequest.delete(`/api/v1/posts/${first}`).expect(200)
     const followUp = await createExperience('The application was approved', second)
     const feed = '/api/v1/feeds/posts/any?sort=new'
     const survivingSeries = `/api/v1/bookmarks/experience_series/${second}`
@@ -171,8 +171,8 @@ describe('experience series', () => {
     const unfollowedFeed = await followerRequest.get(feed).expect(200)
     expect(unfollowedFeed.body.posts).not.toHaveProperty(followUp)
     await Promise.all([
-      authorRequest.delete(`/api/v1/posts/${second}`).expect(204),
-      authorRequest.delete(`/api/v1/posts/${followUp}`).expect(204),
+      authorRequest.delete(`/api/v1/posts/${second}`).expect(200),
+      authorRequest.delete(`/api/v1/posts/${followUp}`).expect(200),
     ])
     expect(await exportSeriesBookmarkTargets(subscriber.id, 'subscribe')).toEqual([null])
   })
@@ -202,9 +202,9 @@ describe('experience series', () => {
         .put(`/api/v1/bookmarks/experience_series/${original}/subscribe`)
         .expect(200)
       const [removed, remaining] = order === 'oldest' ? [original, update] : [update, original]
-      await authorRequest.delete(`/api/v1/posts/${removed}`).expect(204)
+      await authorRequest.delete(`/api/v1/posts/${removed}`).expect(200)
       expect(await exportSeriesBookmarkTargets(subscriber.id, 'subscribe')).toEqual([remaining])
-      await authorRequest.delete(`/api/v1/posts/${remaining}`).expect(204)
+      await authorRequest.delete(`/api/v1/posts/${remaining}`).expect(200)
       expect(await exportSeriesBookmarkTargets(subscriber.id, 'subscribe')).toEqual([null])
     },
   )

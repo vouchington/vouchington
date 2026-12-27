@@ -132,3 +132,12 @@ export async function readTestModerationTrainingFeedbacks(
   )
   return rows
 }
+
+export async function reportFeedbackForPost(postId: string) {
+  const { rows } = await read(sql`/* reportFeedbackForPost */
+    SELECT moderation_report_id, event_type, label, human_action, actor_user_id, community_id, metadata
+    FROM moderation_training_feedbacks
+    WHERE post_id = ${postId} AND source_type = 'moderation_report'
+    ORDER BY moderation_report_id`)
+  return rows
+}

@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type Dispatch, type SetStateAction } from 'react'
 import { useRouter } from 'next/navigation'
+import { formatDeleteResults } from './delete-results'
 import { deletePost } from '@/lib/api/client/post-mutations'
 import { resolveModerationReport, rerunReportJudgement } from '@/lib/api/client/reports'
 import onError, { onSuccess } from '@/lib/on-error'
@@ -57,8 +58,7 @@ export function useClusteredReportActions({
         const results = await Promise.allSettled(
           pendingReports.map(report => resolveModerationReport(report.id, status)),
         )
-        const failed = results.some(result => result.status === 'rejected')
-        if (failed) {
+        if (results.some(result => result.status === 'rejected')) {
           router.refresh()
           throw formatSettledFailure('Some loaded reports could not be updated', results)
         }
@@ -96,9 +96,13 @@ export function useClusteredReportActions({
     setLoadingClusterAction('remove')
     startRefreshTransition(async () => {
       try {
-        await deletePost(cluster.entity_id)
+        const { outcome } = await deletePost(cluster.entity_id)
         setRemovedClusterKeys(current => new Set(current).add(clusterVisibilityKey(cluster)))
-        onSuccess(t('extracted.admin.reportsClusteredClient.targetRemoved_cbaa90e7'))
+        onSuccess(
+          outcome === 'removed_from_community'
+            ? t('shared.postDeletion.removed')
+            : t('shared.postDeletion.deleted'),
+        )
         router.refresh()
       } catch (err) {
         onError(err, {
@@ -125,15 +129,13 @@ export function useClusteredReportActions({
     startRefreshTransition(async () => {
       try {
         const results = await Promise.allSettled(postIds.map(postId => deletePost(postId)))
-        const failed = results.some(result => result.status === 'rejected')
-        if (failed) {
+        const summary = formatDeleteResults(t, results)
+        if (summary) onSuccess(summary)
+        if (results.some(result => result.status === 'rejected')) {
           router.refresh()
           throw formatSettledFailure('Some duplicate posts could not be removed', results)
         }
         setRemovedClusterKeys(current => addClusterVisibilityKeys(current, duplicate.clusters))
-        onSuccess(
-          `${t('shared.countLabel.format', { count: postIds.length, unit: 'post' })} ${t('extracted.admin.reportsClusteredClient.removed_e1f79758')}`,
-        )
         router.refresh()
       } catch (err) {
         onError(err, {

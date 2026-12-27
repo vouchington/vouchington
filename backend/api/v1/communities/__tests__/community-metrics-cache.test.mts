@@ -202,7 +202,7 @@ describe('getCommunityMetricsCached', () => {
 
     const request = createRequest()
     await request.authenticateAs(member)
-    await request.delete(`/api/v1/posts/${postId}`).expect(204)
+    await request.delete(`/api/v1/posts/${postId}`).expect(200)
 
     expect((await read(community.id)).post_count).toBe(0)
   })

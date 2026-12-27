@@ -50,6 +50,7 @@
     "@services/individuals-households": "workspace:^",
     "@services/landing-page-analytics": "workspace:^",
     "@services/lists": "workspace:^",
+    "@services/localization": "workspace:^",
     "@services/memberships": "workspace:^",
     "@services/messaging": "workspace:^",
     "@services/moderation-analytics": "workspace:^",

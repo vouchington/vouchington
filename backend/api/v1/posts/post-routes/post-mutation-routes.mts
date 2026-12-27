@@ -91,8 +91,8 @@ app.route('/api/v1/posts/:idOrSlug').delete(async (ctx: Context) => {
     'Post not found',
   )
 
-  await deletePostWrite(currentUser, post, { communityMemberRole })
-  ctx.setStatus(204)
+  const outcome = await deletePostWrite(currentUser, post, { communityMemberRole })
+  ctx.json({ outcome })
 })
 
 app.route('/api/v1/posts/:idOrSlug/lock').post(async (ctx: Context) => {

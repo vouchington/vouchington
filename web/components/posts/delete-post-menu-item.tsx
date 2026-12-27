@@ -46,10 +46,14 @@ export function DeletePostMenuItem({ onDeleted, postIdOrSlug }: DeletePostMenuIt
 function DeletePostDialog({ onDeleted, postIdOrSlug }: DeletePostMenuItemProps) {
   const t = useTranslations()
   const menu = useMenuDialog()
-  const { isDeleting, handleDelete } = useDeletePost(postIdOrSlug, () => {
-    menu.handleClose()
-    onDeleted?.()
-  })
+  const { isDeleting, handleDelete } = useDeletePost(
+    postIdOrSlug,
+    () => {
+      menu.handleClose()
+      onDeleted?.()
+    },
+    menu.handleClose,
+  )
 
   return (
     <AlertDialog

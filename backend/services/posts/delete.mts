@@ -100,7 +100,7 @@ export const deletePost = async (
     ])
     if (unpublished) {
       await query.commit()
-      return
+      return 'removed_from_community' as const
     }
     if ((rowCount ?? 0) > 0) {
       if (post.post_type === 'experience') {
@@ -165,4 +165,5 @@ export const deletePost = async (
     await dismissPendingDisputesForDeletedReview(post.id)
   }
   await admission
+  return 'deleted' as const
 }

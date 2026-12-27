@@ -46,6 +46,10 @@ export interface PostResponseBody {
 
 // Single-entity mutation response types
 
+export interface DeletePostResponseBody {
+  outcome: 'deleted' | 'removed_from_community'
+}
+
 export interface PostMutationResponseBody {
   post: Post
   community_post_review?: {

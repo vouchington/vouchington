@@ -232,7 +232,7 @@ describe('post', () => {
         await withEntityListenerCompletion(
           [{ jobName: 'processPostDeleted', entityId: postId }],
           async () => {
-            await request.delete(`/api/v1/posts/${postId}`).expect(204)
+            await request.delete(`/api/v1/posts/${postId}`).expect(200)
           },
         )
 
@@ -250,7 +250,7 @@ describe('post', () => {
         const request = createRequest()
         await request.authenticateAs(admin)
 
-        await request.delete(`/api/v1/posts/${postId}`).expect(204)
+        await request.delete(`/api/v1/posts/${postId}`).expect(200)
       })
 
       it('should return 403 when user is not creator or admin', async () => {

@@ -31,7 +31,14 @@ import { getPostByAny } from './get.mts'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import { requestPostProof } from './proof-requests.mts'
 import { getPostProofState } from './proof-access.mts'
+import { reportFeedbackForPost } from '@voucha/test-helpers/entities/moderation-training-feedbacks'
 import { deletePost } from './delete.mts'
+
+const acceptedReport = {
+  event_type: 'report_resolved',
+  label: 'accepted',
+  human_action: 'report_actioned',
+}
 
 async function thread(pendingReview = false, visibility: 'public' | 'private' = 'public') {
   const [author, owner, admin, reporter] = await Promise.all([
@@ -96,6 +103,15 @@ describe('moderator and author deletion', () => {
         resolved_by_id: owner.id,
         entity_type: 'comment',
       })
+    expect(await reportFeedbackForPost(id)).toEqual(
+      [first, second].toSorted().map(moderation_report_id => ({
+        moderation_report_id,
+        ...acceptedReport,
+        actor_user_id: owner.id,
+        community_id: communityId,
+        metadata: { entity_type: 'comment', entity_id: id, report_reason: 'spam' },
+      })),
+    )
     expect(await notices(reporter.id)).toMatchObject([
       { kind: 'report_reviewed', moderation_report_id: first },
     ])
@@ -135,9 +151,7 @@ describe('moderator and author deletion', () => {
       entityId: id,
     })
     await unpublishPost(owner, communityId, id)
-    expect(await getCommunityPostReview(communityId, id)).toMatchObject({
-      unpublished_at: expect.any(Date),
-    })
+    expect((await getCommunityPostReview(communityId, id))?.unpublished_at).toBeInstanceOf(Date)
     expect(await getModerationReportById(reportId)).toMatchObject({
       status: 'pending',
       resolved_by_id: null,
@@ -149,8 +163,7 @@ describe('moderator and author deletion', () => {
     async state => {
       const { admin, communityId, rootId, report, notices } = await thread()
       const reportId = await report(rootId)
-      const post = await getPostByAny(rootId)
-      if (!post) throw new Error('Expected published post')
+      const post = (await getPostByAny(rootId))!
       onTestFinished(
         runBeforePostgresStatementForTest('/* overridePublication */', () =>
           state === 'suspended' ? suspendTestUser(admin.id) : softDeleteUser(admin.id),
@@ -183,6 +196,15 @@ describe('moderator and author deletion', () => {
       const actor = role === 'owner' ? owner : admin
       if (role === 'owner') await unpublishPost(owner, communityId, rootId)
       else await deletePost(admin, (await getPostByAny(rootId))!)
+      expect(await reportFeedbackForPost(rootId)).toMatchObject([
+        {
+          moderation_report_id: reportId,
+          ...acceptedReport,
+          actor_user_id: actor.id,
+          community_id: communityId,
+          metadata: { entity_type: 'post', entity_id: rootId, report_reason: 'spam' },
+        },
+      ])
       expect((await queue()).map(row => row.id)).not.toContain(reportId)
       expect(await getModerationReportById(reportId)).toMatchObject({
         status: 'actioned',
@@ -252,17 +274,9 @@ describe('moderator and author deletion', () => {
     expect(await getPostByAny(id)).toBeNull()
   })
 
-  it('does not notify for an approved comment under a never-published thread', async () => {
-    const { admin, comment, notices } = await thread(true)
-    const id = await comment()
-    await deletePost(admin, (await getPostByAny(id))!)
-    expect(await getPostByAny(id)).toBeNull()
-    expect(await notices()).toEqual([])
-  })
-
-  it('deletes a pending comment without notifying the author', async () => {
-    const { admin, rootId, comment, notices } = await thread()
-    const id = await comment(rootId, 'pending')
+  it.each(['comment', 'thread'])('stays silent for a pending %s', async pending => {
+    const { admin, rootId, comment, notices } = await thread(pending === 'thread')
+    const id = await comment(rootId, pending === 'comment' ? 'pending' : 'approved')
     await deletePost(admin, (await getPostByAny(id))!)
     expect(await getPostByAny(id)).toBeNull()
     expect(await notices()).toEqual([])
@@ -275,6 +289,7 @@ describe('moderator and author deletion', () => {
       const id = kind === 'post' ? rootId : await comment()
       const reportId = await report(id)
       await deletePost(author, (await getPostByAny(id))!)
+      expect(await reportFeedbackForPost(id)).toEqual([])
       expect(await getModerationReportById(reportId)).toMatchObject({ status: 'dismissed' })
       expect(await notices()).toEqual([])
       expect(await getPostByAny(id)).toBeNull()

@@ -3,7 +3,7 @@
 import { clientApi } from './instance'
 import { admissionIdempotency } from './admission-idempotency'
 import { assertPathIdentifier } from '@vouchington/api-client'
-import type { PostMutationResponseBody } from '@/types/api-responses'
+import type { DeletePostResponseBody, PostMutationResponseBody } from '@/types/api-responses'
 import type { PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
 
 interface CreatePostOptions {
@@ -172,9 +172,9 @@ async function createAdmissionControlledPost(
   )
 }
 
-export async function deletePost(postIdOrSlug: string): Promise<void> {
+export async function deletePost(postIdOrSlug: string): Promise<DeletePostResponseBody> {
   const safe = assertPathIdentifier(postIdOrSlug)
-  await clientApi.delete(`/api/v1/posts/${encodeURIComponent(safe)}`)
+  return clientApi.delete<DeletePostResponseBody>(`/api/v1/posts/${encodeURIComponent(safe)}`)
 }
 
 export async function archivePost(postIdOrSlug: string): Promise<PostMutationResponseBody> {

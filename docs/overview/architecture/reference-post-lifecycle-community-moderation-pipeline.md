@@ -26,7 +26,10 @@ automod feedback returns it unpublished. Editing or escalating a waiting post do
 
 Removing a published community post from the queue or through moderator deletion unpublishes it.
 The notice names the community and opens My Removed Posts. An accepted appeal restores the post.
-A subsequent administrator Delete deletes the already removed post without another notice.
+For published and Automod-held posts, the first administrator Delete returns
+`removed_from_community`. The site explains the appeal and leaves the post available for a
+second Delete. MCP directs the administrator to the website because delegated access ends on
+removal. Deleting the already removed post returns `deleted` without another notice.
 Deleting a published post outside a community sends a moderator removal notice without an appeal.
 Removing a comment published to its audience, including a private community, keeps replies in place. The notice names the community
 when there is one and opens the notifications inbox. Deleted comments cannot be appealed.

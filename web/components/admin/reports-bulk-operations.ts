@@ -9,7 +9,7 @@ interface BuildReportBulkOperationsOptions {
   selectedIds: ReadonlySet<string>
   pendingRerunEntities?: ReadonlySet<string>
   reports: AdminModerationReport[]
-  deleteEntityOnce: (entityId: string) => Promise<void>
+  deleteEntityOnce: (entityId: string) => Promise<unknown>
   resolveReport: (reportId: string, status: 'dismissed') => Promise<unknown>
   onResolved: (reportId: string) => void
 }

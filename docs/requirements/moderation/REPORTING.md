@@ -30,6 +30,8 @@ See also:
 - When a moderator removes a post or comment, pending reports on it close together.
   Each is marked `actioned` by that moderator. The modlog records one removal and reporters still
   get the report-reviewed notice. The author sees neither the reporter nor the moderator's identity.
+  Each report changed to `actioned` contributes one accepted `report_resolved` training example
+  recording the moderator, target, reason and community. Author deletions contribute none.
   Site proof requests stay open across community removal and restoration.
 - When an administrator deletes a published post outside a community, the author receives a
   moderator removal notice in the inbox. As with deleted comments, there is no appeal.

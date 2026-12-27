@@ -50,6 +50,7 @@ export async function closePendingReports(
   const caseIds = candidates.map(row => row.id)
   if (caseIds.length === 0) return { count: 0, notifications: [] }
   await lockModerationCases(caseIds, query)
+  // Only the writer that closes a pending report gets its row back for training.
   const updateQuery = sql`/* dismissPendingReportsForDeletedEntity */
       WITH updated AS (
         UPDATE moderation_reports
@@ -61,11 +62,22 @@ export async function closePendingReports(
   updateQuery.append(sql` = ${entityId}::uuid AND reviewed_at IS NULL
           AND (${includeProof} OR reason <> 'proof')
           AND case_id = ANY(${caseIds}::uuid[])
-        RETURNING id, case_id, post_id
+        RETURNING id, case_id, post_id, reason, resolution_action, resolved_by_id
+      ), resolved AS (
+        SELECT u.*, p.community_id, p.post_type
+        FROM updated u LEFT JOIN posts p ON p.id = u.post_id
+      ), feedback AS (
+        INSERT INTO moderation_training_feedbacks (
+          source_type, event_type, label, human_action, actor_user_id, community_id,
+          post_id, moderation_report_id, metadata
+        )
+        SELECT 'moderation_report', 'report_resolved', 'accepted', 'report_actioned',
+          resolved_by_id, community_id, post_id, id,
+          jsonb_build_object('entity_type', CASE WHEN post_type = 'comment' THEN 'comment' ELSE 'post' END,
+            'entity_id', post_id, 'report_reason', reason)
+        FROM resolved WHERE resolution_action = 'actioned'
       )
-      SELECT u.id, u.case_id, p.community_id AS post_or_comment_community_id
-      FROM updated u
-      LEFT JOIN posts p ON p.id = u.post_id
+      SELECT id, case_id, community_id AS post_or_comment_community_id FROM resolved
     `)
   const { rows } = await write<{
     id: string

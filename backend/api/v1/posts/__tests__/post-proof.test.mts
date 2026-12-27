@@ -189,7 +189,7 @@ describe('post proof', () => {
     await authorRequest.delete(`/api/v1/posts/${postId}`).expect(409)
     await adminRequest.get(`${proofPath}/file`).expect(200)
     await adminRequest.delete(`${proofPath}/hold`).expect(204)
-    await authorRequest.delete(`/api/v1/posts/${postId}`).expect(204)
+    await authorRequest.delete(`/api/v1/posts/${postId}`).expect(200)
     await expect(hasTestPostProof(postId)).resolves.toBe(false)
     await expect(expirePostProofRequest(postId, crypto.randomUUID())).resolves.toBe(false)
   })
