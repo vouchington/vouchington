@@ -1,4 +1,5 @@
 import { notFound, permanentRedirect, redirect } from 'next/navigation'
+import { ApiError } from '@vouchington/api-client'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getTopic, getTopicClaims } from '@/lib/api/server'
@@ -38,7 +39,13 @@ export default async function ClaimTopicPage({ params }: Props) {
     permanentRedirect(topicClaimHref(topicData.topic))
   }
 
-  const [t, existingClaim] = await Promise.all([getTranslations(), getCurrentClaim(slug)])
+  const [t, existingClaim] = await Promise.all([
+    getTranslations(),
+    getCurrentClaim(slug).catch((err: unknown) => {
+      if (err instanceof ApiError && err.status === 404) notFound()
+      throw err
+    }),
+  ])
 
   return (
     <>

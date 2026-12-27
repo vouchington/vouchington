@@ -58,14 +58,14 @@ export default async function AdminTopicClaimsPage({
           <Link
             href='/admin/topic-claims'
             aria-current={!verified ? 'page' : undefined}
-            className='aria-current:underline'
+            className='aria-[current=page]:underline'
           >
             {t('extracted.appeals.memberAppealRow.pendingReview_f1c45f3f')}
           </Link>
           <Link
             href='/admin/topic-claims?verified_only=true'
             aria-current={verified ? 'page' : undefined}
-            className='aria-current:underline'
+            className='aria-[current=page]:underline'
           >
             {t('extracted.auth.mfaStep.verified_4f783840')}
           </Link>
