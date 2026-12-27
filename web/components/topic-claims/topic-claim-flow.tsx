@@ -51,6 +51,7 @@ export function TopicClaimFlow({ topicIdOrSlug, existingClaim }: TopicClaimFlowP
   }
   const panel = (
     <DomainVerificationPanel
+      key={existingClaim.id}
       topicIdOrSlug={topicIdOrSlug}
       claim={existingClaim}
       onVerified={() => {
@@ -60,9 +61,9 @@ export function TopicClaimFlow({ topicIdOrSlug, existingClaim }: TopicClaimFlowP
       hasHostname={Boolean(existingClaim.verification_hostname_id)}
     />
   )
-  if (existingClaim.submitted_at) {
-    return (
-      <>
+  return (
+    <>
+      {existingClaim.submitted_at && (
         <div
           ref={node => {
             if (submitted.current) focusIfLost(node)
@@ -82,9 +83,8 @@ export function TopicClaimFlow({ topicIdOrSlug, existingClaim }: TopicClaimFlowP
           </time>
           <p className='whitespace-pre-wrap wrap-anywhere'>{existingClaim.evidence}</p>
         </div>
-        {existingClaim.verification_hostname_id && panel}
-      </>
-    )
-  }
-  return panel
+      )}
+      {(!existingClaim.submitted_at || existingClaim.verification_hostname_id) && panel}
+    </>
+  )
 }

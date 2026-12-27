@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import type { TopicClaim } from '@/types/topic-claims'
 
 const { mockIssueVerificationToken, mockVerifyDomain, mockSubmitForManualReview, mockOnError } =
@@ -20,6 +21,8 @@ vi.mock(import('@/lib/api/client/topic-claims'), () => ({
 
 vi.mock(import('@/lib/on-error/on-error'), () => ({ default: mockOnError }))
 
+vi.mock(import('next/navigation'), () => navMockModule)
+import { TopicClaimFlow } from './topic-claim-flow'
 import { DomainVerificationPanel } from './domain-verification-panel'
 
 function makeClaim(overrides: Partial<TopicClaim> = {}): TopicClaim {
@@ -63,6 +66,42 @@ const tokenResponse = {
 describe('DomainVerificationPanel', () => {
   afterEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('verifies the published token after the same claim is submitted for manual review', async () => {
+    const nav = createNavMock()
+    const claim = makeClaim({ verification_hostname_id: 'hostname-1' })
+    const pending = { ...claim, submitted_at: '2026-02-03T12:00:00Z', evidence: 'Company register' }
+    mockIssueVerificationToken.mockResolvedValueOnce(tokenResponse)
+    mockSubmitForManualReview.mockResolvedValueOnce({ claim: pending })
+    const { rerender } = render(
+      <TopicClaimFlow
+        topicIdOrSlug='my-topic'
+        existingClaim={claim}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /generate verification token/i }))
+    expect(await screen.findByText(tokenResponse.raw_token)).toBeVisible()
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Submit Evidence' }), { button: 0 })
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: pending.evidence } })
+    fireEvent.click(screen.getByRole('button', { name: /submit for review/i }))
+    await waitFor(() => expect(nav.refresh).toHaveBeenCalledOnce())
+    rerender(
+      <TopicClaimFlow
+        topicIdOrSlug='my-topic'
+        existingClaim={pending}
+      />,
+    )
+    expect(screen.getByText(pending.evidence)).toBeVisible()
+    expect(screen.queryByRole('tab', { name: 'Submit Evidence' })).toBeNull()
+    expect(screen.getByText(tokenResponse.raw_token)).toBeVisible()
+    mockVerifyDomain.mockResolvedValueOnce({
+      claim: { ...pending, verified_at: '2026-02-04T00:00:00Z' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /verify now/i }))
+    await waitFor(() => expect(nav.refresh).toHaveBeenCalledTimes(2))
+    expect(mockVerifyDomain).toHaveBeenCalledWith('my-topic', claim.id)
+    expect(mockIssueVerificationToken).toHaveBeenCalledOnce()
   })
 
   it('renders the manual tab for a claim without hostname', () => {
