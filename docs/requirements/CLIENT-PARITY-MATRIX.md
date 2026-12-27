@@ -124,6 +124,7 @@ the clients repository yet.
   unread count observed earlier than the one on screen.
 - Handle `LANDING_PAGE_SLUG_TAKEN`.
 - Handle `IMPORT_FILE_HAS_NO_FEEDS` when an uploaded feed list is empty.
+- Handle `INVALID_URL` when a single source address is submitted, with the text for a bad address.
 - Swift: poll pending analytics in the inline admin rows.
 
 ### Staff and MCP

@@ -61,6 +61,8 @@ export const DUPLICATE_TOPIC = 'DUPLICATE_TOPIC'
 export const DUPLICATE_RECOMMENDATION = 'DUPLICATE_RECOMMENDATION'
 export const LANDING_PAGE_SLUG_TAKEN = 'LANDING_PAGE_SLUG_TAKEN'
 export const IMPORT_FILE_HAS_NO_FEEDS = 'IMPORT_FILE_HAS_NO_FEEDS'
+// Also the reason code of an import row (RssFeedImportErrorCode), so clients share its copy.
+export const INVALID_URL = 'INVALID_URL'
 
 // Copyright notices
 export const COPYRIGHT_EMAIL_QUARANTINED = 'COPYRIGHT_EMAIL_QUARANTINED'
