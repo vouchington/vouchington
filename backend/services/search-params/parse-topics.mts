@@ -18,6 +18,7 @@ import {
   resolveFilterIds,
 } from './resolve.mts'
 import { resolveHashtagTopicSearch } from './hashtag-topic-search.mts'
+import { assertNameSearchWordLimit } from './name-word-limit.mts'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { withInternalOmitLimit } from './types.mts'
 
@@ -128,6 +129,8 @@ export async function resolveTopicsSearchParams(
     }),
     ...(rssFeed !== undefined && { rss_feed: parseBooleanish(rssFeed) }),
   }
+
+  assertNameSearchWordLimit(searchOptions.text_search_query)
 
   return {
     shouldReturnEmpty,

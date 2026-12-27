@@ -6,6 +6,8 @@ import { TopicListRows } from '@/components/topics/topic-list-skeleton'
  */
 
 import { getTopics } from '@/lib/api/server'
+import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
+import { ListSearchError } from '@/components/shared/list-search-error'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { TopicFilters } from './topic-filters'
@@ -77,7 +79,11 @@ export async function TopicListPage({
 
   // Fetch page 1 server-side; subsequent pages are fetched client-side by TopicList
   const translations = getTranslations()
-  const request = loadPage({ searchParams: queryParams })
+  const request = loadPage({ searchParams: queryParams }).catch(async (err: unknown) => {
+    const message = getListSearchErrorMessage(err, await translations)
+    if (!message) throw err
+    return { error: message }
+  })
   const viewer = getCurrentUser()
   observeSectionRequest(request, 'topics/topic-list', viewer)
   const [t, currentUser] = await Promise.all([translations, viewer])
@@ -127,6 +133,14 @@ export async function TopicListPage({
           request,
           t,
           loadResult => {
+            if (isListSearchErrorResult(loadResult)) {
+              return (
+                <ListSearchError
+                  t={t}
+                  message={loadResult.error}
+                />
+              )
+            }
             const data = 'data' in loadResult ? loadResult.data : loadResult
             const resolvedNextPageEndpoint =
               ('data' in loadResult && loadResult.nextPageEndpoint) || nextPageEndpoint

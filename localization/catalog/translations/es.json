@@ -7896,6 +7896,7 @@
 {"id":"copy.shared.retrying","value":"Reintentando..."},
 {"id":"copy.shared.rssFeedDeletion.accepted","value":"Eliminando el feed… Sigue apareciendo en la lista hasta que termine la eliminación."},
 {"id":"copy.shared.rssFeedDeletion.blockedByAdminImports","value":"No se puede eliminar este feed porque las importaciones de administración aún hacen referencia a él."},
+{"id":"copy.shared.searchWordLimit","value":"Usa {max} palabras como máximo."},
 {"id":"copy.shared.section.loadFailed","value":"No se pudo cargar esta sección."},
 {"id":"copy.shared.signInMethodRemoval.lastMethod","value":"No puedes eliminar tu último método de inicio de sesión. Agrega otro primero."},
 {"id":"copy.shared.signInMethodRemoval.staffMfa","value":"Los administradores y moderadores deben conservar un método de MFA. Agrega otro antes de eliminar este."},

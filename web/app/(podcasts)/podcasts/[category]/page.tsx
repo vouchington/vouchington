@@ -62,12 +62,13 @@ export default async function PodcastCategoryPage({ params, searchParams }: Page
   const [{ category }, queryParams] = await Promise.all([params, searchParams])
   const q = typeof queryParams.q === 'string' ? queryParams.q : undefined
   const { displayName, feeds: categoryFeeds } = await getPodcastCategory(category)
+  const translations = getTranslations()
   const [t, currentUser, feedsResult] = await Promise.all([
-    getTranslations(),
+    translations,
     getCurrentUser(),
     q
-      ? getCategoryFeeds(category, q).catch((err: unknown) => {
-          const message = getListSearchErrorMessage(err)
+      ? getCategoryFeeds(category, q).catch(async (err: unknown) => {
+          const message = getListSearchErrorMessage(err, await translations)
           if (!message) throw err
           return { error: message }
         })

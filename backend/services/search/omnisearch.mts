@@ -3,6 +3,7 @@ import { clampLimit, getPaginationLimits } from '@services/pagination'
 import { getTopicIds } from '@services/topics/search/get-ids'
 import { getTopicIdsCached } from '@services/entity-fetch/search-caches'
 import { getTopicByAnyCachedBatch } from '@services/topics/get-cached'
+import { assertNameSearchWordLimit, isNameSearchTooLong } from '@services/search-params'
 import {
   searchCommunitiesVertical,
   searchDomainsVertical,
@@ -87,19 +88,23 @@ const EMPTY_POSTS: Awaited<ReturnType<typeof searchPostsVertical>> = {
 export async function searchOmnisearch(input: OmnisearchOptions): Promise<OmnisearchResult> {
   const options = { ...input, limit: clampLimit(input.limit, 3) }
   const { group } = options
+  if (group === 'sources' || group === 'lists') {
+    assertNameSearchWordLimit(options.textSearchQuery)
+  }
+  const skipNameSearch = !group && isNameSearchTooLong(options.textSearchQuery)
 
   const skipContent = group || options.pastedUrlId === null
   const results = await Promise.allSettled([
     // Sources replace their topics below, so read extra. The topic search caps the read, so a large
     // `limit` can still come up short.
-    group ? [] : searchTopicsVertical({ ...options, limit: options.limit * 2 }),
+    group || skipNameSearch ? [] : searchTopicsVertical({ ...options, limit: options.limit * 2 }),
     skipContent ? EMPTY_POSTS : searchPostsVertical(options),
     skipContent ? [] : searchNewsVertical(options),
     group ? [] : searchDomainsVertical(options),
-    group ? [] : searchCommunitiesVertical(options),
+    group || skipNameSearch ? [] : searchCommunitiesVertical(options),
     group && group !== 'people' ? [] : searchPeopleVertical(options),
-    group && group !== 'sources' ? [] : searchSourcesVertical(options),
-    group && group !== 'lists' ? [] : searchListsVertical(options),
+    (group && group !== 'sources') || skipNameSearch ? [] : searchSourcesVertical(options),
+    (group && group !== 'lists') || skipNameSearch ? [] : searchListsVertical(options),
   ])
   for (const result of results) {
     if (result.status === 'fulfilled') continue

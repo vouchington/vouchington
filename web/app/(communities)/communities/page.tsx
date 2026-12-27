@@ -5,6 +5,9 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getCommunities } from '@/lib/api/server'
 import { ApiError } from '@vouchington/api-client'
+import type { Translator } from '@ts-shared/ui-messages'
+import { getNameSearchTooLongMessage } from '@/lib/api/list-search-error'
+import { ListSearchError } from '@/components/shared/list-search-error'
 import type { CommunitiesSearchResponseBody } from '@/types/api-responses'
 import { CommunityFilters } from '@/components/communities/community-filters'
 import { CommunityList } from '@/components/communities/community-list'
@@ -62,11 +65,14 @@ function buildNormalizedSortRedirectPath(
 /** A rejected search is data for the page; `errorMessage` is null when the API sent no text. */
 async function readCommunities(
   searchParams: NonNullable<Parameters<typeof getCommunities>[0]>['searchParams'],
+  tPromise: Promise<Translator>,
 ): Promise<{ data?: CommunitiesSearchResponseBody; errorMessage?: string | null }> {
   try {
     return { data: await getCommunities({ searchParams }) }
   } catch (err) {
     if (!(err instanceof ApiError) || (err.status !== 400 && err.status !== 422)) throw err
+    const wordLimit = getNameSearchTooLongMessage(err, await tPromise)
+    if (wordLimit) return { errorMessage: wordLimit }
     const errorData = err.data as Record<string, unknown> | undefined
     if (typeof errorData?.error === 'string') return { errorMessage: errorData.error }
     return { errorMessage: typeof errorData?.message === 'string' ? errorData.message : null }
@@ -92,10 +98,11 @@ export default async function CommunitiesPage({ searchParams }: PageProps) {
     ...(hasListItems ? { has_list_items: true } : {}),
   }
 
+  const tPromise = getTranslations()
   const [t, currentUser, { data, errorMessage }] = await Promise.all([
-    getTranslations(),
+    tPromise,
     getCurrentUser(),
-    readCommunities(queryParams),
+    readCommunities(queryParams, tPromise),
   ])
   const searchError =
     errorMessage === null
@@ -155,7 +162,10 @@ export default async function CommunitiesPage({ searchParams }: PageProps) {
         </div>
         <CommunityFilters />
         {searchError ? (
-          <p className='text-sm text-destructive'>{searchError}</p>
+          <ListSearchError
+            t={t}
+            message={searchError}
+          />
         ) : (
           <CommunityList
             data={data!}

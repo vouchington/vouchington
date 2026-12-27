@@ -7902,6 +7902,7 @@
 {"id":"copy.shared.retrying","value":"Retrying..."},
 {"id":"copy.shared.rssFeedDeletion.accepted","value":"Deleting feed… It stays listed until deletion finishes."},
 {"id":"copy.shared.rssFeedDeletion.blockedByAdminImports","value":"This feed can't be deleted because admin imports still reference it."},
+{"id":"copy.shared.searchWordLimit","value":"Use {max} words or fewer."},
 {"id":"copy.shared.section.loadFailed","value":"Could not load this section."},
 {"id":"copy.shared.signInMethodRemoval.lastMethod","value":"You can't remove your last sign-in method. Add another one first."},
 {"id":"copy.shared.signInMethodRemoval.staffMfa","value":"Administrators and moderators must keep one MFA method. Add another before removing this one."},

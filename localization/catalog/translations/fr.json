@@ -7896,6 +7896,7 @@
 {"id":"copy.shared.retrying","value":"Nouvelle tentative..."},
 {"id":"copy.shared.rssFeedDeletion.accepted","value":"Suppression du flux… Il reste dans la liste jusqu'à la fin de la suppression."},
 {"id":"copy.shared.rssFeedDeletion.blockedByAdminImports","value":"Ce flux ne peut pas être supprimé, car des importations d'administration y font encore référence."},
+{"id":"copy.shared.searchWordLimit","value":"Utilisez {max} mots au maximum."},
 {"id":"copy.shared.section.loadFailed","value":"Impossible de charger cette section."},
 {"id":"copy.shared.signInMethodRemoval.lastMethod","value":"Vous ne pouvez pas supprimer votre dernière méthode de connexion. Ajoutez-en une autre d'abord."},
 {"id":"copy.shared.signInMethodRemoval.staffMfa","value":"Les administrateurs et les modérateurs doivent conserver une méthode MFA. Ajoutez-en une autre avant de supprimer celle-ci."},

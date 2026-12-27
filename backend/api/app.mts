@@ -6,6 +6,7 @@ import onError from '@modules/on-error'
 import { createRequestClientInfoListener } from '@modules/request-client-info/listener'
 import {
   CONTRIBUTION_QUOTA_EXCEEDED,
+  NAME_SEARCH_TOO_LONG,
   POSTING_COOLDOWN,
   POST_MARKDOWN_TOO_LONG,
   STRUCTURED_DATA_FIELD_REQUIRED,
@@ -58,6 +59,7 @@ const contributionRetryCodes = new Set([CONTRIBUTION_QUOTA_EXCEEDED, POSTING_COO
 /** 422 errors that also send the `limit` that was exceeded. */
 const limitErrorCodes = new Set<string | undefined>([
   'community_list_feed_limit_reached',
+  NAME_SEARCH_TOO_LONG,
   POST_MARKDOWN_TOO_LONG,
 ])
 

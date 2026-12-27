@@ -57,8 +57,8 @@ export async function BrowseFeedPage({
       q,
       limit: 50,
     },
-  }).catch((err: unknown) => {
-    const message = getListSearchErrorMessage(err)
+  }).catch(async (err: unknown) => {
+    const message = getListSearchErrorMessage(err, await translations)
     if (!message) throw err
     return { error: message }
   })

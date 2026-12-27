@@ -6,6 +6,11 @@ function folded(column: NameColumn): SQLStatement {
   return sql`fn_fold_name(`.append(column).append(')')
 }
 
+export function splitNameSearchWords(query: string): string[] {
+  const trimmed = query.trim()
+  return trimmed ? trimmed.normalize('NFC').split(/\s+/u) : []
+}
+
 // The leading space in fn_fold_name supplies a padded trigram even for a single
 // initial. Keep punctuation-only terms literal alongside an indexable word.
 export function nameMatches(
@@ -17,8 +22,12 @@ export function nameMatches(
     description?: (word: string) => { match: SQLStatement; stopWord: SQLStatement }
   } = {},
 ): SQLStatement {
-  const words = query.trim().normalize('NFC').split(/\s+/u)
-  if (words.length > limit || !query.trim() || (!options.keyed && !/[\p{L}\p{N}]/u.test(query)))
+  const words = splitNameSearchWords(query)
+  if (
+    words.length === 0 ||
+    words.length > limit ||
+    (!options.keyed && !/[\p{L}\p{N}]/u.test(query))
+  )
     return sql`FALSE`
   const names = sql`(`
   const mixed = sql`(`

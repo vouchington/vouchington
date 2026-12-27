@@ -229,6 +229,22 @@ describe('CommunitiesPage', () => {
     expect(screen.queryByTestId('community-list')).toBeNull()
   })
 
+  it('renders the translated word-limit message when getCommunities returns NAME_SEARCH_TOO_LONG', async () => {
+    mockGetCommunities.mockRejectedValue(
+      new MockApiError(422, {
+        code: 'NAME_SEARCH_TOO_LONG',
+        limit: 16,
+        message: 'Search query must be 16 words or fewer',
+      }),
+    )
+    const ui = await CommunitiesPage({
+      searchParams: Promise.resolve({ q: 'a b c' }),
+    })
+    render(ui)
+    expect(screen.getByText('Use 16 words or fewer.')).toBeInTheDocument()
+    expect(screen.queryByTestId('community-list')).toBeNull()
+  })
+
   it('re-throws non-400/422 ApiErrors', async () => {
     mockGetCommunities.mockRejectedValue(new MockApiError(500, { error: 'Server error' }))
     await expect(CommunitiesPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
