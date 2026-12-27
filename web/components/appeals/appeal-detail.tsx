@@ -36,7 +36,17 @@ function AppealReason({ appeal }: { appeal: ModerationAppeal }) {
         <p className='text-muted-foreground'>{decision.internal_reason}</p>
       ) : null}
       {decision?.actor ? (
-        <p className='text-muted-foreground'>{getUserLabel(decision.actor, t)}</p>
+        <p className='text-muted-foreground'>
+          {getUserLabel(
+            {
+              id: decision.actor.id,
+              username: decision.actor.username,
+              display_account: { name: decision.actor.verified_display_name },
+              is_deleted: decision.actor.is_deleted,
+            },
+            t,
+          )}
+        </p>
       ) : null}
     </div>
   )

@@ -45,7 +45,19 @@ export function AppealContext({ appeal }: { appeal: ModerationAppealSummary }) {
       data-pw='appeal-context'
     >
       <p className='font-medium'>{targetLabel(appeal, t)}</p>
-      {appeal.appellant ? <p>{getUserLabel(appeal.appellant, t)}</p> : null}
+      {appeal.appellant ? (
+        <p>
+          {getUserLabel(
+            {
+              id: appeal.appellant.id,
+              username: appeal.appellant.username,
+              display_account: { name: appeal.appellant.verified_display_name },
+              is_deleted: appeal.appellant.is_deleted,
+            },
+            t,
+          )}
+        </p>
+      ) : null}
       {appeal.appellant === null ? (
         <p>{t('extracted.comments.commentPermalink.anonymous_e7a8aa2d')}</p>
       ) : null}

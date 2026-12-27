@@ -5,7 +5,6 @@ type LabelledUser = {
   /** Set only when the account is known to exist; the public user views leave out deleted ones. */
   id?: string
   display_account?: { name?: string | null } | null
-  verified_display_name?: string | null
   username?: string | null
   /** Explicit deletion flag when a staff endpoint preserves the account id after deletion. */
   is_deleted?: boolean
@@ -13,7 +12,7 @@ type LabelledUser = {
 
 /** New accounts have no username, so a missing name alone does not mean the account was deleted. */
 export function getUserLabel(user: LabelledUser | null | undefined, t: Translator): string {
-  const name = user?.display_account?.name || user?.verified_display_name || user?.username
+  const name = user?.display_account?.name || user?.username
   if (name) return name
   if (user?.is_deleted) return t('shared.user.deletedUser')
   return user?.id ? t('shared.user.unnamedUser') : t('shared.user.deletedUser')
