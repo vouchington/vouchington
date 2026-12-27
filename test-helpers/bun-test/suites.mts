@@ -3,6 +3,7 @@ type Suite = {
   isolate: boolean
   timeoutMs: number
   bail?: number
+  maxWorkers?: number
   emulators?: 'aws' | 'aws-gcs'
   // Resolve the `browser` exports of packages. Always on when the project's environment is a DOM.
   browserExports?: boolean
@@ -21,7 +22,9 @@ export const suites: Record<string, Suite> = {
   'backend-test-helpers': { isolate: false, timeoutMs: 5_000 },
   'git-hooks': { isolate: true, timeoutMs: 5_000 },
   'i18n-extract-codemod': { isolate: true, timeoutMs: 5_000 },
-  'static-analysis-tools': { isolate: true, timeoutMs: 5_000 },
+  // Its tests call no-mistakes, whose lock lets one process at a time run an analysis. With more
+  // workers, one slow analysis makes tests in the other processes time out waiting.
+  'static-analysis-tools': { isolate: true, timeoutMs: 5_000, maxWorkers: 1 },
   'static-analysis-ast-grep': { isolate: true, timeoutMs: 5_000 },
   'docker-deploy': { isolate: true, timeoutMs: 5_000 },
   'playwright-helpers': { isolate: true, timeoutMs: 5_000 },
