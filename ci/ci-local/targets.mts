@@ -55,9 +55,9 @@ export const targets = {
       ),
       workflowCommand(
         'web integration tests',
-        "bash -c 'if [ -f .env ]; then source .env; fi; unset CF_WORKER_SECRET; VITEST_CI_REPORTERS=run VITEST_JUNIT_OUTPUT_FILE=web-integration-test-report.junit.xml pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web-integration'",
+        "bash -c 'if [ -f .env ]; then source .env; fi; unset CF_WORKER_SECRET; VITEST_CI_REPORTERS=run VITEST_JUNIT_OUTPUT_FILE=web-integration-test-report.junit.xml ./ci/with-node-test-options bun --no-env-file test-helpers/bun-test/run.mts web-integration'",
         'tests-web-integration.yml',
-        'pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web-integration',
+        './ci/with-node-test-options bun --no-env-file test-helpers/bun-test/run.mts web-integration',
       ),
     ],
   },

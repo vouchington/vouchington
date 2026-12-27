@@ -59,7 +59,7 @@ describe('ci-local', () => {
       expect(api.stdout).not.toContain('--coverage')
       expect(stdout).toContain('node ci/setup-web-integration.mts')
       expect(stdout).toContain('unset CF_WORKER_SECRET')
-      expect(stdout).toContain('--project web-integration')
+      expect(stdout).toContain('test-helpers/bun-test/run.mts web-integration')
       expect(stdout).not.toContain('--project web-api')
       expect(stdout).not.toContain('--coverage')
     })
