@@ -1,3 +1,4 @@
+import { ProfileBlockProvider } from './profile-block-provider'
 import { renderUserAsides, type UserDetailAsides } from './render-user-asides'
 import type { Translator } from '@ts-shared/ui-messages'
 import dynamic from 'next/dynamic'
@@ -54,33 +55,38 @@ export function UserDetailLayout({
   const displayName = getUserLabel(user, deletedUserLabel)
 
   return (
-    <PageWithAside
-      aside={
-        <>
-          {viewer.isOwner && user.username ? (
-            <ShareLandingPageBanner username={user.username} />
-          ) : null}
-          {asides.isVisible && <UserActionsAside userId={user.id} />}
-          {renderUserAsides(user.id, displayName, asides, viewer.isOwner, t)}
-        </>
-      }
+    <ProfileBlockProvider
+      key={user.id}
+      userId={user.id}
     >
-      <div className='space-y-4'>
-        <Breadcrumbs items={breadcrumbItems} />
-        <UserProfileHeader
-          user={user}
-          metrics={metrics}
-          profileLinks={profileLinks}
-          blueskyAccount={blueskyAccount}
-          aboutHtml={aboutHtml}
-          isAdmin={viewer.isAdmin}
-        />
-        <UserProfileTabs
-          usernameOrId={usernameOrId}
-          metrics={metrics}
-        />
-        <div>{children}</div>
-      </div>
-    </PageWithAside>
+      <PageWithAside
+        aside={
+          <>
+            {viewer.isOwner && user.username ? (
+              <ShareLandingPageBanner username={user.username} />
+            ) : null}
+            {asides.isVisible && <UserActionsAside userId={user.id} />}
+            {renderUserAsides(user.id, displayName, asides, viewer.isOwner, t)}
+          </>
+        }
+      >
+        <div className='space-y-4'>
+          <Breadcrumbs items={breadcrumbItems} />
+          <UserProfileHeader
+            user={user}
+            metrics={metrics}
+            profileLinks={profileLinks}
+            blueskyAccount={blueskyAccount}
+            aboutHtml={aboutHtml}
+            isAdmin={viewer.isAdmin}
+          />
+          <UserProfileTabs
+            usernameOrId={usernameOrId}
+            metrics={metrics}
+          />
+          <div>{children}</div>
+        </div>
+      </PageWithAside>
+    </ProfileBlockProvider>
   )
 }

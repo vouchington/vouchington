@@ -24,6 +24,7 @@ export interface EntityBookmarkButtonProps {
   activeTooltip?: string
   inactiveTooltip?: string
   iconKey?: EntityActionIconKey
+  onResolved?: (active: boolean) => void
   onChange?: (isActive: boolean) => void
   'aria-label'?: string
   'data-pw'?: string
@@ -44,6 +45,7 @@ export function EntityBookmarkButton({
   activeTooltip,
   inactiveTooltip,
   iconKey,
+  onResolved,
   onChange,
   'aria-label': ariaLabel,
   'data-pw': dataPw = 'entity-bookmark-button',
@@ -72,6 +74,7 @@ export function EntityBookmarkButton({
     initialActive,
     resolvedErrorLabel,
     onChange,
+    onResolved,
   })
   const buttonLabel = isActive ? resolvedActiveLabel : resolvedInactiveLabel
   const buttonVariant = isActive ? 'secondary' : resolvedVariant
