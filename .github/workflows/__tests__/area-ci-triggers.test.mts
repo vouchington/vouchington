@@ -198,9 +198,20 @@ describe('Area CI triggers', () => {
     ])
   })
 
-  it('runs lambda tests for shared lambda dependencies and Vitest inputs', () => {
+  it('runs Lambda tests for shared dependencies, the Bun runner and AWS setup', () => {
     expectFilterMatches('lambdas', [
       'lambdas/image-resize/index.mts',
+      'test-helpers/bun-test/run.mts',
+      'test-helpers/bun-test/run-with-aws-emulator.mts',
+      'backend/test-helpers/vitest.setup.aws-emulator.mts',
+      'backend/test-helpers/vitest.setup.aws-emulator-server.mts',
+      'backend/test-helpers/aws-emulator.mts',
+      'backend/test-helpers/aws-emulator-pin.mts',
+      'backend/test-helpers/aws-emulator-cache.mts',
+      'backend/test-helpers/aws-emulator-firehose.mts',
+      'backend/test-helpers/aws-emulator-media-delivery.mts',
+      'backend/test-helpers/aws-emulator-forward-clock.mts',
+      'backend/test-helpers/s3-test-environment.mts',
       'package.json',
       'pnpm-lock.yaml',
       'pnpm-workspace.yaml',
