@@ -147,6 +147,7 @@ describe('mixed coverage reports', () => {
       encoding: 'utf8',
       env: {
         ...process.env,
+        PATH: `${join(import.meta.dirname, '../../node_modules/.bin')}:${process.env.PATH}`,
         COVERAGE_AREA: 'web',
         COVERAGE_BASE: 'HEAD^',
         COVERAGE_HEAD: 'HEAD',
