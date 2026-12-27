@@ -69,6 +69,7 @@ export async function processPostMentions(data: ProcessPostMentionsData): Promis
     posts: [...mentionedPostIds],
   })
 
+  // Delete mentions that were removed
   await deleteMentions(systemUser, postId, existingRelations, {
     users: mentionedUserIds,
     topics: mentionedTopicIds,
