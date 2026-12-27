@@ -14,6 +14,8 @@ route categories, identity selection, thresholds, and fail-closed decisions.
 
 **Authenticated users**: trust tier thresholds from Layer 3 × route `multiplier`.
 
+For signed-in browsers, the user, session and device check runs first. Only requests that pass it count toward a separate address ceiling of the personal threshold × `route-rate-limit-config.signed_in_ip_multiplier` (default 10). The original address limit still applies to routes outside `/api/v1/` and to authentication, OAuth, session, attestation, email, community invite, verification and recovery paths (see `keepsAddressLimit` in `backend/services/route-rate-limits/check.mts`). Beacon, OAuth callback, fail-closed, API key and email-based checks also keep the original limit.
+
 **Anonymous users**: DynamicConfig `anon_{category}` thresholds × route `multiplier`.
 
 Categories are `read`, `write`, `sensitive`, and `oauth_callback` (shared provider callback ingress only); defaults live in DynamicConfig.

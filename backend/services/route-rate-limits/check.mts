@@ -122,20 +122,18 @@ export async function checkRouteRateLimit(
     return checkPublishedRouteLimit(routeKey, keyIdentities, policy, options)
   }
 
-  const [person, address] = await Promise.all([
-    checkPublishedRouteLimit(routeKey, personal, policy, options),
-    checkPublishedRouteLimit(
-      routeKey,
-      { ip },
-      {
-        ...policy,
-        threshold: policy.threshold * getSignedInIpMultiplier(),
-      },
-      options,
-    ),
-  ])
+  // One extra Valkey round trip on success keeps personal refusals off the shared counter.
+  const person = await checkPublishedRouteLimit(routeKey, personal, policy, options)
+  if (person.limited) return person
+
+  const address = await checkPublishedRouteLimit(
+    routeKey,
+    { ip },
+    { ...policy, threshold: policy.threshold * getSignedInIpMultiplier() },
+    options,
+  )
   // The last allowed request and the first refusal can both have zero remaining.
-  if (person.limited !== address.limited) return person.limited ? person : address
+  if (address.limited) return address
   return address.remaining < person.remaining ? address : person
 }
 

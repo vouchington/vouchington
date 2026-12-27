@@ -74,6 +74,20 @@ describe('signed-in browsers sharing an address', () => {
     }
   })
 
+  it('leaves the address allowance unchanged on personal refusals and retries', async () => {
+    overrideDynamicConfigFieldsForTest(routeRateLimitConfig, { signed_in_ip_multiplier: 2 })
+    const people = await members(reports, 5)
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      expect((await checkRouteRateLimit(reports, people[0]!, null)).limited).toBe(attempt >= 5)
+    }
+    // Four personal successes plus four neighbors leave one allowed request before ten.
+    const results = []
+    for (const neighbor of people.slice(1)) {
+      results.push(await checkRouteRateLimit(reports, neighbor, null))
+    }
+    expect(results.at(-1)).toMatchObject({ limited: false, limit: 10, remaining: 1 })
+  })
+
   it('reports the tighter address allowance and refuses at its configured ceiling', async () => {
     overrideDynamicConfigFieldsForTest(routeRateLimitConfig, { signed_in_ip_multiplier: 2 })
     const people = await members(reports, 10)
