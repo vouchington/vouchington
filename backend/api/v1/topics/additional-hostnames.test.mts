@@ -83,7 +83,6 @@ describe('additional-hostnames', () => {
         .delete(`/api/v1/topics/${topic.id}/additional-hostnames/${hostnameId}`)
         .expect(204)
 
-      // Verify it's gone
       const listResponse = await request
         .get(`/api/v1/topics/${topic.id}/additional-hostnames`)
         .expect(200)

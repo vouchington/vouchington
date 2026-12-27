@@ -79,12 +79,10 @@ describe('GET /api/v1/users/:idOrSlug collections', () => {
     // Anonymous gets 404 for users/following (controlled by follows_visibility)
     await createRequest().get(`/api/v1/users/${fixture.owner.username}/users/following`).expect(404)
 
-    // Logged-in non-follower gets 404
     const strangerRequest = createRequest()
     await strangerRequest.authenticateAs(stranger)
     await strangerRequest.get(`/api/v1/users/${fixture.owner.username}/users/following`).expect(404)
 
-    // Owner can still view own collections
     const ownerRequest = createRequest()
     await ownerRequest.authenticateAs(fixture.owner)
     await ownerRequest.get(`/api/v1/users/${fixture.owner.username}/users/following`).expect(200)
@@ -96,19 +94,16 @@ describe('GET /api/v1/users/:idOrSlug collections', () => {
 
     const stranger = await createTestUser({ username: safeUsername('stranger-topic-follows') })
     if (!stranger) throw new Error('Failed to create stranger')
-    // Anonymous gets 404
     await createRequest()
       .get(`/api/v1/users/${fixture.owner.username}/topics/following`)
       .expect(404)
 
-    // Logged-in non-follower gets 404
     const strangerRequest = createRequest()
     await strangerRequest.authenticateAs(stranger)
     await strangerRequest
       .get(`/api/v1/users/${fixture.owner.username}/topics/following`)
       .expect(404)
 
-    // Owner can still view own collection
     const ownerRequest = createRequest()
     await ownerRequest.authenticateAs(fixture.owner)
     await ownerRequest.get(`/api/v1/users/${fixture.owner.username}/topics/following`).expect(200)
@@ -126,19 +121,16 @@ describe('GET /api/v1/users/:idOrSlug collections', () => {
 
     const stranger = await createTestUser({ username: safeUsername('stranger-rss-follows') })
     if (!stranger) throw new Error('Failed to create stranger')
-    // Anonymous gets 404
     await createRequest()
       .get(`/api/v1/users/${fixture.owner.username}/rss-feeds/following`)
       .expect(404)
 
-    // Logged-in non-follower gets 404
     const strangerRequest = createRequest()
     await strangerRequest.authenticateAs(stranger)
     await strangerRequest
       .get(`/api/v1/users/${fixture.owner.username}/rss-feeds/following`)
       .expect(404)
 
-    // Owner can still view own collection
     const ownerRequest = createRequest()
     await ownerRequest.authenticateAs(fixture.owner)
     await ownerRequest
@@ -152,15 +144,12 @@ describe('GET /api/v1/users/:idOrSlug collections', () => {
 
     const stranger = await createTestUser({ username: safeUsername('stranger-followers') })
     if (!stranger) throw new Error('Failed to create stranger')
-    // Anonymous gets 404
     await createRequest().get(`/api/v1/users/${fixture.owner.username}/users/followers`).expect(404)
 
-    // Logged-in non-follower gets 404
     const strangerRequest = createRequest()
     await strangerRequest.authenticateAs(stranger)
     await strangerRequest.get(`/api/v1/users/${fixture.owner.username}/users/followers`).expect(404)
 
-    // Owner can still view own followers
     const ownerRequest = createRequest()
     await ownerRequest.authenticateAs(fixture.owner)
     await ownerRequest.get(`/api/v1/users/${fixture.owner.username}/users/followers`).expect(200)
@@ -170,7 +159,6 @@ describe('GET /api/v1/users/:idOrSlug collections', () => {
     const fixture = await createUserProfileFixture()
     await updateUserFields(fixture.owner.id, { follows_visibility: 'followers' })
 
-    // Anonymous gets 404 on users/following
     await createRequest().get(`/api/v1/users/${fixture.owner.username}/users/following`).expect(404)
 
     // fixture.follower follows the owner, so they should get 200
@@ -183,7 +171,6 @@ describe('GET /api/v1/users/:idOrSlug collections', () => {
     const fixture = await createUserProfileFixture()
     await updateUserFields(fixture.owner.id, { topic_follows_visibility: 'followers' })
 
-    // Anonymous gets 404
     await createRequest()
       .get(`/api/v1/users/${fixture.owner.username}/topics/following`)
       .expect(404)

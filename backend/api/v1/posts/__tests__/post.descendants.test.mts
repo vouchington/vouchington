@@ -85,7 +85,6 @@ describe('post.descendants', () => {
       expect(resultIds).toContain(parentCommentId)
       expect(resultIds).toContain(childCommentId)
 
-      // Posts should be populated for all results
       expect(Object.keys(response.body.posts).length).toBeGreaterThan(0)
       expect(response.body.posts[parentCommentId]).toBeDefined()
       expect(response.body.posts[childCommentId]).toBeDefined()
@@ -126,7 +125,6 @@ describe('post.descendants', () => {
       expect(Array.isArray(response.body.results)).toBe(true)
       const resultIds = response.body.results.map((r: { id: string }) => r.id)
 
-      // Deleted parent and child should both be included
       expect(resultIds).toContain(deletedParentId)
       expect(resultIds).toContain(childId)
       expect(response.body.posts[deletedParentId]).toMatchObject({
@@ -186,11 +184,9 @@ describe('post.descendants', () => {
       expect(Array.isArray(response.body.results)).toBe(true)
       const resultIds = response.body.results.map((r: { id: string }) => r.id)
 
-      // Should include level 2 and level 3 comments
       expect(resultIds).toContain(level2CommentId)
       expect(resultIds).toContain(level3CommentId)
 
-      // Should NOT include the level 1 comment itself or the root post
       expect(resultIds).not.toContain(level1CommentId)
       expect(resultIds).not.toContain(postId)
     })

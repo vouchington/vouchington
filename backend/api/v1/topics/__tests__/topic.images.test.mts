@@ -62,10 +62,8 @@ describe('Topic Image Fields', () => {
       const request = createRequest()
       await request.authenticateAs(admin!)
 
-      // First set the image
       await request.patch(`/api/v1/topics/${topicId}`).send({ hero_image_id: imageId }).expect(200)
 
-      // Then clear it
       const response = await request
         .patch(`/api/v1/topics/${topicId}`)
         .send({ hero_image_id: null })

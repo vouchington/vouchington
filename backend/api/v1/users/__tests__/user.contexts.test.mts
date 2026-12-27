@@ -127,7 +127,6 @@ describe('User vouch-context route', () => {
       await upsertUserVouchElectionVotes(hiddenVoucher.id, [{ entityId: target.id, score: 1 }])
     })
 
-    // Update voter's likes_visibility to 'nobody'
     const voterRequest = createRequest()
     await voterRequest.authenticateAs(hiddenVoucher)
     await voterRequest

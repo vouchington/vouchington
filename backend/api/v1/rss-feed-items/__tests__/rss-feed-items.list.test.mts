@@ -111,7 +111,6 @@ describe('RSS Feed Items Routes', () => {
       const topic = await createTestTopic()
       const feedId = await createTestRssFeedWithTiming(topic.id)
 
-      // Create multiple items
       for (let i = 0; i < 3; i++) {
         await createTestRssFeedItemWithUrl(feedId)
       }
@@ -122,12 +121,10 @@ describe('RSS Feed Items Routes', () => {
         .query({ rss_feeds: feedId })
         .expect(200)
 
-      // Verify streaming pattern structure
       expect(typeof response.body.rss_feed_items).toBe('object')
       expect(Array.isArray(response.body.rss_feed_items)).toBe(false)
       expect(Array.isArray(response.body.results)).toBe(true)
 
-      // Verify each result has corresponding item in rss_feed_items object
       expect(response.body.results.length).toBeGreaterThan(0)
       response.body.results.forEach((result: { id: string }) => {
         expect(response.body.rss_feed_items[result.id]).toBeDefined()
@@ -145,7 +142,6 @@ describe('RSS Feed Items Routes', () => {
 
       const request = createRequest()
 
-      // Page 1
       const page1 = await request
         .get('/api/v1/rss-feed-items')
         .query({ rss_feeds: feedId, limit: '1' })
@@ -155,7 +151,6 @@ describe('RSS Feed Items Routes', () => {
       expect(page1.body.page_info.has_next_page).toBe(true)
       expect(page1.body.page_info.end_cursor).toBeTruthy()
 
-      // Page 2 using end_cursor
       const page2 = await request
         .get('/api/v1/rss-feed-items')
         .query({ rss_feeds: feedId, limit: '1', after: page1.body.page_info.end_cursor })
@@ -166,7 +161,6 @@ describe('RSS Feed Items Routes', () => {
       expect(page2.body.page_info.end_cursor).toBeTruthy()
       expect(page2.body.results[0].id).not.toBe(page1.body.results[0].id)
 
-      // Page 3 using end_cursor
       const page3 = await request
         .get('/api/v1/rss-feed-items')
         .query({ rss_feeds: feedId, limit: '1', after: page2.body.page_info.end_cursor })
@@ -243,7 +237,6 @@ describe('RSS Feed Items Routes', () => {
         .query({ rss_feeds: feedId })
         .expect(200)
 
-      // bookmarks and election_votes are present for authenticated users
       expect(typeof response.body.bookmarks).toBe('object')
       expect(typeof response.body.election_votes).toBe('object')
     })
@@ -268,14 +261,12 @@ describe('RSS Feed Items Routes', () => {
       const topic = await createTestTopic()
       const feedId = await createTestRssFeedWithTiming(topic.id)
 
-      // Create multiple items for pagination
       for (let i = 0; i < 5; i++) {
         await createTestRssFeedItemWithUrl(feedId)
       }
 
       const request = createRequest()
 
-      // Get first page
       const firstPage = await request
         .get('/api/v1/rss-feed-items')
         .query({ rss_feeds: feedId, limit: '2' })
@@ -284,7 +275,6 @@ describe('RSS Feed Items Routes', () => {
       expect(typeof firstPage.body.rss_feed_items).toBe('object')
       expect(Array.isArray(firstPage.body.results)).toBe(true)
 
-      // Verify all results have corresponding items
       expect(firstPage.body.results.length).toBeGreaterThan(0)
       firstPage.body.results.forEach((result: { id: string }) => {
         expect(firstPage.body.rss_feed_items[result.id]).toBeDefined()

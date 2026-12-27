@@ -51,8 +51,6 @@ describe('Discoverable Passkey Sign-In Routes', () => {
     await closeScopedDynamicConfigContext([routeRateLimitConfig])
   })
 
-  // ─── Authentication options (no auth required) ────────────────────────────
-
   describe('POST /api/v1/auth/passkeys/authentication/options', () => {
     it('returns WebAuthn options with userVerification required and empty allowCredentials', async () => {
       const req = await createAnonymousRequest()
@@ -156,8 +154,6 @@ describe('Discoverable Passkey Sign-In Routes', () => {
     })
   })
 
-  // ─── Authentication verify (no auth required) ─────────────────────────────
-
   describe('POST /api/v1/auth/passkeys/authentication/verify', () => {
     it('returns 415 for non-JSON content type', async () => {
       const req = createRequest()
@@ -191,7 +187,6 @@ describe('Discoverable Passkey Sign-In Routes', () => {
       // Request options first to store a challenge keyed by this device's did
       await req.post('/api/v1/auth/passkeys/authentication/options').send({}).expect(200)
 
-      // Verify with an unregistered credential id
       const res = await req
         .post('/api/v1/auth/passkeys/authentication/verify')
         .send({ response: { id: 'nonexistent-credential-id' } })

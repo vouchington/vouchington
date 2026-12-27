@@ -14,8 +14,6 @@ describe('TOTP API Routes', () => {
     user = await createTestUser()
   })
 
-  // ─── POST /api/v1/auth/totp (setup) ───────────────────────────────────────
-
   describe('POST /api/v1/auth/totp', () => {
     it('returns 415 without JSON content-type', async () => {
       const req = createRequest()
@@ -58,8 +56,6 @@ describe('TOTP API Routes', () => {
     })
   })
 
-  // ─── POST /api/v1/auth/totp/setup/verification ────────────────────────────
-
   describe('POST /api/v1/auth/totp/setup/verification', () => {
     it('returns 415 without JSON content-type', async () => {
       const req = createRequest()
@@ -100,7 +96,6 @@ describe('TOTP API Routes', () => {
       const req = createRequest()
       await req.authenticateAs(user)
 
-      // Create an authenticator first
       const setupProof = await createTestAccountChangeProof(user.id, req)
       const setupRes = await req
         .post('/api/v1/auth/totp')
@@ -151,8 +146,6 @@ describe('TOTP API Routes', () => {
     })
   })
 
-  // ─── GET /api/v1/auth/totp ────────────────────────────────────────────────
-
   describe('GET /api/v1/auth/totp', () => {
     it('returns list of verified authenticators', async () => {
       const req = createRequest()
@@ -169,8 +162,6 @@ describe('TOTP API Routes', () => {
     })
   })
 
-  // ─── PATCH /api/v1/auth/totp/:id ─────────────────────────────────────────
-
   describe('PATCH /api/v1/auth/totp/:id', () => {
     registerAuthCredentialRenameTests({
       getUser: () => user,
@@ -180,8 +171,6 @@ describe('TOTP API Routes', () => {
       renamedName: 'Renamed App',
     })
   })
-
-  // ─── DELETE /api/v1/auth/totp/:id ────────────────────────────────────────
 
   describe('DELETE /api/v1/auth/totp/:id', () => {
     it('returns 404 for non-existent authenticator', async () => {

@@ -56,7 +56,6 @@ describe('Topic PATCH Routes', () => {
       const request = createRequest()
       await request.authenticateAs(admin!)
 
-      // Create the rewards_program extension row
       await request
         .patch(`/api/v1/topics/${rewardsProgramId}/rewards-program`)
         .send({ company_topic_id: null })
@@ -88,7 +87,6 @@ describe('Topic PATCH Routes', () => {
       const request = createRequest()
       await request.authenticateAs(admin!)
 
-      // Create the referral_program extension row
       await request
         .patch(`/api/v1/topics/${referralProgramId}/referral-program`)
         .send({ company_topic_id: null })
@@ -101,7 +99,6 @@ describe('Topic PATCH Routes', () => {
 
       expect(patchResponse.body.topic.referral_program_id).toBe(referralProgramId)
 
-      // Verify it appears in the topic detail GET response
       const getResponse = await request.get(`/api/v1/topics/${topicId}`).expect(200)
       expect(getResponse.body.topic.referral_program_id).toBe(referralProgramId)
     })
@@ -164,7 +161,6 @@ describe('Topic PATCH Routes', () => {
         .send({ company_topic_id: null })
         .expect(200)
 
-      // Set then clear
       await request
         .patch(`/api/v1/topics/${topicId}`)
         .send({ rewards_program_id: rewardsProgramId })

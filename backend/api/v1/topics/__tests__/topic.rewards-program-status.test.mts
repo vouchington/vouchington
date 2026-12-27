@@ -23,19 +23,16 @@ describe('topic.rewards-program-status', () => {
         const request = createRequest()
         await request.authenticateAs(admin!)
 
-        // Create the rewards program extension row
         await request
           .patch(`/api/v1/topics/${rewardsProgramId}/rewards-program`)
           .send({ company_topic_id: null })
           .expect(200)
 
-        // Set rewards_program_id on the status topic itself
         await request
           .patch(`/api/v1/topics/${topicId}`)
           .send({ rewards_program_id: rewardsProgramId })
           .expect(200)
 
-        // Create the status extension with order_index
         await request
           .patch(`/api/v1/topics/${topicId}/rewards-program-status`)
           .send({ order_index: 3 })
@@ -146,7 +143,6 @@ describe('topic.rewards-program-status', () => {
         const request = createRequest()
         await request.authenticateAs(admin!)
 
-        // Create the rewards program extension rows
         await request
           .patch(`/api/v1/topics/${rewardsProgramId}/rewards-program`)
           .send({ company_topic_id: null })
@@ -156,7 +152,6 @@ describe('topic.rewards-program-status', () => {
           .send({ company_topic_id: null })
           .expect(200)
 
-        // Set rewards_program_id on each status topic via the topic update endpoint
         await request
           .patch(`/api/v1/topics/${statusId}`)
           .send({ rewards_program_id: rewardsProgramId })
@@ -166,7 +161,6 @@ describe('topic.rewards-program-status', () => {
           .send({ rewards_program_id: otherRewardsProgramId })
           .expect(200)
 
-        // Create status extension rows
         await request
           .patch(`/api/v1/topics/${statusId}/rewards-program-status`)
           .send({ order_index: 1 })

@@ -55,12 +55,10 @@ describe('trending-topics', () => {
           .expect(200)
         expect(response.body.counts_are_minimum).toBe(true)
 
-        // Streaming pattern: topics and topics_metrics are objects, not arrays
         expect(typeof response.body.topics).toBe('object')
         expect(Array.isArray(response.body.topics)).toBe(false)
         expect(typeof response.body.topics_metrics).toBe('object')
         expect(Array.isArray(response.body.topics_metrics)).toBe(false)
-        // results should still be an array
         expect(Array.isArray(response.body.results)).toBe(true)
 
         // The boundary includes the owned tuple without dominating the global ranking.
@@ -155,7 +153,6 @@ describe('trending-topics', () => {
         expect(response.body.results.some((result: { id: string }) => result.id === topicId1)).toBe(
           true,
         )
-        // Verify all returned topics have score >= 10
         response.body.results.forEach((result: { trending_score: number }) => {
           expect(result.trending_score).toBeGreaterThanOrEqual(10)
         })
@@ -181,7 +178,6 @@ describe('trending-topics', () => {
         await refreshMaterializedViewForTest('mv_trending_topics')
         const request = createRequest()
 
-        // Get first page
         const ownedIds = datasets
           .map(row => row.topicId)
           .toSorted()
@@ -197,14 +193,12 @@ describe('trending-topics', () => {
         expect(response1.body.results).toHaveLength(2)
         expect(response1.body.page_info.end_cursor).toBeDefined()
 
-        // Get second page using cursor
         const cursor = response1.body.page_info.end_cursor
         const response2 = await request
           .get(`/api/v1/trending-topics?limit=2&min_score=6&after=${cursor}`)
           .expect(200)
 
         expect(response2.body.results).toBeDefined()
-        // Results should be different from first page
         const firstPageIds = response1.body.results.map((r: { id: string }) => r.id)
         const secondPageIds = response2.body.results.map((r: { id: string }) => r.id)
         expect(firstPageIds).not.toEqual(secondPageIds)

@@ -47,14 +47,12 @@ describe('topic.referral-program', () => {
           topicType: 'referral_program',
         })
 
-        // Create a validation set
         const valRes = await adminRequest
           .post('/api/v1/referral-link-validations')
           .send({ slug: `vinfo_val_${random}`, user_help_text: 'Find your link in settings' })
           .expect(201)
         const validationId = valRes.body.validation.id
 
-        // Add a rule with example_urls and is_referral_link_url
         await adminRequest
           .post(`/api/v1/referral-link-validations/${validationId}/rules`)
           .send({
@@ -65,7 +63,6 @@ describe('topic.referral-program', () => {
           })
           .expect(201)
 
-        // Initialize the referral program entry, then link the validation
         await adminRequest
           .patch(`/api/v1/topics/${topicId}/referral-program`)
           .send({ company_topic_id: null })

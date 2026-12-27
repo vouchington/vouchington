@@ -30,8 +30,6 @@ describe('Passkey API Routes', () => {
     await closeScopedDynamicConfigContext([routeRateLimitConfig])
   })
 
-  // ─── Registration options (requires auth) ─────────────────────────────────
-
   describe('POST /api/v1/auth/passkeys/registration/options', () => {
     it('returns WebAuthn registration options when authenticated', async () => {
       const req = createRequest()
@@ -58,8 +56,6 @@ describe('Passkey API Routes', () => {
       expect(res.body.options.rp.id).toBe('staging.rp-test.example')
     })
   })
-
-  // ─── Registration verify (requires auth) ──────────────────────────────────
 
   describe('POST /api/v1/auth/passkeys/registration/verify', () => {
     it('returns 415 for non-JSON content type', async () => {
@@ -101,8 +97,6 @@ describe('Passkey API Routes', () => {
       expect(res.body.message).toContain('Registration challenge expired or not found')
     })
   })
-
-  // ─── Passkey management (requires auth) ───────────────────────────────────
 
   describe('GET /api/v1/auth/passkeys', () => {
     it('returns passkeys list for authenticated user', async () => {

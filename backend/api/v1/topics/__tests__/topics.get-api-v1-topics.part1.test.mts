@@ -74,12 +74,10 @@ describe('topics', () => {
           .get(`/api/v1/topics?q=Test+Topic+for+Streaming+${random}`)
           .expect(200)
 
-        // Streaming pattern: topics and topics_metrics are objects, not arrays
         expect(typeof response.body.topics).toBe('object')
         expect(Array.isArray(response.body.topics)).toBe(false)
         expect(typeof response.body.topics_metrics).toBe('object')
         expect(Array.isArray(response.body.topics_metrics)).toBe(false)
-        // results should still be an array
         expect(Array.isArray(response.body.results)).toBe(true)
 
         // Only verify our specific topic to avoid race conditions from parallel tests:
@@ -153,7 +151,6 @@ describe('topics', () => {
 
       it('should support pagination with limit', async () => {
         const random = Math.random().toString(36).slice(2, 8)
-        // Create multiple topics
         for (let i = 0; i < 5; i++) {
           await insertTestTopic({
             name: `Pagination Topic ${random}-${i}`,
@@ -186,7 +183,6 @@ describe('topics', () => {
         expect(typeof response.body.topic_elections).toBe('object')
         expect(Array.isArray(response.body.topic_elections)).toBe(false)
 
-        // Our specific topic must appear in results and have an election entry with vote fields
         expect(response.body.results.some((t: { id: string }) => t.id === topicId)).toBe(true)
         expect(response.body.topic_elections[topicId]).toBeDefined()
         expect(response.body.topic_elections[topicId]).toHaveProperty('votes_score_net')

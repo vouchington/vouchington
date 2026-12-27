@@ -135,7 +135,6 @@ describe('OAuth Authentication Routes', () => {
           const request = createRequest()
           await request.authenticateAs(noEmailUser)
 
-          // Disconnect should fail
           await request
             .delete(`/api/v1/auth/oauth/${provider}/connect`)
             .send({ re_auth_token: await createTestAccountChangeProof(noEmailUser.id, request) })

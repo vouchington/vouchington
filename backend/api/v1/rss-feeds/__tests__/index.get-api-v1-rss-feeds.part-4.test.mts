@@ -33,7 +33,6 @@ describe('GET /api/v1/rss-feeds — authenticated sidecars with bookmarks', () =
     await request.authenticateAs(viewer)
     const response = await request.get(`/api/v1/rss-feeds?topic=${topicId}`).expect(200)
 
-    // Lines 91 and 93 in rss-feeds.mts: buildRssFeedSidecars + ctx.json
     expect(response.body.results).toBeDefined()
     expect(response.body.topic_elections).toBeDefined()
     expect(response.body.hostname_elections).toBeDefined()
