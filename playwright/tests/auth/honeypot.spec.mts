@@ -6,14 +6,12 @@ test.describe('Honeypot fields', () => {
   test('login form has hidden honeypot fields', async ({ page }) => {
     await navigateTo(page, '/login')
 
-    // Honeypot fields should exist in the DOM
     const websiteInput = page.locator('input[name="hp_website"]')
     const phoneInput = page.locator('input[name="hp_phone"]')
 
     await expect(websiteInput).toBeAttached()
     await expect(phoneInput).toBeAttached()
 
-    // Fields must not be visible to users
     await expect(websiteInput).toBeHidden()
     await expect(phoneInput).toBeHidden()
 
@@ -21,7 +19,6 @@ test.describe('Honeypot fields', () => {
     await expect(websiteInput).toHaveAttribute('tabindex', '-1')
     await expect(phoneInput).toHaveAttribute('tabindex', '-1')
 
-    // The wrapping div must be aria-hidden
     const honeypotContainer = page.locator('[aria-hidden="true"]').filter({
       has: page.locator('input[name="hp_website"]'),
     })
@@ -50,7 +47,6 @@ test.describe('Honeypot fields', () => {
     await expect(submitButton).toBeEnabled()
     await submitButton.click()
 
-    // Should proceed to code entry step (not get blocked)
     await expect(page.getByTestId('login-verification-code-input')).toBeVisible()
   })
 })

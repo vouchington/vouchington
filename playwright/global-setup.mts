@@ -1,7 +1,3 @@
-/**
- * Playwright global setup - runs before all tests
- */
-
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

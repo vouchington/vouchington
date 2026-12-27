@@ -25,13 +25,11 @@ async function navigateToMfaStep(page: Page) {
 
   await navigateTo(page, '/login')
 
-  // Email step: fill and submit
   await page.getByTestId('login-email-input').fill('tests@voucha.ai')
   const submitButton = page.getByTestId('login-continue-with-email-button')
   await expect(submitButton).toBeEnabled()
   await submitButton.click()
 
-  // Wait for code step
   await expect(page.getByTestId('login-verification-code-input')).toBeVisible()
 
   // Code step: enter a complete base32 code — mock validates nothing

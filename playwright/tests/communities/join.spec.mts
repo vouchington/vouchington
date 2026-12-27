@@ -16,10 +16,6 @@ import {
   insertTestCommunityMember,
 } from '../../../backend/test-helpers/index.mts'
 
-/**
- * Community join, leave, and application flow tests.
- */
-
 async function seedCommunityWithOwner(options: {
   prefix: string
   visibility: 'public' | 'private'

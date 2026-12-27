@@ -37,7 +37,6 @@ test.describe('Admin Domains', () => {
     await expect(page).toHaveURL('/domains')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Domains')
 
-    // Admin-only filter dropdowns should not be visible for non-admins
     const blockedFilter = page.getByLabel('Blocked filter', { exact: true })
     const crawlableFilter = page.getByLabel('Crawlable filter', { exact: true })
     await expect(blockedFilter).toBeHidden()
@@ -49,16 +48,13 @@ test.describe('Admin Domains', () => {
   }) => {
     await navigateTo(page, '/domains')
 
-    // Check page title
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Domains')
 
-    // Admin-only filter dropdowns should be visible for admins
     const blockedFilterAdmin = page.getByLabel('Blocked filter', { exact: true })
     const crawlableFilterAdmin = page.getByLabel('Crawlable filter', { exact: true })
     await expect(blockedFilterAdmin).toBeVisible()
     await expect(crawlableFilterAdmin).toBeVisible()
 
-    // Quick-add block form is visible for admins
     await expect(page.getByTestId('block-hostname-quick-add')).toBeVisible()
     await expect(page.getByTestId('block-hostname-quick-add-block-hostname')).toBeVisible()
     await page
@@ -90,10 +86,8 @@ test.describe('Admin Domains', () => {
 
     await expect(page).toHaveURL(`/domain/${detailHostname}`)
 
-    // Check hostname heading
     await expect(page.getByRole('heading', { level: 1 })).toContainText(detailHostname)
 
-    // Click the Moderation menubar item to reveal moderation controls
     const moderationTab = page.getByTestId('domain-tab-moderation')
     await moderationTab.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
@@ -101,7 +95,6 @@ test.describe('Admin Domains', () => {
     await expect(moderationTab).toHaveAttribute('data-active', 'true')
     await expect(moderationTab).toHaveAttribute('aria-current', 'page')
 
-    // Moderation controls should be visible with interactive switches
     await expect(page.getByTestId('hostname-moderation-controls')).toBeVisible()
     await expect(page.getByTestId('hostname-blocked-switch')).toBeVisible()
     await page.getByTestId('hostname-blocked-switch').click()
@@ -110,7 +103,6 @@ test.describe('Admin Domains', () => {
     await expect(page.getByTestId('hostname-crawlable-switch')).toBeVisible()
     await expect(page.getByTestId('hostname-link-rel-follow-switch')).toBeVisible()
 
-    // Click the Crawlers menubar item to reveal crawler info
     const crawlersTab = page.getByTestId('domain-tab-crawlers')
     await crawlersTab.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
@@ -118,7 +110,6 @@ test.describe('Admin Domains', () => {
     await expect(crawlersTab).toHaveAttribute('data-active', 'true')
     await expect(crawlersTab).toHaveAttribute('aria-current', 'page')
 
-    // Check crawlers section
     const crawlersHeading = page.getByRole('heading', { level: 2 }).filter({ hasText: 'Crawlers' })
     await expect(crawlersHeading).toBeVisible()
     await expect(
@@ -133,14 +124,12 @@ test.describe('Admin Domains', () => {
     await page.getByTestId('domains-search-submit').click()
     await expect(page).toHaveURL(`/domains?query=${detailHostname}`)
 
-    // Go to detail
     const detailLink = page.getByRole('link', { name: detailHostname, exact: true })
     await expect(detailLink).toBeVisible()
     await detailLink.click()
     await expect(page).toHaveURL(`/domain/${detailHostname}`)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(detailHostname)
 
-    // Back to list
     await page.goBack()
     await expect(page).toHaveURL(`/domains?query=${detailHostname}`)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Domains')

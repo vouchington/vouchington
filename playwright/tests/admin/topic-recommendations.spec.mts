@@ -34,7 +34,6 @@ test.describe('Topic Recommendations page', () => {
     await navigateTo(page, '/topic-recommendations')
 
     await expect(page.getByTestId('topic-recommendations-heading')).toBeVisible()
-    // Breadcrumbs rendered at top
     await expect(page.getByRole('navigation', { name: 'breadcrumb' })).toBeVisible()
     await expect(page.getByTestId('breadcrumb-link-topics')).toBeVisible()
   })
@@ -70,7 +69,6 @@ test.describe('Topic Recommendations page', () => {
     await searchRecommendations(page, topicTitle)
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
-    // The row for the seeded pending rec shows the submitter link
     const submitterLink = page
       .getByRole('row')
       .filter({ hasText: topicTitle })
@@ -138,7 +136,6 @@ test.describe('Topic Recommendations page', () => {
     await titleBtn.click()
 
     await expect(page.getByRole('dialog')).toBeVisible()
-    // Dialog shows the recommendation title in its header
     await expect(page.getByRole('dialog').getByText(topicTitle)).toBeVisible()
   })
 
@@ -175,7 +172,6 @@ test.describe('Topic Recommendations page', () => {
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
 
-    // Open the pending recommendation dialog
     const titleBtn = page
       .getByTestId('topic-recommendation-row-title')
       .filter({ hasText: topicTitle })

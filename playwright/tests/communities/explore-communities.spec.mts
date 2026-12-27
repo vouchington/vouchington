@@ -6,11 +6,6 @@ import { loginAsTestUser } from '../../helpers/auth.mts'
 import { searchCommunities } from '../../helpers/search-communities.mts'
 import { randomSuffix } from '@vouchington/playwright'
 
-/**
- * Explore Communities page tests.
- * Tests the /communities page with sort=discovery (default), search, and metrics display.
- */
-
 let COMMUNITY_SLUG = ''
 let COMMUNITY_NAME = ''
 

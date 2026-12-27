@@ -80,11 +80,9 @@ test.describe('Tag Voting', () => {
     await navigateToTagVotingDiscussion(page, tagVotingDiscussionIds, { manage: true })
     await waitForVoteButtonHydration(page)
 
-    // Vote on a tag
     const confirmButton = tagConfirmButton(page)
     await confirmButton.click()
 
-    // Button should be highlighted
     await expect(confirmButton).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -144,7 +142,6 @@ test.describe('Tag Voting', () => {
     await voteResponse
     await expect(confirmButton).toHaveAttribute('aria-pressed', 'true')
 
-    // Refresh page
     await reloadPage(page)
     await page.setViewportSize({ width: 1280, height: 720 })
     await waitForVoteButtonHydration(page)
@@ -165,13 +162,11 @@ test.describe('Tag Voting', () => {
     const confirmButton = tagConfirmButton(page)
     const disputeButton = tagDisputeButton(page)
 
-    // Buttons should be visible and enabled
     await expect(confirmButton).toBeVisible()
     await expect(confirmButton).toBeEnabled()
     await expect(disputeButton).toBeVisible()
     await expect(disputeButton).toBeEnabled()
 
-    // Should be clickable
     await expect(confirmButton).not.toHaveAttribute('disabled')
     await expect(disputeButton).not.toHaveAttribute('disabled')
   })

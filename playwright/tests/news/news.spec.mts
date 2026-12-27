@@ -87,7 +87,6 @@ test.describe('News Page', () => {
     await expect(articleLinks.first()).toBeVisible()
 
     const firstLink = articleLinks.first()
-    // External links should be absolute URLs
     await expect(firstLink).toHaveAttribute('href', /^https?:\/\//)
   })
 
@@ -145,7 +144,6 @@ test.describe('News Page', () => {
     await modalStory.getByTestId('news-item-show-more-link').click()
     await page.waitForURL(/rss_item=/)
 
-    // Modal should open
     await expect(page.getByRole('dialog')).toBeVisible()
   })
 
@@ -162,7 +160,6 @@ test.describe('News Page', () => {
     await showMore.first().click()
     await page.waitForURL(/rss_item=/)
 
-    // Scroll position should not reset to 0
     const scrollAfter = await page.evaluate(() => window.scrollY)
     // Allow some tolerance for rendering shifts
     expect(Math.abs(scrollAfter - scrollBefore)).toBeLessThan(50)

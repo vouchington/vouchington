@@ -8,10 +8,8 @@ test.describe('Global Search', () => {
   test('should open search dialog with Cmd+K', async ({ page }) => {
     await navigateTo(page, '/')
 
-    // Press Cmd+K (or Ctrl+K on Windows/Linux)
     await page.keyboard.press('ControlOrMeta+k')
 
-    // Search dialog should be visible
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(page.getByTestId('search-input')).toBeVisible()
@@ -22,7 +20,6 @@ test.describe('Global Search', () => {
 
     await page.getByTestId('navbar-search-button').click()
 
-    // Search dialog should be visible
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
   })
@@ -31,14 +28,11 @@ test.describe('Global Search', () => {
     await navigateTo(page, '/')
     await page.keyboard.press('ControlOrMeta+k')
 
-    // Dialog should be open
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
 
-    // Press Escape
     await page.keyboard.press('Escape')
 
-    // Dialog should be closed
     await expect(dialog).toBeHidden()
   })
 })
@@ -94,7 +88,6 @@ test.describe('Search tabs', () => {
     await navigateTo(page, '/')
     await page.keyboard.press('ControlOrMeta+k')
 
-    // Click Domains tab
     await page.getByTestId('search-tab-domains').click()
     await expect(page.getByTestId('search-tab-domains')).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByTestId('search-tab-all')).toHaveAttribute('aria-pressed', 'false')
@@ -106,17 +99,14 @@ test.describe('Search tabs', () => {
 
     const dialog = page.getByRole('dialog')
 
-    // Switch to Posts tab
     await page.getByTestId('search-tab-posts').click()
     await expect(page.getByTestId('search-tab-posts')).toHaveAttribute('aria-pressed', 'true')
 
-    // Close and reopen
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await page.keyboard.press('ControlOrMeta+k')
     await expect(dialog).toBeVisible()
 
-    // Should be back to All
     await expect(page.getByTestId('search-tab-all')).toHaveAttribute('aria-pressed', 'true')
   })
 })
@@ -129,7 +119,6 @@ test.describe('Page shortcuts', () => {
     const input = page.getByTestId('search-input')
     await input.pressSequentially('sources')
 
-    // Should show page shortcut
     await expect(page.getByTestId('search-page-shortcut-sources')).toBeVisible({
       timeout: SHORT_WAIT_TIMEOUT_MS,
     })
@@ -169,7 +158,6 @@ test.describe('Page shortcuts', () => {
     const popup = await popupPromise
 
     await expect(popup).toHaveURL(/\/sources$/)
-    // Current tab stays on the original page
     expect(page.url()).toBe(originalUrl)
   })
 
@@ -266,7 +254,6 @@ test.describe('Admin page shortcuts', () => {
   })
 
   test('unauthenticated user does not see admin shortcuts', async ({ page }) => {
-    // Logged out user should not see admin shortcuts
     await page.context().clearCookies()
     await navigateTo(page, '/')
     await page.keyboard.press('ControlOrMeta+k')
@@ -274,7 +261,6 @@ test.describe('Admin page shortcuts', () => {
     const input = page.getByTestId('search-input')
     await input.pressSequentially('queues')
 
-    // Should NOT have admin page shortcuts
     await expect(input).toHaveValue('queues')
     await expect(page.getByTestId('search-page-shortcut-admin-queues')).toBeHidden()
   })

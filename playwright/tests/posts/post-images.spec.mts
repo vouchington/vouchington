@@ -108,16 +108,12 @@ test.describe('Post Images', () => {
 
     await navigateTo(page, `/discussion/${slug}`)
 
-    // Lightbox should not be open initially
     await expect(page.getByRole('dialog')).toBeHidden()
 
-    // Click the image button to open lightbox
     await page.getByTestId('post-detail-images-single-image').click()
 
-    // Lightbox dialog should open
     await expect(page.getByRole('dialog')).toBeVisible()
 
-    // Close by pressing Escape
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toBeHidden()
   })
@@ -150,7 +146,6 @@ test.describe('Post Images', () => {
 
     await navigateTo(page, `/discussion/${slug}`)
 
-    // Both carousel nav buttons should be rendered
     await expect(page.getByTestId('carousel-previous').first()).toBeVisible()
     await expect(page.getByTestId('carousel-next').first()).toBeVisible()
     await expect(page.getByTestId('post-detail-images-carousel-image').first()).toBeVisible()

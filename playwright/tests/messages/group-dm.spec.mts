@@ -67,11 +67,9 @@ test.describe('New message compose page', () => {
     await expect(page.getByTestId('recipient-picker-item').first()).toBeVisible()
     await page.getByTestId('recipient-picker-item').first().click()
 
-    // Chip appears
     await expect(page.getByTestId('recipient-chip').first()).toBeVisible()
     await expect(page.getByTestId('remove-recipient-button').first()).toBeVisible()
 
-    // Remove chip then re-add
     await page.getByTestId('remove-recipient-button').first().click()
     await expect(page.getByTestId('recipient-chip')).toBeHidden()
 

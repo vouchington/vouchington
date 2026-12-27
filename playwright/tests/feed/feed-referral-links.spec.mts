@@ -16,7 +16,6 @@ test.describe('/feed/referral-links', () => {
     await navigateTo(page, '/feed/referral-links')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('My Referral Link Feed')
     await expect(page.getByTestId('feed-title-dropdown-trigger')).toBeVisible()
-    // The seeded test-friend referral link should appear
     await expect(page.getByTestId('referral-link-feed-card').first()).toBeVisible()
     await expect(page.getByTestId('referral-link-feed-card-user-link').first()).toBeVisible()
     await expect(page.getByTestId('referral-link-feed-card-open').first()).toBeVisible()

@@ -35,7 +35,6 @@ test.describe('Post Broadcast & Privacy', () => {
   }) => {
     await navigateTo(page, '/discussions/create')
 
-    // Expand Advanced collapsible to reveal Audience and Anonymous controls
     await page.getByTestId('post-form-advanced-toggle').click()
 
     await expect(page.getByTestId('post-form-audience-label')).toBeVisible()
@@ -52,31 +51,25 @@ test.describe('Post Broadcast & Privacy', () => {
   }) => {
     await navigateTo(page, '/discussions/create')
 
-    // Fill title and content
     const titleInput = page.getByTestId('post-form-title-input')
     await titleInput.pressSequentially(`Broadcast Test ${randomSuffix()}`)
 
     const contentInput = page.getByTestId('post-form-content-textarea')
     await contentInput.pressSequentially('Test broadcast privacy settings')
 
-    // Expand Advanced collapsible to reveal Audience controls
     await page.getByTestId('post-form-advanced-toggle').click()
 
-    // Change audience to Followers
     await page.getByTestId('post-form-audience-trigger').press(' ')
     await page.getByTestId('post-form-audience-followers').click()
 
-    // Visibility select should now appear
     await expect(page.getByTestId('post-form-visibility-label')).toBeVisible()
 
-    // Change to Private
     await page.getByTestId('post-form-visibility-trigger').press(' ')
     await page.getByTestId('post-form-visibility-private').click()
 
     // Submit (use type=submit to distinguish from nav buttons)
     await page.locator('button[type="submit"]').click()
 
-    // Verify redirect to detail page and badges appear
     await page.waitForURL(/\/discussion\//)
 
     await approvePostClearance(page, page.url().split('/').pop()!)
@@ -98,7 +91,6 @@ test.describe('Post Broadcast & Privacy', () => {
       .getByTestId('post-form-title-input')
       .pressSequentially(`Anonymous Test ${randomSuffix()}`)
     await page.getByTestId('post-form-content-textarea').pressSequentially('Anonymous post content')
-    // Expand Advanced collapsible to reveal anonymous checkbox
     await page.getByTestId('post-form-advanced-toggle').click()
     await page.getByTestId('post-form-anonymous-checkbox').click()
     await page.locator('button[type="submit"]').click()
@@ -123,7 +115,6 @@ test.describe('Post Broadcast & Privacy', () => {
     const title = `Users Public ${randomSuffix()}`
     await page.getByTestId('post-form-title-input').pressSequentially(title)
     await page.getByTestId('post-form-content-textarea').pressSequentially('Users public content')
-    // Expand Advanced collapsible to reveal Audience controls
     await page.getByTestId('post-form-advanced-toggle').click()
     await page.getByTestId('post-form-audience-trigger').press(' ')
     await page.getByTestId('post-form-audience-users').click()
@@ -150,7 +141,6 @@ test.describe('Post Broadcast & Privacy', () => {
       .getByTestId('post-form-title-input')
       .pressSequentially(`Users Private ${randomSuffix()}`)
     await page.getByTestId('post-form-content-textarea').pressSequentially('Users private content')
-    // Expand Advanced collapsible to reveal Audience controls
     await page.getByTestId('post-form-advanced-toggle').click()
     await page.getByTestId('post-form-audience-trigger').press(' ')
     await page.getByTestId('post-form-audience-users').click()

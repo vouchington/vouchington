@@ -41,7 +41,6 @@ test.describe('topic-recommendations/create — IDENTITY_REQUIRED gate', () => {
     // Dialog should appear instead of a toast
     await expect(page.getByTestId('username-required-dialog')).toBeVisible()
 
-    // Enter a username and confirm
     const username = `topic-rec-identity-${suffix}`
     await page.getByTestId('username-required-dialog-input').pressSequentially(username)
     await page.getByTestId('username-required-dialog-submit').click()
@@ -70,7 +69,6 @@ test.describe('topic-recommendations/create — IDENTITY_REQUIRED gate', () => {
     await page.getByTestId('topic-recommendation-form-submit').click()
     await expect(page.getByTestId('username-required-dialog')).toBeVisible()
 
-    // Dismiss the dialog
     await page.getByTestId('username-required-dialog-cancel').click()
 
     // Submit Recommendation button must be re-enabled

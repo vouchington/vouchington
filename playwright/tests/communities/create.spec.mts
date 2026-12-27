@@ -3,11 +3,6 @@ import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { randomSuffix } from '@vouchington/playwright'
 
-/**
- * Community create page tests.
- * Tests the create community form UI and flow.
- */
-
 test.describe('Community Create Page', () => {
   test('unauthenticated user is redirected to login', async ({ page }) => {
     await navigateTo(page, '/communities/create')

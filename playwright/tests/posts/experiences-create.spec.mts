@@ -55,7 +55,6 @@ test.describe('Experience create — credit card submit', () => {
     await expect(page.getByTestId('post-form-submit')).toBeEnabled()
     await page.getByTestId('post-form-submit').click()
 
-    // Redirect to the new experience detail page
     await expect(page).toHaveURL(/\/experience\//)
     await expect(page.getByTestId('post-detail-heading')).toBeVisible()
   })

@@ -164,7 +164,6 @@ test.describe('Topic Recommendations — Admin', () => {
     const titleB = `SearchB Topic ${stampB}`
     const slugB = `searchb-topic-${stampB}`
 
-    // User A creates recommendation A
     await loginAsUser(page, userA.id)
     await navigateTo(page, '/topic-recommendations/create')
     await page.getByTestId('topic-recommendation-form-topic-title').fill(titleA)
@@ -178,7 +177,6 @@ test.describe('Topic Recommendations — Admin', () => {
     expect(await submitTopicRecommendation(page)).toBe(201)
     await expect(page).toHaveURL(/\/topic-recommendations$/)
 
-    // User B creates recommendation B
     await withMonitoredPage(async userBPage => {
       await loginAsUser(userBPage, userB.id)
       await navigateTo(userBPage, '/topic-recommendations/create')
@@ -194,7 +192,6 @@ test.describe('Topic Recommendations — Admin', () => {
       await expect(userBPage).toHaveURL(/\/topic-recommendations$/)
     })
 
-    // Login as admin and test search filtering
     await withMonitoredPage(async adminPage => {
       await loginAsAdmin(adminPage)
       await navigateTo(adminPage, '/topic-recommendations')

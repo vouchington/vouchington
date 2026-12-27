@@ -47,7 +47,6 @@ test.describe('Keyboard shortcuts — settings (Cmd+.)', () => {
     const initialUrl = page.url()
 
     await page.keyboard.press('ControlOrMeta+.')
-    // URL should not have changed to preferences
     await expect(page).not.toHaveURL(/\/my\/preferences/)
     expect(page.url()).toBe(initialUrl)
   })
@@ -103,7 +102,6 @@ test.describe('Keyboard shortcuts — shortcuts dialog (?)', () => {
   test('? does not open dialog when typing in search input', async ({ page }) => {
     await navigateTo(page, '/')
 
-    // Open search dialog first
     await page.keyboard.press('ControlOrMeta+k')
     const searchDialog = page.getByRole('dialog')
     await expect(searchDialog).toBeVisible()
@@ -112,11 +110,9 @@ test.describe('Keyboard shortcuts — shortcuts dialog (?)', () => {
     const input = page.getByTestId('search-input')
     await input.pressSequentially('?')
 
-    // Close the search dialog
     await page.keyboard.press('Escape')
     await expect(searchDialog).toBeHidden()
 
-    // No shortcuts dialog should be open
     await expect(page.getByRole('dialog')).toBeHidden()
   })
 })

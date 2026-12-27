@@ -18,7 +18,6 @@ import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.m
  * Covers: /my/lists page, /list/[id] page, sidebar, and add-to-list modal menu item.
  */
 
-// --- /my/lists page: authenticated user sees the page and sidebar ---
 test.describe('My Lists page — page and sidebar visibility', () => {
   test.use({ storageState: AUTH_STATE })
 
@@ -34,7 +33,6 @@ test.describe('My Lists page — page and sidebar visibility', () => {
   })
 })
 
-// --- /my/lists page: my-list-item renders when a list exists ---
 test.describe('My Lists page — list item link', () => {
   test('my-list-item is visible after creating a list', async ({ page }) => {
     const user = await withCleanUser(page)
@@ -48,7 +46,6 @@ test.describe('My Lists page — list item link', () => {
   })
 })
 
-// --- /list/[id] page: list-name and list-item ---
 test.describe('List detail page', () => {
   test('list-name is visible on the list page', async ({ page }) => {
     const user = await withCleanUser(page)
@@ -65,7 +62,6 @@ test.describe('List detail page', () => {
     const user = await withCleanUser(page)
     const suffix = randomSuffix()
 
-    // Create topic → feed → feed item via backend helpers
     const topicId = await insertTestTopic({
       name: `PW List Topic ${suffix}`,
       slug: `pw-list-topic-${suffix}`,
@@ -110,7 +106,6 @@ test.describe('Add to List menu item — mobile modal', () => {
   })
 })
 
-// --- list-tabs, list-tab-all, list-empty ---
 test.describe('List detail page — tabs and empty state', () => {
   test('list-tabs, list-tab-all, and list-empty are visible on an empty list', async ({ page }) => {
     const user = await withCleanUser(page)
@@ -153,7 +148,6 @@ test.describe('List detail page — owner actions and import dialog', () => {
   })
 })
 
-// --- list-items, list-item-row ---
 test.describe('List detail page — items', () => {
   test('list-items and list-item-row are visible when a list has items', async ({ page }) => {
     const user = await withCleanUser(page)

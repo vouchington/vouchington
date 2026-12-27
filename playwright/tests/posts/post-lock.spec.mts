@@ -41,7 +41,6 @@ test.describe('Post Lock — author/admin', () => {
 
     await navigateTo(page, `/discussion/${postId}`)
 
-    // Open the overflow kebab to reveal the lock toggle
     await page.getByTestId('post-detail-overflow-trigger').click()
 
     const lockButton = page.getByTestId('post-detail-lock-button')

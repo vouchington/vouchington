@@ -28,19 +28,15 @@ test.describe('Post Author Aside', () => {
     authorUsername = author!.username!
     viewerId = viewer!.id
 
-    // Set author bio
     await setUserMarkdown(authorId, 'I write about travel and credit cards.')
 
-    // Add a GitHub profile link
     await createProfileLink(authorId, {
       link_type: 'github',
       handle: `pw-author-${unique}`,
     })
 
-    // Viewer follows the author
     await followUser(viewer!, author!)
 
-    // Create post by author
     const post = await createTestPost({
       user: author!,
       title: `Author Aside Test ${unique}`,

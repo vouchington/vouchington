@@ -67,7 +67,6 @@ test.describe('Comment Save', () => {
 
     await expect(saveButton).toHaveAttribute('aria-pressed', 'true')
 
-    // Reload and verify persistence
     await expect(page).toHaveURL(`/discussion/${rootPostId}`)
     await reloadPage(page)
     await waitForBelowFoldHydration(page)

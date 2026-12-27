@@ -47,7 +47,6 @@ test.describe('Admin Memberships — grant flow', () => {
     await setFeatureFlags(page, { memberships: true })
     await navigateTo(page, '/memberships/grants')
 
-    // Select the user via autocomplete
     const userInput = page.getByTestId('memberships-grant-user-input')
     await userInput.pressSequentially(user.username!)
     await expect(page.getByTestId('memberships-grant-user-item').first()).toBeAttached()
@@ -55,21 +54,17 @@ test.describe('Admin Memberships — grant flow', () => {
 
     await page.getByTestId('memberships-grant-duration-days').pressSequentially('30')
 
-    // Select Plus plan
     await openRadixDropdown(page.getByTestId('memberships-grant-plan-trigger'))
     await expect(page.getByTestId('memberships-grant-plan-option-plus')).toBeAttached()
     await page.getByTestId('memberships-grant-plan-option-plus').click()
 
-    // Wait for Plus SKUs to load and select one
     const skuTrigger = page.getByTestId('memberships-grant-sku-trigger')
     await expect(skuTrigger).toBeEnabled()
     await openRadixDropdown(skuTrigger)
     await selectSeededSkuOption(page)
 
-    // Submit the grant
     await page.getByTestId('memberships-grant-submit').click()
 
-    // Assert success message appears
     await expect(page.getByTestId('memberships-grant-success')).toContainText(
       'Membership granted successfully.',
     )
@@ -85,19 +80,15 @@ test.describe('Admin Memberships — grant flow', () => {
 
     const skuTrigger = page.getByTestId('memberships-grant-sku-trigger')
 
-    // Select Plus plan
     await openRadixDropdown(page.getByTestId('memberships-grant-plan-trigger'))
     await expect(page.getByTestId('memberships-grant-plan-option-plus')).toBeAttached()
     await page.getByTestId('memberships-grant-plan-option-plus').click()
 
-    // Wait for Plus SKUs to load and select one
     await expect(skuTrigger).toBeEnabled()
     await openRadixDropdown(skuTrigger)
     const plusSkuOptionTestId = await selectSeededSkuOption(page)
-    // Trigger now shows the selected SKU (not the placeholder)
     await expect(skuTrigger).not.toContainText('Select SKU')
 
-    // Switch to Pro plan
     await openRadixDropdown(page.getByTestId('memberships-grant-plan-trigger'))
     await expect(page.getByTestId('memberships-grant-plan-option-pro')).toBeAttached()
     await page.getByTestId('memberships-grant-plan-option-pro').click()

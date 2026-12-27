@@ -67,7 +67,6 @@ test.describe('User Suspension — Content Visibility', () => {
     const regularPostLink = page.locator(`a[href*="${regularPostSlug}"]`)
     await expect(regularPostLink).not.toHaveCount(0)
 
-    // The suspended user's post should NOT appear
     const suspendedPostLink = page.locator(`a[href*="${suspendedPostSlug}"]`)
     await expect(suspendedPostLink).toHaveCount(0)
   })
@@ -75,7 +74,6 @@ test.describe('User Suspension — Content Visibility', () => {
   test("suspended user's profile page still loads", async ({ page }) => {
     await navigateTo(page, `/user/${suspendedUserId}`)
 
-    // Profile page should render (200, not a 404 error page)
     await expect(page.locator('body')).not.toContainText('Page not found')
   })
 })

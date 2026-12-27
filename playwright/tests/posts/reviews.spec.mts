@@ -27,13 +27,10 @@ test.describe('Reviews Page', () => {
   test('should display reviews list page', async ({ page }) => {
     await navigateTo(page, '/reviews')
 
-    // Check page title
     await expect(page.getByTestId('post-type-title-dropdown-trigger')).toContainText('Reviews')
 
-    // Check for search input
     await expect(page.getByTestId('list-filters-search-input')).toBeVisible()
 
-    // Check for sort filters
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await expect(page.getByTestId('list-filters-sort-option-hot')).toBeVisible()
     await expect(page.getByTestId('list-filters-sort-option-new')).toBeVisible()
@@ -42,11 +39,9 @@ test.describe('Reviews Page', () => {
   test('should filter by sort order', async ({ page }) => {
     await navigateTo(page, '/reviews')
 
-    // Select New filter
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await page.getByTestId('list-filters-sort-option-new').click()
 
-    // URL should update with sort parameter
     await expect(page).toHaveURL(/.*sort=new/)
   })
 
@@ -72,12 +67,10 @@ test.describe('Reviews Page', () => {
   test('should search for posts', async ({ page }) => {
     await navigateTo(page, '/reviews')
 
-    // Type in search input
     const searchInput = page.getByTestId('list-filters-search-input')
     await searchInput.pressSequentially('credit card')
     await searchInput.press('Enter')
 
-    // URL should update with search query
     await expect(page).toHaveURL(/.*q=credit/)
   })
 
@@ -185,7 +178,6 @@ test.describe('Reviews Page', () => {
       await expect(page.getByTestId('paginated-list-continuation')).toBeVisible()
       await expect(page.getByTestId('post-card-root')).toHaveCount(25)
 
-      // Capture the initial post count
       const cards = page.getByTestId('post-card-root')
       const initialCards = await cards.count()
 
@@ -196,7 +188,6 @@ test.describe('Reviews Page', () => {
           new URL(response.url()).searchParams.has('after'),
       )
 
-      // Scroll to the bottom to trigger infinite scroll
       await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
       await nextPageResponse
 
@@ -252,10 +243,8 @@ test.describe('Create Review Form', () => {
 
     await expect(page.getByTestId('new-review-heading')).toBeVisible()
 
-    // Topics & Ratings fieldset should be present
     await expect(page.getByTestId('review-topics-ratings-legend')).toBeVisible()
 
-    // Add Topic button should be visible
     await expect(page.getByTestId('review-add-topic-button')).toBeVisible()
     await expect(page.getByTestId('post-form-sections-move-topic-up').first()).toBeVisible()
     await expect(page.getByTestId('post-form-sections-move-topic-down').first()).toBeVisible()
@@ -279,7 +268,6 @@ test.describe('Create Review Form', () => {
     // One topic row exists initially
     await expect(page.getByTestId('review-add-topic-button')).toBeVisible()
 
-    // Click Add Topic
     await page.getByTestId('review-add-topic-button').click()
     await expect(page.getByTestId('post-form-sections-remove-topic').first()).toBeVisible()
 

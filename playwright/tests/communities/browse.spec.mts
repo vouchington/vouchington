@@ -1,10 +1,6 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 
-/**
- * Community browse/discovery page tests.
- */
-
 const COMMUNITY_SLUG = 'playwright-popular-community'
 const COMMUNITY_NAME = '000 Playwright Popular Community'
 

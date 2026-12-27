@@ -37,7 +37,6 @@ test.describe(
       const TOLERANCE_PX = 16
       expect(Math.abs(wrapperBox!.width - navBox.width)).toBeLessThanOrEqual(TOLERANCE_PX)
 
-      // Left edges should also align
       expect(Math.abs(wrapperBox!.x - navBox.x)).toBeLessThanOrEqual(TOLERANCE_PX)
     })
 
@@ -46,7 +45,6 @@ test.describe(
     }) => {
       await page.setViewportSize(WIDE_VIEWPORT)
 
-      // Collapse on home
       await navigateTo(page, '/')
       await collapseSidebar(page)
       await collapseAside(page)

@@ -99,7 +99,6 @@ test.describe('Cloudflare Worker', { tag: '@smoke' }, () => {
 
       await navigateTo(page, '/')
 
-      // At least one font file should have loaded
       expect(fontResponses.length).toBeGreaterThan(0)
       const pageOrigin = new URL(page.url()).origin
       const assetOrigin = expectedAssetOrigin ?? pageOrigin

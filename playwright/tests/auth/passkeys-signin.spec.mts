@@ -134,7 +134,6 @@ test.describe('Discoverable passkey sign-in', () => {
         'Passkey sign-in was cancelled',
       )
 
-      // Should remain on /login after cancellation
       await page.waitForURL('/login', { timeout: SHORT_WAIT_TIMEOUT_MS })
       await expect(page.getByTestId('login-passkey-button')).toBeVisible()
     })
@@ -173,7 +172,6 @@ test.describe('Discoverable passkey sign-in', () => {
         'Passkey sign-in failed',
       )
 
-      // Should remain on /login
       await page.waitForURL('/login', { timeout: SHORT_WAIT_TIMEOUT_MS })
       await expect(page.getByTestId('login-passkey-button')).toBeVisible()
     })

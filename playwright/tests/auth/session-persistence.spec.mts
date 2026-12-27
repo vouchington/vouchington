@@ -24,7 +24,6 @@ test.describe('Session Persistence', () => {
     await navigateTo(page, '/feed/news')
     await expect(page).toHaveURL(/\/feed\/news/)
 
-    // Refresh the page — session should persist
     await reloadPage(page)
     await page.waitForLoadState('load')
     await waitForBelowFoldHydration(page)
@@ -43,7 +42,6 @@ test.describe('Session Persistence', () => {
     await expect(page).toHaveURL('/discussions/create')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('New Discussion')
 
-    // Create a discussion with a title and content
     const title = `Test Discussion ${randomSuffix()}`
     await page.getByTestId('post-form-title-input').fill(title)
     await page
@@ -51,7 +49,6 @@ test.describe('Session Persistence', () => {
       .fill('This is a test discussion created by Playwright.')
     await page.getByTestId('post-form-submit').click()
 
-    // Should redirect to the created discussion page
     await expect(page).toHaveURL(/\/discussion\//)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(title)
   })

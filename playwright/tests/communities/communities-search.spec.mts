@@ -6,10 +6,6 @@ import { insertTestCommunityListItem } from '../../../backend/test-helpers/entit
 import { insertTestTopic } from '../../../backend/test-helpers/entities/topics.mts'
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
 
-/**
- * Communities search with hashtag topic filter tests.
- */
-
 let COMMUNITY_SLUG = ''
 let COMMUNITY_NAME = ''
 let TOPIC_SLUG = ''

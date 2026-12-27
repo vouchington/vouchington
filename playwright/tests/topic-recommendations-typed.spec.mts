@@ -27,7 +27,6 @@ test.describe('typed topic recommendations', () => {
     await page.getByRole('listbox').waitFor()
     await page.getByRole('listbox').getByRole('option', { name: 'Referral Program' }).click()
 
-    // The example referral link field should now be visible
     await expect(page.getByTestId('topic-recommendation-form-example-referral-link')).toBeVisible()
 
     await page.getByTestId('topic-recommendation-form-topic-title').pressSequentially(topicTitle)

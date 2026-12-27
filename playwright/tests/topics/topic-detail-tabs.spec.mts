@@ -54,13 +54,10 @@ test.describe('Topic Detail Menubar', () => {
     // Navigate directly to card's posts tab using known seed ID
     await navigateTo(page, `/card/${CHASE_TOPIC_ID}/posts`)
 
-    // Verify URL is on posts tab
     await expect(page).toHaveURL(/\/card\/[^/]+\/posts/)
 
-    // Verify navigation is visible
     await expect(page.getByTestId('entity-menubar-nav')).toBeVisible()
 
-    // Verify specific items exist with counts in their label
     await expect(page.getByTestId('topic-detail-tab-posts')).toHaveText(/Posts \(\d+\+?\)/)
     await expect(page.getByTestId('topic-detail-tab-reviews')).toHaveText(/Reviews \(\d+\+?\)/)
     await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveText(
@@ -82,10 +79,8 @@ test.describe('Topic Detail Menubar', () => {
     // American Express Gold has reviews and discussions but no experiences
     await navigateTo(page, `/card/${AMEX_TOPIC_ID}/reviews`)
 
-    // Verify on reviews tab
     await expect(page).toHaveURL(/\/card\/[^/]+\/reviews/)
 
-    // Verify navigation is visible
     await expect(page.getByTestId('entity-menubar-nav')).toBeVisible()
 
     // Reviews item should be visible (AMEX has 4 reviews)

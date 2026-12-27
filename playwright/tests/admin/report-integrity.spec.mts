@@ -187,17 +187,14 @@ test.describe('Admin Report Integrity — flag actions', () => {
     await navigateTo(page, '/report-integrity/flags')
     await expect(page.getByTestId('report-integrity-flags-heading')).toBeVisible()
 
-    // Scope to the seeded flag's row
     const flagRow = page.locator(`[data-report-integrity-flag-id="${flagId}"]`)
     await expect(flagRow).toBeVisible()
 
-    // Open the resolution select and pick Dismiss
     const resolutionSelect = flagRow.getByTestId('report-integrity-resolution-select')
     await expect(resolutionSelect).toBeVisible()
     await resolutionSelect.click()
     await page.getByRole('listbox').getByRole('option', { name: 'Dismiss' }).click()
 
-    // Click Resolve
     const resolveBtn = flagRow.getByTestId('report-integrity-resolve')
     await expect(resolveBtn).toBeEnabled()
     const resolveResponse = page.waitForResponse(
@@ -208,7 +205,6 @@ test.describe('Admin Report Integrity — flag actions', () => {
     await resolveBtn.click()
     await resolveResponse
 
-    // The row should now show resolved state (action buttons gone)
     await expect(flagRow.getByTestId('report-integrity-resolve')).not.toBeAttached()
     await expect(page.getByTestId('report-integrity-flag-reconciliation')).toHaveCount(0)
   })
@@ -255,7 +251,6 @@ test.describe('Admin Report Integrity — flag actions', () => {
     // The active queue removes the authoritative flag after the penalty action resolves it.
     await expect(flagRow).not.toBeAttached()
 
-    // Assert penalties were actually created for the seeded reporters
     const penalties = await getTestReportAbusePenaltiesByFlagId(flagId)
     expect(penalties).toHaveLength(2)
   })

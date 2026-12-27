@@ -68,7 +68,6 @@ test.describe('Community features', () => {
       'href',
       `/communities/${COMMUNITY_SLUG}`,
     )
-    // No Overview tab
     await expect(page.getByTestId('community-nav-overview')).toBeHidden()
   })
 
@@ -86,7 +85,6 @@ test.describe('Community features', () => {
     await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
     // The Moderation tab should render as a dropdown trigger (button, not link)
     await expect(page.getByTestId('community-nav-moderation')).toBeVisible()
-    // Open the dropdown
     await page.getByTestId('community-nav-moderation').click()
     await expect(page.getByTestId('community-nav-moderation-reports')).toBeVisible()
     await expect(page.getByTestId('community-nav-modlog')).toBeVisible()
@@ -114,7 +112,6 @@ test.describe('Community features', () => {
     await pinnedResponse
     await page.keyboard.press('Escape')
 
-    // Navigate to community feed via the breadcrumb link and confirm pinned badge
     await page
       .getByRole('navigation', { name: 'breadcrumb' })
       .getByRole('link', { name: COMMUNITY_NAME, exact: true })
@@ -149,7 +146,6 @@ test.describe('Community features', () => {
     await page.getByTestId('create-community-submit-button').click()
     await createResponse
 
-    // After redirect to new community, sidebar should show the community
     await page.waitForURL(`/communities/${slug}`)
     await expect(page.getByTestId('sidebar-group-my-communities')).toBeVisible()
     await expect(page.getByTestId('sidebar-group-my-communities').getByText(name)).toBeVisible()

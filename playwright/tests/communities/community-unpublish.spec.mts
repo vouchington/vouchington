@@ -87,7 +87,6 @@ test.describe('Community post unpublish', () => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/discussion/${unpublishPostId}`)
 
-    // Open the overflow kebab to reveal the unpublish trigger
     await page.getByTestId('post-detail-overflow-trigger').click()
 
     const triggerButton = page.getByTestId('post-unpublish-from-community-trigger')

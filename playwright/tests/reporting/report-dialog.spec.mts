@@ -16,11 +16,9 @@ test.describe('Report dialog', () => {
     await expect(reportButton).toBeVisible()
     await reportButton.click()
 
-    // Verify report dialog appears
     const dialog = page.getByTestId('report-dialog')
     await expect(dialog).toBeVisible()
 
-    // Verify all reason radio buttons are rendered
     const spamRadio = page.getByTestId('report-reason-spam')
     await expect(spamRadio).toBeVisible()
     await expect(page.getByTestId('report-reason-harassment')).toBeVisible()
@@ -30,7 +28,6 @@ test.describe('Report dialog', () => {
     await expect(page.getByTestId('report-reason-copyright')).toBeVisible()
     await spamRadio.click()
 
-    // Verify submit button is visible and enabled after selecting a reason
     const submitButton = page.getByTestId('report-submit')
     await expect(submitButton).toBeVisible()
     await expect(submitButton).toBeEnabled()

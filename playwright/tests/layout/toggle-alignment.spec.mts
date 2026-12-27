@@ -25,7 +25,6 @@ test.describe('Toggle button alignment on wide desktop', { tag: '@smoke' }, () =
     const contentBox = await contentWrapper.boundingBox()
     expect(contentBox).not.toBeNull()
 
-    // Nav inner and content column should have matching left edges
     expect(Math.abs(navBox!.x - contentBox!.x)).toBeLessThanOrEqual(TOLERANCE_PX)
   })
 
@@ -53,7 +52,6 @@ test.describe('Toggle button alignment on wide desktop', { tag: '@smoke' }, () =
     const contentBox = await contentWrapper.boundingBox()
     expect(contentBox).not.toBeNull()
 
-    // Logo left edge should be within 4px of the content column left edge
     expect(Math.abs(logoBox!.x - contentBox!.x)).toBeLessThanOrEqual(4)
   })
 

@@ -67,7 +67,6 @@ test.describe('Admin Moderation', () => {
   test('admin sees moderation button on comment in discussion detail page', async ({ page }) => {
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
 
-    // Wait for Comment A to be visible
     await expect(
       page
         .getByTestId('comment-node-content')
@@ -81,18 +80,15 @@ test.describe('Admin Moderation', () => {
   test('unauthenticated user does not see moderation button on discussion detail page', async ({
     page,
   }) => {
-    // Unauthenticated user should not see moderation button
     await page.context().clearCookies()
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
 
-    // Wait for comments to load
     await expect(
       page
         .getByTestId('comment-node-content')
         .filter({ hasText: 'This is Comment A - a top-level comment' }),
     ).toBeVisible()
 
-    // Moderation button should not be present for non-admins
     await expect(page.getByTestId('admin-moderation-trigger')).toHaveCount(0)
     await expect(page.getByTestId('admin-moderation-flagged-trigger')).toHaveCount(0)
   })
@@ -100,7 +96,6 @@ test.describe('Admin Moderation', () => {
   test('admin can open moderation dialog to see results', async ({ page }) => {
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
 
-    // Wait for Comment A and its moderation button
     await expect(
       page
         .getByTestId('comment-node-content')

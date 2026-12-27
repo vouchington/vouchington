@@ -43,12 +43,10 @@ test.describe('communities/create — IDENTITY_REQUIRED gate', () => {
     await expect(submitButton).toBeEnabled()
     await expect(submitButton).not.toContainText(/creating/i)
 
-    // Enter a username and confirm
     const username = `comm-identity-${suffix}`
     await page.getByTestId('username-required-dialog-input').pressSequentially(username)
     await page.getByTestId('username-required-dialog-submit').click()
 
-    // Should navigate to the new community detail page
     await page.waitForURL(/\/communities\//)
     await expect(page.getByTestId('community-header-name')).toContainText(
       `Identity Test Community ${suffix}`,
@@ -73,7 +71,6 @@ test.describe('communities/create — IDENTITY_REQUIRED gate', () => {
     await expect(submitButton).toBeEnabled()
     await expect(submitButton).not.toContainText(/creating/i)
 
-    // Dismiss the dialog
     await page.getByTestId('username-required-dialog-cancel').click()
 
     // Create Community button must stay enabled and not stuck on "Creating..."

@@ -54,7 +54,6 @@ test.describe('Tag Pages', () => {
     await page.context().clearCookies()
     await navigateTo(page, `/discussion/${DISCUSSION_ID}/tags/topic`)
 
-    // Should redirect to login
     await expect(page).toHaveURL(`/login?next=%2Fdiscussion%2F${DISCUSSION_ID}%2Ftags%2Ftopic`)
   })
 
@@ -64,7 +63,6 @@ test.describe('Tag Pages', () => {
     // Active tab heading should show "Category Topics" (first postTagTab)
     await expect(page.getByTestId('manage-tags-active-heading')).toHaveText('Category Topics')
 
-    // Current tags section should show
     await expect(page.getByTestId('manage-tags-current-heading')).toContainText('Category Topics')
 
     await expect(page.getByTestId('manage-post-tags-content')).toBeVisible()
@@ -97,7 +95,6 @@ test.describe('Tag Pages', () => {
     await expect(commentsTab).toContainText(/Comments \(\d+\)/)
     await commentsTab.click()
 
-    // Should navigate back to discussion
     await expect(page).toHaveURL(`/discussion/${DISCUSSION_ID}`)
   })
 
@@ -129,7 +126,6 @@ test.describe('Tag Pages', () => {
     const currentTagsSection = page.getByTestId('manage-tags-current-section')
     await expect(currentTagsSection).toBeVisible()
 
-    // Should show the American Express Gold tag that was seeded
     const amexLink = currentTagsSection
       .getByTestId('tag-item-link')
       .filter({ hasText: 'American Express Gold' })
@@ -148,7 +144,6 @@ test.describe('Tag Pages', () => {
     const currentTagsSection = page.getByTestId('manage-tags-current-section')
     await expect(currentTagsSection).toBeVisible()
 
-    // Empty state text should be visible within the current tags section
     await expect(currentTagsSection.getByTestId('tag-list-empty')).toBeVisible()
   })
 
@@ -199,10 +194,8 @@ test.describe('Tag Pages', () => {
   })
 
   test('validates invalid object type', async ({ page }) => {
-    // Try to access with invalid object type
     const response = await page.goto(`/discussion/${DISCUSSION_ID}/tags/invalid`)
 
-    // Should show 404 Not Found
     expect(response?.status()).toBe(404)
   })
 
@@ -238,7 +231,6 @@ test.describe('Tag Pages', () => {
     await manageTagsTab.click()
     await page.getByTestId('manage-tags-tab-topic').click()
 
-    // Should navigate to the topic tags management page
     await expect(page).toHaveURL(`/card/${CHASE_TOPIC_ID}/tags/topic`)
 
     // Manage Tags should be active on the tags page

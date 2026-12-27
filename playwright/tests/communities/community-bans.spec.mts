@@ -98,7 +98,6 @@ test.describe('community ban: member list', () => {
     await expect(page.getByTestId('community-ban-reason')).toBeVisible()
     await page.getByTestId('community-ban-reason').pressSequentially('Test ban reason')
 
-    // Exercise the duration select
     await page.getByTestId('community-ban-duration').click()
     await page.getByRole('listbox').getByRole('option', { name: '7 days' }).click()
 

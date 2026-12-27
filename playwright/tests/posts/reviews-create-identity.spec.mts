@@ -55,7 +55,6 @@ test.describe('reviews/create — IDENTITY_REQUIRED gate', () => {
       .getByTestId('post-form-title-input')
       .pressSequentially(`Identity Test Review ${suffix}`)
 
-    // Add a topic via autocomplete
     await page.getByTestId('topic-autocomplete-input').pressSequentially(topicSuffix)
     const topicOption = page
       .getByTestId('topic-autocomplete-item')
@@ -64,7 +63,6 @@ test.describe('reviews/create — IDENTITY_REQUIRED gate', () => {
     await expect(topicOption).toBeVisible()
     await topicOption.click()
 
-    // Set a star rating (5 stars)
     await page.getByTestId('star-rating-5').first().click()
 
     // Fill in enough content to meet review minimums (150+ chars, 30+ words, 3+ sentences)
@@ -90,12 +88,10 @@ test.describe('reviews/create — IDENTITY_REQUIRED gate', () => {
     await expect(submitButton).toBeEnabled()
     await expect(submitButton).not.toContainText(/saving/i)
 
-    // Enter a username and confirm
     const username = `identity-test-${suffix}`
     await page.getByTestId('username-required-dialog-input').pressSequentially(username)
     await page.getByTestId('username-required-dialog-submit').click()
 
-    // Should navigate to the new review detail page
     await page.waitForURL(/\/review\//)
     await expect(page.getByTestId('post-detail-heading')).toContainText(/identity test review/i)
   })
@@ -131,7 +127,6 @@ test.describe('reviews/create — IDENTITY_REQUIRED gate', () => {
     await expect(submitButton).toBeEnabled()
     await expect(submitButton).not.toContainText(/saving/i)
 
-    // Dismiss the dialog
     await page.getByTestId('username-required-dialog-cancel').click()
 
     // Post button must stay enabled and not stuck on "Saving..."

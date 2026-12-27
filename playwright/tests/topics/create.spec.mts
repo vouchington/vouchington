@@ -60,7 +60,6 @@ test.describe('Topics Create', () => {
     await expect(page.getByTestId('similarity-panels')).toBeVisible({
       timeout: SHORT_WAIT_TIMEOUT_MS,
     })
-    // All three panel headings should be present
     await expect(page.getByText('Similar topics')).toBeVisible()
     await expect(page.getByText('Similar news')).toBeVisible()
     await expect(page.getByText('Similar posts')).toBeVisible()

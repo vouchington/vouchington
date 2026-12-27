@@ -122,7 +122,6 @@ test.describe('News Page', () => {
     const prevButton = dialog.getByTestId('rss-feed-item-modal-previous-button')
     const nextButton = dialog.getByTestId('rss-feed-item-modal-next-button')
 
-    // Both buttons must exist
     await expect(prevButton).toBeVisible()
     await expect(nextButton).toBeVisible()
 
@@ -159,7 +158,6 @@ test.describe('News Page', () => {
   test('/news card titles do not contain raw HTML entities', async ({ page }) => {
     await navigateTo(page, '/news')
 
-    // Collect all visible article title text from cards
     const titleLinks = page.getByTestId('news-item-card').getByTestId('news-item-title-link')
     await expect(titleLinks.first()).toBeVisible()
 
@@ -221,7 +219,6 @@ test.describe('News Page', () => {
     await expect(discussButton).toBeVisible()
     await discussButton.click()
 
-    // Find the discussion link that points to the story post we seeded.
     const storyLink = page.locator(`a[href="/story/${storySlug}"]`)
     await expect(storyLink).toBeVisible()
 

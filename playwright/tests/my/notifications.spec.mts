@@ -138,7 +138,6 @@ test.describe('My Notifications', () => {
 
     await navigateTo(page, '/my/notifications')
 
-    // Initial state: push disabled
     await expect(page.getByTestId('push-notifications-status')).toContainText('disabled')
     await expect(page.getByTestId('push-notifications-enable-button')).toBeVisible()
 

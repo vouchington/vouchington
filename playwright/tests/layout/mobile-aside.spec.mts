@@ -31,7 +31,6 @@ test.describe('Mobile aside behavior', () => {
         await page.setViewportSize(MOBILE)
         await navigateTo(page, '/my/preferences')
 
-        // Aside should be rendered (not hidden)
         const aside = page.locator('main aside')
         await expect(aside).toBeVisible()
 
@@ -106,7 +105,6 @@ test.describe('Mobile aside behavior', () => {
       await page.setViewportSize(DESKTOP_VIEWPORT)
       await navigateTo(page, '/login')
 
-      // No aside element should be rendered
       const aside = page.locator('main aside')
       await expect(page.getByTestId('login-form-heading')).toBeVisible()
       await expect(aside).toHaveCount(0)

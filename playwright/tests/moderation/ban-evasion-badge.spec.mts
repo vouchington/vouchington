@@ -184,7 +184,6 @@ test.describe('Ban-evasion badge — SA confirm', () => {
     await confirmBtn.click()
     await confirmResponse
 
-    // Verify the ban was created in the database
     const ban = await getTestActiveCommunityBan(communityId, suspectId)
     expect(ban).not.toBeNull()
   })

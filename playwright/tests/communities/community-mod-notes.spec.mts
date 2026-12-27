@@ -51,11 +51,9 @@ test.describe('Community Mod Notes — Community Owner', () => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/communities/${communitySlug}/members`)
 
-    // Scope to the target member's row
     const memberRow = page.locator(`[data-community-member-id="${memberUserId}"]`)
     await expect(memberRow).toBeVisible()
 
-    // Open the mod notes popover
     const trigger = memberRow.getByTestId('user-mod-notes-trigger')
     await expect(trigger).toBeVisible()
     await trigger.click()

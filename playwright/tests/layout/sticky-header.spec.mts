@@ -13,7 +13,6 @@ test.describe('Sticky header', { tag: '@smoke' }, () => {
     await page.setViewportSize(DESKTOP_VIEWPORT)
     await navigateTo(page, '/discussions')
 
-    // Scroll down significantly
     await page.evaluate(() => window.scrollTo(0, 500))
 
     const navbarTop = await page.getByTestId('navbar').evaluate(el => {
