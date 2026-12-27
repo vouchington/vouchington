@@ -12,6 +12,8 @@ import {
 } from '@/lib/seo/structured-data-breadcrumbs'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
+const rowHeight = { link: 'min-h-7', current: 'min-h-5' }
+
 function Breadcrumb({
   className,
   ref,
@@ -80,7 +82,8 @@ function BreadcrumbLink({
     <Comp
       ref={ref}
       className={cn(
-        'inline-flex min-h-7 max-w-full min-w-0 items-center [overflow-wrap:anywhere] transition-colors hover:text-foreground',
+        'inline-flex max-w-full min-w-0 items-center [overflow-wrap:anywhere] transition-colors hover:text-foreground',
+        rowHeight.link,
         className,
       )}
       {...props}
@@ -135,7 +138,7 @@ function Breadcrumbs({ items }: BreadcrumbsProps) {
   // Until the list arrives, an empty nav lets its parent's space-y margin collapse
   // through the page. Reserve one row (a link is taller than the current label).
   return (
-    <Breadcrumb className={items.length > 1 ? 'min-h-7' : 'min-h-5'}>
+    <Breadcrumb className={items.length > 1 ? rowHeight.link : rowHeight.current}>
       <BreadcrumbList>
         {items.map((item, index) => {
           const isLast = index === items.length - 1
