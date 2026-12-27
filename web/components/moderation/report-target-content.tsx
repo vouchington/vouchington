@@ -42,7 +42,10 @@ export function ReportTargetPreview({
   if (!preview) return null
   return (
     <p className={cn('wrap-anywhere whitespace-pre-wrap text-sm', className)}>
-      <bdi dir='auto'>{preview.text}</bdi>
+      <PostContentText
+        as='bdi'
+        content={preview}
+      />
       {preview.truncated && href ? (
         <>
           {' '}

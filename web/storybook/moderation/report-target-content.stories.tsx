@@ -83,7 +83,12 @@ export const TruncatedComment: Story = {
         targetContent={{
           kind: 'comment',
           text: 'Travel rewards',
-          preview: { text: 'The new rates apply to flights booked after June.', truncated: true },
+          preview: {
+            declared_language: 'en',
+            lingua_rs_detected_language: null,
+            text: 'The new rates apply to flights booked after June.',
+            truncated: true,
+          },
           declared_language: 'en',
           lingua_rs_detected_language: null,
         }}

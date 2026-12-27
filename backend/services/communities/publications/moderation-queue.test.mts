@@ -22,7 +22,7 @@ describe('searchCommunityModerationQueue', () => {
     ;[author, reporter] = await Promise.all([createTestUser(), createTestUser()])
   })
 
-  it('returns reports for a community', async () => {
+  it('includes body text and language only for moderators', async () => {
     const community = await insertTestCommunity({
       createdById: author.id,
       name: `Mod Queue Community ${crypto.randomUUID().slice(0, 8)}`,
@@ -42,14 +42,10 @@ describe('searchCommunityModerationQueue', () => {
       reason: 'spam',
     })
 
-    const result = await searchCommunityModerationQueue(community.id, {
-      limit: 50,
-    })
-
-    expect(result.entries.length).toBeGreaterThanOrEqual(1)
+    const result = await searchCommunityModerationQueue(community.id, { limit: 50 })
     const entry = result.entries.find(e => e.entity_id === postId)
-    expect(entry!.queue_source).toBe('report')
     expect(entry).toMatchObject({
+      queue_source: 'report',
       reporter_username: reporter.username,
       reporter_display_name: null,
       resolver_username: null,
@@ -61,7 +57,13 @@ describe('searchCommunityModerationQueue', () => {
       declared_language: null,
       lingua_rs_detected_language: null,
     }
-    expect(entry!.target_content).toEqual({ ...title, preview: { text: 'body', truncated: false } })
+    const preview = {
+      declared_language: null,
+      lingua_rs_detected_language: null,
+      text: 'body',
+      truncated: false,
+    }
+    expect(entry!.target_content).toEqual({ ...title, preview })
     const member = await searchCommunityModerationQueue(community.id, { viewerTier: 'member' })
     expect(member.entries.find(e => e.entity_id === postId)?.target_content).toEqual(title)
   })

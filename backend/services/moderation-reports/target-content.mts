@@ -3,7 +3,12 @@ import sql from 'sql-template-strings'
 export type ModerationReportTargetContent = {
   kind: 'post' | 'comment'
   text: string
-  preview?: { text: string; truncated: boolean }
+  preview?: {
+    text: string
+    truncated: boolean
+    declared_language: string | null
+    lingua_rs_detected_language: string | null
+  }
   declared_language: string | null
   lingua_rs_detected_language: string | null
 }
@@ -51,6 +56,8 @@ export function reportTargetContentSql(includePreview = false) {
   ) || CASE
     WHEN target_post.deleted_at IS NULL AND NULLIF(target_post.markdown, '') IS NOT NULL
       THEN jsonb_build_object('preview', jsonb_build_object(
+        'declared_language', target_post.declared_language,
+        'lingua_rs_detected_language', target_post.lingua_rs_detected_language,
         'text', LEFT(target_post.markdown, 500),
         'truncated', SUBSTRING(target_post.markdown FROM 501 FOR 1) <> ''
       ))

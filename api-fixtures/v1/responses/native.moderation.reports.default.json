@@ -44,6 +44,8 @@
         "kind": "post",
         "lingua_rs_detected_language": null,
         "preview": {
+          "declared_language": "en",
+          "lingua_rs_detected_language": null,
           "text": "Use my referral link to earn extra points.",
           "truncated": false
         },

@@ -1313,7 +1313,12 @@
           "text": "Native post",
           "declared_language": null,
           "lingua_rs_detected_language": null,
-          "preview": { "text": "Use my referral link to earn extra points.", "truncated": false }
+          "preview": {
+            "declared_language": "en",
+            "lingua_rs_detected_language": null,
+            "text": "Use my referral link to earn extra points.",
+            "truncated": false
+          }
         },
         "target_path": "/review/native-post",
         "target_user_id": "user-2"

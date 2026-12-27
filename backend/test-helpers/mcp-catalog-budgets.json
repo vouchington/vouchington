@@ -204,9 +204,9 @@
       "all": {
         "on": {
           "count": 56,
-          "list": 187000,
+          "list": 188000,
           "core": 31000,
-          "output": 176000
+          "output": 177000
         }
       },
       "Reader": {
@@ -228,9 +228,9 @@
       "Reviewer": {
         "on": {
           "count": 9,
-          "list": 61000,
+          "list": 63000,
           "core": 6000,
-          "output": 60000
+          "output": 61000
         }
       },
       "CommunityFree": {
