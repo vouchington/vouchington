@@ -583,6 +583,11 @@
     "warm": 1,
     "isolation": { "global": "Worker-local namespace with a single fixture revision" }
   },
+  "GET /api/v1/email-unsubscribe": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "The redirect only passes the token to the confirmation page" }
+  },
   "GET /api/v1/embedding-calibration": {
     "cold": 3,
     "warm": 2,

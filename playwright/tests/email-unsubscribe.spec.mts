@@ -20,12 +20,16 @@ test.describe('Email unsubscribe', () => {
 
     await page.context().clearCookies()
     // ast-grep-ignore: playwright-no-query-string-navigation -- emailed unsubscribe link with ?token= is the deep-link feature under test
-    await navigateTo(page, `${unsubscribeUrl.pathname}${unsubscribeUrl.search}`)
+    await navigateTo(page, `/api/v1/email-unsubscribe${unsubscribeUrl.search}`)
 
     const unsubscribeButton = page.getByTestId('public-email-unsubscribe-button')
     await expect(unsubscribeButton).toBeVisible()
     await expect(unsubscribeButton).toBeEnabled()
     await expect(unsubscribeButton).toHaveText('Unsubscribe')
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Stop receiving emails suggesting topics' }),
+    ).toBeVisible()
+    expect((await getEmailPreferences(user.id)).is_engagement_emails_enabled).toBe(true)
 
     const unsubscribeResponsePromise = page.waitForResponse(
       response =>
@@ -38,6 +42,13 @@ test.describe('Email unsubscribe', () => {
 
     await expect(unsubscribeButton).toBeDisabled()
     await expect(unsubscribeButton).toHaveText('Unsubscribed')
+    await expect(
+      page.getByText('You’ll no longer get emails suggesting topics', { exact: false }),
+    ).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Notification Settings' })).toHaveAttribute(
+      'href',
+      '/my/notification-settings',
+    )
     await expect(page.locator('[data-sonner-toast][data-type="success"]')).toContainText(
       'Unsubscribed',
     )
@@ -76,33 +87,13 @@ test.describe('Email unsubscribe', () => {
     )
   })
 
-  test.describe('Invalid unsubscribe token', () => {
-    test.use({
-      allowErrorToasts:
-        'Submits an invalid unsubscribe token on purpose, which shows an error toast',
-    })
-
-    test('rejects an invalid unsubscribe token with an error toast', async ({ page }) => {
-      await page.context().clearCookies()
-      // ast-grep-ignore: playwright-no-query-string-navigation -- invalid ?token= deep link is the failure path under test
-      await navigateTo(page, '/email/unsubscribe?token=invalid')
-
-      const unsubscribeButton = page.getByTestId('public-email-unsubscribe-button')
-      await expect(unsubscribeButton).toBeVisible()
-      await expect(unsubscribeButton).toBeEnabled()
-
-      const invalidResponsePromise = page.waitForResponse(
-        response =>
-          response.request().method() === 'POST' &&
-          response.url().includes('/api/v1/email-unsubscribe') &&
-          response.status() === 400,
-      )
-      await unsubscribeButton.click()
-      await invalidResponsePromise
-
-      await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible()
-      await expect(unsubscribeButton).toBeEnabled()
-      await expect(unsubscribeButton).toHaveText('Unsubscribe')
-    })
+  test('disables submission for an invalid link', async ({ page }) => {
+    await page.context().clearCookies()
+    // ast-grep-ignore: playwright-no-query-string-navigation -- invalid email deep link
+    await navigateTo(page, '/email/unsubscribe?token=invalid')
+    await expect(
+      page.getByText('Invalid or missing unsubscribe token.', { exact: false }),
+    ).toBeVisible()
+    await expect(page.getByTestId('public-email-unsubscribe-button')).toBeDisabled()
   })
 })

@@ -52067,6 +52067,16 @@
         "type": "object"
       }
     },
+    "POST:/api/v1/email-unsubscribe/preview": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "token": { "type": "string" }
+        },
+        "required": ["token"],
+        "type": "object"
+      }
+    },
     "POST:/api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType": {
       "body": {
         "additionalProperties": false,

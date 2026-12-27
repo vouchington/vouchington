@@ -66,6 +66,10 @@ export function createListUnsubscribeHeaders(
   }
 }
 
+export function getEmailUnsubscribeCategory(token: string): EmailUnsubscribeCategory {
+  return parseEmailUnsubscribeToken(token).category
+}
+
 export async function unsubscribeEmailToken(token: string): Promise<EmailPreferences> {
   const payload = parseEmailUnsubscribeToken(token)
   await unsubscribeEmailCategory(payload.userId, payload.category)

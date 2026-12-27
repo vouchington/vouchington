@@ -29,7 +29,12 @@ describe('UnsubscribeForm', () => {
         resolveRequest = () => resolve({ ok: true })
       }),
     )
-    render(<UnsubscribeForm token='signed-token' />)
+    render(
+      <UnsubscribeForm
+        token='signed-token'
+        category='community_digest'
+      />,
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe' }))
     expect(screen.getByRole('button', { name: 'Unsubscribing' })).toBeDisabled()
@@ -37,28 +42,44 @@ describe('UnsubscribeForm', () => {
     await act(async () => resolveRequest())
 
     expect(screen.getByRole('button', { name: 'Unsubscribed' })).toBeDisabled()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'You’ve stopped community digests and moderation summaries.',
+    )
     expect(mockUnsubscribeEmailToken).toHaveBeenCalledWith('signed-token')
     expect(mockOnSuccess).toHaveBeenCalledWith('Unsubscribed')
   })
 
   it('reports delivery failures and restores the submit state', async () => {
-    const error = new Error('network')
+    const error = new Error('failed request with signed-token')
     mockUnsubscribeEmailToken.mockRejectedValueOnce(error)
-    render(<UnsubscribeForm token='signed-token' />)
+    render(
+      <UnsubscribeForm
+        token='signed-token'
+        category='community_digest'
+      />,
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe' }))
 
     await waitFor(() =>
-      expect(mockOnError).toHaveBeenCalledWith(error, {
-        fallback: 'Failed to unsubscribe',
-        tags: { form: 'public-email-unsubscribe' },
-      }),
+      expect(mockOnError).toHaveBeenCalledWith(
+        new Error('Email unsubscribe request failed', { cause: 'network' }),
+        {
+          fallback: 'Failed to unsubscribe',
+          tags: { form: 'public-email-unsubscribe' },
+        },
+      ),
     )
     expect(screen.getByRole('button', { name: 'Unsubscribe' })).toBeEnabled()
   })
 
   it('explains when the unsubscribe token is missing', () => {
-    render(<UnsubscribeForm token='' />)
+    render(
+      <UnsubscribeForm
+        token=''
+        category={null}
+      />,
+    )
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Invalid or missing unsubscribe token. Check the link in your email.',

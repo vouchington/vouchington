@@ -548,6 +548,11 @@
     "exempt": "Outside the member role permissions",
     "isolation": { "global": "No request is made for this exempt route" }
   },
+  "GET /api/v1/email-unsubscribe": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "The redirect only passes the token to the confirmation page" }
+  },
   "GET /api/v1/embedding-calibration": {
     "exempt": "Outside the member role permissions",
     "isolation": { "global": "No request is made for this exempt route" }
