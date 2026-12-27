@@ -4,7 +4,6 @@ import { randomSuffix } from '@vouchington/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
-import { linkTopicHostname } from '../../helpers/link-topic-hostname.mts'
 import { insertTestFediverseInstanceMetadata } from '../../helpers/insert-test-fediverse-instance.mts'
 
 test.describe('Fediverse Instances Page', () => {
@@ -20,8 +19,7 @@ test.describe('Fediverse Instances Page', () => {
       `instance-${suffix}`,
       'fediverse_instance',
     )
-    const hostnameId = await linkTopicHostname(topicId, hostname)
-    await insertTestFediverseInstanceMetadata(topicId, hostnameId, {
+    await insertTestFediverseInstanceMetadata(topicId, hostname, {
       software: 'mastodon',
       protocol: 'activitypub',
       version: '4.4.0',
