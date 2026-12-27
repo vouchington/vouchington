@@ -20,6 +20,8 @@ export async function getRssFeedItemEmbedsByItems(
 ): Promise<Record<string, UrlEmbed>> {
   const itemIds = items.flatMap(item => (item.url ? [item.id] : []))
   if (itemIds.length === 0) return {}
+  // no-mistakes cannot resolve this statement (jongleberry/no-mistakes#10127), so its lock and LATERAL
+  // inventories do not cover it: review any row lock added here by hand.
   const { rows } = await read(
     `/* getRssFeedItemEmbedsByItems */
     WITH item AS (
