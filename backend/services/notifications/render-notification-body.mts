@@ -19,6 +19,15 @@ const SIMPLE_BODIES = new Set([
   'copyright_redress_decision_notice',
 ])
 
+export function removalText(t: NotificationTranslate, notification: Source, community: string) {
+  const body = notification.community_id ? community : ''
+  if (notification.target_intent === 'notifications_inbox')
+    return { title: t(`${PREFIX}post_removed.comment`), body }
+  if (notification.target_path === '/my/notifications')
+    return { title: t(`${PREFIX}post_removed.deleted`), body }
+  return { title: t(`${PREFIX}post_removed.title`), body }
+}
+
 export function simpleBody(
   t: NotificationTranslate,
   notification: Source,
@@ -26,9 +35,6 @@ export function simpleBody(
   owned: (id: string | null) => string,
 ): string {
   const { kind } = notification
-  if (kind === 'post_removed' && notification.community_id) {
-    return hydration.communities[notification.community_id]?.name ?? t(`${PREFIX}fallbackCommunity`)
-  }
   const tk = (suffix: string, parameters?: Record<string, string | number>) =>
     t(`${PREFIX}${suffix}`, parameters)
   if (kind === 'review_dispute_resolved') return owned(notification.review_dispute_id)

@@ -1,4 +1,10 @@
-import { communityName, planLabel, roleOf, simpleBody } from './render-notification-body.mts'
+import {
+  communityName,
+  planLabel,
+  roleOf,
+  simpleBody,
+  removalText,
+} from './render-notification-body.mts'
 import { digestBody } from './render-notification-digest.mts'
 import { referralSignupText } from './render-notification-referral.mts'
 import type {
@@ -13,9 +19,8 @@ export type { NotificationText, NotificationTranslate }
 const PREFIX = 'notifications.kind.'
 const POST_TYPES = new Set(['review', 'discussion', 'experience', 'link'])
 
-/** Kinds rendered by `fixedTitle` and `simpleBody`. */
+/** Kinds with a fixed title and a body chosen by `simpleBody`. */
 const FIXED_COPY_KINDS = [
-  'post_removed',
   'post_proof_requested',
   'referral_click',
   'report_reviewed',
@@ -52,14 +57,6 @@ function warningTitle(
     : t(`${PREFIX}user_warning.title`)
 }
 
-function fixedTitle(kind: FixedCopyKind, notification: Source) {
-  if (kind === 'post_removed') {
-    if (notification.target_intent === 'notifications_inbox') return 'post_removed.comment'
-    if (notification.target_path === '/my/notifications') return 'post_removed.deleted'
-  }
-  return `${kind}.title`
-}
-
 /** Renders a notification's localized title and body from its kind, params and hydrated facts. */
 export function renderNotificationText(
   t: NotificationTranslate,
@@ -81,11 +78,13 @@ export function renderNotificationText(
 
   if (hasFixedCopy(kind))
     return {
-      title: tk(fixedTitle(kind, notification)),
+      title: tk(`${kind}.title`),
       body: simpleBody(t, notification, hydration, owned),
     }
 
   switch (kind) {
+    case 'post_removed':
+      return removalText(t, notification, community)
     case 'community_invitation':
       return { title: communityInvitationTitle(t, notification.params), body: '' }
     case 'post_new':
