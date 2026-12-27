@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeComment, makeData } from '@/test-helpers/components/comment-tree-fixtures'
 import { fetchPostDescendants } from '@/lib/api/client/posts'
 import { bookmarkEntity } from '@/lib/api/client/bookmarks'
+import { createNavMock } from '@/test-helpers/next-navigation-mock'
 
 vi.mock(import('@/lib/api/client/posts'), async importOriginal => ({
   ...(await importOriginal()),
@@ -67,6 +68,16 @@ describe('useCommentTreeState replies of a hidden comment', () => {
 
     expect(fetchPostDescendants).toHaveBeenCalledWith('1', undefined)
     await waitFor(() => expect(countNodes(result.current.commentNodes)).toBe(2))
+  })
+
+  it('reconciles the total after deleting an approved reply fetched on expansion', async () => {
+    const nav = createNavMock()
+    vi.mocked(fetchPostDescendants).mockResolvedValueOnce(makeData([child]))
+    const { result } = renderState(hiddenParentData())
+    await act(async () => result.current.handleToggleCollapse('1'))
+    await waitFor(() => expect(countNodes(result.current.commentNodes)).toBe(2))
+    act(() => result.current.handleCommentChanged(child.id, { kind: 'deleted' }))
+    expect(nav.refresh).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the vote controls of fetched replies', async () => {

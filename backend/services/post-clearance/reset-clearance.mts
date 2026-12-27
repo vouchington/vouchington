@@ -26,7 +26,7 @@ export async function resetLockedPostClearances(
   postIds: readonly string[],
   changedById?: string | null,
 ): Promise<Set<string>> {
-  const { rows } = await query<{ id: string }>(
+  const { rows } = await query<{ id: string; root_post_id: string | null }>(
     `/* resetPostClearance:advanceVersion */
     UPDATE posts
     SET clearance_version = clearance_version + 1
@@ -37,7 +37,7 @@ export async function resetLockedPostClearances(
         OR rejected_at IS NOT NULL
         OR in_review_at IS NOT NULL
         OR clearance_changed_at IS NOT NULL
-      ) RETURNING id`,
+      ) RETURNING id, root_post_id`,
     [postIds],
   )
   const changed = new Set(rows.map(row => row.id))
@@ -104,7 +104,10 @@ export async function resetLockedPostClearances(
   await recordPostPublicationChanges(
     query,
     'post_clearance_changed',
-    ids.map(postId => ({ postId })),
+    rows.map(row => ({
+      postId: row.id,
+      impactedPostIds: row.root_post_id ? [row.root_post_id] : [],
+    })),
   )
   return changed
 }

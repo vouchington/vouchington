@@ -220,7 +220,6 @@
 {"file":"backend/services/rss-feeds/state-transaction.mts","key":"53a9db18f6971c6ddfa6d5414b6fdee4#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"53ef6fb09087b20585b2de824a268200#1","file":"backend/services/bluesky-accounts/native-callback-failure.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/dsa-statement-submission-sweep.mts","key":"5478f371e5eddb5b101034ed7853e1e9#1","reason":"executor SQL could not be resolved","count":1}
-{"key":"55770cbd3dcf765fb5b41193124a4775#1","file":"backend/services/post-clearance/check-clearance.mts","category":"for-no-key-update"}
 {"key":"565fc2be620a34bbaf0c4f2a39afa07c#1","file":"backend/services/copyright-notices/appeal-recommendations.mts","category":"for-share"}
 {"file":"backend/services/posts/search/get-posts-by-url-ids.mts","key":"56e85073193da377acbbe722b5708183#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"570d9ce8c3f29207db15601f86d4ab5a#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"skip-locked"}
@@ -286,6 +285,7 @@
 {"file":"backend/services/posts/lock.mts","key":"6b298d08fe38fe8e51f833fade849dc5#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"6b6ac64fa410ada0357c5c5753c60568#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"skip-locked"}
 {"key":"6b92e9325bc62f05b084e8a4d2933722#1","file":"backend/services/topics/merge-topic-votes-page.mts","category":"for-update"}
+{"key":"6ba6997ddcff25af197e1521c6f8334f#1","file":"backend/services/post-clearance/check-clearance.mts","category":"for-no-key-update"}
 {"key":"6bcc8d982e31b69a4a1a9f32e058583e#1","file":"backend/services/data-retention/terminate-retained-membership-grants.mts","category":"for-update"}
 {"file":"backend/services/communities/restrictions/search.mts","key":"6cf332427965271e3b2065af9167cf79#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"6d00378627783bc0309b8beb582d8684#1","file":"backend/services/experiences/profile-record.mts","category":"for-share"}

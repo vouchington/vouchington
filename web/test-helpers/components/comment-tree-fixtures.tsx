@@ -1,7 +1,11 @@
 import { configure, render } from '@testing-library/react'
 import type { MouseEventHandler, ReactNode } from 'react'
 import { vi } from 'vitest'
-import { trackDynamicLoader } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
+import {
+  createNextLinkMock,
+  trackDynamicLoader,
+} from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { AuthProvider } from '@/lib/auth/auth-provider'
 import { toClientAuthUser } from '@/lib/auth/client-auth-user'
 import type { PostsResponseBody } from '@/types/api-responses'
@@ -10,33 +14,11 @@ import type { User } from '@/types/user'
 
 configure({ testIdAttribute: 'data-pw' })
 
+vi.mock(import('next/navigation'), () => navMockModule)
+
 export type { PostElection } from '@/types/posts'
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        className,
-        onClick,
-      }: {
-        children: ReactNode
-        href: string
-        className?: string
-        onClick?: MouseEventHandler<HTMLAnchorElement>
-      }) => (
-        <a
-          href={href}
-          className={className}
-          onClick={onClick}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(
   import('@/components/shared/time-ago'),

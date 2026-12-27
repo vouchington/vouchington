@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
 import { buildCommentNodeData, combineCommentResults } from './comment-tree-utils'
 import { fetchPostDescendants } from '@/lib/api/client/posts'
@@ -8,12 +9,18 @@ import { useCommentCollapse } from './use-comment-collapse'
 import { sortCommentTree } from './sort-comment-tree'
 import {
   applyCommentChange,
+  applyEditPreview,
   applyHeldSaves,
   holdCommentChange,
   type CommentChange,
   type HeldCommentChange,
 } from './comment-changes'
-import { addLoadedComments, newestCommentCopy, type LoadedComment } from './comment-copies'
+import {
+  addLoadedComments,
+  applyReplyPreview,
+  newestCommentCopy,
+  type LoadedComment,
+} from './comment-copies'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import type { CommentTreeViewModel } from './comment-tree-view-model'
 import { EMPTY_SIDECARS, mergeCommentSidecars, type Sidecars } from './comment-tree-sidecars'
@@ -34,6 +41,7 @@ export function useCommentTreeState({
   isAdmin,
   rootPostId,
 }: UseCommentTreeStateOptions) {
+  const { refresh } = useRouter()
   const postsMap = data.posts ?? EMPTY_POSTS_MAP
   const [loadedComments, setLoadedComments] = useState<LoadedComment[]>([])
   const [held, setHeld] = useState<Record<string, HeldCommentChange>>({})
@@ -128,10 +136,7 @@ export function useCommentTreeState({
     if (renderedHtml === undefined && comment.markdown) {
       previewMarkdown(comment.markdown)
         .then(({ html }) => {
-          // A reply list that arrived first already brought the server's own render.
-          setLoadedComments(prev =>
-            prev.map(c => (c.post.id === comment.id && c.html === undefined ? { ...c, html } : c)),
-          )
+          setLoadedComments(prev => applyReplyPreview(prev, comment.id, html))
         })
         .catch(Sentry.captureException)
     }
@@ -140,15 +145,13 @@ export function useCommentTreeState({
   function handleCommentChanged(id: string, change: CommentChange) {
     const server = serverPosts.get(id)!
     setHeld(prev => ({ ...prev, [id]: holdCommentChange(prev[id] ?? {}, change, server) }))
+    // A later page or expanded subtree can include a reply approved after the tab's
+    // snapshot. Its creation time cannot tell us whether the total included it.
+    if (change.kind === 'deleted' && server.clearance_status === 'approved') refresh()
     if (change.kind !== 'edited') return
     previewMarkdown(change.post.markdown ?? '')
       .then(({ html }) => {
-        setHeld(prev => {
-          const edit = prev[id]?.edit
-          // A later save replaced this one while its preview was on the way.
-          if (edit?.post !== change.post) return prev
-          return { ...prev, [id]: { ...prev[id], edit: { ...edit, html } } }
-        })
+        setHeld(prev => applyEditPreview(prev, id, change.post, html))
       })
       .catch(Sentry.captureException)
   }

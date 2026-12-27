@@ -25,6 +25,13 @@ export function addLoadedComments(
   return [...byId.values()]
 }
 
+/** Keep the server render if a reply list arrived before the preview. */
+export function applyReplyPreview(loaded: LoadedComment[], id: string, html: string) {
+  return loaded.map(copy =>
+    copy.post.id === id && copy.html === undefined ? { ...copy, html } : copy,
+  )
+}
+
 /** The newer of the page's copy and the loaded one; for one version, the one read later. */
 export function newestCommentCopy(
   served: Post | undefined,
