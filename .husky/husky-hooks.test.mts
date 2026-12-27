@@ -48,7 +48,7 @@ pnpm exec commitlint --edit "$1"
 cat <<'EOF'
 
 Before pushing, run only these cheap commands. GitHub Actions is the full gate.
-  pnpm exec oxlint --deny-warnings --type-aware <changed TS/MTS files and their direct dependents>
+  bun lint --no-script --type-aware --max-warnings=0 <changed TS/MTS files and their direct dependents>
   pnpm exec vitest run <directly changed test files> --bail=3
   git diff --name-only origin/main...HEAD
   bun fmt --check <changed supported files>

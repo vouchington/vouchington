@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       compare_bun_lint:
-        description: Run Bun lint alongside Oxlint on the same shards (#8811)
+        description: Run Oxlint alongside Bun lint on the same shards (#8811)
         type: boolean
         default: false
 
@@ -153,7 +153,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [listed, rest]
-        linter: ${{ fromJSON(inputs.compare_bun_lint && '["oxlint","bun-lint"]' || '["oxlint"]') }}
+        linter: ${{ fromJSON(inputs.compare_bun_lint && '["oxlint","bun-lint"]' || '["bun-lint"]') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -188,7 +188,7 @@ jobs:
         env:
           NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA'
           ALLOW_TURNSTILE_TEST_KEY: 'true'
-      - name: Install Bun for lint comparison
+      - name: Install Bun for lint
         if: matrix.linter == 'bun-lint'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         timeout-minutes: 1

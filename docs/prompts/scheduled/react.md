@@ -4,7 +4,7 @@ Unit: one route group under `web/app` or folder under `web/components`.
 
 Load `react-rules` and `react-app-structure`.
 
-- Initialize with `./dev/initialize monorepo`, then run `pnpm exec oxlint --type-aware --deny-warnings web` so the native React Compiler diagnostics run. A run that cannot do this is incomplete, not a no-op.
+- Initialize with `./dev/initialize monorepo`, then run `bun lint --no-script --type-aware --max-warnings=0 web` so the native React Compiler diagnostics run. A run that cannot do this is incomplete, not a no-op.
 - Audit production compiler suppressions with `rg -n 'oxlint-disable.*react/' web`, comparing each rule against `.oxlintrc.react.json` and the source and tests; report the matches reviewed or that none exist. Do not add or broaden suppressions; remove one by expressing the data flow directly.
 - Trace one asynchronous identity boundary end to end, starting at `web/app/(my)/my/data/use-data-request-stream.ts` and its tests: EventSource callbacks, REST completions, retry timers, and effect cleanup across `userId` or request-id changes. An old identity must not update current state. If resolved, pick another keyed async flow. Test the transition, not each identity alone.
 - Use a native diagnostic (`react/purity`, `react/refs`, `react/set-state-in-effect`) to select one improvement.

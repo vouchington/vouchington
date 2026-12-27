@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 const execFile = promisify(execFileCallback)
 
 // Nested configs drop the root overrides, and a later override replaces an earlier one's options,
-// so what each directory enforces can only be read from Oxlint itself.
+// so exercise paths with the same linter as the CI gate.
 const configs = [
   '.oxlintrc.json',
   '.oxlintrc.react.json',
@@ -137,8 +137,18 @@ const backendProbes = [
   [`${dir}/continuation.mts`, continuationSource, []],
 ])
 
+const unsafeEnum = 'no-unsafe-enum-assignment'
+const enumSource = `enum Status { Ready = 1 }
+export function asStatus(value: number): Status {
+  const status: Status = value
+  return status
+}
+`
+
 const probes: Array<[path: string, source: string, expected: string[]]> = [
   ...backendProbes,
+  ['backend/services/probe/status.mts', enumSource, [unsafeEnum]],
+  ['web/lib/status.ts', enumSource, [unsafeEnum]],
   ['backend/services/probe/sdk.mts', sdkSource, [sdk, sdk]],
   ['backend/modules/queue-errors/rate-limit.mts', sdkSource, [sdk, sdk]],
   ['backend/modules/scheduled-job-manifest/types.mts', sdkSource, [sdk, sdk]],
@@ -207,7 +217,7 @@ const probes: Array<[path: string, source: string, expected: string[]]> = [
 ]
 
 describe('effective Oxlint rules', () => {
-  it('reports each scoped ban in every config that lints its paths', async () => {
+  it('enforces scoped bans under type-aware Bun lint', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'oxlint-effective-rules-'))
     try {
       await symlink(resolve('node_modules'), join(dir, 'node_modules'))
@@ -216,11 +226,23 @@ describe('effective Oxlint rules', () => {
       await Promise.all(configs.map(path => copyFile(path, join(dir, path))))
       await Promise.all(probes.map(([path, source]) => writeFile(join(dir, path), source)))
 
+      await writeFile(
+        join(dir, 'tsconfig.json'),
+        JSON.stringify({
+          // The enum probes use only primitive types. Keep installed types out of this fixture.
+          compilerOptions: { strict: true, noLib: true, types: [] },
+        }),
+      )
       const { stdout } = await execFile(
-        resolve('node_modules/.bin/oxlint'),
-        ['--format=json', ...probes.map(([path]) => path)],
+        'bun',
+        ['lint', '--no-script', '--type-aware', '--format=json', ...probes.map(([path]) => path)],
         { cwd: dir },
-      ).catch((err: unknown) => err as { stdout: string })
+      ).catch((err: unknown) => {
+        // Only the expected lint findings may produce a nonzero exit.
+        if (!(err instanceof Error) || !('code' in err) || err.code !== 1) throw err
+        if (!('stdout' in err) || typeof err.stdout !== 'string') throw err
+        return { stdout: err.stdout }
+      })
       const { diagnostics } = JSON.parse(stdout) as {
         diagnostics: Array<{ code: string; filename: string; message: string }>
       }
@@ -231,6 +253,7 @@ describe('effective Oxlint rules', () => {
           .filter(diagnostic => diagnostic.filename === path)
           .flatMap(({ code, message }) => {
             const rule = code.slice(code.indexOf('(') + 1, -1)
+            if (rule === unsafeEnum) return [rule]
             if (
               [read, fanout, held, enqueueFake, voidedLocator, pagination, ...slowRegexes].includes(
                 rule,

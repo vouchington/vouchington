@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process'
 
 // Pre-push runner: only checks that take the changed files as arguments, so cost scales with the
-// diff. Whole-repository scans (no-mistakes rules, knip, jscpd, depcruise, full oxlint), test
+// diff. Whole-repository scans (no-mistakes rules, knip, jscpd, depcruise, full lint), test
 // suites and database-backed rules are outside this runner. The lint command and its file
-// globs mirror `oxlint-type-aware` in .no-mistakes/checks/default.yml (`fileArgs: append`).
+// globs mirror `bun-lint-type-aware` in .no-mistakes/checks/default.yml (`fileArgs: append`).
 // Exit codes: 0 passed or nothing to check, 1 a check failed, 2 the runner could not run.
 const LINTABLE = /\.(?:ts|tsx|mts|cts)$/
 const CHUNK = 500
@@ -44,8 +44,15 @@ function main(): number {
   const paths = changedPaths()
   const results = [
     runChunked(
-      'oxlint --type-aware',
-      ['oxlint', '--type-aware', '--deny-warnings', '--no-error-on-unmatched-pattern'],
+      'bun lint --type-aware',
+      [
+        'bun',
+        'lint',
+        '--no-script',
+        '--type-aware',
+        '--max-warnings=0',
+        '--no-error-on-unmatched-pattern',
+      ],
       paths.filter(path => LINTABLE.test(path)),
     ),
     runChunked(
