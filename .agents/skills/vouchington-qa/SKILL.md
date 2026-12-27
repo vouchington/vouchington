@@ -117,13 +117,19 @@ run of the affected specs with the original order before attributing a failure t
 
 Before calling a write broken:
 
-- Wait for its last response that is not the `403` bot challenge, then for the page the form opens. In a
-  development build that page can take five seconds, and the form stays on screen until then.
+- Start waiting for the write's method and path before clicking. An optimistic Follow toggle
+  can change before the request finishes. Reloading then can cancel the retry. Wait for the
+  response after any `403` bot challenge and check its status before reloading. When a form
+  opens another page, allow for navigation. In development the form can stay visible for five seconds.
 - Check the author. Accounts made by `createTestUser*` skip the users Bloom filter and show as "Unknown user";
   sign up through the site when names matter.
 - For a public edit or deletion, compare the still-open tab with a fresh signed-in visit. Recheck
   the signed-out page after [anonymous cache expiry](../../../docs/overview/architecture/reference-caching-strategy-client-side-personalization.md#cache-invalidation).
   A new browser profile can still receive the same cached public response.
+- Check the open tab before reloading. In local Playwright, even a signed-in reload can read
+  cached post metrics after a comment deletion. Record the response, placeholder and tab count
+  separately. Check the count again after publication invalidation. Keep cache clearing out
+  of the regression test so it cannot mask a stale read.
 
 ### Volume
 
