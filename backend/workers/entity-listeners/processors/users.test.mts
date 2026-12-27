@@ -7,6 +7,7 @@ import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/met
 import { relationLimitsConfig } from '@services/entity-relations/relation-limits'
 import { upsertEntityRelation } from '@services/entity-relations/upsert'
 import { softDeleteEntityRelation } from '@services/entity-relations/delete'
+import { reconcileEntity } from './reconciliation.mts'
 import { processAutoFollowReferrer } from './users.mts'
 
 describe('referrer follow limit', () => {
@@ -35,5 +36,35 @@ describe('referrer follow limit', () => {
     ).resolves.toBeUndefined()
     expect(await getFollowExists(user.id, newReferrer.id)).toBe(false)
     expect(await getFollowExists(user.id, oldReferrer.id)).toBe(false)
+  })
+})
+
+describe('referral follows', () => {
+  const block = getEntityRelationMetadataOrThrow({
+    subjectType: 'user',
+    predicate: 'block',
+    objectType: 'user',
+  })
+
+  it('skips a blocked signup both on delivery and during reconciliation', async () => {
+    const [user, referrer] = await Promise.all([createTestUser(), createTestUser()])
+    await upsertEntityRelation(referrer, block, referrer, [user])
+    await processAutoFollowReferrer({ newUserId: user.id, referrerId: referrer.id })
+    expect(await getFollowExists(user.id, referrer.id)).toBe(false)
+    await reconcileEntity({
+      entityType: 'user',
+      entityId: user.id,
+      changedAtEpochUs: '1',
+      referrerId: referrer.id,
+      createdInWindow: true,
+    })
+    expect(await getFollowExists(user.id, referrer.id)).toBe(false)
+  })
+
+  it('allows the outgoing follow when only the new member blocked the referrer', async () => {
+    const [user, referrer] = await Promise.all([createTestUser(), createTestUser()])
+    await upsertEntityRelation(user, block, user, [referrer])
+    await processAutoFollowReferrer({ newUserId: user.id, referrerId: referrer.id })
+    expect(await getFollowExists(user.id, referrer.id)).toBe(true)
   })
 })
