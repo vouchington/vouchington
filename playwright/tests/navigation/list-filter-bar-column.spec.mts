@@ -1,6 +1,3 @@
-import { randomSuffix } from '@vouchington/playwright'
-import { insertTestCommunity } from '../../../backend/test-helpers/index.mts'
-import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
@@ -81,41 +78,99 @@ for (const [title, path, width] of [
   })
 }
 
-// The sort select and the search button are the last controls in the row, so the same paint can
-// happen before both of them, or between them.
+// The same paint can happen before any later control in the row. Writing the page's own HTML into a
+// frame, with a paint before each control, reproduces it without depending on timing.
 for (const [title, width] of [
-  ['community filters keep their place before the sort select and search button arrive', 1280],
-  ['phone community filters keep their place before the sort select and search button arrive', 390],
+  ['signed-in wide /posts filters do not shift when their HTML arrives in parts', 1280],
+  ['signed-in phone /posts filters do not shift when their HTML arrives in parts', 390],
 ] as const) {
   test(title, async ({ page }) => {
     await withCleanUser(page)
-    const slug = `pw-filter-row-${randomSuffix()}`
-    await insertTestCommunity({
-      slug,
-      name: slug,
-      createdById: TEST_USER_ID,
-      visibility: 'public',
-    })
     await page.setViewportSize({ width, height: 844 })
-    await navigateTo(page, `/communities/${slug}`)
-    const searchInput = page.getByTestId('list-filters-search-input')
-    const timeRange = page.getByTestId('post-time-range-trigger')
-    const sort = page.getByTestId('list-filters-sort-trigger')
-    const submit = page.getByTestId('list-filters-search-submit')
-    await expect(submit).toBeEnabled()
-    const inputBefore = await searchInput.boundingBox()
-    const timeRangeBefore = await timeRange.boundingBox()
-    const sortBefore = await sort.boundingBox()
+    await navigateTo(page, '/posts')
+    await expect(page.getByTestId('list-filters-search-submit')).toBeEnabled()
 
-    await submit.evaluate(element => element.remove())
-    await expect(submit).toHaveCount(0)
-    expect(await searchInput.boundingBox()).toStrictEqual(inputBefore)
-    expect(await timeRange.boundingBox()).toStrictEqual(timeRangeBefore)
-    expect(await sort.boundingBox()).toStrictEqual(sortBefore)
+    const controls = [
+      'post-time-range-trigger',
+      'hacker-news-filter',
+      'list-filters-sort-trigger',
+      'list-filters-search-submit',
+    ]
+    const result = await page.evaluate(async testIds => {
+      // Without its scripts, only the parser changes the page.
+      const html = (await (await fetch(location.href)).text()).replaceAll(
+        /<script\b[^>]*>[\s\S]*?<\/script>/g,
+        '',
+      )
+      const frame = document.createElement('iframe')
+      frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:9999'
+      document.body.append(frame)
+      const view = frame.contentWindow as Window & typeof globalThis
+      const painted = () =>
+        new Promise<void>(resolve => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        })
+      const write = (part: string) => {
+        // oxlint-disable-next-line typescript/no-deprecated -- the only way to feed the parser in parts
+        view.document.write(part)
+      }
 
-    await sort.evaluate(element => element.remove())
-    await expect(sort).toHaveCount(0)
-    expect(await searchInput.boundingBox()).toStrictEqual(inputBefore)
-    expect(await timeRange.boundingBox()).toStrictEqual(timeRangeBefore)
+      view.document.open()
+      let start = 0
+      let written = 0
+      for (const testId of testIds) {
+        const cut = html.lastIndexOf('<', html.indexOf(`data-pw="${testId}"`))
+        if (cut <= written) throw new Error(`${testId} is out of order in the page HTML`)
+        write(html.slice(written, cut))
+        if (written === 0) {
+          await Promise.all(
+            [...view.document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
+              .filter(link => !link.sheet)
+              .map(
+                link =>
+                  new Promise(resolve => {
+                    link.addEventListener('load', resolve, { once: true })
+                  }),
+              ),
+          )
+          await view.document.fonts.ready
+          await painted()
+          start = view.performance.now()
+        }
+        written = cut
+        await painted()
+      }
+      write(html.slice(written))
+      view.document.close()
+      await painted()
+      await painted()
+      const observer = new view.PerformanceObserver(() => {})
+      observer.observe({ type: 'layout-shift', buffered: true })
+      const shifts = observer
+        .takeRecords()
+        .filter(entry => entry.startTime >= start)
+        .map(entry => {
+          const { value, sources } = entry as PerformanceEntry & {
+            value: number
+            sources: { previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[]
+          }
+          return {
+            value,
+            sources: sources.map(({ previousRect, currentRect }) => ({
+              from: [previousRect.x, previousRect.y],
+              to: [currentRect.x, currentRect.y],
+            })),
+          }
+        })
+      const visibleAtEnd = testIds.filter(testId =>
+        view.document
+          .querySelector(`[data-pw="${testId}"]`)
+          ?.checkVisibility({ visibilityProperty: true }),
+      )
+      frame.remove()
+      return { shifts, visibleAtEnd }
+    }, controls)
+
+    expect(result).toStrictEqual({ shifts: [], visibleAtEnd: controls })
   })
 }
