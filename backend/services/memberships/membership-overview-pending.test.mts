@@ -58,6 +58,26 @@ describe('getMembershipPendingState financial operations', () => {
     expect(state.financial_operations.map(operation => operation.id)).not.toContain(oldestPending)
   })
 
+  it('shows an administrator refund as pending between attempts and drops it once it completes', async () => {
+    const member = await createTestUser()
+    const operation = { userId: member.id, kind: 'administrator_refund' } as const
+    const firstAttempt = await createTestMemberFinancialOperation({
+      ...operation,
+      state: 'pending',
+    })
+    const retryScheduled = await createTestMemberFinancialOperation({
+      ...operation,
+      state: 'failed',
+    })
+    await createTestMemberFinancialOperation({ ...operation, state: 'completed' })
+
+    const state = await getMembershipPendingState(member.id)
+    expect(state.financial_operations).toEqual([
+      { id: retryScheduled, provider: 'stripe', kind: 'administrator_refund', status: 'pending' },
+      { id: firstAttempt, provider: 'stripe', kind: 'administrator_refund', status: 'pending' },
+    ])
+  })
+
   it('merges the newest operations across sources when one source exceeds a page', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(membershipWorkConfig, {

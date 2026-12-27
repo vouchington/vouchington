@@ -8,6 +8,7 @@ export async function createTestMemberFinancialOperation(options: {
   kind?:
     | 'cancel_source'
     | 'automatic_refund'
+    | 'administrator_refund'
     | 'ineligible_purchase_reversal'
     | 'collision_resolution'
   state: 'pending' | 'failed' | 'completed'
@@ -17,6 +18,7 @@ export async function createTestMemberFinancialOperation(options: {
   const applicationId = `overview-pending-${randomUUID()}`
   const isRefund =
     kind === 'automatic_refund' ||
+    kind === 'administrator_refund' ||
     kind === 'ineligible_purchase_reversal' ||
     kind === 'collision_resolution'
   const needsCollision = kind === 'ineligible_purchase_reversal' || kind === 'collision_resolution'

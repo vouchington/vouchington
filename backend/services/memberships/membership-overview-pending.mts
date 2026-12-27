@@ -67,7 +67,12 @@ export async function getMembershipPendingState(userId: string) {
         LIMIT ${operationPageSize}
       )
       SELECT operation.id, provider_context.provider, operation.operation_kind AS kind,
-        CASE WHEN operation.failed_at IS NULL THEN 'pending' ELSE 'failed' END AS status
+        CASE
+          -- failed_at is only the last attempt: this refund is retried until it completes.
+          WHEN operation.operation_kind = 'administrator_refund' THEN 'pending'
+          WHEN operation.failed_at IS NULL THEN 'pending'
+          ELSE 'failed'
+        END AS status
       FROM member_operations operation
       INNER JOIN membership_provider_contexts provider_context
         ON provider_context.id = operation.membership_provider_context_id
