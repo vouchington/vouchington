@@ -69,6 +69,7 @@ describe('upsert-bookmark-bloom', () => {
     // Backfill marks bloom READY with no mute entries
     await backfillUserBookmarkBloomFilter(user.id)
 
+    // Regression: upsertUserMuteRelations once bypassed bloom maintenance
     await upsertUserMuteRelations(user.id, [other.id])
 
     const bookmarks = await getBookmarksForEntities(user, 'user', [other.id])
