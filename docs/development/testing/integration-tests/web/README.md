@@ -6,3 +6,22 @@ Fetch-based tests of the built application along `client -> Cloudflare Worker ->
 
 - **Reserved ports.** Global setup reserves the backend, image lambda, Next.js, worker, and inspector ports outside the kernel ephemeral range. A port from `listen(0)` can be handed to a localhost connection as a source port during a child's startup, which then fails to bind with `EADDRINUSE`.
 - **API helper coverage.** Every new helper in `web/lib/api/client/` or `server/` needs a case in the `web-api` route tests. Infrastructure helpers (`psql`, `valkey`) and Stripe- or S3-dependent ones are exempt.
+
+## Compare native Bun with Vitest
+
+CI and `pnpm run test:integration:web` still use Vitest. To diagnose native Bun with the same stack, start in an initialized web worktree with its local test environment loaded and the worktree database migrated. Build the assets once and run the engines sequentially. Both runs reserve local ports and temporarily replace the same Worker configuration.
+
+```bash
+pnpm run test:integration:web:setup
+pnpm exec vitest run --project web-integration
+bun --no-env-file test-helpers/bun-test/run.mts web-integration --junit web-integration-bun.junit.xml
+```
+
+For a planner selection, export the web-integration job's encoded `CI_TEST_SELECTION` and run the same shell helper used by CI. An empty selection skips the job before this step.
+
+```bash
+source ci/test-plan/vitest-args.sh
+run_vitest_with_selection bun --no-env-file test-helpers/bun-test/run.mts web-integration --junit web-integration-selected.junit.xml
+```
+
+Node owns the global setup and trace proxy. Bun imports tests after the stack exports its origins. The client follows same-origin GET and HEAD redirects explicitly so every hop passes through the network guard. Use `redirect: 'manual'` to assert the intermediate response.

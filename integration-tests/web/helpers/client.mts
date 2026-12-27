@@ -1,3 +1,4 @@
+import { followWorkerRedirects } from './worker-redirects.mts'
 import { randomUUID } from 'node:crypto'
 import { discoverOwnedAssets, type DiscoveredAsset } from './html-assets.mts'
 import { TEST_USER_EMAIL } from './constants.mts'
@@ -100,27 +101,34 @@ export class WebIntegrationClient {
     }
 
     const method = options.method ?? 'GET'
-    const response = await fetchWithTransportRetry(
+    const response = await followWorkerRedirects(
+      this.workerOrigin,
       url,
-      {
-        method,
-        credentials: 'include',
-        headers,
-        body:
-          options.body === undefined
-            ? undefined
-            : headers.get('Content-Type') === 'application/json'
-              ? JSON.stringify(options.body)
-              : stringFromUnknown(options.body),
-        redirect: options.redirect,
-      },
-      {
-        method,
-        idempotent: options.idempotent,
-        timeoutMs: options.timeoutMs,
-        label: path,
-        acceptResponse: candidate => candidate.headers.has('x-request-id'),
-      },
+      method,
+      options.redirect,
+      (target, redirect) =>
+        fetchWithTransportRetry(
+          target,
+          {
+            method,
+            credentials: 'include',
+            headers,
+            body:
+              options.body === undefined
+                ? undefined
+                : headers.get('Content-Type') === 'application/json'
+                  ? JSON.stringify(options.body)
+                  : stringFromUnknown(options.body),
+            redirect,
+          },
+          {
+            method,
+            idempotent: options.idempotent,
+            timeoutMs: options.timeoutMs,
+            label: path,
+            acceptResponse: candidate => candidate.headers.has('x-request-id'),
+          },
+        ),
     )
 
     this.cookies.captureSetCookies(response)
