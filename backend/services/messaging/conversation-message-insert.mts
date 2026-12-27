@@ -28,6 +28,7 @@ export async function insertConversationMessage(
   const { rows } = await (query ?? write)<
     DirectMessage | { id: null }
   >(sql`/* createConversationMessage */
+    /* no-mistakes: deadlock-safe -- the insert source is one conversation, updated by primary key. */
     WITH participant_check AS (
       SELECT 1 FROM conversation_participants
       WHERE conversation_id = ${conversationId}
