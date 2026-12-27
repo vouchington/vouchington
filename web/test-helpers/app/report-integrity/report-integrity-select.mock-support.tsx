@@ -5,7 +5,6 @@ import { vi } from 'vitest'
 
 function SetResolvedButton({ onClick }: { onClick: () => void }) {
   return (
-    // ast-grep-ignore: web-no-raw-form-elements -- test double replaces the Select item with a native button the flag tests click
     <button
       type='button'
       onClick={onClick}

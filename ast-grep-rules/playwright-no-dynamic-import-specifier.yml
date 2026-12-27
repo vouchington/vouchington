@@ -1,7 +1,7 @@
 id: playwright-no-dynamic-import-specifier
 language: Tsx
 severity: error
-message: 'Playwright code must import and require with a string literal so playwright-no-socket-binding-imports can check the module. A computed specifier could load a socket-binding helper unseen.'
+message: 'Playwright code must import and require with a string literal so forbidden-dependencies can check the module. A computed specifier could load a socket-binding helper unseen.'
 files:
   - 'playwright/**/*.ts'
   - 'playwright/**/*.mts'

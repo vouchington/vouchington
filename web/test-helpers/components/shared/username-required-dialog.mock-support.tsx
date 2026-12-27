@@ -12,7 +12,6 @@ function UsernameDialogButton({
   label: string
 }) {
   return (
-    // ast-grep-ignore: web-no-raw-form-elements -- test double replaces the dialog actions with native buttons the tests click
     <button
       type='button'
       data-testid={testId}

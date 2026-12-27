@@ -500,10 +500,63 @@
       }
     },
     {
+      "files": ["components/ui/**/*.tsx", "test-helpers/**/*.tsx"],
+      "excludeFiles": ["**/*.test.tsx", "**/*.stories.tsx"],
+      "rules": {
+        "no-mistakes/restricted-jsx": [
+          "error",
+          {
+            "targets": [
+              {
+                "element": "script",
+                "attribute": "type",
+                "value": "application/ld+json",
+                "message": "Use <StructuredDataScript> component instead of raw <script type='application/ld+json'>"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["components/seo/structured-data-script.tsx"],
+      "rules": {
+        "no-mistakes/restricted-jsx": [
+          "error",
+          {
+            "targets": [
+              {
+                "element": "button",
+                "message": "Use <Button> from web/components/ui/ instead of <button>."
+              },
+              {
+                "element": "input",
+                "message": "Use <Input> from web/components/ui/ instead of <input>."
+              },
+              {
+                "element": "select",
+                "message": "Use <Select> from web/components/ui/ instead of <select>."
+              },
+              {
+                "element": "textarea",
+                "message": "Use <Textarea> from web/components/ui/ instead of <textarea>."
+              },
+              {
+                "element": "label",
+                "message": "Use <Label> from web/components/ui/ instead of <label>."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/*.tsx"],
       "excludeFiles": [
         "**/*.test.tsx",
         "**/*.stories.tsx",
+        "components/ui/**",
+        "test-helpers/**",
         // The StructuredDataScript component: the one place that renders a raw ld+json script.
         "components/seo/structured-data-script.tsx"
       ],
@@ -512,6 +565,26 @@
           "error",
           {
             "targets": [
+              {
+                "element": "button",
+                "message": "Use <Button> from web/components/ui/ instead of <button>."
+              },
+              {
+                "element": "input",
+                "message": "Use <Input> from web/components/ui/ instead of <input>."
+              },
+              {
+                "element": "select",
+                "message": "Use <Select> from web/components/ui/ instead of <select>."
+              },
+              {
+                "element": "textarea",
+                "message": "Use <Textarea> from web/components/ui/ instead of <textarea>."
+              },
+              {
+                "element": "label",
+                "message": "Use <Label> from web/components/ui/ instead of <label>."
+              },
               {
                 "element": "script",
                 "attribute": "type",
@@ -531,6 +604,26 @@
           "error",
           {
             "targets": [
+              {
+                "element": "button",
+                "message": "Use <Button> from web/components/ui/ instead of <button>."
+              },
+              {
+                "element": "input",
+                "message": "Use <Input> from web/components/ui/ instead of <input>."
+              },
+              {
+                "element": "select",
+                "message": "Use <Select> from web/components/ui/ instead of <select>."
+              },
+              {
+                "element": "textarea",
+                "message": "Use <Textarea> from web/components/ui/ instead of <textarea>."
+              },
+              {
+                "element": "label",
+                "message": "Use <Label> from web/components/ui/ instead of <label>."
+              },
               {
                 "element": "main",
                 "message": "The app shell already renders <main id=\"main-content\">. A page that renders its own <main> nests one inside the other and centres a narrow column that does not line up with other pages. Return the page content directly: use Breadcrumbs, AdminPageHeader and PageWithAside, as /reports does."

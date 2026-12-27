@@ -330,3 +330,33 @@
     roots: [backend]
     relationships: [import]
     forbiddenModules: [supertest]
+
+- name: Playwright runners must not load socket listeners
+  rule: forbidden-dependencies
+  scope: repository
+  include: ['playwright/**/*.{ts,mts}']
+  options:
+    roots: [playwright]
+    # Playwright starts this launcher in a separate process. Runner imports remain forbidden.
+    excludeRoots: [playwright/test-helpers/launch-api.mts]
+    forbiddenFiles:
+      - playwright/test-helpers/launch-api.mts
+      - &api-server '**/test-helpers/api/{server,server.{js,cjs,mjs,ts,cts,mts}}'
+      - &api-http-boundary '**/test-helpers/api/{http-boundary,http-boundary.{js,cjs,mjs,ts,cts,mts}}'
+      - &fetch-safe-test-server '**/test-helpers/{fetch-safe-test-server,fetch-safe-test-server.{js,cjs,mjs,ts,cts,mts}}'
+      - &api-query-options-server '**/test-helpers/{api-query-options-server,api-query-options-server.{js,cjs,mjs,ts,cts,mts}}'
+      - &gcs-emulator '**/test-helpers/{gcs-emulator,gcs-emulator.{js,cjs,mjs,ts,cts,mts}}'
+      - &request-client-info-listener '**/test-helpers/{request-client-info-listener,request-client-info-listener.{js,cjs,mjs,ts,cts,mts}}'
+      - &truncated-http-response '**/test-helpers/{truncated-http-response,truncated-http-response.{js,cjs,mjs,ts,cts,mts}}'
+      - &platform-stats-owned-server '**/test-helpers/{platform-stats-owned-server,platform-stats-owned-server.{js,cjs,mjs,ts,cts,mts}}'
+    forbiddenModules:
+      [
+        *api-server,
+        *api-http-boundary,
+        *fetch-safe-test-server,
+        *api-query-options-server,
+        *gcs-emulator,
+        *request-client-info-listener,
+        *truncated-http-response,
+        *platform-stats-owned-server,
+      ]

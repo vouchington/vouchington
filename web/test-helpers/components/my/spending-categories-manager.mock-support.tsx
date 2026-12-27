@@ -78,7 +78,6 @@ vi.mock(import('@/components/ui/select'), () => {
       const content = childArray.find(child => isSelectElement(child, contentMock))
 
       return (
-        // ast-grep-ignore: web-no-raw-form-elements -- test mock replaces UI Select with native select semantics so tests can drive it with change events
         <select
           id={trigger?.props.id}
           value={value}

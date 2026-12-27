@@ -14,7 +14,6 @@ vi.mock(
         onValueChange: (value: string) => void
         value: string
       }) => (
-        // ast-grep-ignore: web-no-raw-form-elements -- test double replaces the sort Select with a native select the tests change
         <select
           aria-label='Sort reports'
           value={value}

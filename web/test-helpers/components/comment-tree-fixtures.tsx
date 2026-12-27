@@ -130,7 +130,6 @@ vi.mock(
         value: string
         onValueChange: (value: string) => void
       }) => (
-        // ast-grep-ignore: web-no-raw-form-elements -- test mock intentionally replaces the UI Select with native select semantics
         <select
           aria-label='Sort comments'
           value={value}
