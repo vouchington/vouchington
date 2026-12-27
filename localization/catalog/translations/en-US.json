@@ -7657,6 +7657,7 @@
 {"id":"copy.shared.feedEmpty.topicVideos","value":"Follow some topics to see related videos here"},
 {"id":"copy.shared.feedEmpty.videos","value":"Your video feed is empty"},
 {"id":"copy.shared.feedEmpty.videosHint","value":"Follow topics and channels to see videos here"},
+{"id":"copy.shared.follow.errorLabel","value":"follow status"},
 {"id":"copy.shared.footer.cookies","value":"Cookies"},
 {"id":"copy.shared.footer.designatedAgent","value":"Designated Agent"},
 {"id":"copy.shared.footer.repeatInfringerPolicy","value":"Repeat Infringer Policy"},
