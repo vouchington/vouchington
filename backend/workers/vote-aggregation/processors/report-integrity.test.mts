@@ -37,7 +37,6 @@ describe('processReportIntegrityCheck', () => {
   it('creates a report_integrity_flags row when reporter count meets threshold', async () => {
     const freshTarget = await createTestUserDirect({ username: randomUsername() })
 
-    // Seed exactly MASS_REPORT_THRESHOLD reports from distinct users
     for (let i = 0; i < MASS_REPORT_THRESHOLD; i++) {
       const reporter = await createTestUserDirect({ username: randomUsername() })
       await insertTestModerationReport({

@@ -1,7 +1,3 @@
-/**
- * Hardening tests for processAutoDispatchJudgement: #6435 (comment removal),
- * Gap 2 (stale judgement guard), and Gap 3 (remove-path idempotency).
- */
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -141,7 +137,6 @@ describe('processAutoDispatchJudgement — hardening', () => {
     await closeScopedDynamicConfigContext([moderationAiDispatchConfig])
   })
 
-  // #6435: AI remove on a community comment soft-deletes it and resolves the report
   it('removes community comment (soft-delete) and resolves report actioned', async () => {
     overrideDynamicConfigFieldsForTest(moderationAiDispatchConfig, {
       auto_dispatch_enabled: true,
@@ -192,7 +187,6 @@ describe('processAutoDispatchJudgement — hardening', () => {
     expect(await getTestPostDeletedAt(commentId)).not.toBeNull()
   })
 
-  // Gap 3: retry after crash (comment already deleted) → report resolved 'actioned'
   it('resolves report actioned when comment already deleted (idempotent retry)', async () => {
     overrideDynamicConfigFieldsForTest(moderationAiDispatchConfig, {
       auto_dispatch_enabled: true,
@@ -213,7 +207,6 @@ describe('processAutoDispatchJudgement — hardening', () => {
     expect(await getTestModerationReportStatus(reportId)).toBe('actioned')
   })
 
-  // Gap 3: retry after crash (community post already unpublished) → report resolved 'actioned'
   it('resolves report actioned when community post already unpublished (idempotent retry)', async () => {
     overrideDynamicConfigFieldsForTest(moderationAiDispatchConfig, {
       auto_dispatch_enabled: true,
@@ -250,7 +243,6 @@ describe('processAutoDispatchJudgement — hardening', () => {
       reportId: reportAId,
       judgementId: judgementAId,
     } = await makeTestFixture('stale', 'remove')
-    // Insert a second (newer) judgement → makes judgementAId stale
     const reportBId = await insertTestModerationReport({
       reporterUserId: (
         await createTestUserDirect({
@@ -276,7 +268,6 @@ describe('processAutoDispatchJudgement — hardening', () => {
       }),
     )
 
-    // Stale judgement: content NOT removed, stale report stays pending for staff
     expect(await getTestModerationReportStatus(reportAId)).toBe('pending')
     expect(await getTestModerationReportStatus(reportBId)).toBe('pending')
     void judgementBId

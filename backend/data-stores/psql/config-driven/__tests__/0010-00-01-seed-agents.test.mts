@@ -49,9 +49,7 @@ describe('0010-00-01-seed-agents idempotent', () => {
 
   it('generates autotagger agent row', () => {
     const sql = generateSeedAgentsSQL()
-    // The autotagger agent INSERT selects by username to get the system_user_id
     expect(sql).toContain("WHERE u.username = 'autotagger'")
-    // The agent_type value is inline in the SELECT
     expect(sql).toContain("'autotagger'")
   })
 

@@ -58,7 +58,6 @@ describe('user-subject entity relation tables', () => {
     // Two owned pairs exercise both multi-key reader directions.
     const users = await Promise.all([createLocalTestUser(), createLocalTestUser()])
 
-    // Create test topics
     const testTopics = await Promise.all(
       users.map(user => {
         if (!user) throw new Error('User not created')
@@ -70,7 +69,6 @@ describe('user-subject entity relation tables', () => {
       }),
     )
 
-    // Insert follow relations
     for (let i = 0; i < users.length; i++) {
       const user = users[i]
       if (!user) throw new Error('User not found')
@@ -81,11 +79,9 @@ describe('user-subject entity relation tables', () => {
       await insertUserFollowTopicRelation(userId, topicId)
     }
 
-    // Query back - verify all relations exist (batch query)
     const userIds = users.flatMap(u => (u?.id ? [u.id] : []))
     const allRows = await getUserFollowTopicRelationsBySubjectIds(userIds)
 
-    // Verify we got all relations
     expect(allRows).toHaveLength(users.length)
     for (let i = 0; i < users.length; i++) {
       const user = users[i]
@@ -97,10 +93,8 @@ describe('user-subject entity relation tables', () => {
       expect(match).toBeDefined()
     }
 
-    // Verify reverse queries work (query by topic_id)
     const reverseRows = await getUserFollowTopicRelationsByTopicIds(testTopics)
 
-    // Verify all user-topic pairs exist
     for (let i = 0; i < users.length; i++) {
       const user = users[i]
       if (!user) throw new Error('User not found')
@@ -113,7 +107,6 @@ describe('user-subject entity relation tables', () => {
   })
 
   it('post-subject tables use range partitioning', async () => {
-    // Verify that post-subject tables were not affected
     const postSubjectTables = [
       'relation__post__category__topic',
       'relation__post__category__topic_alias',
@@ -124,10 +117,8 @@ describe('user-subject entity relation tables', () => {
       'relation__post__mentioned__user',
     ]
 
-    // Query all post-subject table partitions in one query
     const rows = await getPostSubjectTablePartitionKinds(postSubjectTables)
 
-    // Verify each table has at least one partition with range partitioning
     for (const tableName of postSubjectTables) {
       const tablePartitions = rows.filter(r => r.table_name === tableName)
       expect(tablePartitions.length).toBeGreaterThan(0)

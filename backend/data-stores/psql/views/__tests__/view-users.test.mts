@@ -28,7 +28,6 @@ describe('view-users', () => {
   it('view_embedded_users returns expected concrete field values', async () => {
     const row = await queryEmbeddedUser(user.id)
 
-    // Shape
     expect(row?.__entity_type).toBe('user')
     expect(row?.id).toBe(user.id)
     expect(row?.username).toBe(user.username)
@@ -44,10 +43,8 @@ describe('view-users', () => {
   it('view_embedded_users returns display_account via CASE scalar subquery when use_display_name_from is set', async () => {
     const googleUser = await createLocalTestUser()
     const googleUserId = `test-google-${crypto.randomUUID()}`
-    // Insert google account (unlinked), then connect it to the user
     await insertLocalTestGoogleAccount(googleUserId)
     await connectLocalTestGoogleAccount(googleUser.id, googleUserId)
-    // Set use_display_name_from to 'google'
     await setUserDisplayNameFrom(googleUser.id, 'google')
 
     const row = await queryEmbeddedUser(googleUser.id)
@@ -63,7 +60,6 @@ describe('view-users', () => {
   })
 
   it('view_posts created_by field uses view_embedded_users shape', async () => {
-    // Verify that the inserted post includes the embedded user shape in created_by
     const row = await queryPostCreatedBy(testPostId)
 
     const createdBy = row?.created_by

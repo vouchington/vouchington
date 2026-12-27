@@ -177,7 +177,6 @@ describe('glide-mq-registry shared command client shutdown', () => {
     setSharedCommandClientShutdown(close)
     await closeSharedCommandClientFromRegistry()
     expect(close).toHaveBeenCalledOnce()
-    // second call is a no-op after clear
     await closeSharedCommandClientFromRegistry()
     expect(close).toHaveBeenCalledOnce()
   })
