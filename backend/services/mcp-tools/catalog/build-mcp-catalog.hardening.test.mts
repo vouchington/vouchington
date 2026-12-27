@@ -23,7 +23,7 @@ const names = [
 ]
 // Pin the exact-grant listing including explicit message and household grants.
 const PLUS_WITHOUT_MODERATION_DIGEST =
-  '5a9dff68c9365a6a8806f01b64635788edcb475f638d11663244640383bfafe6'
+  '98525ee2d12e6e938858ed1805c9a617d3d3704403a758986476ab5f04b9d007'
 const PRE_MESSAGE_DIGEST = '34fc0d47d1a0d6fd4f438ed439388a6046d5ecc26d8e6e97f4ac3a3f7013c6ef'
 const UMBRELLA_ONLY_DIGEST = '91a1011863877cd51411242adb549f4d262714d6837a154a790378548559ed34'
 // Released native MCP bridges (.NET MemberMcpInputSchema, Swift NativeChatMCPInputSchema) reject
