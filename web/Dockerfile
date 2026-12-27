@@ -140,6 +140,7 @@ COPY --link --from=aot-builder --chown=1001:1001 /app ./
 COPY --link --from=builder --chown=1001:1001 /app/web/.next/static ./web/.next/static
 
 WORKDIR /app/web
+COPY --link web/scripts/check-health.ts ./check-health.ts
 
 USER 1001
 
@@ -160,6 +161,6 @@ ENV KEEP_ALIVE_TIMEOUT=65000
 ENV HOSTNAME=::
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-    CMD ["bun", "-e", "fetch('http://localhost:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+    CMD ["bun", "./check-health.ts"]
 
 CMD ["env", "HOSTNAME=::", "./server"]

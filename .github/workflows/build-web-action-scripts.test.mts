@@ -143,14 +143,21 @@ printf 200`,
       loopbackChecked: true,
     },
     {
+      html: '<html><main>ready</main></html>',
+      health: '',
+      status: 1,
+      message: '/healthz returned 200 without a rendered page',
+      loopbackChecked: false,
+    },
+    {
       html: '',
       status: 1,
       message: '/ returned 200 without a rendered page',
       loopbackChecked: false,
     },
   ])(
-    'checks the smoke response and cleans up the container: $html',
-    ({ html, status, message, loopbackChecked }) => {
+    'checks the smoke response and cleans up the container: $message',
+    ({ html, health, status, message, loopbackChecked }) => {
       const { root, bin } = createFixture()
       const dockerLog = join(root, 'docker.log')
       executable(bin, 'python3', 'printf "4171 4172\\n"')
@@ -167,7 +174,12 @@ printf 200`,
       executable(
         bin,
         'curl',
-        'if [[ " $* " == *" -w "* ]]; then printf "200"; elif [[ " $* " == *" -sS http://localhost:4171/ "* ]]; then printf "%s\\n" "$SMOKE_HTML"; fi',
+        `if [[ " $* " == *" -w "* ]]; then
+  if [[ "$*" == */healthz ]]; then body=$SMOKE_HEALTH; else body=$SMOKE_HTML; fi
+  while [[ "$1" != "-o" ]]; do shift || exit 1; done
+  printf '%s' "$body" > "$2"
+  printf 200
+fi`,
       )
 
       const result = run('smoke-test.sh', root, bin, {
@@ -176,6 +188,7 @@ printf 200`,
         RUNNER_TEMP: root,
         DOCKER_LOG: dockerLog,
         SMOKE_HTML: html,
+        SMOKE_HEALTH: health ?? '<html><span>ok</span></html>',
       })
 
       expect(result.status).toBe(status)
