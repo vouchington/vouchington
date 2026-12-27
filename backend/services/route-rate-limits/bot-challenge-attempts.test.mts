@@ -142,7 +142,7 @@ describe('missing bot-challenge attempt limits', () => {
     const apiKey = { ip, apiKeyId: randomUUID(), missingBotChallenge: true }
     const email = {
       ...(await member(reports, ip)),
-      email: 'user@example.com',
+      email: `tests+${randomUUID()}@voucha.ai`,
       missingBotChallenge: true,
     }
     await cleanup.resetAndOwn(reports, anon)
