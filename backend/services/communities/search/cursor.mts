@@ -19,7 +19,7 @@ function rankedCursor<T extends { id: string }>(guard: (value: unknown) => value
 export function parseCommunitySearchCursor(
   after: string | undefined,
   sort: CommunitySortMode,
-  ranked = false,
+  ranked: boolean,
 ): CommunitySearchCursor {
   if (!after) return {}
   const message = 'Invalid cursor format'

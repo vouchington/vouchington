@@ -61,6 +61,7 @@ PostgreSQL folds both sides with `fn_fold_name`. A leading space gives short pre
 a word boundary so each expression index can narrow the search with padded trigrams.
 Unscoped searches need a letter or digit. A topic slug can differ from its name
 (“Vouchington” has the slug “voucha”), so it has its own index and follows the same rule.
+Community slugs also have a folded trigram index so filters can find a community by its handle.
 Each community term can match the name or a whole word in the description through the
 English text index. English stop words such as “in” can be skipped when the description matches another term. “Harbor Club” with description “Sailing trips” matches `ha sailing`.
 

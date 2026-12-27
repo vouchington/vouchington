@@ -4,7 +4,8 @@ import sql, { type SQLStatement } from 'sql-template-strings'
 import type { CommunitySortMode } from '../search-types.mts'
 
 function textMatch(search: string): SQLStatement {
-  return nameMatches('c.name', search, getNameWordLimit(), {
+  const limit = getNameWordLimit()
+  const names = nameMatches('c.name', search, limit, {
     description: word => {
       const term = sql`plainto_tsquery('voucha_english', ${word})`
       return {
@@ -13,9 +14,14 @@ function textMatch(search: string): SQLStatement {
       }
     },
   })
+  return sql`(`
+    .append(names)
+    .append(' OR ')
+    .append(nameMatches('c.slug', search, limit))
+    .append(')')
 }
 
-// Start sparse searches at the two GIN indexes. Probe scores by key so a
+// Start sparse searches at the GIN indexes. Probe scores by key so a
 // missing snapshot still gives a new community its zero score.
 export function startCommunityTextCandidates(
   search: string,

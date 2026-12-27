@@ -98,6 +98,8 @@ CREATE INDEX IF NOT EXISTS idx_communities__profile_image ON communities (profil
 CREATE INDEX IF NOT EXISTS idx_communities__banner_image ON communities (banner_image_id) WHERE banner_image_id IS NOT NULL AND deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_communities__name_trgm
 ON communities USING GIN (fn_fold_name(name) gin_trgm_ops) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_communities__slug_trgm
+ON communities USING GIN (fn_fold_name(slug) gin_trgm_ops) WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_communities__search ON communities USING GIN (search_vector) WHERE deleted_at IS NULL;
 

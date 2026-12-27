@@ -1,7 +1,7 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { escapeLikePattern } from './like.mts'
 
-type NameColumn = 't.name' | 't.slug' | 'rss_feeds.title' | 'user_lists.name' | 'c.name'
+type NameColumn = 't.name' | 't.slug' | 'rss_feeds.title' | 'user_lists.name' | 'c.name' | 'c.slug'
 
 function folded(column: NameColumn): SQLStatement {
   return sql`fn_fold_name(`.append(column).append(')')
