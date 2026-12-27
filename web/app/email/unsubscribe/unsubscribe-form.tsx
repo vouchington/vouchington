@@ -41,6 +41,7 @@ export function UnsubscribeForm({
     } catch (err) {
       onError(unsubscribeRequestError(err), {
         fallback: t('shared.unsubscribeEmail.error'),
+        useServerMessage: false,
         tags: { form: 'public-email-unsubscribe' },
       })
     } finally {

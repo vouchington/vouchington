@@ -2,9 +2,17 @@ import { ApiError } from '@vouchington/api-client'
 
 export type EmailCategory = 'community_digest' | 'news_digest' | 'outcome_emails'
 
-// Keep request details, including the signed token, out of error reports.
+// ApiError promotes data.message to Error.message, which can expose the signed URL in the stack.
 export function unsubscribeRequestError(err: unknown): Error {
-  return new Error('Email unsubscribe request failed', {
-    cause: err instanceof ApiError ? err.status : 'network',
-  })
+  const message = 'Email unsubscribe request failed'
+  if (!(err instanceof ApiError)) return new Error(message)
+
+  const data: { code?: string; retry_after?: number } = {}
+  if (typeof err.code === 'string') data.code = err.code
+  const body = err.data
+  if (body && typeof body === 'object' && 'retry_after' in body) {
+    const seconds = body.retry_after
+    if (typeof seconds === 'number' && Number.isFinite(seconds)) data.retry_after = seconds
+  }
+  return new ApiError(message, err.status, data)
 }

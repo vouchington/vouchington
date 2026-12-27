@@ -31,10 +31,19 @@ describe('previewEmailUnsubscribe', () => {
   })
 
   it('reports an unavailable preview without the request details', async () => {
-    post.mockRejectedValueOnce(new ApiError('Request with signed-token', 503))
-    await expect(previewEmailUnsubscribe('signed-token')).rejects.toMatchObject({
+    post.mockRejectedValueOnce(
+      new ApiError('Request with signed-token', 503, {
+        code: { token: 'signed-token' },
+        retry_after: Infinity,
+        message: 'signed-token',
+      }),
+    )
+    const preview = previewEmailUnsubscribe('signed-token')
+    await expect(preview).rejects.toMatchObject({
       message: 'Email unsubscribe request failed',
-      cause: 503,
+      name: 'ApiError',
+      status: 503,
     })
+    await expect(preview).rejects.toHaveProperty('data', {})
   })
 })
