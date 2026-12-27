@@ -140,6 +140,7 @@ COPY --link --from=aot-builder --chown=1001:1001 /app ./
 COPY --link --from=builder --chown=1001:1001 /app/web/.next/static ./web/.next/static
 
 WORKDIR /app/web
+COPY --link web/scripts/check-health.ts ./check-health.ts
 
 USER 1001
 
@@ -159,8 +160,7 @@ ENV KEEP_ALIVE_TIMEOUT=65000
 # See vouchington-infra/opentofu/ecs-web.tf for the health check definition.
 ENV HOSTNAME=::
 
-# A partially compiled server can return an empty 200 (#8988). Require the marker from app/healthz/page.tsx.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-    CMD ["bun", "-e", "fetch('http://localhost:3000/healthz',{redirect:'error'}).then(async r=>process.exit(r.status===200&&(await r.text()).includes('<span>ok</span>')?0:1)).catch(()=>process.exit(1))"]
+    CMD ["bun", "./check-health.ts"]
 
 CMD ["env", "HOSTNAME=::", "./server"]
