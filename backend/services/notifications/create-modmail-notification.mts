@@ -5,10 +5,12 @@ import sql from 'sql-template-strings'
 export async function createModmailNotifications(
   userIds: string[],
   conversationId: string,
-  targetPath: string,
+  communityId: string,
   options: QueryOptions = {},
 ): Promise<Array<{ user_id: string; id: string }>> {
   if (userIds.length === 0) return []
+  // The id, not the slug: this path is stored, and a community can change its slug.
+  const targetPath = `/messages/modmail/${communityId}/${conversationId}`
   const { rows } = await write(
     sql`/* createModmailNotifications */
     INSERT INTO notifications (

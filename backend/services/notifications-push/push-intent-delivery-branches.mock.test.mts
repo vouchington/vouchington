@@ -160,11 +160,7 @@ describe('deliverClaimedNotificationPushIntent lease and configuration branches'
 async function createNotification() {
   const recipient = await createTestUserDirect()
   const follower = await createTestUserDirect()
-  const [notification] = await createFollowNotification(
-    recipient.id,
-    follower.id,
-    follower.username,
-  )
+  const [notification] = await createFollowNotification(recipient.id, follower.id)
   return { recipient, notificationId: notification!.id }
 }
 

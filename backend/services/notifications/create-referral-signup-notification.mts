@@ -4,9 +4,9 @@ import sql from 'sql-template-strings'
 export async function createReferralSignupNotification(
   referrerId: string,
   newUserId: string,
-  newUserUsername: string | null | undefined,
 ): Promise<Array<{ user_id: string; id: string }>> {
-  const targetPath = newUserUsername ? `/user/${newUserUsername}` : '/'
+  // The id, not the username: this path is stored, and a username can change or be missing.
+  const targetPath = `/user/${newUserId}`
 
   const { rows } = await write(sql`/* createReferralSignupNotification */
     INSERT INTO notifications (

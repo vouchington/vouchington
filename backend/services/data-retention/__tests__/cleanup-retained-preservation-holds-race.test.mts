@@ -92,7 +92,7 @@ describe('placing a legal preservation hold against the final purge', () => {
       createTestUserDirect(),
       createTestUserDirect(),
     ])
-    await createReferralSignupNotification(user.id, witness.id, witness.username)
+    await createReferralSignupNotification(user.id, witness.id)
     await softDeleteUserAt(user.id, window.firstEligibleDate)
     const before = await readTestPurgeAccountState(user.id)
     expect(before.notifications.notifications).toBe(1)

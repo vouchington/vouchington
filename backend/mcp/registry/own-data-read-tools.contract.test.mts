@@ -72,10 +72,10 @@ describe('own-data read tools — real DB', () => {
     const created = Object.values((await listNotifications(owner.id)).notifications)
     notificationIds = [created.find(item => item.user_warning_id === warning.id)!.id]
     for (const actor of actors) {
-      const [follow] = await createFollowNotification(owner.id, actor.id, actor.username)
+      const [follow] = await createFollowNotification(owner.id, actor.id)
       notificationIds = [...notificationIds, follow!.id]
     }
-    await createFollowNotification(stranger.id, actors[0]!.id, actors[0]!.username)
+    await createFollowNotification(stranger.id, actors[0]!.id)
     await markNotificationRead(owner.id, notificationIds[1]!)
     linkIds = []
     for (const name of ['one', 'two']) {
