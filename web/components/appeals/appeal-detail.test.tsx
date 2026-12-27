@@ -39,6 +39,7 @@ describe('AppealDetail', () => {
             username: 'm',
             verified_display_name: null,
             profile_image_id: null,
+            is_deleted: false,
           },
           original_decision: {
             internal_reason: 'Repeated unsupported claims.',
@@ -47,6 +48,7 @@ describe('AppealDetail', () => {
               username: 'moderator',
               verified_display_name: null,
               profile_image_id: null,
+              is_deleted: false,
             },
           },
         },
@@ -55,6 +57,52 @@ describe('AppealDetail', () => {
     expect(screen.getByText('I did not violate any rules.')).toBeInTheDocument()
     expect(screen.getByText('Repeated unsupported claims.')).toBeInTheDocument()
     expect(screen.getByText('moderator')).toBeInTheDocument()
+  })
+
+  it('labels an active decision actor without a name as unnamed', () => {
+    renderDetail({
+      appeal: appealWith({
+        staff_context: {
+          appellant: null,
+          original_decision: {
+            internal_reason: 'Policy violation.',
+            actor: {
+              id: 'actor-unnamed',
+              username: null,
+              verified_display_name: null,
+              profile_image_id: null,
+              is_deleted: false,
+            },
+          },
+        },
+      }),
+    })
+    expect(screen.getByText('Unnamed user')).toBeInTheDocument()
+    expect(screen.queryByText('Deleted user')).not.toBeInTheDocument()
+    expect(screen.queryByText('actor-unnamed')).not.toBeInTheDocument()
+  })
+
+  it('labels a deleted decision actor as deleted', () => {
+    renderDetail({
+      appeal: appealWith({
+        staff_context: {
+          appellant: null,
+          original_decision: {
+            internal_reason: 'Policy violation.',
+            actor: {
+              id: 'actor-deleted',
+              username: null,
+              verified_display_name: null,
+              profile_image_id: null,
+              is_deleted: true,
+            },
+          },
+        },
+      }),
+    })
+    expect(screen.getByText('Deleted user')).toBeInTheDocument()
+    expect(screen.queryByText('Unnamed user')).not.toBeInTheDocument()
+    expect(screen.queryByText('actor-deleted')).not.toBeInTheDocument()
   })
 
   it('shows No draft yet when ai_public_response is not set', () => {

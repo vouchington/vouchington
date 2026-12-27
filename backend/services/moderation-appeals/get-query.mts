@@ -62,7 +62,8 @@ export const APPEAL_SELECT = sql`
       'id', ma.appellant_user_id,
       'username', appellant.username,
       'verified_display_name', appellant.verified_display_name,
-      'profile_image_id', appellant.profile_image_id
+      'profile_image_id', appellant.profile_image_id,
+      'is_deleted', appellant.id IS NULL
     ),
     'original_decision', jsonb_build_object(
       'internal_reason', CASE WHEN ma.post_removal_kind = 'platform' THEN NULL ELSE ma.original_decision_reason END,
@@ -72,7 +73,8 @@ export const APPEAL_SELECT = sql`
           'id', decision_actor_ref.id,
           'username', decision_actor.username,
           'verified_display_name', decision_actor.verified_display_name,
-          'profile_image_id', decision_actor.profile_image_id
+          'profile_image_id', decision_actor.profile_image_id,
+          'is_deleted', decision_actor.id IS NULL
         )
       END
     )
@@ -122,7 +124,8 @@ export const APPEAL_SUMMARY_SELECT = sql`
     'id', ma.appellant_user_id,
     'username', appellant.username,
     'verified_display_name', appellant.verified_display_name,
-    'profile_image_id', appellant.profile_image_id
+    'profile_image_id', appellant.profile_image_id,
+    'is_deleted', appellant.id IS NULL
   ) AS appellant,
 `.append(APPEAL_TARGET_CONTEXT)
 

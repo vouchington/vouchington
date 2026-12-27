@@ -2032,7 +2032,8 @@
           "id": "user-2",
           "profile_image_id": null,
           "username": "appealing-member",
-          "verified_display_name": null
+          "verified_display_name": null,
+          "is_deleted": false
         },
         "has_ai_draft": true,
         "has_draft": false
@@ -2323,7 +2324,8 @@
           "id": "user-1",
           "profile_image_id": null,
           "username": "appealing-reviewer",
-          "verified_display_name": null
+          "verified_display_name": null,
+          "is_deleted": false
         },
         "has_ai_draft": true,
         "has_draft": false
@@ -3426,14 +3428,16 @@
           "id": "user-1",
           "profile_image_id": null,
           "username": "appealing-reviewer",
-          "verified_display_name": null
+          "verified_display_name": null,
+          "is_deleted": false
         },
         "original_decision": {
           "actor": {
             "id": "admin-1",
             "profile_image_id": null,
             "username": "moderator",
-            "verified_display_name": null
+            "verified_display_name": null,
+            "is_deleted": false
           },
           "internal_reason": "The post did not meet the content policy."
         }

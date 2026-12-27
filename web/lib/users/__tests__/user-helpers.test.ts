@@ -20,10 +20,33 @@ describe('getUserLabel', () => {
     expect(getUserLabel(user, t)).toBe('alice')
   })
 
+  it('prefers verified_display_name over username when display_account.name is absent', () => {
+    expect(
+      getUserLabel(
+        {
+          id: 'u1',
+          display_account: null,
+          verified_display_name: 'Alice Verified',
+          username: 'alice',
+        },
+        t,
+      ),
+    ).toBe('Alice Verified')
+  })
+
   it('does not call an existing account without a username deleted', () => {
     expect(getUserLabel({ id: 'u1', username: null, display_account: null }, t)).toBe(
       'shared.user.unnamedUser',
     )
+    expect(
+      getUserLabel({ id: 'u1', username: null, verified_display_name: null, is_deleted: false }, t),
+    ).toBe('shared.user.unnamedUser')
+  })
+
+  it('calls a deleted account deleted even when its id is present', () => {
+    expect(
+      getUserLabel({ id: 'u1', username: null, verified_display_name: null, is_deleted: true }, t),
+    ).toBe('shared.user.deletedUser')
   })
 
   it.each([

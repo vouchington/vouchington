@@ -1231,7 +1231,7 @@
       },
       "read_moderation_appeal": {
         "measured": {
-          "list": 9379,
+          "list": 9424,
           "core": 705
         },
         "max": {
@@ -1251,7 +1251,7 @@
       },
       "draft_review_response": {
         "measured": {
-          "list": 8879,
+          "list": 9179,
           "core": 606
         },
         "max": {
@@ -1261,21 +1261,21 @@
       },
       "approve_review_response": {
         "measured": {
-          "list": 8756,
+          "list": 9056,
           "core": 479
         },
         "max": {
-          "list": 9000,
+          "list": 10000,
           "core": 1000
         }
       },
       "deliver_review_response": {
         "measured": {
-          "list": 8755,
+          "list": 9055,
           "core": 479
         },
         "max": {
-          "list": 9000,
+          "list": 10000,
           "core": 1000
         }
       },
@@ -1291,7 +1291,7 @@
       },
       "resolve_review_case": {
         "measured": {
-          "list": 9188,
+          "list": 9488,
           "core": 917
         },
         "max": {

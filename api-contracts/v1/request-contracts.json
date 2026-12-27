@@ -24984,6 +24984,9 @@
         "id": {
           "type": "string"
         },
+        "is_deleted": {
+          "type": "boolean"
+        },
         "profile_image_id": {
           "anyOf": [
             {
@@ -25015,7 +25018,7 @@
           ]
         }
       },
-      "required": ["id", "profile_image_id", "username", "verified_display_name"],
+      "required": ["id", "is_deleted", "profile_image_id", "username", "verified_display_name"],
       "type": "object"
     },
     "ModerationAnalytics": {

@@ -88,6 +88,7 @@ describe('AppealRow', () => {
           username: 'member',
           verified_display_name: 'Member Name',
           profile_image_id: null,
+          is_deleted: false,
         },
         target_context: {
           type: 'warning',

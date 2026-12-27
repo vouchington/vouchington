@@ -39,6 +39,7 @@ export function makeAppeal(overrides: Partial<ModerationAppeal> = {}): Moderatio
         username: 'member',
         verified_display_name: null,
         profile_image_id: null,
+        is_deleted: false,
       },
       original_decision: {
         internal_reason: 'The warning followed repeated unsupported claims.',
