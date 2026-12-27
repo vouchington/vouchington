@@ -26,7 +26,7 @@ export const PROFILE_LINK_FIELD_PARAMETERS = {
   handle: {
     anyOf: [{ type: 'null' }, { type: 'string', maxLength: PROFILE_LINK_TEXT_MAX_LENGTH }],
     description:
-      'The account handle on a platform link: letters, numbers, underscores and hyphens only. Null clears it.',
+      'The username a platform link needs: letters, numbers, dots, underscores and hyphens only.',
   },
   name: {
     anyOf: [{ type: 'null' }, { type: 'string', maxLength: PROFILE_LINK_TEXT_MAX_LENGTH }],

@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { userHref } from '@/lib/links/entity-href'
+import { getUserLabel } from '@/lib/users/user-helpers'
 import type { Community, CommunityMember } from '@/types/api-responses'
 import type { CommunityMembersManagerState } from './use-community-members-manager'
 import { UserModNotesControl } from '../moderation/user-mod-notes-cell'
@@ -58,7 +59,7 @@ export function CommunityMemberRow(props: CommunityMemberRowProps) {
             </Link>
           ) : (
             <span className='block truncate font-medium text-muted-foreground'>
-              {t('extracted.communities.communityMemberRow.unknownUser_0bca6947')}
+              {getUserLabel(user, t)}
             </span>
           )}
         </div>

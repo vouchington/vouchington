@@ -20,7 +20,7 @@ interface Props {
 export function PublicLandingPageView({ data, canonicalPath, t }: Props) {
   const displayName = getUserLabel(
     { display_account: { name: data.user.display_name }, username: data.user.username },
-    t('shared.user.deletedUser'),
+    t,
   )
   const profileImagePath = buildPlacementImagePath(data.user.profile_image_placement)
 

@@ -17,6 +17,7 @@ export function buildCommunityReportQueueQuery(
   status: ModerationReportStatus,
   page: CommunityModerationQueuePage,
   excludeAuthorUserId: string | null = null,
+  includePreview = false,
 ) {
   const reportQuery = sql`/* searchCommunityModerationQueue:reports */
     SELECT
@@ -33,7 +34,7 @@ export function buildCommunityReportQueueQuery(
       r.entity_type,
       r.entity_id,
   `
-  appendReportTargetColumns(reportQuery, { includeAvailable: true })
+  appendReportTargetColumns(reportQuery, { includePreview })
   reportQuery.append(sql`,
       r.reason,
       r.note,

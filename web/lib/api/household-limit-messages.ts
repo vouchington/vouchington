@@ -14,3 +14,13 @@ export function householdLimitDisplayMessages(
         : t('settings.householdLimits.individualJoinLimit'),
   }
 }
+
+/** Code-keyed copy for answering or revoking a household invitation. */
+export function householdInvitationDisplayMessages(
+  t: Translator,
+): Readonly<Record<string, string>> {
+  return {
+    ...householdLimitDisplayMessages(t, 'accept'),
+    HOUSEHOLD_INVITATION_NOT_PENDING: t('settings.householdInvitations.noLongerPending'),
+  }
+}

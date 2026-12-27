@@ -160,11 +160,7 @@ describe('notification push response policy', () => {
     expect(sendWebPushNotification).toHaveBeenCalledOnce()
 
     const nextFollower = await createTestUserDirect()
-    const [next] = await createFollowNotification(
-      recipient.id,
-      nextFollower.id,
-      nextFollower.username,
-    )
+    const [next] = await createFollowNotification(recipient.id, nextFollower.id)
     vi.mocked(sendWebPushNotification).mockResolvedValueOnce(successfulSendResult())
     await expect(deliverIntent(recipient.id, next!.id)).resolves.toEqual({
       delivered: 1,
@@ -181,11 +177,7 @@ describe('notification push response policy', () => {
 async function createDelivery(label: string) {
   const recipient = await createTestUserDirect()
   const follower = await createTestUserDirect()
-  const [notification] = await createFollowNotification(
-    recipient.id,
-    follower.id,
-    follower.username,
-  )
+  const [notification] = await createFollowNotification(recipient.id, follower.id)
   const subscription = await addSubscription(recipient.id, label)
   return { notificationId: notification!.id, recipient, subscription }
 }

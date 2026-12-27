@@ -72,9 +72,9 @@
       "all": {
         "on": {
           "count": 4,
-          "list": 75000,
+          "list": 76000,
           "core": 23000,
-          "output": 72000
+          "output": 73000
         }
       },
       "Reader": {
@@ -112,9 +112,9 @@
       "CommunityPlus": {
         "on": {
           "count": 4,
-          "list": 75000,
+          "list": 76000,
           "core": 23000,
-          "output": 72000
+          "output": 73000
         }
       },
       "LegalRead": {
@@ -204,9 +204,9 @@
       "all": {
         "on": {
           "count": 56,
-          "list": 186000,
+          "list": 189000,
           "core": 31000,
-          "output": 175000
+          "output": 178000
         }
       },
       "Reader": {
@@ -228,9 +228,9 @@
       "Reviewer": {
         "on": {
           "count": 9,
-          "list": 61000,
+          "list": 63000,
           "core": 6000,
-          "output": 59000
+          "output": 61000
         }
       },
       "CommunityFree": {

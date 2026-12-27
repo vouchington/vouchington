@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { findDuplicateApiRequests } from '../route-sweep/duplicate-api-requests.mts'
+import { findDuplicateApiRequests } from '@vouchington/playwright'
 import { ServerApiRequests } from '../route-sweep/server-api-requests.mts'
 
 describe('server API request recording', () => {

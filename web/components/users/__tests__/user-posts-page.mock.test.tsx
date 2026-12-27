@@ -111,7 +111,6 @@ describe('renderUserPostsPage', () => {
             typeof UserDetailLayout
           >['user']
         }
-        deletedUserLabel='Deleted'
         profileLinks={[]}
         blueskyAccount={null}
         breadcrumbItems={[]}

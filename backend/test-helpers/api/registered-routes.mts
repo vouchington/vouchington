@@ -127,7 +127,9 @@ export const PUBLIC_ROUTES: Readonly<Record<string, readonly string[]>> = {
   'anonymous write beacons and capability-token flows with no account behind them': [
     'POST /api/v1/attribution/referrer',
     'POST /api/v1/events',
+    'GET /api/v1/email-unsubscribe',
     'POST /api/v1/email-unsubscribe',
+    'POST /api/v1/email-unsubscribe/preview',
     'POST /api/v1/copyright-notices',
     'POST /api/v1/copyright-eu-notices',
     'POST /api/v1/copyright-uk-notices',

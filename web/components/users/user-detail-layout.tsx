@@ -22,7 +22,6 @@ const UserActionsAside = dynamic<Parameters<typeof UserActionsAsideComponent>[0]
 interface UserDetailLayoutProps {
   t: Translator
   user: User
-  deletedUserLabel: string
   metrics?: UserMetrics
   profileLinks: ProfileLink[]
   blueskyAccount: PublicBlueskyAccount | null
@@ -41,7 +40,6 @@ interface UserDetailViewer {
 export function UserDetailLayout({
   t,
   user,
-  deletedUserLabel,
   metrics,
   profileLinks,
   blueskyAccount,
@@ -52,7 +50,7 @@ export function UserDetailLayout({
   children,
 }: UserDetailLayoutProps) {
   const usernameOrId = userPathSegment(user)
-  const displayName = getUserLabel(user, deletedUserLabel)
+  const displayName = getUserLabel(user, t)
 
   return (
     <ProfileBlockProvider

@@ -41,7 +41,7 @@ describe('getConversationNotificationContext', () => {
 
     expect(result).not.toBeNull()
     expect(result!.channel_type).toBe('direct_message')
-    expect(result!.community_slug).toBeNull()
+    expect(result!.community_id).toBeNull()
     expect(result!.subject_user_id).toBeNull()
     expect(result!.participant_user_ids).toHaveLength(2)
     expect(result!.participant_user_ids).toContain(user1.id)
@@ -64,7 +64,7 @@ describe('getConversationNotificationContext', () => {
     expect(result!.participant_user_ids).toContain(recipient.id)
   })
 
-  it('returns modmail channel_type and community_slug for modmail conversations', async () => {
+  it('returns modmail channel_type and community_id for modmail conversations', async () => {
     const owner = await createTestUser()
     const subject = await createTestUser()
 
@@ -81,7 +81,7 @@ describe('getConversationNotificationContext', () => {
 
     expect(result).not.toBeNull()
     expect(result!.channel_type).toBe('modmail')
-    expect(result!.community_slug).toBe(community.slug)
+    expect(result!.community_id).toBe(community.id)
     expect(result!.subject_user_id).toBe(subject.id)
     expect(result!.participant_user_ids).not.toContain(owner.id)
     expect(result!.participant_user_ids).toContain(subject.id)

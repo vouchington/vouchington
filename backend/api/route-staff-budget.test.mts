@@ -1,5 +1,6 @@
 import { seedStatementNeighbors } from '@voucha/test-helpers/api/statement-neighbors'
 import {
+  expectedGetStatus,
   validatedStatementRoutes,
   statementCases,
 } from '@voucha/test-helpers/api/statement-inventory'
@@ -173,7 +174,7 @@ describe.each([
       try {
         const request = agent.get(url)
         request.set('x-test-profile', id)
-        const response = await request.expect(200)
+        const response = await request.expect(expectedGetStatus(route))
         if (template === '/api/v1/reports') {
           expectResultIds(response.body, report.ids)
         } else if (template === '/api/v1/report-integrity/penalties/review-due') {

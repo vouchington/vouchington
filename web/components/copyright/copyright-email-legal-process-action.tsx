@@ -3,7 +3,7 @@ import { useId, useState } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRowFocus } from '@vouchington/react-focus'
 import {
   listCopyrightEmailIntakes,
   recordCopyrightEmailIntakeLegalProcess,

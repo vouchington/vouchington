@@ -55,7 +55,7 @@ export function ReportDetail({
       username: report.reporter_username,
       display_account: { name: report.reporter_display_name },
     },
-    t('shared.user.deletedUser'),
+    t,
   )
   return (
     <div className='grid gap-2 rounded-md border bg-background p-3 text-sm md:grid-cols-[1fr_auto]'>

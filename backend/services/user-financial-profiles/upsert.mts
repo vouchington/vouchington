@@ -1,4 +1,5 @@
 import {
+  isCheckViolation,
   isForeignKeyViolation,
   isLockNotAvailable,
   isSerializationFailure,
@@ -30,8 +31,7 @@ export async function upsertUserFinancialProfile(
         'The experience subject or financial profile changed. Reload and try again.',
       )
     if (isForeignKeyViolation(err)) assert(false, 422, 'currency must be supported')
-    const pgError = err as { code?: string }
-    if (pgError.code === '23514' || pgError.code === '22003')
+    if (isCheckViolation(err) || (err as { code?: string }).code === '22003')
       assert(false, 422, 'financial profile money is outside the supported range')
     throw err
   }

@@ -14,12 +14,15 @@ const DESCRIPTIONS: Record<keyof PostContentLimitsConfig, string> = {
   review_topic_ratings_max_items: 'Maximum review topic ratings allowed in one review payload.',
   post_images_max:
     'Maximum images attached to one post. Lowering it rejects new writes above it; posts already stored above it stay readable.',
+  post_markdown_max_length:
+    'Maximum characters in the text of one post or comment. Lowering it rejects new or changed text above it; longer text already saved stays readable.',
 }
 
 export const postContentLimitsRegistryEntry = defineDynamicConfigNamespace({
   namespace: 'post-content-limits-config',
   label: 'Post Content Limits',
-  description: 'Limits for experience topics, review links, ratings and images in post payloads.',
+  description:
+    'Limits for text length, experience topics, review links, ratings and images in post payloads.',
   config: postContentLimitsConfig,
   access: { update_roles: ['moderator'] },
   fields: Object.fromEntries(

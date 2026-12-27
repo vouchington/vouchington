@@ -73,7 +73,6 @@ export function UserList({
   showAdminAffordances?: boolean
 }) {
   const t = useTranslations()
-  const deletedUserLabel = t('shared.user.deletedUser')
   if (users.length === 0) {
     return (
       <EmptyState
@@ -98,7 +97,7 @@ export function UserList({
           )
         }
 
-        const displayName = getUserLabel(user, deletedUserLabel)
+        const displayName = getUserLabel(user, t)
         const handle = user.username ? `@${user.username}` : null
         const showMuteButton =
           !relationAction && currentUserId !== undefined && currentUserId !== user.id

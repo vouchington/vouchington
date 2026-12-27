@@ -30,6 +30,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_81_COMMENT_PENDING_REVIEW } from './nat
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_81_RESERVED_USERNAME } from './native-consumer-manifest/claims-81-reserved-username.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_82_EXPERIENCE_FILTERS } from './native-consumer-manifest/claims-82-experience-filters.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_82_LOGIN_ATTEMPT_EXPIRED } from './native-consumer-manifest/claims-82-login-attempt-expired.mts'
+import { NATIVE_CONSUMER_MANIFEST_CLAIMS_83_UNNAMED_USER } from './native-consumer-manifest/claims-83-unnamed-user.mts'
 import { EXPERIENCE_CLAIMS } from './native-consumer-manifest/experience-claims.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
@@ -73,6 +74,7 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_81_RESERVED_USERNAME,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_82_EXPERIENCE_FILTERS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_82_LOGIN_ATTEMPT_EXPIRED,
+  NATIVE_CONSUMER_MANIFEST_CLAIMS_83_UNNAMED_USER,
 ]
 
 export const NATIVE_CONSUMER_MANIFEST =

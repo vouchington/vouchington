@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const user = profileData.user
   const t = await getTranslations()
 
-  const displayName = getUserLabel(user, t('shared.user.deletedUser'))
+  const displayName = getUserLabel(user, t)
   const hasDistinctDisplayName =
     user.username && user.display_account?.name && user.display_account.name !== user.username
   const title = hasDistinctDisplayName ? `${displayName} (@${user.username})` : displayName
@@ -66,7 +66,7 @@ export default async function UserProfilePage({ params }: PageProps) {
     notFound()
   }
   const user = profileData.user
-  const userLabel = getUserLabel(user, t('shared.user.deletedUser'))
+  const userLabel = getUserLabel(user, t)
 
   const canonicalPath = createUserPathname(user)
   const profileImagePath = buildPlacementImagePath(user.profile_image_placement)

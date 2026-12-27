@@ -51,13 +51,12 @@ export function AdminReportRow({
   const t = useTranslations()
   const targetLabelFor = useModerationTargetLabel()
   const targetLabel = targetLabelFor(report.target_label)
-  const deletedUserLabel = t('shared.user.deletedUser')
   const reporterLabel = getUserLabel(
     {
       username: report.reporter_username,
       display_account: { name: report.reporter_display_name },
     },
-    deletedUserLabel,
+    t,
   )
 
   return (
@@ -138,7 +137,7 @@ export function AdminReportRow({
                 username: report.resolver_username,
                 display_account: { name: report.resolver_display_name },
               },
-              deletedUserLabel,
+              t,
             )
           : '-'}
       </td>

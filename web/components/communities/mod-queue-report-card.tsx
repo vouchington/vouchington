@@ -9,7 +9,10 @@ import {
   ModerationSlaBadge,
   ReportCountBadge,
 } from '@/components/moderation/moderation-queue-badges'
-import { ReportTargetContent } from '@/components/moderation/report-target-content'
+import {
+  ReportTargetContent,
+  ReportTargetPreview,
+} from '@/components/moderation/report-target-content'
 import { useModerationTargetLabel } from '@/components/moderation/use-moderation-target-label'
 import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -86,7 +89,7 @@ export function ModQueueReportCard({
           disabled={bulkDisabled}
           onCheckedChange={() => onSelectionToggle(report.id)}
         />
-        <div className='flex flex-col gap-1'>
+        <div className='flex min-w-0 flex-col gap-1'>
           <p className='text-xs uppercase text-muted-foreground'>
             {targetLabelFor(report.entity_type)}
           </p>
@@ -109,6 +112,10 @@ export function ModQueueReportCard({
               />
             </p>
           )}
+          <ReportTargetPreview
+            targetContent={report.target_content}
+            href={report.target_path}
+          />
           <div className='flex flex-wrap gap-2'>
             <ModerationSlaBadge createdAt={report.created_at} />
             <ReportCountBadge count={report.report_count} />

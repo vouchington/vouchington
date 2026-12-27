@@ -5,6 +5,7 @@ import { UserLink } from '@/components/users/user-link'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import type { CommunityInvite } from '@/types/api-responses/pagination-and-entities'
+import { getUserLabel } from '@/lib/users/user-helpers'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -46,9 +47,7 @@ export function InviteItem({ invite, recipient, loading, onRevoke }: Props) {
                 user={recipient}
                 className='hover:underline'
               >
-                {recipient.username
-                  ? undefined
-                  : t('extracted.communities.communityMemberRow.unknownUser_0bca6947')}
+                {recipient.username ? undefined : getUserLabel(recipient, t)}
               </UserLink>
             ) : (
               t('shared.user.deletedUser')

@@ -1,5 +1,6 @@
 import { seedStatementNeighbors } from '@voucha/test-helpers/api/statement-neighbors'
 import {
+  expectedGetStatus,
   validatedStatementRoutes,
   statementCases,
 } from '@voucha/test-helpers/api/statement-inventory'
@@ -60,7 +61,7 @@ describe('member GET statement budgets', () => {
       agent
         .get(url)
         .set('x-test-profile', id)
-        .expect(200)
+        .expect(expectedGetStatus(route))
         .expect(response => {
           checkBucket?.(response.body)
         })

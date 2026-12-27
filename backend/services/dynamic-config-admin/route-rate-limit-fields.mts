@@ -17,6 +17,13 @@ export function routeRateLimitFields() {
     anon_sensitive_ttl: rateLimitTtlField('Anonymous sensitive action'),
     anon_beacon_ttl: rateLimitTtlField('Analytics batch'),
     anon_oauth_callback_ttl: rateLimitTtlField('OAuth provider callback'),
+    signed_in_ip_multiplier: {
+      description:
+        'Multiply the personal limit by this number to set the shared address limit for signed-in browsers.',
+      minValue: 1,
+      maxValue: 100,
+      integer: true,
+    },
     attested_multiplier: {
       description:
         'Rate limit threshold multiplier applied to attested (Apple App Attest) devices. Default 1 keeps their allowance unchanged.',

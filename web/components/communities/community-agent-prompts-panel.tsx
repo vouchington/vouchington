@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRowFocus } from '@vouchington/react-focus'
 import type { CommunityAgentPromptsResponseBody } from '@/types/api-responses'
 import {
   fetchCommunityAgentPrompts,

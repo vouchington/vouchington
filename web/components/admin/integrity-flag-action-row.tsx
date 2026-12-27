@@ -29,7 +29,7 @@ export function IntegrityFlagResolvedActor({
   const t = useTranslations()
   const actorLabel = getUserLabel(
     { username: resolverUsername, display_account: { name: resolverDisplayName } },
-    t('shared.user.deletedUser'),
+    t,
   )
   return (
     <div className='text-xs text-muted-foreground'>

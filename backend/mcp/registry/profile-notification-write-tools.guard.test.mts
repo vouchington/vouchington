@@ -59,7 +59,7 @@ const TOOLS: [string, ApiScope[], (fixture: Fixture) => Record<string, unknown>]
 async function createFixture() {
   const caller = { ...(await createTestUser()), membership_plan: 'plus' as const }
   const actor = await createTestUser()
-  const [notification] = await createFollowNotification(caller.id, actor.id, actor.username)
+  const [notification] = await createFollowNotification(caller.id, actor.id)
   const links = []
   for (const name of ['one', 'two']) {
     links.push(

@@ -25,11 +25,7 @@ describe('listAvailableNotificationPushIntents', () => {
     const fixtures: Array<{ userId: string; notificationId: string }> = []
     for (let index = 0; index < 6; index += 1) {
       const recipient = await createTestUserDirect()
-      const [notification] = await createFollowNotification(
-        recipient.id,
-        follower.id,
-        follower.username,
-      )
+      const [notification] = await createFollowNotification(recipient.id, follower.id)
       fixtures.push({ userId: recipient.id, notificationId: notification!.id })
     }
     const all = await listAvailableNotificationPushIntents(6, {

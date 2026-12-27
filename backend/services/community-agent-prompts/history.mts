@@ -40,7 +40,7 @@ export async function listCommunityAgentPromptHistory(
       (SELECT COALESCE(jsonb_object_agg(key, value -> 'before'), '{}'::jsonb) FROM jsonb_each(c.changes)) AS previous_fields,
       (SELECT COALESCE(jsonb_object_agg(key, value -> 'after'), '{}'::jsonb) FROM jsonb_each(c.changes)) AS next_fields,
       c.created_at,
-      c.revised_by_id AS changed_by_user_id,
+      u.id AS changed_by_user_id,
       u.username AS changed_by_username
     FROM community_agent_prompt_revisions c
     LEFT JOIN users u ON u.id = c.revised_by_id AND u.deleted_at IS NULL`

@@ -102,4 +102,21 @@ test.describe('Submit a Source — single-URL redirect', () => {
     await expect(page).toHaveURL('/sources')
     await expect(page.getByTestId('submit-source-dialog-title')).toBeVisible()
   })
+
+  test.describe('in Spanish', () => {
+    test.use({ locale: 'es' })
+
+    test('an address that is not a URL is explained and stays in the form', async ({ page }) => {
+      await withCleanUser(page)
+      await navigateTo(page, '/sources')
+      await page.getByTestId('sources-submit-source-button').click()
+      const urls = page.getByTestId('create-source-form-urls')
+      await urls.fill('example.com/feed.xml')
+      await page.getByTestId('create-source-form-submit').click()
+
+      await expect(page.getByText('Esta no es una dirección web válida.')).toBeVisible()
+      await expect(urls).toHaveValue('example.com/feed.xml')
+      await expect(page.getByTestId('create-source-form-submit')).toBeEnabled()
+    })
+  })
 })

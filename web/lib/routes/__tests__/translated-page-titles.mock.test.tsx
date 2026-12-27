@@ -4,6 +4,8 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { getCommunity } from '@/lib/api/server'
+import { getModmailThreadServer } from '@/lib/api/server/modmail'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { createPostEditPage } from '../post-edit-factories'
 import { generateMetadata as communityListMetadata } from '@/app/(communities)/communities/[slug]/lists/[itemType]/page'
 import { generateMetadata as modmailMetadata } from '@/app/(messages)/messages/modmail/[communitySlug]/[threadId]/page'
@@ -14,6 +16,8 @@ vi.mock(import('@/lib/i18n/get-translations'), () => ({
   getTranslations: vi.fn<VitestLooseMock>(),
 }))
 vi.mock(import('@/lib/api/server'), { spy: true })
+vi.mock(import('@/lib/api/server/modmail'), { spy: true })
+vi.mock(import('@/lib/auth/get-current-user'), { spy: true })
 vi.mock(
   import('@/components/posts/edit-post-page'),
   () =>
@@ -74,12 +78,21 @@ describe('page titles in Spanish', () => {
     expect(metadata.title).toBe(title)
   })
 
-  it('titles modmail, session renewal and referrals', async () => {
-    const modmail = await modmailMetadata({
-      params: Promise.resolve({ communitySlug: 'rewards', threadId: 'thread-1' }),
-    })
+  it('titles a modmail thread with the community name, not the address in the link', async () => {
+    const props = {
+      params: Promise.resolve({ communitySlug: 'community-id', threadId: 'thread-1' }),
+    }
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'member' } as never)
+    vi.mocked(getModmailThreadServer).mockResolvedValue({
+      thread: { community_name: 'Rewards' },
+    } as never)
+    expect((await modmailMetadata(props)).title).toBe('Modmail: Rewards')
 
-    expect(modmail.title).toBe('Modmail: rewards')
+    vi.mocked(getCurrentUser).mockResolvedValue(null)
+    expect((await modmailMetadata(props)).title).toBe('Hilo de modmail')
+  })
+
+  it('titles session renewal and referrals', async () => {
     expect((await sessionRenewalMetadata()).title).toBe('Iniciar sesión')
     expect((await referralsMetadata()).title).toBe('Referidos')
   })

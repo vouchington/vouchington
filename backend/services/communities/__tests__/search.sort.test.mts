@@ -82,7 +82,6 @@ describe('search (sort)', () => {
           }),
         ])
 
-        // Add several members to communityMany
         const members = await Promise.all(Array.from({ length: 5 }, () => createTestUser()))
         await Promise.all(
           members.map(m =>
@@ -103,7 +102,6 @@ describe('search (sort)', () => {
         expect(ids).toContain(communityFew.id)
         expect(ids.indexOf(communityMany.id)).toBeLessThan(ids.indexOf(communityFew.id))
 
-        // Verify metrics are present for each result
         for (const community of result.results) {
           expect(result.community_metrics![community.id]).toBeDefined()
         }
@@ -141,7 +139,6 @@ describe('search (sort)', () => {
           slug: `${rand}-one`,
         })
 
-        // Give c1 more members
         const extraMembers = await Promise.all(Array.from({ length: 3 }, () => createTestUser()))
         await Promise.all(
           extraMembers.map(m => insertTestCommunityMember({ communityId: c1.id, userId: m!.id })),

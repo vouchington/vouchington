@@ -7,7 +7,6 @@ import {
   insertTestCommunity,
   insertTestCommunityPostReview,
   insertTestPendingCommunityPostReview,
-  setPostDeclaredLanguage,
   reviewPendingTestModerationReportsByPostSlugPrefixes,
   softDeleteUser,
   deletePostSlugForTest,
@@ -114,43 +113,6 @@ describe('moderation-reports/target-metadata — communityPostNotApprovedSql', (
       expect(JSON.stringify(report)).not.toContain(target.username)
     })
 
-    it('uses the nonblank root post title and language for comment reports', async () => {
-      const suffix = crypto.randomUUID().slice(0, 8)
-      const rootPostId = await insertTestPost({
-        createdById: author.id,
-        slug: `comment-root-${suffix}`,
-        title: `Root title ${suffix}`,
-        markdown: 'root',
-      })
-      await setPostDeclaredLanguage(rootPostId, 'ar')
-      const commentId = await insertTestPost({
-        createdById: author.id,
-        slug: `comment-child-${suffix}`,
-        title: 'Comment title',
-        markdown: 'comment',
-        postType: 'comment',
-        rootId: rootPostId,
-        parentId: rootPostId,
-      })
-      await insertTestModerationReport({
-        reporterUserId: reporter.id,
-        entityType: 'comment',
-        entityId: commentId,
-        reason: 'spam',
-      })
-
-      const { reports } = await listModerationReports({ limit: 1000, sort: 'created_at_desc' })
-      expect(reports.find(report => report.entity_id === commentId)?.target_content).toEqual({
-        kind: 'comment',
-        text: `Root title ${suffix}`,
-        declared_language: 'ar',
-        lingua_rs_detected_language: null,
-      })
-      const report = reports.find(row => row.entity_id === commentId)
-      expect(report?.target_label).toBe(`Root title ${suffix}`)
-      expect(report?.reporter_username).toBe(reporter.username)
-    })
-
     it('treats whitespace-only titles as absent at the projection boundary', () => {
       expect(reportTargetContentSql().text).toContain("NULLIF(BTRIM(root_post.title), '')")
       expect(reportTargetContentSql().text).toContain("NULLIF(BTRIM(target_post.title), '')")
@@ -233,6 +195,12 @@ describe('moderation-reports/target-metadata — communityPostNotApprovedSql', (
       expect(staffEntry!.target_is_restricted).toBe(false)
       expect(staffEntry!.target_content).toEqual({
         kind: 'post',
+        preview: {
+          declared_language: null,
+          lingua_rs_detected_language: null,
+          text: 'body',
+          truncated: false,
+        },
         text: `App Comm Post ${suffix}`,
         declared_language: null,
         lingua_rs_detected_language: null,

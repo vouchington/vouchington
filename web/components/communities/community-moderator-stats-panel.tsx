@@ -160,8 +160,8 @@ interface RowProps {
 function ModeratorStatsRow({ stat, user }: RowProps) {
   const t = useTranslations()
   const username = getUserLabel(
-    { username: user?.username, display_account: { name: user?.verified_display_name } },
-    t('shared.user.deletedUser'),
+    { ...user, display_account: { name: user?.verified_display_name } },
+    t,
   )
   const displayedSum = DISPLAYED_ACTION_TYPES.reduce(
     (sum, { key }) => sum + (stat.counts[key] ?? 0),

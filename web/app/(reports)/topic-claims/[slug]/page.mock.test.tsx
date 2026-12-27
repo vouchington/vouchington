@@ -2,6 +2,7 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@vouchington/api-client'
 import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import type { TopicClaim } from '@/types/topic-claims'
 
@@ -107,6 +108,14 @@ describe('ClaimTopicPage', () => {
     mockGetTopicClaims.mockRejectedValueOnce(new Error('Claims unavailable'))
     await expect(ClaimTopicPage({ params: Promise.resolve({ slug: 'my-topic' }) })).rejects.toThrow(
       'Claims unavailable',
+    )
+  })
+
+  it('shows not found for a slug with no topic', async () => {
+    mockGetCurrentUser.mockResolvedValueOnce(signedInUser)
+    mockGetTopicClaims.mockRejectedValueOnce(new ApiError('Topic not found', 404))
+    await expect(ClaimTopicPage({ params: Promise.resolve({ slug: 'missing' }) })).rejects.toThrow(
+      'NOT_FOUND',
     )
   })
 

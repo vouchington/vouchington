@@ -27,7 +27,7 @@ export function PostAuthorAside({ t, author, aside, postType }: PostAuthorAsideP
   const tab = userTabForPostType(postType)
   const showFollow = !!aside
   const authorDisplayName = author.display_account?.name || author.username || null
-  const authorLabel = getUserLabel(author, t('shared.user.deletedUser'))
+  const authorLabel = getUserLabel(author, t)
 
   return (
     <Card className='p-4'>

@@ -1,3 +1,4 @@
+import { isCheckViolation } from '@vouchington/postgres'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -90,14 +91,7 @@ export async function allocateCommunityAgentPromptSlotInTransaction(
 }
 
 function isSlotCountLimitViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === '23514' &&
-    'constraint' in error &&
-    error.constraint === 'chk_community_agent_prompt_slot_counts__allocated_count'
-  )
+  return isCheckViolation(error, 'chk_community_agent_prompt_slot_counts__allocated_count')
 }
 
 /** `prompt` is the row the caller already loaded and authorized against the community. */

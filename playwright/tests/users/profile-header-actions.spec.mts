@@ -38,6 +38,20 @@ test.describe('Profile header actions', () => {
     await expect(dialog).toContainText('ID Verified')
   })
 
+  test('shows a new member who has not chosen a username as unnamed, not deleted', async ({
+    page,
+  }) => {
+    const user = requireTestValue(
+      await createTestUser({ noUsername: true }),
+      'Failed to create a test user without a username',
+    )
+
+    await navigateTo(page, `/user/${user.id}`)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unnamed user')
+    await expect(page).toHaveTitle(/Unnamed user/)
+  })
+
   test('profile links the verified Bluesky account', async ({ page }) => {
     const user = requireTestValue(
       await createTestUser({ username: `bluesky-profile-${randomSuffix()}` }),
