@@ -5,7 +5,7 @@ import type { CommunitySortMode } from '../search-types.mts'
 
 function textMatch(search: string): SQLStatement {
   return nameMatches('c.name', search, getNameWordLimit(), {
-    description: sql`c.search_vector @@ websearch_to_tsquery('voucha_english', ${search})`,
+    description: word => sql`c.search_vector @@ plainto_tsquery('voucha_english', ${word})`,
   })
 }
 

@@ -13,7 +13,7 @@ describe('name search', () => {
   const names = [
     'Crédit Agricole Travel',
     'About Credit Agricole',
-    'North-Harbor 東京 Tower',
+    'North-Harbor 東京 Tower\tWharf\nQuay',
     'Shanghai 新東京 Tower',
     '100% C++ a_b path\\file',
     '1000 cats axb pathfile',
@@ -41,6 +41,8 @@ describe('name search', () => {
     ['travel credit', [0]],
     ['travel '.repeat(16), []],
     ['ha', [2]],
+    ['wh', [2]],
+    ['qu', [2]],
     ['h', [2]],
     ['har', [2]],
     ['arb', [2]],
@@ -83,9 +85,15 @@ describe('name search', () => {
 
   it('keeps whole-word matches in the community description', async () => {
     const { id: createdById } = await createTestUser()
-    const { id } = await insertTestCommunity({ createdById, markdown: `Maritime ${scope}` })
+    const { id } = await insertTestCommunity({
+      createdById,
+      name: 'Harbor Club',
+      markdown: `Maritime ${scope}`,
+    })
     const whole = await searchCommunities({ search: `maritime ${scope}` })
     const partial = await searchCommunities({ search: `marit ${scope}` })
+    const mixed = await searchCommunities({ search: `harbor maritime ${scope}` })
+    expect(mixed.results.map(row => row.id)).toEqual([id])
     expect(whole.results.map(row => row.id)).toEqual([id])
     expect(partial.results).toEqual([])
   })

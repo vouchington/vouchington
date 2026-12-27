@@ -419,7 +419,7 @@ CREATE OR REPLACE FUNCTION fn_fold_name(value text) RETURNS text
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
 AS $$
   SELECT ' ' || regexp_replace(lower(public.unaccent('public.unaccent'::regdictionary, normalize(value))),
-    '([^[:alnum:][:space:]])(?=[[:alnum:]])', '\1 ', 'g')
+    '([^[:alnum:] ])(?=[[:alnum:]])', '\1 ', 'g')
 $$;
 
 -- unaccent() itself is STABLE, not IMMUTABLE, so it cannot be called directly in an index or

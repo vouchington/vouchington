@@ -13,7 +13,7 @@ export function nameMatches(
   column: NameColumn,
   query: string,
   limit: number,
-  options: { keyed?: boolean; description?: SQLStatement } = {},
+  options: { keyed?: boolean; description?: (word: string) => SQLStatement } = {},
 ): SQLStatement {
   const words = query.trim().normalize('NFC').split(/\s+/u)
   if (words.length > limit || !query.trim() || (!options.keyed && !/[\p{L}\p{N}]/u.test(query)))
@@ -21,6 +21,7 @@ export function nameMatches(
   const condition = sql`(`
   for (const [index, word] of words.entries()) {
     if (index) condition.append(' AND ')
+    if (options.description) condition.append('(')
     const initial = /^[\p{L}\p{N}]{1,2}(?:[^\p{L}\p{N}]|$)/u.test(word)
     const pattern = sql`fn_fold_name(${escapeLikePattern(word)})`
     condition
@@ -28,8 +29,8 @@ export function nameMatches(
       .append(" LIKE '%' || ")
       .append(initial ? pattern : sql`substr(`.append(pattern).append(', 2)'))
       .append(" || '%'")
+    if (options.description) condition.append(' OR ').append(options.description(word)).append(')')
   }
-  if (options.description) condition.append(' OR ').append(options.description)
   return condition.append(')')
 }
 
