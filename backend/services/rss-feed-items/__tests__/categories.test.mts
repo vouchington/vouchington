@@ -52,11 +52,9 @@ describe('categories', () => {
     const categories = filterCategories(allCategories, [testAliases[0], testCategories[0]])
     expect(categories).toHaveLength(2)
 
-    // Technology alias should be matched to the topic (via alias)
     const techCategory = categories.find(c => c.category_text === testAliases[0])
     expect(techCategory?.topic_id).toBe(testTopicId)
 
-    // Science should not be matched (no alias)
     const scienceCategory = categories.find(c => c.category_text === testCategories[0])
     expect(scienceCategory?.topic_id).toBeNull()
   })
@@ -72,7 +70,6 @@ describe('categories', () => {
 
     const allCategories = await getTestRssFeedItemCategories(testRssFeedItemId)
     const categories = filterCategories(allCategories, [testCategory])
-    // Should dedupe on a case-insensitive key while retaining the source spelling.
     expect(categories).toHaveLength(1)
     expect(categories[0].category_text).toBe(testCategory)
   })
@@ -139,7 +136,6 @@ describe('categories', () => {
     const random = Math.random().toString(36).slice(2, 15)
     const uniqueCategory = `science-${random}`
 
-    // Create initial categories without topic
     await upsertRssFeedItemCategories([
       {
         rss_feed_item_id: testRssFeedItemId,
@@ -147,7 +143,6 @@ describe('categories', () => {
       },
     ])
 
-    // Create a topic with alias matching the category
     const user = await createTestUser({ administrator: true })
     const scienceTopic = await createTopic(user!, WEB_PROVENANCE, {
       name: `Science ${random}`,
@@ -155,7 +150,6 @@ describe('categories', () => {
     })
     await createTopicAliases(scienceTopic.id, [uniqueCategory])
 
-    // Upsert again - should update the topic_id
     await upsertRssFeedItemCategories([
       {
         rss_feed_item_id: testRssFeedItemId,
@@ -172,7 +166,6 @@ describe('categories', () => {
   it('upsertRssFeedItemCategories handles multiple items in batch', async () => {
     const random = Math.random().toString(36).slice(2, 15)
 
-    // Create a second RSS feed item
     const items = await upsertRssFeedItems(testRssFeedId, [
       {
         link: `https://test-${uuid()}.example.com/item2`,
@@ -186,7 +179,6 @@ describe('categories', () => {
     const category1 = `batch-cat1-${random}`
     const category2 = `batch-cat2-${random}`
 
-    // Upsert categories for both items in one call
     await upsertRssFeedItemCategories([
       {
         rss_feed_item_id: testRssFeedItemId,
@@ -206,7 +198,6 @@ describe('categories', () => {
     const random = Math.random().toString(36).slice(2, 15)
     const uniqueCategories = [`science-${random}`, `biology-${random}`]
 
-    // Create categories without topics
     await upsertRssFeedItemCategories([
       {
         rss_feed_item_id: testRssFeedItemId,
@@ -214,12 +205,10 @@ describe('categories', () => {
       },
     ])
 
-    // Verify they have no topic_id
     let allCategories = await getTestRssFeedItemCategories(testRssFeedItemId)
     let categories = filterCategories(allCategories, uniqueCategories)
     expect(categories.every(r => r.topic_id === null)).toBe(true)
 
-    // Create a topic and add matching aliases
     const user = await createTestUser({ administrator: true })
     const scienceTopic = await createTopic(user!, WEB_PROVENANCE, {
       name: `Science ${random}`,
@@ -227,12 +216,10 @@ describe('categories', () => {
     })
     await createTopicAliases(scienceTopic.id, uniqueCategories)
 
-    // Backfill for this topic
     const result = await backfillCategoriesForTopicAliases(scienceTopic.id)
 
-    expect(result.updated).toBe(2) // Both categories should be updated
+    expect(result.updated).toBe(2)
 
-    // Verify the updates
     allCategories = await getTestRssFeedItemCategories(testRssFeedItemId)
     categories = filterCategories(allCategories, uniqueCategories)
     expect(categories).toHaveLength(2)
@@ -250,6 +237,4 @@ describe('categories', () => {
 
     expect(result.updated).toBe(0)
   })
-  // The two cache-invalidation tests that used to live here moved to categories.part-4.test.mts
-  // to stay under this file's 300-line cap (.oxlintrc.json max-lines).
 })

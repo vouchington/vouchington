@@ -1,6 +1,42 @@
 import { endpoint, type ManifestEndpoint } from './endpoint-registry'
 
 export const nativeReAuthEndpointRegistry = {
+  'native.auth.totp.list': { method: 'GET', path: '/api/v1/auth/totp' },
+  'native.auth.passkeys.list': { method: 'GET', path: '/api/v1/auth/passkeys' },
+  'native.auth.totp.setup': {
+    method: 'POST',
+    path: '/api/v1/auth/totp',
+    requestBody: { name: 'Fixture', re_auth_token: 'fixture-setup-proof' },
+  },
+  'native.auth.totp.verify': {
+    method: 'POST',
+    path: '/api/v1/auth/totp/setup/verification',
+    requestBody: {
+      authenticator_id: '70000000-0000-7000-8000-000000001045',
+      code: '123456',
+      re_auth_token: 'fixture-verification-proof',
+    },
+  },
+  'native.auth.totp.remove': {
+    method: 'DELETE',
+    path: '/api/v1/auth/totp/70000000-0000-7000-8000-000000001045',
+    requestBody: { re_auth_token: 'fixture-removal-proof' },
+  },
+  'native.auth.passkeys.remove': {
+    method: 'DELETE',
+    path: '/api/v1/auth/passkeys/70000000-0000-7000-8000-000000001046',
+    requestBody: { re_auth_token: 'fixture-removal-proof' },
+  },
+  'native.auth.totp.remove.staff': {
+    method: 'DELETE',
+    path: '/api/v1/auth/totp/70000000-0000-7000-8000-000000001045',
+    requestBody: { re_auth_token: 'fixture-removal-proof' },
+  },
+  'native.auth.totp.remove.refused': {
+    method: 'DELETE',
+    path: '/api/v1/auth/totp/70000000-0000-7000-8000-000000001045',
+    requestBody: { re_auth_token: 'fixture-removal-proof' },
+  },
   'native.auth.re-auth.methods.default': endpoint('/api/v1/auth/re-auth/methods'),
   'native.auth.re-auth.email.tokens': {
     method: 'POST',

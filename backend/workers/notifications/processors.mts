@@ -6,7 +6,6 @@ import { createFollowNotification } from '@services/notifications/create-follow-
 import { getFollowerInfoForNotification } from '@services/notifications/get-follower-info'
 import { createReferralSignupNotification } from '@services/notifications/create-referral-signup-notification'
 import { createReferralClickNotification } from '@services/notifications/create-referral-click-notification'
-import { getPublicUserByAny } from '@services/users'
 import { areUsersBlockedOrMutedEitherWay } from '@services/entity-relations'
 import {
   enqueueBulkDeliverNotificationPushIntents,
@@ -154,12 +153,9 @@ export async function processFollowNotification(data: { followeeId: string; foll
   if (await areUsersBlockedOrMutedEitherWay(data.followeeId, data.followerId)) return
 
   const isReferralSignup = follower.referrer_user_id === data.followeeId
-  const createdNotifications = await createFollowNotification(
-    data.followeeId,
-    data.followerId,
-    follower.username,
-    { isReferralSignup },
-  )
+  const createdNotifications = await createFollowNotification(data.followeeId, data.followerId, {
+    isReferralSignup,
+  })
   await dispatchCreatedNotificationPushes(createdNotifications)
 }
 
@@ -167,11 +163,9 @@ export async function processReferralSignupNotification(data: {
   referrerId: string
   newUserId: string
 }) {
-  const user = await getPublicUserByAny(data.newUserId)
   const createdNotifications = await createReferralSignupNotification(
     data.referrerId,
     data.newUserId,
-    user?.username ?? null,
   )
   return dispatchCreatedNotificationPushes(createdNotifications)
 }

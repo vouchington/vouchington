@@ -1,3 +1,4 @@
+import { ProfileBlockProvider } from './profile-block-provider'
 import { renderUserAsides, type UserDetailAsides } from './render-user-asides'
 import type { Translator } from '@ts-shared/ui-messages'
 import dynamic from 'next/dynamic'
@@ -21,7 +22,6 @@ const UserActionsAside = dynamic<Parameters<typeof UserActionsAsideComponent>[0]
 interface UserDetailLayoutProps {
   t: Translator
   user: User
-  deletedUserLabel: string
   metrics?: UserMetrics
   profileLinks: ProfileLink[]
   blueskyAccount: PublicBlueskyAccount | null
@@ -40,7 +40,6 @@ interface UserDetailViewer {
 export function UserDetailLayout({
   t,
   user,
-  deletedUserLabel,
   metrics,
   profileLinks,
   blueskyAccount,
@@ -51,36 +50,41 @@ export function UserDetailLayout({
   children,
 }: UserDetailLayoutProps) {
   const usernameOrId = userPathSegment(user)
-  const displayName = getUserLabel(user, deletedUserLabel)
+  const displayName = getUserLabel(user, t)
 
   return (
-    <PageWithAside
-      aside={
-        <>
-          {viewer.isOwner && user.username ? (
-            <ShareLandingPageBanner username={user.username} />
-          ) : null}
-          {asides.isVisible && <UserActionsAside userId={user.id} />}
-          {renderUserAsides(user.id, displayName, asides, viewer.isOwner, t)}
-        </>
-      }
+    <ProfileBlockProvider
+      key={user.id}
+      userId={user.id}
     >
-      <div className='space-y-4'>
-        <Breadcrumbs items={breadcrumbItems} />
-        <UserProfileHeader
-          user={user}
-          metrics={metrics}
-          profileLinks={profileLinks}
-          blueskyAccount={blueskyAccount}
-          aboutHtml={aboutHtml}
-          isAdmin={viewer.isAdmin}
-        />
-        <UserProfileTabs
-          usernameOrId={usernameOrId}
-          metrics={metrics}
-        />
-        <div>{children}</div>
-      </div>
-    </PageWithAside>
+      <PageWithAside
+        aside={
+          <>
+            {viewer.isOwner && user.username ? (
+              <ShareLandingPageBanner username={user.username} />
+            ) : null}
+            {asides.isVisible && <UserActionsAside userId={user.id} />}
+            {renderUserAsides(user.id, displayName, asides, viewer.isOwner, t)}
+          </>
+        }
+      >
+        <div className='space-y-4'>
+          <Breadcrumbs items={breadcrumbItems} />
+          <UserProfileHeader
+            user={user}
+            metrics={metrics}
+            profileLinks={profileLinks}
+            blueskyAccount={blueskyAccount}
+            aboutHtml={aboutHtml}
+            isAdmin={viewer.isAdmin}
+          />
+          <UserProfileTabs
+            usernameOrId={usernameOrId}
+            metrics={metrics}
+          />
+          <div>{children}</div>
+        </div>
+      </PageWithAside>
+    </ProfileBlockProvider>
   )
 }

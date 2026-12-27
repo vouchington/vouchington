@@ -6,10 +6,10 @@ function metafile(...inputs: string[]) {
   return { metafile: { inputs: Object.fromEntries(inputs.map(input => [input, { imports: [] }])) } }
 }
 
-const EXPRESS = 'node_modules/.pnpm/express@5.3.0/node_modules/express/index.js'
-const SHARP = 'node_modules/.pnpm/sharp@0.35.6/node_modules/sharp/lib/index.js'
+const EXPRESS = 'node_modules/.pnpm/express@fixture/node_modules/express/index.js'
+const SHARP = 'node_modules/.pnpm/sharp@fixture/node_modules/sharp/lib/index.js'
 const VURST_AI =
-  'node_modules/.pnpm/@jongleberry+vurst-ai-linux-arm64-gnu@0.5.1/node_modules/@jongleberry/vurst-ai-linux-arm64-gnu/index.js'
+  'node_modules/.pnpm/@jongleberry+vurst-ai-linux-arm64-gnu@fixture/node_modules/@jongleberry/vurst-ai-linux-arm64-gnu/index.js'
 
 describe('assertBundleInputs', () => {
   it('accepts a bundle without CPU-only modules', () => {

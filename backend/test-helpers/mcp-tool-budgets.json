@@ -15,7 +15,7 @@
       },
       "manage_my_messages": {
         "measured": {
-          "list": 4538,
+          "list": 4738,
           "core": 1830
         },
         "max": {
@@ -245,8 +245,8 @@
       },
       "edit_my_profile": {
         "measured": {
-          "list": 4517,
-          "core": 2361
+          "list": 4538,
+          "core": 2382
         },
         "max": {
           "list": 5000,
@@ -485,8 +485,8 @@
       },
       "add_my_profile_link": {
         "measured": {
-          "list": 2289,
-          "core": 1027
+          "list": 2276,
+          "core": 1014
         },
         "max": {
           "list": 3000,

@@ -24,7 +24,7 @@ describe('addConversationParticipant', () => {
       memberUserIds: [member.id],
     })
 
-    const participant = await addConversationParticipant(owner.id, conversationId, newUser.id)
+    const { participant } = await addConversationParticipant(owner.id, conversationId, newUser.id)
 
     expect(participant.user_id).toBe(newUser.id)
     expect(participant.role).toBe('member')
@@ -41,7 +41,7 @@ describe('addConversationParticipant', () => {
     })
     await updateConversationParticipantAddPolicy(owner.id, conversationId, 'all_members')
 
-    const participant = await addConversationParticipant(member.id, conversationId, newUser.id)
+    const { participant } = await addConversationParticipant(member.id, conversationId, newUser.id)
     expect(participant.user_id).toBe(newUser.id)
   })
 
@@ -114,7 +114,7 @@ describe('addConversationParticipant', () => {
     })
 
     await removeTestConversationParticipant(conversationId, member.id)
-    const participant = await addConversationParticipant(owner.id, conversationId, member.id)
+    const { participant } = await addConversationParticipant(owner.id, conversationId, member.id)
     expect(participant.user_id).toBe(member.id)
   })
 })

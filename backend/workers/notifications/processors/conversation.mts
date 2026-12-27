@@ -42,18 +42,13 @@ export async function processConversationMessageNotification(data: {
   }
   let allCreated: CreatedNotification[]
   switch (context.channel_type) {
-    case 'modmail': {
-      if (!context.community_slug) {
-        throw new UnrecoverableError('modmail conversation is missing community_slug')
-      }
-      const targetPath = `/messages/modmail/${context.community_slug}/${data.conversationId}`
+    case 'modmail':
       allCreated = await createModmailNotifications(
         eligibleUserIds,
         data.conversationId,
-        targetPath,
+        context.community_id,
       )
       break
-    }
     case 'direct_message':
       allCreated = await createDirectMessageNotifications(eligibleUserIds, data.conversationId)
       break

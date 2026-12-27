@@ -104,7 +104,6 @@ describe('assign', () => {
     const story = await insertTestStory()
     const newItemId = await makeTestItem()
     await setTestItemStoryLocked(newItemId, true)
-    // Admin can bypass the lock
     const result = await adminAssignItemToStory(storyPostUser.id, story.id, newItemId)
     expect(result).toBe(newItemId)
   })

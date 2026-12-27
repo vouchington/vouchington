@@ -92,7 +92,6 @@ describe('create.generated', () => {
     expect(result.skipped).toBeUndefined()
     expect(result.chunks_created).toBeGreaterThan(0)
 
-    // Verify chunks were created in database
     const chunks = (await getAllCrawlChunksForUrl(url!.id)) as Array<{
       markdown: string
       gemini_embedding_2_content_sha256: Buffer
@@ -124,11 +123,9 @@ describe('create.generated', () => {
 
     await createCrawlChunks(updatedCrawl as any)
 
-    // Verify has_pending_embeddings is true
     const hasPendingEmbeddings = await crawlHasPendingEmbeddings(url!.id, crawl.id)
     expect(hasPendingEmbeddings).toBe(true)
 
-    // Verify chunks have null embeddings
     const chunks = (await getCrawlChunksWithEmbeddingStatus(url!.id, crawl.id)) as Array<{
       gemini_embedding_2_embedding: unknown
       gemini_embedding_2_embedding_created_at: Date | null

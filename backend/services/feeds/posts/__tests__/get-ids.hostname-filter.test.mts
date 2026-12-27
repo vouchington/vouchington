@@ -81,11 +81,9 @@ describe('getPostFeedIds hostname filtering', () => {
 
   it('subdomain matching: blocking parent domain also blocks subdomain posts', async () => {
     const random = Math.random().toString(36).slice(2, 10)
-    // Create parent hostname
     const parentHostnameId = await insertTestUrlHostname({
       hostname: `parent-${random}.com`,
     })
-    // Create subdomain hostname
     const subHostnameId = await insertTestUrlHostname({
       hostname: `api.parent-${random}.com`,
     })
@@ -96,7 +94,6 @@ describe('getPostFeedIds hostname filtering', () => {
     const post = await createTestPost({ user: creator })
     await createEntityRelationWithElection(post.id, urlId, creator.id, 1)
 
-    // Block only the parent hostname
     await blockUrlHostname(viewer, parentHostnameId)
 
     const result = await getPostFeedIds(viewer, { feed_type: 'follow_users', limit: 100 })

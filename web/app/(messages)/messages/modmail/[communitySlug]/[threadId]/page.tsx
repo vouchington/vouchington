@@ -14,8 +14,18 @@ interface PageProps {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const [{ communitySlug }, t] = await Promise.all([params, getTranslations()])
-  return createNoIndexMetadata(t('shared.pageTitle.modmailCommunity', { community: communitySlug }))
+  const [{ communitySlug, threadId }, currentUser, t] = await Promise.all([
+    params,
+    getCurrentUser(),
+    getTranslations(),
+  ])
+  // Notices link here with the community's id, so the title takes the name from the thread.
+  const threadData = currentUser ? await getModmailThreadServer(communitySlug, threadId) : null
+  return createNoIndexMetadata(
+    threadData
+      ? t('shared.pageTitle.modmailCommunity', { community: threadData.thread.community_name })
+      : t('extracted.threadid.page.modmailThread_a7191508'),
+  )
 }
 
 export default async function MemberModmailThreadPage({ params }: PageProps) {

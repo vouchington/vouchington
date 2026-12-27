@@ -62,6 +62,7 @@ export function CardEditFormView({
           id={`closed-${card.id}`}
           label={t('extracted.cardsManager.cardEditForm.closedOn_dd416be7')}
           value={editForm.closed_on}
+          min={editForm.opened_on || undefined}
           field='closed_on'
           setEditForm={setEditForm}
         />
@@ -162,12 +163,14 @@ export function CardEditFormView({
 function DateInput({
   id,
   label,
+  min,
   value,
   field,
   setEditForm,
 }: {
   id: string
   label: string
+  min?: string
   value: string
   field: keyof Pick<CardEditForm, 'opened_on' | 'closed_on' | 'received_sign_up_bonus_on'>
   setEditForm: Dispatch<SetStateAction<CardEditForm>>
@@ -178,6 +181,7 @@ function DateInput({
       <Input
         id={id}
         type='date'
+        min={min}
         value={value}
         onChange={e => setEditForm(f => ({ ...f, [field]: e.target.value }))}
       />

@@ -1,4 +1,5 @@
 import { writeSync } from 'node:fs'
+import './vitest.setup.backend-keys.mts'
 
 import { configureTestPostgresSessions } from '@vouchington/postgres-testing/shared-db-scope-guard'
 import { VOUCHA_TEST_POSTGRES_SESSION_OPTIONS } from './vitest-shared-db-scope-guard.mts'
@@ -27,12 +28,6 @@ if (!setupCheck.ok) {
 
 // Session startup options apply before any pool opens, including the global setup pools.
 configureTestPostgresSessions(process.env, VOUCHA_TEST_POSTGRES_SESSION_OPTIONS)
-
-// Required for API key HMAC checksum generation in tests
-process.env.API_KEY_CHECKSUM_SECRET ??= 'this is a fake test API key checksum secret'
-process.env.VOUCHA_OTP_TOKEN_HASH_SECRET ??= 'this is a fake test OTP HMAC secret'
-process.env.VOUCHA_STORED_SECRET_ENCRYPTION_KEYS ??=
-  'fake-test-key:raw32:this fake test key is not secret'
 
 const emitSetupTiming = process.env.VITEST_DIAGNOSTICS === '1'
 

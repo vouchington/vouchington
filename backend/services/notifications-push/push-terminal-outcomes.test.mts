@@ -15,11 +15,7 @@ describe('terminal push outcomes', () => {
   it('rejects stale lease outcomes and keeps endpoint receipts terminal', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     const subscription = await createSubscription(recipient.id)
     const oldIntent = await claimNotificationPushIntent(
       { user_id: recipient.id, notification_id: notification!.id },
@@ -79,11 +75,7 @@ describe('terminal push outcomes', () => {
   it('replays an invalid outcome without retiring the replacement or changing the receipt', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     const subscription = await createSubscription(recipient.id)
     const intent = await claimNotificationPushIntent(
       { user_id: recipient.id, notification_id: notification!.id },

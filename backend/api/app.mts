@@ -7,6 +7,7 @@ import { createRequestClientInfoListener } from '@modules/request-client-info/li
 import {
   CONTRIBUTION_QUOTA_EXCEEDED,
   POSTING_COOLDOWN,
+  POST_MARKDOWN_TOO_LONG,
   STRUCTURED_DATA_FIELD_REQUIRED,
   STRUCTURED_DATA_INVALID,
 } from '@modules/on-error/error-codes'
@@ -54,6 +55,11 @@ if (!cfWorkerSecret) {
 
 const app = createVouchaApiApp()
 const contributionRetryCodes = new Set([CONTRIBUTION_QUOTA_EXCEEDED, POSTING_COOLDOWN])
+/** 422 errors that also send the `limit` that was exceeded. */
+const limitErrorCodes = new Set<string | undefined>([
+  'community_list_feed_limit_reached',
+  POST_MARKDOWN_TOO_LONG,
+])
 
 export default app
 
@@ -88,6 +94,16 @@ async function verifyRequestDeviceIdentity(
   return { did: verified.did, dc: verified.dc }
 }
 
+function readRetryAfterSeconds(error: unknown): number | undefined {
+  return error instanceof Error &&
+    'retryAfterSeconds' in error &&
+    typeof error.retryAfterSeconds === 'number' &&
+    Number.isSafeInteger(error.retryAfterSeconds) &&
+    error.retryAfterSeconds > 0
+    ? error.retryAfterSeconds
+    : undefined
+}
+
 applyContext(app)
 applyRateLimitContext(app)
 applyRequestVerificationContext(app)
@@ -101,15 +117,7 @@ app.errorHandler((ctx, error: unknown) => {
     exposeDetails: !isDeployedEnvironment(),
     requestId,
   })
-  const retryAfterSeconds =
-    status === 429 &&
-    error instanceof Error &&
-    'retryAfterSeconds' in error &&
-    typeof error.retryAfterSeconds === 'number' &&
-    Number.isSafeInteger(error.retryAfterSeconds) &&
-    error.retryAfterSeconds > 0
-      ? error.retryAfterSeconds
-      : undefined
+  const retryAfterSeconds = status === 429 ? readRetryAfterSeconds(error) : undefined
   if (retryAfterSeconds !== undefined) {
     ctx.set('Retry-After', String(retryAfterSeconds))
   }
@@ -133,7 +141,7 @@ app.errorHandler((ctx, error: unknown) => {
     })
   } else if (
     status === 422 &&
-    body.code === 'community_list_feed_limit_reached' &&
+    limitErrorCodes.has(body.code) &&
     error instanceof Error &&
     'limit' in error &&
     typeof error.limit === 'number'

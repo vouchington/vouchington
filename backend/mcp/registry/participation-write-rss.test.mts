@@ -201,7 +201,7 @@ describe('RSS participation tools — real store and REST parity', () => {
       await callRejectedMcpTool(user, 'submit_rss_feed', invalid, FEED_SCOPES),
     )
     expect(error).toMatchObject({
-      error: { status: 422, message: 'rss_feed_url must be a valid URL' },
+      error: { status: 422, code: 'INVALID_URL', message: 'rss_feed_url must be a valid URL' },
     })
     const request = createRequest()
     await request.authenticateAs(user)

@@ -14,7 +14,9 @@ import { getUserProfileLinksMax } from '@services/user-product-limits'
 import {
   assertProfileLinkType,
   normalizeProfileLinkText,
+  requireProfileLinkHandle,
   validateProfileLinkFields,
+  validateProfileLinkHandle,
   validateProfileUrl,
   type CreateProfileLinkInput,
   type UpdateProfileLinkInput,
@@ -109,11 +111,7 @@ export async function updateProfileLink(
     validateProfileUrl(input.url)
   }
   if (handle) {
-    assert(
-      /^[a-zA-Z0-9_-]+$/.test(handle),
-      400,
-      'handle must only contain letters, numbers, underscores, and hyphens',
-    )
+    validateProfileLinkHandle(handle)
   }
   const urlId = input.url !== undefined ? await resolveUrlId(userId, input.url) : undefined
   // CASE WHEN preserves existing column values for fields not included in input
@@ -148,6 +146,7 @@ export async function updateProfileLink(
   const row = rows[0] as Omit<ProfileLink, 'url' | 'image_placement'>
   const clearsUrl = input.url !== undefined && !input.url
   assert(!clearsUrl || row.link_type !== 'url', 400, 'url is required for link_type url')
+  if (row.link_type !== 'url') requireProfileLinkHandle(row.handle)
   await transaction.commit()
   await invalidate.profile_links(userId)
   void enqueueReconcileMediaDeliveryRegistry()

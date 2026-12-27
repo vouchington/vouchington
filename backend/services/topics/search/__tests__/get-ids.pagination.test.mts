@@ -19,7 +19,6 @@ describe('get-ids (pagination)', () => {
   })
 
   it('pagination works with filters', async () => {
-    // Create 5 topics with spending category
     const topicIds = []
     for (let i = 0; i < 5; i++) {
       const topicId = await insertTestTopic({
@@ -31,16 +30,13 @@ describe('get-ids (pagination)', () => {
       await addSpendingCategoryToTopic(topicId)
     }
 
-    // First page with filter
     const page1 = await getTopicIds({
       spending_category: true,
       limit: 2,
     })
 
-    // Should have at least 2 results (our topics or others with spending category)
     expect(page1.results.length).toBe(2)
 
-    // Verify pagination works
     expect(page1.page_info.has_next_page).toBe(true)
     expect(page1.page_info.end_cursor).toBeTruthy()
     const page2 = await getTopicIds({
@@ -49,7 +45,6 @@ describe('get-ids (pagination)', () => {
       after: page1.page_info.end_cursor ?? undefined,
     })
 
-    // Verify no overlap
     const page1Ids = new Set(page1.results.map(r => r.id))
     const page2Ids = new Set(page2.results.map(r => r.id))
     const overlap = [...page1Ids].filter(id => page2Ids.has(id))
@@ -85,7 +80,6 @@ describe('get-ids (pagination)', () => {
       createdById: user.id,
     })
 
-    // Paginate with limit=1 to exercise cross-tier cursor pagination
     const allTopicIds = new Set<string>()
     let after: string | undefined
     let iterations = 0
@@ -105,7 +99,6 @@ describe('get-ids (pagination)', () => {
       iterations++
     }
 
-    // All three topics should be found across different tiers (0, 1, 2)
     expect(allTopicIds.has(exactTopic)).toBe(true)
     expect(allTopicIds.has(prefixTopic)).toBe(true)
     expect(allTopicIds.has(containsTopic)).toBe(true)
@@ -136,7 +129,6 @@ describe('get-ids (pagination)', () => {
     await setTopicBestSortInputs(topicB, 5)
     await setTopicBestSortInputs(topicC, 1)
 
-    // Paginate with limit=1 to exercise cursor pagination
     const allTopicIds: string[] = []
     let after: string | undefined
 
@@ -196,7 +188,6 @@ describe('get-ids (pagination)', () => {
 
     expect(iterations).toBeLessThan(MAX_ITERATIONS)
 
-    // All three created topics should be found across pages
     expect(allTopicIds.has(topicIds[0]!)).toBe(true)
     expect(allTopicIds.has(topicIds[1]!)).toBe(true)
     expect(allTopicIds.has(topicIds[2]!)).toBe(true)
@@ -224,9 +215,7 @@ describe('get-ids (pagination)', () => {
       limit: 10,
     })
 
-    // Topic A contains the literal underscore — must appear
     expect(result.results.some(r => r.id === topicA)).toBe(true)
-    // Topic B has X at the _ position — must not appear (escaped ILIKE rejects it)
     expect(result.results.some(r => r.id === topicB)).toBe(false)
   })
 })

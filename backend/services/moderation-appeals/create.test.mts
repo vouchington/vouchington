@@ -139,7 +139,6 @@ describe('createModerationAppeal', () => {
         platformInput,
       )
       expect(dup1).toBe(false)
-      // File community removal appeal (explicit kind = community)
       const communityInput = parseCreateModerationAppealInput({
         target_type: 'removal',
         target_id: postId,
@@ -152,7 +151,6 @@ describe('createModerationAppeal', () => {
         communityInput,
       )
       expect(dup2).toBe(false)
-      // Filing community kind again returns isDuplicate
       const { isDuplicate: dup3 } = await createModerationAppeal(
         appellant,
         WEB_PROVENANCE,

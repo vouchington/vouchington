@@ -25,10 +25,8 @@ describe('getRecommendedRssFeeds', () => {
     currentUser = await createTestUser()
     friend = await createTestUser()
 
-    // currentUser follows friend
     await insertTestLocalFollow(currentUser.id, friend.id)
 
-    // Create a topic currentUser follows
     followedTopicId = await insertTestTopic({
       name: `Rec Topic ${random}`,
       slug: `rec-topic-${random}`,
@@ -36,7 +34,6 @@ describe('getRecommendedRssFeeds', () => {
     })
     await insertEntityRelation('relation__user__follow__topic', currentUser.id, followedTopicId)
 
-    // Create a feed currentUser already follows
     const alreadyFollowedTopicId = await insertTestTopic({
       name: `Rec Already Followed Topic ${random}`,
       slug: `rec-already-followed-topic-${random}`,
@@ -48,7 +45,6 @@ describe('getRecommendedRssFeeds', () => {
     })
     await insertEntityRelation('relation__user__follow__rss_feed', currentUser.id, followedFeedId)
 
-    // Create a feed friend follows (friend recommendation)
     const friendTopicId = await insertTestTopic({
       name: `Rec Friend Topic ${random}`,
       slug: `rec-friend-topic-${random}`,
@@ -60,7 +56,6 @@ describe('getRecommendedRssFeeds', () => {
     })
     await insertEntityRelation('relation__user__follow__rss_feed', friend.id, friendFeedId)
 
-    // Create a feed under the followed topic (topic recommendation)
     topicFeedId = await insertTestRssFeed({
       topicId: followedTopicId,
       title: `Topic Feed ${random}`,

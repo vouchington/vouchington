@@ -23,17 +23,14 @@ describe('moderation case chain', () => {
   })
 
   it('shares a case_id across report → warning → appeal', async () => {
-    // Step 1: Open a case for the target user
     const caseId = await openOrGetOpenCase({ entityType: 'user', entityId: target.id })
 
-    // Step 2: Create a report — it should use the same case
     const reportId = await insertTestModerationReport({
       reporterUserId: reporter.id,
       entityType: 'user',
       entityId: target.id,
     })
 
-    // Step 3: Issue a warning linked to the report
     const warning = await insertTestUserWarning({
       userId: target.id,
       issuedById: staff.id,
@@ -41,13 +38,11 @@ describe('moderation case chain', () => {
       reportId,
     })
 
-    // Step 4: File an appeal on the warning
     const appeal = await insertTestModerationAppeal({
       appellantId: target.id,
       userWarningId: warning.id,
     })
 
-    // All three artifacts share the same case_id
     expect(warning.case_id).toBe(caseId)
     expect(appeal.case_id).toBe(caseId)
   })

@@ -123,6 +123,7 @@ export function PostForm(props: PostFormProps) {
           activeTab={form.preview.activeTab}
           contentLocked={form.contentLocked}
           markdown={form.markdown}
+          markdownLimit={form.markdownLimit}
           postType={form.postType}
           language={form.language}
           previewHtml={form.preview.previewHtml}

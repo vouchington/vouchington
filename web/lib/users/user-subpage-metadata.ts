@@ -29,6 +29,6 @@ export async function generateUserSubpageMetadata(
   }
 
   const t = await getTranslations()
-  const displayName = getUserLabel(profileData.user, t('shared.user.deletedUser'))
+  const displayName = getUserLabel(profileData.user, t)
   return createNoIndexMetadata(t(titleKey, { name: displayName }))
 }

@@ -80,7 +80,6 @@ describe('posts', () => {
       expect(moderationData!.openai_omni_moderation_input_sha256).toEqual(content_sha256)
       expect(moderationData!.openai_omni_moderation_content_sha256).toEqual(content_sha256)
 
-      // Verify the API was not called since we reused existing results
       expect(requestOpenAIModeration).not.toHaveBeenCalled()
     })
 
@@ -133,7 +132,6 @@ describe('posts', () => {
       expect(result.results).toBeUndefined()
       expect(result.content_sha256).toEqual(content_sha256)
 
-      // Verify the API was not called since moderation is up to date
       expect(requestOpenAIModeration).not.toHaveBeenCalled()
     })
 
@@ -152,7 +150,6 @@ describe('posts', () => {
       expect(result.skipped).toBe(true)
       expect(result.reason).toBe('no_content_to_moderate')
 
-      // Verify the API was not called since there's no content
       expect(requestOpenAIModeration).not.toHaveBeenCalled()
     })
 

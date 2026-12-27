@@ -8,11 +8,10 @@ import {
   type Request,
   type Response,
 } from '@playwright/test'
-import { DESKTOP_VIEWPORT } from '@vouchington/playwright'
+import { DESKTOP_VIEWPORT, PageLoadApiRequests } from '@vouchington/playwright'
 import { SHORT_WAIT_TIMEOUT_MS } from '../timeouts.mts'
 import { KNOWN_NARROW_OVERFLOW_BUG_PATTERNS, KNOWN_BARE_TITLE_BUG_PATTERNS } from './aliases.mts'
 import { ROUTE_SWEEP_MOBILE_VIEWPORT, type RouteSweepPersona } from './catalog.mts'
-import { PageLoadApiRequests } from './duplicate-api-requests.mts'
 import { assertRouteLayout } from './layout-invariants.mts'
 
 /**
@@ -71,7 +70,7 @@ async function assertSingleRoute(
   // The load ends here; the 320px resize below may remount components and refetch.
   expect(
     buffers.loadApiRequests.stop(),
-    `[${persona}] ${route.path}: the load sent the same API request more than once; fetch shared data once (server render or a shared store) or allow-list it in KNOWN_DUPLICATE_API_REQUESTS`,
+    `[${persona}] ${route.path}: the load sent the same API request more than once; fetch shared data once (server render or a shared store) or allow it, with a reason, in PageLoadApiRequests' allowed option`,
   ).toStrictEqual([])
 
   await assertRouteLayout(page, persona, route, 'desktop')
@@ -171,7 +170,7 @@ export async function assertRouteSweepBatch(
     }
   }
   const onFrameNavigated = (frame: Frame) => {
-    if (frame === page.mainFrame()) buffers.loadApiRequests.commit()
+    if (frame === page.mainFrame()) buffers.loadApiRequests.commit(frame.url())
   }
   const onResponse = (response: Response) => {
     if (!forbidMyApi) return

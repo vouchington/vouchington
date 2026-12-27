@@ -77,10 +77,6 @@ describe('index', () => {
         message: 'Community is archived',
       })
     })
-
-    // Prompt-slot-deactivation side effect test relocated to
-    // @services/community-agent-prompts/deactivate-on-membership-change.test.mts — see that file's
-    // header comment for why (avoids recreating the communities<->community-agent-prompts cycle).
   })
 
   describe('searchCommunityMembers', () => {

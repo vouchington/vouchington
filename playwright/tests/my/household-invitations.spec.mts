@@ -1,14 +1,20 @@
-import { navigateTo } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage, waitForHydrated } from '../../helpers/hydration.mts'
+import {
+  createHouseholdInvitation,
+  revokeHouseholdInvitation,
+} from '../../../backend/services/individuals-households/household-invitations/invitations.mts'
 import { createTestUserDirect } from '../../../backend/test-helpers/entities/users-direct.mts'
 import {
   insertTestHousehold,
   insertTestHouseholdInvitation,
 } from '../../../backend/test-helpers/entities/households.mts'
-import { randomSuffix, requireTestValue } from '@vouchington/playwright'
+import type { PrivateUser } from '../../../backend/services/users/types.mts'
+import { MOBILE_VIEWPORTS, randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { test, expect } from '../../helpers/test.mts'
 
 let fixture: {
+  owner: PrivateUser
   ownerId: string
   ownerUsername: string
   inviteeId: string
@@ -30,6 +36,7 @@ test.beforeEach(async () => {
   )
   const household = await insertTestHousehold(owner.id)
   fixture = {
+    owner,
     ownerId: owner.id,
     ownerUsername: owner.username!,
     inviteeId: invitee.id,
@@ -129,4 +136,58 @@ test('invitee with many received invitations sees a load-more control', async ({
   await navigateTo(page, '/my/household')
 
   await expect(page.getByTestId('household-invitations-view-load-more')).toBeVisible()
+})
+
+test('invitee accepts from the notice on a phone and both people see the membership', async ({
+  page,
+  withMonitoredPage,
+}) => {
+  const { owner, inviteeId, inviteeUsername, householdId } = fixture
+  await createHouseholdInvitation(owner, householdId, { user: inviteeId, relationship: 'Sibling' })
+  await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
+  await loginAsUser(page, inviteeId)
+  await navigateTo(page, '/my/notifications')
+  await page.getByTestId('notification-row-open-full').click()
+  await expect(page).toHaveURL('/my/household')
+  // The notice opens the page with a full load, so its buttons need their handlers first.
+  await waitForHydrated(page)
+
+  await page.getByTestId('household-invitations-view-accept').click()
+  await expect(page.getByTestId('household-invitation-row')).toHaveCount(0)
+  const memberRow = page.getByTestId('household-member-row').filter({ hasText: 'Sibling' })
+  await expect(memberRow).toContainText(`@${inviteeUsername}`)
+  await reloadPage(page)
+  await expect(memberRow).toContainText(`@${inviteeUsername}`)
+  await expect(page.getByTestId('household-invitation-row')).toHaveCount(0)
+
+  await withMonitoredPage(async ownerPage => {
+    await loginAsUser(ownerPage, owner.id)
+    await navigateTo(ownerPage, '/my/household')
+    await expect(
+      ownerPage.getByTestId('household-member-row').filter({ hasText: 'Sibling' }),
+    ).toContainText(`@${inviteeUsername}`)
+    await expect(ownerPage.getByTestId('household-invitation-row')).toHaveCount(0)
+  })
+})
+
+test.describe('An invitation revoked while the invitee reads it', () => {
+  test.use({
+    locale: 'es',
+    allowErrorToasts: 'The invitee is told that the invitation is gone',
+  })
+
+  test('leaves the list with a translated reason', async ({ page }) => {
+    const { owner, inviteeId, householdId } = fixture
+    const { invitation } = await createHouseholdInvitation(owner, householdId, { user: inviteeId })
+    await loginAsUser(page, inviteeId)
+    await navigateTo(page, '/my/household')
+    const row = page.getByTestId('household-invitation-row')
+    await expect(row).toBeVisible()
+    await revokeHouseholdInvitation(owner, householdId, invitation.id)
+
+    await row.getByTestId('household-invitations-view-accept').click()
+
+    await expect(page.getByText('Esta invitación ya se respondió o se canceló.')).toBeVisible()
+    await expect(row).toHaveCount(0)
+  })
 })

@@ -157,9 +157,22 @@ test.describe('Group DM thread — owner view', () => {
     await expect(page.getByTestId('policy-all-members')).toBeVisible()
   })
 
-  test('add participant via autocomplete', async ({ page }) => {
+  test('adding a participant refreshes the roster after a member leaves', async ({
+    page,
+    withMonitoredPage,
+  }) => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/messages/${addParticipantConvId}`)
+
+    const header = page.getByTestId('group-thread-header')
+    const member = `gdm-member-${inviteeSuffix}`
+    await expect(header).toContainText(member)
+    await withMonitoredPage(async memberPage => {
+      await loginAsUser(memberPage, memberUserId)
+      await navigateTo(memberPage, `/messages/${addParticipantConvId}`)
+      await memberPage.getByTestId('leave-conversation-button').click()
+      await expect(memberPage).toHaveURL('/messages')
+    })
 
     await page.getByTestId('add-participant-button').click()
     await expect(page.getByTestId('participants-panel-cancel-add')).toBeVisible()
@@ -169,7 +182,12 @@ test.describe('Group DM thread — owner view', () => {
     await expect(page.getByTestId('add-participant-item').first()).toBeVisible()
     await page.getByTestId('add-participant-item').first().click()
 
-    await expect(page.getByTestId('participant-item')).toHaveCount(3)
+    const invitee = `gdm-invitee-${inviteeSuffix}`
+    await expect(header).toContainText(invitee)
+    await expect(header).not.toContainText(member)
+    await expect(page.getByTestId('participants-panel')).toContainText(invitee)
+    await expect(page.getByTestId('participants-panel')).not.toContainText(member)
+    await expect(page.getByTestId('participant-item')).toHaveCount(2)
   })
 
   test('remove participant with confirm step', async ({ page }) => {

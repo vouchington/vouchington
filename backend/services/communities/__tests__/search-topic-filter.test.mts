@@ -39,7 +39,6 @@ describe('searchCommunities – topicIds filter', () => {
       createdById: user.id,
     })
 
-    // Only add the topic to communityA
     await insertTestCommunityListItem({
       communityId: communityA.id,
       itemType: 'topic',

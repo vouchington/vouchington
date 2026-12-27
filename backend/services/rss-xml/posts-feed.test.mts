@@ -87,7 +87,6 @@ describe('buildPostsRssFeed', () => {
 
     expect(xml).toContain('<strong>bold</strong>')
     expect(xml).toContain('<em>italic</em>')
-    // Must not contain raw markdown syntax
     expect(xml).not.toContain('**bold**')
     expect(xml).not.toContain('*italic*')
   })
@@ -105,7 +104,6 @@ describe('buildPostsRssFeed', () => {
 
     expect(xml).toContain('href="https://example.com"')
     expect(xml).toContain('Example')
-    // Must not show raw markdown link syntax
     expect(xml).not.toContain('[Example](https://example.com)')
   })
 
@@ -120,7 +118,6 @@ describe('buildPostsRssFeed', () => {
 
     const xml = await buildPostsRssFeed({ username: testUsername })
 
-    // Script tags must not appear in description blocks
     const descriptions = extractDescriptions(xml)
     expect(descriptions.length).toBeGreaterThan(0)
     for (const desc of descriptions) {
@@ -157,7 +154,6 @@ describe('buildPostsRssFeed', () => {
 
     const xml = await buildPostsRssFeed({ username: testUsername })
 
-    // Should still produce valid XML
     expect(xml).toContain('<?xml')
     expect(xml).toContain('<rss')
   })
@@ -194,7 +190,6 @@ describe('buildPostsRssFeed', () => {
 
     const xml = await buildPostsRssFeed({ username: deletedUsername })
 
-    // Should not contain the deleted post content
     expect(xml).not.toContain('This post is deleted')
   })
 

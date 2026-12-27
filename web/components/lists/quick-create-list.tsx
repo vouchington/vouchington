@@ -83,7 +83,7 @@ export function QuickCreateList({
       </div>
       <CharacterLimitError
         id={`${id}-limit`}
-        value={name}
+        value={name.trim()}
         max={LIST_NAME_MAX_LENGTH}
       />
       <p

@@ -55,7 +55,6 @@ describe('community ban enforcement — post creation', () => {
         insertTestCommunityMember({ communityId: community.id, userId: user!.id }),
       ])
 
-      // Owner creates an approved community post
       const postId = await insertTestPost({
         title: `Community post for comment ban test ${createRandomString(8)}`,
         slug: `ban-comment-test-${createRandomString(8)}`,

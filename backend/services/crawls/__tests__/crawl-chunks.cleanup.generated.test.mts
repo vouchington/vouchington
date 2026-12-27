@@ -44,7 +44,6 @@ describe('cleanup.generated', () => {
 
     await finalizeChunksIfCompleteForMany([crawl.id])
 
-    // Verify chunk still exists
     const afterDeleteCount = await countCrawlChunks({ urlId: url!.id, crawlId: crawl.id })
     expect(afterDeleteCount).toBe(1)
     expect(await getCrawlEmbeddingsGeneratedAt(url!.id, crawl.id)).not.toBeNull()
@@ -58,7 +57,6 @@ describe('cleanup.generated', () => {
       crawler_type: 'fetch',
     })
     const crawl = await createCrawl(url!.id, crawler.id)
-    // Create chunk without embedding
     await insertTestCrawlChunk({
       urlId: url!.id,
       crawlId: crawl.id,
@@ -69,7 +67,6 @@ describe('cleanup.generated', () => {
 
     await finalizeChunksIfCompleteForMany([crawl.id])
 
-    // Verify embeddings_generated_at is still NULL
     const embeddingsGeneratedAt = await getCrawlEmbeddingsGeneratedAt(url!.id, crawl.id)
     expect(embeddingsGeneratedAt).toBeNull()
   })
@@ -82,7 +79,6 @@ describe('cleanup.generated', () => {
       crawler_type: 'fetch',
     })
     const oldCrawl = await createCrawl(url!.id, crawler.id)
-    // Create old chunk
     await insertTestCrawlChunk({
       urlId: url!.id,
       crawlId: oldCrawl.id,
@@ -95,7 +91,6 @@ describe('cleanup.generated', () => {
 
     const newCrawl = await createCrawl(url!.id, crawler.id)
 
-    // Create new chunk with embedding
     await insertTestCrawlChunk({
       urlId: url!.id,
       crawlId: newCrawl.id,
@@ -108,15 +103,12 @@ describe('cleanup.generated', () => {
 
     await finalizeChunksIfCompleteForMany([newCrawl.id])
 
-    // Verify embeddings_generated_at is set
     const embeddingsGeneratedAt = await getCrawlEmbeddingsGeneratedAt(url!.id, newCrawl.id)
     expect(embeddingsGeneratedAt).not.toBeNull()
 
-    // Verify old chunks are deleted
     const oldChunksCount = await countCrawlChunks({ urlId: url!.id, crawlId: oldCrawl.id })
     expect(oldChunksCount).toBe(0)
 
-    // Verify new chunk still exists
     const newChunksCount = await countCrawlChunks({ urlId: url!.id, crawlId: newCrawl.id })
     expect(newChunksCount).toBe(1)
   })
@@ -129,11 +121,9 @@ describe('cleanup.generated', () => {
       crawler_type: 'fetch',
     })
     const crawl = await createCrawl(url!.id, crawler.id)
-    // Set embeddings_generated_at manually
     const fixedDate = new Date('2025-01-01T00:00:00Z')
     await updateCrawlEmbeddingsGeneratedAt(url!.id, crawl.id, fixedDate)
 
-    // Create chunk with embedding
     await insertTestCrawlChunk({
       urlId: url!.id,
       crawlId: crawl.id,
@@ -146,7 +136,6 @@ describe('cleanup.generated', () => {
 
     await finalizeChunksIfCompleteForMany([crawl.id])
 
-    // Verify embeddings_generated_at is still the old date
     const embeddingsGeneratedAt = await getCrawlEmbeddingsGeneratedAt(url!.id, crawl.id)
     expect(new Date(embeddingsGeneratedAt!).toISOString()).toBe(fixedDate.toISOString())
   })

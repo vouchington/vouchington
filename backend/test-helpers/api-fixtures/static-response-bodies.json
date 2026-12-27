@@ -670,7 +670,50 @@
         "placement_id": "00000000-0000-7000-8000-000000000312",
         "placement_revision": 4
       }
-    }
+    },
+    "participants": [
+      {
+        "conversation_id": "00000000-0000-7000-8000-000000000101",
+        "created_at": "2026-07-01T10:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000301",
+        "profile_image_id": null,
+        "removed_at": null,
+        "role": "owner",
+        "user_id": "00000000-0000-7000-8000-000000000001",
+        "username": "fixtureuser",
+        "profile_image_placement": null
+      },
+      {
+        "conversation_id": "00000000-0000-7000-8000-000000000101",
+        "created_at": "2026-07-01T10:00:00Z",
+        "id": "00000000-0000-7000-8000-000000000302",
+        "profile_image_id": "00000000-0000-7000-8000-000000000211",
+        "removed_at": null,
+        "role": "member",
+        "user_id": "00000000-0000-7000-8000-000000000002",
+        "username": "alice",
+        "profile_image_placement": {
+          "image_id": "00000000-0000-7000-8000-000000000211",
+          "placement_id": "00000000-0000-7000-8000-000000000311",
+          "placement_revision": 3
+        }
+      },
+      {
+        "conversation_id": "00000000-0000-7000-8000-000000000101",
+        "created_at": "2026-07-01T10:04:00Z",
+        "id": "00000000-0000-7000-8000-000000000303",
+        "profile_image_id": "00000000-0000-7000-8000-000000000212",
+        "removed_at": null,
+        "role": "member",
+        "user_id": "00000000-0000-7000-8000-000000000003",
+        "username": "bob",
+        "profile_image_placement": {
+          "image_id": "00000000-0000-7000-8000-000000000212",
+          "placement_id": "00000000-0000-7000-8000-000000000312",
+          "placement_revision": 4
+        }
+      }
+    ]
   },
   "native.messages.participant-remove.default": null,
   "native.messages.policy.default": {
@@ -3059,6 +3102,7 @@
   },
   "native.content-limits.default": {
     "post_images_max": 20,
+    "post_markdown_max_length": 40000,
     "review_experience_links_max_items": 20,
     "copyright_claimant_targets_max": 20,
     "follower_distribution_recipients_max": 100
@@ -3185,15 +3229,16 @@
     "namespace": {
       "namespace": "post-content-limits-config",
       "label": "Post Content Limits",
-      "description": "Limits for experience topics, review links, ratings and images in post payloads.",
-      "field_count": 4,
+      "description": "Limits for text length, experience topics, review links, ratings and images in post payloads.",
+      "field_count": 5,
       "can_view": true,
       "can_update": false,
       "config": {
         "experience_topic_ids_max_items": 5,
         "review_experience_links_max_items": 20,
         "review_topic_ratings_max_items": 5,
-        "post_images_max": 20
+        "post_images_max": 20,
+        "post_markdown_max_length": 40000
       },
       "fields": [
         {
@@ -3234,6 +3279,16 @@
           "description": "Maximum images attached to one post. Lowering it rejects new writes above it; posts already stored above it stay readable.",
           "min_value": 1,
           "max_value": 50,
+          "integer": true
+        },
+        {
+          "name": "post_markdown_max_length",
+          "type": "number",
+          "value": 40000,
+          "default_value": 40000,
+          "description": "Maximum characters in the text of one post or comment. Lowering it rejects new or changed text above it; longer text already saved stays readable.",
+          "min_value": 1000,
+          "max_value": 250000,
           "integer": true
         }
       ]

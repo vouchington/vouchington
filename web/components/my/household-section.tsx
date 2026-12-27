@@ -3,7 +3,7 @@ import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { Button } from '@/components/ui/button'
 import type { Translator } from '@ts-shared/ui-messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRowFocus } from '@vouchington/react-focus'
 import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import { HouseholdFinancialAccess } from './household-financial-access'
 import type { HouseholdMembership, HouseholdSection } from '@/types/my'
@@ -144,6 +144,7 @@ export function HouseholdSectionView({
                     )}
                   </div>
                   {section.isOwner &&
+                    membership.individual.user_id !== section.household.owner_user_id &&
                     (confirmingKey === requestKey ? (
                       <div
                         className='flex flex-wrap gap-2'

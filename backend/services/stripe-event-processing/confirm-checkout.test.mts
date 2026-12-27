@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as checkout from '@modules/stripe/checkout'
-import { createTestUser } from '@voucha/test-helpers'
+import { createTestSku, createTestUser } from '@voucha/test-helpers'
 import {
   paidMembershipCheckout,
   seedMembershipCheckout,
@@ -13,7 +13,13 @@ describe('confirmCheckout', () => {
   it('only includes the committed overview for the owner of a paid membership checkout', async () => {
     const user = await createTestUser()
     const other = await createTestUser()
-    const id = await seedMembershipCheckout(user.id)
+    const sku = await createTestSku({
+      plan: 'plus',
+      interval: 'yearly',
+      provider_environment: 'test',
+      provider_application_id: 'voucha-web',
+    })
+    const id = await seedMembershipCheckout(user.id, sku.id, sku.membership_provider_product_id)
     const session = await paidMembershipCheckout(id)
     const retrieve = vi
       .spyOn(checkout, 'retrieveCheckoutSession')

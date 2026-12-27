@@ -1,8 +1,12 @@
 'use client'
-import { useId, useRef, useState } from 'react'
+import { PublishedCommentChange } from './published-comment-change'
+import { use, useId, useRef, useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { CharacterLimitError } from '@/components/shared/character-limit-error'
+import { usePostMarkdownLimit } from '@/hooks/use-post-markdown-limit'
+import { getPostMarkdownLimitDisplayMessages } from '@/lib/api/post-markdown-limit-message'
 import { CommentReplyActions } from './comment-reply-actions'
 import { CommentSignInPrompt } from './comment-sign-in-prompt'
 import { CommentReplyPreview } from './comment-reply-preview'
@@ -45,6 +49,7 @@ export function CommentReplyForm({
   dataPw = 'comment-reply-textarea',
 }: CommentReplyFormProps) {
   const t = useTranslations()
+  const recordChange = use(PublishedCommentChange)
   const uiLocale = useUiLocale()
   const resolvedPlaceholder =
     placeholder ?? t('extracted.comments.commentReplyForm.writeAComment_a89a1ed2')
@@ -62,6 +67,7 @@ export function CommentReplyForm({
   const { previewHtml, previewLoading } = useCommentReplyPreview(showPreview, markdown, t)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textareaId = useId()
+  const markdownLimit = usePostMarkdownLimit(markdown.trim())
   if (!isAuthenticated) {
     return <CommentSignInPrompt />
   }
@@ -73,7 +79,7 @@ export function CommentReplyForm({
   }
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!markdown.trim() || isSubmitting) return
+    if (!markdown.trim() || markdownLimit.isTooLong || isSubmitting) return
     setQuotaError(null)
     setIsSubmitting(true)
 
@@ -100,6 +106,7 @@ export function CommentReplyForm({
         textareaRef.current.style.height = 'auto'
       }
       notifySuccess(t('extracted.comments.commentReplyForm.commentPosted_f79769cc'))
+      if (comment.clearance_status === 'approved') recordChange?.('added', comment)
       onSuccess(comment, html)
     } catch (err) {
       const quota = readContributionQuotaError(t, uiLocale, err, 'comment')
@@ -108,6 +115,7 @@ export function CommentReplyForm({
         fallback: t('extracted.comments.commentReplyForm.failedToPostComment_791ab06b'),
         displayMessageByCode: {
           USER_REPLY_BLOCKED: t('shared.relationBlocked.reply'),
+          ...getPostMarkdownLimitDisplayMessages(t, err),
           ...getContributionLimitDisplayMessages(t, uiLocale, err, 'comment'),
         },
         tags: { form: 'comment-reply' },
@@ -152,7 +160,16 @@ export function CommentReplyForm({
           disabled={isSubmitting}
           className='w-full resize-none'
           dir='auto'
+          aria-invalid={markdownLimit.isTooLong}
+          aria-describedby={`${textareaId}-limit`}
           data-pw={dataPw}
+        />
+      )}
+      {markdownLimit.max !== undefined && (
+        <CharacterLimitError
+          id={`${textareaId}-limit`}
+          value={markdown.trim()}
+          max={markdownLimit.max}
         />
       )}
       {showTurnstile && <TurnstileField turnstile={turnstile} />}
@@ -171,7 +188,7 @@ export function CommentReplyForm({
         </Label>
       </div>
       <CommentReplyActions
-        canSubmit={Boolean(markdown.trim()) && Boolean(turnstile.token)}
+        canSubmit={Boolean(markdown.trim()) && !markdownLimit.isTooLong && Boolean(turnstile.token)}
         isSubmitting={isSubmitting}
         showPreview={showPreview}
         onTogglePreview={() => setShowPreview(p => !p)}

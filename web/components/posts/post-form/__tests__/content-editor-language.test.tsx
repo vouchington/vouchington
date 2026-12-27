@@ -8,6 +8,7 @@ const editorProps = {
   activeTab: 'preview' as const,
   contentLocked: false,
   markdown: 'text',
+  markdownLimit: { max: undefined, isTooLong: false },
   postType: 'discussion' as const,
   previewLoading: false,
   reviewCharCount: 0,

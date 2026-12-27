@@ -5,7 +5,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { isLiveProviderProject } from '../vitest-live-provider-projects.ts'
 import { backendAliases, workerRuntimeTestingInline } from '../vitest-config/aliases.mts'
 
-// Typed locally, like backend/scripts/build: the test-helpers tsconfig only loads Node's types.
+// Typed locally, like backend/scripts/bun-compiler: the test-helpers tsconfig only loads Node's types.
 type PluginBuilder = {
   onResolve(
     options: { filter: RegExp },

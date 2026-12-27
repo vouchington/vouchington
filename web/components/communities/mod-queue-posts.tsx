@@ -1,6 +1,6 @@
 'use client'
 
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRowFocus } from '@vouchington/react-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
 import { ModQueuePostCard } from './mod-queue-post-card'

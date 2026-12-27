@@ -83,12 +83,13 @@ describe('DeleteCommentButton', () => {
   })
 
   it('reports delete failures via onError fallback', async () => {
+    const onDeleted = vi.fn<VitestLooseMock>()
     mockedDeletePost.mockRejectedValueOnce(new Error('Delete failed'))
 
     render(
       <DeleteCommentButton
         commentId='comment-1'
-        onDeleted={vi.fn<VitestLooseMock>()}
+        onDeleted={onDeleted}
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: /Delete/i }))
@@ -98,6 +99,7 @@ describe('DeleteCommentButton', () => {
 
     await waitFor(() => {
       expect(toastMock.error).toHaveBeenCalledWith('Failed to delete comment')
+      expect(onDeleted).not.toHaveBeenCalled()
     })
   })
 })

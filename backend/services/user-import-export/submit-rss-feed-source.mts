@@ -1,4 +1,5 @@
-import assert from 'http-assert'
+import { createCodedError } from '@vouchington/sentry'
+import { INVALID_URL } from '@modules/on-error/error-codes'
 import type { BasicUser } from '@services/users/types'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import { assertWithinContributionSubmissionLimit } from '@services/contribution-gating/limits'
@@ -13,7 +14,8 @@ export async function submitRssFeedSource(
   follow = true,
 ) {
   const validation = validateRssFeedUrl(rawUrl)
-  assert(validation.valid, 422, 'rss_feed_url must be a valid URL')
+  if (!validation.valid)
+    throw createCodedError(422, 'rss_feed_url must be a valid URL', INVALID_URL)
   await assertWithinContributionSubmissionLimit(
     currentUser,
     await getUserActivePlan(currentUser.id),

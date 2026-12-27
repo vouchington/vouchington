@@ -2,6 +2,7 @@ import { uploadPostProof } from '@/lib/api/client/post-proof'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { getContributionLimitDisplayMessages } from '@/lib/api/contribution-limit-message'
+import { getPostMarkdownLimitDisplayMessages } from '@/lib/api/post-markdown-limit-message'
 import { useState } from 'react'
 import { apiErrorText } from '@/lib/api/display-message'
 import { ApiError } from '@vouchington/api-client'
@@ -143,6 +144,7 @@ export function usePostFormSubmit({
         [IMAGE_PLACEMENT_LIMIT_REACHED]: t(IMAGE_PLACEMENT_LIMIT_MESSAGE),
         POST_IMAGE_LIMIT_REACHED: t('shared.postImageLimit'),
         POST_CATEGORY_LIMIT_REACHED: t('shared.postCategoryLimit'),
+        ...getPostMarkdownLimitDisplayMessages(t, err),
         ...getContributionLimitDisplayMessages(t, uiLocale, err, 'post'),
       },
       tags: { form: 'post-submit' },

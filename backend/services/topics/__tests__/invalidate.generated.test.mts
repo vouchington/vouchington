@@ -36,18 +36,14 @@ describe('invalidate.generated (topics)', () => {
     await getTopicByAnyCached(topic.id)
     await getTopicByAnyCached(topic.slug)
 
-    // Verify uppercase key resolves to same cache
     const cached1 = (await getTopicByAnyCached(topic.id.toUpperCase())) as Topic | null
     expect(cached1!.id).toBe(topic.id)
 
-    // Invalidate with uppercase key
     await invalidate.topics(topic.id.toUpperCase())
 
-    // Both lowercase and uppercase should be invalidated
     const result1 = (await getTopicByAnyCached(topic.id)) as Topic | null
     const result2 = (await getTopicByAnyCached(topic.id.toUpperCase())) as Topic | null
 
-    // Should refetch (cache was cleared)
     expect(result1!.id).toBe(topic.id)
     expect(result2!.id).toBe(topic.id)
   })
@@ -63,13 +59,11 @@ describe('invalidate.generated (topics)', () => {
     const cached = (await getTopicByAnyCached(topic.slug)) as Topic | null
     expect(cached!.id).toBe(topic.id)
 
-    // Soft-delete the topic
     await softDeleteTopic(topic.id, user!.id)
 
     // Invalidate by id only - slug cache must also be cleared
     await invalidate.topics(topic.id)
 
-    // Slug cache should be cleared, refetch returns null (deleted topic)
     const result = await getTopicByAnyCached(topic.slug)
     expect(result).toBeNull()
   })
@@ -85,13 +79,11 @@ describe('invalidate.generated (topics)', () => {
     const cached = (await getTopicByAnyCached(topic.id)) as Topic | null
     expect(cached!.id).toBe(topic.id)
 
-    // Soft-delete the topic
     await softDeleteTopic(topic.id, user!.id)
 
     // Invalidate by slug only - id cache must also be cleared
     await invalidate.topics(topic.slug)
 
-    // Id cache should be cleared, refetch returns null (deleted topic)
     const result = await getTopicByAnyCached(topic.id)
     expect(result).toBeNull()
   })

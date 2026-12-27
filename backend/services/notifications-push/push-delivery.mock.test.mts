@@ -52,11 +52,7 @@ describe('deliverClaimedNotificationPushIntent', () => {
   it('sends browser push to active unexpired subscriptions', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     await upsertWebPushSubscription({
       userId: recipient.id,
       endpoint: 'https://push.example.com/active-subscription',
@@ -181,11 +177,7 @@ describe('deliverClaimedNotificationPushIntent', () => {
   it('soft-deletes expired subscriptions before delivery', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     await upsertWebPushSubscription({
       userId: recipient.id,
       endpoint: 'https://push.example.com/expired-subscription',
@@ -207,11 +199,7 @@ describe('deliverClaimedNotificationPushIntent', () => {
   it('soft-deletes permanently rejected push endpoints', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     const subscription = await upsertWebPushSubscription({
       userId: recipient.id,
       endpoint: 'https://push.example.com/gone-subscription',
@@ -238,11 +226,7 @@ describe('deliverClaimedNotificationPushIntent', () => {
   it('releases the durable lease without reopening the notification claim', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     await upsertWebPushSubscription({
       userId: recipient.id,
       endpoint: 'https://push.example.com/retryable-subscription',

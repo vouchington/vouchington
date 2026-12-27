@@ -22,12 +22,10 @@ describe('syncFacebookFriends', () => {
   const friendFacebookUserId = `fb-friend-${createRandomString(10)}`
 
   beforeAll(async () => {
-    // Insert test facebook account with a fake access token
     await insertTestOAuthAccount('facebook', facebookUserId, null)
     const user = await createTestUserDirect()
     await connectTestOAuthAccount('facebook', user.id, facebookUserId)
     await setTestOAuthAccountAccessToken('facebook', facebookUserId, 'fake-access-token')
-    // Insert test friend account
     await insertTestOAuthAccount('facebook', friendFacebookUserId, null)
   })
 

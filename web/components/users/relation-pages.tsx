@@ -6,7 +6,7 @@ import {
 import { mergePageResultsById } from '@ts-shared/utils/collections'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { EmptyState } from '@/components/shared/empty-state'
-import { useRemovalFocus } from '@/hooks/use-removal-focus'
+import { useRemovalFocus } from '@vouchington/react-focus'
 import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginated-list'
 import { getPaginatedPage } from '@/lib/api/client'
 import type { ListResponse } from '@/types/api-responses/shared'
