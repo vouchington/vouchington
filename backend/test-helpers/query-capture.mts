@@ -38,8 +38,8 @@ export function stopTestQueryCapture(): CapturedTestQuery[] {
 /**
  * Queries issued by `operation`. `backend-data-stores` shares one fork across files, and the
  * elections worker in that fork runs other tests' jobs while capture is on. Those jobs are a
- * different async context, so they stay out of this snapshot. A descendant still running from an
- * earlier capture writes into that capture's own buffer.
+ * different async context, so they stay out of this snapshot. So do queries from a descendant still
+ * running after its own capture ended: nothing records them.
  */
 export async function withCapturedTestQueries<Result>(
   operation: () => Promise<Result>,
