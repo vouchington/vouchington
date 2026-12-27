@@ -104977,7 +104977,7 @@
       "path": "/api/v1/admin/topic-claims",
       "pending": true,
       "responseSchema": {
-        "hash": "ea82f7a28c097dd0099b389f22c79369aa33e16a5e513786f02aa82a0b59fb05",
+        "hash": "24764285ccfeb0eb2d59747a07155eaa63f552a3f0f1f0b5943d83b54a9471ad",
         "key": "native.moderation.topic-claims.pending"
       },
       "route": {
