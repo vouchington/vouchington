@@ -11,6 +11,7 @@ import {
   readContributionQuotaError,
   type ContributionQuotaError,
 } from '@/lib/api/contribution-limit-message'
+import { getPostMarkdownLimitDisplayMessages } from '@/lib/api/post-markdown-limit-message'
 import type { useTranslations } from '@/lib/i18n/use-translations'
 
 interface SubmitCallbacks {
@@ -91,7 +92,10 @@ export async function submitTopicRecommendation(
         onSetSubmitting(false)
         return
       }
-      onError(err, { fallback: t('extracted.actions.failedToSaveRecommendation_7564c32f') })
+      onError(err, {
+        fallback: t('extracted.actions.failedToSaveRecommendation_7564c32f'),
+        displayMessageByCode: getPostMarkdownLimitDisplayMessages(t, err),
+      })
       onSetSubmitting(false)
       return
     }

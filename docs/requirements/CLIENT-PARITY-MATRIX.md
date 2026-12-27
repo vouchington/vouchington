@@ -65,6 +65,8 @@ the clients repository yet.
 ### Posts, feeds, and search
 
 - Handle `POST_TITLE_TOO_LONG`.
+- Read `post_markdown_max_length` from `GET /api/v1/content-limits` and warn before posting. Handle
+  `POST_MARKDOWN_TOO_LONG`, whose `limit` is the current maximum.
 - Handle `POST_WRITE_SERIALIZATION_CONFLICT` as a retryable write. Web has this gap too.
 - Show the retry time from `POSTING_COOLDOWN` and `CONTRIBUTION_QUOTA_EXCEEDED`, and the plans link
   when `can_upgrade` is true.
@@ -109,6 +111,7 @@ the clients repository yet.
 ### Households, billing, and notifications
 
 - Read `membership_pages` for shared households, and explain the household limit codes.
+- Drop a household invitation that fails with `HOUSEHOLD_INVITATION_NOT_PENDING`, reload the households, and say it was already answered or revoked.
 - Confirm a Stripe return with `POST /api/v1/my/checkout-confirmation`, and resume identity
   verification with `POST /api/v1/my/identity-verification/session-url`.
 - Explain the paid, staff-grant, and busy conflicts when staff grant or revoke a membership, and a
@@ -120,10 +123,17 @@ the clients repository yet.
 - Show `N+` when `unread_count_capped` is true, refresh on `poll_interval_seconds`, and ignore an
   unread count observed earlier than the one on screen.
 - Handle `LANDING_PAGE_SLUG_TAKEN`.
+- Require a handle for a platform profile link, and explain `PROFILE_LINK_HANDLE_INVALID`.
 - Handle `IMPORT_FILE_HAS_NO_FEEDS` when an uploaded feed list is empty.
+- Handle `INVALID_URL` when a single source address is submitted, with the text for a bad address.
 - Swift: poll pending analytics in the inline admin rows.
 
 ### Staff and MCP
+
+- Swift and .NET still need to show plain-text excerpts on community and staff report cards
+  and link to the full comment or post when the excerpt is truncated.
+- Swift and .NET need to use `preview.declared_language` and `preview.lingua_rs_detected_language`
+  for the excerpt independently of the title.
 
 - Show and filter report clusters by `about_community_moderator`.
 - Finish the copyright AI review flows

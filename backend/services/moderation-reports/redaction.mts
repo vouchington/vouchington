@@ -26,6 +26,7 @@ export async function listRedactedModerationReports(
   const { reports, hasNextPage, hasPreviousPage } = await listModerationReports(
     {
       ...options,
+      includePreview: false,
       excludeSystemGenerated: true,
       allowUnpublishedCommunityPosts: true,
     },

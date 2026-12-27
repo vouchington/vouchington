@@ -1,3 +1,4 @@
+import { assertPostMarkdownLength } from '@services/posts/markdown-limit'
 import { assertPostTitleLength } from '@services/posts/title-limit'
 import assert from 'http-assert'
 import type { TransactionQuery } from '@data-stores/psql'
@@ -85,6 +86,7 @@ export function assertPostWriteUpdatePreflight(
   changes: UpdatePostChanges,
 ) {
   assertPostTitleLength(changes.title)
+  assertPostMarkdownLength(changes.markdown, post.markdown)
   if (post.post_type !== 'topic_recommendation')
     assertPostUpdatePreflight(currentUser, post, changes)
 }

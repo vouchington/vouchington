@@ -12,7 +12,7 @@ vi.mock(import('@/lib/api/client/topics'), () => ({
 }))
 
 // Mock TopicAutocomplete to a simple controllable stub. The `label` prop carries
-// the server-seeded name; the `edit` button simulates clearOnTextEdit clearing.
+// the server-seeded name; the `edit` button simulates editing the text of a chosen topic.
 vi.mock(
   import('@/components/posts/topic-autocomplete'),
   () =>
@@ -27,7 +27,6 @@ vi.mock(
         label: string
         value: string | null
         onChange: (id: string) => void
-        clearOnTextEdit?: boolean
       }) => (
         <div data-testid={`topic-autocomplete-${id ?? label}`}>
           <span data-testid={`label-${id ?? label}`}>{label}</span>
@@ -204,7 +203,7 @@ describe('TypeAttributesSection', () => {
         typeAttrSaving={false}
       />,
     )
-    // Editing the search text clears the stored id (clearOnTextEdit -> onChange(''))
+    // Editing the search text clears the stored id (onChange(''))
     fireEvent.click(screen.getByTestId('edit-company_topic_id'))
     fireEvent.click(screen.getByRole('button', { name: 'Save Type Attributes' }))
     expect(handleSubmit).toHaveBeenCalledWith(

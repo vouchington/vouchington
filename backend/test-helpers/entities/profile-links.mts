@@ -7,11 +7,11 @@ import sql from 'sql-template-strings'
  */
 export async function insertTestProfileLink(
   userId: string,
-  link: { name: string; sortOrder?: number },
+  link: { name: string; sortOrder?: number; linkType?: 'url' | 'github' },
 ): Promise<string> {
   const { rows } = await write<{ id: string }>(sql`/* insertTestProfileLink */
     INSERT INTO user_profile_links (user_id, link_type, name, sort_order)
-    VALUES (${userId}, 'url', ${link.name}, ${link.sortOrder ?? 0})
+    VALUES (${userId}, ${link.linkType ?? 'url'}, ${link.name}, ${link.sortOrder ?? 0})
     RETURNING id
   `)
   return rows[0]!.id

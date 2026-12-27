@@ -1,9 +1,8 @@
 import { createTestUser, insertTestCommunity } from '../../../backend/test-helpers/index.mts'
-import { requireTestValue } from '@vouchington/playwright'
+import { expectStableLayout, requireTestValue } from '@vouchington/playwright'
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
-import { expectStableLayout } from '../../helpers/layout-shift.mts'
 
 for (const [title, path, marker] of [
   ['signed-in list layout shift on /news', '/news', 'news-item-card'],
@@ -22,7 +21,7 @@ for (const [title, path, marker] of [
     await navigateTo(page, path)
     await page.waitForLoadState('load')
     await expect(page.getByTestId(marker).first()).toBeVisible()
-    await expectStableLayout(page)
+    await expectStableLayout(page, test.info())
   })
 }
 
@@ -34,7 +33,7 @@ test('signed-in layout shift on an explore page', async ({ page }) => {
   await navigateTo(page, '/explore/ai')
   await page.waitForLoadState('load')
   await expect(page.getByRole('heading', { name: 'AI tools', level: 1 })).toBeVisible()
-  await expectStableLayout(page)
+  await expectStableLayout(page, test.info())
 })
 
 test('signed-in layout shift on an explore page with cards', async ({ page }) => {
@@ -46,7 +45,7 @@ test('signed-in layout shift on an explore page with cards', async ({ page }) =>
   await navigateTo(page, '/explore/communities')
   await page.waitForLoadState('load')
   await expect(page.getByTestId('landing-cards')).toBeVisible()
-  await expectStableLayout(page)
+  await expectStableLayout(page, test.info())
 })
 
 // Below 768 px the app shell re-renders once it knows it is on a phone. That must not throw away the
@@ -59,5 +58,5 @@ test('signed-in list layout shift on /news at phone width', async ({ page }) => 
   await navigateTo(page, '/news')
   await page.waitForLoadState('load')
   await expect(page.getByTestId('news-item-card').first()).toBeVisible()
-  await expectStableLayout(page)
+  await expectStableLayout(page, test.info())
 })

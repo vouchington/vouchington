@@ -137,6 +137,20 @@ describe('usePostFormSubmit', () => {
     )
   })
 
+  it('names the text limit the server applied', async () => {
+    mockedSubmitPost.mockRejectedValueOnce(
+      new ApiError('too long', 422, { code: 'POST_MARKDOWN_TOO_LONG', limit: 5000 }),
+    )
+    const router = { push: vi.fn<VitestLooseMock>() }
+    const { result } = renderHook(() =>
+      usePostFormSubmit({ isEdit: false, router, submitInput: buildInput }),
+    )
+    await act(async () => {
+      await result.current.handleSubmitPost()
+    })
+    expect(toastMock.error).toHaveBeenCalledWith('Use 5000 characters or fewer.')
+  })
+
   it('shows translated category recovery guidance without an upgrade suggestion', async () => {
     mockedSubmitPost.mockRejectedValueOnce(
       Object.assign(new Error('capacity'), { code: 'POST_CATEGORY_LIMIT_REACHED' }),

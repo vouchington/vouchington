@@ -17,6 +17,7 @@ import {
 const { CONTENT_LIMITS } = vi.hoisted(() => ({
   CONTENT_LIMITS: {
     post_images_max: 4,
+    post_markdown_max_length: 1_000,
     review_experience_links_max_items: 5,
     copyright_claimant_targets_max: 6,
     follower_distribution_recipients_max: 7,

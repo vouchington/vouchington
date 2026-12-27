@@ -102,6 +102,7 @@ minimumReleaseAgeExclude:
   - '@vouchington/postgres-testing'
   - '@vouchington/queue-errors'
   - '@vouchington/rate-limit'
+  - '@vouchington/react-focus'
   - '@vouchington/request-contract-validation'
   - '@vouchington/rss-crawler'
   - '@vouchington/rss-parser'

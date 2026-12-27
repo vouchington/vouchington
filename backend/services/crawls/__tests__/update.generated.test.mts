@@ -189,7 +189,6 @@ describe('update.generated', () => {
       crawler_type: 'fetch',
     })
     const crawl = await createCrawl(url!.id, crawler.id)
-    // Use different URL ID
     const url2 = await addUrl(user!.id, `https://example.com/update-different-${random}`)
     await expect(updateCrawl(crawl.id, url2!.id, { markdown: 'test' })).rejects.toThrow(
       'Crawl not found',

@@ -41,6 +41,8 @@ type ProjectTest = {
   dir?: string
   setupFiles?: string[]
   globalSetup?: string | string[]
+  runner?: string
+  browser?: unknown
   environment?: string
   env?: Record<string, string>
 }
@@ -56,6 +58,12 @@ const projectEntry = config.test?.projects?.find(
   (entry): entry is ProjectEntry => typeof entry !== 'string' && entry.test?.name === project,
 )
 const projectTest = projectEntry?.test
+// Preloads cannot run Vitest's file-level DB checks or transform stories into browser tests.
+// Browser mode can be disabled locally and enabled by CI for the same project.
+if (projectTest?.runner !== undefined || projectTest?.browser !== undefined) {
+  console.error(`${project}: unsupported Vitest runner or browser in vitest.config.mts`)
+  process.exit(2)
+}
 // The Node wrapper runs this exact global setup. Reject any unhandled change in either direction.
 const awsSetup = './backend/test-helpers/vitest.setup.aws-emulator-server.mts'
 const gcsSetup = './backend/test-helpers/vitest.setup.gcs-emulator-server.mts'

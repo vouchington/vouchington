@@ -41,11 +41,7 @@ describe('Web Push writer races', () => {
       userId: recipient.id,
       expirationTimeMs: competitor === 'expiration' ? 1 : null,
     })
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     const intent = await claimNotificationPushIntent(
       { user_id: recipient.id, notification_id: notification!.id },
       120,

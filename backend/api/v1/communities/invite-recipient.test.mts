@@ -110,7 +110,7 @@ describe('community invitation recipient', () => {
     async mode => {
       const { recipient, owner, send } = await setup()
       const follower = await createTestUser()
-      const [follow] = await createFollowNotification(recipient.id, follower.id, follower.username)
+      const [follow] = await createFollowNotification(recipient.id, follower.id)
       // The newer invitation is beyond the mark-all boundary and remains unread.
       await send()
       await muteUser(recipient, owner)

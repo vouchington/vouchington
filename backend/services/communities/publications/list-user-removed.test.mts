@@ -192,7 +192,6 @@ describe('listUserRemovedPosts', () => {
       postId,
       submittedById: author.id,
     })
-    // No unpublishedAt set — post is still published
 
     const { results } = await listUserRemovedPosts(author.id)
     const found = results.find(r => r.post_id === postId)

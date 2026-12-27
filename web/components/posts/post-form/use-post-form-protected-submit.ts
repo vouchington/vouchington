@@ -2,6 +2,7 @@ import { useRef, type Dispatch, type RefObject, type SetStateAction, type Submit
 import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields-state'
 import type { ExperienceFieldErrors } from '../experience-validation'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { usePostMarkdownLimit } from '@/hooks/use-post-markdown-limit'
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { useRecaptchaToken } from '@/hooks/use-recaptcha-token'
 import { getReviewMetrics } from './review-metrics'
@@ -136,6 +137,7 @@ export function usePostFormProtectedSubmit({
     }),
   })
   const reviewMetrics = getReviewMetrics({ contentLocked, isAdmin, markdown, postType })
+  const markdownLimit = usePostMarkdownLimit(contentLocked ? '' : markdown, post?.markdown)
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (profileBlocksSubmit) return
@@ -152,6 +154,9 @@ export function usePostFormProtectedSubmit({
     const valid = validatePostForm({
       t,
       titleLimitMessage: t('shared.postTitleLimit'),
+      markdownLimitMessage: markdownLimit.isTooLong
+        ? t('shared.characterLimit', { max: markdownLimit.max! })
+        : undefined,
       title: contentLocked ? '' : title,
       isSubmitting: submit.isSubmitting,
       isUploading: imageState.isUploading,
@@ -159,6 +164,7 @@ export function usePostFormProtectedSubmit({
       postType,
       reviewContentValid: reviewMetrics.valid,
       reviewTopics: reviews.reviewTopics,
+      discussionCategories: discussions.discussionCategories,
     })
     if (!valid || isSubmittingRef.current) return
     isSubmittingRef.current = true
@@ -171,5 +177,5 @@ export function usePostFormProtectedSubmit({
       isSubmittingRef.current = false
     }
   }
-  return { handleSubmit, reviewMetrics, submit, turnstile }
+  return { handleSubmit, markdownLimit, reviewMetrics, submit, turnstile }
 }

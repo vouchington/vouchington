@@ -7,7 +7,7 @@ import {
 import { mergePageResultsById } from '@ts-shared/utils/collections'
 import { ListEnd } from '@/components/shared/list-end'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
-import { useActionFocus } from '@/hooks/use-action-focus'
+import { useActionFocus } from '@vouchington/react-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import onError, { onSuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'

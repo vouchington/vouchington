@@ -1,7 +1,11 @@
 'use client'
 
-import { useState } from 'react'
-import type { TurnstileAppearance } from '@vouchington/script-loader/turnstile'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { useLoadScript } from '@vouchington/script-loader'
+import {
+  TURNSTILE_SCRIPT_SRC,
+  type TurnstileAppearance,
+} from '@vouchington/script-loader/turnstile'
 import { useTurnstileAction } from './use-turnstile-action'
 import {
   TURNSTILE_ALWAYS_APPROVE_TOKEN,
@@ -15,6 +19,7 @@ export interface UseTurnstileTokenReturn {
   token: string | null
   /** Resets the widget and clears the consumed token (call after each submit). */
   reset: () => void
+  widgetKey?: number
   /** Callback ref for the widget container `<div>`. */
   containerRef: (node: HTMLDivElement | null) => void
   /** True when the Turnstile script failed to load or the challenge errored. */
@@ -51,14 +56,35 @@ export function useTurnstileToken(
     onError: () => setChallenge(null),
   })
 
+  // Before the script loads there is no widget to reset. Resubscribe once
+  // on request, bypassing the loader's 30-second failure cache for all fields.
+  const [retryScript, setRetryScript] = useState(false)
+  useLoadScript(retryScript ? TURNSTILE_SCRIPT_SRC : '', { errorRetryMs: 0 })
+  if (retryScript && !turnstile.isError) setRetryScript(false)
+
+  const [widgetKey, setWidgetKey] = useState(0)
+
   function reset() {
-    turnstile.reset()
+    if (turnstile.isError && !window.turnstile) setRetryScript(true)
+    // A failed render may have no widget ID for the loader to reset.
+    else if (turnstile.isError) setWidgetKey(key => key + 1)
+    else turnstile.reset()
     if (!alwaysApprove) setChallenge(null)
   }
+
+  const reconnect = useEffectEvent(() => {
+    if (!alwaysApprove && !token) reset()
+  })
+
+  useEffect(() => {
+    window.addEventListener('online', reconnect)
+    return () => window.removeEventListener('online', reconnect)
+  }, [])
 
   return {
     token: alwaysApprove ? TURNSTILE_ALWAYS_APPROVE_TOKEN : token,
     reset,
+    widgetKey,
     containerRef: turnstile.ref,
     isError: alwaysApprove ? false : turnstile.isError,
     alwaysApprove,

@@ -1,3 +1,4 @@
+import { assertPostMarkdownLength } from '@services/posts/markdown-limit'
 import { assertPostTitleLength } from '@services/posts/title-limit'
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
@@ -28,6 +29,7 @@ export async function validatePostWriteInput(
   membershipPlan: ContributionLimitMembershipPlan,
 ) {
   assertPostTitleLength(body.title)
+  assertPostMarkdownLength(body.markdown)
   const postType = body.post_type ?? 'discussion'
   assert(
     body.story_id === undefined || postType === 'story',

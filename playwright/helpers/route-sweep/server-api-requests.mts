@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync } from 'node:fs'
 import { resolve } from 'node:path'
-import type { RecordedApiRequest } from './duplicate-api-requests.mts'
+import type { RecordedApiRequest } from '@vouchington/playwright'
 
 export interface ClientSend {
   headers: string

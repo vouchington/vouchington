@@ -1,6 +1,7 @@
 import { globSync } from 'node:fs'
 import { stringify } from 'yaml'
 import { coverageConfigForScope } from '../test-helpers/vitest-config/coverage-config.mts'
+import { filterBunCoverage } from './filter-bun-coverage.mts'
 
 const runtime = 'cloudflare-worker/scripts/wrangler/runtime.mts'
 const devServer = 'lambdas/dev-server.mts'
@@ -77,9 +78,7 @@ export function areaCoverageRules(area: string, base: string, head: string, lcov
 if (import.meta.main) {
   const [, , area, base, head] = process.argv
   if (!area || !base || !head) throw new Error('Expected coverage area, base and head')
-  process.stdout.write(
-    stringify(
-      areaCoverageRules(area, base, head, globSync('coverage-artifacts/**/lcov.info').toSorted()),
-    ),
-  )
+  const files = globSync('coverage-artifacts/**/lcov.info').toSorted()
+  filterBunCoverage(files)
+  process.stdout.write(stringify(areaCoverageRules(area, base, head, files)))
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRowFocus } from '@vouchington/react-focus'
 import { AddCategoryForm } from './spending-categories-manager/add-category-form'
 import { CategoryListPagination } from './spending-categories-manager/category-list-pagination'
 import {

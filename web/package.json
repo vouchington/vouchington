@@ -68,6 +68,7 @@
     "@vouchington/api-client": "^0.3.1",
     "@vouchington/html-sanitizer": "^0.1.0",
     "@vouchington/localization": "^0.3.1",
+    "@vouchington/react-focus": "^0.1.1",
     "@vouchington/script-loader": "^0.3.0",
     "@vouchington/sentry": "^0.10.0",
     "@vouchington/server-utils": "^0.2.0",
@@ -108,7 +109,7 @@
     "jsdom": "^31.3.0",
     "storybook": "^11.0.7",
     "tailwindcss": "^4",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4"
   }
 }

@@ -1,3 +1,4 @@
+import { isCheckViolation } from '@vouchington/postgres'
 import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { InvalidMembershipGrantUserError } from './create-source.mts'
@@ -21,6 +22,6 @@ export async function lockMembershipUser(
 }
 
 function isInvalidGrantTargetPostgresError(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null || !('code' in error)) return false
-  return error.code === 'P0002' || error.code === '23514'
+  if (isCheckViolation(error)) return true
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P0002'
 }

@@ -230,7 +230,7 @@ describe('PostAuthorAside', () => {
       />,
     )
 
-    const link = screen.getByRole('link', { name: 'Deleted user' })
+    const link = screen.getByRole('link', { name: 'Unnamed user' })
     expect(link).toHaveAttribute('href', expect.stringContaining('/user/author-1'))
     const avatar = container.querySelector('[data-pw="user-avatar"]')
     expect(avatar).not.toBeNull()

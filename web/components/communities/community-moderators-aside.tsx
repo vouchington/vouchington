@@ -41,7 +41,6 @@ export function CommunityModeratorsAside({ owners, moderators }: CommunityModera
 
 function ModeratorGroup({ title, data }: { title: string; data: CommunityMembersResponseBody }) {
   const t = useTranslations()
-  const deletedUserLabel = t('shared.user.deletedUser')
   const members = data.results.flatMap(result =>
     data.community_members[result.id] != null ? [data.community_members[result.id]!] : [],
   )
@@ -55,7 +54,7 @@ function ModeratorGroup({ title, data }: { title: string; data: CommunityMembers
         {members.map(member => {
           const user = data.users[member.user_id]
           if (!user) return null
-          const username = getUserLabel(user, deletedUserLabel)
+          const username = getUserLabel(user, t)
           return (
             <li
               key={member.id}

@@ -18,11 +18,7 @@ describe('notification push generation fence', () => {
   it('rejects an in-flight outcome after the endpoint moves to a fresh generation', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     const endpoint = `https://push.example.test/generation-fence-${crypto.randomUUID()}`
     const stale = await createSubscription(recipient.id, endpoint, 'stale')
     const intent = await claimNotificationPushIntent(
@@ -47,11 +43,7 @@ describe('notification push generation fence', () => {
   it('linearizes persistence behind a concurrent endpoint transfer', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     const endpoint = `https://push.example.test/concurrent-fence-${crypto.randomUUID()}`
     const stale = await createSubscription(recipient.id, endpoint, 'stale')
     const intent = await claimNotificationPushIntent(
@@ -82,11 +74,7 @@ describe('notification push generation fence', () => {
   it('records a retryable failure while endpoint ownership is unchanged and busy', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     const endpoint = `https://push.example.test/retry-owner-${crypto.randomUUID()}`
     const subscription = await createSubscription(recipient.id, endpoint, 'retry')
     const intent = await claimNotificationPushIntent(
@@ -125,11 +113,7 @@ describe('notification push generation fence', () => {
   it('rejects a retryable failure when concurrent subscription retirement commits first', async () => {
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     const endpoint = `https://push.example.test/retry-retirement-${crypto.randomUUID()}`
     const stale = await createSubscription(recipient.id, endpoint, 'stale')
     const intent = await claimNotificationPushIntent(

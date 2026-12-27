@@ -34,7 +34,6 @@ export function FollowerSendPicker({
   const requestGenerationRef = useRef(0)
   const queryRef = useRef('')
   const pageAbortControllerRef = useRef<AbortController | null>(null)
-  const deletedUserLabel = t('shared.user.deletedUser')
   const selectedFollowerIds = new Set(selectedFollowers.map(follower => follower.id))
 
   useEffect(
@@ -135,13 +134,11 @@ export function FollowerSendPicker({
             />
             <UserAvatar
               profileImagePlacement={follower.profile_image_placement}
-              username={getUserLabel(follower, deletedUserLabel)}
+              username={getUserLabel(follower, t)}
               size='sm'
             />
             <div className='min-w-0'>
-              <div className='truncate text-sm font-medium'>
-                {getUserLabel(follower, deletedUserLabel)}
-              </div>
+              <div className='truncate text-sm font-medium'>{getUserLabel(follower, t)}</div>
               {follower.username ? (
                 <div className='truncate text-xs text-muted-foreground'>@{follower.username}</div>
               ) : null}

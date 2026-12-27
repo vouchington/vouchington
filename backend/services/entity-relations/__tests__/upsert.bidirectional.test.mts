@@ -23,15 +23,12 @@ describe('upsert.bidirectional', () => {
     )!
     expect(metadata.bidirectional).toBe(true)
 
-    // Create A -> B
     await upsertEntityRelation(user!, metadata, postA, [postB])
 
-    // Verify A -> B exists
     const forwardRows = await getEntityRelation('relation__post__related__post', postA.id, postB.id)
     expect(forwardRows.length).toBe(1)
     expect((forwardRows[0] as { deleted_at: Date | null }).deleted_at).toBeNull()
 
-    // Verify B -> A also exists (bidirectional)
     const reverseRows = await getEntityRelation('relation__post__related__post', postB.id, postA.id)
     expect(reverseRows.length).toBe(1)
     expect((reverseRows[0] as { deleted_at: Date | null }).deleted_at).toBeNull()
@@ -46,10 +43,8 @@ describe('upsert.bidirectional', () => {
       m => m.subject_type === 'post' && m.object_type === 'post' && m.predicate === 'related',
     )!
 
-    // Create both directions
     await upsertEntityRelation(user!, metadata, postA, [postB])
 
-    // Verify both exist
     const forwardBefore = (await getEntityRelation(
       'relation__post__related__post',
       postA.id,
@@ -64,10 +59,8 @@ describe('upsert.bidirectional', () => {
     )) as Array<{ deleted_at: Date | null }>
     expect(reverseBefore[0].deleted_at).toBeNull()
 
-    // Delete A -> B
     await softDeleteEntityRelation(user!, metadata, postA, [postB])
 
-    // A -> B should be deleted
     const forwardAfter = (await getEntityRelation(
       'relation__post__related__post',
       postA.id,
@@ -75,7 +68,6 @@ describe('upsert.bidirectional', () => {
     )) as Array<{ deleted_at: Date | null }>
     expect(forwardAfter[0].deleted_at).not.toBeNull()
 
-    // B -> A should also be deleted (bidirectional)
     const reverseAfter = (await getEntityRelation(
       'relation__post__related__post',
       postB.id,
@@ -116,7 +108,6 @@ describe('upsert.bidirectional', () => {
 
     await upsertEntityRelation(user!, metadata, postA, [postB])
 
-    // Forward exists
     const forwardRows = await getEntityRelation(
       'relation__post__mentioned__post',
       postA.id,
@@ -124,7 +115,6 @@ describe('upsert.bidirectional', () => {
     )
     expect(forwardRows.length).toBe(1)
 
-    // Reverse does NOT exist
     const reverseRows = await getEntityRelation(
       'relation__post__mentioned__post',
       postB.id,
@@ -142,11 +132,9 @@ describe('upsert.bidirectional', () => {
       m => m.subject_type === 'post' && m.object_type === 'post' && m.predicate === 'related',
     )!
 
-    // Create, delete, then re-upsert
     await upsertEntityRelation(user!, metadata, postA, [postB])
     await softDeleteEntityRelation(user!, metadata, postA, [postB])
 
-    // Verify both deleted
     const forwardDeleted = (await getEntityRelation(
       'relation__post__related__post',
       postA.id,
@@ -154,7 +142,6 @@ describe('upsert.bidirectional', () => {
     )) as Array<{ deleted_at: Date | null }>
     expect(forwardDeleted[0].deleted_at).not.toBeNull()
 
-    // Re-upsert - should restore both
     await upsertEntityRelation(user!, metadata, postA, [postB])
 
     const forwardRestored = (await getEntityRelation(

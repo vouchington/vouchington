@@ -245,8 +245,8 @@
       },
       "edit_my_profile": {
         "measured": {
-          "list": 4517,
-          "core": 2361
+          "list": 4538,
+          "core": 2382
         },
         "max": {
           "list": 5000,
@@ -485,8 +485,8 @@
       },
       "add_my_profile_link": {
         "measured": {
-          "list": 2289,
-          "core": 1027
+          "list": 2276,
+          "core": 1014
         },
         "max": {
           "list": 3000,
@@ -717,7 +717,7 @@
     "community_moderation": {
       "read_community_moderation": {
         "measured": {
-          "list": 43657,
+          "list": 43965,
           "core": 6225
         },
         "max": {
@@ -921,11 +921,11 @@
       },
       "list_moderation_reports": {
         "measured": {
-          "list": 23517,
+          "list": 25797,
           "core": 529
         },
         "max": {
-          "list": 24000,
+          "list": 27000,
           "core": 1000
         }
       },

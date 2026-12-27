@@ -5,7 +5,7 @@ import { ActiveApiKeysList, RevokedApiKeysList } from './api-keys-manager/api-ke
 import { CreateApiKeyForm } from './api-keys-manager/create-api-key-form'
 import { KeyCreatedAlert } from './api-keys-manager/key-created-alert'
 import { useApiKeysManager } from './api-keys-manager/use-api-keys-manager'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRowFocus } from '@vouchington/react-focus'
 import { MfaReauthDialog } from './mfa-reauth-dialog'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ListResponse } from '@/types/api-responses'

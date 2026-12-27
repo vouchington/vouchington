@@ -3,7 +3,7 @@
 import * as React from 'react'
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
 
-import { useReturnFocus } from '@/hooks/use-return-focus'
+import { useReturnFocus } from '@vouchington/react-focus'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 

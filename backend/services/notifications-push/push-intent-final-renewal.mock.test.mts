@@ -114,11 +114,7 @@ describe('notification push final lease renewal', () => {
 async function createDelivery() {
   const recipient = await createTestUserDirect()
   const follower = await createTestUserDirect()
-  const [notification] = await createFollowNotification(
-    recipient.id,
-    follower.id,
-    follower.username,
-  )
+  const [notification] = await createFollowNotification(recipient.id, follower.id)
   const endpoint = `https://push.example.com/${crypto.randomUUID()}`
   await upsertWebPushSubscription({
     userId: recipient.id,

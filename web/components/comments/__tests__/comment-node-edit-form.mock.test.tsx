@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { updatePost } from '@/lib/api/client/post-mutations'
 import { CommentNodeEditForm } from '../comment-node-edit-form'
+import { ContentLimitsProvider } from '@/components/content-limits/content-limits-provider'
 import type { Post } from '@/types/posts'
 
 vi.mock(import('@/lib/api/client/post-mutations'), () => ({
@@ -106,6 +107,38 @@ describe('CommentNodeEditForm', () => {
     )
     const saveButton = screen.getByRole('button', { name: 'Save' })
     expect((saveButton as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('blocks changed text over the configured limit and allows the saved text', () => {
+    const saved = 'a'.repeat(12)
+    render(
+      <ContentLimitsProvider
+        limits={{
+          post_images_max: 20,
+          post_markdown_max_length: 10,
+          review_experience_links_max_items: 20,
+          copyright_claimant_targets_max: 20,
+          follower_distribution_recipients_max: 100,
+        }}
+      >
+        <CommentNodeEditForm
+          post={{ ...basePost, markdown: saved }}
+          onSave={vi.fn<VitestLooseMock>()}
+          onCancel={vi.fn<VitestLooseMock>()}
+        />
+      </ContentLimitsProvider>,
+    )
+    const textarea = screen.getByRole('textbox')
+    const save = screen.getByRole('button', { name: 'Save' })
+    expect(save).toBeEnabled()
+
+    fireEvent.change(textarea, { target: { value: 'b'.repeat(11) } })
+    expect(save).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Use 10 characters or fewer.')
+
+    fireEvent.change(textarea, { target: { value: `${'😀'.repeat(10)} ` } })
+    expect(save).toBeEnabled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('Cancel button calls onCancel when clicked', () => {

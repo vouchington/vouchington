@@ -3,7 +3,7 @@
 import { ListContinuation } from '@/components/shared/list-continuation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { useRemovalFocus } from '@/hooks/use-removal-focus'
+import { useRemovalFocus } from '@vouchington/react-focus'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { userHref } from '@/lib/links/entity-href'
@@ -106,7 +106,7 @@ function AnnualPenaltyReviewsInner<P extends DuePenalty>({
                 username: penalty.user_username,
                 display_account: { name: penalty.user_display_name },
               },
-              t('shared.user.deletedUser'),
+              t,
             )
             return (
               <li

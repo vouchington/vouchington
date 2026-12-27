@@ -29,3 +29,7 @@ export function statementCases(inventory: Record<string, Entry>) {
       : [{ route, budget: { cold: entry.cold, warm: entry.warm }, reason: entry.reason }],
   )
 }
+
+export function expectedGetStatus(route: string) {
+  return route === 'GET /api/v1/email-unsubscribe' ? 302 : 200
+}

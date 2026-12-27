@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { UserAutocomplete } from '@/components/users/user-autocomplete'
-import { useRemovalFocus } from '@/hooks/use-removal-focus'
+import { useRemovalFocus } from '@vouchington/react-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { HouseholdInvitation } from '@/types/household-invitations'
 import { describeInvitation } from './household-invitation-message'
@@ -64,7 +64,6 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
             label=''
             placeholder={t('settings.householdInvitations.searchByUsername')}
             ariaLabel={t('settings.householdInvitations.username')}
-            clearOnTextEdit
             onChange={props.onSelectUser}
             disabled={props.pending}
             dataPw={{ input: 'household-invitation-user' }}

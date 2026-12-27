@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { ImageUploadButton } from '@/components/shared/image-upload-button'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { useRemovalFocus } from '@/hooks/use-removal-focus'
+import { useRemovalFocus } from '@vouchington/react-focus'
 import type { ImagePlacementTuple } from '@/types/user'
 
 interface IdentityProfileImageSectionProps {

@@ -25685,6 +25685,17 @@
             }
           ]
         },
+        "preview": {
+          "additionalProperties": false,
+          "properties": {
+            "declared_language": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+            "lingua_rs_detected_language": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+            "text": { "type": "string" },
+            "truncated": { "type": "boolean" }
+          },
+          "required": ["declared_language", "lingua_rs_detected_language", "text", "truncated"],
+          "type": "object"
+        },
         "text": {
           "type": "string"
         }
@@ -45653,6 +45664,15 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/email-unsubscribe": {
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "token": { "type": "string" }
+        },
+        "type": "object"
+      }
+    },
     "GET:/api/v1/embedding-calibration": {
       "query": {
         "additionalProperties": false,
@@ -52064,6 +52084,16 @@
         "properties": {
           "token": {}
         },
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/email-unsubscribe/preview": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "token": { "type": "string" }
+        },
+        "required": ["token"],
         "type": "object"
       }
     },

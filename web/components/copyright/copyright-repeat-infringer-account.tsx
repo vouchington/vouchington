@@ -27,10 +27,7 @@ export function RepeatInfringerAccount({
   submit: SubmitReview
 }) {
   const t = useTranslations()
-  const accountLabel = getUserLabel(
-    { username: account.account_username },
-    t('shared.user.deletedUser'),
-  )
+  const accountLabel = getUserLabel({ username: account.account_username }, t)
   const disabled = pending || !canSubmit
   return (
     <section className='space-y-2'>

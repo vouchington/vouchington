@@ -1,4 +1,4 @@
-import { isForeignKeyViolation } from '@vouchington/postgres'
+import { isCheckViolation, isForeignKeyViolation } from '@vouchington/postgres'
 import { getOrCreateIndividual } from './individuals.mts'
 import {
   toRewardsProgramStatus,
@@ -117,8 +117,7 @@ export async function updateIndividualRewardsProgramStatusById(
       values,
     ))
   } catch (err) {
-    if ((err as { code?: string }).code === '23514')
-      assert(false, 422, 'started_on must be <= expires_on')
+    if (isCheckViolation(err)) assert(false, 422, 'started_on must be <= expires_on')
     throw err
   }
   assert(rows[0], 404, 'Not found')

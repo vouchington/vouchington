@@ -42,11 +42,7 @@ describe('notification push delivery to a blocked endpoint', () => {
 
     const recipient = await createTestUserDirect()
     const follower = await createTestUserDirect()
-    const [notification] = await createFollowNotification(
-      recipient.id,
-      follower.id,
-      follower.username,
-    )
+    const [notification] = await createFollowNotification(recipient.id, follower.id)
     const ecdh = createECDH('prime256v1')
     ecdh.generateKeys()
     const subscription = await upsertWebPushSubscription({

@@ -5,7 +5,10 @@ import Link from 'next/link'
 import { ExternalLinkIcon, ShieldAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { ReportTargetContent } from '@/components/moderation/report-target-content'
+import {
+  ReportTargetContent,
+  ReportTargetPreview,
+} from '@/components/moderation/report-target-content'
 import { ReportCountBadge } from '@/components/moderation/moderation-queue-badges'
 import { getUserLabel } from '@/lib/users/user-helpers'
 import { communityHref, createUserPathname } from '@/lib/links/entity-href'
@@ -25,14 +28,13 @@ export function AdminReportTargetCell({
 }) {
   const t = useTranslations()
   const banEvasionTitleId = useId()
-  const deletedUserLabel = t('shared.user.deletedUser')
   const sourceLabel = report.community_ban_evasion
     ? getUserLabel(
         {
           username: report.community_ban_evasion.source_username,
           display_account: { name: report.community_ban_evasion.source_display_name },
         },
-        deletedUserLabel,
+        t,
       )
     : null
 
@@ -61,6 +63,10 @@ export function AdminReportTargetCell({
             />
           </span>
         )}
+        <ReportTargetPreview
+          targetContent={report.target_content}
+          href={report.target_path}
+        />
         {canOpenAdmin &&
         report.admin_action_path &&
         report.admin_action_path !== report.target_path ? (

@@ -119,8 +119,11 @@ export function ListFilters<T extends string = string, U extends string = T>({
     )
   }
   const formId = `${searchInputId}-form`
+  // The browser can paint before the HTML for every control has arrived, and each later one would
+  // then squeeze and move those before it. The row stays invisible until its last control, the
+  // search button, is there.
   return (
-    <div className='flex flex-1 flex-wrap items-center gap-2'>
+    <div className='flex flex-1 flex-wrap items-center gap-2 not-has-[button[type=submit]]:invisible'>
       <form
         id={formId}
         className='contents'

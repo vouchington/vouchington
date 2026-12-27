@@ -11,8 +11,8 @@ import {
   getMyHouseholdInvitationsClient,
   revokeHouseholdInvitation,
 } from '@/lib/api/client/household-invitations'
-import { pageHasContinuation } from '@vouchington/api-client'
-import { householdLimitDisplayMessages } from '@/lib/api/household-limit-messages'
+import { ApiError, pageHasContinuation } from '@vouchington/api-client'
+import { householdInvitationDisplayMessages } from '@/lib/api/household-limit-messages'
 import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { HouseholdInvitation, HouseholdInvitationPage } from '@/types/household-invitations'
@@ -124,8 +124,13 @@ export function HouseholdInvitations(props: Props) {
     } catch (err) {
       onError(err, {
         fallback: t('settings.householdInvitations.invitationUpdateFailed'),
-        displayMessageByCode: householdLimitDisplayMessages(t, 'accept'),
+        displayMessageByCode: householdInvitationDisplayMessages(t),
       })
+      if (err instanceof ApiError && err.code === 'HOUSEHOLD_INVITATION_NOT_PENDING') {
+        // Answered or revoked elsewhere, or by a request whose reply was lost.
+        setRemovedIds(current => new Set([...current, invitation.id]))
+        refresh()
+      }
     } finally {
       setResolvingId(null)
       inFlight.current = false

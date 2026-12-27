@@ -17,6 +17,7 @@ export function buildCommunityReportQueueQuery(
   status: ModerationReportStatus,
   page: CommunityModerationQueuePage,
   excludeAuthorUserId: string | null = null,
+  includePreview = false,
 ) {
   const reportQuery = sql`/* searchCommunityModerationQueue:reports */
     SELECT
@@ -33,7 +34,7 @@ export function buildCommunityReportQueueQuery(
       r.entity_type,
       r.entity_id,
   `
-  appendReportTargetColumns(reportQuery, { includeAvailable: true })
+  appendReportTargetColumns(reportQuery, { includePreview })
   reportQuery.append(sql`,
       r.reason,
       r.note,
@@ -54,6 +55,7 @@ export function buildCommunityReportQueueQuery(
   reportQuery.append(reportAutomaticJudgementEnabledSql())
   reportQuery.append(sql` AS automatic_judgement_enabled,
       CASE
+        WHEN target_post.id IS NOT NULL AND target_post.deleted_at IS NULL AND target_post.approved_at IS NULL THEN true
         WHEN r.post_id IS NOT NULL AND target_post.post_type = 'comment' THEN
           (root_post.broadcast <> 'everyone' OR root_post.privacy <> 'public'
           OR `)
