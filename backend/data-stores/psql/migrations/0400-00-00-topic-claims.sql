@@ -64,11 +64,12 @@ CREATE INDEX IF NOT EXISTS idx_topic_claims__claimant_verified_page
   ON topic_claims (claimant_user_id, id DESC)
   WHERE verified_at IS NOT NULL AND revoked_at IS NULL;
 
--- Staff pending-review queue
+-- Staff verified-claim list
 CREATE INDEX IF NOT EXISTS idx_topic_claims__staff_verified
   ON topic_claims (id DESC)
   WHERE verified_at IS NOT NULL AND revoked_at IS NULL;
 
+-- Staff pending-review queue
 CREATE INDEX IF NOT EXISTS idx_topic_claims__pending
   ON topic_claims (id DESC)
   WHERE submitted_at IS NOT NULL AND verified_at IS NULL AND rejected_at IS NULL;

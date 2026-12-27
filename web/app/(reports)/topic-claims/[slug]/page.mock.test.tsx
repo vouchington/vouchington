@@ -95,6 +95,14 @@ describe('ClaimTopicPage', () => {
     mockGetTopicClaims.mockResolvedValue({ results: [] })
   })
 
+  it('propagates a claims read failure instead of offering a new claim', async () => {
+    mockGetCurrentUser.mockResolvedValueOnce(signedInUser)
+    mockGetTopicClaims.mockRejectedValueOnce(new Error('Claims unavailable'))
+    await expect(ClaimTopicPage({ params: Promise.resolve({ slug: 'my-topic' }) })).rejects.toThrow(
+      'Claims unavailable',
+    )
+  })
+
   it('redirects to login when not signed in', async () => {
     mockGetCurrentUser.mockResolvedValueOnce(null)
     mockRedirect.mockImplementationOnce(() => {
