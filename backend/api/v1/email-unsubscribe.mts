@@ -1,7 +1,11 @@
 import { isHttpError } from 'http-errors'
 import type { Context } from '@jongleberry/api-server'
 import app from '../app.mts'
-import { getEmailUnsubscribeCategory, unsubscribeEmailToken } from '@services/users'
+import {
+  emailUnsubscribePath,
+  previewEmailUnsubscribe,
+  unsubscribeEmailToken,
+} from '@services/users'
 import { parseJsonBody, validateRequestContract } from '../response-helpers.mts'
 import { UNSUBSCRIBE_MEDIA_TYPES } from './unsubscribe-media-types.mts'
 
@@ -13,10 +17,7 @@ app.route('/api/v1/email-unsubscribe').get(async (ctx: Context) => {
   ctx.setStatus(302)
   ctx.set('Cache-Control', 'private, no-store')
   ctx.set('Referrer-Policy', 'no-referrer')
-  ctx.set(
-    'Location',
-    token ? `/email/unsubscribe?token=${encodeURIComponent(token)}` : '/email/unsubscribe',
-  )
+  ctx.set('Location', emailUnsubscribePath(token))
   ctx.response.empty()
 })
 
@@ -26,7 +27,7 @@ app.route('/api/v1/email-unsubscribe/preview').post(async (ctx: Context) => {
   const body = (await parseJsonBody(ctx, '10kb')) as { token: string }
   validateRequestContract(ctx, 'POST:/api/v1/email-unsubscribe/preview', { body })
   ctx.set('Cache-Control', 'private, no-store')
-  ctx.json({ category: getEmailUnsubscribeCategory(body.token) })
+  ctx.json(previewEmailUnsubscribe(body.token))
 })
 
 app.route('/api/v1/email-unsubscribe').post(
