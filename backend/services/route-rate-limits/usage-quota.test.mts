@@ -39,6 +39,14 @@ function settlement(
   }
 }
 
+function isLimited(
+  surface: UsageSurface,
+  userId: string,
+  scopeClass: UsageSettlement['scopeClass'] = 'write',
+) {
+  return checkUsageQuota(surface, userId, scopeClass, QUOTA).then(r => r.limited)
+}
+
 describe('usage quota', () => {
   let stopLocalAnalytics: () => Promise<void>
 
@@ -65,17 +73,13 @@ describe('usage quota', () => {
 
   it('charges a served 2xx and a served 4xx against the quota', async () => {
     const identity = apiKeyIdentity()
-    await expect(checkUsageQuota('mcp_user', identity.userId, QUOTA)).resolves.toMatchObject({
-      limited: false,
-    })
+    expect(await isLimited('mcp_user', identity.userId)).toBe(false)
 
     await settleUsage(settlement(identity, 200))
-    await expect(checkUsageQuota('mcp_user', identity.userId, QUOTA)).resolves.toMatchObject({
-      limited: false,
-    })
+    expect(await isLimited('mcp_user', identity.userId)).toBe(false)
     await settleUsage(settlement(identity, 404))
 
-    await expect(checkUsageQuota('mcp_user', identity.userId, QUOTA)).resolves.toEqual({
+    await expect(checkUsageQuota('mcp_user', identity.userId, 'write', QUOTA)).resolves.toEqual({
       limited: true,
       retryAfterSeconds: QUOTA.windowSeconds,
     })
@@ -89,13 +93,9 @@ describe('usage quota', () => {
     }
     await settleUsage(settlement(identity, 200))
 
-    await expect(checkUsageQuota('mcp_user', identity.userId, QUOTA)).resolves.toMatchObject({
-      limited: false,
-    })
+    expect(await isLimited('mcp_user', identity.userId)).toBe(false)
     await settleUsage(settlement(identity, 403))
-    await expect(checkUsageQuota('mcp_user', identity.userId, QUOTA)).resolves.toMatchObject({
-      limited: true,
-    })
+    expect(await isLimited('mcp_user', identity.userId)).toBe(true)
   })
 
   it('shares one MCP allowance across credentials and staff audiences, separately from REST', async () => {
@@ -108,18 +108,21 @@ describe('usage quota', () => {
       ),
     )
 
-    await expect(checkUsageQuota('mcp_user', userId, QUOTA)).resolves.toMatchObject({
-      limited: true,
-    })
-    await expect(checkUsageQuota('mcp_admin', userId, QUOTA)).resolves.toMatchObject({
-      limited: true,
-    })
-    await expect(checkUsageQuota('rest_user', userId, QUOTA)).resolves.toMatchObject({
-      limited: false,
-    })
-    await expect(checkUsageQuota('mcp_user', randomUUID(), QUOTA)).resolves.toMatchObject({
-      limited: false,
-    })
+    expect(await isLimited('mcp_user', userId, 'write')).toBe(true)
+    expect(await isLimited('mcp_admin', userId, 'write')).toBe(true)
+    expect(await isLimited('mcp_user', userId, 'read')).toBe(false)
+    expect(await isLimited('rest_user', userId, 'write')).toBe(false)
+    expect(await isLimited('mcp_user', randomUUID(), 'write')).toBe(false)
+  })
+
+  it('keeps read and write allowances independent per owner and surface', async () => {
+    const userId = randomUUID()
+    const identity: UsageIdentity = { credential: 'session', userId }
+    await settleUsage({ ...settlement(identity, 200, 'rest_user'), scopeClass: 'read' })
+    await settleUsage({ ...settlement(identity, 200, 'rest_user'), scopeClass: 'read' })
+
+    expect(await isLimited('rest_user', userId, 'read')).toBe(true)
+    expect(await isLimited('rest_user', userId, 'write')).toBe(false)
   })
 
   it('does not charge the quota it is checking', async () => {
@@ -127,13 +130,11 @@ describe('usage quota', () => {
     await settleUsage(settlement(identity, 200))
 
     for (let check = 0; check < 5; check++) {
-      await checkUsageQuota('mcp_user', identity.userId, QUOTA)
+      await checkUsageQuota('mcp_user', identity.userId, 'write', QUOTA)
     }
 
     await settleUsage(settlement(identity, 200))
-    await expect(checkUsageQuota('mcp_user', identity.userId, QUOTA)).resolves.toMatchObject({
-      limited: true,
-    })
+    expect(await isLimited('mcp_user', identity.userId)).toBe(true)
   })
 
   it('reports every response with the validated identity dimensions', async () => {
@@ -187,9 +188,7 @@ describe('usage quota', () => {
     await settleUsage(settlement(identity, 200, 'rest_user'))
     await settleUsage(settlement(identity, 404, 'rest_user'))
 
-    await expect(checkUsageQuota('rest_user', identity.userId, QUOTA)).resolves.toMatchObject({
-      limited: true,
-    })
+    expect(await isLimited('rest_user', identity.userId, 'write')).toBe(true)
     const rows = await readApiUsageRows(identity.userId)
     expect(rows).toHaveLength(2)
     expect(rows[0]).toMatchObject({
@@ -228,15 +227,13 @@ describe('usage quota', () => {
 
     for (let request = 0; request < 3; request++) await settleUsage(settlement(identity, 200))
 
-    await expect(checkUsageQuota('mcp_user', identity.userId, QUOTA)).resolves.toEqual({
+    await expect(checkUsageQuota('mcp_user', identity.userId, 'write', QUOTA)).resolves.toEqual({
       limited: false,
       retryAfterSeconds: 0,
     })
     // Nothing was charged while it was off, so re-enabling starts from an open quota.
     overrideDynamicConfigFieldsForTest(routeRateLimitConfig, { enabled: true })
-    await expect(checkUsageQuota('mcp_user', identity.userId, QUOTA)).resolves.toMatchObject({
-      limited: false,
-    })
+    expect(await isLimited('mcp_user', identity.userId, 'write')).toBe(false)
     expect(await readApiUsageRows(identity.userId)).toHaveLength(3)
   })
 
@@ -254,9 +251,9 @@ describe('usage quota', () => {
       const failure = new Error('Valkey unavailable')
       const dependencies = failingDependencies(failure)
 
-      await expect(checkUsageQuota('mcp_user', randomUUID(), QUOTA, dependencies)).resolves.toEqual(
-        { limited: false, retryAfterSeconds: 0 },
-      )
+      await expect(
+        checkUsageQuota('mcp_user', randomUUID(), 'write', QUOTA, dependencies),
+      ).resolves.toEqual({ limited: false, retryAfterSeconds: 0 })
 
       expect(dependencies.limiter.isRateLimited).toHaveBeenCalledTimes(1)
       expect(dependencies.reportError).toHaveBeenCalledExactlyOnceWith(failure)
@@ -265,7 +262,7 @@ describe('usage quota', () => {
     it('reports a non-Error failure as an Error', async () => {
       const dependencies = failingDependencies('connection reset')
 
-      await checkUsageQuota('mcp_user', randomUUID(), QUOTA, dependencies)
+      await checkUsageQuota('mcp_user', randomUUID(), 'write', QUOTA, dependencies)
       await settleUsage(settlement(apiKeyIdentity(), 200), dependencies)
 
       expect(dependencies.reportError.mock.calls).toEqual([

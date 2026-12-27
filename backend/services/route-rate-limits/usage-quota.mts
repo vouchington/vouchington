@@ -7,6 +7,7 @@ import type {
   UsageIdentity,
   UsageQuota,
   UsageQuotaCheck,
+  UsageScopeClass,
   UsageSettlement,
   UsageSurface,
 } from './usage-types.mts'
@@ -31,10 +32,13 @@ const defaultDependencies: UsageQuotaDependencies = {
 }
 
 // Every MCP audience draws on the same owner bucket; analytics still distinguishes staff from
-// member requests. REST has its own bucket. Minting credentials never widens an allowance.
-function userBucketId(surface: UsageSurface, userId: string): string {
+// member requests. REST has its own bucket. Read and write allowances keep separate buckets so
+// REST reads (and read-only MCP credentials) cannot exhaust the smaller write quota; MCP classifies
+// per credential scopes, so write-capable MCP credentials charge reads to the write bucket.
+// Minting credentials never widens an allowance.
+function userBucketId(surface: UsageSurface, scopeClass: UsageScopeClass, userId: string): string {
   const bucket = surface === 'mcp_admin' ? 'mcp_user' : surface
-  return `${bucket}:user:${userId}`
+  return `${bucket}:${scopeClass}:user:${userId}`
 }
 
 // A 429 was refused before it ran and an actual 5xx is the API's failure, so neither is charged.
@@ -47,13 +51,14 @@ function usageUnitsForStatus(statusCode: number): number {
 export async function checkUsageQuota(
   surface: UsageSurface,
   userId: string,
+  scopeClass: UsageScopeClass,
   quota: UsageQuota,
   { limiter, reportError }: UsageQuotaDependencies = defaultDependencies,
 ): Promise<UsageQuotaCheck> {
   if (!isRouteRateLimitEnabled()) return { limited: false, retryAfterSeconds: 0 }
   try {
     const limited = await limiter.isRateLimited(
-      [userBucketId(surface, userId)],
+      [userBucketId(surface, scopeClass, userId)],
       quota.limit,
       quota.windowSeconds,
     )
@@ -77,7 +82,9 @@ export async function settleUsage(
   // Avoid growing a sorted set with one member per anonymous request.
   if (units > 0 && settlement.identity.credential !== 'anonymous' && isRouteRateLimitEnabled()) {
     try {
-      await limiter.add([userBucketId(settlement.surface, settlement.identity.userId)])
+      await limiter.add([
+        userBucketId(settlement.surface, settlement.scopeClass, settlement.identity.userId),
+      ])
     } catch (err) {
       reportError(err instanceof Error ? err : new Error(String(err)))
     }

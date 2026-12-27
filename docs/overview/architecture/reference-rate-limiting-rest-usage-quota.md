@@ -16,10 +16,11 @@ once is still metered once per request.
 
 - **Surfaces**: `rest_user` for a request with a valid signed session, `rest_anonymous` for every
   other request, including the IP-only OAuth routes (`/register`, `/token`, `/revoke`).
-- **Signed-in users**: the bucket is `rate-limiter:usage-quota:{rest_user:user:<userId>}`, keyed by
-  the user id in the signed session claims and nothing else; no session, device, or IP appears in
-  it. The scope class comes from the route category: `read` is read-class, and `write`,
-  `sensitive`, and `oauth_callback` are write-class. The plan is the owner's membership plan. It is
+- **Signed-in users**: the bucket is `rate-limiter:usage-quota:{rest_user:<scopeClass>:user:<userId>}`,
+  one sliding-window allowance per owner, surface, and scope class, keyed by the user id in the
+  signed session claims and nothing else; no session, device, or IP appears in it. The scope class
+  comes from the route category: `read` is read-class, and `write`, `sensitive`, and `oauth_callback`
+  are write-class. The plan is the owner's membership plan. It is
   read from the user the route already loaded, or else by id from the read pool, so a route that
   loads no user pays one extra read. A failed read costs the plan tier (the request is metered as
   `free`), never the request.

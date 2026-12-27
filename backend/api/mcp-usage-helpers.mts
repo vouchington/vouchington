@@ -81,7 +81,7 @@ export function startMcpUsageMeter(
   )
 
   return {
-    checkQuota: () => checkUsageQuota(surface, identity.userId, quota),
+    checkQuota: () => checkUsageQuota(surface, identity.userId, scopeClass, quota),
     recordPlannedEvents: messages.recordPlannedEvents,
     markRateLimited: messages.markRateLimited,
     toolCalls,

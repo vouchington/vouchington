@@ -59,9 +59,11 @@ durable ledger.
 - **Settlement**: the quota is charged, and the usage event emitted, when the response closes,
   because only then is the real status known. A client that disconnects before any response header
   was sent has no status and is skipped.
-- **Bucket**: `rate-limiter:usage-quota:{<surface>:user:<userId>}`, a sliding window per
-  owner and surface. Every API key and OAuth grant of one user draws on one allowance, so minting
-  more credentials does not widen it. No key, token, or credential hash appears in the bucket id.
+- **Bucket**: `rate-limiter:usage-quota:{<surface>:<scopeClass>:user:<userId>}`, a sliding window
+  per owner, surface, and scope class. `mcp_admin` shares the `mcp_user` key, and MCP's scope class
+  comes from the credential's scopes (so write-capable MCP credentials charge reads to `write`).
+  Every API key and OAuth grant of one user draws on the matching allowance, so minting more
+  credentials does not widen it. No key, token, or credential hash appears in the bucket id.
 
 - **Enforcement**: a read-only check runs before the call. An exhausted quota returns `429 Usage
   quota exceeded` with `Retry-After` set to the full window, records an MCP audit
