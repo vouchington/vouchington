@@ -16475,8 +16475,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/react-focus':
-        specifier: ^0.1.0
-        version: 0.1.0(react@19.3.1)
+        specifier: ^0.1.1
+        version: 0.1.1(react@19.3.1)
       '@vouchington/script-loader':
         specifier: ^0.3.0
         version: 0.3.0(react@19.3.1)
@@ -21687,8 +21687,8 @@ packages:
       '@jongleberry/api-server': ^3.1.0
       valkyries: ^1.0.0
 
-  '@vouchington/react-focus@0.1.0':
-    resolution: {integrity: sha512-H2UrdO6/CeNp7hBLY2ls19zhGWJLoiSqJLIOv4eFEhXRTYo0oT9lvCxm7zQx78Dyo0zK02JBm2ydpQGX3nH27A==}
+  '@vouchington/react-focus@0.1.1':
+    resolution: {integrity: sha512-NG2lDwB/N0Rx1w6ZvFhcMfmi7XU4KgSvSiIzYaPdhAMfF9Dr5c3BZsRfvT3FFWTtoETwTKT/pPpwJNHqtDiunw==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       react: ^19.0.0
@@ -30008,7 +30008,7 @@ snapshots:
       '@jongleberry/api-server': 3.1.2
       valkyries: 1.0.0
 
-  '@vouchington/react-focus@0.1.0(react@19.3.1)':
+  '@vouchington/react-focus@0.1.1(react@19.3.1)':
     dependencies:
       react: 19.3.1
 
