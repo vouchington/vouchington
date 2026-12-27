@@ -127,35 +127,18 @@ describe('ModQueue bulk actions', () => {
     mockUsePaginatedList.mockReturnValue(makePaginatedListState(makeEmptyPostsResponse()))
     mockUnpublishCommunityPost.mockResolvedValueOnce(undefined)
     mockDeletePost.mockResolvedValueOnce(undefined)
-
-    render(
-      <ModQueue
-        data={makeEmptyPostsResponse()}
-        reportsData={makeReportsResponse({
-          reports: [
-            makeReport({ id: 'report-post', entity_id: 'post-2', target_label: 'Published post' }),
-            makeReport({
-              id: 'report-comment',
-              entity_type: 'comment',
-              entity_id: 'comment-1',
-              target_label: 'Reported comment',
-            }),
-          ],
-        })}
-        communitySlug='credit-cards'
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('checkbox', { name: /select report for published post/i }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /select report for reported comment/i }))
-    let toolbar = getBulkToolbar()
-    fireEvent.click(within(toolbar).getByRole('button', { name: 'Remove' }))
-    toolbar = getBulkToolbar()
-    fireEvent.click(within(toolbar).getByRole('button', { name: 'Confirm' }))
-
+    renderBulkPostAndCommentQueue()
     await waitFor(() => expect(mockUnpublishCommunityPost).toHaveBeenCalledWith(...unpublished))
     await waitFor(() => expect(mockDeletePost).toHaveBeenCalledWith('comment-1'))
     expect(mockResolveCommunityModerationReport).not.toHaveBeenCalled()
+  })
+
+  it('skips reported comments during bulk removal when canRemoveReportedComments is false', async () => {
+    mockUsePaginatedList.mockReturnValue(makePaginatedListState(makeEmptyPostsResponse()))
+    mockUnpublishCommunityPost.mockResolvedValueOnce(undefined)
+    renderBulkPostAndCommentQueue(false)
+    await waitFor(() => expect(mockUnpublishCommunityPost).toHaveBeenCalledWith(...unpublished))
+    expect(mockDeletePost).not.toHaveBeenCalled()
   })
 
   it('dedupes bulk reject for duplicate reports against the same pending post', async () => {
@@ -254,13 +237,37 @@ function makePostsResponse(): CommunityPostsResponseBody {
     markdown: 'Please review this.',
     created_at: '2026-05-31T00:00:00.000Z',
   } as CommunityPostsResponseBody['posts'][string]
-
   return {
     results: [{ __entity_type: 'post', id: post.id }],
-    page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+    page_info: emptyPageInfo(),
     posts: { [post.id]: post },
     posts_metrics: {},
   }
+}
+
+function renderBulkPostAndCommentQueue(canRemoveReportedComments = true) {
+  render(
+    <ModQueue
+      data={makeEmptyPostsResponse()}
+      canRemoveReportedComments={canRemoveReportedComments}
+      reportsData={makeReportsResponse({
+        reports: [
+          makeReport({ id: 'report-post', entity_id: 'post-2', target_label: 'Published post' }),
+          makeReport({
+            id: 'report-comment',
+            entity_type: 'comment',
+            entity_id: 'comment-1',
+            target_label: 'Reported comment',
+          }),
+        ],
+      })}
+      communitySlug='credit-cards'
+    />,
+  )
+  fireEvent.click(screen.getByRole('checkbox', { name: /select report for published post/i }))
+  fireEvent.click(screen.getByRole('checkbox', { name: /select report for reported comment/i }))
+  fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
+  fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Confirm' }))
 }
 
 function makeReportsResponse(

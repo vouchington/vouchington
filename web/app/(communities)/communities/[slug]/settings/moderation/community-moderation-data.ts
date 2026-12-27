@@ -18,49 +18,60 @@ import type { ModerationReportSortParam } from '@/lib/api/client/reports'
 export async function loadCommunityModerationPanels(
   slug: string,
   reportSort: ModerationReportSortParam,
+  {
+    canManageCommunitySettings = true,
+    canManageOwnVacation = true,
+  }: { canManageCommunitySettings?: boolean; canManageOwnVacation?: boolean } = {},
 ) {
   const [
-    classifierSlotResult,
-    aiAgentsResult,
-    automodActionsResult,
-    pendingPostsResult,
-    pendingReportsResult,
-    agentPromptsResult,
-    agentPromptHistoryResult,
-    bansResult,
-    restrictionsResult,
-    moderatorStatsResult,
+    [pendingPostsResult, pendingReportsResult, moderatorStatsResult, modmailInboxResult],
+    settingsResults,
     myVacationResult,
-    modmailInboxResult,
-  ] = await Promise.allSettled([
-    getCommunityClassifierSlot(slug),
-    getCommunityAiAgents(slug),
-    getCommunityAutomodRecentActions(slug, { searchParams: { window: '48h', limit: 10 } }),
-    getCommunityPendingPosts(slug),
-    getCommunityPendingModerationReports(slug, { searchParams: { sort: reportSort } }),
-    getCommunityAgentPrompts(slug),
-    getCommunityAgentPromptHistory(slug),
-    getCommunityBans(slug),
-    getCommunityRestrictions(slug),
-    getCommunityModeratorStats(slug),
-    getMyModeratorVacation(slug),
-    getModmailInboxServer(slug),
+  ] = await Promise.all([
+    Promise.allSettled([
+      getCommunityPendingPosts(slug),
+      getCommunityPendingModerationReports(slug, { searchParams: { sort: reportSort } }),
+      getCommunityModeratorStats(slug),
+      getModmailInboxServer(slug),
+    ]),
+    canManageCommunitySettings
+      ? Promise.allSettled([
+          getCommunityClassifierSlot(slug),
+          getCommunityAiAgents(slug),
+          getCommunityAutomodRecentActions(slug, { searchParams: { window: '48h', limit: 10 } }),
+          getCommunityAgentPrompts(slug),
+          getCommunityAgentPromptHistory(slug),
+          getCommunityBans(slug),
+          getCommunityRestrictions(slug),
+        ])
+      : Promise.resolve(null),
+    canManageOwnVacation
+      ? Promise.allSettled([getMyModeratorVacation(slug)]).then(([result]) => result)
+      : Promise.resolve(null),
   ])
 
-  const aiAgents = aiAgentsResult.status === 'fulfilled' ? aiAgentsResult.value : null
+  const classifierSlotResult = settingsResults?.[0] ?? null
+  const aiAgentsResult = settingsResults?.[1] ?? null
+  const automodActionsResult = settingsResults?.[2] ?? null
+  const agentPromptsResult = settingsResults?.[3] ?? null
+  const agentPromptHistoryResult = settingsResults?.[4] ?? null
+  const bansResult = settingsResults?.[5] ?? null
+  const restrictionsResult = settingsResults?.[6] ?? null
+
+  const aiAgents = aiAgentsResult?.status === 'fulfilled' ? aiAgentsResult.value : null
   const automodActions =
-    automodActionsResult.status === 'fulfilled' ? automodActionsResult.value : null
+    automodActionsResult?.status === 'fulfilled' ? automodActionsResult.value : null
   const pendingPosts = pendingPostsResult.status === 'fulfilled' ? pendingPostsResult.value : null
   const pendingReports =
     pendingReportsResult.status === 'fulfilled' ? pendingReportsResult.value : null
-  const agentPrompts = agentPromptsResult.status === 'fulfilled' ? agentPromptsResult.value : null
+  const agentPrompts = agentPromptsResult?.status === 'fulfilled' ? agentPromptsResult.value : null
   const agentPromptHistory =
-    agentPromptHistoryResult.status === 'fulfilled' ? agentPromptHistoryResult.value : null
-  const bans = bansResult.status === 'fulfilled' ? bansResult.value : null
-  const restrictions = restrictionsResult.status === 'fulfilled' ? restrictionsResult.value : null
+    agentPromptHistoryResult?.status === 'fulfilled' ? agentPromptHistoryResult.value : null
+  const bans = bansResult?.status === 'fulfilled' ? bansResult.value : null
+  const restrictions = restrictionsResult?.status === 'fulfilled' ? restrictionsResult.value : null
   const moderatorStats =
     moderatorStatsResult.status === 'fulfilled' ? moderatorStatsResult.value : null
-  const myVacation = myVacationResult.status === 'fulfilled' ? myVacationResult.value : null
+  const myVacation = myVacationResult?.status === 'fulfilled' ? myVacationResult.value : null
   const modmailInbox = modmailInboxResult.status === 'fulfilled' ? modmailInboxResult.value : null
 
   for (const [name, result] of Object.entries({
@@ -77,17 +88,17 @@ export async function loadCommunityModerationPanels(
     myVacation: myVacationResult,
     modmailInbox: modmailInboxResult,
   })) {
-    if (result.status === 'rejected') {
+    if (result?.status === 'rejected') {
       Sentry.captureException(result.reason, { tags: { panel: name } })
     }
   }
 
   return {
     personalEvalsEnabled:
-      classifierSlotResult.status === 'fulfilled' &&
+      classifierSlotResult?.status === 'fulfilled' &&
       classifierSlotResult.value.personal_evals_enabled === true,
     classifierSlot:
-      classifierSlotResult.status === 'fulfilled'
+      classifierSlotResult?.status === 'fulfilled'
         ? classifierSlotResult.value.classifier_slot
         : undefined,
     aiAgents,

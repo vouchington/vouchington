@@ -14,6 +14,7 @@ export function ModQueueTabs({
   actions,
   activeKey,
   activeTab,
+  canRemoveReportedComments = true,
   communitySlug,
   currentUserId,
   onActiveChange,
@@ -24,6 +25,7 @@ export function ModQueueTabs({
   actions: ModQueueItemActions
   activeKey: string | null
   activeTab: ModQueueTab
+  canRemoveReportedComments?: boolean
   communitySlug: string
   currentUserId: string | null
   onActiveChange: (key: string) => void
@@ -52,6 +54,7 @@ export function ModQueueTabs({
   const panelProps = {
     actions,
     activeKey,
+    canRemoveReportedComments,
     communitySlug,
     currentUserId,
     onActiveChange,

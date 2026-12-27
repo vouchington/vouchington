@@ -30,6 +30,7 @@ export function ModQueueView({
   actions,
   activeKey,
   activeTab,
+  canRemoveReportedComments = true,
   communitySlug,
   currentUserId,
   onActiveChange,
@@ -43,6 +44,7 @@ export function ModQueueView({
   actions: ModQueueItemActions
   activeKey: string | null
   activeTab: ModQueueTab
+  canRemoveReportedComments?: boolean
   communitySlug: string
   currentUserId: string | null
   onActiveChange: (key: string) => void
@@ -113,7 +115,9 @@ export function ModQueueView({
               : getBulkReasonAuthorVisibility(queue.posts, queue.reports, selectedKeys)
           }
           commentsDropPrivateNote={
-            queue.isStaff && bulkSelectionIncludesComment(queue.reports, selectedKeys)
+            queue.isStaff &&
+            canRemoveReportedComments &&
+            bulkSelectionIncludesComment(queue.reports, selectedKeys)
           }
           disabled={mutationsDisabled}
           message={bulkMessage}
@@ -139,6 +143,7 @@ export function ModQueueView({
           actions={actions}
           activeKey={activeKey}
           activeTab={activeTab}
+          canRemoveReportedComments={canRemoveReportedComments}
           communitySlug={communitySlug}
           currentUserId={currentUserId}
           onActiveChange={onActiveChange}

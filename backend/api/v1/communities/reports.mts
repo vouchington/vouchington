@@ -156,7 +156,10 @@ app.route('/api/v1/communities/:idOrSlug/reports/:reportId').patch(async (ctx: C
   )
   const { idOrSlug } = ctx.params as { idOrSlug: string }
   const reportId = validateUUIDParam(ctx, 'reportId')
-  const { community } = await loadCommunityForModerator(currentUser, idOrSlug)
+  const isStaff = isModerationStaff(currentUser)
+  const community = isStaff
+    ? await getCommunityOrThrow(idOrSlug)
+    : (await loadCommunityForModerator(currentUser, idOrSlug)).community
   const body = await parseJsonBody<{ status?: unknown }>(ctx)
   validateRequestContract(ctx, 'PATCH:/api/v1/communities/:idOrSlug/reports/:reportId', {
     path: ctx.params,
@@ -173,7 +176,7 @@ app.route('/api/v1/communities/:idOrSlug/reports/:reportId').patch(async (ctx: C
     status,
   })
 
-  const visibleReport = isModerationStaff(currentUser) ? report : redactCommunityReport(report)
+  const visibleReport = isStaff ? report : redactCommunityReport(report)
   ctx.json({
     report: isNativeClientTransportRequest(ctx.req)
       ? withNativeProofReason(visibleReport)

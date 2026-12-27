@@ -7,6 +7,7 @@ import { useModQueueReportActions } from './use-mod-queue-report-actions'
 interface ModQueueReportsProps {
   activeKey?: string | null
   bulkDisabled?: boolean
+  canRemoveReportedComments?: boolean
   communitySlug: string
   currentUserId?: string | null
   isStaff?: boolean
@@ -30,6 +31,7 @@ const noop = () => {}
 export function ModQueueReports({
   activeKey = null,
   bulkDisabled = false,
+  canRemoveReportedComments = true,
   communitySlug,
   currentUserId = null,
   isStaff = false,
@@ -58,6 +60,7 @@ export function ModQueueReports({
           key={report.id}
           activeKey={activeKey}
           bulkDisabled={bulkDisabled}
+          canRemoveReportedComments={canRemoveReportedComments}
           communitySlug={communitySlug}
           currentUserId={currentUserId}
           isStaff={isStaff}
