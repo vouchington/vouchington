@@ -88,6 +88,15 @@ export const browsingContractEndpointRegistry = {
     method: 'GET',
     path: '/api/v1/posts/experience-with-referral',
   },
+  'native.posts.review-editable-experiences': {
+    method: 'GET',
+    path: '/api/v1/posts/70000000-0000-7000-8000-000000005605',
+  },
+  'native.posts.review-update-experiences': {
+    method: 'PATCH',
+    path: '/api/v1/posts/70000000-0000-7000-8000-000000005605',
+    requestBody: { markdown: 'Here is how my application went.', review_experience_ids: [] },
+  },
   'native.posts.review-linked-experiences': {
     method: 'GET',
     path: '/api/v1/posts/review-with-linked-experiences',
