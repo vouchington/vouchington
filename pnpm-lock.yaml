@@ -1656,9 +1656,6 @@ importers:
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
-      undici:
-        specifier: ^8.14.1
-        version: 8.14.1
 
   backend/entrypoints/worker-cpu:
     dependencies:

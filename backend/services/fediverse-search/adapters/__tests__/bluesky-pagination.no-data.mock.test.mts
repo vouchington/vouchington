@@ -3,8 +3,8 @@ import { createBlueskyAdapter } from '../bluesky.mts'
 import { decodeFediverseCursor, encodeFediverseCursor } from '../../cursor.mts'
 
 const fetchSpy = vi.hoisted(() => vi.fn<VitestLooseMock>())
-vi.mock<typeof import('undici')>(import('undici'), async () => {
-  const actual = await vi.importActual<typeof import('undici')>('undici')
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async () => {
+  const actual = await vi.importActual<typeof import('undici/index.js')>('undici/index.js')
   return { ...actual, fetch: fetchSpy }
 })
 

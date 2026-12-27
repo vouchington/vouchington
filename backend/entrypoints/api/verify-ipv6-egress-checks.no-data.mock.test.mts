@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
+import * as httpDispatchers from '@modules/utils/http'
 
 const { mockResolve4, mockResolve6 } = vi.hoisted(() => ({
   mockResolve4: vi.fn<VitestLooseMock>(),
@@ -16,11 +17,7 @@ vi.mock<typeof import('node:os')>(import('node:os'), () => ({
   networkInterfaces: mockNetworkInterfaces,
 }))
 
-const fetchSpy = vi.hoisted(() => vi.fn<VitestLooseMock>())
-vi.mock<typeof import('undici')>(import('undici'), async () => {
-  const actual = await vi.importActual<typeof import('undici')>('undici')
-  return { ...actual, fetch: fetchSpy }
-})
+const fetchSpy = vi.fn<ReturnType<typeof httpDispatchers.getExternalFetch>>()
 
 const IPV6_ONLY_INTERFACES = {
   eth0: [
@@ -35,6 +32,10 @@ describe('verify-ipv6-egress-checks', () => {
     mockResolve6.mockReset()
     mockNetworkInterfaces.mockReset()
     fetchSpy.mockReset()
+    vi.spyOn(httpDispatchers, 'getExternalFetch').mockReturnValue(fetchSpy)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   describe('reportRouteEvidence', () => {

@@ -4,8 +4,8 @@ import { decodeFediverseCursor } from '../cursor.mts'
 import { getExternalRequestDispatcher } from '@modules/utils/http'
 
 const fetchSpy = vi.hoisted(() => vi.fn<VitestLooseMock>())
-vi.mock<typeof import('undici')>(import('undici'), async () => {
-  const actual = await vi.importActual<typeof import('undici')>('undici')
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async () => {
+  const actual = await vi.importActual<typeof import('undici/index.js')>('undici/index.js')
   return { ...actual, fetch: fetchSpy }
 })
 
