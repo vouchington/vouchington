@@ -139,7 +139,7 @@ export const BACKGROUND_CPU_JOBS: readonly BackgroundCpuJobDefinition[] = [
     removeOnComplete: true,
     removeOnFail: true,
   }),
-  ...['post', 'rss_feed_item', 'crawl', 'community', 'user', 'topic', 'staydown-hash'].map(name =>
+  ...['post', 'rss_feed_items', 'crawl', 'community', 'user', 'topic', 'staydown-hash'].map(name =>
     contentJob(task(name, { ...RETRY_1S, lockDuration: 120_000 })),
   ),
   ...[

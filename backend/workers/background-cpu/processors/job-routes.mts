@@ -47,7 +47,7 @@ const GEMINI_BATCH = new Set([
   'gemini-embeddings.reconcile_existing',
   'gemini-embeddings.post_trigger_recovery',
 ])
-const LANGUAGE_DETECTION = new Set(['post', 'rss_feed_item', 'crawl', 'community', 'user', 'topic'])
+const LANGUAGE_DETECTION = new Set(['post', 'crawl', 'community', 'user', 'topic'])
 const LANGUAGE_BACKFILL = new Set([
   'backfill_posts',
   'backfill_rss_feed_items',
@@ -69,6 +69,7 @@ export function resolveCpuJobRoute(name: string): string | undefined {
   if (name === 'ai-spend-cap.recheck') return 'spend-cap'
   if (name === 'content-analysis.cleanup-abandoned-uploads') return 'upload-cleanup'
   if (name === 'content-analysis.staydown-hash') return 'staydown-hash'
+  if (name === 'content-analysis.rss_feed_items') return 'rss-language-detection'
   if (name.startsWith('content-analysis.')) {
     const localName = name.slice('content-analysis.'.length)
     if (LANGUAGE_BACKFILL.has(localName)) return 'language-backfill'

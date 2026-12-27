@@ -34,38 +34,11 @@ type LanguageDetectionEnqueueResult = Promise<Job<{ id: string }> | null>
 
 const enqueueLanguageDetectionJobs = {
   post: createLanguageDetectionEnqueue('post'),
-  rss_feed_item: createLanguageDetectionEnqueue('rss_feed_item'),
   crawl: createLanguageDetectionEnqueue('crawl'),
   community: createLanguageDetectionEnqueue('community'),
   user: createLanguageDetectionEnqueue('user'),
   topic: createLanguageDetectionEnqueue('topic'),
 } satisfies Record<LanguageDetectionEntityType, ReturnType<typeof createLanguageDetectionEnqueue>>
-
-function createBulkLanguageDetectionEnqueue(jobName: LanguageDetectionEntityType) {
-  const job = requireBackgroundCpuJob(`content-analysis.${jobName}`)
-  return createBulkEnqueueFunction({
-    queue: backgroundCpu,
-    queueName: BACKGROUND_CPU_QUEUE_NAME,
-    jobName: job.name,
-    defaults: job.options,
-    buildJob: (id: string) => ({
-      data: { id } satisfies BackgroundCpuJobPayloads[`content-analysis.${typeof jobName}`],
-      opts: makeJobOpts(jobName, id, PRIORITY_DEFAULT),
-    }),
-  })
-}
-
-const enqueueBulkLanguageDetectionJobs = {
-  post: createBulkLanguageDetectionEnqueue('post'),
-  rss_feed_item: createBulkLanguageDetectionEnqueue('rss_feed_item'),
-  crawl: createBulkLanguageDetectionEnqueue('crawl'),
-  community: createBulkLanguageDetectionEnqueue('community'),
-  user: createBulkLanguageDetectionEnqueue('user'),
-  topic: createBulkLanguageDetectionEnqueue('topic'),
-} satisfies Record<
-  LanguageDetectionEntityType,
-  ReturnType<typeof createBulkLanguageDetectionEnqueue>
->
 
 export function enqueueLanguageDetection(
   entityType: LanguageDetectionEntityType,
@@ -78,15 +51,23 @@ export function enqueueLanguageDetection(
   )
 }
 
-export function enqueueBulkLanguageDetection(
-  entityType: LanguageDetectionEntityType,
-  ids: string[],
-  priority?: number,
-) {
-  return enqueueBulkLanguageDetectionJobs[entityType](ids, {
-    priority: priority ?? PRIORITY_DEFAULT,
-  })
-}
+const rssFeedItemsJob = requireBackgroundCpuJob('content-analysis.rss_feed_items')
+
+/**
+ * Queues one job per batch of ids. An import saves many items at once, and a job per item would
+ * hold a pooled connection for its own read and write. The jobs have no deduplication id: an item
+ * can be in two batches, and detection skips an item whose text and language are unchanged.
+ */
+export const enqueueRssFeedItemsLanguageDetection = createBulkEnqueueFunction({
+  queue: backgroundCpu,
+  queueName: BACKGROUND_CPU_QUEUE_NAME,
+  jobName: rssFeedItemsJob.name,
+  defaults: rssFeedItemsJob.options,
+  buildJob: (ids: string[]) => ({
+    data: { ids } satisfies BackgroundCpuJobPayloads['content-analysis.rss_feed_items'],
+    opts: { ...replicaReadJobOptions(), priority: PRIORITY_DEFAULT },
+  }),
+})
 
 // Backfill dispatcher enqueue functions (throttle, 1h TTL, priority 100)
 function makeBackfillEnqueue(jobName: LanguageDetectionBackfillJobName) {

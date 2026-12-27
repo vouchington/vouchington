@@ -10,7 +10,6 @@ import {
 } from '@services/lists/import'
 import { getModerationSummaryRecipients } from '@services/communities/moderation-summary-recipients'
 import { getCommunitiesWorkLimit } from '@services/communities/work-limits'
-import { detectRssFeedItemLanguage } from '@services/language-detection/entities/rss-feed-items'
 import { detectRssFeedItemLanguageBatch } from '@services/language-detection/batch-detect'
 import { runIneligibleCollectionPageScenarios } from './ineligible-collection-pages.mts'
 import { runModerationSummaryReportScenario } from './moderation-summary-reports.mts'
@@ -37,18 +36,6 @@ export async function runViewDrivenReadScenarios(): Promise<void> {
     () => detectRssFeedItemLanguageBatch([rssItemId]),
     undefined,
     'detectRssFeedItemLanguageBatch',
-  )
-  registerScenarioContract('detect-rss-feed-item-language', {
-    expectations: [
-      { kind: 'maxProcessedRows', relation: 'rss_feed_item_sources', max: 100 },
-      { kind: 'maxProcessedRows', relation: 'rss_feeds', max: 100 },
-    ],
-  })
-  await runAndCapture(
-    'detect-rss-feed-item-language',
-    () => detectRssFeedItemLanguage(rssItemId),
-    undefined,
-    'detectRssFeedItemLanguage',
   )
 
   const moderationRecipientPageSize = getCommunitiesWorkLimit('summary_email_batch_size')

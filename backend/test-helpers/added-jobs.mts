@@ -1,3 +1,4 @@
+import { backgroundCpu } from '@queues/background-cpu/queues'
 import { waitForRealGlideEvent } from './real-glide-terminal-deadline.mts'
 
 type AddedJob = { name: string; data: unknown }
@@ -35,13 +36,23 @@ export function observeAddedJobs(queue: ObservableQueue) {
   }
 }
 
-/** Matches the language detection job of one RSS feed item. */
+/** Matches a language detection job whose batch holds the RSS feed item. */
 export function rssFeedItemLanguageJobFor(id: string): AddedJobMatcher {
   const matches = (job: AddedJob) =>
-    job.name === 'content-analysis.rss_feed_item' &&
+    job.name === 'content-analysis.rss_feed_items' &&
     typeof job.data === 'object' &&
     job.data !== null &&
-    'id' in job.data &&
-    job.data.id === id
+    'ids' in job.data &&
+    Array.isArray(job.data.ids) &&
+    job.data.ids.includes(id)
   return Object.assign(matches, { label: `language detection job of RSS feed item ${id}` })
+}
+
+/** Finds the queued language detection jobs whose batch holds the RSS feed item. */
+export async function searchRssFeedItemLanguageJobs(id: string) {
+  const jobs = await backgroundCpu.searchJobs({
+    name: 'content-analysis.rss_feed_items',
+    limit: 10_000,
+  })
+  return jobs.filter(rssFeedItemLanguageJobFor(id))
 }

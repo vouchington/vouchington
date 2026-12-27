@@ -248,13 +248,13 @@ describe('fetch.conditional-get', () => {
       })
     respond(xmlFor('en'))
     const [created] = await fetchRssFeedForTest(feed.id, 0)
-    const spy = vi.spyOn(contentAnalysisEnqueues, 'enqueueBulkLanguageDetection')
+    const spy = vi.spyOn(contentAnalysisEnqueues, 'enqueueRssFeedItemsLanguageDetection')
 
     respond(xmlFor('fr'))
     await fetchRssFeedForTest(feed.id, 0)
 
     expect(spy).toHaveBeenCalledOnce()
-    expect(spy).toHaveBeenCalledWith('rss_feed_item', [created.id])
+    expect(spy).toHaveBeenCalledWith([[created.id]])
     spy.mockRestore()
   })
 })

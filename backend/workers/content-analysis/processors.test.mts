@@ -18,7 +18,12 @@ import type {
   LanguageDetectionBackfillJobName,
   LanguageDetectionEntityType,
 } from '@queues/content-analysis/types'
-import { processLanguageDetection, processLanguageDetectionBackfill } from './processors.mts'
+import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
+import {
+  processLanguageDetection,
+  processLanguageDetectionBackfill,
+  processRssFeedItemsLanguageDetection,
+} from './processors.mts'
 
 describe('language detection processors', () => {
   async function createRssFeedItemForLanguageDetection(): Promise<string> {
@@ -71,10 +76,17 @@ describe('language detection processors', () => {
     expect(state.lingua_rs_detected_at).toBeInstanceOf(Date)
   })
 
-  it('dispatches rss_feed_item jobs to RSS feed item language detection', async () => {
+  it('saves the RSS items a batch finds and retries for the ones the replica is missing', async () => {
     const itemId = await createRssFeedItemForLanguageDetection()
 
-    await expectEnglishDetection('rss_feed_item', 'rss_feed_items', itemId)
+    await expect(
+      processRssFeedItemsLanguageDetection([randomUUID(), itemId]),
+    ).rejects.toBeInstanceOf(ReplicaRowMissingError)
+
+    const state = await getLanguageDetectionStateForTest('rss_feed_items', itemId)
+    expect(state.lingua_rs_detected_language).toBe('en')
+    await expect(processRssFeedItemsLanguageDetection([itemId])).resolves.toBeUndefined()
+    expect(await getLanguageDetectionStateForTest('rss_feed_items', itemId)).toEqual(state)
   })
 
   it('dispatches crawl jobs to crawl language detection', async () => {

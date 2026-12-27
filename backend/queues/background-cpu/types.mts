@@ -122,7 +122,7 @@ export type BackgroundCpuJobPayloads = {
   'gemini-embeddings.post_trigger_recovery': { after?: string }
   'ai-spend-cap.recheck': SpendCapRecheckJobData
   'content-analysis.post': { id: string }
-  'content-analysis.rss_feed_item': { id: string }
+  'content-analysis.rss_feed_items': { ids: string[] }
   'content-analysis.crawl': { id: string }
   'content-analysis.community': { id: string }
   'content-analysis.user': { id: string }
