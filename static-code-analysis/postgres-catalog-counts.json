@@ -1748,6 +1748,7 @@
     "communities.idx_communities__search",
     "communities.idx_communities__search_name",
     "communities.idx_communities__slug",
+    "communities.idx_communities__slug_trgm",
     "communities.idx_communities__updated_at_id",
     "community_activity_digest_cursors.community_activity_digest_cursors_pkey",
     "community_agent_prompt_revisions.community_agent_prompt_revisions_pkey",
