@@ -11442,5 +11442,8 @@
 {"alias":"shared.user.pageTitle.posts","consumer":"web","copyId":"copy.shared.user.pageTitle.posts"},
 {"alias":"shared.user.pageTitle.referralLinks","consumer":"web","copyId":"copy.shared.user.pageTitle.referralLinks"},
 {"alias":"shared.user.pageTitle.reviews","consumer":"web","copyId":"copy.shared.user.pageTitle.reviews"},
-{"alias":"shared.user.pageTitle.viewedSources","consumer":"web","copyId":"copy.shared.user.pageTitle.viewedSources"}
+{"alias":"shared.user.pageTitle.viewedSources","consumer":"web","copyId":"copy.shared.user.pageTitle.viewedSources"},
+{"alias":"shared.user.profilePosts.blocked","consumer":"web","copyId":"copy.shared.user.profilePosts.blocked"},
+{"alias":"shared.user.profilePosts.hidden","consumer":"web","copyId":"copy.shared.user.profilePosts.hidden"},
+{"alias":"shared.user.profilePosts.unblock","consumer":"web","copyId":"copy.shared.user.profilePosts.unblock"}
 ]
