@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 /**
- * Shown on app-shell pages, not standalone profile pages, to an administrator or moderator whose
+ * Shown on app-shell pages, not standalone landing pages (`/@username`), to an administrator or moderator whose
  * session has no verified second factor.
  * The API withholds the role from that session, so staff pages would otherwise just turn them away.
  */
