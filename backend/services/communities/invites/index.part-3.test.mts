@@ -31,7 +31,6 @@ describe('index', () => {
       })
       await revokeInvite(owner.id, invite.id)
 
-      // Redeeming the code should now fail
       await expect(redeemInviteCode(invitee.id, invite.code)).rejects.toMatchObject({ status: 404 })
     })
 

@@ -61,20 +61,16 @@ describe('index', () => {
           topicId,
           title: `Test RSS Feed ${random}`,
         })
-        // Follow the RSS feed
         const relation = await bookmarkEntity(user!, 'rss_feed', { id: rssFeedId }, 'follow')
         expect(relation).toBeDefined()
         expect(relation.subject_id).toBe(user!.id)
         expect(relation.object_id).toBe(rssFeedId)
 
-        // Check follow exists
         const bookmarks = await getBookmarksForEntity(user!, 'rss_feed', { id: rssFeedId })
         expect(bookmarks.follow).toBe(true)
 
-        // Unfollow the RSS feed
         await unbookmarkEntity(user!, 'rss_feed', { id: rssFeedId }, 'follow')
 
-        // Check follow is gone
         const bookmarksAfter = await getBookmarksForEntity(user!, 'rss_feed', { id: rssFeedId })
         expect(bookmarksAfter.follow).toBeUndefined()
       })
@@ -90,20 +86,16 @@ describe('index', () => {
           topicId,
           title: `Test RSS Feed ${random}`,
         })
-        // Mute the RSS feed
         const relation = await bookmarkEntity(user!, 'rss_feed', { id: rssFeedId }, 'mute')
         expect(relation).toBeDefined()
         expect(relation.subject_id).toBe(user!.id)
         expect(relation.object_id).toBe(rssFeedId)
 
-        // Check mute exists
         const bookmarks = await getBookmarksForEntity(user!, 'rss_feed', { id: rssFeedId })
         expect(bookmarks.mute).toBe(true)
 
-        // Unmute the RSS feed
         await unbookmarkEntity(user!, 'rss_feed', { id: rssFeedId }, 'mute')
 
-        // Check mute is gone
         const bookmarksAfter = await getBookmarksForEntity(user!, 'rss_feed', { id: rssFeedId })
         expect(bookmarksAfter.mute).toBeUndefined()
       })
@@ -130,10 +122,8 @@ describe('index', () => {
           topicId: topicId2,
           title: `Test RSS Feed 2 ${random}`,
         })
-        // Follow first RSS feed
         await bookmarkEntity(freshUser, 'rss_feed', { id: rssFeedId1 }, 'follow')
 
-        // Get bookmarks for both RSS feeds
         const bookmarks = await getBookmarksForEntities(freshUser, 'rss_feed', [
           { id: rssFeedId1 },
           { id: rssFeedId2 },
@@ -154,7 +144,6 @@ describe('index', () => {
           topicId,
           title: `Test RSS Feed ${random}`,
         })
-        // Follow the RSS feed
         await bookmarkEntity(user!, 'rss_feed', { id: rssFeedId }, 'follow')
 
         const counts = await getUserBookmarkCounts(user!.id)

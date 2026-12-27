@@ -48,10 +48,8 @@ describe('get-recommendations.sorting', () => {
 
     await markPostsAsViewed(user.id, posts)
 
-    // Get recommendations sorted by best (alphabetical by name)
     const results = await getRecommendedTopics(user, { sort: 'best' })
 
-    // Find our topics in results
     const ourTopics = results.results.filter(r => topicIds.includes(r.id))
     expect(ourTopics.length).toBe(3)
 
@@ -98,13 +96,11 @@ describe('get-recommendations.sorting', () => {
 
     await markPostsAsViewed(user.id, posts)
 
-    // First page with limit 2
     const page1 = await getRecommendedTopics(user, { sort: 'best', limit: 2 })
     expect(page1.results.length).toBeGreaterThanOrEqual(2)
     expect(page1.page_info.has_next_page).toBe(true)
     expect(page1.page_info.end_cursor).toBeTruthy()
 
-    // Second page
     const page2 = await getRecommendedTopics(user, {
       sort: 'best',
       limit: 2,
@@ -112,7 +108,6 @@ describe('get-recommendations.sorting', () => {
     })
     expect(page2.results.length).toBeGreaterThanOrEqual(2)
 
-    // Verify no overlap
     const page1Ids = new Set(page1.results.map(r => r.id))
     const page2Ids = new Set(page2.results.map(r => r.id))
     const overlap = [...page1Ids].filter(id => page2Ids.has(id))

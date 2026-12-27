@@ -61,10 +61,8 @@ describe('updateCommunity language handling', () => {
 
   it('clears default_language when null is passed', async () => {
     const community = await insertTestCommunity({ createdById: user.id })
-    // First set a language
     await updateCommunity(user, community.id, { default_language: 'fr' })
 
-    // Then clear it
     await updateCommunity(user, community.id, { default_language: null })
 
     const updated = await getCommunity(community.id)

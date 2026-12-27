@@ -17,7 +17,6 @@ describe('get-recommendations.pagination', () => {
     user = await createTestUser({ administrator: true })
   })
   it('pagination works correctly with cursor', async () => {
-    // Create 5 topics with different scores
     const topics: string[] = []
     const postIds: string[] = []
     for (let i = 0; i < 5; i++) {
@@ -40,13 +39,11 @@ describe('get-recommendations.pagination', () => {
 
     await markPostsAsViewed(user.id, postIds)
 
-    // First page - limit 2
     const page1 = await getRecommendedTopics(user, { limit: 2 })
     expect(page1.results.length).toBe(2)
     expect(page1.page_info.has_next_page).toBe(true)
     expect(page1.page_info.end_cursor).toBeTruthy()
 
-    // Second page - use cursor
     const page2 = await getRecommendedTopics(user, {
       limit: 2,
       after: page1.page_info.end_cursor!,
@@ -54,13 +51,11 @@ describe('get-recommendations.pagination', () => {
     expect(page2.results.length).toBe(2)
     expect(page2.page_info.has_next_page).toBe(true)
 
-    // Verify no overlap
     const page1Ids = new Set(page1.results.map(r => r.id))
     const page2Ids = new Set(page2.results.map(r => r.id))
     const overlap = [...page1Ids].filter(id => page2Ids.has(id))
     expect(overlap.length).toBe(0)
 
-    // Last page
     const page3 = await getRecommendedTopics(user, {
       limit: 2,
       after: page2.page_info.end_cursor!,
@@ -94,7 +89,6 @@ describe('get-recommendations.pagination', () => {
 
     await markPostsAsViewed(user.id, postIds)
 
-    // Get first page with limit 2
     const page1 = await getRecommendedTopics(user, { limit: 2 })
     expect(page1.results.length).toBe(2)
     expect(page1.page_info.has_next_page).toBe(true)
@@ -103,22 +97,18 @@ describe('get-recommendations.pagination', () => {
     const score1 = page1.results[0].score
     expect(page1.results.every(r => r.score === score1)).toBe(true)
 
-    // Get second page - should use composite cursor (score, id) correctly
     const page2 = await getRecommendedTopics(user, {
       limit: 2,
       after: page1.page_info.end_cursor!,
     })
 
-    // Should get 2 more different topics
     expect(page2.results.length).toBe(2)
 
-    // Verify no overlap between pages
     const page1Ids = new Set(page1.results.map(r => r.id))
     const page2Ids = new Set(page2.results.map(r => r.id))
     const overlap = [...page1Ids].filter(id => page2Ids.has(id))
     expect(overlap.length).toBe(0)
 
-    // Verify ordering is consistent (by id when score is same)
     const allResults = [...page1.results, ...page2.results]
     const sortedByIdManually = allResults.toSorted((a, b) => a.id.localeCompare(b.id))
     expect(allResults.map(r => r.id)).toEqual(sortedByIdManually.map(r => r.id))

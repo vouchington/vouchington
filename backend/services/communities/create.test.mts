@@ -68,7 +68,6 @@ describe('create', () => {
         name: `My Auto Slug Community ${ts}`,
       })
 
-      // Slug should start with the name slug and end with a base36 random suffix
       expect(community.slug).toMatch(/^my-auto-slug-community-\d+-[a-z0-9]+$/)
     })
 

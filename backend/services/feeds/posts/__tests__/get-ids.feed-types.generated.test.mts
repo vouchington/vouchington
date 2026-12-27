@@ -209,9 +209,7 @@ describe('getPostFeedIds (feed types)', () => {
     await followUser(user, followedUser)
     await followTopic(user, topic)
 
-    // Post from followed user without followed topic
     const postOnlyUser = await createTestPost({ user: followedUser })
-    // Post from followed user with followed topic
     const postBoth = await createTestPost({ user: followedUser })
     await insertScoredPostTopicCategoryRelation(postBoth.id, topic.id, followedUser.id)
 
