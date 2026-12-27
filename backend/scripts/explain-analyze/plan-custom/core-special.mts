@@ -50,30 +50,25 @@ export function assertCorePlanCheck(name: string, result: ExplainResult): void {
       const candidateNodes = nodes.filter(
         node =>
           (baseRelationName(node) === 'rss_feeds' && node['Alias'] === 'rss_feeds') ||
-          node['Index Name'] === 'idx_rss_feeds__search_vector' ||
           node['Index Name'] === 'idx_rss_feeds__title_trgm',
       )
       if (
         nodes.some(
           node => node['Node Type'] === 'Seq Scan' && baseRelationName(node) === 'rss_feeds',
         ) ||
-        !indexes.has('idx_rss_feeds__search_vector') ||
         !indexes.has('idx_rss_feeds__title_trgm') ||
         candidateNodes.some(node => processedRows(node) > candidateCap)
       )
         throw new Error(
-          `${result.name} must read at most ${candidateCap} text candidates through both RSS search indexes`,
+          `${result.name} must read at most ${candidateCap} text candidates through the folded title index`,
         )
       return
     }
     case 'communityTextCandidates': {
-      const driving = communityTextDrivingScan(result.scenario_id)
-      const drivingNodes = nodes.filter(node => node['Index Name'] === driving.index)
-      const drivingRows = drivingNodes.reduce((total, node) => total + processedRows(node), 0)
+      const indexes = new Set(nodes.map(node => node['Index Name']))
       if (
-        drivingNodes.length === 0 ||
-        drivingRows > driving.cap ||
-        nodes.some(node => node['Index Name'] === 'idx_communities__search') ||
+        !indexes.has('idx_communities__name_trgm') ||
+        !indexes.has('idx_communities__search') ||
         nodes.some(
           node =>
             node['Node Type'] === 'Seq Scan' &&
@@ -82,7 +77,7 @@ export function assertCorePlanCheck(name: string, result: ExplainResult): void {
         )
       )
         throw new Error(
-          `${result.name} must read at most ${driving.cap} ordered text-walk rows from ${driving.index}; observed ${drivingRows}`,
+          `${result.name} must find matching names and descriptions through both GIN indexes`,
         )
       return
     }
@@ -126,24 +121,4 @@ export function assertCorePlanCheck(name: string, result: ExplainResult): void {
     default:
       throw new Error(`Unknown custom plan check: ${name}`)
   }
-}
-
-const COMMUNITY_TEXT_DRIVING_SCANS = {
-  'search-communities-text-trending': { index: 'idx_mv_trending_communities__ranking', cap: 26 },
-  'search-communities-text-trending-after': {
-    index: 'idx_mv_trending_communities__ranking',
-    cap: 26,
-  },
-  'search-communities-text': { index: 'idx_communities__search_name', cap: 33 },
-  'search-communities-text-members': { index: 'idx_mv_community_search_counts__members', cap: 40 },
-  'search-communities-text-virtual-subscriptions': {
-    index: 'idx_mv_community_search_counts__virtual_subscriptions',
-    cap: 40,
-  },
-} as const
-
-function communityTextDrivingScan(scenarioId: string | undefined): { index: string; cap: number } {
-  if (!scenarioId || !(scenarioId in COMMUNITY_TEXT_DRIVING_SCANS))
-    throw new Error(`communityTextCandidates does not cover scenario ${scenarioId ?? 'missing'}`)
-  return COMMUNITY_TEXT_DRIVING_SCANS[scenarioId as keyof typeof COMMUNITY_TEXT_DRIVING_SCANS]
 }

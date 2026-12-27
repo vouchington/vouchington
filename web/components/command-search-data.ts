@@ -1,3 +1,4 @@
+import { foldName } from '@ts-shared/utils/fold-name'
 // Search data, constants, and API logic for the global command search dialog.
 import type { MessageKey, createTranslator } from '@ts-shared/ui-messages'
 import { postRouteConfigs } from '@/lib/route-configs'
@@ -125,7 +126,7 @@ export function getMatchingShortcuts(
   isAuthenticated = false,
   featureFlags: Record<string, boolean> = {},
 ): PageShortcut[] {
-  const trimmed = q.trim().toLowerCase()
+  const trimmed = foldName(q.trim())
   if (!trimmed) return []
 
   const matches = DERIVED_PAGE_SHORTCUTS.filter(s => {
@@ -135,10 +136,10 @@ export function getMatchingShortcuts(
     // Feature-flag gate
     if (s.featureFlag && featureFlags[s.featureFlag] !== true) return false
     // Query match (label OR href)
-    return t(s.label).toLowerCase().includes(trimmed) || s.href.toLowerCase().includes(trimmed)
+    return foldName(t(s.label)).includes(trimmed) || s.href.toLowerCase().includes(trimmed)
   })
   // An exact title comes first, so entries that only contain the query cannot push it past the limit.
-  const isExactTitle = (s: PageShortcut) => t(s.label).toLowerCase() === trimmed
+  const isExactTitle = (s: PageShortcut) => foldName(t(s.label)) === trimmed
   return [...matches.filter(isExactTitle), ...matches.filter(s => !isExactTitle(s))]
     .slice(0, 5)
     .map(({ label, href, dataPw }) => ({ label, href, dataPw }))

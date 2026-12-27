@@ -32,7 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_user_lists__owner_user_id
 
 -- Finds public lists by any part of their name.
 CREATE INDEX IF NOT EXISTS idx_user_lists__public_name_trgm
-  ON user_lists USING GIN (LOWER(name) gin_trgm_ops)
+  ON user_lists USING GIN (fn_fold_name(name) gin_trgm_ops)
   WHERE visibility = 'public' AND removed_at IS NULL;
 
 CREATE TRIGGER trigger_user_lists_updated_at

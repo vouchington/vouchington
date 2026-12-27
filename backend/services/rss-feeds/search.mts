@@ -1,5 +1,6 @@
+import { getNameWordLimit } from '@services/search-config'
 import { withFeedTitle } from '@ts-shared/utils/source-topic-name'
-import { escapeLikePattern } from '@modules/search-utils'
+import { nameMatches, nameRank } from '@modules/search-utils/name'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { appendTopicDescendantsCte } from '@services/topics/descendants-sql'
@@ -12,7 +13,7 @@ export type { SearchRssFeedsOptions }
 
 const DESCENDANT_FEED_COLUMNS =
   'rss_feeds.id, rss_feeds.topic_id, rss_feeds.deleted_at, rss_feeds.feed_type, rss_feeds.is_enabled, rss_feeds.is_discoverable'
-const DESCENDANT_FEED_TEXT_SEARCH_COLUMNS = `${DESCENDANT_FEED_COLUMNS}, rss_feeds.title, rss_feeds.search_vector`
+const DESCENDANT_FEED_TEXT_SEARCH_COLUMNS = `${DESCENDANT_FEED_COLUMNS}, rss_feeds.title`
 
 export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
   const {
@@ -80,33 +81,21 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
 
   const query = sql`/* searchRssFeeds */
     `
-  query.append(hasTextSearch || topics.includesDescendants ? sql`WITH RECURSIVE ` : sql`WITH `)
+  query.append(topics.includesDescendants ? sql`WITH RECURSIVE ` : sql`WITH `)
   if (topics.includesDescendants) {
     // Reuse the bounded request inputs in recursion and membership under generic planning.
     appendTopicDescendantsCte(query, topics.topicIds, { shareRootInputs: true })
   }
 
+  query.append(sql`rss_feed_ids AS MATERIALIZED (SELECT id`)
   if (hasTextSearch) {
-    // Use CTE to compute tsquery once and reuse it
-    filters.push(sql`(
-      rss_feeds.search_vector @@ search_tsquery.tsquery
-      OR LOWER(rss_feeds.title) LIKE search_tsquery.title_pattern ESCAPE '\\'
-    )`)
-    sortBy = sql`ts_rank(rss_feeds.search_vector, search_tsquery.tsquery) DESC, rss_feeds.id DESC`
-
-    query.append(sql`
-      search_tsquery AS MATERIALIZED (
-        SELECT websearch_to_tsquery('voucha_english', ${text_search_query}) AS tsquery,
-          LOWER(${`%${escapeLikePattern(text_search_query)}%`}) AS title_pattern
-      ),
-      rss_feed_ids AS MATERIALIZED (
-        SELECT id
-    `)
-  } else {
-    query.append(sql`
-      rss_feed_ids AS MATERIALIZED (
-        SELECT `)
-    query.append(sql`id`)
+    filters.push(
+      nameMatches('rss_feeds.title', text_search_query, getNameWordLimit(), {
+        keyed: topics.topicIds.length > 0 && !topics.includesDescendants,
+      }),
+    )
+    query.append(', ').append(nameRank('rss_feeds.title', text_search_query)).append(' AS tier')
+    sortBy = sql`tier, rss_feeds.id DESC`
   }
   if (topics.usesAnyDescendantTopics) {
     const descendantFeedColumns = hasTextSearch
@@ -127,7 +116,6 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
   } else {
     query.append(sql` FROM rss_feeds`)
   }
-  if (hasTextSearch) query.append(sql` CROSS JOIN search_tsquery`)
 
   if (filters.length > 0) {
     query.append(sql` WHERE `)
@@ -156,8 +144,11 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
     ) view_rss_feeds ON TRUE
   `)
 
-  // Browse path: outer ORDER BY for deterministic end_cursor (join doesn't preserve CTE order).
-  if (!hasTextSearch) query.append(sql` ORDER BY view_rss_feeds.id DESC`)
+  query.append(
+    hasTextSearch
+      ? sql` ORDER BY rss_feed_ids.tier, rss_feed_ids.id DESC`
+      : sql` ORDER BY view_rss_feeds.id DESC`,
+  )
 
   const { rows } = await read<RssFeedRow & { cursor_score?: number }>(query)
   return rows.map(withFeedTitle)

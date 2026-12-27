@@ -135,7 +135,8 @@ describe('community discovery refresh', () => {
         expect(first.results.map(c => c.id)).toEqual([older])
         expect(first.community_metrics[older!]?.member_count).toBe(1)
         expect(
-          parseCommunitySearchCursor(first.page_info.end_cursor ?? undefined, sort).cursorScore,
+          parseCommunitySearchCursor(first.page_info.end_cursor ?? undefined, sort, true)
+            .cursorScore,
         ).toBe(sort === 'trending' ? 2 : 1)
         const second = await searchCommunities({
           ...options,

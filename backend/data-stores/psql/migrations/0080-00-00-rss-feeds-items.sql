@@ -32,10 +32,6 @@ CREATE TABLE IF NOT EXISTS rss_feeds (
   canonical_rss_feed_id UUID REFERENCES rss_feeds ON DELETE SET NULL,
   CHECK (canonical_rss_feed_id IS NULL OR canonical_rss_feed_id != id),
 
-  search_vector TSVECTOR GENERATED ALWAYS AS (
-    setweight(to_tsvector('voucha_english', COALESCE(title, '')), 'A')
-  ) STORED,
-
   created_by_id UUID REFERENCES users ON DELETE SET NULL,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   deleted_at TIMESTAMPTZ,
@@ -83,15 +79,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_rss_feeds__topic_id__unique
 ON rss_feeds (topic_id)
 WHERE deleted_at IS NULL;
 
--- for searching feeds by text
-CREATE INDEX IF NOT EXISTS idx_rss_feeds__search_vector
-ON rss_feeds USING GIN (search_vector)
-WHERE deleted_at IS NULL;
-
--- backs the LOWER(title) LIKE LOWER('%…%') substring fallback in searchRssFeeds; LOWER() defeats
--- a plain-column trigram index, so the expression itself must be indexed
 CREATE INDEX IF NOT EXISTS idx_rss_feeds__title_trgm
-ON rss_feeds USING GIN (LOWER(title) gin_trgm_ops)
+ON rss_feeds USING GIN (fn_fold_name(title) gin_trgm_ops)
 WHERE deleted_at IS NULL;
 
 -- for filtering feeds by type and covering id-scoped feed_type lookups

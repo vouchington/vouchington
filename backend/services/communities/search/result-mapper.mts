@@ -7,6 +7,7 @@ import type {
 } from '../search-types.mts'
 
 type CommunitySearchRow = Community & {
+  tier?: number
   owner_id: string | null
   owner_username: string | null
   owner_account_type: CommunityOwner['account_type']
@@ -64,10 +65,12 @@ export function mapCommunitySearchResult(
   const results: Community[] = []
   const usersMap: Record<string, CommunityOwner> = {}
   const metricsMap: Record<string, CommunityMetrics> = {}
+  const tiers: Record<string, number> = {}
   const trendingScores: Record<string, number> = {}
 
   for (let i = 0; i < Math.min(rows.length, options.limit); i++) {
     const row = rows[i]! as CommunitySearchRow
+    if (row.tier !== undefined) tiers[row.id] = row.tier
     results.push(toSearchCommunity(row))
 
     if (row.trending_score !== undefined) trendingScores[row.id] = row.trending_score
@@ -96,20 +99,28 @@ export function mapCommunitySearchResult(
 
   const pageInfo =
     options.sort === 'name'
-      ? buildPageInfo(results, { hasNextPage, getCursor: c => ({ name: c.name, id: c.id }) })
+      ? buildPageInfo(results, {
+          hasNextPage,
+          getCursor: c => ({ tier: tiers[c.id], name: c.name, id: c.id }),
+        })
       : options.sort === 'trending'
         ? buildPageInfo(results, {
             hasNextPage,
-            getCursor: c => ({ score: trendingScores[c.id] ?? 0, id: c.id }),
+            getCursor: c => ({ tier: tiers[c.id], score: trendingScores[c.id] ?? 0, id: c.id }),
           })
         : options.sort === 'members' || options.sort === 'discovery'
           ? buildPageInfo(results, {
               hasNextPage,
-              getCursor: c => ({ score: metricsMap[c.id]?.member_count ?? 0, id: c.id }),
+              getCursor: c => ({
+                tier: tiers[c.id],
+                score: metricsMap[c.id]?.member_count ?? 0,
+                id: c.id,
+              }),
             })
           : buildPageInfo(results, {
               hasNextPage,
               getCursor: c => ({
+                tier: tiers[c.id],
                 score: metricsMap[c.id]?.virtual_subscription_count ?? 0,
                 id: c.id,
               }),

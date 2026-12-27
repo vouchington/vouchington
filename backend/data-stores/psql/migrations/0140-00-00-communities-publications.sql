@@ -63,9 +63,7 @@ CREATE TABLE IF NOT EXISTS communities (
   -- Creator provenance survives account purge; this retained identity never grants community ownership.
   created_by_id UUID NOT NULL REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   search_vector TSVECTOR GENERATED ALWAYS AS (
-    setweight(to_tsvector('voucha_english', COALESCE(name, '')), 'A') ||
-    setweight(to_tsvector('voucha_english', COALESCE(slug, '')), 'A') ||
-    setweight(to_tsvector('voucha_english', COALESCE(markdown, '')), 'B')
+    to_tsvector('voucha_english', COALESCE(markdown, ''))
   ) STORED,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
@@ -98,6 +96,11 @@ CREATE INDEX IF NOT EXISTS idx_communities__archived_at ON communities (archived
 CREATE INDEX IF NOT EXISTS idx_communities__created_by_id ON communities (created_by_id) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_communities__profile_image ON communities (profile_image_id) WHERE profile_image_id IS NOT NULL AND deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_communities__banner_image ON communities (banner_image_id) WHERE banner_image_id IS NOT NULL AND deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_communities__name_trgm
+ON communities USING GIN (fn_fold_name(name) gin_trgm_ops) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_communities__slug_trgm
+ON communities USING GIN (fn_fold_name(slug) gin_trgm_ops) WHERE deleted_at IS NULL;
+
 CREATE INDEX IF NOT EXISTS idx_communities__search ON communities USING GIN (search_vector) WHERE deleted_at IS NULL;
 
 -- RI-usable indexes for FKs whose existing indexes above carry additional predicates

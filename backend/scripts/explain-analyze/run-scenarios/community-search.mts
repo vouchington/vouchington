@@ -104,15 +104,15 @@ export async function runCommunitySearchScenarios() {
       // Name order does one view key lookup per result and lookahead (26 total in both modes).
       { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: COMMUNITY_SEARCH_PAGE_SIZE + 1 },
       { kind: 'custom', name: 'communityTextCandidates' },
-      // The ordered page is smaller than the plain member page, whose metric hydration already
-      // accounts for 1,052 correlated post reads plus 78 key lookups: ceil(1,130 * 1.2) = 1,356.
-      { kind: 'maxProcessedRows', relation: 'communities', max: 1356 },
+      // 1,360 indexed name hits plus the existing 1,356 hydration budget.
+      // Score sorts probe one snapshot per hit. Name order defers it to the page.
+      { kind: 'maxProcessedRows', relation: 'communities', max: 2716 },
     ],
   })
   await runAndCapture(
     'search-communities-text',
     async () => {
-      const page = await searchCommunities({ search: 'explain', sort: 'name', limit: 25 })
+      const page = await searchCommunities({ search: 'ex', sort: 'name', limit: 25 })
       if (page.results.some(community => community.id === seedUuid(5, '14')))
         throw new Error('Public community search returned the private seed community')
     },
@@ -122,8 +122,8 @@ export async function runCommunitySearchScenarios() {
     expectations: [
       { kind: 'custom', name: 'searchCommunitiesEligibility' },
       { kind: 'custom', name: 'communityTextCandidates' },
-      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: RANKED_VIEW_ROWS },
-      { kind: 'maxProcessedRows', relation: 'communities', max: 1356 },
+      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: 1360 },
+      { kind: 'maxProcessedRows', relation: 'communities', max: 2716 },
     ],
   })
   await runAndCapture(
@@ -135,8 +135,8 @@ export async function runCommunitySearchScenarios() {
     expectations: [
       { kind: 'custom', name: 'searchCommunitiesEligibility' },
       { kind: 'custom', name: 'communityTextCandidates' },
-      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: RANKED_VIEW_ROWS },
-      { kind: 'maxProcessedRows', relation: 'communities', max: 1356 },
+      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: 1360 },
+      { kind: 'maxProcessedRows', relation: 'communities', max: 2716 },
     ],
   })
   await runAndCapture(

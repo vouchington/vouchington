@@ -60,8 +60,8 @@ export async function runRssFeedSearchScenarios(): Promise<void> {
     ],
   })
   await runAndCapture('rss-feed-text-search', async () => {
-    const feeds = await searchRssFeeds({ text_search_query: 'Seed Feed 12', limit: 25 })
-    if (!feeds.some(feed => feed.id === seedUuid(12, '08')))
+    const feeds = await searchRssFeeds({ text_search_query: '12', limit: 25 })
+    if (!feeds.some(feed => feed.id === seedUuid(1299, '08')))
       throw new Error('Text RSS search omitted a matching seed feed')
     if (feeds.some(feed => feed.id === seedUuid(13, '08')))
       throw new Error('Text RSS search returned a nonmatching seed feed')

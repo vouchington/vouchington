@@ -91,9 +91,10 @@ export async function runCommunitySearchTailScenarios(limit: number): Promise<vo
   const textScenario = 'search-communities-members-sparse-text'
   registerScenarioContract(textScenario, {
     expectations: [
-      // Two matches underfill the page. Both modes exhaust the ranking walk and probe its newest key.
-      { kind: 'maxProcessedRows', relation: 'communities', max: 47_297 },
-      { kind: 'maxProcessedRows', relation: 'mv_community_search_counts', max: 23_647 },
+      // One snapshot hit and one newly created community, exact before prefix.
+      { kind: 'custom', name: 'communityTextCandidates' },
+      { kind: 'maxProcessedRows', relation: 'communities', max: 10 },
+      { kind: 'maxProcessedRows', relation: 'mv_community_search_counts', max: 2 },
     ],
   })
   await runAndCapture(
@@ -107,7 +108,7 @@ export async function runCommunitySearchTailScenarios(limit: number): Promise<vo
       })
       assert.deepEqual(
         page.results.map(row => row.id),
-        [fresh.id, snapshotId],
+        [snapshotId, fresh.id],
       )
       assert.equal(page.page_info.has_next_page, false)
     },

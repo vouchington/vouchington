@@ -47,5 +47,24 @@ rolling up to a selected topic do not impose a second exact-hashtag restriction.
 hashtags retain their exact membership filter. Input validation rejects excess hashtag terms
 before resolving them; REST (including the top-bar `GET /api/v1/search`), the website and MCP share this resolution and rejection behavior.
 Topic search applies those terms on the sort-key walk and stops at the page limit.
-Topic text search also matches words against the normalized slug, so accents can differ when the
-topic's slug follows its name.
+
+## Name search
+
+Topics, source titles, community names and public lists ignore accents and case. Every
+space-separated word must match, in any order. One or two letters must start a word.
+Three or more letters can appear anywhere. For example, `ha` finds “North-Harbor”,
+`ar` does not, and `arb` does. The same rule applies to `東京` in “東京 Tower”.
+Hyphens and other punctuation mark word starts. Typed `%`, `_` and `\` are literal.
+The search accepts up to 16 words (`search-params-config.max_name_words`).
+
+PostgreSQL folds both sides with `fn_fold_name`. A leading space gives short prefixes
+a word boundary so each expression index can narrow the search with padded trigrams.
+Unscoped searches need a letter or digit. A topic slug can differ from its name
+(“Vouchington” has the slug “voucha”), so it has its own index and follows the same rule.
+Community slugs also have a folded trigram index so filters can find a community by its handle.
+Each community term can match the name or a whole word in the description through the
+English text index. English stop words such as “in” can be skipped when the description matches another term. “Harbor Club” with description “Sailing trips” matches `ha sailing`.
+
+Exact names rank first, then prefixes, then other matches in the existing sort order.
+Topic relevance also counts slug prefixes. Topic and community cursors carry the tier.
+The command dialog folds localized page labels and the typed query before comparing them.

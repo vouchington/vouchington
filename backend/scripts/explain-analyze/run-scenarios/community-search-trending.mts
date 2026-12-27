@@ -5,7 +5,8 @@ import { runAndCapture } from '../run-support.mts'
 import { searchCommunities } from '../run-services.mts'
 
 const LIMIT = 25
-const RANKING_INDEX = 'idx_mv_trending_communities__ranking'
+// The fixture has 1,360 matching names, of which 54 have a trending score.
+const TRENDING_MATCHES = 55
 const options = { search: 'explain', sort: 'trending' as const, limit: LIMIT }
 
 /** Compare the common-text walk with the plain ranking and exercise cursor boundaries. */
@@ -44,10 +45,12 @@ export async function runTrendingTextScenarios(): Promise<void> {
   )
   const last = rows[0]
   if (!last) throw new Error('Trending fixture is empty')
-  const endCursor = encodeCursor({ id: last.id, score: last.trending_score })
+  const endCursor = encodeCursor({ id: last.id, score: last.trending_score, tier: 2 })
   registerScenarioContract('search-communities-text-trending-end', {
     allowEmptyResult: true,
-    expectations: [{ kind: 'maxProcessedRows', relation: 'mv_trending_communities', max: 26 }],
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'mv_trending_communities', max: TRENDING_MATCHES },
+    ],
   })
   await runAndCapture('search-communities-text-trending-end', async () => {
     const page = await searchCommunities({ ...options, after: endCursor })
@@ -62,15 +65,14 @@ function registerWalk(id: string, continuation = false): void {
       {
         kind: 'usesIndexes',
         indexes: [
-          RANKING_INDEX,
+          'idx_mv_trending_communities__id',
           'idx_mv_community_search_counts__community_id',
-          ...(continuation ? ['idx_mv_trending_communities__id'] : []),
         ],
       },
       {
         kind: 'maxProcessedRows',
         relation: 'mv_trending_communities',
-        max: LIMIT + 1 + Number(continuation),
+        max: TRENDING_MATCHES + Number(continuation),
       },
       { kind: 'maxProcessedRows', relation: 'mv_community_search_counts', max: LIMIT + 1 },
       { kind: 'custom', name: 'communityTextCandidates' },

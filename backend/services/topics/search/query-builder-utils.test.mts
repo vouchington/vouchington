@@ -1,5 +1,5 @@
 import { expect, it, describe } from 'vitest'
-import { buildTopicSemanticRankingScoreSql, escapeLikePattern } from './query-builder-utils.mts'
+import { buildTopicSemanticRankingScoreSql } from './query-builder-utils.mts'
 
 describe('query-builder-utils', () => {
   it('buildTopicSemanticRankingScoreSql throws when no semantic/similar signals are provided', () => {
@@ -30,11 +30,5 @@ describe('query-builder-utils', () => {
     })
 
     expect(ranking.sql).toBe('(1.0 / (1.0 + (t.embedding_distance)))')
-  })
-  it.each([
-    ['100%_\\cards', '100\\%\\_\\\\cards'],
-    ['a_b%c', 'a\\_b\\%c'],
-  ])('escapes literal topic search pattern %s', (input, expected) => {
-    expect(escapeLikePattern(input)).toBe(expected)
   })
 })

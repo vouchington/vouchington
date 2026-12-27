@@ -162,19 +162,14 @@ describe('query-builder', () => {
   it('buildTopicSearchQueryBody trims text_search_query for LATERAL relevance tier classification', () => {
     const query = buildTopicSearchQueryBody({ text_search_query: ' apple ' }, 'relevance')
 
-    const escapedPrefix = 'apple'
-    const escapedContains = '%apple%'
-
-    expect(query.values).toContain('apple') // exact-match tier CASE arm is trimmed
+    expect(query.values).toContain('apple')
     expect(query.values).not.toContain(' apple ')
-    expect(query.values.filter(value => value === escapedPrefix).length).toBe(3)
-    expect(query.values.filter(value => value === escapedContains).length).toBe(2)
   })
 
   it('buildTopicSearchQueryBody tier-1 prefix classification includes slug prefix matches', () => {
     const query = buildTopicSearchQueryBody({ text_search_query: 'amex' }, 'relevance')
 
-    expect(query.sql).toContain("OR t.slug ILIKE ? || '%'")
+    expect(query.sql).toContain('OR fn_fold_name(t.slug) LIKE regexp_replace(fn_fold_name(?)')
   })
 
   it('buildTopicSearchQueryBody adds composite keyset WHERE clause for sort=relevance (tier/id)', () => {
@@ -213,18 +208,9 @@ describe('query-builder', () => {
 
   it('buildTopicSearchQueryBody escapes LIKE metacharacters in all generated patterns', () => {
     const textSearchQuery = '100%_\\cards'
-    const escaped = '100\\%\\_\\\\cards'
-    const escapedContains = `%${escaped}%`
-    const unescapedContains = `%${textSearchQuery}%`
     const query = buildTopicSearchQueryBody({ text_search_query: textSearchQuery }, 'relevance')
-
-    const escapedPrefixCount = query.values.filter(value => value === escaped).length
-    const escapedContainsCount = query.values.filter(value => value === escapedContains).length
-
-    expect(query.values).toContain(textSearchQuery) // Exact-match tier check
-    expect(escapedPrefixCount).toBe(2) // Prefix tier checks for name and slug
-    expect(escapedContainsCount).toBe(2) // name ILIKE and slug ILIKE filters
-    expect(query.values).not.toContain(unescapedContains)
+    expect(query.sql).toContain('substr(regexp_replace(fn_fold_name(?)')
+    expect(query.values.filter(value => value === textSearchQuery)).toHaveLength(5)
   })
 
   it('buildTopicSearchQueryBody applies hashtag_topic_ids as direct id filter', () => {

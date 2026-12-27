@@ -19,7 +19,7 @@ describe('GET /api/v1/search lists', () => {
     ;[viewer, owner] = await Promise.all([createTestUser(), createTestUser()])
   })
 
-  const newWord = () => `lst${createRandomString(9).toLowerCase()}`
+  const newWord = () => createRandomString(12).toLowerCase()
 
   async function searchLists(q: string, as: PrivateUser | null) {
     const request = createRequest()
@@ -92,7 +92,7 @@ describe('GET /api/v1/search lists', () => {
     expect(await searchLists(word, null)).toEqual([{ id: visible!.id, name: word }])
   })
 
-  it('reads LIKE wildcards literally and ignores a query under three characters', async () => {
+  it('reads LIKE wildcards literally and matches a two-letter word prefix', async () => {
     const word = newWord()
     const [list] = await Promise.all([
       insertTestList({ ownerUserId: owner.id, name: `${word}%_x`, visibility: 'public' }),
@@ -100,7 +100,10 @@ describe('GET /api/v1/search lists', () => {
     ])
 
     expect(await searchLists(`${word}%_x`, null)).toEqual([{ id: list.id, name: `${word}%_x` }])
-    expect(await searchLists(word.slice(0, 2), null)).toEqual([])
+    expect(await searchLists(word.slice(0, 2), null)).toContainEqual({
+      id: list.id,
+      name: `${word}%_x`,
+    })
   })
 
   it('finds a name by its symbols only when the name index can narrow the search', async () => {
@@ -110,9 +113,9 @@ describe('GET /api/v1/search lists', () => {
     const ids = async (q: string) =>
       (await searchLists(q, null)).map((found: { id: string }) => found.id)
 
-    expect(await ids(`${word.slice(-2)} c++`)).toEqual([list.id])
-    // These names match, but every public list would have to be read to find them.
-    expect(await ids('c++')).toEqual([])
+    expect(await ids(`${word.slice(0, 2)} c++`)).toEqual([list.id])
+    // The initial c supplies a padded trigram. Punctuation alone does not.
+    expect(await ids('c++')).toContain(list.id)
     expect(await ids('...')).toEqual([])
   })
 })

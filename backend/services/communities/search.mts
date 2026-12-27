@@ -1,3 +1,4 @@
+import { appendMatchedPageCounts } from './search/text-filter.mts'
 import { read, withPrimaryReads } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
@@ -31,6 +32,15 @@ export type {
   SearchCommunitiesResult,
 } from './search-types.mts'
 
+// Only snapshot-ranked browse pages need a union with newly created communities.
+const communitySnapshotRank = {
+  name: null,
+  trending: null,
+  members: 'member_count',
+  discovery: 'discovery_score',
+  virtual_subscriptions: 'virtual_subscription_count',
+} as const
+
 export async function searchCommunities(
   options?: QueryOptions & {
     currentUser?: PrivateUser | null
@@ -57,22 +67,15 @@ export async function searchCommunities(
 
   const sort = options?.sort ?? 'name'
 
-  const cursor = parseCommunitySearchCursor(options?.after, sort)
+  const search = options?.search?.trim()
+  const cursor = parseCommunitySearchCursor(options?.after, sort, !!search)
   const listedVirtual = !!options?.hasListItems && sort === 'virtual_subscriptions'
-  const includesNewCommunities =
-    !listedVirtual &&
-    (sort === 'members' || sort === 'discovery' || sort === 'virtual_subscriptions')
-  const rankColumn =
-    sort === 'members'
-      ? 'member_count'
-      : sort === 'discovery'
-        ? 'discovery_score'
-        : 'virtual_subscription_count'
+  const rankColumn = communitySnapshotRank[sort]
   const candidates = startCommunityCandidates(
     sort,
     !!options?.hasListItems,
     limit,
-    options?.search,
+    search,
     options?.memberUserId,
   )
 
@@ -134,23 +137,27 @@ export async function searchCommunities(
   appendTopicIdsFilter(eligibility, options?.topicIds)
   candidates.append(eligibility)
   if (listedVirtual) candidates.append(sql` AND counts.list_item_count > 0`)
-  candidates.append(communityCandidateSortTail(sort, cursor, limit, listedVirtual, visibility))
+  candidates.append(
+    communityCandidateSortTail(sort, cursor, limit, listedVirtual && !search, visibility, !!search),
+  )
 
-  if (includesNewCommunities) {
+  if (search && (sort === 'name' || sort === 'trending'))
+    appendMatchedPageCounts(candidates, sort === 'trending')
+  if (!search && !listedVirtual && rankColumn) {
     appendNewCommunityCandidates(candidates, {
       rankColumn,
       eligibility,
       limit,
       cursor,
-      search: options?.search,
       memberUserId: options?.memberUserId,
     })
   }
 
-  if (listedVirtual) candidates.append(sql` ) picked`)
+  if (listedVirtual && !search) candidates.append(sql` ) picked`)
   candidates.append(sql`
     )
     SELECT `)
+  if (search) candidates.append('selected.tier, ')
   candidates.append(communityColumns('c'))
   candidates.append(
     ', u.id AS owner_id, u.username AS owner_username, (SELECT e.account_type FROM view_embedded_users e WHERE e.id = u.id) AS owner_account_type',
@@ -179,7 +186,7 @@ export async function searchCommunities(
       SELECT post_count FROM view_community_metrics WHERE id = selected.id)
     SELECT post_count FROM keyed_metrics
   ) vm ON TRUE`)
-  candidates.append(communitySelectedSortOrder(sort))
+  candidates.append(communitySelectedSortOrder(sort, !!search))
   const searchQuery = sql`/* searchCommunities */`.append(candidates)
   // Private discovery depends on the current ban state before reconciliation.
   const readPage = () => read(searchQuery, options)

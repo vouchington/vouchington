@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createTestTopic, insertTestRssFeedDirect } from '@voucha/test-helpers'
 import { searchRssFeeds } from '../search.mts'
 
-// Punctuation produces no full-text terms, isolating the title fallback without matching global fixtures.
+// The topic keys bound the search even when punctuation supplies no trigram.
 describe('literal RSS title search', () => {
   it.each(['%', '_', '\\'])('treats %s literally in title matching', async symbol => {
     const [literalTopic, otherTopic] = await Promise.all([createTestTopic(), createTestTopic()])

@@ -51,13 +51,13 @@ export async function runPublicListSearchScenario(): Promise<void> {
         {
           kind: 'maxProcessedRows',
           relation: 'user_lists',
-          captureIndex: 0,
+          captureIndex: 3,
           max: rare.length,
         },
         {
           kind: 'maxProcessedRows',
           relation: 'user_lists',
-          captureIndex: 1,
+          captureIndex: 4,
           max: broad.length,
         },
       ],
@@ -67,7 +67,11 @@ export async function runPublicListSearchScenario(): Promise<void> {
       SCENARIO_ID,
       async () => {
         const options = { limit: PAGE_LIMIT, viewerId: seedUuid(0, '01'), query: transaction }
-        const rareResults = await searchPublicLists('harbor', options)
+        for (const prefix of ['h', 'ha', 'har']) {
+          const matches = await searchPublicLists(prefix, options)
+          assert.ok(rare.every(list => matches.some(row => row.id === list.id)))
+        }
+        const rareResults = await searchPublicLists('harbor guide', options)
         assert.ok(rareResults.length > 0)
         assert.ok(rareResults.every(result => rare.some(list => list.id === result.id)))
         const broadResults = await searchPublicLists('reading', options)
@@ -75,7 +79,7 @@ export async function runPublicListSearchScenario(): Promise<void> {
       },
       undefined,
       QUERY_NAME,
-      { exactCapturedNames: [QUERY_NAME, QUERY_NAME], transaction },
+      { exactCapturedNames: Array.from({ length: 5 }, () => QUERY_NAME), transaction },
     )
   } finally {
     await write('/* analyzeAfterPublicListSearch */ ANALYZE user_lists')

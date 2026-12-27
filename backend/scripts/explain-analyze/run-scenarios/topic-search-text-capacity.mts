@@ -15,7 +15,7 @@ export async function runTopicTextSearchCapacityScenario(): Promise<void> {
   const scenario = 'topic-search-text-at-cap'
   const queryName = 'buildTopicSearchQuery'
   const scope = uuidv7()
-  const search = `topic-search-${scope}`
+  const search = `qz-search-${scope}`
   const exact = { id: uuidv7(), name: search.toUpperCase(), slug: `exact-${scope}` }
   const prefixes = Array.from({ length: 105 }, (_, index) => ({
     id: uuidv7(),
@@ -60,6 +60,9 @@ export async function runTopicTextSearchCapacityScenario(): Promise<void> {
       FROM jsonb_to_recordset(${JSON.stringify(records)}::jsonb)
         AS input(id uuid, name text, slug text, deleted boolean)
     `)
+    await transaction(
+      "/* mergeTopicNameIndexes */ SELECT gin_clean_pending_list('idx_topics__name_trgm'), gin_clean_pending_list('idx_topics__slug_trgm')",
+    )
     await transaction('/* analyzeTopicTextSearchCapacity */ ANALYZE topics')
 
     registerScenarioContract(scenario, {
@@ -77,6 +80,12 @@ export async function runTopicTextSearchCapacityScenario(): Promise<void> {
       scenario,
       async () => {
         const options = { text_search_query: search, limit: PAGE_LIMIT }
+        const short = await getTopicIds(
+          { text_search_query: 'qz', limit: PAGE_LIMIT },
+          { query: transaction },
+        )
+        assert.equal(short.results.length, PAGE_LIMIT)
+
         const first = await getTopicIds(options, { query: transaction })
         assert.deepEqual(
           first.results.map(topic => topic.id),
@@ -103,7 +112,7 @@ export async function runTopicTextSearchCapacityScenario(): Promise<void> {
       },
       undefined,
       queryName,
-      { exactCapturedNames: [queryName, queryName], transaction },
+      { exactCapturedNames: [queryName, queryName, queryName], transaction },
     )
   } finally {
     // Rollback restores statistics rows, but relation tuple counts are updated in place.

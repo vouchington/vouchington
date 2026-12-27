@@ -1,3 +1,4 @@
+import { escapeLikePattern } from '@modules/search-utils/like'
 import { read } from '@data-stores/psql'
 import {
   buildPageInfo,
@@ -147,10 +148,6 @@ export function usersSearchCursorScope(filters: { query: string; admin: boolean 
     admin: filters.admin,
     order: 'username-asc',
   })
-}
-
-function escapeLikePattern(pattern: string): string {
-  return pattern.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')
 }
 
 /** The exclusive "C"-collation upper bound of every username that starts with `prefix`, or undefined if none exists. */

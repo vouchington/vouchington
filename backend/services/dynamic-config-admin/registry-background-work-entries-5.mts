@@ -150,10 +150,11 @@ export const backgroundWorkRegistryEntries5 = {
   'search-params-config': defineBoundedWorkNamespace({
     namespace: 'search-params-config',
     config: searchParamsConfig,
-    label: 'Topic search inputs',
+    label: 'Search inputs',
     maxValues: searchParamsMaxValues,
     descriptions: {
       max_topic_search_terms: 'Maximum raw topic identifiers accepted by one search request.',
+      max_name_words: 'Maximum words in a topic, source, community or public list name search.',
     },
   }),
   'dispute-annotations-config': defineBoundedWorkNamespace({

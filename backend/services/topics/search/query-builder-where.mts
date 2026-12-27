@@ -1,11 +1,9 @@
+import { getNameWordLimit } from '@services/search-config'
+import { nameMatches } from '@modules/search-utils/name'
 import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import type { TopicSearchOptions, TopicSearchSort } from './types.mts'
 import type { TopicSearchState, TopicSimilarityAnchorCte } from './query-builder-state.mts'
-import {
-  buildTopicSemanticRankingScoreSql,
-  escapeLikePattern,
-  normalizedSlugMatch,
-} from './query-builder-utils.mts'
+import { buildTopicSemanticRankingScoreSql } from './query-builder-utils.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 const SECONDARY_DISTANCE_THRESHOLD_SQL: Readonly<
@@ -23,22 +21,19 @@ export function buildTopicSearchBaseWhereClauses(
   options: TopicSearchOptions,
   state: TopicSearchState,
 ): SQLStatement[] {
-  const searchPattern = state.hasTextSearch
-    ? `%${escapeLikePattern(options.text_search_query!.trim())}%`
-    : null
+  const text = options.text_search_query?.trim()
   return [
     sql`t.deleted_at IS NULL`,
     sql`t.merged_into_topic_id IS NULL`,
-    ...(searchPattern === null
-      ? []
-      : [
-          sql`(
-      t.name ILIKE ${searchPattern} ESCAPE '\\' OR
-      t.slug ILIKE ${searchPattern} ESCAPE '\\'
-    `
-            .append(normalizedSlugMatch(options.text_search_query!.trim(), 'contains'))
-            .append(sql`)`),
-        ]),
+    ...(text
+      ? [
+          sql`(`
+            .append(nameMatches('t.name', text, getNameWordLimit()))
+            .append(' OR ')
+            .append(nameMatches('t.slug', text, getNameWordLimit()))
+            .append(')'),
+        ]
+      : []),
     ...(options.hashtag_topic_ids && options.hashtag_topic_ids.length > 0
       ? [sql`t.id = ANY(${options.hashtag_topic_ids})`]
       : []),
