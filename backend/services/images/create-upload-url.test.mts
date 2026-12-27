@@ -136,7 +136,6 @@ describe('createImageUploadUrl', () => {
       contentLength: 1024,
     })
 
-    // Verify via getImageById instead of direct DB access
     const image = await getImageById(result.image_id)
 
     expect(image).not.toBeNull()

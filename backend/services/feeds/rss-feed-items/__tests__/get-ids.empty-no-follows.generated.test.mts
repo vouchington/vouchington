@@ -123,11 +123,9 @@ describe('getRssFeedItemFeedIds', () => {
     await followRssFeed(user, followedFeedId)
     await followTopic(user, categoryTopic)
 
-    // Item from followed feed without followed topic category
     const itemOnlyFeed = await createTestRssFeedItemWithUrl(followedFeedId)
     const itemOnlyTopic = await createTestRssFeedItemWithUrl(topicOnlyFeedId)
     await addCategoryToRssFeedItem(itemOnlyTopic.id, categoryTopic.id)
-    // Item from followed feed with followed topic category
     const itemBoth = await createTestRssFeedItemWithUrl(followedFeedId)
     await addCategoryToRssFeedItem(itemBoth.id, categoryTopic.id)
 
@@ -218,7 +216,6 @@ describe('getRssFeedItemFeedIds', () => {
     await createTestRssFeedItemWithUrl(feedId)
     await createTestRssFeedItemWithUrl(feedId)
 
-    // Get first page with limit 1
     const page1 = await getRssFeedItemFeedIds(user, {
       feed_type: 'follow_rss_feeds',
       limit: 1,
@@ -228,7 +225,6 @@ describe('getRssFeedItemFeedIds', () => {
     expect(page1.page_info.has_next_page).toBe(true)
     expect(page1.page_info.end_cursor).toBeDefined()
 
-    // Get second page
     expect(page1.page_info.end_cursor).toBeTruthy()
     const page2 = await getRssFeedItemFeedIds(user, {
       feed_type: 'follow_rss_feeds',

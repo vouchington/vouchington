@@ -129,10 +129,6 @@ describe('index', () => {
       ).rejects.toMatchObject({ status: 422 })
     })
 
-    // Prompt-slot-deactivation side effect tests relocated to
-    // @services/community-agent-prompts/deactivate-on-membership-change.test.mts — see that file's
-    // header comment for why (avoids recreating the communities<->community-agent-prompts cycle).
-
     it('queues a role-change email with direction "promoted" when promoting a member with an email address', async () => {
       const user = await createTestUser()
       await insertTestCommunityMember({

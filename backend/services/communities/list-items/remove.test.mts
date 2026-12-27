@@ -78,7 +78,6 @@ describe('remove', () => {
 
       await removeCommunityListItem(owner.id, community.id, item.id, 'topic')
 
-      // Item should no longer appear in active results
       const result = await searchCommunityListItems(community.id, 'topic')
       const found = result.results.find(r => r.id === item.id)
       expect(found).toBeUndefined()
@@ -125,7 +124,6 @@ describe('remove', () => {
 
       await removeCommunityListItem(owner.id, community.id, item.id, 'topic')
 
-      // Second remove should 404
       await expect(
         removeCommunityListItem(owner.id, community.id, item.id, 'topic'),
       ).rejects.toMatchObject({ status: 404 })
