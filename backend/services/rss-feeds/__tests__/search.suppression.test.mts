@@ -46,7 +46,6 @@ describe('search.suppression', () => {
       },
     ])
 
-    // Tag only the first item with the category topic
     await addCategoryToRssFeedItem(catItem!.id, categoryTopic.id)
 
     const catResult = await searchRssFeedItems({ category_topic_ids: [categoryTopic.id] })
@@ -115,7 +114,6 @@ describe('search.suppression', () => {
       },
     ])
 
-    // Item is visible when score is at threshold (0)
     await setRssFeedOwningTopicVoteScore(feed.id, 0, 0)
     const visibleResult = await searchRssFeedItems({ rss_feed_ids: [feed.id] })
     expect(visibleResult.results.length).toBeGreaterThan(0)

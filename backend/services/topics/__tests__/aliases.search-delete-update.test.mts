@@ -170,7 +170,6 @@ describe('trigger-maintained topic aliases', () => {
     })
     const aliases = [`alias1-${random}`, `alias2-${random}`]
     const created = await createTopicAliases(topicId, aliases)
-    // Delete all aliases individually
     for (const alias of created) {
       await unlinkTopicAlias(alias.id, { expectedTopicId: topicId })
     }

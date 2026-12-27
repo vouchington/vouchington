@@ -35,7 +35,6 @@ describe('podcast-show', () => {
     })
 
     it('updates existing podcast show metadata on conflict', async () => {
-      // First insert
       await upsertPodcastShow(rssFeedId, {
         itunes_author: 'Original Author',
         itunes_owner_name: null,
@@ -46,7 +45,6 @@ describe('podcast-show', () => {
         description: null,
       })
 
-      // Update
       await upsertPodcastShow(rssFeedId, {
         itunes_author: 'Updated Author',
         itunes_owner_name: 'Owner Name',

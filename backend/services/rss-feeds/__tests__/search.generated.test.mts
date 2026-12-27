@@ -29,7 +29,6 @@ describe('search.generated', () => {
       topic_id: topic.id,
       title: `Test Feed ${random}`,
     })
-    // Enable the feed
     await updateRssFeedById(feed.id, { is_enabled: true })
     const results = await searchRssFeeds()
     expect(Array.isArray(results)).toBe(true)
@@ -279,7 +278,6 @@ describe('search.generated', () => {
       title: `Category Feed ${random}`,
     })
     await updateRssFeedById(feed.id, { is_enabled: true })
-    // Upsert the category — the service resolves topic_id via the slug JOIN when a topic's slug matches the category text
     await upsertRssFeedCategories(feed.id, [categorySlug])
 
     const matched = await searchRssFeeds({ category_topic_id: categoryTopic.id, is_enabled: null })

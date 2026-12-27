@@ -16,7 +16,6 @@ describe('createFeedCategoryRelations', () => {
     const random = createRandomString(12)
     categorySlug = `cat-${random}`
 
-    // Create the podcast show topic (what the feed is about)
     const showTopic = await createTestTopic({
       name: `Show Topic ${random}`,
       slug: `show-${random}`,
@@ -24,7 +23,6 @@ describe('createFeedCategoryRelations', () => {
     })
     showTopicId = showTopic.id
 
-    // Create a feed linked to the show topic
     const feed = await createTestRssFeed({ topicId: showTopicId })
     rssFeedId = feed.id
 
@@ -37,7 +35,6 @@ describe('createFeedCategoryRelations', () => {
   }, 5_000)
 
   it('creates category entity relations for mapped categories', async () => {
-    // Upsert categories — resolves topic_id via slug match
     await upsertRssFeedCategories(rssFeedId, [categorySlug])
 
     await createFeedCategoryRelations(rssFeedId)

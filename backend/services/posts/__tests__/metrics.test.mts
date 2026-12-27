@@ -128,7 +128,6 @@ describe('metrics', () => {
         topicRatings: [{ topicId, rating: 4 }],
         title: 'Good',
       })
-      // Update rating stats
       await updateTopicRatingStats(topicId)
 
       const metrics = await getTopicMetricsByAny(topicId)
@@ -202,7 +201,6 @@ describe('metrics', () => {
         topic_type: 'card',
       })
 
-      // Create an RSS feed owned by a different topic (not this one)
       const otherTopic = await createTestTopic({
         user: user,
         name: `Other Topic ${Math.random().toString(36).slice(2, 8)}`,

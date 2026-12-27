@@ -9,7 +9,6 @@ describe('get-ids (pagination)', () => {
     await createTestPost({ user })
     await createTestPost({ user })
 
-    // Get first page with limit 1
     const page1 = await getPostIds(undefined, {
       user_id: user!.id,
       limit: 1,
@@ -20,7 +19,6 @@ describe('get-ids (pagination)', () => {
     expect(page1.page_info.has_next_page).toBe(true)
     expect(page1.page_info.end_cursor).toBeDefined()
 
-    // Get second page
     expect(page1.page_info.end_cursor).toBeDefined()
     const page2 = await getPostIds(undefined, {
       user_id: user!.id,
@@ -30,7 +28,6 @@ describe('get-ids (pagination)', () => {
     })
     expect(page2.results.length).toBeGreaterThan(0)
 
-    // First page result should not appear in second page
     expect(page2.results.find(r => r.id === page1.results[0].id)).toBeUndefined()
   })
 
@@ -81,7 +78,6 @@ describe('get-ids (pagination)', () => {
 
     expect(result.page_info.has_next_page).toBe(true)
     expect(result.page_info.end_cursor).toBeTruthy()
-    // Cursor should be a base64 encoded string
     expect(typeof result.page_info.end_cursor).toBe('string')
     expect(result.page_info.end_cursor!.length).toBeGreaterThan(0)
   })
@@ -97,7 +93,6 @@ describe('get-ids (pagination)', () => {
     // test fixture).
     await Promise.all([post1, post2, post3].map(post => setPostVotesScoreUp(post.id, 1)))
 
-    // Get all posts in pages of 1
     const allPostIds = new Set<string>()
     let after: string | undefined
     let iterations = 0
@@ -118,7 +113,6 @@ describe('get-ids (pagination)', () => {
       iterations++
     }
 
-    // All our test posts should be found (no duplicates, no skips)
     expect(allPostIds.has(post1.id)).toBe(true)
     expect(allPostIds.has(post2.id)).toBe(true)
     expect(allPostIds.has(post3.id)).toBe(true)
