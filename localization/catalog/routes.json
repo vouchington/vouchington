@@ -93003,6 +93003,7 @@
 {"alias":"notifications.kind.post_proof_requested.body","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.post_proof_requested.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.post_removed.comment","consumer":"web","pattern":"web.chrome"},
+{"alias":"notifications.kind.post_removed.deleted","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.post_removed.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.post_reply.anonymous","consumer":"web","pattern":"web.chrome"},
 {"alias":"notifications.kind.post_reply.byUser","consumer":"web","pattern":"web.chrome"},

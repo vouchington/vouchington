@@ -24,15 +24,18 @@ export async function insertTestCommunityPostReview(
   )
 }
 
-export async function updateTestCommunityPostReviewState(options: {
-  communityId: string
-  postId: string
-  approvedAt?: Date | null
-  rejectedAt?: Date | null
-  unpublishedAt?: Date | null
-  rejectionReason?: string | null
-  reviewedContentSha256?: Buffer
-}): Promise<void> {
+export async function updateTestCommunityPostReviewState(
+  options: {
+    communityId: string
+    postId: string
+    approvedAt?: Date | null
+    rejectedAt?: Date | null
+    unpublishedAt?: Date | null
+    rejectionReason?: string | null
+    reviewedContentSha256?: Buffer
+  },
+  queryOptions?: QueryOptions,
+): Promise<void> {
   await write(
     sql`/* updateTestCommunityPostReviewState */
     UPDATE community_post_reviews
@@ -61,6 +64,7 @@ export async function updateTestCommunityPostReviewState(options: {
     WHERE community_id = ${options.communityId}
       AND post_id = ${options.postId}
     `,
+    queryOptions,
   )
 }
 

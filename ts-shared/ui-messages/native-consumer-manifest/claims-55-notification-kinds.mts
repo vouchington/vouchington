@@ -3,6 +3,7 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 /** Notification copy native clients render from each row's kind and params, plus their generic row. */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_55_NOTIFICATION_KINDS = [
   { key: 'notifications.kind.post_removed.comment', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'notifications.kind.post_removed.deleted', consumers: ['dotnet', 'swift'], pending: true },
   ...[
     'notifications.kind.community_activity_digest.body',
     'notifications.kind.community_activity_digest.bodyWithTop',

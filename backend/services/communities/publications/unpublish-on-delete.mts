@@ -25,7 +25,7 @@ export async function unpublishOnDelete(
     WHERE post.id = ${postId} AND post.deleted_at IS NULL AND review.community_id = ${communityId}
     FOR NO KEY UPDATE OF post, review`)
   const state = rows[0]
-  if (state?.removed) return true
+  if (state?.removed) return false
   if (!state?.published && !state?.held) return false
   const reasonCode = 'staff_unpublished'
   await applyPublicationOverride(

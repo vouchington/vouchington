@@ -31,6 +31,9 @@ See also:
   Each is marked `actioned` by that moderator. The modlog records one removal and reporters still
   get the report-reviewed notice. The author sees neither the reporter nor the moderator's identity.
   Site proof requests stay open across community removal and restoration.
+- When an administrator deletes a published post outside a community, the author receives a
+  moderator removal notice in the inbox. As with deleted comments, there is no appeal.
+  Deleting never-published content sends no removal notice.
 
 ## Automod feedback and staff decisions
 

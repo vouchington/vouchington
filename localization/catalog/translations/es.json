@@ -7120,6 +7120,7 @@
 {"id":"copy.notifications.kind.post_proof_requested.body","value":"Abre tu publicación para ver el plazo y enviar las pruebas."},
 {"id":"copy.notifications.kind.post_proof_requested.title","value":"Se han solicitado pruebas para tu publicación"},
 {"id":"copy.notifications.kind.post_removed.comment","value":"Un moderador eliminó tu comentario"},
+{"id":"copy.notifications.kind.post_removed.deleted","value":"Un moderador eliminó tu publicación"},
 {"id":"copy.notifications.kind.post_removed.title","value":"Tu publicación ha sido eliminada"},
 {"id":"copy.notifications.kind.post_reply.anonymous","value":"Nueva respuesta"},
 {"id":"copy.notifications.kind.post_reply.byUser","value":"Nueva respuesta de @{username}"},

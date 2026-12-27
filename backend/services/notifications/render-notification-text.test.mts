@@ -4,6 +4,7 @@ import { renderNotificationText } from './render-notification-text.mts'
 import type { Notification, NotificationHydration } from './types.mts'
 
 const none = {
+  target_path: null,
   target_intent: null,
   post_id: null,
   top_post_id: null,
@@ -93,6 +94,18 @@ describe('renderNotificationText', () => {
     })
     expect(title).toBe('Second membership cancelled')
     expect(body).toContain('You still have your Pro membership.')
+  })
+
+  it.each([
+    ['en', 'A moderator removed your post'],
+    ['es', 'Un moderador eliminó tu publicación'],
+    ['fr', 'Un modérateur a supprimé votre publication'],
+    ['pt', 'Um moderador removeu a sua publicação'],
+  ])('renders a deleted post without an appeal in %s', (locale, title) => {
+    expect(render({ kind: 'post_removed', target_path: '/my/notifications' }, locale)).toEqual({
+      title,
+      body: '',
+    })
   })
 
   it('names only the visible community for a removed post', () => {

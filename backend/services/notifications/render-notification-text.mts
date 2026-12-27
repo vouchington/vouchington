@@ -13,7 +13,7 @@ export type { NotificationText, NotificationTranslate }
 const PREFIX = 'notifications.kind.'
 const POST_TYPES = new Set(['review', 'discussion', 'experience', 'link'])
 
-/** Kinds with a fixed title, whose body `simpleBody` picks. */
+/** Kinds rendered by `fixedTitle` and `simpleBody`. */
 const FIXED_COPY_KINDS = [
   'post_removed',
   'post_proof_requested',
@@ -52,11 +52,12 @@ function warningTitle(
     : t(`${PREFIX}user_warning.title`)
 }
 
-function fixedTitle(kind: FixedCopyKind, target: Source['target_intent']) {
-  // Deleted comments open the inbox. Appealable removals open My Removed Posts.
-  return kind === 'post_removed' && target === 'notifications_inbox'
-    ? 'post_removed.comment'
-    : `${kind}.title`
+function fixedTitle(kind: FixedCopyKind, notification: Source) {
+  if (kind === 'post_removed') {
+    if (notification.target_intent === 'notifications_inbox') return 'post_removed.comment'
+    if (notification.target_path === '/my/notifications') return 'post_removed.deleted'
+  }
+  return `${kind}.title`
 }
 
 /** Renders a notification's localized title and body from its kind, params and hydrated facts. */
@@ -80,7 +81,7 @@ export function renderNotificationText(
 
   if (hasFixedCopy(kind))
     return {
-      title: tk(fixedTitle(kind, notification.target_intent)),
+      title: tk(fixedTitle(kind, notification)),
       body: simpleBody(t, notification, hydration, owned),
     }
 

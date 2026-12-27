@@ -33,14 +33,14 @@ import { requestPostProof } from './proof-requests.mts'
 import { getPostProofState } from './proof-access.mts'
 import { deletePost } from './delete.mts'
 
-async function thread(pendingReview = false) {
+async function thread(pendingReview = false, visibility: 'public' | 'private' = 'public') {
   const [author, owner, admin, reporter] = await Promise.all([
     createTestUser(),
     createTestUser(),
     createTestUser({ administrator: true }),
     createTestUser(),
   ])
-  const { id: communityId } = await insertTestCommunity({ createdById: owner.id })
+  const { id: communityId } = await insertTestCommunity({ createdById: owner.id, visibility })
   await insertTestCommunityMember({ communityId, userId: owner.id, role: 'owner' })
   const rootId = await insertTestPost({
     communityId,
@@ -232,6 +232,32 @@ describe('moderator and author deletion', () => {
       status: 'actioned',
       resolved_by_id: admin.id,
     })
+  })
+
+  it('notifies a private community member when a moderator deletes their comment', async () => {
+    const { author, owner, communityId, comment } = await thread(false, 'private')
+    await insertTestCommunityMember({ communityId, userId: author.id, role: 'member' })
+    const id = await comment()
+    await deletePost(owner, (await getPostByAny(id))!, { communityMemberRole: 'owner' })
+    const inbox = await listNotifications(author.id)
+    expect(Object.values(inbox.notifications)).toMatchObject([
+      {
+        kind: 'post_removed',
+        community_id: communityId,
+        target_intent: 'notifications_inbox',
+        target_path: null,
+      },
+    ])
+    expect(inbox.communities[communityId]?.name).toBeTruthy()
+    expect(await getPostByAny(id)).toBeNull()
+  })
+
+  it('does not notify for an approved comment under a never-published thread', async () => {
+    const { admin, comment, notices } = await thread(true)
+    const id = await comment()
+    await deletePost(admin, (await getPostByAny(id))!)
+    expect(await getPostByAny(id)).toBeNull()
+    expect(await notices()).toEqual([])
   })
 
   it('deletes a pending comment without notifying the author', async () => {

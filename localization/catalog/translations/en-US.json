@@ -7126,6 +7126,7 @@
 {"id":"copy.notifications.kind.post_proof_requested.body","value":"Open your post to see the deadline and submit proof."},
 {"id":"copy.notifications.kind.post_proof_requested.title","value":"Proof requested for your post"},
 {"id":"copy.notifications.kind.post_removed.comment","value":"A moderator removed your comment"},
+{"id":"copy.notifications.kind.post_removed.deleted","value":"A moderator removed your post"},
 {"id":"copy.notifications.kind.post_removed.title","value":"Your post has been removed"},
 {"id":"copy.notifications.kind.post_reply.anonymous","value":"New reply"},
 {"id":"copy.notifications.kind.post_reply.byUser","value":"New reply from @{username}"},

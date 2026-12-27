@@ -10336,6 +10336,7 @@
 {"alias":"notifications.kind.post_proof_requested.body","consumer":"web","copyId":"copy.notifications.kind.post_proof_requested.body"},
 {"alias":"notifications.kind.post_proof_requested.title","consumer":"web","copyId":"copy.notifications.kind.post_proof_requested.title"},
 {"alias":"notifications.kind.post_removed.comment","consumer":"web","copyId":"copy.notifications.kind.post_removed.comment"},
+{"alias":"notifications.kind.post_removed.deleted","consumer":"web","copyId":"copy.notifications.kind.post_removed.deleted"},
 {"alias":"notifications.kind.post_removed.title","consumer":"web","copyId":"copy.notifications.kind.post_removed.title"},
 {"alias":"notifications.kind.post_reply.anonymous","consumer":"web","copyId":"copy.notifications.kind.post_reply.anonymous"},
 {"alias":"notifications.kind.post_reply.byUser","consumer":"web","copyId":"copy.notifications.kind.post_reply.byUser"},

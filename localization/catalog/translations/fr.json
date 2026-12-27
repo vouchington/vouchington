@@ -7120,6 +7120,7 @@
 {"id":"copy.notifications.kind.post_proof_requested.body","value":"Ouvrez votre publication pour voir la date limite et envoyer la preuve."},
 {"id":"copy.notifications.kind.post_proof_requested.title","value":"Une preuve est demandée pour votre publication"},
 {"id":"copy.notifications.kind.post_removed.comment","value":"Un modérateur a supprimé votre commentaire"},
+{"id":"copy.notifications.kind.post_removed.deleted","value":"Un modérateur a supprimé votre publication"},
 {"id":"copy.notifications.kind.post_removed.title","value":"Votre publication a été supprimée"},
 {"id":"copy.notifications.kind.post_reply.anonymous","value":"Nouvelle réponse"},
 {"id":"copy.notifications.kind.post_reply.byUser","value":"Nouvelle réponse de @{username}"},

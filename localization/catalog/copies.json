@@ -7126,6 +7126,7 @@
 {"descriptor":null,"id":"copy.notifications.kind.post_proof_requested.body"},
 {"descriptor":null,"id":"copy.notifications.kind.post_proof_requested.title"},
 {"descriptor":null,"id":"copy.notifications.kind.post_removed.comment"},
+{"descriptor":null,"id":"copy.notifications.kind.post_removed.deleted"},
 {"descriptor":null,"id":"copy.notifications.kind.post_removed.title"},
 {"descriptor":null,"id":"copy.notifications.kind.post_reply.anonymous"},
 {"descriptor":null,"id":"copy.notifications.kind.post_reply.byUser"},

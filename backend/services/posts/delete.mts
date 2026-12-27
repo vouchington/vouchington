@@ -38,7 +38,7 @@ export const deletePost = async (
   try {
     await using query = await beginTransaction()
     let unpublished = false
-    let publicComment = false
+    let notifyAuthor = false
     let rowCount: number | null = null
     await runSequentially([
       async () => {
@@ -61,7 +61,7 @@ export const deletePost = async (
           )
           if (unpublished) return
         }
-        const result = await query<{ public_comment: boolean }>(
+        const result = await query<{ notify_author: boolean }>(
           `/* deletePost */
       UPDATE posts
       SET deleted_at = CURRENT_TIMESTAMP, deleted_by_id = $1
@@ -76,13 +76,20 @@ export const deletePost = async (
               )
           )
         )
-      RETURNING CASE WHEN $4 AND post_type='comment' THEN EXISTS (
-        SELECT 1 FROM view_public_post_eligibility WHERE post_id=$2
-      ) ELSE false END AS public_comment
+      RETURNING $4::boolean AND approved_at IS NOT NULL AND CASE
+        WHEN post_type <> 'comment' THEN community_id IS NULL
+        ELSE EXISTS (
+          SELECT 1 FROM posts root
+          LEFT JOIN community_post_reviews review ON review.post_id = root.id
+          WHERE root.id = posts.root_post_id AND root.approved_at IS NOT NULL
+            AND (root.community_id IS NULL OR review.approved_at IS NOT NULL
+              OR review.automod_action = 'hold')
+        )
+      END AS notify_author
     `,
           [deleter.id, post.id, options?.delegated ?? false, moderation],
         )
-        publicComment = result.rows[0]?.public_comment ?? false
+        notifyAuthor = result.rows[0]?.notify_author ?? false
         rowCount = result.rowCount
         assert(
           !options?.delegated || rowCount === 1,
@@ -105,10 +112,10 @@ export const deletePost = async (
         async () => {
           if (!moderation) return
           await actionPendingPostReports(query, post.id, deleter.id, 'deletion')
-          if (publicComment && post.created_by_id)
+          if (notifyAuthor && post.created_by_id)
             await createPostRemovedNotification(post.created_by_id, post.id, {
               query,
-              comment: true,
+              deleted: post.post_type === 'comment' ? 'comment' : 'post',
               communityId: post.community_id ?? null,
             })
           await recordModeratorAction(

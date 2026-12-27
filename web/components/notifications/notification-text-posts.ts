@@ -103,7 +103,9 @@ export function postRemoved(input: NotificationTextInput): NotificationText {
     title:
       input.notification.target_intent === 'notifications_inbox'
         ? input.t('notifications.kind.post_removed.comment')
-        : input.t('notifications.kind.post_removed.title'),
+        : input.notification.target_path === '/my/notifications'
+          ? input.t('notifications.kind.post_removed.deleted')
+          : input.t('notifications.kind.post_removed.title'),
     body: input.notification.community_id ? hydratedCommunityName(input) : '',
   }
 }
