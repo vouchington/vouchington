@@ -16,7 +16,7 @@ export async function runCommunitySearchCapacityScenario(): Promise<void> {
     .toSorted()
     .slice(1, PAGE_SIZE + 1)
     .map(suffix => seedUuid(Number(suffix), '22'))
-  const after = encodeCursor({ name: 'Explain Membership Cap 0', id: seedUuid(0, '22') })
+  const after = encodeCursor({ tier: 2, name: 'Explain Membership Cap 0', id: seedUuid(0, '22') })
 
   registerScenarioContract('community-search-at-cap', {
     expectations: [
