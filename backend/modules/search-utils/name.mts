@@ -1,5 +1,4 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { escapeLikePattern } from './like.mts'
 
 type NameColumn = 't.name' | 't.slug' | 'rss_feeds.title' | 'user_lists.name' | 'c.name' | 'c.slug'
 
@@ -56,9 +55,14 @@ export function nameMatches(
     .append(')))')
 }
 
+// unaccent can turn full-width punctuation into LIKE syntax. Escape the folded text.
+function foldedPattern(value: string): SQLStatement {
+  return sql`regexp_replace(fn_fold_name(${value}), '([%_\\\\])', '\\\\\\1', 'g')`
+}
+
 function wordMatch(column: NameColumn, word: string): SQLStatement {
   const initial = /^(?:[\p{L}\p{N}]\p{M}*){1,2}(?:[^\p{L}\p{N}\p{M}]|$)/u.test(word)
-  const pattern = sql`fn_fold_name(${escapeLikePattern(word)})`
+  const pattern = foldedPattern(word)
   return folded(column)
     .append(" LIKE '%' || ")
     .append(initial ? pattern : sql`substr(`.append(pattern).append(', 2)'))
@@ -66,7 +70,7 @@ function wordMatch(column: NameColumn, word: string): SQLStatement {
 }
 
 function namePrefix(column: NameColumn, query: string): SQLStatement {
-  return folded(column).append(sql` LIKE fn_fold_name(${escapeLikePattern(query.trim())}) || '%'`)
+  return folded(column).append(' LIKE ').append(foldedPattern(query.trim())).append(" || '%'")
 }
 
 export function nameRank(column: NameColumn, query: string, slug?: 't.slug'): SQLStatement {

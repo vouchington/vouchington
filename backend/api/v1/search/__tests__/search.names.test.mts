@@ -17,6 +17,7 @@ describe('name search', () => {
     'Shanghai 新東京 Tower',
     '100% C++ a_b path\\file',
     '1000 cats axb pathfile',
+    'बालकिताबें',
   ]
   async function seed(name: string, createdById: string) {
     const slug = `alias-${randomUUID()}`
@@ -55,6 +56,10 @@ describe('name search', () => {
     ['Hǎi', [3]],
     ['tówer', [2, 3]],
     ['crédit agricole', [0, 1]],
+    ['किताब', [6]],
+    ['100％', [4]],
+    ['a＿b', [4]],
+    ['path＼file', [4]],
     ['100%', [4]],
     ['c++', [4]],
     ['a_b', [4]],

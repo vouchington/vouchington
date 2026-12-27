@@ -169,7 +169,7 @@ describe('query-builder', () => {
   it('buildTopicSearchQueryBody tier-1 prefix classification includes slug prefix matches', () => {
     const query = buildTopicSearchQueryBody({ text_search_query: 'amex' }, 'relevance')
 
-    expect(query.sql).toContain("OR fn_fold_name(t.slug) LIKE fn_fold_name(?) || '%'")
+    expect(query.sql).toContain('OR fn_fold_name(t.slug) LIKE regexp_replace(fn_fold_name(?)')
   })
 
   it('buildTopicSearchQueryBody adds composite keyset WHERE clause for sort=relevance (tier/id)', () => {
@@ -208,10 +208,9 @@ describe('query-builder', () => {
 
   it('buildTopicSearchQueryBody escapes LIKE metacharacters in all generated patterns', () => {
     const textSearchQuery = '100%_\\cards'
-    const escaped = '100\\%\\_\\\\cards'
     const query = buildTopicSearchQueryBody({ text_search_query: textSearchQuery }, 'relevance')
-    expect(query.values.filter(value => value === escaped)).toHaveLength(4)
-    expect(query.values.filter(value => value === textSearchQuery)).toHaveLength(1)
+    expect(query.sql).toContain('substr(regexp_replace(fn_fold_name(?)')
+    expect(query.values.filter(value => value === textSearchQuery)).toHaveLength(5)
   })
 
   it('buildTopicSearchQueryBody applies hashtag_topic_ids as direct id filter', () => {
