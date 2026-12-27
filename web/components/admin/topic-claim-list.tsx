@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRemovalFocus } from '@/hooks/use-removal-focus'
+import { useRemovalFocus } from '@vouchington/react-focus'
 import type { TopicClaim } from '@/types/topic-claims'
 import { TopicClaimReview } from './topic-claim-review'
 
