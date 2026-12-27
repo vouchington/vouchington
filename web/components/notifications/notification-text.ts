@@ -2,6 +2,7 @@ import type { NotificationKind } from '@/types/api-responses'
 import {
   communityActivityDigest,
   communityApplicationApproved,
+  communityApplicationReceived,
   communityApplicationRejected,
   communityOwnershipReceived,
   communityOwnershipTransferredAway,
@@ -75,6 +76,7 @@ const RENDERERS: Record<NotificationKind, NotificationTextRenderer> = {
   community_ban: communityBan,
   direct_message: directMessage,
   modmail,
+  community_application_received: communityApplicationReceived,
   community_application_approved: communityApplicationApproved,
   community_application_rejected: communityApplicationRejected,
   community_role_changed: communityRoleChanged,

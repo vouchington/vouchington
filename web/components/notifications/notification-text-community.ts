@@ -17,6 +17,14 @@ function roleName(t: NotificationT, role: unknown): string {
   }
 }
 
+export function communityApplicationReceived(input: NotificationTextInput): NotificationText {
+  const community = hydratedCommunityName(input)
+  return {
+    title: input.t('notifications.kind.community_application_received.title', { community }),
+    body: input.t('notifications.kind.community_application_received.body', { community }),
+  }
+}
+
 export function communityApplicationApproved(input: NotificationTextInput): NotificationText {
   const community = hydratedCommunityName(input)
   return {

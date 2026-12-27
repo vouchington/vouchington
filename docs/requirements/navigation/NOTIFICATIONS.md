@@ -39,10 +39,14 @@
 - Read notifications must not be removed by later reconciliation
 - Manual follower sends are separate event deliveries and may coexist with subscription-driven notifications for the same entity
 - Reporter review notifications are one-per-report events and use generic copy; they do not expose the reported target, reporter note, moderator identity, or an appeal CTA. They persist `target_intent: notifications_inbox` rather than a content `target_path`.
+- A private community application creates an inbox notice for its active owners and moderators,
+  excluding the applicant and reviewers who pause digests during an active vacation. It names
+  the community and opens its applications page. Each reviewer gets at most one unread notice
+  per community. Reading or deleting it allows a new notice on the next application.
 - Community application decisions, role changes, and ownership transfers are durable event-keyed
   rows; ownership transfer notifies both the previous and new owner.
 - A weekly job creates at most one combined previous-week community activity digest per
-  eligible owner/moderator. Communities without qualifying activity do not contribute.
+  eligible owner/moderator. Pending applications alone qualify as activity. Communities without qualifying activity do not contribute.
 - Active vacation suppression is per community and independent from the vacation dates; when
   enabled it suppresses both the weekly in-app digest contribution and moderation-summary email.
 

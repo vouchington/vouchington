@@ -40965,7 +40965,7 @@
     },
     "GET:/api/v1/my/notifications": {
       "bodyKind": "content",
-      "hash": "e6d2a9ee077e258d010962bd43e435fa733beaa202ae819f47d08aa4dc17b741",
+      "hash": "49ce3e6fe097783261c4173b6089a0a4ded2716b3cac1151887f758ae29fac16",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -41084,6 +41084,10 @@
                     {
                       "type": "literal",
                       "value": "community_application_decision"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "community_application_received"
                     },
                     {
                       "type": "literal",
@@ -41210,6 +41214,10 @@
                     {
                       "type": "literal",
                       "value": "community_application_approved"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "community_application_received"
                     },
                     {
                       "type": "literal",
@@ -112651,7 +112659,7 @@
         "limit": "20"
       },
       "responseSchema": {
-        "hash": "aee975b4e09bd34b330123dd881fd2ad8619f67f4edef2a470d4917003184de0",
+        "hash": "3e8712795633f39619253cec77dcbb0d04b0b09ad99e47be2a620d71956a98d3",
         "key": "swift.notifications.default"
       },
       "route": {

@@ -8,6 +8,7 @@ import {
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
+import { createCommunityApplicationNotifications } from '@services/notifications/create-community-application-notifications'
 import { getCommunity } from '../get.mts'
 import { getCommunityMember } from '../members/get.mts'
 import { assertNotBanned } from '../bans/get.mts'
@@ -81,6 +82,7 @@ async function insertApplication(
   const applicationId = rows[0]?.id
   assert(applicationId, 422, 'Application questions changed. Reload the form and try again.')
   await insertApplicationAnswers(applicationId, communityId, answers, options)
+  await createCommunityApplicationNotifications(query, communityId, currentUserId, applicationId)
   // Read back so the response carries the answers object rebuilt from the stored rows.
   return (await getApplication(applicationId, options))!
 }

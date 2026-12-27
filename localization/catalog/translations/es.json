@@ -7054,6 +7054,8 @@
 {"id":"copy.notifications.kind.community_activity_digest.top","value":"{community}: {title} ({replies} respuestas)"},
 {"id":"copy.notifications.kind.community_application_approved.body","value":"Ahora eres miembro de {community}."},
 {"id":"copy.notifications.kind.community_application_approved.title","value":"Tu solicitud para {community} fue aprobada"},
+{"id":"copy.notifications.kind.community_application_received.body","value":"Revisa las solicitudes para unirse a {community}."},
+{"id":"copy.notifications.kind.community_application_received.title","value":"Nueva solicitud para unirse a {community}"},
 {"id":"copy.notifications.kind.community_application_rejected.body","value":"Tu solicitud para {community} no fue aprobada."},
 {"id":"copy.notifications.kind.community_application_rejected.bodyWithReason","value":"Motivo: {reason}"},
 {"id":"copy.notifications.kind.community_application_rejected.title","value":"Tu solicitud para {community} no fue aprobada"},

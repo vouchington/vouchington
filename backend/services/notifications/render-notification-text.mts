@@ -108,6 +108,7 @@ export function renderNotificationText(
       return { title: withUser(`${PREFIX}${kind}`, notification.actor_user_id), body: '' }
     case 'referral_signup':
       return referralSignupText(t, notification, base => withUser(base, notification.actor_user_id))
+    case 'community_application_received':
     case 'community_application_approved':
       return {
         title: tk(`${kind}.title`, { community }),
