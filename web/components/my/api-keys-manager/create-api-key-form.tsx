@@ -1,5 +1,6 @@
 'use client'
 
+import { API_KEY_LABEL_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -112,6 +113,7 @@ export function CreateApiKeyForm({
         </Label>
         <Input
           id='api-key-label'
+          maxLength={API_KEY_LABEL_MAX_LENGTH}
           value={label}
           onChange={e => setLabel(e.target.value)}
           placeholder={
