@@ -90,9 +90,12 @@ describe('searchModeratorActions', () => {
   })
 
   it('returns page_info.has_next_page=false when results fit in limit', async () => {
-    const { page_info } = await searchModeratorActions({ communityId: community.id, limit: 100 })
-    // We may have more rows from other tests, but we just verify the structure
-    expect(typeof page_info.has_next_page).toBe('boolean')
+    const { results, page_info } = await searchModeratorActions({
+      communityId: community.id,
+      limit: 3,
+    })
+    expect(results).toHaveLength(3)
+    expect(page_info.has_next_page).toBe(false)
   })
 
   it('rejects invalid limit values', async () => {

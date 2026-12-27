@@ -181,21 +181,18 @@ describe('getFriendRecommendations', () => {
 
   it('supports cursor-based pagination', async () => {
     const page1 = await getFriendRecommendations(currentUser, { limit: 1 })
-
-    if (!page1.page_info.has_next_page || !page1.page_info.end_cursor) {
-      // Not enough results to paginate in this test context; skip
-      return
-    }
+    expect(page1.results).toHaveLength(1)
+    expect(page1.page_info.has_next_page).toBe(true)
 
     const page2 = await getFriendRecommendations(currentUser, {
       limit: 1,
-      after: page1.page_info.end_cursor,
+      after: page1.page_info.end_cursor!,
     })
 
-    const page1Ids = page1.results.map(r => r.id)
-    const page2Ids = page2.results.map(r => r.id)
-    const overlap = page1Ids.filter(id => page2Ids.includes(id))
-    expect(overlap).toHaveLength(0)
+    expect(page2.page_info.has_next_page).toBe(false)
+    expect([...page1.results, ...page2.results].map(r => r.id).toSorted()).toEqual(
+      [friendUser.id, friend2User.id].toSorted(),
+    )
 
     expect(decodeCursor(page1.page_info.start_cursor!)).toEqual({
       id: page1.results[0]!.id,

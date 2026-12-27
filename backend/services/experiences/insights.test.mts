@@ -288,7 +288,8 @@ describe('getTopicExperienceInsights', () => {
     const ccInsights = await getTopicExperienceInsights(topicId, { vertical: 'credit_card' })
     const baInsights = await getTopicExperienceInsights(topicId, { vertical: 'bank_account' })
 
-    expect(baInsights.total_count).toBeGreaterThanOrEqual(1)
-    expect(baInsights.total_count).toBeLessThan(ccInsights.total_count)
+    // total_count leaves out the pending credit card experience.
+    expect(ccInsights.total_count).toBe(5)
+    expect(baInsights.total_count).toBe(1)
   })
 })
