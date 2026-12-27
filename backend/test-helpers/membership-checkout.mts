@@ -1,22 +1,33 @@
 import { randomUUID } from 'node:crypto'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { createTestSku } from './entities/memberships.mts'
 import { seedMembershipPurchaseIntentForRetention } from './payment-operation-retention.mts'
 
-export async function seedMembershipCheckout(userId: string) {
+export async function seedCatalogMembershipCheckout(userId: string, productId: string) {
+  // Creating another active price here changes the catalog for every other browser.
+  const { rows } = await read<{ id: string }>(sql`/* seedCatalogMembershipCheckout */
+    SELECT product.id
+    FROM membership_provider_products product
+    JOIN membership_provider_contexts context ON context.id = product.membership_provider_context_id
+    WHERE product.membership_product_id = ${productId}
+      AND product.retired_at IS NULL
+      AND context.provider = 'stripe' AND context.environment = 'test'
+      AND context.application_id = 'voucha-web'
+    LIMIT 2
+  `)
+  const [mapping] = rows
+  if (!mapping || rows.length !== 1)
+    throw new Error('Expected one active Stripe test price for yearly Plus')
+  return seedMembershipCheckout(userId, productId, mapping.id)
+}
+
+export async function seedMembershipCheckout(userId: string, productId: string, mappingId: string) {
   const checkoutId = `cs_pw_${randomUUID()}`
-  const sku = await createTestSku({
-    plan: 'plus',
-    interval: 'yearly',
-    provider_environment: 'test',
-    provider_application_id: 'voucha-web',
-  })
   await seedMembershipPurchaseIntentForRetention(
     {
       applicationId: 'voucha-web',
-      mappingId: sku.membership_provider_product_id,
-      productId: sku.id,
+      mappingId,
+      productId,
       requestFingerprint: 'a'.repeat(64),
       userId,
     },
@@ -38,8 +49,11 @@ export async function paidMembershipCheckout(checkoutId: string) {
     id: string
     user_id: string
     provider_product_id: string
+    price_minor_units: number
+    currency_code: string
   }>(sql`/* paidMembershipCheckout */
-    SELECT intent.id, intent.user_id, product.provider_product_id
+    SELECT intent.id, intent.user_id, product.provider_product_id,
+      product.price_minor_units::integer AS price_minor_units, product.currency_code
     FROM membership_purchase_intents intent
     JOIN membership_provider_products product ON product.id = intent.membership_provider_product_id
     WHERE intent.provider_checkout_id = ${checkoutId}
@@ -65,7 +79,15 @@ export async function paidMembershipCheckout(checkoutId: string) {
       current_period_start: start,
       current_period_end: start + 365 * 86400,
       items: {
-        data: [{ price: { id: intent.provider_product_id, unit_amount: 500, currency: 'usd' } }],
+        data: [
+          {
+            price: {
+              id: intent.provider_product_id,
+              unit_amount: intent.price_minor_units,
+              currency: intent.currency_code,
+            },
+          },
+        ],
       },
     },
   }

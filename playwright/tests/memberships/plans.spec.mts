@@ -6,7 +6,7 @@ import { cookieOrigin } from '../../helpers/cookie-origin.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { createTestMembership } from '../../../backend/test-helpers/entities/memberships.mts'
-import { seedMembershipCheckout } from '../../../backend/test-helpers/membership-checkout.mts'
+import { seedCatalogMembershipCheckout } from '../../../backend/test-helpers/membership-checkout.mts'
 import { randomSuffix } from '@vouchington/playwright'
 
 type CatalogProduct = {
@@ -136,7 +136,7 @@ test.describe('Plans Page', () => {
     const plusYearlyProductId = await getCatalogProductId(page, 'plus', 'yearly')
     const plusMonthlyProductId = await getCatalogProductId(page, 'plus', 'monthly')
     expect(plusYearlyProductId).not.toBe(plusMonthlyProductId)
-    const checkoutId = await seedMembershipCheckout(user.id)
+    const checkoutId = await seedCatalogMembershipCheckout(user.id, plusYearlyProductId)
     const checkoutUrl = `https://checkout.stripe.test/c/pay/${checkoutId}`
     const stub = await stubStripePurchaseIntent(
       page,
@@ -150,6 +150,10 @@ test.describe('Plans Page', () => {
     await expect(page.getByTestId('plan-feature-label-trigger').first()).toBeAttached()
 
     await page.getByTestId('plan-billing-yearly-button').click()
+    const plusCard = page.getByTestId('paid-plan-card').filter({
+      has: page.getByTestId('subscribe-to-plus-button'),
+    })
+    await expect(plusCard.getByTestId('paid-plan-card-price')).toHaveText(/^\$50(?:\.00)?\/yr$/)
     const intentResponsePromise = waitForPurchaseIntentResponse(page)
     await page.getByTestId('subscribe-to-plus-button').click()
 
