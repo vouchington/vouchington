@@ -15,7 +15,7 @@ async function showAppErrors(page: Page) {
 
 test('rejects unexpected app errors on the monitored page', async ({ withMonitoredPage }) => {
   const result = withMonitoredPage(showAppErrors)
-  await expect(result).rejects.toThrow(/Error boundary page rendered.*Fixture error page/)
+  await expect(result).rejects.toThrow(/Error page rendered.*Fixture error page/)
   await expect(result).rejects.toThrow(/Error toast shown.*Fixture error toast/)
 })
 

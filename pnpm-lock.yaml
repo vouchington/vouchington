@@ -16164,8 +16164,8 @@ importers:
         specifier: workspace:^
         version: link:../backend/test-helpers
       '@vouchington/playwright':
-        specifier: ^0.1.1
-        version: 0.1.1(@playwright/test@1.66.1)
+        specifier: ^0.2.0
+        version: 0.2.0(@playwright/test@1.66.1)
       '@vouchington/postgres':
         specifier: ^0.11.0
         version: 0.11.0
@@ -21657,8 +21657,8 @@ packages:
     resolution: {integrity: sha512-0RvW2h4T+tl+u0xeAzCm11/WtaLkf/1r9PnitsnKtSuH/z6zyAcGjTZYQQTvoxgjvqRPSoDEyeU/6ESjNi575Q==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/playwright@0.1.1':
-    resolution: {integrity: sha512-gC70NGRFWaPmlJreT554jEnGzCsTAmcBasv98ghe+xRlsi4/3YJOtWezl/8U2leaLX2LPWeSwCUP+NhJFi9vCw==}
+  '@vouchington/playwright@0.2.0':
+    resolution: {integrity: sha512-40xb/U0I73JDxoWDJb8MnhBbBLMRnPXbZAKQ6Fge4wrskuPos+cl4EmWdp33H23uljhCjy2snJdrv1aHHWlDUA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@playwright/test': ^1.64.1
@@ -29932,7 +29932,7 @@ snapshots:
     dependencies:
       phone: 3.1.71
 
-  '@vouchington/playwright@0.1.1(@playwright/test@1.66.1)':
+  '@vouchington/playwright@0.2.0(@playwright/test@1.66.1)':
     dependencies:
       '@playwright/test': 1.66.1
 
