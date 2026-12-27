@@ -33,7 +33,9 @@ const defaultDependencies: UsageQuotaDependencies = {
 
 // Every MCP audience draws on the same owner bucket; analytics still distinguishes staff from
 // member requests. REST has its own bucket. Read and write allowances keep separate buckets so
-// read traffic cannot exhaust the smaller write quota. Minting credentials never widens an allowance.
+// REST reads (and read-only MCP credentials) cannot exhaust the smaller write quota; MCP classifies
+// per credential scopes, so write-capable MCP credentials charge reads to the write bucket.
+// Minting credentials never widens an allowance.
 function userBucketId(surface: UsageSurface, scopeClass: UsageScopeClass, userId: string): string {
   const bucket = surface === 'mcp_admin' ? 'mcp_user' : surface
   return `${bucket}:${scopeClass}:user:${userId}`
