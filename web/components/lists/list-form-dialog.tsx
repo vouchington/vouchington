@@ -111,7 +111,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
             />
             <CharacterLimitError
               id={`${id}-name-limit`}
-              value={name}
+              value={name.trim()}
               max={LIST_NAME_MAX_LENGTH}
             />
           </div>
@@ -129,7 +129,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
             />
             <CharacterLimitError
               id={`${id}-description-limit`}
-              value={description}
+              value={description.trim()}
               max={LIST_DESCRIPTION_MAX_LENGTH}
             />
           </div>

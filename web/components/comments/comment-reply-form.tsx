@@ -65,7 +65,7 @@ export function CommentReplyForm({
   const { previewHtml, previewLoading } = useCommentReplyPreview(showPreview, markdown, t)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textareaId = useId()
-  const markdownLimit = usePostMarkdownLimit(markdown)
+  const markdownLimit = usePostMarkdownLimit(markdown.trim())
   if (!isAuthenticated) {
     return <CommentSignInPrompt />
   }
@@ -164,7 +164,7 @@ export function CommentReplyForm({
       {markdownLimit.max !== undefined && (
         <CharacterLimitError
           id={`${textareaId}-limit`}
-          value={markdown}
+          value={markdown.trim()}
           max={markdownLimit.max}
         />
       )}

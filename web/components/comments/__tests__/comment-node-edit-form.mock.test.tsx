@@ -136,7 +136,7 @@ describe('CommentNodeEditForm', () => {
     expect(save).toBeDisabled()
     expect(screen.getByRole('alert')).toHaveTextContent('Use 10 characters or fewer.')
 
-    fireEvent.change(textarea, { target: { value: '😀'.repeat(10) } })
+    fireEvent.change(textarea, { target: { value: `${'😀'.repeat(10)} ` } })
     expect(save).toBeEnabled()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })

@@ -25,7 +25,7 @@ export function CommentNodeEditForm({
   const [markdown, setMarkdown] = useState(post.markdown ?? '')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const textareaId = useId()
-  const markdownLimit = usePostMarkdownLimit(markdown, post.markdown)
+  const markdownLimit = usePostMarkdownLimit(markdown.trim(), post.markdown)
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -74,7 +74,7 @@ export function CommentNodeEditForm({
       {markdownLimit.max !== undefined && (
         <CharacterLimitError
           id={`${textareaId}-limit`}
-          value={markdown}
+          value={markdown.trim()}
           max={markdownLimit.max}
         />
       )}
