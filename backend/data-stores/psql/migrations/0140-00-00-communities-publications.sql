@@ -409,20 +409,6 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION fn_update_community_invite_notification() RETURNS trigger
-LANGUAGE plpgsql AS $$
-BEGIN
-  DELETE FROM notifications WHERE user_id = NEW.invited_user_id AND community_invite_id = NEW.id;
-  RETURN NEW;
-END;
-$$;
-
-CREATE OR REPLACE TRIGGER trigger_clear_community_invite_notification
-  AFTER UPDATE OF accepted_at, declined_at, revoked_at ON community_invites
-  FOR EACH ROW WHEN (NEW.invited_user_id IS NOT NULL AND
-    (NEW.accepted_at IS NOT NULL OR NEW.declined_at IS NOT NULL OR NEW.revoked_at IS NOT NULL))
-  EXECUTE FUNCTION fn_update_community_invite_notification();
-
 CREATE OR REPLACE TRIGGER trigger_community_invites_updated_at
   BEFORE UPDATE ON community_invites
   FOR EACH ROW

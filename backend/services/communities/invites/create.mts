@@ -70,9 +70,14 @@ export async function createInvite(
     assert(!existing, 409, 'This user is already a member of the community')
     await write(
       sql`/* createInvite:revoke-pending */
-      UPDATE community_invites SET revoked_at = CURRENT_TIMESTAMP
-      WHERE community_id = ${communityId} AND invited_user_id = ${invitedUserId}
-        AND accepted_at IS NULL AND declined_at IS NULL AND revoked_at IS NULL
+      WITH replaced AS (
+        UPDATE community_invites SET revoked_at = CURRENT_TIMESTAMP
+        WHERE community_id = ${communityId} AND invited_user_id = ${invitedUserId}
+          AND accepted_at IS NULL AND declined_at IS NULL AND revoked_at IS NULL
+        RETURNING id
+      )
+      DELETE FROM notifications
+      WHERE user_id = ${invitedUserId} AND community_invite_id IN (SELECT id FROM replaced)
     `,
       options,
     )

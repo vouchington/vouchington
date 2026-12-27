@@ -106,6 +106,9 @@ async function redeemInviteCodeOn(
         AND revoked_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM ban)
       RETURNING id
+    ), cleared AS (
+      DELETE FROM notifications
+      WHERE user_id = ${currentUserId} AND community_invite_id IN (SELECT id FROM accepted)
     ), added AS (
       INSERT INTO community_members (community_id, user_id, role, approved_by_id)
       SELECT

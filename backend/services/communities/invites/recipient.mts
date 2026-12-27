@@ -33,10 +33,16 @@ export async function decideCommunityInvite(
     return { community_id: invite.community_id }
   }
   const { rows } = await write(sql`/* declineCommunityInvite */
-    UPDATE community_invites SET declined_at = CURRENT_TIMESTAMP
-    WHERE id = ${invitationId} AND invited_user_id = ${userId}
-      AND accepted_at IS NULL AND declined_at IS NULL AND revoked_at IS NULL
-    RETURNING id`)
+    WITH declined AS (
+      UPDATE community_invites SET declined_at = CURRENT_TIMESTAMP
+      WHERE id = ${invitationId} AND invited_user_id = ${userId}
+        AND accepted_at IS NULL AND declined_at IS NULL AND revoked_at IS NULL
+      RETURNING id
+    ), cleared AS (
+      DELETE FROM notifications
+      WHERE user_id = ${userId} AND community_invite_id IN (SELECT id FROM declined)
+    )
+    SELECT id FROM declined`)
   assert(rows.length, 404, 'Invite not found or has expired')
   return { community_id: null }
 }

@@ -32,11 +32,15 @@ export async function revokeInvite(currentUserId: string, inviteId: string): Pro
 
   await write(
     sql`/* revokeInvite:revoke */
-    UPDATE community_invites
-    SET revoked_at = CURRENT_TIMESTAMP
-    WHERE id = ${inviteId}
-      AND declined_at IS NULL AND revoked_at IS NULL
-      AND accepted_at IS NULL
+    WITH revoked AS (
+      UPDATE community_invites
+      SET revoked_at = CURRENT_TIMESTAMP
+      WHERE id = ${inviteId}
+        AND declined_at IS NULL AND revoked_at IS NULL AND accepted_at IS NULL
+      RETURNING id, invited_user_id
+    )
+    DELETE FROM notifications n USING revoked
+    WHERE n.user_id = revoked.invited_user_id AND n.community_invite_id = revoked.id
     `,
   )
 }

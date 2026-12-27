@@ -9,6 +9,12 @@ import {
   muteUser,
   updateUserUsername,
 } from '@voucha/test-helpers'
+import { createFollowNotification } from '@services/notifications/create-follow-notification'
+import {
+  hasNotification,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '@services/notifications/mutations'
 import { getUnreadNotificationsSummary, listNotifications } from '@services/notifications/list'
 import { getCommunityMember } from '@services/communities/members/get'
 
@@ -43,7 +49,8 @@ describe('community invitation recipient', () => {
   it('limits private previews and decisions to the recipient and retires the notice on acceptance', async () => {
     const { owner, recipient, community, sender, viewer, send, notices } = await setup()
     const invite = await send()
-    expect(await notices()).toMatchObject([
+    const pending = await notices()
+    expect(pending).toMatchObject([
       {
         target_path: `/communities/invite/id-${invite.id}`,
         params: { community: community.name, username: owner.username },
@@ -61,6 +68,7 @@ describe('community invitation recipient', () => {
       .send({ decision: 'accept', invitation_id: invite.id })
       .expect(200, { community_id: community.id })
     expect(await getCommunityMember(community.id, recipient.id)).toMatchObject({ role: 'member' })
+    expect(await hasNotification(recipient.id, pending[0]!.id)).toBe(false)
     expect(await notices()).toEqual([])
   })
 
@@ -75,9 +83,12 @@ describe('community invitation recipient', () => {
   })
 
   it('replaces a pending notice and removes it on decline or revocation', async () => {
-    const { community, sender, viewer, send, notices } = await setup()
+    const { community, recipient, sender, viewer, send, notices } = await setup()
     const first = await send()
+    const [original] = await notices()
     const second = await send()
+    expect(await hasNotification(recipient.id, original!.id)).toBe(false)
+    const [replacement] = await notices()
     expect(await notices()).toMatchObject([{ target_path: `/communities/invite/id-${second.id}` }])
     await viewer.post(decide).send({ decision: 'accept', invitation_id: first.id }).expect(404)
     await viewer
@@ -85,11 +96,32 @@ describe('community invitation recipient', () => {
       .send({ decision: 'decline', invitation_id: second.id })
       .expect(200, { community_id: null })
     expect(await notices()).toEqual([])
+    expect(await hasNotification(recipient.id, replacement!.id)).toBe(false)
     await viewer.post(decide).send({ decision: 'accept', invitation_id: second.id }).expect(404)
     const third = await send()
+    const [revoked] = await notices()
     await sender.delete(`/api/v1/communities/${community.id}/invites/${third.id}`).expect(204)
+    expect(await hasNotification(recipient.id, revoked!.id)).toBe(false)
     expect(await notices()).toEqual([])
   })
+
+  it.each(['one', 'all'] as const)(
+    'excludes muted invitations when marking %s read',
+    async mode => {
+      const { recipient, owner, send } = await setup()
+      const follower = await createTestUser()
+      const [follow] = await createFollowNotification(recipient.id, follower.id, follower.username)
+      // The newer invitation is beyond the mark-all boundary and remains unread.
+      await send()
+      await muteUser(recipient, owner)
+      expect((await getUnreadNotificationsSummary(recipient.id)).unread_count).toBe(1)
+      const result =
+        mode === 'one'
+          ? await markNotificationRead(recipient.id, follow!.id)
+          : await markAllNotificationsRead(recipient.id, follow!.id)
+      expect(result?.unread_count).toBe(0)
+    },
+  )
 
   it('hides a pending notice when the recipient later mutes the sender', async () => {
     const { recipient, owner, send, notices } = await setup()

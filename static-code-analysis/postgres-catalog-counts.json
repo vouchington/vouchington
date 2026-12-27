@@ -84,7 +84,6 @@
   "fenceColumns": [],
   "latestPointerColumns": ["membership_refund_attributions.latest_change_id"],
   "crossTableTriggerFunctions": [
-    "fn_update_community_invite_notification()",
     "fn_create_domain_blocklist_hostname_blocks()",
     "fn_create_google_play_acknowledgment_work()",
     "fn_create_media_delivery_generation_change()",
@@ -817,7 +816,6 @@
     "community_applications.trigger_community_applications_updated_at",
     "community_auto_tagger_agents.trigger_community_auto_tagger_agents_updated_at",
     "community_bans.trigger_community_bans_updated_at",
-    "community_invites.trigger_clear_community_invite_notification",
     "community_invites.trigger_community_invites_updated_at",
     "community_list_rss_feeds.trigger_community_list_rss_feeds_guard_hard_delete",
     "community_list_topics.trigger_active_topic_references",
