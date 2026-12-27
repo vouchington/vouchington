@@ -22,6 +22,7 @@ export function CommunityModerationPanels({
   community,
   currentUserId,
   isStaff,
+  canManageCommunitySettings,
   reportSort,
   activeTab,
   activeTabIsExplicit,
@@ -31,25 +32,15 @@ export function CommunityModerationPanels({
   community: Community
   currentUserId: string
   isStaff: boolean
+  canManageCommunitySettings: boolean
   reportSort: ModerationReportSortParam
   activeTab: 'reports' | 'posts' | 'escalated'
   activeTabIsExplicit: boolean
   panels: CommunityModerationPanelData
   t: Translate
 }) {
-  const {
-    aiAgents,
-    pendingPosts,
-    pendingReports,
-    agentPrompts,
-    bans,
-    restrictions,
-    moderatorStats,
-    myVacation,
-    modmailInbox,
-  } = panels
   const hasRules = community.rules_markdown != null && community.rules_markdown.length > 0
-  const automodConfigured = (agentPrompts?.community_agent_prompts.length ?? 0) > 0
+  const automodConfigured = (panels.agentPrompts?.community_agent_prompts.length ?? 0) > 0
   const panelError = (label: string) => (
     <p className='rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive'>
       {t('extracted.moderation.page.labelCouldNotBeLoadedPlease_4538b470', { label })}
@@ -69,8 +60,11 @@ export function CommunityModerationPanels({
           {t('extracted.moderation.page.reviewPendingPostsAndCommunityScoped_e24e1836')}
         </p>
       </div>
-      <CommunityModerationSectionsNav t={t} />
-      {panels.personalEvalsEnabled && (
+      <CommunityModerationSectionsNav
+        t={t}
+        canManageCommunitySettings={canManageCommunitySettings}
+      />
+      {canManageCommunitySettings && panels.personalEvalsEnabled && (
         <Link
           className='underline'
           href={`/communities/${community.slug}/settings/moderation/evals`}
@@ -82,10 +76,10 @@ export function CommunityModerationPanels({
         id='moderation-queue'
         className='scroll-mt-4'
       >
-        {pendingPosts && pendingReports ? (
+        {panels.pendingPosts && panels.pendingReports ? (
           <ModQueue
-            data={pendingPosts}
-            reportsData={pendingReports}
+            data={panels.pendingPosts}
+            reportsData={panels.pendingReports}
             communitySlug={community.slug}
             currentUserId={currentUserId}
             isStaff={isStaff}
@@ -97,81 +91,87 @@ export function CommunityModerationPanels({
           panelError(t('extracted.moderation.page.moderationQueue_50d92231'))
         )}
       </section>
-      <CommunityOnboardingChecklist
-        key={`onboarding:${community.slug}`}
-        communitySlug={community.slug}
-        hasRules={hasRules}
-        automodConfigured={automodConfigured}
-      />
-      {myVacation !== null && myVacation !== undefined && (
+      {canManageCommunitySettings && (
+        <CommunityOnboardingChecklist
+          key={`onboarding:${community.slug}`}
+          communitySlug={community.slug}
+          hasRules={hasRules}
+          automodConfigured={automodConfigured}
+        />
+      )}
+      {panels.myVacation !== null && panels.myVacation !== undefined && (
         <CommunityModeratorVacationPanel
           communitySlug={community.slug}
-          initialVacation={myVacation.vacation}
+          initialVacation={panels.myVacation.vacation}
           initialSuppressCommunityDigestsWhileOnVacation={
-            myVacation.should_suppress_community_digests_while_on_vacation
+            panels.myVacation.should_suppress_community_digests_while_on_vacation
           }
         />
       )}
-      <div
-        id='ai-agents'
-        className='scroll-mt-4 space-y-6'
-      >
-        {aiAgents ? (
-          <CommunityAiAgentsPanel
-            agents={aiAgents.community_ai_agents}
-            communitySlug={community.slug}
-          />
-        ) : (
-          panelError(t('extracted.moderation.page.aiAgents_3d9e4348'))
-        )}
-        {agentPrompts ? (
-          <CommunityAgentPromptsPanel
-            key={`prompts:${community.slug}`}
-            pageInfo={agentPrompts.page_info}
-            prompts={agentPrompts.community_agent_prompts}
-            communitySlug={community.slug}
-          />
-        ) : (
-          panelError(t('extracted.moderation.page.agentPrompts_b17006d4'))
-        )}
-      </div>
-      <CommunityModerationAutomodSections
-        community={community}
-        panels={panels}
-        panelError={panelError}
-        t={t}
-      />
-      <div
-        id='community-settings'
-        className='scroll-mt-4 space-y-6'
-      >
-        <CommunityPostTypeSettingsForm
-          key={`post-types:${community.slug}:${community.should_allow_review_posts}:${community.should_allow_experience_posts}`}
-          community={community}
-        />
-        {restrictions ? (
-          <CommunityRaidModePanel
-            key={`raid-mode:${community.slug}:${restrictions.results.map(result => result.id).join('-')}`}
+      {canManageCommunitySettings && (
+        <>
+          <div
+            id='ai-agents'
+            className='scroll-mt-4 space-y-6'
+          >
+            {panels.aiAgents ? (
+              <CommunityAiAgentsPanel
+                agents={panels.aiAgents.community_ai_agents}
+                communitySlug={community.slug}
+              />
+            ) : (
+              panelError(t('extracted.moderation.page.aiAgents_3d9e4348'))
+            )}
+            {panels.agentPrompts ? (
+              <CommunityAgentPromptsPanel
+                key={`prompts:${community.slug}`}
+                pageInfo={panels.agentPrompts.page_info}
+                prompts={panels.agentPrompts.community_agent_prompts}
+                communitySlug={community.slug}
+              />
+            ) : (
+              panelError(t('extracted.moderation.page.agentPrompts_b17006d4'))
+            )}
+          </div>
+          <CommunityModerationAutomodSections
             community={community}
-            initialData={restrictions}
+            panels={panels}
+            panelError={panelError}
+            t={t}
           />
-        ) : (
-          panelError(t('extracted.moderation.page.raidMode_d21c8747'))
-        )}
-      </div>
-      <div
-        id='bans'
-        className='scroll-mt-4'
-      >
-        {bans ? (
-          <CommunityBansPanel
-            community={community}
-            initialData={bans}
-          />
-        ) : (
-          panelError(t('extracted.moderation.page.bans_4d5469c7'))
-        )}
-      </div>
+          <div
+            id='community-settings'
+            className='scroll-mt-4 space-y-6'
+          >
+            <CommunityPostTypeSettingsForm
+              key={`post-types:${community.slug}:${community.should_allow_review_posts}:${community.should_allow_experience_posts}`}
+              community={community}
+            />
+            {panels.restrictions ? (
+              <CommunityRaidModePanel
+                key={`raid-mode:${community.slug}:${panels.restrictions.results.map(result => result.id).join('-')}`}
+                community={community}
+                initialData={panels.restrictions}
+              />
+            ) : (
+              panelError(t('extracted.moderation.page.raidMode_d21c8747'))
+            )}
+          </div>
+          <div
+            id='bans'
+            className='scroll-mt-4'
+          >
+            {panels.bans ? (
+              <CommunityBansPanel
+                community={community}
+                initialData={panels.bans}
+              />
+            ) : (
+              panelError(t('extracted.moderation.page.bans_4d5469c7'))
+            )}
+          </div>
+        </>
+      )}
       <div
         id='modmail'
         className='scroll-mt-4'
@@ -179,14 +179,14 @@ export function CommunityModerationPanels({
         <ModmailInbox
           key={`modmail:${community.slug}`}
           communitySlug={community.slug}
-          initialData={modmailInbox}
+          initialData={panels.modmailInbox}
         />
       </div>
-      {moderatorStats && (
+      {panels.moderatorStats && (
         <CommunityModeratorStatsPanel
           key={`stats:${community.slug}`}
           communitySlug={community.slug}
-          initialData={moderatorStats}
+          initialData={panels.moderatorStats}
         />
       )}
     </div>

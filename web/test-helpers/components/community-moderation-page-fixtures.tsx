@@ -53,7 +53,16 @@ const {
 }))
 export { mockGetCurrentUser, mockIsAdmin, mockIsModerationStaff }
 export { mockCommunityAutomodReviewPanel, mockGetCommunity }
-export { mockGetCommunityClassifierSlot, mockGetCommunityAutomodRecentActions }
+export {
+  mockGetCommunityClassifierSlot,
+  mockGetCommunityAiAgents,
+  mockGetCommunityAgentPrompts,
+  mockGetCommunityAgentPromptHistory,
+  mockGetCommunityAutomodRecentActions,
+  mockGetCommunityBans,
+  mockGetCommunityRestrictions,
+  mockGetMyModeratorVacation,
+}
 export { mockGetCommunityPendingModerationReports }
 export { mockNotFound, mockRedirect }
 vi.mock(import('@/lib/auth/get-current-user'), () => ({

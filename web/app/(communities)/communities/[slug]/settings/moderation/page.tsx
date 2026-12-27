@@ -4,7 +4,7 @@ import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { notFound, redirect } from 'next/navigation'
 import { getCommunity } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
-import { isModerationStaff } from '@/lib/auth/account-type'
+import { isAdmin, isModerationStaff } from '@/lib/auth/account-type'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import type { Metadata } from 'next'
 import { getTranslations } from '@/lib/i18n/get-translations'
@@ -62,10 +62,17 @@ export default async function CommunityModerationPage({ params, searchParams }: 
   }
 
   const isStaff = isModerationStaff(currentUser)
+  const isCommunityModerator =
+    membership?.removed_at == null &&
+    (membership?.role === 'owner' || membership?.role === 'moderator')
+  const canManageCommunitySettings = isAdmin(currentUser) || isCommunityModerator
   const reportSort =
     !isStaff && requestedReportSort === 'severity' ? 'created_at_desc' : requestedReportSort
   const [panels, t] = await Promise.all([
-    loadCommunityModerationPanels(slug, reportSort),
+    loadCommunityModerationPanels(slug, reportSort, {
+      canManageCommunitySettings,
+      canManageOwnVacation: isCommunityModerator,
+    }),
     getTranslations(),
   ])
 
@@ -74,6 +81,7 @@ export default async function CommunityModerationPage({ params, searchParams }: 
       community={community}
       currentUserId={currentUser.id}
       isStaff={isStaff}
+      canManageCommunitySettings={canManageCommunitySettings}
       reportSort={reportSort}
       activeTab={activeTab}
       activeTabIsExplicit={activeTabIsExplicit}
