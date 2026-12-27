@@ -46,20 +46,29 @@ jobs:
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
         timeout-minutes: 2
         with:
-          # Vitest starts the shared AWS emulator from backend/test-helpers.
+          # The Node test wrapper starts the shared AWS emulator from backend/test-helpers.
           install-filters: |-
             @lambdas/*...
             @voucha/test-helpers...
           deadline-seconds: '90'
+      - name: Install Bun
+        if: ${{ !cancelled() }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: 1.5.0
+          no-cache: true
       - name: Clear stale lambdas JUnit report
         timeout-minutes: 1
         run: rm -f test-report.junit.xml
-      - env:
+      - name: Run lambdas tests under bun test
+        env:
           VITEST_CI_REPORTERS: run
           VITEST_JUNIT_OUTPUT_FILE: test-report.junit.xml
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: |
-          pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project lambdas
+          bun --no-env-file test-helpers/bun-test/run.mts lambdas
         timeout-minutes: 2
       - name: Upload lambdas JUnit report
         if: ${{ !cancelled() }}
@@ -72,16 +81,6 @@ jobs:
           path: test-report.junit.xml
           retention-days: 7
           if-no-files-found: ignore
-      - name: Install Bun
-        # Projects listed in test-helpers/bun-test/run.mts run under bun test. That step runs even
-        # when the Vitest step fails, so this one must too.
-        if: ${{ !cancelled() }}
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        timeout-minutes: 1
-        with:
-          # renovate: datasource=npm depName=bun
-          bun-version: 1.5.0
-          no-cache: true
       - name: Run lambdas-mocks tests under bun test
         if: ${{ !cancelled() }}
         shell: bash

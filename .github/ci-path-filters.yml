@@ -358,7 +358,9 @@ cloudflare-worker:
   - 'pnpm-lock.yaml'
   - 'pnpm-workspace.yaml'
 lambdas:
-  - 'backend/test-helpers/aws-emulator-pin.mts'
+  - 'backend/test-helpers/aws-emulator*.mts'
+  - 'backend/test-helpers/vitest.setup.aws-emulator*.mts'
+  - 'backend/test-helpers/s3-test-environment.mts'
   - '.github/ci-path-filters.yml'
   - 'test-helpers/bun-test/**'
   - 'vitest.config.mts'
