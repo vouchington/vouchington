@@ -48,6 +48,43 @@ function render(
 }
 
 describe('renderNotificationText', () => {
+  it('names the inviter and community when both are available', () => {
+    const params = { username: 'ada', community: 'Makers' }
+    expect(render({ kind: 'community_invitation', params }).title).toBe(
+      'ada invited you to join Makers',
+    )
+    expect(render({ kind: 'community_invitation' }).title).toBe("You've been invited!")
+  })
+
+  it.each([
+    ['community_application_approved', 'Your application to Book Club was approved'],
+    ['community_application_rejected', 'Your application to Book Club was not approved'],
+    ['community_ownership_received', 'You now own Book Club'],
+    ['community_role_changed', 'Your role in Book Club changed'],
+    ['community_activity_digest', 'Your weekly community activity'],
+  ] as const)('keeps the distinct title for %s', (kind, title) => {
+    expect(render({ kind, community_id: 'c1' }).title).toBe(title)
+  })
+
+  it('distinguishes an invitation from a sender sharing a post or article', () => {
+    const sender = { sent_by_id: 'u1' }
+    expect(render({ ...sender, kind: 'post_manual_send', post_id: 'p1' }).title).toBe(
+      '@ada sent you a discussion',
+    )
+    expect(render({ ...sender, kind: 'rss_item_manual_send' }).title).toBe(
+      '@ada sent you an article',
+    )
+    expect(render({ kind: 'post_reply', post_id: 'p1' }).title).toBe('New reply from @ada')
+    expect(render({ kind: 'rss_item_new' }).title).toBe('New item from RSS Feed')
+  })
+
+  it.each([
+    ['follow', '@ada started following you'],
+    ['referral_signup', '@ada signed up through your referral!'],
+  ] as const)('uses the live actor for %s', (kind, title) => {
+    expect(render({ kind, actor_user_id: 'u1' }).title).toBe(title)
+  })
+
   it('names the membership a member keeps after a second one is cancelled', () => {
     const { title, body } = render({
       kind: 'membership_duplicate_cancelled',

@@ -81,6 +81,15 @@ const RENDERERS: Record<NotificationKind, NotificationTextRenderer> = {
   community_ownership_received: communityOwnershipReceived,
   community_ownership_transferred_away: communityOwnershipTransferredAway,
   community_activity_digest: communityActivityDigest,
+  community_invitation: ({ t, notification }) => ({
+    title: !notification.params.username
+      ? t('notifications.kind.community_invitation.fallback')
+      : t('notifications.kind.community_invitation.title', {
+          community: String(notification.params.community),
+          username: String(notification.params.username),
+        }),
+    body: '',
+  }),
   household_invitation: householdInvitation,
   membership_duplicate_cancelled: membershipDuplicateCancelled,
   copyright_claimant_receipt: copyrightClaimantReceipt,

@@ -106,6 +106,13 @@ export function revokeInvite(idOrSlug: string, inviteId: string): Promise<void> 
   return clientApi.delete(`/api/v1/communities/${idOrSlug}/invites/${inviteId}`)
 }
 
+export function decideCommunityInvite(invitationId: string, decision: 'accept' | 'decline') {
+  return clientApi.post<{ community_id: string | null }>('/api/v1/communities/invite-decisions', {
+    invitation_id: invitationId,
+    decision,
+  })
+}
+
 export function redeemInviteCode(
   code: string,
 ): Promise<{ community_invite: Omit<CommunityInvite, 'invited_email'> }> {

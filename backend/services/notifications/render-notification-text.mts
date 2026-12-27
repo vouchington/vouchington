@@ -59,17 +59,15 @@ export function renderNotificationText(
   hydration: NotificationHydration,
 ): NotificationText {
   const { kind } = notification
-  const username = (id: string | null | undefined) =>
-    (id ? hydration.actors[id]?.username : undefined) ?? null
-  const post = notification.post_id ? hydration.posts[notification.post_id] : undefined
   const feedItem = notification.rss_feed_item_id
     ? hydration.rss_feed_items[notification.rss_feed_item_id]
     : undefined
   const community = communityName(t, notification, hydration)
   const owned = (id: string | null) => (id ? (hydration.public_texts[id] ?? '') : '')
-  const withUser = (base: string, name: string | null) =>
-    name ? t(`${base}.byUser`, { username: name }) : t(`${base}.anonymous`)
-  const postType = POST_TYPES.has(post?.post_type ?? '') ? post!.post_type : 'other'
+  const withUser = (base: string, id: string | null | undefined) => {
+    const username = id ? hydration.actors[id]?.username : undefined
+    return username ? t(`${base}.byUser`, { username }) : t(`${base}.anonymous`)
+  }
   const tk = (suffix: string, parameters?: Record<string, string | number>) =>
     t(`${PREFIX}${suffix}`, parameters)
 
@@ -77,21 +75,12 @@ export function renderNotificationText(
     return { title: tk(`${kind}.title`), body: simpleBody(t, notification, hydration, owned) }
 
   switch (kind) {
+    case 'community_invitation':
+      return { title: communityInvitationTitle(t, notification.params), body: '' }
     case 'post_new':
-      return {
-        title: withUser(`${PREFIX}post_new.${postType}`, username(post?.actor_user_id)),
-        body: post?.snippet ?? '',
-      }
     case 'post_manual_send':
-      return {
-        title: withUser(`${PREFIX}post_manual_send.${postType}`, username(notification.sent_by_id)),
-        body: post?.snippet ?? '',
-      }
     case 'post_reply':
-      return {
-        title: withUser(`${PREFIX}post_reply`, username(post?.actor_user_id)),
-        body: post?.snippet ?? '',
-      }
+      return postText(kind, notification, hydration, withUser)
     case 'rss_item_new':
       return {
         title: tk('rss_item_new.title', {
@@ -101,16 +90,14 @@ export function renderNotificationText(
       }
     case 'rss_item_manual_send':
       return {
-        title: withUser(`${PREFIX}rss_item_manual_send`, username(notification.sent_by_id)),
+        title: withUser(`${PREFIX}rss_item_manual_send`, notification.sent_by_id),
         body: feedItem?.snippet ?? '',
       }
     case 'follow':
     case 'follow_referral_signup':
-      return { title: withUser(`${PREFIX}${kind}`, username(notification.actor_user_id)), body: '' }
+      return { title: withUser(`${PREFIX}${kind}`, notification.actor_user_id), body: '' }
     case 'referral_signup':
-      return referralSignupText(t, notification, base =>
-        withUser(base, username(notification.actor_user_id)),
-      )
+      return referralSignupText(t, notification, base => withUser(base, notification.actor_user_id))
     case 'community_application_approved':
       return {
         title: tk(`${kind}.title`, { community }),
@@ -149,4 +136,26 @@ export function renderNotificationText(
         body: tk(`${kind}.body`, { plan: planLabel(notification.params.plan) }),
       }
   }
+}
+
+function postText(
+  kind: 'post_new' | 'post_manual_send' | 'post_reply',
+  notification: Source,
+  hydration: NotificationHydration,
+  withUser: (base: string, id: string | null | undefined) => string,
+): NotificationText {
+  const post = notification.post_id ? hydration.posts[notification.post_id] : undefined
+  const actorId = kind === 'post_manual_send' ? notification.sent_by_id : post?.actor_user_id
+  const postType = post && POST_TYPES.has(post.post_type) ? post.post_type : 'other'
+  const key = kind === 'post_reply' ? kind : `${kind}.${postType}`
+  return { title: withUser(`${PREFIX}${key}`, actorId), body: post?.snippet ?? '' }
+}
+
+function communityInvitationTitle(
+  t: NotificationTranslate,
+  { community, username }: Source['params'],
+) {
+  if (typeof username !== 'string' || typeof community !== 'string')
+    return t('notifications.kind.community_invitation.fallback')
+  return t('notifications.kind.community_invitation.title', { community, username })
 }

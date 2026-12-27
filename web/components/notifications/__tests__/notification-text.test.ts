@@ -51,6 +51,11 @@ describe('renderNotificationText', () => {
   beforeAll(async () => {
     t = createTranslator('en', await loadJsonMessages('en')) as NotificationT
   })
+  it('names the inviter and community when both are available', () => {
+    const params = { username: 'ada', community: 'Makers' }
+    expect(render('community_invitation', { params }).title).toBe('ada invited you to join Makers')
+    expect(render('community_invitation').title).toBe("You've been invited!")
+  })
 
   it('names hydrated actors and falls back to anonymous copy when they are gone', () => {
     expect(render('follow', { actor_user_id: 'user-1' }).title).toBe('@ada started following you')

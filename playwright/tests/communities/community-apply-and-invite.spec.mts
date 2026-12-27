@@ -1,7 +1,7 @@
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { randomSuffix, requireTestValue } from '@vouchington/playwright'
-import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage, waitForHydrated } from '../../helpers/hydration.mts'
 import {
   createTestUser,
   insertTestCommunity,
@@ -112,6 +112,7 @@ test('accepts a community invite and joins as a member', async ({ page }) => {
   await loginAsUser(page, invitee.id)
   await navigateTo(page, `/communities/invite/${invite.code}`)
 
+  await expect(page.getByText(`You’re invited to join ${community.name}.`)).toBeVisible()
   const redeemButton = page.getByTestId('invite-redemption-redeem')
   await expect(redeemButton).toBeEnabled()
 
@@ -129,6 +130,41 @@ test('accepts a community invite and joins as a member', async ({ page }) => {
 
   await reloadPage(page)
   await expect(page.getByTestId('community-header-name')).toContainText(community.name)
+})
+
+test('a username invite opens from notifications and joins the private community', async ({
+  page,
+  withMonitoredPage,
+}) => {
+  const owner = await withCleanUser(page)
+  const suffix = randomSuffix()
+  const community = await insertTestCommunity({
+    createdById: owner.id,
+    slug: `pw-notice-${suffix}`,
+    name: `Gardeners ${suffix}`,
+    visibility: 'private',
+  })
+  await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+  const recipient = await createTestUser({ username: `pw-notice-user-${suffix}` })
+  await navigateTo(page, `/communities/${community.slug}/settings/invites`)
+  await page.getByLabel('Or username').fill(recipient.username!)
+  await page.getByTestId('community-invites-send-button').click()
+  await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
+  await withMonitoredPage(async recipientPage => {
+    await loginAsUser(recipientPage, recipient.id)
+    await navigateTo(recipientPage, '/my/notifications')
+    await recipientPage.getByText(`${owner.username} invited you to join ${community.name}`).click()
+    await expect(recipientPage.getByRole('button', { name: 'Decline' })).toBeVisible()
+    await waitForHydrated(recipientPage)
+    const accepted = recipientPage.waitForResponse(
+      response =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/api/v1/communities/invite-decisions',
+    )
+    await recipientPage.getByTestId('invite-redemption-redeem').click()
+    expect((await accepted).status()).toBe(200)
+    await expect(recipientPage.getByTestId('community-header-name')).toContainText(community.name)
+  })
 })
 
 test.describe('invalid invite error handling', () => {

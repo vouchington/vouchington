@@ -3,6 +3,8 @@ import { exclusions } from './mcp-write-exclusions-builder.mts'
 const profile = (reason: string, routes: string[]) =>
   exclusions('sensitive-account', reason, routes)
 
+const noTool = (reason: string, routes: string[]) => exclusions('recorded-no-tool', reason, routes)
+
 export const accountExclusions = [
   ...exclusions(
     'auth-session',
@@ -167,18 +169,17 @@ export const accountExclusions = [
     'Client playback telemetry for native and web players; MCP telemetry lives on the MCP requests (#3344)',
     ['PUT /podcast-episodes/:id/playback-position'],
   ),
-  ...exclusions(
-    'recorded-no-tool',
+  ...noTool(
     'Casting is request-bound (rate limit, contribution gating, quota) and has no policy for a token',
     ['PUT /entity-relations/:id/vote'],
   ),
-  ...exclusions(
-    'recorded-no-tool',
-    'Invitations are not in scope; join_community covers public communities',
-    ['POST /communities/:idOrSlug/invites', 'POST /communities/invite-redemptions'],
-  ),
-  ...exclusions(
-    'recorded-no-tool',
+  ...noTool('Invitations are not in scope; join_community covers public communities', [
+    'POST /communities/:idOrSlug/invites',
+    'POST /communities/invite-decisions',
+    'POST /communities/invite-previews',
+    'POST /communities/invite-redemptions',
+  ]),
+  ...noTool(
     'First-party AI chat transcript sync; external agents keep their own transcripts (#208)',
     [
       'POST /conversations',
@@ -187,13 +188,11 @@ export const accountExclusions = [
       'DELETE /my/conversations/:conversationId',
     ],
   ),
-  ...exclusions(
-    'recorded-no-tool',
+  ...noTool(
     'Image upload is a binary transfer to a presigned storage URL that MCP clients cannot perform; web and native clients own image attachment',
     ['POST /images/upload-url', 'POST /images/:id/completions', 'PUT /posts/:idOrSlug/images'],
   ),
-  ...exclusions(
-    'recorded-no-tool',
+  ...noTool(
     'Fediverse instance creation is a niche directory contribution made from the web directory page',
     ['POST /fediverse/instances'],
   ),

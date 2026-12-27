@@ -1,3 +1,5 @@
+import { createCommunityInviteNotification } from '@services/notifications/create-community-invite-notification'
+import { enqueueCommunityLifecycleNotificationPush } from '@services/notifications/create-community-lifecycle-notification'
 import { randomBytes } from 'node:crypto'
 import { beginTransaction, read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -68,9 +70,14 @@ export async function createInvite(
     assert(!existing, 409, 'This user is already a member of the community')
     await write(
       sql`/* createInvite:revoke-pending */
-      UPDATE community_invites SET revoked_at = CURRENT_TIMESTAMP
-      WHERE community_id = ${communityId} AND invited_user_id = ${invitedUserId}
-        AND accepted_at IS NULL AND declined_at IS NULL AND revoked_at IS NULL
+      WITH replaced AS (
+        UPDATE community_invites SET revoked_at = CURRENT_TIMESTAMP
+        WHERE community_id = ${communityId} AND invited_user_id = ${invitedUserId}
+          AND accepted_at IS NULL AND declined_at IS NULL AND revoked_at IS NULL
+        RETURNING id
+      )
+      DELETE FROM notifications
+      WHERE user_id = ${invitedUserId} AND community_invite_id IN (SELECT id FROM replaced)
     `,
       options,
     )
@@ -92,7 +99,11 @@ export async function createInvite(
   )
 
   const invite = { ...(rows[0] as CommunityInvite), code }
+  const notifications = invitedUserId
+    ? await createCommunityInviteNotification(invite.id, invitedUserId, options)
+    : []
   await transaction.commit()
+  await enqueueCommunityLifecycleNotificationPush(notifications)
 
   if (invitedEmail) {
     const uiLocale = await getCommunityInviteRecipientUiLocale(invitedEmail)

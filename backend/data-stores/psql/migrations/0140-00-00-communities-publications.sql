@@ -369,10 +369,45 @@ CREATE TABLE IF NOT EXISTS community_invites (
   CHECK (NOT (accepted_at IS NOT NULL AND declined_at IS NOT NULL)),
   CHECK (NOT (accepted_at IS NOT NULL AND revoked_at IS NOT NULL)),
   CHECK (NOT (declined_at IS NOT NULL AND revoked_at IS NOT NULL)),
+  CONSTRAINT uq_community_invites__invited_user_id_id UNIQUE (invited_user_id, id),
   CONSTRAINT chk_community_invites__code_hash_format CHECK (code_hash ~ '^[A-F0-9]{64}$'),
   CHECK (invited_email IS NULL OR invited_email = LOWER(TRIM(invited_email))),
   CHECK (invited_email IS NULL OR char_length(invited_email) <= 320)
 );
+
+ALTER TABLE notifications
+  ADD CONSTRAINT fk_notifications__community_invite_scope
+  FOREIGN KEY (user_id, community_invite_id) REFERENCES community_invites (invited_user_id, id)
+  ON DELETE CASCADE NOT VALID;
+ALTER TABLE notifications VALIDATE CONSTRAINT fk_notifications__community_invite_scope;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications__community_invite_id
+  ON notifications (user_id, community_invite_id) WHERE community_invite_id IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION fn_community_invitation_names(recipient UUID, invitation UUID)
+RETURNS jsonb LANGUAGE plpgsql STABLE STRICT AS $$
+BEGIN
+  RETURN (
+  SELECT jsonb_strip_nulls(jsonb_build_object('community', c.name, 'username', u.username))
+  FROM community_invites i
+  JOIN communities c ON c.id = i.community_id AND c.deleted_at IS NULL
+  JOIN users u ON u.id = i.invited_by_id AND u.deleted_at IS NULL
+  WHERE i.id = invitation AND i.invited_user_id = recipient
+    AND c.archived_at IS NULL
+    AND i.revoked_at IS NULL AND i.accepted_at IS NULL AND i.declined_at IS NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM relation__user__block__user b WHERE b.deleted_at IS NULL
+        AND ((b.subject_id = recipient AND b.object_id = i.invited_by_id)
+          OR (b.subject_id = i.invited_by_id AND b.object_id = recipient))
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM relation__user__mute__user m WHERE m.deleted_at IS NULL
+        AND ((m.subject_id = recipient AND m.object_id = i.invited_by_id)
+          OR (m.subject_id = i.invited_by_id AND m.object_id = recipient))
+    )
+  );
+END;
+$$;
 
 CREATE OR REPLACE TRIGGER trigger_community_invites_updated_at
   BEFORE UPDATE ON community_invites

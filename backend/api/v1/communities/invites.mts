@@ -10,6 +10,8 @@ import {
   createInvite,
   revokeInvite,
   redeemInviteCode,
+  previewCommunityInvite,
+  decideCommunityInvite,
   type CreateInviteInput,
 } from '@services/communities'
 import { getUserPublicByAnyCachedBatch } from '@services/entity-fetch'
@@ -96,4 +98,21 @@ app.route('/api/v1/communities/invite-redemptions').post(async (ctx: Context) =>
   const invite = await redeemInviteCode(currentUser.id, body.code)
 
   ctx.json({ community_invite: invite })
+})
+
+app.route('/api/v1/communities/invite-decisions').post(async (ctx: Context) => {
+  const currentUser = await requireAuth(ctx, 'POST:/api/v1/communities/invite-decisions')
+  const body = (await parseJsonBody(ctx, '1mb')) as {
+    invitation_id: string
+    decision: 'accept' | 'decline'
+  }
+  validateRequestContract(ctx, 'POST:/api/v1/communities/invite-decisions', { body })
+  ctx.json(await decideCommunityInvite(currentUser.id, body.invitation_id, body.decision))
+})
+
+app.route('/api/v1/communities/invite-previews').post(async (ctx: Context) => {
+  const currentUser = await requireAuth(ctx, 'POST:/api/v1/communities/invite-previews')
+  const body = (await parseJsonBody(ctx, '1mb')) as { token: string }
+  validateRequestContract(ctx, 'POST:/api/v1/communities/invite-previews', { body })
+  ctx.json(await previewCommunityInvite(currentUser.id, body.token))
 })

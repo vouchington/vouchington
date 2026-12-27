@@ -37,7 +37,7 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
   const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
   const [sendLoading, setSendLoading] = useState(false)
-  const [createdInviteCode, setCreatedInviteCode] = useState<string | null>(null)
+  const [createdInvite, setCreatedInvite] = useState<string | null>(null)
   const [revokedInviteIds, setRevokedInviteIds] = useState<ReadonlySet<string>>(() => new Set())
 
   const invites = results.flatMap(result => {
@@ -48,7 +48,7 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
   async function handleSendInvite(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(null)
-    setCreatedInviteCode(null)
+    setCreatedInvite(null)
     setSendLoading(true)
     try {
       const created = await sendInvite(communitySlug, {
@@ -56,7 +56,9 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
         username: username || undefined,
       })
       const { code, ...invite } = created.community_invite
-      setCreatedInviteCode(code)
+      setCreatedInvite(
+        username ? new URL(`/communities/invite/${code}`, window.location.origin).href : code,
+      )
       onInviteCreated?.(invite)
       setEmail('')
       setUsername('')
@@ -103,10 +105,10 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
             {error}
           </div>
         )}
-        {createdInviteCode && (
+        {createdInvite && (
           <InviteCodeNotice
-            code={createdInviteCode}
-            onDismiss={() => setCreatedInviteCode(null)}
+            code={createdInvite}
+            onDismiss={() => setCreatedInvite(null)}
           />
         )}
         <form

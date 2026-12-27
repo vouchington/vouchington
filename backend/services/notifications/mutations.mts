@@ -26,6 +26,7 @@ export async function markNotificationRead(userId: string, notificationId: strin
         SELECT 1 FROM notifications
         WHERE user_id = ${userId} AND deleted_at IS NULL AND read_at IS NULL
           AND id <> ${notificationId}
+          AND (community_invite_id IS NULL OR fn_community_invitation_names(user_id, community_invite_id) IS NOT NULL)
         LIMIT ${cap + 1}
       ) bounded_unread
     ) remaining
@@ -130,6 +131,7 @@ export async function markAllNotificationsRead(
         SELECT 1 FROM notifications n
         WHERE n.user_id = ${userId} AND n.deleted_at IS NULL AND n.read_at IS NULL
           AND NOT EXISTS (SELECT 1 FROM marked WHERE marked.id = n.id)
+          AND (n.community_invite_id IS NULL OR fn_community_invitation_names(n.user_id, n.community_invite_id) IS NOT NULL)
         LIMIT ${cap + 1}
       ) bounded_unread
     ) remaining
