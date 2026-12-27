@@ -135,9 +135,10 @@ export function CommunityHeader({
               variant='default'
             />
           )}
-          {community.archived_at ? (
+          {community.archived_at && (
             <p className='text-sm text-muted-foreground'>{t('shared.communityArchive.readOnly')}</p>
-          ) : (
+          )}
+          {(!community.archived_at || hasActiveBan) && (
             <JoinButton
               communitySlug={community.slug}
               visibility={community.visibility}
