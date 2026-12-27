@@ -25,9 +25,16 @@ function PublishedReply({
   )
 }
 
-function discussion(count: number | null) {
+function discussion(
+  count: number | null,
+  audience: React.ComponentProps<typeof DiscussionTabs>['audience'] = {
+    privacy: 'public',
+    broadcast: 'everyone',
+  },
+) {
   return (
     <DiscussionTabs
+      audience={audience}
       snapshot={{ count, updatedAt: '2026-02-01' }}
       postType='discussion'
       postId='root'
@@ -75,6 +82,21 @@ describe('DiscussionTabs', () => {
     fireEvent.click(screen.getByText('later'))
     expect(screen.getByText('Comments (1)')).toBeVisible()
   })
+
+  it.each([
+    { privacy: 'private', broadcast: 'users' },
+    { privacy: 'private', broadcast: 'everyone' },
+    { privacy: 'public', broadcast: 'users' },
+  ] as const)(
+    'keeps public totals unchanged for $privacy roots broadcast to $broadcast',
+    audience => {
+      render(discussion(0, audience))
+      fireEvent.click(screen.getByText('add admin'))
+      expect(screen.getByText('Comments (0)')).toBeVisible()
+      fireEvent.click(screen.getByText('admin'))
+      expect(screen.getByText('Comments (0)')).toBeVisible()
+    },
+  )
 
   it('leaves the comments tab absent when there is no thread', () => {
     render(discussion(null))

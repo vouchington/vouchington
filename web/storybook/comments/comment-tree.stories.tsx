@@ -41,6 +41,7 @@ function TreePreview({ empty, signedOut }: { empty?: boolean; signedOut?: boolea
         tree
       ) : (
         <DiscussionTabs
+          audience={discussionPost}
           snapshot={{ count: empty ? 0 : 1 }}
           postType='discussion'
           postId={discussionPost.id}

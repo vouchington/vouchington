@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useState, type ReactNode } from 'react'
+import type { Post } from '@/types/posts'
 import { PostDetailTabs } from './post-detail-tabs'
 
 import {
@@ -10,22 +11,27 @@ import {
 
 export function DiscussionTabs({
   snapshot,
+  audience,
   children,
   ...props
 }: {
   snapshot: { count: number | null; updatedAt?: string | undefined }
+  audience: Pick<Post, 'privacy' | 'broadcast'>
   postType: string
   postId: string
   isAuthenticated: boolean
   children: ReactNode
 }) {
+  // Public descendant metrics exclude roots with a restricted audience.
+  const isPublic = audience.privacy === 'public' && audience.broadcast === 'everyone'
   // Each server render replaces the baseline, which may still be cached.
   const [changes, setChanges] = useState({
     snapshot,
     added: new Set<string>(),
     deleted: new Set<string>(),
   })
-  const delta = changes.snapshot === snapshot ? changes.added.size - changes.deleted.size : 0
+  const delta =
+    isPublic && changes.snapshot === snapshot ? changes.added.size - changes.deleted.size : 0
   const recordChange = useCallback<PublishedChange>(
     (action, post) => {
       setChanges(previous => {
@@ -43,7 +49,7 @@ export function DiscussionTabs({
     [snapshot],
   )
   return (
-    <PublishedCommentChange value={recordChange}>
+    <PublishedCommentChange value={isPublic ? recordChange : null}>
       <PostDetailTabs
         {...props}
         activeTab='comments'
