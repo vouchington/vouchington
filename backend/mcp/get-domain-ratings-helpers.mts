@@ -6,6 +6,7 @@ import {
 import { getRssFeedByIdCached } from '@services/entity-fetch'
 import { getRssFeedByArticleUrlId, getRssFeedByUrlId } from '@services/rss-feeds/get'
 import { getTopicMetricsByAny } from '@services/topics/metrics'
+import { markExternalName } from './external-name.mts'
 
 export type ToolResult =
   | {
@@ -138,7 +139,7 @@ async function getSourceContext(urlId: string): Promise<{
     source_topic: {
       topic_id: rssFeed.topic.id,
       topic_slug: rssFeed.topic.slug,
-      topic_title: rssFeed.topic.name,
+      topic_title: await markExternalName(rssFeed.topic.name),
       ratings: {
         count_1: topicMetrics.ratings.count['1'],
         count_2: topicMetrics.ratings.count['2'],
@@ -156,7 +157,7 @@ async function getSourceContext(urlId: string): Promise<{
     },
     rss_feed: {
       rss_feed_id: rssFeed.id,
-      title: rssFeed.title,
+      title: await markExternalName(rssFeed.title, 'rss_feed_title'),
     },
   }
 }

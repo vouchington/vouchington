@@ -1,7 +1,9 @@
+import { markedText } from '@voucha/test-helpers/marked-text'
 import { beforeAll, describe, expect, it } from 'vitest'
 import getTopicDetailsTool from './get-topic-details.mts'
 import { createTestUser } from '@voucha/test-helpers'
 import { insertTestTopic, updateTopicMarkdown } from '@voucha/test-helpers/entities/topics'
+import { createTestTopicAliasForCategoryMapping } from '@voucha/test-helpers/entities/topic-alias-category-mappings'
 import type { PrivateUser } from '@services/users/types'
 
 describe('read_topic.details tool — real DB', () => {
@@ -19,16 +21,18 @@ describe('read_topic.details tool — real DB', () => {
       createdById: user.id,
     })
 
+    await createTestTopicAliasForCategoryMapping({ alias: `details-alias-${suffix}`, topicId })
+
     const execute = getTopicDetailsTool.function(user)
     const result = await execute({ topic_id: topicId })
 
     expect(result.success).toBe(true)
     if (!result.success) return
     expect(result.id).toBe(topicId)
-    expect(result.name).toBe(`Details Tool Topic ${suffix}`)
+    expect(result.name).toEqual(markedText(`Details Tool Topic ${suffix}`))
     expect(result.slug).toBe(`details-tool-topic-${suffix}`)
     expect(result.topic_type).toBe('topic')
-    expect(result.aliases).toBeInstanceOf(Array)
+    expect(result.aliases).toContainEqual(markedText(`details-alias-${suffix}`))
   })
 
   it('marks the topic markdown as external content', async () => {

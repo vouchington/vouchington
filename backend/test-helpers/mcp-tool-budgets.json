@@ -759,7 +759,7 @@
     "brand": {
       "read_my_topic_claims": {
         "measured": {
-          "list": 3756,
+          "list": 3812,
           "core": 1143
         },
         "max": {
@@ -769,7 +769,7 @@
       },
       "manage_topic_claim": {
         "measured": {
-          "list": 4698,
+          "list": 4754,
           "core": 1758
         },
         "max": {

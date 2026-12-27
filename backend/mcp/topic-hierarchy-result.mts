@@ -2,6 +2,7 @@ import { getTopicParentsPage, getTopicChildrenPage } from '@services/topics/hier
 import type { PageInfo } from '@voucha/types/pagination'
 import type { Topic } from '@services/topics/types'
 import { objectSchema } from '@vouchington/mcp-server/schema'
+import { markExternalName } from './external-name.mts'
 import { componentPropertySchema, componentSchema } from './route-response-schema.mts'
 
 const HIERARCHY_DIRECTIONS = ['parents', 'children', 'both'] as const
@@ -68,9 +69,9 @@ export const HIERARCHY_OUTPUT_PROPERTIES = {
 
 export const HIERARCHY_OUTPUT_FIELDS = Object.keys(HIERARCHY_OUTPUT_PROPERTIES)
 
-const summarize = (topic: Topic): TopicSummary => ({
+const summarize = async (topic: Topic): Promise<TopicSummary> => ({
   id: topic.id,
-  name: topic.name,
+  name: await markExternalName(topic.name),
   slug: topic.slug,
   topic_type: topic.topic_type,
 })
@@ -92,12 +93,12 @@ export async function getTopicHierarchyResult(
 
   return {
     ...(parents && {
-      parents: parents.results.map(summarize),
+      parents: await Promise.all(parents.results.map(summarize)),
       parents_page_info: parents.page_info,
       parents_total_count: parents.total_count,
     }),
     ...(children && {
-      children: children.results.map(summarize),
+      children: await Promise.all(children.results.map(summarize)),
       children_page_info: children.page_info,
       children_total_count: children.total_count,
     }),

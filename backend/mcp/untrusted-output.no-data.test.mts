@@ -1,6 +1,7 @@
+import { markedText } from '@voucha/test-helpers/marked-text'
 import { describe, expect, it } from 'vitest'
 import { wrapUntrustedOutput } from '@vouchington/mcp-server/untrusted'
-import { adminOutputSchema, topicNameFields, wrapAdminOutput } from './untrusted-output.mts'
+import { adminOutputSchema, topicClaimFields, wrapAdminOutput } from './untrusted-output.mts'
 
 describe('admin tool external content', () => {
   it('marks pending claim names as external content', async () => {
@@ -14,21 +15,27 @@ describe('admin tool external content', () => {
       ],
     })
   })
-  it('marks every name on a brand claim and leaves its other fields alone', async () => {
+  it('marks every text a person wrote on a brand claim and leaves its other fields alone', async () => {
     const claim = {
       topic_name: 'Local news',
       claimant_username: 'editor',
       claimant_display_name: 'Ed Itor',
       claimed_role: 'Issuer',
+      evidence: 'Registry filing',
+      rejection_reason: 'No match',
+      revocation_reason: null,
+      state: 'pending',
     }
-    const marked = (value: string) =>
-      expect.stringMatching(new RegExp(`<external-content[^>]*>\\s*${value}`))
-    expect(await wrapUntrustedOutput({ claim }, topicNameFields)).toEqual({
+    expect(await wrapUntrustedOutput({ claim }, topicClaimFields)).toEqual({
       claim: {
-        topic_name: marked('Local news'),
-        claimant_username: marked('editor'),
-        claimant_display_name: marked('Ed Itor'),
-        claimed_role: 'Issuer',
+        topic_name: markedText('Local news'),
+        claimant_username: markedText('editor'),
+        claimant_display_name: markedText('Ed Itor'),
+        claimed_role: markedText('Issuer'),
+        evidence: markedText('Registry filing'),
+        rejection_reason: markedText('No match'),
+        revocation_reason: null,
+        state: 'pending',
       },
     })
   })

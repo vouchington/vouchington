@@ -1,3 +1,4 @@
+import { markedText } from '@voucha/test-helpers/marked-text'
 import { createHash, randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import getDomainRatingsTool from './get-domain-ratings.mts'
@@ -110,12 +111,12 @@ describe('get_domain_ratings tool — real DB', () => {
     })
     expect(result.rss_feed).toMatchObject({
       rss_feed_id: feed.id,
-      title: `Source Feed ${suffix}`,
+      title: markedText(`Source Feed ${suffix}`),
     })
     expect(result.source_topic).toMatchObject({
       topic_id: topic.id,
       topic_slug: topic.slug,
-      topic_title: topic.name,
+      topic_title: markedText(topic.name),
       ratings: {
         count_1: expect.any(Number),
         count_2: expect.any(Number),

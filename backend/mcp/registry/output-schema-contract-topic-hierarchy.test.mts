@@ -1,3 +1,4 @@
+import { markedText } from '@voucha/test-helpers/marked-text'
 import {
   optionArgs,
   callRejectedMcpTool,
@@ -94,7 +95,7 @@ describe('read_topic.details hierarchy — real DB', () => {
     expect(result.parents).toEqual([
       {
         id: bank,
-        name: `Hierarchy Bank ${suffix}`,
+        name: markedText(`Hierarchy Bank ${suffix}`),
         slug: `hierarchy-bank-${suffix}`,
         topic_type: 'topic',
       },
@@ -107,7 +108,10 @@ describe('read_topic.details hierarchy — real DB', () => {
     const result = await details({ topic_id: bank, hierarchy: 'children' })
 
     expect(result.children!.map(child => child.id)).toEqual(childIds.toSorted())
-    expect(result.children![0]).toMatchObject({ topic_type: 'card' })
+    expect(result.children![0]).toMatchObject({
+      topic_type: 'card',
+      name: markedText(`Hierarchy Card ${suffix}`),
+    })
     expect(result.children_page_info).toMatchObject({ has_next_page: false, end_cursor: null })
     expect(result).not.toHaveProperty('parents')
   })

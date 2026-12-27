@@ -12,6 +12,7 @@ import type { Topic } from '@services/topics/types'
 import type { Money } from '@ts-shared/money'
 import { sanitizePromptInjection, wrapExternalContent } from '@jongleberry/vurst-prompt'
 import { nullable, outcomeSchema } from '@vouchington/mcp-server/schema'
+import { markExternalName } from './external-name.mts'
 import { componentPropertySchema, componentSchema } from './route-response-schema.mts'
 import {
   getTopicHierarchyResult,
@@ -119,14 +120,16 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
       const base = {
         success: true as const,
         id: topic.id,
-        name: topic.name,
+        name: await markExternalName(topic.name),
         slug: topic.slug,
         topic_type: topic.topic_type,
         markdown: wrapExternalContent(await sanitizePromptInjection(topic.markdown), {
           source: 'user_content',
           contentType: 'topic',
         }),
-        aliases: topic.aliases,
+        aliases: await Promise.all(
+          topic.aliases.map(alias => markExternalName(alias, 'topic_alias')),
+        ),
         ...(topic.provenance && { provenance: topic.provenance }),
         ...(await getTopicHierarchyResult(topic.id, args)),
       }
@@ -157,8 +160,8 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
         return {
           ...base,
           annual_fee: cardAttrs?.annual_fee ?? null,
-          bank_name: bankName,
-          brand_name: brandName,
+          bank_name: bankName && (await markExternalName(bankName)),
+          brand_name: brandName && (await markExternalName(brandName)),
         }
       }
 
@@ -173,7 +176,7 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
 
         return {
           ...base,
-          rewards_program_company: companyName,
+          rewards_program_company: companyName && (await markExternalName(companyName)),
         }
       }
 
