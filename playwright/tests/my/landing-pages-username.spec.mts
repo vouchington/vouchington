@@ -33,7 +33,7 @@ test.describe('my/landing-pages — username gate', () => {
     await expect(page.getByTestId('username-required-dialog')).toBeVisible()
 
     const suffix = randomSuffix()
-    const username = `lp-${suffix}`
+    const username = `landing-${suffix}`
     await page.getByTestId('username-required-dialog-input').pressSequentially(username)
     await page.getByTestId('username-required-dialog-submit').click()
 
