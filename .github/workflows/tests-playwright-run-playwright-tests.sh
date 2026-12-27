@@ -30,16 +30,4 @@ elif [ -n "${CI_SHARD_FILES:-}" ]; then
 else
   shard_args=("--shard=$CI_SHARD")
 fi
-python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 480 pnpm exec ./ci/with-node-test-options playwright test "${shard_args[@]}" && test_exit=0 || test_exit=$?
-# `trace: 'on-first-retry'` (playwright/config/shared-config.mts) writes a
-# trace.zip only for a test's first retry attempt, so its presence under
-# test-results/ is a direct signal that something retried in this shard —
-# a flake if the retry then passed, a confirmed failure otherwise. Surface
-# it as a step output so future alerting can key off retries directly
-# instead of inferring them from the job's overall conclusion.
-if find test-results -name 'trace.zip' -print -quit 2>/dev/null | grep -q .; then
-  echo "retried=true" >> "${GITHUB_OUTPUT:-/dev/null}"
-else
-  echo "retried=false" >> "${GITHUB_OUTPUT:-/dev/null}"
-fi
-exit "$test_exit"
+python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 480 pnpm exec ./ci/with-node-test-options playwright test "${shard_args[@]}"

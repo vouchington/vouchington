@@ -1,13 +1,5 @@
 import { workflowStepScript } from '../../ci/workflow-step-script.mts'
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -56,60 +48,24 @@ function runPlaywrightPnpmArgs(env: { CI_SHARD: string; CI_SHARD_FILES?: string 
   return raw.split('\0').filter(argument => argument.length > 0)
 }
 
-// Runs "Run Playwright tests" for real (against the stubbed pnpm above) with a working
-// directory that stands in for the job's checkout, so the `test-results/**/trace.zip`
-// scan and the `$GITHUB_OUTPUT` write can be observed end to end, not just the pnpm argv.
-function runPlaywrightTestsStep({
-  pnpmExitCode = 0,
-  seedTraceZip,
-}: {
-  pnpmExitCode?: number
-  seedTraceZip: boolean
-}): { status: number | null; retried: string | undefined } {
-  const cwd = mkdtempSync(join(tmpdir(), 'run-playwright-tests-step-'))
-  const pnpmStubPath = join(cwd, 'pnpm')
-  writeFileSync(pnpmStubPath, `#!/usr/bin/env bash\nexit ${pnpmExitCode}\n`)
-  chmodSync(pnpmStubPath, 0o755)
-  if (seedTraceZip) {
-    const traceDir = join(cwd, 'test-results', 'some-test-retry1')
-    mkdirSync(traceDir, { recursive: true })
-    writeFileSync(join(traceDir, 'trace.zip'), '')
-  }
-  const githubOutputPath = join(cwd, 'github-output')
-  writeFileSync(githubOutputPath, '')
-  const result = spawnSync('bash', ['-c', playwrightRunScript()], {
-    encoding: 'utf8',
-    cwd,
-    env: {
-      ...process.env,
-      CI_SHARD: '1/1',
-      GITHUB_OUTPUT: githubOutputPath,
-      GITHUB_WORKSPACE: process.cwd(),
-      PATH: `${cwd}:${process.env['PATH'] ?? ''}`,
-    },
-  })
-  const retried = readFileSync(githubOutputPath, 'utf8').match(/^retried=(true|false)$/m)?.[1]
-  rmSync(cwd, { force: true, recursive: true })
-  return { status: result.status, retried }
-}
-
-describe('tests-playwright.yml retry/flake signal (issue #51)', () => {
-  it('reports retried=false and exits 0 on a clean pass with no trace captured', () => {
-    const { status, retried } = runPlaywrightTestsStep({ seedTraceZip: false })
-    expect(status).toBe(0)
-    expect(retried).toBe('false')
-  })
-
-  it('reports retried=true when a trace.zip exists under test-results/ (on-first-retry fired)', () => {
-    const { status, retried } = runPlaywrightTestsStep({ seedTraceZip: true })
-    expect(status).toBe(0)
-    expect(retried).toBe('true')
-  })
-
-  it('still propagates a real Playwright failure exit code, independent of the retried output', () => {
-    const { status, retried } = runPlaywrightTestsStep({ pnpmExitCode: 7, seedTraceZip: true })
-    expect(status).toBe(7)
-    expect(retried).toBe('true')
+describe('tests-playwright.yml test failure', () => {
+  it.each([0, 7])('exits with the Playwright exit code %i', pnpmExitCode => {
+    const cwd = mkdtempSync(join(tmpdir(), 'run-playwright-tests-step-'))
+    const pnpmStubPath = join(cwd, 'pnpm')
+    writeFileSync(pnpmStubPath, `#!/usr/bin/env bash\nexit ${pnpmExitCode}\n`)
+    chmodSync(pnpmStubPath, 0o755)
+    const result = spawnSync('bash', ['-c', playwrightRunScript()], {
+      encoding: 'utf8',
+      cwd,
+      env: {
+        ...process.env,
+        CI_SHARD: '1/1',
+        GITHUB_WORKSPACE: process.cwd(),
+        PATH: `${cwd}:${process.env['PATH'] ?? ''}`,
+      },
+    })
+    rmSync(cwd, { force: true, recursive: true })
+    expect(result.status).toBe(pnpmExitCode)
   })
 })
 

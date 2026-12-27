@@ -22,7 +22,7 @@ let manualClaimTopicId = ''
 let manualClaimTopicSlug = ''
 let verificationTopicSlug = ''
 let verificationClaimId = ''
-const verificationClaimEvidence = `Deterministic Playwright topic claim ${randomSuffix()}`
+let verificationClaimEvidence = ''
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
@@ -57,6 +57,8 @@ test.beforeAll(async () => {
     submittedAt: null,
   })
   verificationTopicSlug = `claim-verification-test-${suffix}`
+  // One worker can run this hook more than once, so text made at module level would repeat.
+  verificationClaimEvidence = `Deterministic Playwright topic claim ${suffix}`
   const verificationTopic = await createTestTopic({
     user: reviewer,
     name: `Claim verification test topic ${suffix}`,

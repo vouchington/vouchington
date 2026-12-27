@@ -41,13 +41,11 @@ test.describe('Save button on /news cards — toggle persistence', () => {
     await expect(unsavedBtn).toHaveAttribute('aria-pressed', 'false')
 
     // Click to save
-    const savePromise = page.waitForResponse(
-      response =>
-        /\/api\/v1\/bookmarks\/rss_feed_item\/[^/]+\/save/.test(response.url()) &&
-        response.status() < 400,
+    const savePromise = page.waitForResponse(response =>
+      /\/api\/v1\/bookmarks\/rss_feed_item\/[^/]+\/save/.test(response.url()),
     )
     await unsavedBtn.click()
-    await savePromise
+    expect((await savePromise).ok()).toBe(true)
 
     // Optimistic: aria-pressed flips to true
     await expect(
@@ -64,13 +62,11 @@ test.describe('Save button on /news cards — toggle persistence', () => {
     await expect(savedAfterReload).toHaveAttribute('aria-pressed', 'true')
 
     // Click to unsave
-    const unsavePromise = page.waitForResponse(
-      response =>
-        /\/api\/v1\/bookmarks\/rss_feed_item\/[^/]+\/save/.test(response.url()) &&
-        response.status() < 400,
+    const unsavePromise = page.waitForResponse(response =>
+      /\/api\/v1\/bookmarks\/rss_feed_item\/[^/]+\/save/.test(response.url()),
     )
     await savedAfterReload.click()
-    await unsavePromise
+    expect((await unsavePromise).ok()).toBe(true)
 
     await expect(
       page.getByTestId('save-button').and(page.locator('[aria-pressed="false"]')).first(),

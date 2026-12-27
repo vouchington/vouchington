@@ -87,7 +87,6 @@ describe('credentialed Playwright command', () => {
             CI_TEST_SELECTION: selected ? encodeSelection(selected) : '',
             PATH: `${directory}:${process.env.PATH ?? ''}`,
             GITHUB_WORKSPACE: directory,
-            GITHUB_OUTPUT: join(directory, 'outputs'),
             CREDENTIALED_JOB_DEADLINE_EPOCH: String(1_000_000 + 600),
             REAL_PYTHON: python.stdout.trim(),
             BOUND_ARGS: join(directory, 'bounded-args'),
@@ -120,7 +119,6 @@ describe('credentialed Playwright command', () => {
             ...filters,
           ],
         )
-        expect(readFileSync(join(directory, 'outputs'), 'utf8')).toBe('retried=false\n')
       } finally {
         rmSync(directory, { recursive: true, force: true })
       }

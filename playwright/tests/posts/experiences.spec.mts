@@ -12,12 +12,16 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 
 let contributorId: string
-const creditCardName = `Harbor Credit Card ${crypto.randomUUID().slice(0, 8)}`
-const bankAccountName = `Harbor Bank Account ${crypto.randomUUID().slice(0, 8)}`
-const untemplatedName = `Harbor Hiking Group ${crypto.randomUUID().slice(0, 8)}`
+let creditCardName = ''
+let bankAccountName = ''
+let untemplatedName = ''
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
+  // One worker can run this hook more than once, so names made at module level would repeat.
+  creditCardName = `Harbor Credit Card ${crypto.randomUUID().slice(0, 8)}`
+  bankAccountName = `Harbor Bank Account ${crypto.randomUUID().slice(0, 8)}`
+  untemplatedName = `Harbor Hiking Group ${crypto.randomUUID().slice(0, 8)}`
   const contributor = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
   if (!contributor) throw new Error('Failed to create experience contributor')
   contributorId = contributor.id
