@@ -1,9 +1,16 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Response as UndiciResponse } from 'undici'
 import * as http from '@modules/utils/http'
-import { BOT_CHALLENGE_REQUIRED, VOUCHA_BOT_CHALLENGE_TOKEN_HEADER } from '@ts-shared/utils/bot-challenge'
+import {
+  BOT_CHALLENGE_REQUIRED,
+  VOUCHA_BOT_CHALLENGE_TOKEN_HEADER,
+} from '@ts-shared/utils/bot-challenge'
 import { withTrustedLowScoreRequest } from '@voucha/test-helpers/trusted-low-score-request'
-import { createTestUser, insertTestPost, overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  insertTestPost,
+  overrideDynamicConfigFieldsForTest,
+} from '@voucha/test-helpers'
 import { closeScopedDynamicConfigContext } from '@voucha/test-helpers/dynamic-config'
 import { routeRateLimitConfig } from '@services/route-rate-limits/config'
 import { rateLimitConfig } from '@services/user-rate-limits/config'
@@ -103,7 +110,12 @@ describe('POST /api/v1/reports bot-challenge rate limits', () => {
         await request
           .post('/api/v1/reports')
           .set('Content-Type', 'application/json')
-          .send({ entityType: 'post', entityId: postId, reason: 'spam', cf_turnstile_response: 't' })
+          .send({
+            entityType: 'post',
+            entityId: postId,
+            reason: 'spam',
+            cf_turnstile_response: 't',
+          })
           .expect(200)
       }
       await request

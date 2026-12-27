@@ -198,15 +198,9 @@ describe('route rate-limit config values', () => {
   })
 
   it.each([
-    [
-      BOT_CHALLENGE_ATTEMPT_LIMITS.maxRequests.min,
-      BOT_CHALLENGE_ATTEMPT_LIMITS.windowSeconds.min,
-    ],
+    [BOT_CHALLENGE_ATTEMPT_LIMITS.maxRequests.min, BOT_CHALLENGE_ATTEMPT_LIMITS.windowSeconds.min],
     [45, 120],
-    [
-      BOT_CHALLENGE_ATTEMPT_LIMITS.maxRequests.max,
-      BOT_CHALLENGE_ATTEMPT_LIMITS.windowSeconds.max,
-    ],
+    [BOT_CHALLENGE_ATTEMPT_LIMITS.maxRequests.max, BOT_CHALLENGE_ATTEMPT_LIMITS.windowSeconds.max],
   ])('returns valid configured bot-challenge attempt values', (maxRequests, windowSeconds) => {
     onTestFinished(
       overrideUncheckedDynamicConfigFieldsForTest(routeRateLimitConfig, {

@@ -87,10 +87,18 @@ describe('missing bot-challenge attempt limits', () => {
     const fourth = await member(reports, ip)
 
     // With threshold 2 (1 allowed per person), each neighbor hits their own limit after 1.
-    expect((await checkRouteRateLimit(reports, { ...first, missingBotChallenge: true }, null)).limited).toBe(false)
-    expect((await checkRouteRateLimit(reports, { ...second, missingBotChallenge: true }, null)).limited).toBe(false)
-    expect((await checkRouteRateLimit(reports, { ...third, missingBotChallenge: true }, null)).limited).toBe(false)
-    expect(await checkRouteRateLimit(reports, { ...fourth, missingBotChallenge: true }, null)).toMatchObject({
+    expect(
+      (await checkRouteRateLimit(reports, { ...first, missingBotChallenge: true }, null)).limited,
+    ).toBe(false)
+    expect(
+      (await checkRouteRateLimit(reports, { ...second, missingBotChallenge: true }, null)).limited,
+    ).toBe(false)
+    expect(
+      (await checkRouteRateLimit(reports, { ...third, missingBotChallenge: true }, null)).limited,
+    ).toBe(false)
+    expect(
+      await checkRouteRateLimit(reports, { ...fourth, missingBotChallenge: true }, null),
+    ).toMatchObject({
       limited: true,
       limit: 4,
       remaining: 0,
@@ -115,7 +123,11 @@ describe('missing bot-challenge attempt limits', () => {
     'keeps %s on its normal route limit even when bot challenge is missing',
     async (route, limit) => {
       const person = await member(route)
-      const result = await checkRouteRateLimit(route, { ...person, missingBotChallenge: true }, null)
+      const result = await checkRouteRateLimit(
+        route,
+        { ...person, missingBotChallenge: true },
+        null,
+      )
       expect(result).toMatchObject({
         limited: false,
         limit,

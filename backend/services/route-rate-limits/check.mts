@@ -162,7 +162,13 @@ export async function checkRouteRateLimit(
     return checkPublishedRouteLimit(routeKey, keyIdentities, policy, options)
   }
 
-  return checkPersonalThenAddress(checkPublishedRouteLimit, routeKey, keyIdentities, policy, options)
+  return checkPersonalThenAddress(
+    checkPublishedRouteLimit,
+    routeKey,
+    keyIdentities,
+    policy,
+    options,
+  )
 }
 
 export { routeRateLimiters }
