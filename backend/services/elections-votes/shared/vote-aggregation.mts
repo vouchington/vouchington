@@ -3,6 +3,8 @@ import {
   VOTE_ENTITY_ID_COLUMN_IDENTIFIERS,
   VOTE_TABLE_IDENTIFIERS,
 } from '@data-stores/psql/config-driven/utils/election-sql-identifiers'
+import { replicaReadJobOptions } from '@data-stores/valkey-glide-mq/replica-read-jobs'
+import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import { ReplicaBehindError } from '@modules/queue-errors/replica-row-missing'
 import sql from 'sql-template-strings'
 import type { AggregatedElectionStats, EntityElectionConfig } from './types.mts'
@@ -18,13 +20,15 @@ import type { AggregatedElectionStats, EntityElectionConfig } from './types.mts'
  * throttle dedup and delayed through the throttle window plus the configured replica delay
  * (`backend/queues/vote-aggregation/enqueues/elections.mts`). No later recompute follows the last
  * vote of a burst, so a replica without that vote throws `ReplicaBehindError` and the job retries.
+ *
+ * The check compares the highest vote id, so it misses a vote that commits after one with a higher
+ * id while the replica has only the higher one (#10380).
  */
 export async function aggregateElectionVoteStatsFromReplica(
   config: EntityElectionConfig,
   entityId: string,
 ): Promise<AggregatedElectionStats> {
-  // The primary answers first, so a vote cast in between cannot look like lag.
-  const latestVoteId = await getLatestVoteIdFromPrimary(config, entityId)
+  const latestVoteId = await getLatestSettledVoteIdFromPrimary(config, entityId)
   const { rows } = await read(buildAggregateElectionVoteStatsQuery(config, entityId))
   const replicaVoteId = (rows[0]?.latest_vote_id as string | null | undefined) ?? ''
   if (latestVoteId && replicaVoteId < latestVoteId)
@@ -41,14 +45,19 @@ export async function aggregateElectionVoteStatsFromPrimary(
 }
 
 /**
+ * The latest vote this recount must include. A vote younger than the replica delay was cast after the
+ * throttle window closed, so it enqueues its own recount; requiring it here would fail the recounts of
+ * an item with steady voting on a healthy replica.
+ *
  * Reads the primary, because it is what the replica is checked against. Every vote table's primary
  * key is the voted item, then the vote id, so this is one index lookup however many votes there are.
  */
-async function getLatestVoteIdFromPrimary(
+async function getLatestSettledVoteIdFromPrimary(
   config: EntityElectionConfig,
   entityId: string,
 ): Promise<string | undefined> {
-  const query = sql`/* getLatestVoteIdFromPrimary */
+  const settledBefore = getMinUuidv7ForDate(new Date(Date.now() - replicaReadJobOptions().delay))
+  const query = sql`/* getLatestSettledVoteIdFromPrimary */
     SELECT election_vote.id
     FROM `
   query.append(
@@ -64,6 +73,7 @@ async function getLatestVoteIdFromPrimary(
     ),
   )
   query.append(sql` = ${entityId}
+      AND election_vote.id < ${settledBefore}::uuid
     ORDER BY election_vote.id DESC
     LIMIT 1`)
   const { rows } = await write<{ id: string }>(query)
