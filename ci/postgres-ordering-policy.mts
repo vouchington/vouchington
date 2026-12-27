@@ -68,6 +68,8 @@ export const expectedDirectiveInventory = [
   'backend/services/embeddings-batch/orchestrator/save.mts:1',
   'backend/services/entity-cache/hostname-invalidation-drain.mts:1',
   'backend/services/media-delivery-safety/delivery-registry-reconciliation.mts:1',
+  // The insert source is one conversation, updated by primary key (jongleberry/no-mistakes#10148).
+  'backend/services/messaging/conversation-message-insert.mts:1',
   'backend/services/notifications/create-moderation-report-reviewed-notification.mts:1',
 ] as const
 

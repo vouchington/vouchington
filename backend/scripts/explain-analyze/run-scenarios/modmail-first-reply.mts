@@ -86,3 +86,43 @@ export async function runModmailFirstReplyScenario(transaction: TransactionQuery
     { transaction },
   )
 }
+
+/** A resend finds the reply it already stored through the sender's key. */
+export async function runModmailReplyReplayScenario(transaction: TransactionQuery): Promise<void> {
+  const thread = await openModmailThread(seedUser.id, communityId, heavyFollowUser.id, {
+    query: transaction,
+  })
+  const sender = await getPrivateUserByAny(heavyFollowUser.id, { query: transaction })
+  assert.ok(sender)
+  const access = await loadModmailReplyAccess(sender, communityId, thread.id, {
+    query: transaction,
+  })
+  const reply = () =>
+    replyToModmailThread(
+      sender,
+      access,
+      { createdVia: 'system', oauthClientId: null },
+      'EXPLAIN resent reply',
+      { query: transaction, idempotencyKey: seedUuid(540_001, 'e9') },
+    )
+  const sent = await reply()
+  registerScenarioContract('modmail-reply-replay', {
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'conversation_messages', max: 1 },
+      {
+        kind: 'usesIndexes',
+        indexes: ['conversation_messages__defaul_conversation_id_created_by_id_idx'],
+      },
+    ],
+  })
+  await runAndCapture(
+    'modmail-reply-replay',
+    () =>
+      withRolledBackCapture(transaction, async () => {
+        assert.equal((await reply()).id, sent.id)
+      }),
+    undefined,
+    'createConversationMessage:replay',
+    { transaction },
+  )
+}

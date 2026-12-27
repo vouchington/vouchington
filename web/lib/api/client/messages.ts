@@ -69,10 +69,15 @@ export function getDirectMessageThreadClient(
 export function sendDirectMessage(
   conversationId: string,
   text: string,
+  idempotencyKey: string,
 ): Promise<{
   message: { id: string; conversation_id: string; body_text: string; created_at: string }
 }> {
   return clientApi.post<{
     message: { id: string; conversation_id: string; body_text: string; created_at: string }
-  }>(`/api/v1/my/messages/${conversationId}/messages`, { text })
+  }>(
+    `/api/v1/my/messages/${conversationId}/messages`,
+    { text },
+    { headers: { 'Idempotency-Key': idempotencyKey } },
+  )
 }

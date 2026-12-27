@@ -1,80 +1,57 @@
 import { read, beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import { userHasLiveCommunityStaffRole } from '@services/community-member-vacations/live-staff'
-import type { DirectMessage } from './types.mts'
 import { admitConversationParticipants } from './participant-admission.mts'
-import { insertConversationMessage } from './conversation-message-insert.mts'
+import {
+  insertConversationMessage,
+  type NewConversationMessage,
+  type StoredConversationMessage,
+} from './conversation-message-insert.mts'
 
 /**
  * First post in a staff-only thread. The caller already found no active participant row.
  * A live owner or moderator is admitted through the cap in the same transaction as the message.
  */
 export async function createModInternalMessageForLiveStaff(
-  currentUserId: string,
-  provenance: ContentProvenance,
-  conversationId: string,
-  bodyText: string,
+  input: NewConversationMessage,
   observedTime?: Date | null,
   query?: TransactionQuery,
-): Promise<DirectMessage | null> {
+): Promise<StoredConversationMessage | undefined> {
   const { rows } = await (query ?? read)<{ community_id: string | null }>(
     sql`/* createModInternalMessageForLiveStaff */
       SELECT community_id
       FROM conversations
-      WHERE id = ${conversationId}
+      WHERE id = ${input.conversationId}
         AND channel_type = 'mod_internal'
         AND deleted_at IS NULL
       LIMIT 1
     `,
   )
   const communityId = rows[0]?.community_id
-  if (!communityId) return null
+  if (!communityId) return undefined
 
-  if (query)
-    return createLiveStaffMessage(
-      currentUserId,
-      provenance,
-      conversationId,
-      communityId,
-      bodyText,
-      query,
-      observedTime,
-    )
+  if (query) return createLiveStaffMessage(input, communityId, query, observedTime)
   await using transaction = await beginTransaction()
-  const message = await createLiveStaffMessage(
-    currentUserId,
-    provenance,
-    conversationId,
-    communityId,
-    bodyText,
-    transaction,
-    observedTime,
-  )
-  if (message) await transaction.commit()
-  return message
+  const stored = await createLiveStaffMessage(input, communityId, transaction, observedTime)
+  if (stored) await transaction.commit()
+  return stored
 }
 
 async function createLiveStaffMessage(
-  currentUserId: string,
-  provenance: ContentProvenance,
-  conversationId: string,
+  input: NewConversationMessage,
   communityId: string,
-  bodyText: string,
   query: TransactionQuery,
   observedTime?: Date | null,
-): Promise<DirectMessage | null> {
+): Promise<StoredConversationMessage | undefined> {
+  const { currentUserId, conversationId } = input
   const live = await userHasLiveCommunityStaffRole(currentUserId, communityId, {
     observedTime,
     query,
   })
-  if (!live) return null
+  if (!live) return undefined
 
   await admitConversationParticipants(query, conversationId, [
     { userId: currentUserId, role: 'admin' },
   ])
-  return (
-    (await insertConversationMessage(currentUserId, provenance, conversationId, bodyText, query)) ??
-    null
-  )
+  return insertConversationMessage(input, query)
 }

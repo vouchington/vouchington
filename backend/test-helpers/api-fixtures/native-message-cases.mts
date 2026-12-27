@@ -82,6 +82,7 @@ export const nativeMessageApiFixtureCases: ApiFixtureCase[] = [
       routeTemplate: '/api/v1/my/messages/:conversationId/messages',
       pathParams: { conversationId },
     },
+    requestHeaders: { 'Idempotency-Key': '70000000-0000-7000-8000-000000010146' },
     requestBody: { text: 'Sent from native' },
     status: 201,
     body: responseBody('native.messages.send.default'),

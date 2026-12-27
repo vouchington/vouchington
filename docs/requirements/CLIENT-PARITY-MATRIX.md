@@ -72,6 +72,8 @@ the clients repository yet.
 - Handle `POST_TITLE_TOO_LONG`.
 - Read `post_markdown_max_length` from `GET /api/v1/content-limits` and warn before posting. Handle
   `POST_MARKDOWN_TOO_LONG`, whose `limit` is the current maximum.
+- Send an `Idempotency-Key` with each direct message and modmail reply, and reuse it when the member
+  sends the same text again after a failed send. Without it, a resend after a lost response posts twice.
 - Handle `POST_WRITE_SERIALIZATION_CONFLICT` as a retryable write. Web has this gap too.
 - Show the retry time from `POSTING_COOLDOWN` and `CONTRIBUTION_QUOTA_EXCEEDED`, and the plans link
   when `can_upgrade` is true.

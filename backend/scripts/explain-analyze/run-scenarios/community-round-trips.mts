@@ -12,7 +12,10 @@ import { createCommunityPostReview } from '@services/communities/publications/ad
 import { insertCommunity } from '@services/communities/create-insert'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runInviteRedeem, runParticipantRead } from './community-write-round-trips.mts'
-import { runModmailFirstReplyScenario } from './modmail-first-reply.mts'
+import {
+  runModmailFirstReplyScenario,
+  runModmailReplyReplayScenario,
+} from './modmail-first-reply.mts'
 import { runModmailOpeningScenario } from './modmail-option-a.mts'
 import { runConversationParticipantAdmission } from './conversation-participant-admission.mts'
 import { runAndCapture, seedUser, heavyFollowUser, seedPostId } from '../run-support.mts'
@@ -136,6 +139,7 @@ export async function runCommunityRoundTripScenarios(): Promise<void> {
     await using transaction = await beginTransaction()
     await runModmailOpeningScenario(transaction)
     await runModmailFirstReplyScenario(transaction)
+    await runModmailReplyReplayScenario(transaction)
   }
   await runCommunityInviteCleanupCapacity()
   await runInviteRedeem(communityId)

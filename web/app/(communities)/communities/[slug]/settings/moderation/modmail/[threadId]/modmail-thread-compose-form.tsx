@@ -10,6 +10,7 @@ import {
   type ModmailMessage,
   type ModmailThread,
 } from '@/lib/api/client/modmail'
+import { useSendMessageOnce } from '@/hooks/use-send-message-once'
 import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -30,6 +31,7 @@ export function ModmailThreadComposeForm({
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [rejectedAfterResolution, setRejectedAfterResolution] = useState(false)
+  const sendMessageOnce = useSendMessageOnce()
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   if (resolved && !text) return null
@@ -61,7 +63,9 @@ export function ModmailThreadComposeForm({
     // An empty form disables the Send button, which would drop the keyboard focus.
     inputRef.current?.focus()
     try {
-      const result = await sendModmailMessage(communitySlug, threadId, trimmed)
+      const result = await sendMessageOnce(trimmed, idempotencyKey =>
+        sendModmailMessage(communitySlug, threadId, trimmed, idempotencyKey),
+      )
       onSent(result.message)
     } catch (err) {
       setText(text)

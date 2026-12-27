@@ -76,10 +76,11 @@ export async function replyToModmailThread(
   access: Awaited<ReturnType<typeof loadModmailReplyAccess>>,
   provenance: Parameters<typeof createConversationMessage>[1],
   text: string,
-  options?: { query?: TransactionQuery },
+  options?: { query?: TransactionQuery; idempotencyKey?: string | null },
 ) {
   return createConversationMessage(currentUser.id, provenance, access.thread.id, text, {
     query: options?.query,
+    idempotencyKey: options?.idempotencyKey,
     ...(access.isMod
       ? {
           beforeInsert: async (query: TransactionQuery) => {

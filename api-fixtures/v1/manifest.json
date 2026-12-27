@@ -114521,6 +114521,9 @@
       "requestBody": {
         "text": "Sent from native"
       },
+      "requestHeaders": {
+        "Idempotency-Key": "70000000-0000-7000-8000-000000010146"
+      },
       "responseSchema": {
         "hash": "600170b43f0b22d920d57f8261d6454387ce8f27859b01ef46a1324753784f81",
         "key": "native.messages.send.default"

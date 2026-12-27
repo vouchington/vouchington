@@ -77,10 +77,12 @@ export function sendModmailMessage(
   communitySlug: string,
   conversationId: string,
   text: string,
+  idempotencyKey: string,
 ): Promise<{ message: ModmailMessage }> {
   return clientApi.post<{ message: ModmailMessage }>(
     `/api/v1/communities/${encodeURIComponent(communitySlug)}/modmail/${conversationId}/messages`,
     { text },
+    { headers: { 'Idempotency-Key': idempotencyKey } },
   )
 }
 

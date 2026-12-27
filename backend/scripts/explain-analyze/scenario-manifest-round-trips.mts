@@ -45,6 +45,7 @@ export const ROUND_TRIPS_SCENARIO_IDS: readonly string[] = [
   'conversation-participant-admission',
   'modmail-opening-two-parties',
   'modmail-first-reply-last-slot',
+  'modmail-reply-replay',
   'community-invite-redeem',
   'community-invite-member-cleanup-at-cap',
   'community-ban-hash-triggering-post',

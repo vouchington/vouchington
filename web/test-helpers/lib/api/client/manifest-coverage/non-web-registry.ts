@@ -22,7 +22,11 @@ import { fetchFollowerUsers, searchUsers } from '../../../../../lib/api/client/u
 import { createNonWebMembershipEndpointRegistry } from './non-web-membership-registry'
 
 type CapturedClientCall = ManifestEndpoint
-type ClientApiMock = (path: string, bodyOrOptions?: unknown) => Promise<unknown>
+type ClientApiMock = (
+  path: string,
+  bodyOrOptions?: unknown,
+  options?: { headers?: Record<string, string> },
+) => Promise<unknown>
 
 const { capturedClientCalls, mockedClientApi } = vi.hoisted(() => {
   const clientCalls: CapturedClientCall[] = []
@@ -31,8 +35,10 @@ const { capturedClientCalls, mockedClientApi } = vi.hoisted(() => {
     method: ManifestEndpoint['method'],
     path: string,
     bodyOrOptions?: unknown,
+    requestHeaders?: Record<string, string>,
   ): Promise<unknown> {
     const endpoint: CapturedClientCall = { method, path }
+    if (requestHeaders) endpoint.requestHeaders = requestHeaders
     if (method === 'GET') {
       const query = queryFromOptions(bodyOrOptions)
       if (query) endpoint.query = query
@@ -65,7 +71,9 @@ const { capturedClientCalls, mockedClientApi } = vi.hoisted(() => {
         capture('DELETE', path, isRecord(options) && 'body' in options ? options.body : undefined),
       ),
       patch: vi.fn<ClientApiMock>((path, body) => capture('PATCH', path, body)),
-      post: vi.fn<ClientApiMock>((path, body) => capture('POST', path, body)),
+      post: vi.fn<ClientApiMock>((path, body, options) =>
+        capture('POST', path, body, options?.headers),
+      ),
       put: vi.fn<ClientApiMock>((path, body) => capture('PUT', path, body)),
     },
   }
@@ -122,7 +130,11 @@ export const nonWebClientEndpointRegistry: Record<string, ManifestEndpoint> = {
     }),
   ),
   'native.messages.send.default': endpointFromClientHelper(() =>
-    sendDirectMessage('00000000-0000-7000-8000-000000000101', 'Sent from native'),
+    sendDirectMessage(
+      '00000000-0000-7000-8000-000000000101',
+      'Sent from native',
+      '70000000-0000-7000-8000-000000010146',
+    ),
   ),
   'native.messages.participants.default': {
     method: 'GET',

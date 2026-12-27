@@ -129,6 +129,7 @@ describe('ModmailThreadClient', () => {
         'test-community',
         'thread-1',
         'Hello there',
+        expect.any(String),
       )
     })
   })
