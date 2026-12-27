@@ -132,6 +132,7 @@ describe('AdminAiCostsPage', () => {
     const page = await AdminAiCostsPage({ searchParams: Promise.resolve({}) })
     render(page)
 
+    expect(document.querySelector('[data-pw="localization-admin-ai-costs-page"]')).not.toBeNull()
     expect(document.querySelector('[data-pw="admin-ai-costs-empty"]')).not.toBeNull()
     expect(screen.getByText('No AI usage recorded yet.')).toBeInTheDocument()
   })
