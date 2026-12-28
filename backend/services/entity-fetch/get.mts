@@ -16,7 +16,6 @@ import { getAgentModerationElectionsByIdBatch } from '@services/elections-votes/
 import { getPostsByAnyBatch } from '@services/posts/get-batch'
 import { getPostMetricsByAny } from '@services/posts/metrics'
 import { getPostMetricsByAnyBatch } from '@services/posts/metrics-batch'
-import { getRssFeedItemsByIdBatch } from '@services/rss-feed-items/get-batch'
 import { getEntityRelationElectionsByTargetBatch } from '@services/elections-votes/entity-relation/get-election-batch'
 import { getTopicElectionsByIdBatch } from '@services/elections-votes/topic/get-election-batch'
 import { getHostnameElectionById } from '@services/elections-votes/hostname/get-election'
@@ -99,9 +98,7 @@ export const getEntityRelationElectionByTargetCachedBatch =
   caches.entity_relation_elections.cacheGetByAnyBatch(
     fillFromPrimary(getEntityRelationElectionsByTargetBatch),
   )
-export const getRssFeedItemByIdCachedBatch = caches.rss_feed_items.cacheGetByAnyBatch(
-  fillFromPrimary((ids: string[]) => getRssFeedItemsByIdBatch(ids)),
-)
+export { getRssFeedItemByIdCachedBatch } from '@services/rss-feed-items/get-cached'
 export { getUrlByAnyCached }
 /** The stored URL's id and hostname text for a URL id or URL text. Hostname visibility is the caller's check. */
 export const getCanonicalUrlByAnyCachedBatch = caches.canonical_urls.cacheGetByAnyBatch(
