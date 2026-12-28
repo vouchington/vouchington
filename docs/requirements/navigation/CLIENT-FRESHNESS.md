@@ -9,10 +9,12 @@ Every open tab multiplies the cost of a timer, even when nothing changes.
 
 - [#8799](https://github.com/vouchington/vouchington/issues/8799) lets server configuration wait
   for the next load or navigation. A user expects their own changes immediately, so tabs share
-  settings locally. Another device picks them up on its next load. The global feature flags and the
-  captcha setting can lag that load by about 10 seconds, because each web server process
+  settings locally. Another device picks them up on its next load. Global feature flags, CAPTCHA settings and
+  content limits can lag that load by about 10 seconds on a fresh server render. Each web process
   [shares the read](../../../web/lib/shared-read.ts)
   ([#8835](https://github.com/vouchington/vouchington/issues/8835)).
+  A form may still show the previous limit after an operator changes it. The backend applies
+  current limits on writes. The Worker controls the separate lifetime of cached public responses.
 - [#8805](https://github.com/vouchington/vouchington/issues/8805) lets signed-in users see new
   notifications without reopening the inbox. The standing poll pauses in hidden tabs.
 - [#8802](https://github.com/vouchington/vouchington/issues/8802) identified progress polls.

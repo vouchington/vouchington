@@ -150,13 +150,13 @@ describe('request', () => {
       const request = serverApi
 
       await request.get('/api/v1/feature-flags', {
-        headers: { Cookie: '', 'x-voucha-request-kind': 'global-feature-flags' },
+        headers: { Cookie: '', 'x-voucha-request-kind': 'global-config' },
       })
 
       const [, init] = mockFetch.mock.calls[0] as [string, RequestInit]
       expect(init.headers).toMatchObject({
         Cookie: '',
-        'x-voucha-request-kind': 'global-feature-flags',
+        'x-voucha-request-kind': 'global-config',
         'x-cf-worker-secret': 'test-worker-secret',
         'x-voucha-client': 'web',
       })

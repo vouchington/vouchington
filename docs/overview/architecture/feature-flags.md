@@ -15,7 +15,7 @@ rendering can follow later, by up to `SHARED_READ_TTL_MS`, as described under
   catalog. When the global read fails, the catalog is empty, parsed cookie overrides stay in
   effect, and every flag the cookie does not set stays off.
 - **Global server read**: Server rendering calls the same endpoint with an empty Cookie and a
-  scoped `global-feature-flags` request kind. The backend accepts this device bootstrap only after
+  scoped `global-config` request kind. The backend accepts this device bootstrap only after
   origin-secret authentication; the edge removes any public caller's copy of that kind. The empty
   Cookie ensures the response contains global values without a user's `ff` override.
 - **Web process cache**: each web server process shares that global read between renders for

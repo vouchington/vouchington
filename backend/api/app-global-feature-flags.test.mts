@@ -6,10 +6,12 @@ import { getOptionalRequestClientInfo } from '@modules/request-client-info'
 import app from './app.mts'
 import { createOriginGuardedListener } from './app-origin-guard.mts'
 import { createRequestClientInfoListener } from '@modules/request-client-info/listener'
+import './v1/content-limits/content-limits.mts'
+import './v1/captcha-config/captcha-config.mts'
 import './v1/feature-flags/feature-flags.mts'
 
 const WORKER_SECRET = '0123456789abcdef0123456789abcdef'
-const FLAG_KIND = 'global-feature-flags'
+const CONFIG_KIND = 'global-config'
 const FLAG_PATH = '/api/v1/feature-flags'
 
 function guardedRequest(
@@ -43,9 +45,20 @@ function setWebMetadata(call: Test): Test {
     .set('x-forwarded-for', '198.51.100.42')
 }
 
-describe('authenticated global feature-flag bootstrap', () => {
+describe('authenticated global configuration bootstrap', () => {
   afterEach(vi.restoreAllMocks)
   afterEach(vi.unstubAllEnvs)
+
+  it.each([
+    ['/api/v1/content-limits', 'post_images_max'],
+    ['/api/v1/captcha-config', 'always_approve'],
+  ])('serves %s without viewer cookies under enforcement', async (path, field) => {
+    const response = await setWebMetadata(guardedRequest(WORKER_SECRET).get(path))
+      .set('x-cf-worker-secret', WORKER_SECRET)
+      .set('x-voucha-request-kind', CONFIG_KIND)
+      .expect(200)
+    expect(response.body).toHaveProperty(field)
+  })
 
   it('serves the actual global flags with enforcement on and no warning', async () => {
     vi.stubEnv('NODE_ENV', 'development')
@@ -57,7 +70,7 @@ describe('authenticated global feature-flag bootstrap', () => {
       }).get(FLAG_PATH),
     )
       .set('x-cf-worker-secret', WORKER_SECRET)
-      .set('x-voucha-request-kind', FLAG_KIND)
+      .set('x-voucha-request-kind', CONFIG_KIND)
       .expect(200)
 
     expect(response.body).toEqual({ flags: getFeatureFlags(), overrides: {} })
@@ -78,7 +91,7 @@ describe('authenticated global feature-flag bootstrap', () => {
     async secret => {
       const call = setWebMetadata(guardedRequest(WORKER_SECRET).get(FLAG_PATH)).set(
         'x-voucha-request-kind',
-        FLAG_KIND,
+        CONFIG_KIND,
       )
       if (secret) call.set('x-cf-worker-secret', secret)
       const response = await call.expect(403)
@@ -97,7 +110,7 @@ describe('authenticated global feature-flag bootstrap', () => {
       const agent = guardedRequest(WORKER_SECRET)
       const call = setWebMetadata(method === 'POST' ? agent.post(path) : agent.get(path))
         .set('x-cf-worker-secret', WORKER_SECRET)
-        .set('x-voucha-request-kind', FLAG_KIND)
+        .set('x-voucha-request-kind', CONFIG_KIND)
         .set('x-voucha-client', client)
         .set('x-voucha-platform', client === 'swift' ? 'ios' : 'web')
       if (cookie) call.set('Cookie', cookie)
@@ -109,7 +122,7 @@ describe('authenticated global feature-flag bootstrap', () => {
 
   it('does not bootstrap when origin authentication is disabled', async () => {
     const response = await setWebMetadata(guardedRequest(undefined).get(FLAG_PATH))
-      .set('x-voucha-request-kind', FLAG_KIND)
+      .set('x-voucha-request-kind', CONFIG_KIND)
       .expect(400)
     expect(response.body.code).toBe('INVALID_CLIENT_INFO')
   })
@@ -133,7 +146,7 @@ describe('authenticated global feature-flag bootstrap', () => {
   ])('still validates %s on the internal global read', async (header, value) => {
     const response = await setWebMetadata(guardedRequest(WORKER_SECRET).get(FLAG_PATH))
       .set('x-cf-worker-secret', WORKER_SECRET)
-      .set('x-voucha-request-kind', FLAG_KIND)
+      .set('x-voucha-request-kind', CONFIG_KIND)
       .set(header, value)
       .expect(400)
     expect(response.body.code).toBe('INVALID_CLIENT_INFO')

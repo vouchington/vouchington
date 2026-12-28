@@ -13,7 +13,7 @@ import { createSharedRead } from '@/lib/shared-read'
 import { featureFlagCookieMaxLengthFromEnv } from './cookie-max-length'
 import { mergeFeatureFlagOverrides } from './shared'
 
-const GLOBAL_FEATURE_FLAGS_REQUEST_KIND = 'global-feature-flags'
+const GLOBAL_CONFIG_REQUEST_KIND = 'global-config'
 
 const featureFlagCookieCodec: FeatureFlagCookieCodec = {
   encodeBase64: value => Buffer.from(value, 'utf8').toString('base64'),
@@ -41,7 +41,7 @@ async function getEffectiveServerFeatureFlags(): Promise<FeatureFlags> {
  */
 const readGlobalFeatureFlags = createSharedRead(async (): Promise<FeatureFlags> => {
   const response = await getFeatureFlags({
-    headers: { Cookie: '', 'x-voucha-request-kind': GLOBAL_FEATURE_FLAGS_REQUEST_KIND },
+    headers: { Cookie: '', 'x-voucha-request-kind': GLOBAL_CONFIG_REQUEST_KIND },
   })
   return response.flags
 })

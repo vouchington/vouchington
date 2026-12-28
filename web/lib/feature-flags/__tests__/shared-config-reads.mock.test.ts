@@ -62,7 +62,7 @@ describe('config reads shared between viewers', () => {
 
     expect(mockFetch).toHaveBeenCalledOnce()
     const [, init] = mockFetch.mock.calls[0] as [string, RequestInit]
-    expect(init.headers).toMatchObject({ Cookie: '' })
+    expect(init.headers).toMatchObject({ Cookie: '', 'x-voucha-request-kind': 'global-config' })
   })
 
   it('shares content limits across viewers without forwarding session cookies', async () => {
@@ -75,7 +75,7 @@ describe('config reads shared between viewers', () => {
     await expect(getContentLimits()).resolves.toEqual(limits)
     expect(mockFetch).toHaveBeenCalledOnce()
     const [, init] = mockFetch.mock.calls[0] as [string, RequestInit]
-    expect(init.headers).toMatchObject({ Cookie: '' })
+    expect(init.headers).toMatchObject({ Cookie: '', 'x-voucha-request-kind': 'global-config' })
   })
 
   it('answers a second viewer from the first captcha config read', async () => {
