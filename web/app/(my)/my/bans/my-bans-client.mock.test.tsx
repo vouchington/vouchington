@@ -77,7 +77,12 @@ describe('MyBansClient', () => {
     const copy = screen.getByRole('textbox', { name: 'Statement' })
     expect(copy).toHaveValue(draft)
     expect(copy).toHaveAttribute('readonly')
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    const close = screen.getByRole('button', { name: 'Close' })
+    close.focus()
+    fireEvent.click(close)
+    await waitFor(() =>
+      expect(screen.getByText('You have no active community bans.')).toHaveFocus(),
+    )
     expect(copy).not.toBeInTheDocument()
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRemovalFocus } from '@vouchington/react-focus'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { focusIfLost } from '@/lib/focus/focus-if-lost'
@@ -23,21 +24,28 @@ export function MyBansClient({ initialData }: MyBansClientProps) {
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
     usePaginatedList(initialData, '/api/v1/my/bans', {}, { loadPage: listMyBans })
   const [unavailable, setUnavailable] = useState<Record<string, string | null>>({})
+  const [dismissedId, setDismissedId] = useState<string | null>(null)
+  const noticeFocus = useRemovalFocus(dismissedId)
   const bans = uniqueBans(pages.flatMap(page => page.bans)).filter(
     ban => !Object.hasOwn(unavailable, ban.id),
   )
 
   return (
-    <>
+    <div
+      ref={noticeFocus}
+      className='space-y-6'
+    >
       {Object.entries(unavailable).map(
         ([id, statement]) =>
           statement && (
             <div
               key={id}
+              data-focus-row={id}
               className='space-y-2 rounded-md border p-4'
             >
               <p
                 ref={focusIfLost}
+                data-focus-return
                 tabIndex={-1}
                 role='alert'
               >
@@ -50,7 +58,10 @@ export function MyBansClient({ initialData }: MyBansClientProps) {
               />
               <Button
                 variant='outline'
-                onClick={() => setUnavailable(prev => ({ ...prev, [id]: null }))}
+                onClick={() => {
+                  setDismissedId(id)
+                  setUnavailable(prev => ({ ...prev, [id]: null }))
+                }}
               >
                 {t('extracted.ui.dialog.close_7d9eb7ac')}
               </Button>
@@ -70,6 +81,8 @@ export function MyBansClient({ initialData }: MyBansClientProps) {
           <p
             className='text-sm text-muted-foreground'
             data-pw='my-bans-empty'
+            tabIndex={-1}
+            data-focus-fallback
           >
             {t('extracted.bans.myBansClient.youHaveNoActiveCommunityBans_058f05ed')}
           </p>
@@ -78,6 +91,8 @@ export function MyBansClient({ initialData }: MyBansClientProps) {
         <ul
           className='space-y-4'
           data-pw='my-bans-list'
+          tabIndex={-1}
+          data-focus-fallback
         >
           {bans.map(ban => (
             <li
@@ -147,7 +162,7 @@ export function MyBansClient({ initialData }: MyBansClientProps) {
           ))}
         </ul>
       </InfiniteScroll>
-    </>
+    </div>
   )
 }
 
