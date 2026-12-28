@@ -61,15 +61,18 @@ describe('creating a list from the "Add to list" dialog', () => {
     vi.mocked(onSuccess).mockClear()
   })
 
-  it('stays open until the list is created', async () => {
+  it('stays open and keeps the next name typed while creating a list', async () => {
     const pending = Promise.withResolvers<unknown>()
     createList.mockReturnValue(pending.promise)
     await createFavourites()
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(screen.getByRole('dialog')).toBeVisible()
+    const name = screen.getByRole('textbox', { name: 'New list name' })
+    fireEvent.change(name, { target: { value: 'Next trip' } })
 
     pending.resolve({ list: { id: 'list-1', name: 'Favourites' } })
     await screen.findByRole('checkbox', { name: 'Favourites', checked: true })
+    expect(name).toHaveValue('Next trip')
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
