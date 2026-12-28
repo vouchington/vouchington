@@ -1,3 +1,4 @@
+import { INTERNAL_FILL_PROBE } from './cache-headers.mts'
 import { WorkerEntrypoint } from 'cloudflare:workers'
 import { finalizeCachedOriginResponse } from './cached-origin-response.mts'
 import { DISPATCH_BOT_TIER_HEADER, DISPATCH_IP_HEADER } from './cache-dispatch.mts'
@@ -113,7 +114,7 @@ export class CachedOrigin extends WorkerEntrypoint<Env, CachedOriginProps> {
       origin,
       pathOverride,
       request: stripDispatchOnlyHeaders(request, {
-        dropHeaders: [DISPATCH_BOT_TIER_HEADER, INTERNAL_CANARY_FAULT_HEADER],
+        dropHeaders: [DISPATCH_BOT_TIER_HEADER, INTERNAL_CANARY_FAULT_HEADER, INTERNAL_FILL_PROBE],
         ipHeader: DISPATCH_IP_HEADER,
       }),
       requestId,
@@ -133,12 +134,15 @@ export class CachedOrigin extends WorkerEntrypoint<Env, CachedOriginProps> {
     if ('error' in originFetch) return originFetch.error
     const { response: originResponse } = originFetch
 
-    return finalizeCachedOriginResponse(originResponse, {
+    const finalized = finalizeCachedOriginResponse(originResponse, {
       audience,
       env,
       pathname: url.pathname,
       target,
     })
+    const probe = request.headers.get(INTERNAL_FILL_PROBE)
+    if (probe) finalized.headers.set(INTERNAL_FILL_PROBE, probe)
+    return finalized
   }
 
   /**

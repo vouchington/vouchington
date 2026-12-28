@@ -1,3 +1,9 @@
+import { mergeClientVary, parseSafeCacheVary } from '@vouchington/edge'
+
+// A random, gateway-only value. Never use the request ID, a cookie, or a CSP nonce.
+export const INTERNAL_FILL_PROBE = 'x-voucha-internal-fill-probe'
+export const CACHE_RESULT = 'x-voucha-cache-result'
+
 export const INTERNAL_CACHE_VARY_HEADER = 'x-voucha-cache-vary'
 
 // Request dimensions emitted by Vouchington origins that may be tunneled through Workers Cache.
@@ -12,3 +18,37 @@ export const VOUCHA_SAFE_SHARED_CACHE_VARY_TOKENS = [
   'Next-Router-Segment-Prefetch',
   'Next-Url',
 ] as const
+
+// Anonymous backend JSON stays publicly cacheable. The platform key partitions
+// locale with ctx.props.lang and omits that property at the default locale, which
+// a browser or other shared cache never sees. Accept-Language has to be on the
+// outer Vary for that default entry too, or the cache reuses it for another locale.
+export const ANONYMOUS_BACKEND_CLIENT_VARY = ['Cookie', 'Authorization', 'Accept-Language'] as const
+
+export function restoreClientVary(response: Response, additions: readonly string[]): Response {
+  const headers = new Headers(response.headers)
+  const tunneledTokens =
+    parseSafeCacheVary(
+      headers.get(INTERNAL_CACHE_VARY_HEADER),
+      VOUCHA_SAFE_SHARED_CACHE_VARY_TOKENS,
+    ) ?? []
+  headers.delete(INTERNAL_CACHE_VARY_HEADER)
+  headers.delete(INTERNAL_FILL_PROBE)
+  headers.delete(CACHE_RESULT)
+  const vary = mergeClientVary(headers.get('vary'), [...tunneledTokens, ...additions])
+  if (vary === null) headers.delete('vary')
+  else headers.set('vary', vary)
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}
+
+export function cacheResult(response: Response, probe: string) {
+  if (response.status !== 200 || !response.headers.get('cache-control')?.startsWith('public,'))
+    return 'REJECTED'
+  const fill = response.headers.get(INTERNAL_FILL_PROBE)
+  if (!fill) return 'UNKNOWN'
+  return fill === probe ? 'MISS' : 'HIT'
+}

@@ -149,3 +149,27 @@ describe('dispatchToCachedOrigin Vary restoration', () => {
     expect(response.headers.get('set-cookie')).toBeNull()
   })
 })
+
+describe('anonymous cache probes', () => {
+  it('distinguishes a cached country response from a new fill without leaking the probe', async () => {
+    let stored: Response | undefined
+    const context = buildContext(request => {
+      const probe = request.headers.get('x-voucha-internal-fill-probe')
+      if (!probe) throw new Error('Missing probe')
+      stored ??= new Response('countries', {
+        headers: {
+          'x-voucha-internal-fill-probe': probe,
+          'cache-control': 'public, max-age=30',
+        },
+      })
+      return Promise.resolve(stored.clone())
+    })
+    const input = baseInput({ context, dispatchUrl: new URL('https://voucha.ai/api/v1/countries') })
+    for (const expected of ['MISS', 'HIT']) {
+      const response = await dispatchToCachedOrigin(input)
+      expect(response.headers.get('x-voucha-cache-result')).toBe(expected)
+      expect(response.headers.has('x-voucha-internal-fill-probe')).toBe(false)
+      expect(await response.text()).toBe('countries')
+    }
+  })
+})

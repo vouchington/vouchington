@@ -42,4 +42,25 @@ describe('CachedOrigin cache TTL', () => {
       expect(response.headers.get('set-cookie')).toBeNull()
     },
   )
+
+  it('keeps the anonymous fill probe inside the cache RPC', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async request => {
+      expect(new Request(request).headers.has('x-voucha-internal-fill-probe')).toBe(false)
+      return new Response('ok')
+    })
+    try {
+      const origin = buildOrigin(
+        { audience: 'anon', isRsc: false },
+        { BACKEND_ORIGIN: 'https://backend.example.com' },
+      )
+      const response = await origin.fetch(
+        new Request('https://voucha.ai/api/v1/countries', {
+          headers: { 'x-voucha-internal-fill-probe': 'test-probe' },
+        }),
+      )
+      expect(response.headers.get('x-voucha-internal-fill-probe')).toBe('test-probe')
+    } finally {
+      spy.mockRestore()
+    }
+  })
 })
