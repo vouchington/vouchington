@@ -7,7 +7,7 @@ describe('Apple notification recovery', () => {
   it('finds bounded owned durable notification work after queue loss', async () => {
     const neighbor = await createTestAppleRecoveryNotification()
     const owned = await createTestAppleRecoveryNotification()
-    const secondOwned = await createTestAppleRecoveryNotification()
+    const secondOwned = await createTestAppleRecoveryNotification('second-transaction-id')
 
     const recoverable = await findRecoverableAppleNotificationJobs({
       evidenceIds: [owned.evidenceId, secondOwned.evidenceId],
@@ -21,15 +21,19 @@ describe('Apple notification recovery', () => {
         environment: 'test',
       },
     ])
-    await expect(
-      findRecoverableAppleNotificationJobs({
-        evidenceIds: [secondOwned.evidenceId],
-        batchSize: 1,
-      }).then(page => page.notifications),
-    ).resolves.toEqual([
+    expect(recoverable.hasMore).toBe(true)
+    if (!recoverable.nextCursor || !recoverable.through) throw new Error('Expected a second page')
+    const next = await findRecoverableAppleNotificationJobs({
+      evidenceIds: [owned.evidenceId, secondOwned.evidenceId],
+      after: recoverable.nextCursor,
+      through: recoverable.through,
+      batchSize: 1,
+    })
+    expect(next.hasMore).toBe(false)
+    expect(next.notifications).toEqual([
       {
         evidenceId: secondOwned.evidenceId,
-        providerLineageId: 'original-transaction-id',
+        providerLineageId: 'second-transaction-id',
         environment: 'test',
       },
     ])
