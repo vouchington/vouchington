@@ -5399,7 +5399,7 @@
     },
     "GET:/api/v1/appeals#staff": {
       "bodyKind": "content",
-      "hash": "21f75ccfe46ee0561f0254b9bc1ec1341b8c8a8075ad6e028a47a7fac1b8e26c",
+      "hash": "ea1b4a1a689c71301263873cbc3571854e66b0f8b9f9d044014a77ac226a7a44",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -5413,6 +5413,12 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "profile_image_id": {
@@ -6689,7 +6695,7 @@
     },
     "GET:/api/v1/appeals/:id#staff": {
       "bodyKind": "content",
-      "hash": "459335d779ab3664309fbc9b12b2e9716aa1e0d4438e9491ce915b82ca0b3139",
+      "hash": "d0d23590b993c6d23a2196547c7bdac530963161f4c3051930eea5ce9ef49720",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -6703,6 +6709,12 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "profile_image_id": {
@@ -80427,7 +80439,7 @@
     },
     "PATCH:/api/v1/appeals/:id#staff": {
       "bodyKind": "content",
-      "hash": "459335d779ab3664309fbc9b12b2e9716aa1e0d4438e9491ce915b82ca0b3139",
+      "hash": "d0d23590b993c6d23a2196547c7bdac530963161f4c3051930eea5ce9ef49720",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "PATCH",
@@ -80441,6 +80453,12 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "profile_image_id": {
@@ -87303,7 +87321,7 @@
     },
     "POST:/api/v1/appeals/:id/approval#staff": {
       "bodyKind": "content",
-      "hash": "459335d779ab3664309fbc9b12b2e9716aa1e0d4438e9491ce915b82ca0b3139",
+      "hash": "d0d23590b993c6d23a2196547c7bdac530963161f4c3051930eea5ce9ef49720",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -87317,6 +87335,12 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "profile_image_id": {
@@ -88256,7 +88280,7 @@
     },
     "POST:/api/v1/appeals/:id/delivery#staff": {
       "bodyKind": "content",
-      "hash": "459335d779ab3664309fbc9b12b2e9716aa1e0d4438e9491ce915b82ca0b3139",
+      "hash": "d0d23590b993c6d23a2196547c7bdac530963161f4c3051930eea5ce9ef49720",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -88270,6 +88294,12 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "profile_image_id": {
@@ -89209,7 +89239,7 @@
     },
     "POST:/api/v1/appeals/:id/resolution#staff": {
       "bodyKind": "content",
-      "hash": "459335d779ab3664309fbc9b12b2e9716aa1e0d4438e9491ce915b82ca0b3139",
+      "hash": "d0d23590b993c6d23a2196547c7bdac530963161f4c3051930eea5ce9ef49720",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -89223,6 +89253,12 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "profile_image_id": {
@@ -115933,12 +115969,13 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals",
+      "pending": true,
       "query": {
         "limit": "25",
         "status": "pending"
       },
       "responseSchema": {
-        "hash": "d2a89869a0c544d876198c1a10579a8abcdfe295564eb586b12ee7e1463b8fd8",
+        "hash": "66ee740855cdd517fadd83aed798aef48c0b6ceed4a8ad0ebe103f21ef643f0f",
         "key": "native.moderation.appeals.default"
       },
       "route": {
@@ -115958,13 +115995,14 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals",
+      "pending": true,
       "query": {
         "after": "eyJpZCI6IjAwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDEwMiIsInNjb3BlIjoiYXBwZWFsczpwZW5kaW5nOnN0YWZmLWFsbDppZC1kZXNjIn0",
         "limit": "25",
         "status": "pending"
       },
       "responseSchema": {
-        "hash": "ed8c0d8f7236ac85068bec831f7c2adc2e2bab47d2ca5ac97bf0f34a22677f1e",
+        "hash": "c4f263b54ee0d0e2a88cfb5f708689f4c1aa480425dd84191fb47e00c11b7b1e",
         "key": "native.moderation.appeals.page-2"
       },
       "route": {
@@ -115984,6 +116022,7 @@
       "method": "PATCH",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102",
+      "pending": true,
       "requestBody": {
         "public_response": "We reviewed your appeal and reduced the action."
       },
@@ -116011,6 +116050,7 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102/approval",
+      "pending": true,
       "responseSchema": {
         "hash": "df6e1fa6a6495fb4501716b9954c480b740f051d358a18842a8e13687735040d",
         "key": "native.moderation.appeals.approval.default"
@@ -116035,6 +116075,7 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102/delivery",
+      "pending": true,
       "responseSchema": {
         "hash": "49c680380e1863560d395281a3f6b5f415d350fb75a6a159a940cb48994ac3eb",
         "key": "native.moderation.appeals.delivery.default"
@@ -116059,6 +116100,7 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102/resolution",
+      "pending": true,
       "requestBody": {
         "action": "accept"
       },
@@ -116086,6 +116128,7 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102/resolution",
+      "pending": true,
       "requestBody": {
         "action": "reduce"
       },
@@ -116113,6 +116156,7 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102/resolution",
+      "pending": true,
       "requestBody": {
         "action": "deny"
       },
@@ -116164,8 +116208,9 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102",
+      "pending": true,
       "responseSchema": {
-        "hash": "f24f38aff4ce61d4d910678e934b3105fac9f22bb2a220260c0df1de7b6e2ee5",
+        "hash": "4eea14ca2f73551567a4ff1e6aa88467049d035c6e5e5ab2df561accdfab9e72",
         "key": "native.moderation.appeals.detail.default"
       },
       "route": {

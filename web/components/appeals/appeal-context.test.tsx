@@ -23,6 +23,7 @@ describe('AppealContext', () => {
                 username: 'member',
                 verified_display_name: 'Member Name',
                 profile_image_id: null,
+                is_deleted: false,
               },
               original_decision: { internal_reason: 'Internal only.', actor: null },
             },
@@ -53,9 +54,10 @@ describe('AppealContext', () => {
 
     expect(screen.getByText('Anonymous')).toBeInTheDocument()
     expect(screen.queryByText('Deleted user')).not.toBeInTheDocument()
+    expect(screen.queryByText('Unnamed user')).not.toBeInTheDocument()
   })
 
-  it('falls back to the deleted-user label when optional display context is absent', () => {
+  it('labels an active appellant without a name as unnamed', () => {
     render(
       <AppealContext
         appeal={toModerationAppealSummary(
@@ -64,10 +66,38 @@ describe('AppealContext', () => {
             target_context: null,
             staff_context: {
               appellant: {
-                id: 'user-fallback',
+                id: 'user-unnamed',
                 username: null,
                 verified_display_name: null,
                 profile_image_id: null,
+                is_deleted: false,
+              },
+              original_decision: { internal_reason: null, actor: null },
+            },
+          }),
+        )}
+      />,
+    )
+
+    expect(screen.getByText('Unnamed user')).toBeInTheDocument()
+    expect(screen.queryByText('Deleted user')).not.toBeInTheDocument()
+    expect(screen.queryByText('user-unnamed')).not.toBeInTheDocument()
+  })
+
+  it('labels a deleted appellant as deleted', () => {
+    render(
+      <AppealContext
+        appeal={toModerationAppealSummary(
+          makeAppeal({
+            user_warning_id: null,
+            target_context: null,
+            staff_context: {
+              appellant: {
+                id: 'user-deleted',
+                username: null,
+                verified_display_name: null,
+                profile_image_id: null,
+                is_deleted: true,
               },
               original_decision: { internal_reason: null, actor: null },
             },
@@ -77,7 +107,8 @@ describe('AppealContext', () => {
     )
 
     expect(screen.getByText('Deleted user')).toBeInTheDocument()
-    expect(screen.queryByText('user-fallback')).not.toBeInTheDocument()
+    expect(screen.queryByText('Unnamed user')).not.toBeInTheDocument()
+    expect(screen.queryByText('user-deleted')).not.toBeInTheDocument()
     expect(screen.getByText('Unknown')).toBeInTheDocument()
   })
 

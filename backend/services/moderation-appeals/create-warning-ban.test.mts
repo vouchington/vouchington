@@ -56,6 +56,7 @@ describe('createModerationAppeal warning and ban targets', () => {
           username: appellant.username ?? null,
           verified_display_name: null,
           profile_image_id: null,
+          is_deleted: false,
         },
         original_decision: {
           internal_reason: 'spam',
@@ -64,6 +65,7 @@ describe('createModerationAppeal warning and ban targets', () => {
             username: staff.username ?? null,
             verified_display_name: null,
             profile_image_id: null,
+            is_deleted: false,
           },
         },
       })
@@ -119,6 +121,7 @@ describe('createModerationAppeal warning and ban targets', () => {
         username: null,
         verified_display_name: null,
         profile_image_id: null,
+        is_deleted: true,
       })
     })
 

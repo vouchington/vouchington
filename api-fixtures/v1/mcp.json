@@ -35778,6 +35778,9 @@
                     "id": {
                       "type": "string"
                     },
+                    "is_deleted": {
+                      "type": "boolean"
+                    },
                     "profile_image_id": {
                       "$ref": "#/$defs/S3"
                     },
@@ -35802,7 +35805,13 @@
                       ]
                     }
                   },
-                  "required": ["id", "profile_image_id", "username", "verified_display_name"],
+                  "required": [
+                    "id",
+                    "is_deleted",
+                    "profile_image_id",
+                    "username",
+                    "verified_display_name"
+                  ],
                   "type": "object"
                 },
                 "S5": {
@@ -37123,7 +37132,28 @@
                           "additionalProperties": false,
                           "properties": {
                             "disputant": {
-                              "$ref": "#/$defs/S3"
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "profile_image_id": {
+                                  "$ref": "#/$defs/S1"
+                                },
+                                "username": {
+                                  "$ref": "#/$defs/S2"
+                                },
+                                "verified_display_name": {
+                                  "$ref": "#/$defs/S2"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "profile_image_id",
+                                "username",
+                                "verified_display_name"
+                              ],
+                              "type": "object"
                             },
                             "review": {
                               "additionalProperties": false,
@@ -37282,6 +37312,9 @@
                     "id": {
                       "type": "string"
                     },
+                    "is_deleted": {
+                      "type": "boolean"
+                    },
                     "profile_image_id": {
                       "$ref": "#/$defs/S1"
                     },
@@ -37292,7 +37325,13 @@
                       "$ref": "#/$defs/S2"
                     }
                   },
-                  "required": ["id", "profile_image_id", "username", "verified_display_name"],
+                  "required": [
+                    "id",
+                    "is_deleted",
+                    "profile_image_id",
+                    "username",
+                    "verified_display_name"
+                  ],
                   "type": "object"
                 },
                 "S4": {
@@ -37890,7 +37929,28 @@
                           "additionalProperties": false,
                           "properties": {
                             "disputant": {
-                              "$ref": "#/$defs/S3"
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "profile_image_id": {
+                                  "$ref": "#/$defs/S1"
+                                },
+                                "username": {
+                                  "$ref": "#/$defs/S2"
+                                },
+                                "verified_display_name": {
+                                  "$ref": "#/$defs/S2"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "profile_image_id",
+                                "username",
+                                "verified_display_name"
+                              ],
+                              "type": "object"
                             },
                             "review": {
                               "additionalProperties": false,
@@ -38049,6 +38109,9 @@
                     "id": {
                       "type": "string"
                     },
+                    "is_deleted": {
+                      "type": "boolean"
+                    },
                     "profile_image_id": {
                       "$ref": "#/$defs/S1"
                     },
@@ -38059,7 +38122,13 @@
                       "$ref": "#/$defs/S2"
                     }
                   },
-                  "required": ["id", "profile_image_id", "username", "verified_display_name"],
+                  "required": [
+                    "id",
+                    "is_deleted",
+                    "profile_image_id",
+                    "username",
+                    "verified_display_name"
+                  ],
                   "type": "object"
                 },
                 "S4": {
@@ -38657,7 +38726,28 @@
                           "additionalProperties": false,
                           "properties": {
                             "disputant": {
-                              "$ref": "#/$defs/S3"
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "profile_image_id": {
+                                  "$ref": "#/$defs/S1"
+                                },
+                                "username": {
+                                  "$ref": "#/$defs/S2"
+                                },
+                                "verified_display_name": {
+                                  "$ref": "#/$defs/S2"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "profile_image_id",
+                                "username",
+                                "verified_display_name"
+                              ],
+                              "type": "object"
                             },
                             "review": {
                               "additionalProperties": false,
@@ -38816,6 +38906,9 @@
                     "id": {
                       "type": "string"
                     },
+                    "is_deleted": {
+                      "type": "boolean"
+                    },
                     "profile_image_id": {
                       "$ref": "#/$defs/S1"
                     },
@@ -38826,7 +38919,13 @@
                       "$ref": "#/$defs/S2"
                     }
                   },
-                  "required": ["id", "profile_image_id", "username", "verified_display_name"],
+                  "required": [
+                    "id",
+                    "is_deleted",
+                    "profile_image_id",
+                    "username",
+                    "verified_display_name"
+                  ],
                   "type": "object"
                 },
                 "S4": {
@@ -39519,7 +39618,28 @@
                           "additionalProperties": false,
                           "properties": {
                             "disputant": {
-                              "$ref": "#/$defs/S3"
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "profile_image_id": {
+                                  "$ref": "#/$defs/S1"
+                                },
+                                "username": {
+                                  "$ref": "#/$defs/S2"
+                                },
+                                "verified_display_name": {
+                                  "$ref": "#/$defs/S2"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "profile_image_id",
+                                "username",
+                                "verified_display_name"
+                              ],
+                              "type": "object"
                             },
                             "review": {
                               "additionalProperties": false,
@@ -39678,6 +39798,9 @@
                     "id": {
                       "type": "string"
                     },
+                    "is_deleted": {
+                      "type": "boolean"
+                    },
                     "profile_image_id": {
                       "$ref": "#/$defs/S1"
                     },
@@ -39688,7 +39811,13 @@
                       "$ref": "#/$defs/S2"
                     }
                   },
-                  "required": ["id", "profile_image_id", "username", "verified_display_name"],
+                  "required": [
+                    "id",
+                    "is_deleted",
+                    "profile_image_id",
+                    "username",
+                    "verified_display_name"
+                  ],
                   "type": "object"
                 },
                 "S4": {

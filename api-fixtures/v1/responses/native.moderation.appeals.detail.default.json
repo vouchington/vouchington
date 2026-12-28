@@ -33,6 +33,7 @@
     "staff_context": {
       "appellant": {
         "id": "user-1",
+        "is_deleted": false,
         "profile_image_id": null,
         "username": "appealing-reviewer",
         "verified_display_name": null
@@ -40,6 +41,7 @@
       "original_decision": {
         "actor": {
           "id": "admin-1",
+          "is_deleted": false,
           "profile_image_id": null,
           "username": "moderator",
           "verified_display_name": null

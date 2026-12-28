@@ -50,6 +50,7 @@ function makeAppeal(overrides: Partial<ModerationAppealResponse> = {}): Moderati
         username: 'appellant',
         verified_display_name: null,
         profile_image_id: null,
+        is_deleted: false,
       },
       original_decision: {
         internal_reason: 'Staff-only reason',
@@ -58,6 +59,7 @@ function makeAppeal(overrides: Partial<ModerationAppealResponse> = {}): Moderati
           username: 'moderator',
           verified_display_name: null,
           profile_image_id: null,
+          is_deleted: false,
         },
       },
     },
@@ -88,6 +90,7 @@ describe('redactModerationAppeal', () => {
       'resolved_by_id',
       'latest_lifecycle_change_id',
       'staff_context',
+      'is_deleted',
     ]) {
       expect(rawJson).not.toContain(`"${field}"`)
     }
@@ -145,6 +148,7 @@ function makeSummary(overrides: Partial<ModerationAppealSummary> = {}): Moderati
       username: 'appellant',
       verified_display_name: null,
       profile_image_id: null,
+      is_deleted: false,
     },
     has_ai_draft: true,
     has_draft: true,

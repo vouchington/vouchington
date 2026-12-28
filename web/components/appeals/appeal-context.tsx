@@ -1,7 +1,7 @@
 'use client'
 
 import type { ModerationAppealSummary, ModerationAppealTargetContext } from '@/types/appeals'
-import { actorLabel } from './actor-label'
+import { getUserLabel } from '@/lib/users/user-helpers'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { PostContentText } from '@/components/posts/post-content-text'
 
@@ -33,7 +33,6 @@ function targetLabel(
 
 export function AppealContext({ appeal }: { appeal: ModerationAppealSummary }) {
   const t = useTranslations()
-  const deletedUserLabel = t('shared.user.deletedUser')
   const detail = targetDetail(appeal.target_context)
   const community =
     appeal.target_context && 'community' in appeal.target_context
@@ -46,7 +45,19 @@ export function AppealContext({ appeal }: { appeal: ModerationAppealSummary }) {
       data-pw='appeal-context'
     >
       <p className='font-medium'>{targetLabel(appeal, t)}</p>
-      {appeal.appellant ? <p>{actorLabel(appeal.appellant, deletedUserLabel)}</p> : null}
+      {appeal.appellant ? (
+        <p>
+          {getUserLabel(
+            {
+              id: appeal.appellant.id,
+              username: appeal.appellant.username,
+              display_account: { name: appeal.appellant.verified_display_name },
+              is_deleted: appeal.appellant.is_deleted,
+            },
+            t,
+          )}
+        </p>
+      ) : null}
       {appeal.appellant === null ? (
         <p>{t('extracted.comments.commentPermalink.anonymous_e7a8aa2d')}</p>
       ) : null}

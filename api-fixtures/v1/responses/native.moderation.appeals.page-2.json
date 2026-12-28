@@ -3,6 +3,7 @@
     {
       "appellant": {
         "id": "user-2",
+        "is_deleted": false,
         "profile_image_id": null,
         "username": "appealing-member",
         "verified_display_name": null

@@ -13,7 +13,7 @@ import {
 import { CaseAiRecommendation } from '@/components/moderation/case-cells'
 import { CASE_ACTION_LABEL_KEYS } from '@/lib/i18n/code-labels/case-action'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { actorLabel } from './actor-label'
+import { getUserLabel } from '@/lib/users/user-helpers'
 
 export interface AppealDetailActions {
   viewerRole: ModerationAppealViewerRole
@@ -29,7 +29,6 @@ export interface AppealDetailActions {
 function AppealReason({ appeal }: { appeal: ModerationAppeal }) {
   const t = useTranslations()
   const decision = appeal.staff_context?.original_decision
-  const deletedUserLabel = t('shared.user.deletedUser')
   return (
     <div className='space-y-1 text-xs'>
       {appeal.appeal_reason ? <p>{appeal.appeal_reason}</p> : null}
@@ -37,7 +36,17 @@ function AppealReason({ appeal }: { appeal: ModerationAppeal }) {
         <p className='text-muted-foreground'>{decision.internal_reason}</p>
       ) : null}
       {decision?.actor ? (
-        <p className='text-muted-foreground'>{actorLabel(decision.actor, deletedUserLabel)}</p>
+        <p className='text-muted-foreground'>
+          {getUserLabel(
+            {
+              id: decision.actor.id,
+              username: decision.actor.username,
+              display_account: { name: decision.actor.verified_display_name },
+              is_deleted: decision.actor.is_deleted,
+            },
+            t,
+          )}
+        </p>
       ) : null}
     </div>
   )

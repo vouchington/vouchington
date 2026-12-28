@@ -24,6 +24,15 @@ describe('getUserLabel', () => {
     expect(getUserLabel({ id: 'u1', username: null, display_account: null }, t)).toBe(
       'shared.user.unnamedUser',
     )
+    expect(
+      getUserLabel({ id: 'u1', username: null, display_account: null, is_deleted: false }, t),
+    ).toBe('shared.user.unnamedUser')
+  })
+
+  it('calls a deleted account deleted even when its id is present', () => {
+    expect(
+      getUserLabel({ id: 'u1', username: null, display_account: null, is_deleted: true }, t),
+    ).toBe('shared.user.deletedUser')
   })
 
   it.each([

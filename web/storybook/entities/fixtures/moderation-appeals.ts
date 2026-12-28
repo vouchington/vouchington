@@ -51,6 +51,7 @@ export const pendingAppeal: ModerationAppeal = {
       username: 'appealing-member',
       verified_display_name: 'Appealing Member',
       profile_image_id: null,
+      is_deleted: false,
     },
     original_decision: {
       internal_reason: 'The review did not meet the content policy.',
