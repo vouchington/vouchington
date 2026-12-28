@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { ApiError } from '@vouchington/api-client'
 import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

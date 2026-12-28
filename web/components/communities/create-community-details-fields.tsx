@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CreateCommunityForm holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import { SlugAvailability } from '@/components/shared/slug-availability'
 import type { AvailabilityState } from '@/hooks/use-availability-check'

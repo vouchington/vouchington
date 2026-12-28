@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createTranslator, type MessageKey } from '@ts-shared/ui-messages'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
@@ -36,7 +37,6 @@ vi.mock(import('@/lib/api/client/oauth-apps'), () => ({
   rotateOAuthAppSecret: vi.fn<VitestLooseMock>(),
   updateOAuthApp: vi.fn<VitestLooseMock>(),
 }))
-
 import { createOAuthApp, getOAuthApps } from '@/lib/api/client/oauth-apps'
 import { toast } from 'sonner'
 

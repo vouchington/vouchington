@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createTranslator, type MessageKey } from '@ts-shared/ui-messages'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'

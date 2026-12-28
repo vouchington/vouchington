@@ -2,6 +2,7 @@
 
 import { MessageSquarePlus, RefreshCw, Send, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- DisputeDetailDialog shows it in a dialog
 import { Textarea } from '@/components/ui/textarea'
 import { PostContentText } from '@/components/posts/post-content-text'
 import type { ReviewDispute } from '@/types/review-disputes'

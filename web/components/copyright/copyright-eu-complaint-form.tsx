@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -66,6 +67,7 @@ export function CopyrightEuComplaintForm({ noticeId }: { noticeId: string }) {
           disabled={pending || submitted}
         />
       </div>
+      <UnsavedChangesGuard dirty={explanation !== '' && !submitted} />
       <TurnstileField turnstile={turnstile} />
       <Button
         data-pw='copyright-eu-complaint-form-submit'

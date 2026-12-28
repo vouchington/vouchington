@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -156,6 +157,7 @@ export function CopyrightCounterNoticeForm({
           I accept service of process from the person who submitted the original notice or that
           person&apos;s agent.
         </DeclarationCheckbox>
+        <UnsavedChangesGuard dirty={Object.values(values).some(Boolean) && !submitted} />
         <CopyrightMisrepresentationWarning kind='counter_notice' />
         <TurnstileField turnstile={turnstile} />
         <Button

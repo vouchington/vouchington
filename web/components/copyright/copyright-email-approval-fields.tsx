@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CopyrightEmailReviewDetail holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import {
   addCopyrightEmailApprovalTarget,

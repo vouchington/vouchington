@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { configure, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { decideCopyrightTerritorialNotice } from '@/lib/api/client/copyright-territorial-decisions'

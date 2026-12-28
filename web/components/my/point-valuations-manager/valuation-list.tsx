@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- inline valuation editor, left to the open draft change, #10828
 import { Textarea } from '@/components/ui/textarea'
 import type { PointValuation } from '@/types/my'
 import { ValuationSummary } from './valuation-summary'

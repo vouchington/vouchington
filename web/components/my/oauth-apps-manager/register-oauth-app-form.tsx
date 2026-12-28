@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -144,6 +145,7 @@ export function RegisterOAuthAppForm({
           }
         />
       </fieldset>
+      <UnsavedChangesGuard dirty={draft.name !== '' || draft.redirectUris !== ''} />
       <Button
         type='submit'
         size='sm'

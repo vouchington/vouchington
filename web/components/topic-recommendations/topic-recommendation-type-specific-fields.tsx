@@ -2,6 +2,7 @@
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationForm holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { getRecommendationFormDefaults } from './topic-recommendation-form-codecs'

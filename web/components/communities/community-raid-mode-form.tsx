@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunityRaidModePanel holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import type { CommunityRestrictionType } from '@/types/api-responses'
 import {

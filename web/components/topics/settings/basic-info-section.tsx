@@ -1,5 +1,7 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -19,6 +21,14 @@ export function BasicInfoSection({
 }) {
   const t = useTranslations()
   const mounted = useDidHydrate()
+  // Null until typed in, so an untouched field follows the saved topic.
+  const [typedName, setTypedName] = useState<string | null>(null)
+  const [typedMarkdown, setTypedMarkdown] = useState<string | null>(null)
+  const savedMarkdown = topic.markdown ?? ''
+  const name = typedName ?? topic.name
+  const markdown = typedMarkdown ?? savedMarkdown
+  // Trimmed, so that a save which trims the text does not leave the form looking unsaved.
+  const dirty = name.trim() !== topic.name.trim() || markdown.trim() !== savedMarkdown.trim()
 
   return (
     <section className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'>
@@ -39,7 +49,8 @@ export function BasicInfoSection({
             id='name'
             name='name'
             data-pw='topic-edit-name-input'
-            defaultValue={topic.name}
+            value={name}
+            onChange={event => setTypedName(event.target.value)}
             required
             placeholder={t('extracted.settings.basicInfoSection.topicName_c05cbe5c')}
             className='mt-1'
@@ -55,7 +66,8 @@ export function BasicInfoSection({
             name='markdown'
             data-pw='topic-edit-markdown-input'
             rows={6}
-            defaultValue={topic.markdown ?? ''}
+            value={markdown}
+            onChange={event => setTypedMarkdown(event.target.value)}
             placeholder={t(
               'extracted.settings.basicInfoSection.writeMarkdownForThisTopic_03faf439',
             )}
@@ -63,6 +75,7 @@ export function BasicInfoSection({
             dir='auto'
           />
         </div>
+        <UnsavedChangesGuard dirty={dirty} />
         <Button
           type='submit'
           data-pw='save-basic-info'

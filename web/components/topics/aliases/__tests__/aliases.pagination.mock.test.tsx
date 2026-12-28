@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { ListResponse } from '@/types/api-responses'

@@ -4,6 +4,7 @@
 import { type ChangeEvent, startTransition, useRef, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationForm holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import { slugify } from '@ts-shared/utils/slugs'
 import type { getRecommendationFormDefaults } from './topic-recommendation-form-codecs'

@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- DomainVerificationPanel holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import { DnsInstructions, WellKnownInstructions } from './verification-token-instructions'
 import { useTranslations } from '@/lib/i18n/use-translations'

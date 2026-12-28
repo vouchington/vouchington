@@ -1,6 +1,7 @@
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- each form that imports LabeledTextarea is checked by this rule
 import { Textarea } from '@/components/ui/textarea'
 
 export function DeclarationCheckbox({

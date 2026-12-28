@@ -5,6 +5,7 @@ import { ApiError } from '@vouchington/api-client'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- AppealDialog shows it in a dialog
 import { Textarea } from '@/components/ui/textarea'
 import {
   Select,

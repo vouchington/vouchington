@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -108,6 +109,7 @@ export function CommunityAutomodReviewPanel({
           )}
         </p>
       </div>
+      <UnsavedChangesGuard dirty={visibleActions.some(action => noteByKey[action.source_key])} />
       <div className='overflow-hidden rounded-md border'>
         {visibleActions.map(action => (
           <CommunityAutomodReviewAction

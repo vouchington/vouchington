@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- ReportDialog shows it in a dialog
 import { Textarea } from '@/components/ui/textarea'
 import type { ReportableEntityType, ReportReason } from '@/lib/api/client/reports'
 import type { UseTurnstileTokenReturn } from '@/hooks/use-turnstile-token'

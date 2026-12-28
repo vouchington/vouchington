@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CopyrightEmailReviewDetail holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import type {
   CopyrightEmailCorrespondenceKind,

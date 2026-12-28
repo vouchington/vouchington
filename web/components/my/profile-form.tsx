@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ interface Props {
 export function ProfileForm({ initialMarkdown }: Props) {
   const t = useTranslations()
   const [markdown, setMarkdown] = useState(initialMarkdown)
+  const [savedMarkdown, setSavedMarkdown] = useState(initialMarkdown)
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
@@ -22,6 +24,7 @@ export function ProfileForm({ initialMarkdown }: Props) {
     setLoading(true)
     try {
       await updateMyProfile({ markdown })
+      setSavedMarkdown(markdown)
       onSuccess(t('extracted.my.profileForm.profileUpdated_9c5551e8'))
     } catch (err) {
       onError(err, {
@@ -51,6 +54,7 @@ export function ProfileForm({ initialMarkdown }: Props) {
             dir='auto'
           />
         </div>
+        <UnsavedChangesGuard dirty={markdown !== savedMarkdown} />
         <Button
           type='submit'
           loading={loading}

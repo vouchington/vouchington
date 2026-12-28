@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunityBanDialog is an AlertDialog
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import {

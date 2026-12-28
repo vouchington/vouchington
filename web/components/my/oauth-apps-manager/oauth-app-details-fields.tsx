@@ -2,6 +2,7 @@
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- RegisterOAuthAppForm and EditOAuthAppForm hold the guard
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { MAX_CLIENT_NAME_LENGTH } from './oauth-app-fields'

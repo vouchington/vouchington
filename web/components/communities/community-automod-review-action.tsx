@@ -7,6 +7,7 @@ import { CheckCircle2, RotateCcw, Tag } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { PostContentText } from '@/components/posts/post-content-text'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunityAutomodReviewPanel holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityAutomodAction } from '@/types/api-responses'

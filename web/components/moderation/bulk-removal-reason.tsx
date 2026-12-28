@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useId } from 'react'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -58,6 +59,7 @@ export function BulkRemovalReason({
           {t('extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca')}
         </Label>
       ) : null}
+      <UnsavedChangesGuard dirty={value !== ''} />
       <Textarea
         id={reasonId}
         aria-label={

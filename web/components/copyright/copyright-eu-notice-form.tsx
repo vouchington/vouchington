@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,7 @@ export function CopyrightEuNoticeForm() {
     goodFaith: false,
   })
   const [guestReceipt, setGuestReceipt] = useState<{ id: string; duplicate: boolean } | null>(null)
+  const [isSent, setIsSent] = useState(false)
   const set =
     (key: 'name' | 'email' | 'contact' | 'work' | 'grounds' | 'hostedUseUrl') =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -52,6 +54,7 @@ export function CopyrightEuNoticeForm() {
           setGuestReceipt({ id: notice.notice_id, duplicate: notice.is_duplicate })
           return
         }
+        setIsSent(true)
         onSuccess(
           notice.is_duplicate
             ? t('extracted.actions.thisNoticeWasAlreadyReceived_eec69af2')
@@ -148,6 +151,7 @@ export function CopyrightEuNoticeForm() {
         I believe in good faith that the information and allegations in this notice are accurate and
         complete.
       </DeclarationCheckbox>
+      <UnsavedChangesGuard dirty={Object.values(values).some(Boolean) && !isSent} />
       <TurnstileField turnstile={turnstile} />
       <Button
         data-pw='copyright-eu-notice-form-submit'

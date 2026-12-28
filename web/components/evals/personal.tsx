@@ -1,3 +1,5 @@
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { hasEditedText } from '@/lib/forms/has-edited-text'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -15,6 +17,7 @@ export function Personal({ model }: { model: Model }) {
   const t = useTranslations()
   const { workspace, communityId, change, perform, reload } = model
   const [automodAction, setAutomodAction] = useState<CommunityAutomodActionSetting>('record_only')
+  const [dirty, setDirty] = useState(false)
   if (!communityId || !workspace.can_write || !workspace.enabled) return null
   const api = personalEvals(communityId)
   return (
@@ -86,6 +89,8 @@ export function Personal({ model }: { model: Model }) {
           />
           <form
             className='grid gap-2'
+            onChange={event => setDirty(hasEditedText(event.currentTarget))}
+            onReset={() => setDirty(false)}
             // Not `action=`: React resets an action form even when the create fails.
             onSubmit={event => {
               event.preventDefault()
@@ -127,6 +132,7 @@ export function Personal({ model }: { model: Model }) {
               />{' '}
               {t('evals.expectedMatch')}
             </Label>
+            <UnsavedChangesGuard dirty={dirty} />
             <Button
               variant='outline'
               type='submit'

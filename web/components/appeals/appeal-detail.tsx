@@ -3,6 +3,7 @@
 import { codeLabel } from '@/lib/i18n/code-label'
 import { RefreshCw, Send, X, CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- AppealDetailDialog shows it in a dialog
 import { Textarea } from '@/components/ui/textarea'
 import {
   canResolveModerationAppealAction,

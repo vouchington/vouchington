@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -156,6 +157,7 @@ export function CopyrightStaffTerritorialDecision({
           />
         </div>
       )}
+      <UnsavedChangesGuard dirty={rationale !== '' || publicExplanation !== ''} />
       <Button
         data-pw='copyright-staff-territorial-decision-submit'
         disabled={pending || !canSubmit}

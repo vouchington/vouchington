@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CreateTopicPageContent holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import { NON_SOURCE_TOPIC_TYPE_OPTIONS, type TopicTypes } from '@/types/topics'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -18,6 +19,8 @@ interface CreateTopicFormFieldsProps {
   onTopicTypeChange: (value: TopicTypes) => void
   markdown: string
   onMarkdownChange: (value: string) => void
+  hostname: string
+  onHostnameChange: (value: string) => void
 }
 
 export function CreateTopicFormFields({
@@ -25,6 +28,8 @@ export function CreateTopicFormFields({
   onTopicTypeChange,
   markdown,
   onMarkdownChange,
+  hostname,
+  onHostnameChange,
 }: CreateTopicFormFieldsProps) {
   const t = useTranslations()
 
@@ -67,6 +72,8 @@ export function CreateTopicFormFields({
           type='text'
           id='hostname'
           name='hostname'
+          value={hostname}
+          onChange={event => onHostnameChange(event.target.value)}
           data-pw='create-topic-hostname-input'
           placeholder={t('extracted.create.createTopicClient.eGThepointsguyCom_26337ab3')}
           className='mt-1'

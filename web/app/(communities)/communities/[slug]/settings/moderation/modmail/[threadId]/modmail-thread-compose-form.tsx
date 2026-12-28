@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- left to the open modmail reply change, #10785
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError } from '@vouchington/api-client'
 import {

@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { get, post, put } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'

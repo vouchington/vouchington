@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import '@/test-helpers/i18n/mock-json-messages'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

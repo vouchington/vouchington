@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- inline card editor, left to the open draft changes, #10828 and #10778
 import { Textarea } from '@/components/ui/textarea'
 import type { IndividualCard } from '@/types/my'
 import type { CardEditForm } from './types'

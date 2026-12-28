@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -139,6 +140,7 @@ export function CopyrightStaffGuestCapability({ noticeId }: { noticeId: string }
       />
       {requestFor && (
         <>
+          <UnsavedChangesGuard dirty={statement !== ''} />
           <LabeledTextarea
             id={`guest-request-${noticeId}`}
             label='Information request'
