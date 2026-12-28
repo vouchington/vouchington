@@ -7,7 +7,7 @@ import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 
 /** Eligibility and content are read in one database snapshot; hits never recheck publication. */
 const getSnapshotsCached = createSearchCache(
-  'rss_public_post_snapshots_anon',
+  'rss_public_post_snapshots_anon:v2',
   async ({ postIds }: { postIds: string[]; legalGeneration: string }): Promise<Post[]> => {
     if (postIds.length === 0) return []
     // Primary reads prevent a lagging replica from resurrecting content after legal eviction.

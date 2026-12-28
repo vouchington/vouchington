@@ -20,7 +20,7 @@ const hashCaseSensitiveKey = (key: string) => createHash('sha256').update(key.tr
 
 const PUBLIC_USER_SHAPE_CACHE_VERSION = 'v2'
 const TOPIC_PLACEMENT_SHAPE_CACHE_VERSION = 'v3'
-const POST_SHAPE_CACHE_VERSION = 'v3'
+const POST_SHAPE_CACHE_VERSION = 'v4'
 
 export const caches = {
   markdown_admin: new ValkeyCache({
@@ -114,7 +114,7 @@ export const caches = {
     ttlSeconds: CACHE_TTLS_SECONDS.posts,
   }),
   anonymous_post_snapshots: new ValkeyCache<string>({
-    prefix: 'anonymous_post_snapshots:v2',
+    prefix: 'anonymous_post_snapshots:v3',
     ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
   }),
   communities: new EntityBloomCache('communities', {

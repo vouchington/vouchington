@@ -11,6 +11,7 @@ import type { CommunityAutomodHold } from './automod-hold.mts'
 
 /** A pending post with what its approval queue entry shows and what approving it sends back. */
 export type PendingCommunityPost = Post & {
+  is_flagged_by_openai_omni_moderation: boolean | null
   escalated_at: Date | null
   review_version: string
   automod_hold: CommunityAutomodHold | null
@@ -114,7 +115,10 @@ export async function searchPendingPosts(
 
   const { rows } = await read<
     PostViewRow &
-      Pick<PendingCommunityPost, 'escalated_at' | 'review_version' | 'automod_hold'> & {
+      Pick<
+        PendingCommunityPost,
+        'is_flagged_by_openai_omni_moderation' | 'escalated_at' | 'review_version' | 'automod_hold'
+      > & {
         cursor_queued_at: string
       }
   >(query, options)
@@ -125,8 +129,11 @@ export async function searchPendingPosts(
   })
   // The routes return these rows as the posts, not cached ones: the text a moderator reads and the
   // version they approve it by come from one statement.
-  const results: PendingCommunityPost[] = pageRows.map(({ cursor_queued_at: _, ...row }) =>
-    postFromView(row),
+  const results: PendingCommunityPost[] = pageRows.map(
+    ({ cursor_queued_at: _, is_flagged_by_openai_omni_moderation, ...row }) => ({
+      ...postFromView(row),
+      is_flagged_by_openai_omni_moderation,
+    }),
   )
 
   return { results, page_info }

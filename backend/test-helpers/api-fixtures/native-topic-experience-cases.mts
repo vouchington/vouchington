@@ -105,7 +105,6 @@ function toPost(report: (typeof reports)[number]) {
     updated_by_id: author.id,
     deleted_at: null,
     deleted_by_id: null,
-    is_flagged_by_openai_omni_moderation: null,
     clearance_status: 'approved',
     clearance_updated_at: timestamp,
     topic_recommendation: null,
