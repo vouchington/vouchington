@@ -3,6 +3,31 @@ import { endpoint, type ManifestEndpoint } from './endpoint-registry'
 export const nativeReAuthEndpointRegistry = {
   'native.auth.totp.list': { method: 'GET', path: '/api/v1/auth/totp' },
   'native.auth.passkeys.list': { method: 'GET', path: '/api/v1/auth/passkeys' },
+  'native.auth.passkeys.registration.options': {
+    method: 'POST',
+    path: '/api/v1/auth/passkeys/registration/options',
+    requestBody: {},
+  },
+  'native.auth.passkeys.registration.verify': {
+    method: 'POST',
+    path: '/api/v1/auth/passkeys/registration/verify',
+    requestBody: {
+      name: 'Device',
+      re_auth_token: 'fixture-registration-proof',
+      response: {
+        clientExtensionResults: {},
+        id: 'c3ludGhldGljLW5ldy1jcmVkZW50aWFs',
+        rawId: 'c3ludGhldGljLW5ldy1jcmVkZW50aWFs',
+        response: {
+          attestationObject: 'Zml4dHVyZS1hdHRlc3RhdGlvbg',
+          clientDataJSON:
+            'eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSSIsIm9yaWdpbiI6Imh0dHBzOi8vdm91Y2hhLmFpIn0',
+          transports: ['internal'],
+        },
+        type: 'public-key',
+      },
+    },
+  },
   'native.auth.totp.setup': {
     method: 'POST',
     path: '/api/v1/auth/totp',
