@@ -15,6 +15,7 @@ import {
 } from '@/lib/api/client/referral-links'
 import onError, { onSuccess } from '@/lib/on-error'
 import { useRowFocus } from '@vouchington/react-focus'
+import { useRowDrafts } from '@/hooks/use-row-drafts'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import type { UserReferralLinkWithDetails, PageInfo } from '@/types/api-responses'
 import { topicHref } from '@/lib/links/entity-href'
@@ -56,21 +57,21 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
     {},
   )
   const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set())
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [editLabel, setEditLabel] = useState('')
+  const edits = useRowDrafts({ label: '' })
+  const handleCancelEdit = edits.discard
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
-  const rowFocus = useRowFocus({ editingId, confirmingId: confirmingDeleteId })
+  const rowFocus = useRowFocus({ editingId: edits.editingId, confirmingId: confirmingDeleteId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
 
   const groups = groupByProgram(listedLinks(pages, linkOverrides, deletedIds))
 
   async function handleSaveLabel(link: UserReferralLinkWithDetails) {
-    const newLabel = editLabel.trim() || null
+    const newLabel = edits.draft.label.trim() || null
     try {
       await runWithLoadingId(`edit-${link.id}`, async () => {
         await updateReferralLink(link.id, { label: newLabel })
         setLinkOverrides(prev => ({ ...prev, [link.id]: { ...link, label: newLabel } }))
-        setEditingId(current => (current === link.id ? null : current))
+        edits.discard(link.id)
         toast.success(t('extracted.my.referralLinksManager.labelUpdated_1e4f4b5d'))
       })
     } catch (err) {
@@ -135,6 +136,7 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
     try {
       await runWithLoadingId(`delete-${id}`, async () => {
         await deleteReferralLink(id)
+        edits.discard(id)
         setDeletedIds(prev => new Set(prev).add(id))
         setConfirmingDeleteId(current => (current === id ? null : current))
         toast.success(t('extracted.my.referralLinksManager.referralLinkRemoved_89f3e010'))
@@ -149,8 +151,8 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
   const list = (
     <ReferralLinkGroups
       confirmingDeleteId={confirmingDeleteId}
-      editLabel={editLabel}
-      editingId={editingId}
+      editLabel={edits.draft.label}
+      editingId={edits.editingId}
       groups={groups}
       hasPlusTier={hasPlusTier}
       loadingIds={loadingIds}
@@ -159,8 +161,9 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
       onToggleActive={handleToggleActive}
       onUnfurl={handleUnfurl}
       setConfirmingDeleteId={setConfirmingDeleteId}
-      setEditLabel={setEditLabel}
-      setEditingId={setEditingId}
+      setEditLabel={label => edits.setDraft({ label })}
+      onStartEdit={link => edits.open(link.id, { label: link.label ?? '' })}
+      onCancelEdit={handleCancelEdit}
     />
   )
 

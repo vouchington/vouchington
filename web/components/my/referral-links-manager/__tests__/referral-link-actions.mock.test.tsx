@@ -44,8 +44,7 @@ function renderActions(overrides: {
       onToggleActive={vi.fn<VitestLooseMock>()}
       onUnfurl={onUnfurl}
       setConfirmingDeleteId={vi.fn<VitestLooseMock>()}
-      setEditLabel={vi.fn<VitestLooseMock>()}
-      setEditingId={vi.fn<VitestLooseMock>()}
+      onStartEdit={vi.fn<VitestLooseMock>()}
     />,
   )
   return { link, onUnfurl }

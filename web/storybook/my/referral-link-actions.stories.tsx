@@ -64,8 +64,7 @@ function Actions({
           onToggleActive={noop}
           onUnfurl={noop}
           setConfirmingDeleteId={noop}
-          setEditLabel={noop}
-          setEditingId={noop}
+          onStartEdit={noop}
         />
       </div>
     </StoryFrame>

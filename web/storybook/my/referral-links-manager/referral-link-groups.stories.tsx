@@ -35,7 +35,8 @@ export const Groups: Story = {
         onUnfurl={() => {}}
         setConfirmingDeleteId={() => {}}
         setEditLabel={() => {}}
-        setEditingId={() => {}}
+        onCancelEdit={() => {}}
+        onStartEdit={() => {}}
       />
     </StoryFrame>
   ),
@@ -53,8 +54,7 @@ export const Actions: Story = {
         onToggleActive={() => {}}
         onUnfurl={() => {}}
         setConfirmingDeleteId={() => {}}
-        setEditLabel={() => {}}
-        setEditingId={() => {}}
+        onStartEdit={() => {}}
       />
     </StoryFrame>
   ),

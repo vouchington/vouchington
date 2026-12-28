@@ -46,12 +46,9 @@ describe('RewardsProgramStatusesManager Integration Flow', () => {
     expect(saveButton).toBeEnabled()
   })
 
-  it('keeps a newer edit open when an earlier save completes', async () => {
-    let resolveFirstSave: (value: UpdateRewardsProgramStatusResult) => void
-    const firstSave = new Promise<UpdateRewardsProgramStatusResult>(resolve => {
-      resolveFirstSave = resolve
-    })
-    mockUpdate.mockReturnValueOnce(firstSave)
+  it.each(['fails', 'succeeds'])('keeps the newer draft when the first save %s', async outcome => {
+    const firstSave = Promise.withResolvers<UpdateRewardsProgramStatusResult>()
+    mockUpdate.mockReturnValueOnce(firstSave.promise)
     const secondStatus: RewardsProgramStatus = {
       id: 'status-user-2',
       rewards_program_status_topic_id: 'stat-2',
@@ -83,15 +80,22 @@ describe('RewardsProgramStatusesManager Integration Flow', () => {
     expect(screen.getByLabelText('Since')).toHaveValue('')
     expect(screen.getByLabelText('Since')).toBeEnabled()
 
+    fireEvent.change(screen.getByLabelText('Since'), { target: { value: '2025-02-01' } })
     await act(async () => {
-      resolveFirstSave!({
-        rewards_program_status: { ...initialStatuses[0], started_on: '2024-01-01' },
-      } as UpdateRewardsProgramStatusResult)
-      await firstSave
+      if (outcome === 'fails') firstSave.reject(new Error('Network error'))
+      else
+        firstSave.resolve({
+          rewards_program_status: { ...initialStatuses[0]!, started_on: '2024-01-02' },
+        })
     })
 
-    expect(screen.getByText('Marriott Bonvoy Platinum')).toBeInTheDocument()
-    expect(screen.getByLabelText('Since')).toHaveValue('')
+    expect(screen.getByLabelText('Since')).toHaveValue('2025-02-01')
+    fireEvent.click(screen.getByRole('button', { name: /Edit/i }))
+    expect(screen.getByLabelText('Since')).toHaveValue(
+      outcome === 'fails' ? '2024-01-01' : '2024-01-02',
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Edit/i }))
+    expect(screen.getByLabelText('Since')).toHaveValue('2025-02-01')
   })
 
   it('handles API error when deleting a status', async () => {

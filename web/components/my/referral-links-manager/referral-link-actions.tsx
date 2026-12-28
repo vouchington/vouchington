@@ -15,8 +15,7 @@ interface ReferralLinkActionsProps {
   onToggleActive: (link: UserReferralLinkWithDetails) => void
   onUnfurl: (link: UserReferralLinkWithDetails) => void
   setConfirmingDeleteId: (id: string | null) => void
-  setEditLabel: (label: string) => void
-  setEditingId: (id: string | null) => void
+  onStartEdit: (link: UserReferralLinkWithDetails) => void
 }
 
 // Keep the finite status-key registry literal so route copy generation can include each label.
@@ -63,8 +62,7 @@ export function ReferralLinkActions({
   onToggleActive,
   onUnfurl,
   setConfirmingDeleteId,
-  setEditLabel,
-  setEditingId,
+  onStartEdit,
 }: ReferralLinkActionsProps) {
   const t = useTranslations()
   const unfurlStatus = getUnfurlStatus(link)
@@ -75,10 +73,7 @@ export function ReferralLinkActions({
         data-pw='referral-link-actions-edit-label'
         size='sm'
         variant='outline'
-        onClick={() => {
-          setEditingId(link.id)
-          setEditLabel(link.label ?? '')
-        }}
+        onClick={() => onStartEdit(link)}
       >
         {t('extracted.referralLinksManager.referralLinkActions.editLabel_6756cc16')}
       </Button>
