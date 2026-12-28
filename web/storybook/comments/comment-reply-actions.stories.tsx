@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { CommentReplyActions } from '@/components/comments/comment-reply-actions'
+import { CommentReplyActions, ReplyAnonymity } from '@/components/comments/comment-reply-actions'
 import { StoryFrame } from '@/storybook/story-frame'
 
 const meta = {
@@ -27,12 +27,19 @@ export const Default: Story = {
 export const SubmittingPreview: Story = {
   render: () => (
     <StoryFrame width='max-w-md'>
+      <ReplyAnonymity
+        parentId='submitting'
+        isAnonymous
+        disabled
+        setIsAnonymous={() => {}}
+      />
       <CommentReplyActions
         canSubmit
         isSubmitting
         showPreview
         onTogglePreview={() => {}}
-        showCancel={false}
+        showCancel
+        onCancel={() => {}}
       />
     </StoryFrame>
   ),
