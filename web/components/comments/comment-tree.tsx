@@ -49,8 +49,10 @@ export function CommentTree({
 
   function handleQuote(comment: Post) {
     if (isThreadLocked || comment.locked_at != null) return
-    comments.setQuoteMarkdown(buildQuoteMarkdown(comment, rootPostType, rootPostId, rootPostSlug))
-    comments.setReplyToId(comment.id)
+    comments.setReply({
+      id: comment.id,
+      quoteMarkdown: buildQuoteMarkdown(comment, rootPostType, rootPostId, rootPostSlug),
+    })
   }
 
   return (
@@ -117,12 +119,13 @@ export function CommentTree({
               rootPostSlug={rootPostSlug}
               rootPostType={rootPostType}
               collapsedIds={comments.collapsedIds}
-              replyToId={comments.replyToId}
-              quoteMarkdown={comments.quoteMarkdown}
+              replyToId={comments.reply?.id ?? null}
+              quoteMarkdown={comments.reply?.quoteMarkdown ?? ''}
               onToggleCollapse={comments.handleToggleCollapse}
               onToggleReply={id => {
-                comments.setReplyToId(id)
-                comments.setQuoteMarkdown('')
+                if (id !== null) comments.setReply({ id, quoteMarkdown: '' })
+                // A reopened reply has a new identity, even on the same comment.
+                else comments.setReply(current => (current === comments.reply ? null : current))
               }}
               onCommentAdded={comments.handleCommentAdded}
               onCommentChanged={comments.handleCommentChanged}

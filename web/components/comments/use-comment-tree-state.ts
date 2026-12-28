@@ -49,9 +49,8 @@ export function useCommentTreeState({
   const [held, setHeld] = useState<Record<string, HeldCommentChange>>({})
   const [extra, setExtra] = useState<Sidecars>(EMPTY_SIDECARS)
   const [moreAfter, setMoreAfter] = useState<Record<string, string>>({})
-  const [replyToId, setReplyToId] = useState<string | null>(null)
+  const [reply, setReply] = useState<{ id: string; quoteMarkdown: string } | null>(null)
   const [sort, setSort] = useState<'new' | 'best'>('new')
-  const [quoteMarkdown, setQuoteMarkdown] = useState<string>('')
   const requestedReplies = useRef(new Set<string>())
   const collapsedHere = useRef(new Set<string>())
   const merged = mergeCommentSidecars(data, extra)
@@ -179,10 +178,8 @@ export function useCommentTreeState({
     },
     handleLoadMoreReplies: (id: string) => loadReplies(id, moreAfter[id]),
     moreRepliesIds: new Set(Object.keys(moreAfter)),
-    quoteMarkdown,
-    replyToId,
-    setQuoteMarkdown,
-    setReplyToId,
+    reply,
+    setReply,
     setSort,
     sort,
   }

@@ -34,19 +34,25 @@ test('posting an earlier reply leaves a newer draft open', async ({ page }) => {
   const park = tree.getByTestId('comment-node').filter({ hasText: 'Park' })
   const museum = tree.getByTestId('comment-node').filter({ hasText: 'Museum' })
   const hold = Promise.withResolvers<void>()
-  const requestStarted = Promise.withResolvers<void>()
+  let requestStarted = false
   await page.route('**/api/v1/posts', async route => {
     if (route.request().method() !== 'POST') return route.continue()
-    requestStarted.resolve()
+    requestStarted = true
     await hold.promise
     await route.continue()
   })
   await park.getByTestId('comment-reply-button').click()
   await park.getByTestId('comment-reply-textarea').pressSequentially('Bring a picnic')
   await park.getByTestId('comment-reply-submit').click()
-  await requestStarted.promise
   const draft = museum.getByTestId('comment-reply-textarea')
   try {
+    const replyRequestTimeoutMs = 5000
+    await expect
+      .poll(() => requestStarted, {
+        message: 'Expected to intercept the reply POST to /api/v1/posts',
+        timeout: replyRequestTimeoutMs,
+      })
+      .toBe(true)
     await museum.getByTestId('comment-reply-button').click()
     await draft.pressSequentially('Tickets are free')
     await expect(draft).toHaveValue('Tickets are free')
