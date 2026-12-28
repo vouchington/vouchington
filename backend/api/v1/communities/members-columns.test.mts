@@ -1,10 +1,11 @@
-import { write } from '@data-stores/psql'
 import { listUserMemberCommunities } from '@services/communities/members/member-communities'
 import {
   createRandomString,
   createTestUser,
   insertTestCommunity,
   insertTestCommunityMember,
+  setTestBanEvasionFlag,
+  setTestCommunityDigestVacationSuppression,
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -52,18 +53,16 @@ describe('community member response columns', () => {
     })
     memberRowId = inserted.id
 
-    await write(
-      `/* seedMemberColumnsTest */
-      UPDATE community_members
-      SET should_suppress_community_digests_while_on_vacation = true,
-          suspected_ban_evader_at = CURRENT_TIMESTAMP,
-          suspected_ban_evader_source_user_id = $1,
-          suspected_ban_evader_score = 0.85,
-          suspected_ban_evader_dismissed_at = CURRENT_TIMESTAMP,
-          suspected_ban_evader_dismissed_by_id = $2
-      WHERE id = $3`,
-      [sourceUser.id, owner.id, memberRowId],
-    )
+    await Promise.all([
+      setTestCommunityDigestVacationSuppression(community.id, member.id, true),
+      setTestBanEvasionFlag({
+        communityId: community.id,
+        userId: member.id,
+        sourceUserId: sourceUser.id,
+        score: 0.85,
+        dismissedById: owner.id,
+      }),
+    ])
   })
 
   it.each([
