@@ -1,6 +1,7 @@
 import { describeCommunityListItemRoutes } from '@voucha/test-helpers/community-list-item-routes'
 import {
   createRandomString,
+  createTestUser,
   insertTestCommunityListItem,
   insertTestUrl,
   insertTestUrlHostname,
@@ -29,8 +30,10 @@ describeCommunityListItemRoutes({
         itemType: 'url',
         entityId: id,
       })
+      const staff = createRequest()
+      await staff.authenticateAs(await createTestUser({ administrator: true }))
       const readHostname = async () => {
-        const { body } = await createRequest()
+        const { body } = await staff
           .get(`/api/v1/communities/${community.slug}/list-items/urls`)
           .expect(200)
         return body.urls[id].hostname
