@@ -149,3 +149,22 @@ export async function findEvalJobIdForSet(evalSetId: string) {
   )
   return rows[0]?.id ?? null
 }
+
+// Personal suites normally contain custom text. Exercise the reader with each public source kind.
+export async function setPersonalEvalSource(
+  caseId: string,
+  source: 'post' | 'item' | 'story',
+  id: string,
+) {
+  await write(
+    `/* setPersonalEvalSource */
+     UPDATE eval_cases SET source_visibility='public', source_post_id=$2,
+       source_rss_feed_item_id=$3, source_story_id=$4 WHERE id=$1`,
+    [
+      caseId,
+      source === 'post' ? id : null,
+      source === 'item' ? id : null,
+      source === 'story' ? id : null,
+    ],
+  )
+}

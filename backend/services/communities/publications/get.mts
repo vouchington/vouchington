@@ -29,9 +29,9 @@ export const AUTOMOD_HOLD_COLUMN = `CASE WHEN cpr.automod_action = 'hold' THEN j
 /**
  * The version of a post's content, as SQL over a `posts` row with the given alias: its moderation
  * content digest and, for a link post, the link. Post creation returns it and Automod decides by
- * it; moderators are shown and decide by `moderatorReviewVersionSql`. Opaque to clients. It uses
- * no function that static analysis could mistake for an aggregate, so a paginated read keeps its
- * `LIMIT`.
+ * it; moderators are shown and decide by `moderatorReviewVersionSql`. Opaque to clients.
+ * Reuse the stored digest. With sha256 in the select list, postgres-bounded-statements
+ * overlooks the page LIMIT (https://github.com/jongleberry/no-mistakes/issues/10342).
  */
 export function reviewVersionSql(
   alias: 'post' | 'posts' | 'live_post' | 'rp' | 'target_post',

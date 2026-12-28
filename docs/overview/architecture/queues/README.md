@@ -165,10 +165,10 @@ for why legal removal uses broad eviction while ordinary freshness follows the W
 
 ## AI agent pacing
 
-The `ai_agents` queue has one jobs-per-minute and one tokens-per-minute limit. A GlideMQ worker limit
-covers its whole queue, and one classifier run job can call whichever provider its prompt revision
-names, so the limits are not split by provider. Raising one speeds up every provider's jobs. The
-limits, their ceilings and the quota they are derived from are in the
+The `ai_agents` queue shares `jobs_per_minute` and `tokens_per_minute` across providers. A GlideMQ
+worker limit covers the whole queue, and each classifier run can call whichever provider its prompt
+revision names. Raising either limit speeds up every provider's jobs. The limits, their ceilings
+and the quota they are derived from are in the
 [queue config](../../../../backend/queues/ai-agents/config.mts).
 
 ## Vote aggregation recovery
