@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-function runFiles(source: string, isolation: '--isolate' | '--no-isolate' = '--isolate') {
+function runFiles(source: string, mode: '--isolate' | '--no-isolate' | 'reset' = '--isolate') {
   const directory = mkdtempSync(join(tmpdir(), 'bun-worker-guard-'))
   try {
     const report = join(directory, 'report.xml')
@@ -36,7 +36,10 @@ it('closes its worker during teardown', () => {})
         '--no-env-file',
         'test',
         '--parallel=1',
-        isolation,
+        mode === 'reset' ? '--isolate' : mode,
+        ...(mode === 'reset'
+          ? ['--preload', fileURLToPath(import.meta.resolve('./bun-test/resettable-workers.mts'))]
+          : []),
         '--preload',
         './test-helpers/bun-test/preload.mts',
         '--preload',
@@ -100,6 +103,70 @@ throw new Error('collection failure')
     expect(status).toBe(1)
     expect(junit).toContain('message="collection failure"')
     expect(junit).toContain('- collection-worker')
+    expect(junit).toContain('clean.test.mts" tests="1" assertions="0" failures="0"')
+  })
+
+  it('keeps worker ownership separate across module resets', () => {
+    const { status } = runFiles(
+      `
+import { it, expect, vi } from 'vitest'
+import { Queue, Worker } from 'glide-mq'
+import { TestQueue } from 'glide-mq/testing'
+import { createGlideMqRuntime as original } from '@vouchington/worker-runtime/glide-mq'
+it('reloads the queue and processor together', async () => {
+  const name = 'shared-name'
+  const first = original({}).createQueue(name)
+  expect(first).toBe(new Queue(name))
+  const owner = new Worker(name, async () => 'old')
+  try {
+    expect(await first.getWorkers()).toHaveLength(1)
+    vi.resetModules()
+    const next = await import('glide-mq')
+    const { createGlideMqRuntime } = await import('@vouchington/worker-runtime/glide-mq')
+    const runtime = createGlideMqRuntime({})
+    const second = runtime.createQueue(name)
+    const later = new next.Worker(name, async () => 'new')
+    try {
+      expect(second).not.toBe(first)
+      expect(second).not.toBeInstanceOf(TestQueue)
+      expect(second).toBe(new next.Queue(name))
+      expect(await second.getWorkers()).toHaveLength(1)
+      const job = await second.add('reset', {})
+      expect(await second.getJob(job.id)).toMatchObject({ returnvalue: 'new' })
+    } finally {
+      await later.close()
+    }
+    expect(await first.getWorkers()).toHaveLength(1)
+    expect(await second.getWorkers()).toHaveLength(0)
+  } finally {
+    await owner.close()
+  }
+})
+`,
+      'reset',
+    )
+    expect(status).toBe(0)
+  })
+
+  it('reports leaks even from intermediate generations', () => {
+    const { status, junit } = runFiles(
+      `
+import { it, vi } from 'vitest'
+import { Worker } from 'glide-mq'
+it('leaks across two resets', async () => {
+  new Worker('original', async () => {})
+  vi.resetModules()
+  const middle = await import('@vouchington/worker-runtime/testing')
+  new middle.Worker('middle', async () => {})
+  vi.resetModules()
+  const last = await import('glide-mq')
+  new last.Worker('last', async () => {})
+})
+`,
+      'reset',
+    )
+    expect(status).toBe(1)
+    for (const name of ['original', 'middle', 'last']) expect(junit).toContain(`- ${name}`)
     expect(junit).toContain('clean.test.mts" tests="1" assertions="0" failures="0"')
   })
 })
