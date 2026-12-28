@@ -73,16 +73,26 @@ describe('Bun data-store diagnostic', () => {
     const setup = join(root.path, 'setup.mts')
     const drain = join(root.path, 'drain.mts')
     const test = join(root.path, 'sample.test.mts')
-    const path = fileURLToPath(
-      import.meta.resolve('../backend/data-stores/graceful-shutdown/index.mts'),
-    )
     writeFileSync(
       setup,
       `
-      import { mock } from 'bun:test'
-      mock.module(${JSON.stringify(path)}, () => ({
-        onGracefulShutdown(signal) { console.log('closed setup stores', signal) },
-      }))
+      Bun.plugin({
+        name: 'test-shutdown-registry',
+        setup(build) {
+          build.onResolve({filter: /graceful-shutdown/}, () => ({
+            path: import.meta.dir + '/registry.mts',
+          }))
+        },
+      })
+    `,
+    )
+    writeFileSync(
+      join(root.path, 'registry.mts'),
+      `
+      export const generation = globalThis.phase ?? 'setup'
+      export function onGracefulShutdown(signal) {
+        console.log('closed', generation, 'stores', signal)
+      }
     `,
     )
     writeFileSync(
@@ -95,8 +105,12 @@ describe('Bun data-store diagnostic', () => {
     writeFileSync(
       test,
       `
-      import { it, vi } from 'vitest'
-      it('resets', () => { vi.resetModules() })
+      import { expect, it, vi } from 'vitest'
+      it('resets', async () => {
+        globalThis.phase = 'reset'
+        vi.resetModules()
+        expect((await import('./registry.mts')).generation).toBe('reset')
+      })
     `,
     )
     const result = spawnSync(
