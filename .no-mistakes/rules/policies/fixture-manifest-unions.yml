@@ -2944,6 +2944,294 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["POST:/api/v1/copyright-notices/:id/guest-filings"].schema.root.properties.copyright_submission.schema.properties.kind.schema.variants.[].value'
         minSize: 2
+      - name: 'PublicPasskey.device_type'
+        file: 'backend/services/passkeys/types.mts'
+        kind: ts-literal-union
+        target: 'PublicPasskey'
+        property: 'device_type'
+        minSize: 2
+      - name: 'GET:/api/v1/auth/passkeys results.[].device_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/auth/passkeys"].schema.root.properties.results.schema.items.properties.device_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'RecentAutomodAction.current_state'
+        file: 'backend/services/moderation-training/types.mts'
+        kind: ts-literal-union
+        target: 'RecentAutomodAction'
+        property: 'current_state'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:communitySlug/automod/recent-actions RecentAutomodAction.current_state'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug/automod/recent-actions"].schema.definitions.RecentAutomodAction.properties.current_state.schema.variants.[].value'
+        minSize: 2
+      - name: 'ModerationReportTargetContent.kind'
+        file: 'backend/services/moderation-reports/target-content.mts'
+        kind: ts-literal-union
+        target: 'ModerationReportTargetContent'
+        property: 'kind'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:communitySlug/moderation-queue ModerationReportTargetContent.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug/moderation-queue"].schema.definitions.ModerationReportTargetContent.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:idOrSlug/reports/pending ModerationReportTargetContent.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:idOrSlug/reports/pending"].schema.definitions.ModerationReportTargetContent.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/reports#clustered ModerationReportTargetContent.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/reports#clustered"].schema.definitions.ModerationReportTargetContent.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/reports#member ModerationReportTargetContent.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/reports#member"].schema.definitions.ModerationReportTargetContent.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/reports#staff ModerationReportTargetContent.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/reports#staff"].schema.definitions.ModerationReportTargetContent.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'ModlogPostFacts.title_state'
+        file: 'backend/services/moderation-training/modlog-post-facts.mts'
+        kind: ts-literal-union
+        target: 'ModlogPostFacts'
+        property: 'title_state'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:communitySlug/modlog posts.additionalProperties.title_state'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug/modlog"].schema.root.properties.posts.schema.additionalProperties.properties.title_state.schema.variants.[].value'
+        minSize: 2
+      - name: 'CopyrightStaffEmailIntakeQueueItem.parse_status'
+        file: 'backend/services/copyright-notices/read-models-staff-email-intakes.mts'
+        kind: ts-literal-union
+        target: 'CopyrightStaffEmailIntakeQueueItem'
+        property: 'parse_status'
+        minSize: 2
+      - name: 'GET:/api/v1/copyright-email-intakes/review-queue copyright_email_intakes.[].parse_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/copyright-email-intakes/review-queue"].schema.root.properties.copyright_email_intakes.schema.items.properties.parse_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'CopyrightStaffEmailIntakeQueueItem.waiting_reason'
+        file: 'backend/services/copyright-notices/read-models-staff-email-intakes.mts'
+        kind: ts-literal-union
+        target: 'CopyrightStaffEmailIntakeQueueItem'
+        property: 'waiting_reason'
+        minSize: 2
+      - name: 'GET:/api/v1/copyright-email-intakes/review-queue copyright_email_intakes.[].waiting_reason'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/copyright-email-intakes/review-queue"].schema.root.properties.copyright_email_intakes.schema.items.properties.waiting_reason.schema.variants.[].value'
+        minSize: 2
+      - name: 'NoticeRow.jurisdiction'
+        file: 'backend/services/copyright-notices/read-models-staff-case.mts'
+        kind: ts-literal-union
+        target: 'NoticeRow'
+        property: 'jurisdiction'
+        minSize: 2
+      - name: 'GET:/api/v1/copyright-notices/review-queue copyright_notices.[].jurisdiction'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/copyright-notices/review-queue"].schema.root.properties.copyright_notices.schema.items.properties.jurisdiction.schema.variants.[].value'
+        minSize: 2
+      - name: 'SettlementRow.referred_by_party'
+        file: 'backend/services/copyright-notices/read-models-eu-settlements.mts'
+        kind: ts-literal-union
+        target: 'SettlementRow'
+        property: 'referred_by_party'
+        minSize: 2
+      - name: 'GET:/api/v1/copyright-notices/:id/eu-dispute-settlements/staff copyright_eu_dispute_settlements.[].#0.referred_by_party'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/copyright-notices/:id/eu-dispute-settlements/staff"].schema.root.properties.copyright_eu_dispute_settlements.schema.items.variants.0.properties.referred_by_party.schema.variants.[].value'
+        minSize: 2
+      - name: 'CopyrightFormGuidance.suggested_action'
+        file: 'backend/services/copyright-notices/form-screening-guidance.mts'
+        kind: ts-literal-union
+        target: 'CopyrightFormGuidance'
+        property: 'suggested_action'
+        minSize: 2
+      - name: 'GET:/api/v1/copyright-notices/review-queue CopyrightFormGuidance.suggested_action'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/copyright-notices/review-queue"].schema.definitions.CopyrightFormGuidance.properties.suggested_action.schema.variants.[].value'
+        minSize: 2
+      - name: 'CopyrightTrustedFlagger.area_of_expertise'
+        file: 'backend/services/copyright-notices/trusted-flaggers.mts'
+        kind: ts-literal-union
+        target: 'CopyrightTrustedFlagger'
+        property: 'area_of_expertise'
+        minSize: 2
+      - name: 'GET:/api/v1/copyright-trusted-flaggers CopyrightTrustedFlagger.area_of_expertise'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/copyright-trusted-flaggers"].schema.definitions.CopyrightTrustedFlagger.properties.area_of_expertise.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/copyright-trusted-flaggers/:id CopyrightTrustedFlagger.area_of_expertise'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/copyright-trusted-flaggers/:id"].schema.definitions.CopyrightTrustedFlagger.properties.area_of_expertise.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/copyright-trusted-flaggers CopyrightTrustedFlagger.area_of_expertise'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/copyright-trusted-flaggers"].schema.definitions.CopyrightTrustedFlagger.properties.area_of_expertise.schema.variants.[].value'
+        minSize: 2
+      - name: 'MembershipBenefit.id'
+        file: 'ts-shared/utils/membership-benefit-catalog.mts'
+        kind: ts-literal-union
+        target: 'MembershipBenefit'
+        property: 'id'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/plans MembershipBenefit.id'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/plans"].schema.definitions.MembershipBenefit.properties.id.schema.variants.[].value'
+        minSize: 2
+      - name: 'MembershipBenefitGroup.id'
+        file: 'ts-shared/utils/membership-benefit-catalog.mts'
+        kind: ts-literal-union
+        target: 'MembershipBenefitGroup'
+        property: 'id'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/plans MembershipBenefitGroup.id'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/plans"].schema.definitions.MembershipBenefitGroup.properties.id.schema.variants.[].value'
+        minSize: 2
+      - name: 'UserPrivacySettings.community_digest_frequency'
+        file: 'backend/types/entities/user.mts'
+        kind: ts-literal-union
+        target: 'UserPrivacySettings'
+        property: 'community_digest_frequency'
+        minSize: 2
+      - name: 'GET:/api/v1/my/email-preferences EmailPreferences.community_digest_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/email-preferences"].schema.definitions.EmailPreferences.properties.community_digest_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'UserPrivacySettings.news_digest_frequency'
+        file: 'backend/types/entities/user.mts'
+        kind: ts-literal-union
+        target: 'UserPrivacySettings'
+        property: 'news_digest_frequency'
+        minSize: 2
+      - name: 'GET:/api/v1/my/email-preferences EmailPreferences.news_digest_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/email-preferences"].schema.definitions.EmailPreferences.properties.news_digest_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/identity UserPrivacySettings.community_digest_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/identity"].schema.definitions.UserPrivacySettings.properties.community_digest_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/my/identity UserPrivacySettings.news_digest_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/identity"].schema.definitions.UserPrivacySettings.properties.news_digest_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search UserPrivacySettings.community_digest_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.definitions.UserPrivacySettings.properties.community_digest_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users#search UserPrivacySettings.news_digest_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users#search"].schema.definitions.UserPrivacySettings.properties.news_digest_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug UserPrivacySettings.community_digest_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.definitions.UserPrivacySettings.properties.community_digest_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug UserPrivacySettings.news_digest_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug"].schema.definitions.UserPrivacySettings.properties.news_digest_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug#self UserPrivacySettings.community_digest_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug#self"].schema.definitions.UserPrivacySettings.properties.community_digest_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug#self UserPrivacySettings.news_digest_frequency'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug#self"].schema.definitions.UserPrivacySettings.properties.news_digest_frequency.schema.variants.[].value'
+        minSize: 2
+      - name: 'FriendRecommendationResult.provider'
+        file: 'backend/services/friend-recommendations/get-recommendations.mts'
+        kind: ts-literal-union
+        target: 'FriendRecommendationResult'
+        property: 'provider'
+        minSize: 2
+      - name: 'GET:/api/v1/my/friend-recommendations FriendRecommendationResult.provider'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/friend-recommendations"].schema.definitions.FriendRecommendationResult.properties.provider.schema.variants.[].value'
+        minSize: 2
+      - name: 'HouseholdSpendingCategory.owner_type'
+        file: 'backend/services/individuals-households/households/spending-categories-get.mts'
+        kind: ts-literal-union
+        target: 'HouseholdSpendingCategory'
+        property: 'owner_type'
+        minSize: 2
+      - name: 'GET:/api/v1/my/spending-categories HouseholdSpendingCategory.owner_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/my/spending-categories"].schema.definitions.HouseholdSpendingCategory.properties.owner_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/my/spending-categories/:id HouseholdSpendingCategory.owner_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/my/spending-categories/:id"].schema.definitions.HouseholdSpendingCategory.properties.owner_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/my/spending-categories HouseholdSpendingCategory.owner_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/my/spending-categories"].schema.definitions.HouseholdSpendingCategory.properties.owner_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'PartitionDropStatusReason'
+        file: 'backend/data-stores/psql/migration-runner/partition-drop-guard.mts'
+        kind: ts-literal-union
+        target: 'PartitionDropStatusReason'
+        minSize: 2
+      - name: 'GET:/api/v1/psql/partitions PartitionInfo.drop_refusal'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/psql/partitions"].schema.definitions.PartitionInfo.properties.drop_refusal.schema.variants.[].value'
+        minSize: 2
+      - name: 'ModerationReportDuplicateCluster.signal'
+        file: 'backend/services/moderation-reports/clustered-types.mts'
+        kind: ts-literal-union
+        target: 'ModerationReportDuplicateCluster'
+        property: 'signal'
+        minSize: 2
+      - name: 'GET:/api/v1/reports#clustered Omit<ModerationReportDuplicateCluster,clusters>.signal'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/reports#clustered"].schema.definitions.["Omit<ModerationReportDuplicateCluster,clusters>"].properties.signal.schema.variants.[].value'
+        minSize: 2
+      - name: 'ImportTopicResult.status'
+        file: 'backend/services/user-import-export/import-topics-types.mts'
+        kind: ts-literal-union
+        target: 'ImportTopicResult'
+        property: 'status'
+        minSize: 2
+      - name: 'POST:/api/v1/my/import/topics ImportTopicResult.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/my/import/topics"].schema.definitions.ImportTopicResult.properties.status.schema.variants.[].value'
+        minSize: 2
     comparisons:
       - left: 'notification_entity_types'
         right: 'GET:/api/v1/my/notifications Notification.entity_type'
@@ -3911,3 +4199,73 @@
         right: 'GET:/api/v1/urls/:id/crawls/:crawlId#privileged CrawlBasic.network_error'
       - left: 'guestFilingKinds'
         right: 'POST:/api/v1/copyright-notices/:id/guest-filings copyright_submission.kind'
+      - left: 'PublicPasskey.device_type'
+        right: 'GET:/api/v1/auth/passkeys results.[].device_type'
+      - left: 'RecentAutomodAction.current_state'
+        right: 'GET:/api/v1/communities/:communitySlug/automod/recent-actions RecentAutomodAction.current_state'
+      - left: 'ModerationReportTargetContent.kind'
+        right: 'GET:/api/v1/communities/:communitySlug/moderation-queue ModerationReportTargetContent.kind'
+      - left: 'ModerationReportTargetContent.kind'
+        right: 'GET:/api/v1/communities/:idOrSlug/reports/pending ModerationReportTargetContent.kind'
+      - left: 'ModerationReportTargetContent.kind'
+        right: 'GET:/api/v1/reports#clustered ModerationReportTargetContent.kind'
+      - left: 'ModerationReportTargetContent.kind'
+        right: 'GET:/api/v1/reports#member ModerationReportTargetContent.kind'
+      - left: 'ModerationReportTargetContent.kind'
+        right: 'GET:/api/v1/reports#staff ModerationReportTargetContent.kind'
+      - left: 'ModlogPostFacts.title_state'
+        right: 'GET:/api/v1/communities/:communitySlug/modlog posts.additionalProperties.title_state'
+      - left: 'CopyrightStaffEmailIntakeQueueItem.parse_status'
+        right: 'GET:/api/v1/copyright-email-intakes/review-queue copyright_email_intakes.[].parse_status'
+      - left: 'CopyrightStaffEmailIntakeQueueItem.waiting_reason'
+        right: 'GET:/api/v1/copyright-email-intakes/review-queue copyright_email_intakes.[].waiting_reason'
+      - left: 'NoticeRow.jurisdiction'
+        right: 'GET:/api/v1/copyright-notices/review-queue copyright_notices.[].jurisdiction'
+      - left: 'SettlementRow.referred_by_party'
+        right: 'GET:/api/v1/copyright-notices/:id/eu-dispute-settlements/staff copyright_eu_dispute_settlements.[].#0.referred_by_party'
+      - left: 'CopyrightFormGuidance.suggested_action'
+        right: 'GET:/api/v1/copyright-notices/review-queue CopyrightFormGuidance.suggested_action'
+      - left: 'CopyrightTrustedFlagger.area_of_expertise'
+        right: 'GET:/api/v1/copyright-trusted-flaggers CopyrightTrustedFlagger.area_of_expertise'
+      - left: 'CopyrightTrustedFlagger.area_of_expertise'
+        right: 'GET:/api/v1/copyright-trusted-flaggers/:id CopyrightTrustedFlagger.area_of_expertise'
+      - left: 'CopyrightTrustedFlagger.area_of_expertise'
+        right: 'POST:/api/v1/copyright-trusted-flaggers CopyrightTrustedFlagger.area_of_expertise'
+      - left: 'MembershipBenefit.id'
+        right: 'GET:/api/v1/memberships/plans MembershipBenefit.id'
+      - left: 'MembershipBenefitGroup.id'
+        right: 'GET:/api/v1/memberships/plans MembershipBenefitGroup.id'
+      - left: 'UserPrivacySettings.community_digest_frequency'
+        right: 'GET:/api/v1/my/email-preferences EmailPreferences.community_digest_frequency'
+      - left: 'UserPrivacySettings.news_digest_frequency'
+        right: 'GET:/api/v1/my/email-preferences EmailPreferences.news_digest_frequency'
+      - left: 'UserPrivacySettings.community_digest_frequency'
+        right: 'GET:/api/v1/my/identity UserPrivacySettings.community_digest_frequency'
+      - left: 'UserPrivacySettings.news_digest_frequency'
+        right: 'GET:/api/v1/my/identity UserPrivacySettings.news_digest_frequency'
+      - left: 'UserPrivacySettings.community_digest_frequency'
+        right: 'GET:/api/v1/users#search UserPrivacySettings.community_digest_frequency'
+      - left: 'UserPrivacySettings.news_digest_frequency'
+        right: 'GET:/api/v1/users#search UserPrivacySettings.news_digest_frequency'
+      - left: 'UserPrivacySettings.community_digest_frequency'
+        right: 'GET:/api/v1/users/:idOrSlug UserPrivacySettings.community_digest_frequency'
+      - left: 'UserPrivacySettings.news_digest_frequency'
+        right: 'GET:/api/v1/users/:idOrSlug UserPrivacySettings.news_digest_frequency'
+      - left: 'UserPrivacySettings.community_digest_frequency'
+        right: 'GET:/api/v1/users/:idOrSlug#self UserPrivacySettings.community_digest_frequency'
+      - left: 'UserPrivacySettings.news_digest_frequency'
+        right: 'GET:/api/v1/users/:idOrSlug#self UserPrivacySettings.news_digest_frequency'
+      - left: 'FriendRecommendationResult.provider'
+        right: 'GET:/api/v1/my/friend-recommendations FriendRecommendationResult.provider'
+      - left: 'HouseholdSpendingCategory.owner_type'
+        right: 'GET:/api/v1/my/spending-categories HouseholdSpendingCategory.owner_type'
+      - left: 'HouseholdSpendingCategory.owner_type'
+        right: 'PATCH:/api/v1/my/spending-categories/:id HouseholdSpendingCategory.owner_type'
+      - left: 'HouseholdSpendingCategory.owner_type'
+        right: 'POST:/api/v1/my/spending-categories HouseholdSpendingCategory.owner_type'
+      - left: 'PartitionDropStatusReason'
+        right: 'GET:/api/v1/psql/partitions PartitionInfo.drop_refusal'
+      - left: 'ModerationReportDuplicateCluster.signal'
+        right: 'GET:/api/v1/reports#clustered Omit<ModerationReportDuplicateCluster,clusters>.signal'
+      - left: 'ImportTopicResult.status'
+        right: 'POST:/api/v1/my/import/topics ImportTopicResult.status'
