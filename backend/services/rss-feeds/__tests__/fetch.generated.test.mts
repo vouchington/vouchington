@@ -20,21 +20,29 @@ describe('fetch.generated', () => {
   it('fetchRssFeed soft-deletes the feed when example.com returns HTTP 404', async () => {
     const random = Math.random().toString(36).slice(2, 15)
     const topic = await createTestTopic({ hostname: `rss-404-${random}.example.com` })
+    const feedUrl = `https://example.com/feed.xml?test=${random}`
     const feed = await createRssFeed({
       provenance: WEB_PROVENANCE,
       skipRemoteValidation: true,
-      rss_feed_url: `https://example.com/feed.xml?test=${random}`,
+      rss_feed_url: feedUrl,
       topic_id: topic.id,
       title: `Test Feed ${random}`,
     })
     await updateRssFeedById(feed.id, { is_enabled: true })
 
+    const crawlerRss = vi.fn<typeof CrawlerRss>()
+    crawlerRss.mockRejectedValue(new CrawlerHttpClientError(feedUrl, 404, 1))
     let caught: unknown
     try {
-      await fetchRssFeed(feed.id, 0)
+      await fetchRssFeed(feed.id, 0, null, 0, {
+        crawlerRss,
+        checkRssFeedCrawlable: vi.fn<typeof checkRssFeedCrawlable>().mockResolvedValue(true),
+      })
     } catch (err) {
       caught = err
     }
+    expect(crawlerRss).toHaveBeenCalledOnce()
+    expect(crawlerRss.mock.calls[0]?.[0]).toBe(feedUrl)
     expect(caught).toBeInstanceOf(CrawlerHttpClientError)
     expect(caught).toMatchObject({ status: 404 })
     expect(await getRssFeedDeletedAt(feed.id)).toBeInstanceOf(Date)
