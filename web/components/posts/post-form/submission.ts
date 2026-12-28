@@ -100,9 +100,11 @@ async function updateExistingPost(
   const { post: saved } = await updatePost(post.id, {
     ...(input.contentLocked ? {} : { title: input.title, markdown: input.markdown }),
     ...(input.postType !== 'comment' &&
-      input.broadcast !== input.initialAudience.broadcast && { broadcast: input.broadcast }),
-    ...(input.postType !== 'comment' &&
-      input.privacy !== input.initialAudience.privacy && { privacy: input.privacy }),
+      (input.broadcast !== input.initialAudience.broadcast ||
+        input.privacy !== input.initialAudience.privacy) && {
+        broadcast: input.broadcast,
+        privacy: input.privacy,
+      }),
     ...(input.slug !== undefined && input.slug.trim() !== '' && { slug: input.slug.trim() }),
     ...(input.isAnonymous !== input.initialAudience.isAnonymous && {
       is_anonymous: input.isAnonymous,
