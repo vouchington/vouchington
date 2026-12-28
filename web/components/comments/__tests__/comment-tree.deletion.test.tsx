@@ -21,6 +21,31 @@ describe('deleting a comment', () => {
   const parent = makeComment('1', 'root-1', 'alice')
   const reply = makeComment('2', parent.id, 'bob')
 
+  it.each(['last', 'only'])('keeps a deleted %s reply ahead of a replacement', position => {
+    const earlier = position === 'last' ? [makeComment('3', parent.id)] : []
+    const replacement = makeComment('4', parent.id)
+    const { result, rerender } = renderThread([parent, ...earlier, reply])
+    act(() => result.current.handleCommentChanged(reply.id, { kind: 'deleted' }))
+    act(() => result.current.handleCommentAdded(parent.id, replacement, '<p>Corrected</p>'))
+
+    for (const page of [
+      [parent, ...earlier],
+      [parent, ...earlier, replacement],
+    ]) {
+      rerender(makeData(page))
+      const children = result.current.commentNodes[0]!.children
+      expect(children.map(child => child.post.id)).toEqual([
+        ...earlier.map(post => post.id),
+        reply.id,
+        replacement.id,
+      ])
+      expect(children[earlier.length]).toMatchObject({
+        html: null,
+        post: { placeholder_state: 'deleted', markdown: '' },
+      })
+    }
+  })
+
   it('keeps one redacted leaf through an omitted page and a stale page', () => {
     const { result, rerender } = renderThread([parent, reply])
     act(() => result.current.handleCommentChanged(reply.id, { kind: 'deleted' }))
