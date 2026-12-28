@@ -16,8 +16,25 @@ test('desktop readers can add a news article to a personal list', async ({ page 
   const checkbox = page
     .getByTestId('add-to-list-checklist')
     .getByRole('checkbox', { name: list.name })
-  await checkbox.click()
+  const pendingAdd = Promise.withResolvers<void>()
+  await page.route(
+    `**/api/v1/lists/${list.id}/items/rss-feed-items`,
+    async route => {
+      await pendingAdd.promise
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  try {
+    await checkbox.click()
+    await expect(checkbox).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await expect(checkbox).toBeVisible()
+  } finally {
+    pendingAdd.resolve()
+  }
   await expect(checkbox).toBeChecked()
+  await expect(checkbox).toBeEnabled()
   await page.keyboard.press('Escape')
   await expect(checkbox).toHaveCount(0)
   await page.keyboard.press('Escape')
