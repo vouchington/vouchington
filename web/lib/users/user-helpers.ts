@@ -2,7 +2,7 @@ import type { Translator } from '@ts-shared/ui-messages'
 import type { User } from '@/types/user'
 
 type LabelledUser = {
-  /** Set only when the account is known to exist; the public user views leave out deleted ones. */
+  /** Means the account exists unless `is_deleted` is true; public user views leave out deleted ones. */
   id?: string
   display_account?: { name?: string | null } | null
   username?: string | null

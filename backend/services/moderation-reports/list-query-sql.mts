@@ -61,6 +61,7 @@ export function buildListModerationReportsQuery(
       r.reporter_user_id,
       reporter_profile.username AS reporter_username,
       reporter_profile.verified_display_name AS reporter_display_name,
+      CASE WHEN r.reporter_user_id IS NULL THEN NULL ELSE reporter_profile.id IS NULL END AS reporter_is_deleted,
       r.entity_type,
       r.entity_id,
   `
@@ -76,6 +77,7 @@ export function buildListModerationReportsQuery(
       r.resolved_by_id,
       resolver_profile.username AS resolver_username,
       resolver_profile.verified_display_name AS resolver_display_name,
+      CASE WHEN r.resolved_by_id IS NULL THEN NULL ELSE resolver_profile.id IS NULL END AS resolver_is_deleted,
       report_counts.report_count,
       report_counts.report_count AS cursor_report_count,
       `)

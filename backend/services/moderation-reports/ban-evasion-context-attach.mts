@@ -33,6 +33,7 @@ export async function attachBanEvasionContext(
       cm.suspected_ban_evader_source_user_id,
       source_profile.username AS source_username,
       source_profile.verified_display_name AS source_display_name,
+      CASE WHEN cm.suspected_ban_evader_source_user_id IS NULL THEN NULL ELSE source_profile.id IS NULL END AS source_is_deleted,
       cm.suspected_ban_evader_score,
       cm.suspected_ban_evader_at
     FROM community_members cm
@@ -59,6 +60,7 @@ export async function attachBanEvasionContext(
     suspected_ban_evader_source_user_id: string | null
     source_username: string | null
     source_display_name: string | null
+    source_is_deleted: boolean | null
     suspected_ban_evader_score: number | null
     suspected_ban_evader_at: Date
   }>(query, options)
@@ -73,6 +75,7 @@ export async function attachBanEvasionContext(
         source_user_id: row.suspected_ban_evader_source_user_id ?? '',
         source_username: row.source_username,
         source_display_name: row.source_display_name,
+        source_is_deleted: row.source_is_deleted,
         score: row.suspected_ban_evader_score ?? 0,
         flagged_at: row.suspected_ban_evader_at.toISOString(),
       })

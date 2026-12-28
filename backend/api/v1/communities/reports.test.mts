@@ -89,6 +89,7 @@ describe('community moderation reports routes', () => {
       expect(report.reporter_user_id).toBeUndefined()
       expect(report.reporter_username).toBeUndefined()
       expect(report.reporter_display_name).toBeUndefined()
+      expect(report.reporter_is_deleted).toBeUndefined()
       expect(report.note).toBeUndefined()
       expect(report.judgement).toBeNull()
       expect(report.automatic_judgement_enabled).toBeUndefined()
@@ -123,6 +124,7 @@ describe('community moderation reports routes', () => {
     expect(report?.note).toBe('Reporter note visible to site staff.')
     expect(report?.reporter_username).toBe(reporter.username)
     expect(report?.reporter_display_name).toBeNull()
+    expect(report?.reporter_is_deleted).toBe(false)
     expect(report?.automatic_judgement_enabled).toBe(false)
     expect((report?.judgement as Record<string, unknown>)?.internal_response).toBe(
       'Staff internal judgement.',
@@ -209,6 +211,7 @@ describe('community moderation reports routes', () => {
       }),
     )
     expect(response.body.report.reporter_user_id).toBeUndefined()
+    expect(response.body.report.reporter_is_deleted).toBeUndefined()
     expect(response.body.report.note).toBeUndefined()
   })
 

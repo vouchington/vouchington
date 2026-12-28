@@ -48,10 +48,12 @@ export interface StaffModerationReport extends ModerationReportListItem {
   reporter_user_id: string
   reporter_username: string | null
   reporter_display_name: string | null
+  reporter_is_deleted: boolean | null
   note: string | null
   resolved_by_id: string | null
   resolver_username: string | null
   resolver_display_name: string | null
+  resolver_is_deleted: boolean | null
   is_system_generated: boolean
   automatic_judgement_enabled: boolean
   community_ban_evasion?: CommunityBanEvasionContext | null

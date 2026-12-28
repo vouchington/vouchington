@@ -52,8 +52,10 @@ export function ReportDetail({
   const exactNumberFormat = useMemo(() => new Intl.NumberFormat(uiLocale), [uiLocale])
   const reporterLabel = getUserLabel(
     {
+      id: report.reporter_user_id,
       username: report.reporter_username,
       display_account: { name: report.reporter_display_name },
+      is_deleted: report.reporter_is_deleted ?? undefined,
     },
     t,
   )

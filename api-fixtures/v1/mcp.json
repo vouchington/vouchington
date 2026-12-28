@@ -18037,7 +18037,7 @@
                             ]
                           },
                           "categories": {
-                            "$ref": "#/$defs/S12"
+                            "$ref": "#/$defs/S13"
                           },
                           "community_id": {
                             "type": "string"
@@ -19635,7 +19635,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "aliases": {
-                                    "$ref": "#/$defs/S12"
+                                    "$ref": "#/$defs/S13"
                                   },
                                   "approval_error_message": {
                                     "$ref": "#/$defs/S2"
@@ -19669,7 +19669,7 @@
                                     "type": "array"
                                   },
                                   "landing_page_urls": {
-                                    "$ref": "#/$defs/S12"
+                                    "$ref": "#/$defs/S13"
                                   },
                                   "post_id": {
                                     "type": "string"
@@ -19998,6 +19998,9 @@
                                   "source_display_name": {
                                     "$ref": "#/$defs/S2"
                                   },
+                                  "source_is_deleted": {
+                                    "$ref": "#/$defs/S12"
+                                  },
                                   "source_user_id": {
                                     "type": "string"
                                   },
@@ -20011,6 +20014,7 @@
                                   "flagged_at",
                                   "score",
                                   "source_display_name",
+                                  "source_is_deleted",
                                   "source_user_id",
                                   "source_username"
                                 ],
@@ -20111,6 +20115,9 @@
                           "reporter_display_name": {
                             "$ref": "#/$defs/S2"
                           },
+                          "reporter_is_deleted": {
+                            "$ref": "#/$defs/S12"
+                          },
                           "reporter_user_id": {
                             "type": "string"
                           },
@@ -20122,6 +20129,9 @@
                           },
                           "resolver_display_name": {
                             "$ref": "#/$defs/S2"
+                          },
+                          "resolver_is_deleted": {
+                            "$ref": "#/$defs/S12"
                           },
                           "resolver_username": {
                             "$ref": "#/$defs/S2"
@@ -20244,6 +20254,7 @@
                           "report_count",
                           "resolved_by_id",
                           "resolver_display_name",
+                          "resolver_is_deleted",
                           "resolver_username",
                           "reviewed_at",
                           "status",
@@ -21017,6 +21028,16 @@
                   ]
                 },
                 "S12": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                },
+                "S13": {
                   "items": {
                     "type": "string"
                   },
@@ -22582,6 +22603,16 @@
                         "reporter_display_name": {
                           "$ref": "#/$defs/S1"
                         },
+                        "reporter_is_deleted": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "boolean"
+                            }
+                          ]
+                        },
                         "reporter_user_id": {
                           "type": "string"
                         },
@@ -22593,6 +22624,16 @@
                         },
                         "resolver_display_name": {
                           "$ref": "#/$defs/S1"
+                        },
+                        "resolver_is_deleted": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "boolean"
+                            }
+                          ]
                         },
                         "resolver_username": {
                           "$ref": "#/$defs/S1"
@@ -22613,6 +22654,7 @@
                         "reason",
                         "resolved_by_id",
                         "resolver_display_name",
+                        "resolver_is_deleted",
                         "resolver_username",
                         "reviewed_at",
                         "status"
@@ -26618,6 +26660,16 @@
                                                       }
                                                     ]
                                                   },
+                                                  "source_is_deleted": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "null"
+                                                      },
+                                                      {
+                                                        "type": "boolean"
+                                                      }
+                                                    ]
+                                                  },
                                                   "source_user_id": {
                                                     "type": "string"
                                                   },
@@ -26638,6 +26690,7 @@
                                                   "flagged_at",
                                                   "score",
                                                   "source_display_name",
+                                                  "source_is_deleted",
                                                   "source_user_id",
                                                   "source_username"
                                                 ],
@@ -26853,6 +26906,16 @@
                                               }
                                             ]
                                           },
+                                          "reporter_is_deleted": {
+                                            "anyOf": [
+                                              {
+                                                "type": "null"
+                                              },
+                                              {
+                                                "type": "boolean"
+                                              }
+                                            ]
+                                          },
                                           "reporter_user_id": {
                                             "type": "string"
                                           },
@@ -26883,6 +26946,16 @@
                                               },
                                               {
                                                 "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "resolver_is_deleted": {
+                                            "anyOf": [
+                                              {
+                                                "type": "null"
+                                              },
+                                              {
+                                                "type": "boolean"
                                               }
                                             ]
                                           },
@@ -27094,9 +27167,11 @@
                                           "report_count",
                                           "report_count_capped",
                                           "reporter_display_name",
+                                          "reporter_is_deleted",
                                           "reporter_user_id",
                                           "resolved_by_id",
                                           "resolver_display_name",
+                                          "resolver_is_deleted",
                                           "resolver_username",
                                           "reviewed_at",
                                           "status",
@@ -27522,6 +27597,16 @@
                                                 }
                                               ]
                                             },
+                                            "source_is_deleted": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "null"
+                                                },
+                                                {
+                                                  "type": "boolean"
+                                                }
+                                              ]
+                                            },
                                             "source_user_id": {
                                               "type": "string"
                                             },
@@ -27542,6 +27627,7 @@
                                             "flagged_at",
                                             "score",
                                             "source_display_name",
+                                            "source_is_deleted",
                                             "source_user_id",
                                             "source_username"
                                           ],
@@ -27752,6 +27838,16 @@
                                         }
                                       ]
                                     },
+                                    "reporter_is_deleted": {
+                                      "anyOf": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "boolean"
+                                        }
+                                      ]
+                                    },
                                     "reporter_user_id": {
                                       "type": "string"
                                     },
@@ -27782,6 +27878,16 @@
                                         },
                                         {
                                           "type": "string"
+                                        }
+                                      ]
+                                    },
+                                    "resolver_is_deleted": {
+                                      "anyOf": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "boolean"
                                         }
                                       ]
                                     },
@@ -27988,9 +28094,11 @@
                                     "report_count",
                                     "report_count_capped",
                                     "reporter_display_name",
+                                    "reporter_is_deleted",
                                     "reporter_user_id",
                                     "resolved_by_id",
                                     "resolver_display_name",
+                                    "resolver_is_deleted",
                                     "resolver_username",
                                     "reviewed_at",
                                     "status",
@@ -28612,6 +28720,16 @@
                                           }
                                         ]
                                       },
+                                      "source_is_deleted": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "boolean"
+                                          }
+                                        ]
+                                      },
                                       "source_user_id": {
                                         "type": "string"
                                       },
@@ -28632,6 +28750,7 @@
                                       "flagged_at",
                                       "score",
                                       "source_display_name",
+                                      "source_is_deleted",
                                       "source_user_id",
                                       "source_username"
                                     ],
@@ -28839,6 +28958,16 @@
                                   }
                                 ]
                               },
+                              "reporter_is_deleted": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  }
+                                ]
+                              },
                               "reporter_user_id": {
                                 "type": "string"
                               },
@@ -28869,6 +28998,16 @@
                                   },
                                   {
                                     "type": "string"
+                                  }
+                                ]
+                              },
+                              "resolver_is_deleted": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "boolean"
                                   }
                                 ]
                               },
@@ -29074,9 +29213,11 @@
                               "reason",
                               "report_count",
                               "reporter_display_name",
+                              "reporter_is_deleted",
                               "reporter_user_id",
                               "resolved_by_id",
                               "resolver_display_name",
+                              "resolver_is_deleted",
                               "resolver_username",
                               "reviewed_at",
                               "status",
@@ -29312,6 +29453,16 @@
                     "reporter_display_name": {
                       "$ref": "#/$defs/S1"
                     },
+                    "reporter_is_deleted": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ]
+                    },
                     "reporter_user_id": {
                       "type": "string"
                     },
@@ -29323,6 +29474,16 @@
                     },
                     "resolver_display_name": {
                       "$ref": "#/$defs/S1"
+                    },
+                    "resolver_is_deleted": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ]
                     },
                     "resolver_username": {
                       "$ref": "#/$defs/S1"
@@ -29344,10 +29505,12 @@
                     "note",
                     "reason",
                     "reporter_display_name",
+                    "reporter_is_deleted",
                     "reporter_user_id",
                     "reporter_username",
                     "resolved_by_id",
                     "resolver_display_name",
+                    "resolver_is_deleted",
                     "resolver_username",
                     "reviewed_at",
                     "status"

@@ -66,6 +66,7 @@ describe('community moderation report redaction', () => {
       community_id: community.id,
       community_slug: community.slug,
     })
+    expect(moderatorReport?.community_ban_evasion).not.toHaveProperty('source_is_deleted')
 
     const staffRequest = createRequest()
     await staffRequest.authenticateAs(siteModerator)
@@ -78,6 +79,7 @@ describe('community moderation report redaction', () => {
     expect(staffReport?.community_ban_evasion).toEqual(
       expect.objectContaining({
         community_id: community.id,
+        source_is_deleted: false,
         score: 0.91,
       }),
     )

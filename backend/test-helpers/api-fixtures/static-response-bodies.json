@@ -1321,7 +1321,9 @@
           }
         },
         "target_path": "/review/native-post",
-        "target_user_id": "user-2"
+        "target_user_id": "user-2",
+        "reporter_is_deleted": false,
+        "resolver_is_deleted": null
       }
     ]
   },
@@ -1373,7 +1375,9 @@
             "target_content": null,
             "target_path": "/review/post-1",
             "target_user_id": "00000000-0000-7000-8400-000000000101",
-            "report_count_capped": false
+            "report_count_capped": false,
+            "reporter_is_deleted": false,
+            "resolver_is_deleted": null
           }
         ],
         "target_available": true,
@@ -1430,7 +1434,9 @@
             "target_content": null,
             "target_path": "/review/post-2",
             "target_user_id": "00000000-0000-7000-8400-000000000101",
-            "report_count_capped": false
+            "report_count_capped": false,
+            "reporter_is_deleted": false,
+            "resolver_is_deleted": null
           }
         ],
         "target_available": true,
@@ -1491,7 +1497,9 @@
             "target_content": null,
             "target_path": "/review/user-suspect",
             "target_user_id": "00000000-0000-7000-8000-000000000201",
-            "report_count_capped": false
+            "report_count_capped": false,
+            "reporter_is_deleted": false,
+            "resolver_is_deleted": null
           },
           {
             "admin_action_path": "/review/user-suspect",
@@ -1503,7 +1511,8 @@
               "score": 0.93,
               "source_user_id": "00000000-0000-7000-8600-000000000101",
               "source_username": "previously-banned",
-              "source_display_name": null
+              "source_display_name": null,
+              "source_is_deleted": false
             },
             "created_at": "2026-06-01T12:06:00.000Z",
             "entity_id": "00000000-0000-7000-8000-000000000201",
@@ -1527,7 +1536,9 @@
             "target_content": null,
             "target_path": "/review/user-suspect",
             "target_user_id": "00000000-0000-7000-8000-000000000201",
-            "report_count_capped": false
+            "report_count_capped": false,
+            "reporter_is_deleted": false,
+            "resolver_is_deleted": null
           }
         ],
         "target_available": true,
@@ -1584,7 +1595,9 @@
             "target_content": null,
             "target_path": "/review/post-3",
             "target_user_id": "00000000-0000-7000-8400-000000000101",
-            "report_count_capped": false
+            "report_count_capped": false,
+            "reporter_is_deleted": false,
+            "resolver_is_deleted": null
           }
         ],
         "target_available": true,
@@ -1645,7 +1658,9 @@
                 "target_content": null,
                 "target_path": "/review/post-1",
                 "target_user_id": "00000000-0000-7000-8400-000000000101",
-                "report_count_capped": false
+                "report_count_capped": false,
+                "reporter_is_deleted": false,
+                "resolver_is_deleted": null
               }
             ],
             "target_available": true,
@@ -1702,7 +1717,9 @@
                 "target_content": null,
                 "target_path": "/review/post-2",
                 "target_user_id": "00000000-0000-7000-8400-000000000101",
-                "report_count_capped": false
+                "report_count_capped": false,
+                "reporter_is_deleted": false,
+                "resolver_is_deleted": null
               }
             ],
             "target_available": true,
@@ -1759,7 +1776,9 @@
                 "target_content": null,
                 "target_path": "/review/post-3",
                 "target_user_id": "00000000-0000-7000-8400-000000000101",
-                "report_count_capped": false
+                "report_count_capped": false,
+                "reporter_is_deleted": false,
+                "resolver_is_deleted": null
               }
             ],
             "target_available": true,

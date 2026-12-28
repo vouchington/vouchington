@@ -33,6 +33,7 @@ export type CommunityBanEvasionContext = {
   source_user_id: string
   source_username: string | null
   source_display_name: string | null
+  source_is_deleted: boolean | null
   score: number
   flagged_at: string
 }
@@ -67,6 +68,7 @@ export interface ModerationReport {
   reporter_user_id: string
   reporter_username?: string | null
   reporter_display_name?: string | null
+  reporter_is_deleted?: boolean | null
   entity_type: ModerationReportEntityType
   entity_id: string
   reason: ModerationReportReason
@@ -75,6 +77,7 @@ export interface ModerationReport {
   resolved_by_id: string | null
   resolver_username?: string | null
   resolver_display_name?: string | null
+  resolver_is_deleted?: boolean | null
   /** True when this report was created by the system rather than a user. */
   is_system_generated?: boolean
   /**

@@ -11652,7 +11652,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-queue": {
       "bodyKind": "content",
-      "hash": "1801393337b2661deb95687e51b7f57ca2693be241e250b23925d2961a83092b",
+      "hash": "38e02fdf6a5015a9fec9791285b2eccdc544b05b7a317f5155db2e009a323801",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -11723,6 +11723,20 @@
                     },
                     {
                       "type": "string"
+                    }
+                  ]
+                }
+              },
+              "source_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
                     }
                   ]
                 }
@@ -12604,6 +12618,20 @@
                                 ]
                               }
                             },
+                            "resolver_is_deleted": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  }
+                                ]
+                              }
+                            },
                             "resolver_username": {
                               "required": true,
                               "schema": {
@@ -13003,6 +13031,20 @@
                                 ]
                               }
                             },
+                            "reporter_is_deleted": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  }
+                                ]
+                              }
+                            },
                             "reporter_user_id": {
                               "required": true,
                               "schema": {
@@ -13047,6 +13089,20 @@
                                   },
                                   {
                                     "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_is_deleted": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "boolean"
                                   }
                                 ]
                               }
@@ -13388,6 +13444,20 @@
                                 "type": "null"
                               }
                             },
+                            "reporter_is_deleted": {
+                              "required": false,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  }
+                                ]
+                              }
+                            },
                             "reporter_user_id": {
                               "required": false,
                               "schema": {
@@ -13424,6 +13494,20 @@
                                   },
                                   {
                                     "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_is_deleted": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "boolean"
                                   }
                                 ]
                               }
@@ -16086,7 +16170,7 @@
     },
     "GET:/api/v1/communities/:idOrSlug/reports/pending": {
       "bodyKind": "content",
-      "hash": "00cdcd1ec8dac5c4371d0c112e1dc86cf0a5f939269db1f1cedae1616c4f1683",
+      "hash": "f92af17e4453d94fdfdc9b1b213e09835caee4c13eb01f533dc8ac13e5b33690",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -16130,6 +16214,20 @@
                     },
                     {
                       "type": "string"
+                    }
+                  ]
+                }
+              },
+              "source_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
                     }
                   ]
                 }
@@ -50868,7 +50966,7 @@
     },
     "GET:/api/v1/reports#clustered": {
       "bodyKind": "content",
-      "hash": "828f2305a3fb2b4aae6b2c4c47faad36f6b2b0ec9eea74af9026f1cac0fdd364",
+      "hash": "f8e1bfd893714757fa4439ceffe6b0ffb25d38a54ad3d7994be7d733ec7cc050",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -50939,6 +51037,20 @@
                     },
                     {
                       "type": "string"
+                    }
+                  ]
+                }
+              },
+              "source_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
                     }
                   ]
                 }
@@ -51557,6 +51669,20 @@
                   ]
                 }
               },
+              "reporter_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "reporter_user_id": {
                 "required": true,
                 "schema": {
@@ -51601,6 +51727,20 @@
                     },
                     {
                       "type": "string"
+                    }
+                  ]
+                }
+              },
+              "resolver_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
                     }
                   ]
                 }
@@ -52802,7 +52942,7 @@
     },
     "GET:/api/v1/reports#staff": {
       "bodyKind": "content",
-      "hash": "65040faf9f1d946144583e8eff29603ce18bbe19a96254730489e356b7290263",
+      "hash": "0f988341760a10aebff2193474cc1766f2e8c3c69d5c493273b7cb676e8ff624",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -52873,6 +53013,20 @@
                     },
                     {
                       "type": "string"
+                    }
+                  ]
+                }
+              },
+              "source_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
                     }
                   ]
                 }
@@ -53352,6 +53506,20 @@
                   ]
                 }
               },
+              "reporter_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "reporter_user_id": {
                 "required": true,
                 "schema": {
@@ -53396,6 +53564,20 @@
                     },
                     {
                       "type": "string"
+                    }
+                  ]
+                }
+              },
+              "resolver_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
                     }
                   ]
                 }
@@ -85026,7 +85208,7 @@
     },
     "PATCH:/api/v1/reports/:id": {
       "bodyKind": "content",
-      "hash": "e1a2445e9851bc75214868dd149bd10f98e551b067b7a4da84ae76d53ccc2c61",
+      "hash": "2832422cc670d5d93552ed8a1b53fd1d759247b6205f0ec7eaaee1125fbba312",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "PATCH",
@@ -85158,6 +85340,20 @@
                   ]
                 }
               },
+              "reporter_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "reporter_user_id": {
                 "required": true,
                 "schema": {
@@ -85202,6 +85398,20 @@
                     },
                     {
                       "type": "string"
+                    }
+                  ]
+                }
+              },
+              "resolver_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
                     }
                   ]
                 }
@@ -110945,7 +111155,7 @@
       "migratedFrom": ["backend/api/v1/communities/moderation-queue.mts"],
       "path": "/api/v1/communities/test-community/moderation-queue",
       "responseSchema": {
-        "hash": "45de8c96359006ab67aad051e7ff24f25aa560ae9eb46d82cb4cd5fd0897ffee",
+        "hash": "4c5ed52e0013c57be51bc95351195a09cdb92e0ab173233f5693eaca5893cfa2",
         "key": "web.communities.moderation-queue.default"
       },
       "route": {
@@ -110973,7 +111183,7 @@
         "source": "community_review"
       },
       "responseSchema": {
-        "hash": "7babf1b2c45bbd86148970018073929aa0e8651b94155bd916a5871be66c4b9d",
+        "hash": "60ff10eeb714a933d3b79792b114a1e3d5d9755a504ff196316c955163c52bf5",
         "key": "native.communities.moderation-queue.held.default"
       },
       "route": {
@@ -111001,7 +111211,7 @@
         "source": "community_review"
       },
       "responseSchema": {
-        "hash": "d09e579af7135ebd9b9738e5cf96e33fe51ca13a494bf4368a2a49102f3d6e9d",
+        "hash": "884e3c4af08ff752df98083f24880969d7f7bac62a1cf711f189d88b608aeaf2",
         "key": "native.communities.moderation-queue.waiting"
       },
       "route": {
@@ -115615,7 +115825,7 @@
         "status": "pending"
       },
       "responseSchema": {
-        "hash": "2e64552efbd157ac5166ac09986a68cc5dccdf419c3f0b48bd628c9ad00acd87",
+        "hash": "4ac346fecfb6dabce29364701af31feea8069f096fb0155a871fc29ffdd6a7d2",
         "key": "native.moderation.reports.default"
       },
       "route": {
@@ -115666,7 +115876,7 @@
         "status": "pending"
       },
       "responseSchema": {
-        "hash": "5a51ff684f067b7b07cdf20432cabec2730554bd018e5d311a9fc9ce9c204f84",
+        "hash": "9314a03719003754cbd2f9017c30b43487f91d38caabeae60dcc1d146eda9fe0",
         "key": "native.moderation.reports.clustered.default"
       },
       "route": {
@@ -115766,7 +115976,7 @@
         "status": "reviewed"
       },
       "responseSchema": {
-        "hash": "4d8a9e78d3d23a321cb739666bf15d023f9c244cffedfcfcf9a6f8114de279c8",
+        "hash": "8c6854fe8480ce6b40267051181576258661f27a73d7db62917beb77ced1b393",
         "key": "native.moderation.report-resolution.reviewed"
       },
       "route": {
