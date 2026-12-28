@@ -130,6 +130,7 @@ export async function fetchInner(
       context,
       cspNonce,
       dispatchUrl,
+      ifNoneMatch: request.headers.get('if-none-match'),
       edgeSession,
       env,
       ip,

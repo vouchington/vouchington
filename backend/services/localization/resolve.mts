@@ -28,7 +28,9 @@ export function localizationBatchPayload(request: LocalizationRequest): {
   return {
     etag: localizationEtag(batch.revision),
     revision: batch.revision,
-    body: serializeLocalizationBatch(batch),
+    get body() {
+      return serializeLocalizationBatch(batch)
+    },
   }
 }
 
@@ -49,10 +51,11 @@ export function localizationGetResult(
     locales: queryValues(query.locales),
     selectors: queryValues(query.selectors),
   })
+  const { etag } = payload
   if (etagMatches(ifNoneMatch, payload.revision)) {
-    return { status: 304, etag: payload.etag }
+    return { status: 304, etag }
   }
-  return { status: 200, etag: payload.etag, body: payload.body }
+  return { status: 200, etag, body: payload.body }
 }
 
 export function isLocalizationClientError(error: unknown): error is Error {
