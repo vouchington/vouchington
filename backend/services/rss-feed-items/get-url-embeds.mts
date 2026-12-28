@@ -1,5 +1,6 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
+import { primarySourceSql } from '@modules/feed-query-builders/primary-source-sql'
 import sql from 'sql-template-strings'
 import {
   type RawEmbedRow,
@@ -173,21 +174,20 @@ export async function getUrlEmbedsByUrlIds(
       ORDER BY rfi.id DESC
       LIMIT 1
     ) i ON true
+    -- The show is view_rss_feed_items' primary feed; an item that the view hides has none.
     LEFT JOIN LATERAL (
       SELECT
-        rf.id AS show_id, rf.title AS show_title,
-        t.slug AS show_topic_slug, t.topic_type AS show_topic_type
-      FROM rss_feed_item_sources rfis
-      JOIN rss_feeds rf ON rf.id = rfis.rss_feed_id AND rf.deleted_at IS NULL
-      JOIN topics t ON t.id = rf.topic_id AND t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL
-      WHERE rfis.rss_feed_item_id = i.rss_feed_item_id
-      ORDER BY rf.id ASC
-      LIMIT 1
+        primary_source.rss_feed_id AS show_id, primary_source.feed_title AS show_title,
+        primary_source.topic_slug AS show_topic_slug, primary_source.topic_type AS show_topic_type
+      FROM (`.append(primarySourceSql('i.rss_feed_item_id')).append(sql`
+      ) primary_source
+      WHERE primary_source.topic_deleted_at IS NULL
+        AND primary_source.merged_into_topic_id IS NULL
     ) sc ON true
     LEFT JOIN crawl c ON c.origin_url_id = u.id
     LEFT JOIN embed_crawl ec ON ec.origin_url_id = u.id
     WHERE u.id = ANY(${urlIds})
-  `,
+  `),
     options,
   )
   const result: Record<string, UrlEmbed> = {}

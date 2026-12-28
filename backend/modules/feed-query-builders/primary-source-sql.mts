@@ -2,7 +2,7 @@
  * The SQL that names the item whose sources are ranked: an outer item column, or the placeholder of a
  * statement's first bind value. Always one of these fixed strings, never input.
  */
-export type RssFeedItemIdSql = 'item.id' | 'rfi.id' | '$1'
+export type RssFeedItemIdSql = 'item.id' | 'rfi.id' | 'i.rss_feed_item_id' | '$1'
 
 /**
  * The primary source feed of an item, ranked as `view_rss_feed_items` ranks it. The view ranks every
@@ -18,6 +18,8 @@ export function primarySourceSql(itemIdSql: RssFeedItemIdSql): string {
         rss_feeds.declared_language,
         rss_feeds.title AS feed_title,
         topics.name AS topic_name,
+        topics.slug AS topic_slug,
+        topics.topic_type,
         topics.deleted_at AS topic_deleted_at,
         topics.merged_into_topic_id
       -- no-mistakes-disable-next-line postgres-required-predicates: the view ranks feeds of deleted and merged topics too, then drops the item when one wins; a caller that shows the item applies both predicates to the winner
