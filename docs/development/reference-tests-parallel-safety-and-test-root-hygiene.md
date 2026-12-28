@@ -18,6 +18,19 @@ An owner-directed partition lifecycle regression may need real child creation an
 - **Persistent dominant fixtures need deterministic cleanup.** A fixture that never decays out of a trending top-N (far-future UUIDv7, huge score) poisons that query for every later run. Use the self-cleaning `withDominantPostFixtures` helper so cleanup runs even on failure. This is a dataflow property, not a static rule.
 - **Shared-storage overlap waits must observe in-flight state.** Counting lock requests does not prove two clients overlap; wait until the first request callback has run or the persisted owner-lease count shows both claimants.
 
+## Private caches for statement budgets
+
+The platform statistics and route budget files each need a private Valkey cache. A cache generation change in another file can invalidate the warm entry being measured. Rate limiting and Bloom filters retain their original endpoints.
+
+For a local Bun diagnostic, initialize the backend worktree, load its test environment, and ensure Docker is available. From the repository root, select one exact budget file per invocation.
+
+```sh
+source .env
+node test-helpers/bun-test/platform-stats.mts backend/api/v1/platform-stats/platform-stats.test.mts --junit platform-stats.junit.xml
+```
+
+The Node parent prepares data stores and a private Valkey, runs the AWS and GCS emulators and isolated Bun test, then removes the owned cache. Each invocation pays the full startup cost. Use `pnpm exec vitest run --project backend-platform-stats-cache` for the full suite. CI continues to use Vitest.
+
 ## Fixtures
 
 - Persisted usernames use `safeUsername()` and persisted emails use `createUniqueTestEmail()`. A bare `Math.random()` suffix can be all-numeric, which collides with phone-number route matching, or exceed the length limit.
