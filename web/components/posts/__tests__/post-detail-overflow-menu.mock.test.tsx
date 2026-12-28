@@ -2,6 +2,7 @@ import { mockLucideReact } from '@/test-helpers/lucide-icons'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { MenuDialogHost } from '@/components/ui/menu-dialog'
 import type { Post } from '@/types/posts'
 import type { User } from '@/types/user'
 
@@ -107,10 +108,6 @@ vi.mock(import('../unpublish-from-community-menu-item'), () => ({
   ),
 }))
 
-vi.mock(import('../shareability'), () => ({
-  canSharePost: vi.fn<VitestLooseMock>().mockReturnValue(true),
-}))
-
 vi.mock(import('@/lib/links/entity-href'), () => ({
   createPostPathname: vi.fn<VitestLooseMock>().mockReturnValue('/discussion/test/edit'),
 }))
@@ -139,7 +136,7 @@ vi.mock(
   import('@/components/ui/dropdown-menu'),
   () =>
     ({
-      DropdownMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+      DropdownMenu: MenuDialogHost,
       DropdownMenuTrigger: ({ children }: { children: ReactNode }) => <div>{children}</div>,
       DropdownMenuContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
       DropdownMenuItem: ({
@@ -217,10 +214,10 @@ describe('PostDetailOverflowMenu', () => {
     expect(container.firstChild).toBeNull()
   })
 
-  it('renders null when authenticated as the post owner with no special permissions', () => {
+  it('lets the author add the post to a list without special permissions', () => {
     mockCurrentUser = { account_type: null, id: 'author-1', roles: [] } as User
-    const { container } = render(<PostDetailOverflowMenu post={basePost} />)
-    expect(container.firstChild).toBeNull()
+    render(<PostDetailOverflowMenu post={basePost} />)
+    expect(screen.getByRole('menuitem', { name: 'Add to List' })).toBeInTheDocument()
   })
 
   it('renders share and send items for authenticated non-owner on shareable post', () => {

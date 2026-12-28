@@ -8,6 +8,7 @@ export type PostOverflowViewModel = Pick<
   | 'slug'
   | 'title'
   | 'clearance_status'
+  | 'archived_at'
   | 'post_type'
   | 'privacy'
   | 'broadcast'
@@ -44,6 +45,7 @@ export interface PostOverflowContext {
 }
 
 export interface PostOverflowVisibility {
+  canAddToList: boolean
   canShare: boolean
   canSharePublicly: boolean
   canReport: boolean
@@ -69,6 +71,7 @@ export function getPostOverflowVisibility(
   // so sharing and reporting are refused too.
   if (!isAuthenticated || isReadOnlyCommunityReview(post.community_review_state)) {
     return {
+      canAddToList: false,
       canShare: false,
       canSharePublicly: false,
       canReport: false,
@@ -80,6 +83,12 @@ export function getPostOverflowVisibility(
   }
 
   return {
+    canAddToList:
+      currentUserId != null &&
+      post.post_type !== 'comment' &&
+      post.clearance_status === 'approved' &&
+      !post.archived_at &&
+      !post.community_review_state,
     canShare: canSharePost(post) && currentUserId != null && currentUserId !== post.created_by_id,
     canSharePublicly: canSharePublicly(post),
     canReport:

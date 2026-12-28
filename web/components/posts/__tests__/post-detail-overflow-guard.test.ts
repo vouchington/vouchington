@@ -32,6 +32,7 @@ describe('getPostOverflowVisibility', () => {
   it('returns all false when unauthenticated', () => {
     const v = getPostOverflowVisibility(BASE_POST, { ...AUTH_CONTEXT, isAuthenticated: false })
     expect(v).toEqual({
+      canAddToList: false,
       canShare: false,
       canSharePublicly: false,
       canReport: false,
@@ -40,6 +41,16 @@ describe('getPostOverflowVisibility', () => {
       canLock: false,
       canUnpublish: false,
     })
+  })
+
+  it('allows a published post in lists but excludes archived and pending posts', () => {
+    expect(getPostOverflowVisibility(BASE_POST, AUTH_CONTEXT).canAddToList).toBe(true)
+    const archived = { ...BASE_POST, archived_at: '2026-01-01T00:00:00Z' }
+    expect(getPostOverflowVisibility(archived, AUTH_CONTEXT).canAddToList).toBe(false)
+    expect(
+      getPostOverflowVisibility({ ...BASE_POST, clearance_status: 'pending' }, AUTH_CONTEXT)
+        .canAddToList,
+    ).toBe(false)
   })
 
   it('canSharePublicly: true for the author of an approved post everyone can see', () => {
