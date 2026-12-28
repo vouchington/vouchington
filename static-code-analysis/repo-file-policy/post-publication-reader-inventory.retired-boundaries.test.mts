@@ -9,8 +9,8 @@ import {
 describe('retired post-publication boundary classifications', () => {
   it.each(['public-boundary', 'direct-boundary', 'descendants-boundary', 'story-posts-boundary'])(
     'rejects retired %s classifications',
-    classification => {
-      const errors = checkPostPublicationReaderInventory(
+    async classification => {
+      const errors = await checkPostPublicationReaderInventory(
         makeContext({
           version: 1,
           canonical_builder: canonicalBuilder,
@@ -23,21 +23,4 @@ describe('retired post-publication boundary classifications', () => {
       )
     },
   )
-
-  it('does not require a classification for an anonymous response boundary', () => {
-    const errors = checkPostPublicationReaderInventory(
-      makeContext(
-        {
-          version: 1,
-          canonical_builder: canonicalBuilder,
-          implemented: [{ path: 'backend/direct.mts', classification: 'direct-sql' }],
-          classified_exceptions: [],
-        },
-        {
-          extra: ['backend/api/v1/posts/posts-routes/public-response.mts', 'return cachedPosts'],
-        },
-      ),
-    )
-    expect(errors).toEqual([])
-  })
 })

@@ -1,3 +1,4 @@
+import type { SqlRelationsOptions, SqlRelationsUnresolvedReason } from 'no-mistakes'
 import type {
   ReaderSourceAnalysisOptions,
   ReaderSqlTemplateOptions,
@@ -11,6 +12,48 @@ export const SQL_TEMPLATE_OPTIONS: ReaderSqlTemplateOptions = {
     ['@data-stores/psql', new Set(['read', 'write', 'query', 'readStream', 'explainAnalyze'])],
   ]),
 }
+
+export const POST_RELATION_OPTIONS = {
+  sqlTags: [{ module: 'sql-template-strings', name: 'default' }],
+  importSpecifier: '@data-stores/psql',
+  extraExecutorNames: [
+    'readPool',
+    'writePool',
+    'readStream',
+    'explainAnalyze',
+    'createAsyncGeneratorFromCursor',
+    'readWithHnswSettings',
+  ],
+  executorFactoryNames: [
+    'beginTransaction',
+    'beginBoundedTransaction',
+    'checkoutPoolClient',
+    'getTransactionClient',
+  ],
+  executorTypeNames: [
+    'TransactionQuery',
+    'QueryExecutor',
+    'OwnedTransaction',
+    'PoolClient',
+    'QueryOptions',
+  ],
+  relations: ['posts', 'view_posts', 'story_posts'],
+} satisfies Omit<SqlRelationsOptions, 'files' | 'root'>
+
+export const POST_QUALIFIERS: ReadonlySet<string> = new Set([
+  'post',
+  'posts',
+  'view_posts',
+  'story_posts',
+])
+
+/** Nothing in the file, or in the template, was read, so a reader there would go unseen. */
+export const UNREADABLE_REASONS: ReadonlySet<SqlRelationsUnresolvedReason> = new Set([
+  'unreadable-file',
+  'unsupported-file',
+  'parse-error',
+  'unknown-tag',
+])
 
 export function readerSourceOptions(symbols: string[]): ReaderSourceAnalysisOptions {
   const canonicalImports = new Map(symbols.map(symbol => [symbol, allowedImportSources(symbol)]))

@@ -1,3 +1,5 @@
+import { sqlRelations } from 'no-mistakes'
+
 import type { SharedContext } from 'vouchington-tooling/shared-context'
 import {
   extractStaticSqlTemplateQuasis as extractSqlTemplateQuasis,
@@ -5,7 +7,10 @@ import {
 } from 'vouchington-tooling/post-publication-inventory'
 
 import {
+  POST_QUALIFIERS,
+  POST_RELATION_OPTIONS,
   SQL_TEMPLATE_OPTIONS,
+  UNREADABLE_REASONS,
   readerSourceOptions,
 } from './post-publication-reader-inventory-config.mts'
 
@@ -35,31 +40,39 @@ const PUBLIC_READER_SCOPES = [
   'backend/services/users/metrics-batch-sql.mts',
 ]
 
-export function discoverPublicPostReaders(ctx: SharedContext): string[] {
-  const readers: string[] = []
-  for (const path of ctx.trackedFiles) {
-    if (
-      !path.endsWith('.mts') ||
-      path.includes('/__tests__/') ||
-      path.includes('.test.') ||
-      !PUBLIC_READER_SCOPES.some(prefix => path.startsWith(prefix))
-    ) {
-      continue
-    }
-    const content = ctx.readTrackedFile?.(path)
-    if (!content || !content.includes('sql')) continue
-    const referencesPostRows =
-      /\b(?:FROM|JOIN)\s+(?:view_)?posts\b/i.test(content) ||
-      /\bposts?\.(?:id|root_post_id|deleted_at|approved_at|archived_at|privacy|broadcast|post_type|community_id)\b/.test(
-        content,
-      ) ||
-      content.includes('story_posts')
-    const buildsReaderSql =
-      /\bSELECT\b/i.test(content) ||
-      /(?:query-builder|search-filters|eligible-posts-cte)/.test(path)
-    if (referencesPostRows && buildsReaderSql) readers.push(path)
+/** Finds files in the public scopes whose SQL reads posts, or is a fragment that names them. */
+export async function discoverPublicPostReaders(ctx: SharedContext): Promise<string[]> {
+  const candidates = ctx.trackedFiles.filter(
+    path =>
+      path.endsWith('.mts') &&
+      !path.includes('/__tests__/') &&
+      !path.includes('.test.') &&
+      PUBLIC_READER_SCOPES.some(prefix => path.startsWith(prefix)),
+  )
+  const [first, ...rest] = candidates
+  if (!first) return []
+  const { relations, qualifiers, unresolved } = await sqlRelations({
+    root: ctx.repoRoot,
+    files: [first, ...rest],
+    ...POST_RELATION_OPTIONS,
+  })
+  const unreadable = unresolved.filter(({ reason }) => UNREADABLE_REASONS.has(reason))
+  if (unreadable.length > 0) {
+    throw new Error(
+      `Could not read SQL in public post reader scopes:\n${unreadable
+        .map(({ file, line, reason }) => `${file}:${line}: ${reason}`)
+        .join('\n')}`,
+    )
   }
-  return readers
+  const readers = new Set<string>()
+  for (const { file, access } of relations) {
+    if (access !== 'write') readers.add(file)
+  }
+  // A fragment names posts only through its columns; the query it joins holds the FROM.
+  for (const { file, qualifier } of qualifiers) {
+    if (POST_QUALIFIERS.has(qualifier)) readers.add(file)
+  }
+  return candidates.filter(path => readers.has(path))
 }
 
 /** Extracts static SQL template quasis and reassembles local SQLStatement append chains. */

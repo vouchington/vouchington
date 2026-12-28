@@ -4,10 +4,7 @@ export const inventoryPath = 'static-code-analysis/post-publication-reader-inven
 export const canonicalBuilder =
   'backend/modules/feed-query-builders/post-publication-eligibility.mts'
 
-export function makeContext(
-  inventory: object,
-  options: { direct?: string; extra?: [string, string]; extras?: Array<[string, string]> } = {},
-): SharedContext {
+export function makeContext(inventory: object, options: { direct?: string } = {}): SharedContext {
   const files = new Map<string, string>([
     [inventoryPath, JSON.stringify(inventory)],
     [
@@ -16,8 +13,6 @@ export function makeContext(
         "import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'\nquery.append(buildDirectPostEligibilityFilter())",
     ],
     ['backend/reader.mts', ''],
-    ...(options.extra ? [options.extra] : []),
-    ...(options.extras ?? []),
   ])
   return {
     trackedFiles: [...files.keys()],

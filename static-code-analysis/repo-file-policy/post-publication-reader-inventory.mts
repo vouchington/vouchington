@@ -11,7 +11,7 @@ import {
   type ReaderInventory,
 } from './post-publication-reader-inventory-types.mts'
 
-export function checkPostPublicationReaderInventory(ctx: SharedContext): string[] {
+export async function checkPostPublicationReaderInventory(ctx: SharedContext): Promise<string[]> {
   const errors: string[] = []
   if (!ctx.trackedFileSet.has(INVENTORY_PATH)) {
     if (ctx.trackedFileSet.has(CANONICAL_BUILDER)) {
@@ -60,7 +60,7 @@ export function checkPostPublicationReaderInventory(ctx: SharedContext): string[
     errors.push(`${INVENTORY_PATH}: a reader path may have only one classification`)
   }
   for (const row of inventory.implemented) errors.push(...validateImplementedComposition(ctx, row))
-  for (const path of discoverPublicPostReaders(ctx)) {
+  for (const path of await discoverPublicPostReaders(ctx)) {
     if (!classifiedPaths.has(path)) {
       errors.push(`${INVENTORY_PATH}: unclassified public post reader ${path}`)
     }
