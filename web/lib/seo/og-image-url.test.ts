@@ -36,6 +36,7 @@ function buildLandingPage(items: LandingPageItem[]): PublicLandingPage {
       display_name: 'Alice',
       markdown: '',
     },
+    user_bio_html: null,
     landing_page: {
       id: 'lp-1',
       user_id: 'user-1',

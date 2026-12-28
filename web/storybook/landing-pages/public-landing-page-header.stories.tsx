@@ -22,7 +22,7 @@ export const RewardsSetup: Story = {
     profileImagePath: null,
     subtitle: page.subtitle,
     title: page.title,
-    userMarkdown: user.markdown,
+    userBioHtml: publicLandingPage.user_bio_html,
     detectedLanguage: user.lingua_rs_detected_language,
     username: user.username,
   },

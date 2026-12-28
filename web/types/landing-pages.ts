@@ -92,6 +92,8 @@ export type LandingPageItemInput =
 
 export interface PublicLandingPage {
   user: PublicLandingPageUser
+  /** The owner's bio rendered like the profile's; null without a bio. */
+  user_bio_html: string | null
   landing_page: LandingPageWithItems
   /** False when the page must be `noindex`: a suspended owner or no public items. */
   is_search_indexable: boolean

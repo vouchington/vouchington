@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { PublicLandingPageHeader } from '../public-landing-page-header'
 import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
@@ -32,7 +32,7 @@ describe('PublicLandingPageHeader', () => {
         displayName='Alex'
         profileImagePath={null}
         title='Links'
-        userMarkdown='Bonjour'
+        userBioHtml='<p>Bonjour</p>'
         detectedLanguage='fr-CA'
         username='alex'
       />,
@@ -51,13 +51,31 @@ describe('PublicLandingPageHeader', () => {
         displayName='Alex'
         profileImagePath={null}
         title='Links'
-        userMarkdown='Hello'
+        userBioHtml='<p>Hello</p>'
         detectedLanguage={null}
         username='alex'
       />,
     )
 
     expect(container.querySelector('[lang]')).toHaveAttribute('lang', '')
-    expect(container.querySelector('pre')).toHaveAttribute('dir', 'auto')
+    expect(container.querySelector('[lang]')).toHaveAttribute('dir', 'auto')
+  })
+
+  it('renders the bio HTML with the profile link handling', async () => {
+    render(
+      <PublicLandingPageHeader
+        canonicalHref='/user/alex'
+        displayName='Alex'
+        profileImagePath={null}
+        title='Links'
+        userBioHtml='<p><strong>Hello</strong> <a href="https://example.com/me" rel="nofollow ugc noopener">site</a></p>'
+        username='alex'
+      />,
+    )
+
+    expect(screen.getByText('Hello').tagName).toBe('STRONG')
+    const link = screen.getByRole('link', { name: 'site' })
+    expect(link).toHaveAttribute('rel', 'nofollow ugc noopener')
+    await waitFor(() => expect(link.getAttribute('href')).toContain('utm_source='))
   })
 })

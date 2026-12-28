@@ -45,7 +45,7 @@ export function PublicLandingPageView({ data, canonicalPath, t }: Props) {
           profileImagePath={profileImagePath ?? null}
           subtitle={data.landing_page.subtitle}
           title={data.landing_page.title}
-          userMarkdown={data.user.markdown}
+          userBioHtml={data.user_bio_html}
           detectedLanguage={data.user.lingua_rs_detected_language}
           username={data.user.username}
         />
