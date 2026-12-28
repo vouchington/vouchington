@@ -1,5 +1,6 @@
+import { spyOnLoadedProviderFetch } from '@voucha/test-helpers/provider-http'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type * as Undici from 'undici'
+import type * as Undici from 'undici/index.js'
 import { v7 } from 'uuid'
 import { expectSessionCookieExpiry } from '@voucha/test-helpers/api/session-cookie'
 import {
@@ -10,19 +11,20 @@ import {
   signSessionJwt,
 } from '@ts-shared/session-jwt'
 
-const mockFetch = vi.fn<typeof Undici.fetch>()
+const mockFetch = vi.hoisted(() => vi.fn<typeof Undici.fetch>())
 
 vi.resetModules()
-vi.doMock<typeof import('undici')>(import('undici'), async () => {
-  const actual = await vi.importActual<typeof import('undici')>('undici')
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async () => {
+  const actual = await vi.importActual<typeof import('undici/index.js')>('undici/index.js')
   return { ...actual, fetch: mockFetch }
 })
 
 const { createRandomString, createRandomTestProviderUserId } = await import('@voucha/test-helpers')
 const { createRequest } = await import('@voucha/test-helpers/api/server')
-const { Response: UndiciResponse } = await import('undici')
+const { Response: UndiciResponse } = await import('undici/index.js')
 
 describe('POST /api/v1/auth/oauth/github/continue success', () => {
+  beforeEach(() => spyOnLoadedProviderFetch(mockFetch))
   beforeEach(() => {
     mockFetch.mockReset()
   })

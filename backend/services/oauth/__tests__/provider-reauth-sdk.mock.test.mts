@@ -1,3 +1,4 @@
+import { spyOnLoadedProviderFetch } from '@voucha/test-helpers/provider-http'
 import { consumeTestAccountChangeProof } from '@voucha/test-helpers/account-change'
 import { createHash } from 'node:crypto'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,7 +14,7 @@ import {
   unsuspendTestUser,
 } from '@voucha/test-helpers'
 import { disconnectOAuthAccount } from '../../my/oauth-account.mts'
-import type { fetch as undiciFetch } from 'undici'
+import type { fetch as undiciFetch } from 'undici/index.js'
 import {
   createSignedJwt,
   makeAppleJwk,
@@ -25,9 +26,9 @@ const now = Date.now()
 vi.stubEnv('APPLE_CLIENT_ID', clientId)
 vi.stubEnv('GOOGLE_CLIENT_ID', clientId)
 vi.resetModules()
-const fetchSpy = vi.fn<typeof undiciFetch>()
-vi.doMock<typeof import('undici')>(import('undici'), async () => {
-  const actual = await vi.importActual<typeof import('undici')>('undici')
+const fetchSpy = vi.hoisted(() => vi.fn<typeof undiciFetch>())
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async () => {
+  const actual = await vi.importActual<typeof import('undici/index.js')>('undici/index.js')
   return { ...actual, fetch: fetchSpy }
 })
 const { beginSdkProviderReAuth, completeSdkProviderReAuth } =
@@ -35,6 +36,7 @@ const { beginSdkProviderReAuth, completeSdkProviderReAuth } =
 const { readProviderReAuthChallenge } = await import('../provider-reauth-challenge.mts')
 
 describe('provider assertion reauthentication', () => {
+  beforeEach(() => spyOnLoadedProviderFetch(fetchSpy))
   beforeEach(() => {
     fetchSpy.mockResolvedValue(makeFetchResponse(makeAppleJwk('reauth-key')))
   })
@@ -42,7 +44,7 @@ describe('provider assertion reauthentication', () => {
   afterAll(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
-    vi.doUnmock('undici')
+    vi.doUnmock('undici/index.js')
   })
 
   describe.each(['google', 'apple'] as const)('%s linked-provider reauthentication', provider => {

@@ -111,3 +111,13 @@ export function installMockAgentDefaultFetchForTest(
     simple.mockRestore()
   }
 }
+
+// After vi.resetModules(), Bun can retain an earlier fetch binding in the SDK. The
+// file's module mock covers fresh imports. Spy on the retained binding for this test.
+// Vitest replaces the entire graph and its ESM namespace is immutable.
+export async function spyOnLoadedProviderFetch(fetch: typeof undiciFetch) {
+  if (!process.versions.bun || '__vitest_worker__' in globalThis) return
+  const original = await vi.importActual<typeof import('undici/index.js')>('undici/index.js')
+  const spy = vi.spyOn(original, 'fetch').mockImplementation(fetch)
+  return () => spy.mockRestore()
+}
