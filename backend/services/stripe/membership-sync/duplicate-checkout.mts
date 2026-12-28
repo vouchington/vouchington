@@ -15,7 +15,7 @@ export type KeptStripeSubscription = {
 /**
  * A member holds one Stripe subscription. A second one bought through Checkout is queued to be
  * canceled and refunded in full. A second one that is left billing, because the kept one is failing
- * or it was created outside the product, is reported to operators once.
+ * or missing at Stripe, or it was created outside the product, is reported to operators once.
  *
  * Returns the kept subscription's id when the caller has yet to read it from Stripe: the database
  * may not have recorded its cancellation yet, and provider calls stay outside the transaction.
@@ -37,7 +37,6 @@ export async function recordDuplicateStripeCheckoutWork(
   if (!keptSubscriptionId || keptSubscriptionId === subscription.id) return null
   const boughtThroughCheckout = !!subscription.metadata?.membership_purchase_intent_id
   if (keptSubscription?.id !== keptSubscriptionId) return keptSubscriptionId
-  if (keptSubscription.status === 'resource_missing' && !boughtThroughCheckout) return null
   if (keptSubscription.status === 'canceled' || keptSubscription.status === 'incomplete_expired') {
     // The new subscription replaces the kept one once its cancellation is recorded, so a Checkout
     // purchase's webhook is retried until then. A Checkout return leaves that to the webhook.

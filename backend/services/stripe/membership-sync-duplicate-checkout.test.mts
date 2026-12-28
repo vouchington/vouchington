@@ -125,26 +125,30 @@ describe('a second Stripe Checkout for one member', () => {
     },
   )
 
-  it('reports a missing current subscription once without reversing Checkout', async () => {
-    const signal = vi.spyOn(onError, 'recordStripeSubscriptionLeftBilling')
-    const { member, kept, duplicate } = await payTwoCheckouts()
-    await kept.deliver()
-    kept.forget()
-    await duplicate.deliver()
-    await duplicate.deliver()
-    expect(signal).toHaveBeenCalledExactlyOnceWith({
-      subscriptionId: duplicate.id,
-      keptSubscriptionId: kept.id,
-      keptSubscriptionStatus: 'resource_missing',
-      reason: 'kept-subscription-missing',
-    })
-    await expect(getMembershipByUserId(member)).resolves.toMatchObject({
-      stripe_subscription_id: kept.id,
-    })
-    await expect(
-      readTestStripePurchaseCollisionWorkForSubscription(duplicate.id),
-    ).resolves.toHaveLength(0)
-  })
+  it.each(['Checkout', 'outside Checkout'])(
+    'reports a missing current subscription once without reversing a purchase (%s)',
+    async purchase => {
+      const signal = vi.spyOn(onError, 'recordStripeSubscriptionLeftBilling')
+      const { member, kept, duplicate } = await payTwoCheckouts()
+      await kept.deliver()
+      if (purchase === 'outside Checkout') duplicate.subscription.metadata = {}
+      kept.forget()
+      await duplicate.deliver()
+      await duplicate.deliver()
+      expect(signal).toHaveBeenCalledExactlyOnceWith({
+        subscriptionId: duplicate.id,
+        keptSubscriptionId: kept.id,
+        keptSubscriptionStatus: 'resource_missing',
+        reason: 'kept-subscription-missing',
+      })
+      await expect(getMembershipByUserId(member)).resolves.toMatchObject({
+        stripe_subscription_id: kept.id,
+      })
+      await expect(
+        readTestStripePurchaseCollisionWorkForSubscription(duplicate.id),
+      ).resolves.toHaveLength(0)
+    },
+  )
 
   it.each([
     ['past_due', 'past_due', 'kept-subscription-not-current'],

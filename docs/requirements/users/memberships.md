@@ -76,8 +76,9 @@ active or trialing.
 
 A second subscription can keep billing when the first is failing or the purchase happened outside
 Checkout. If Stripe cannot find the current subscription (`kept-subscription-missing`), we keep
-the membership unchanged and leave the Checkout purchase for staff review without waiting for
-a cancellation. We do not automatically cancel or refund either subscription in these cases.
+the membership unchanged and report the second subscription once for staff review, whether or
+not it came through Checkout. We neither wait for a cancellation nor automatically cancel
+or refund either subscription.
 
 Sentry reports `stripe_subscription_left_billing` with both subscription ids and no member data.
 After an unpaid subscription or an ended pause, `kept-subscription-replaced` means the second

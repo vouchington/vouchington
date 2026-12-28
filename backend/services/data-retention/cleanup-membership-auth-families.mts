@@ -48,7 +48,10 @@ export async function cleanupMembershipFamilies(
       deliveredMembershipEntitlementEffects: withLimits(
         options.deliveredMembershipEntitlementEffects,
       ),
-      stripeLeftBillingReports: withLimits(options.stripeLeftBillingReports),
+      stripeLeftBillingReports: {
+        ...options.stripeLeftBillingReports,
+        batchSize: options.stripeLeftBillingReports?.batchSize ?? limits.batchSize,
+      },
       endedMembershipRenewalNotices: withLimits(options.endedMembershipRenewalNotices),
       terminalGooglePlayAcknowledgments: withLimits(options.terminalGooglePlayAcknowledgments),
     },

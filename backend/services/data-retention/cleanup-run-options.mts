@@ -1,6 +1,7 @@
 import type { AgentModerationCleanupContinuation } from './cleanup-agent-moderations.mts'
 import type { AiRerunOutcomeCleanupOptions } from './cleanup-ai-rerun-outcomes.mts'
 import type { PaymentLedgerCleanupOptions } from './cleanup-payment-ledgers.mts'
+import type { StripeLeftBillingReportCleanupOptions } from './cleanup-stripe-left-billing-reports.mts'
 import type { MembershipOperationalCleanupOptions } from './cleanup-membership-operational.mts'
 import type { PaymentOperationCleanupOptions } from './cleanup-payment-operations.mts'
 import type { NotificationEmailCleanupOptions } from './cleanup-notification-email.mts'
@@ -60,7 +61,7 @@ export type DataRetentionCleanupOptions = {
   expiredTopicImportAttempts?: OptionalRetentionLimits<ExpiryCleanupOptions>
   terminalNotificationPushIntents?: OptionalRetentionLimits<CleanupOptions>
   deliveredMembershipEntitlementEffects?: OptionalRetentionLimits<MembershipOperationalCleanupOptions>
-  stripeLeftBillingReports?: OptionalRetentionLimits<MembershipOperationalCleanupOptions>
+  stripeLeftBillingReports?: StripeLeftBillingReportCleanupOptions
   endedMembershipRenewalNotices?: OptionalRetentionLimits<MembershipOperationalCleanupOptions>
   terminalGooglePlayAcknowledgments?: OptionalRetentionLimits<MembershipOperationalCleanupOptions>
   terminalStripeEventWork?: OptionalRetentionLimits<PaymentOperationCleanupOptions>

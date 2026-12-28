@@ -7,9 +7,14 @@ import { getStripeLeftBillingReportRetentionDays } from './config.mts'
 import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
 import { normalizePositiveInteger } from './normalize-positive-integer.mts'
 
+export type StripeLeftBillingReportCleanupOptions = Pick<
+  MembershipOperationalCleanupOptions,
+  'batchSize' | 'now' | 'recordIds' | 'lowerBoundDate'
+>
+
 /** One indexed page per job. A full page schedules a membership continuation. */
 export async function cleanupStripeLeftBillingReports(
-  options: MembershipOperationalCleanupOptions,
+  options: StripeLeftBillingReportCleanupOptions,
 ) {
   const cutoff = getRetentionCutoffDate(getStripeLeftBillingReportRetentionDays(), options.now)
   const before = getMinUuidv7ForDate(cutoff)

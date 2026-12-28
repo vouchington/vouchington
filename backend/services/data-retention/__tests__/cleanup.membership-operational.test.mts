@@ -1,5 +1,5 @@
 import { cleanupMembershipFamilies } from '../cleanup-membership-auth-families.mts'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, expectTypeOf, it, onTestFinished } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import {
   acquireMembershipOperationalRetentionTestLock,
@@ -29,11 +29,16 @@ describe('membership operational retention', () => {
     const effect = await createDeliveredMembershipEffectForRetention(user.id, dueAt)
     const noticeId = await createEndedMembershipRenewalNoticeForRetention(user.id, dueAt)
 
+    type Reports = NonNullable<
+      Parameters<typeof cleanupMembershipFamilies>[1]['stripeLeftBillingReports']
+    >
+    expectTypeOf<Reports>().not.toHaveProperty('retentionDays')
+    expectTypeOf<Reports>().not.toHaveProperty('maxBatches')
     const window = { batchSize: 100, maxBatches: 1, lowerBoundDate: new Date(dueAt.getTime() - 1) }
     const result = await cleanupMembershipOperational(
       {
         deliveredMembershipEntitlementEffects: window,
-        stripeLeftBillingReports: window,
+        stripeLeftBillingReports: { lowerBoundDate: window.lowerBoundDate },
         endedMembershipRenewalNotices: window,
         terminalGooglePlayAcknowledgments: window,
       },
