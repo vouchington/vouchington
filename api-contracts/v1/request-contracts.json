@@ -842,7 +842,9 @@
     "GET:/api/v1/admin/topic-claims": {
       "additionalProperties": false,
       "properties": {
-        "page_info": { "$ref": "#/components/schemas/PageInfo" },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
         "claims": {
           "items": {
             "$ref": "#/components/schemas/TopicClaim"
@@ -5956,7 +5958,9 @@
                             }
                           ]
                         },
-                        "removed_from_community": { "type": "boolean" },
+                        "removed_from_community": {
+                          "type": "boolean"
+                        },
                         "target_is_restricted": {
                           "type": "boolean"
                         },
@@ -6219,7 +6223,9 @@
                       }
                     ]
                   },
-                  "removed_from_community": { "type": "boolean" },
+                  "removed_from_community": {
+                    "type": "boolean"
+                  },
                   "target_is_restricted": {
                     "type": "boolean"
                   },
@@ -25725,10 +25731,32 @@
         "preview": {
           "additionalProperties": false,
           "properties": {
-            "declared_language": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-            "lingua_rs_detected_language": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-            "text": { "type": "string" },
-            "truncated": { "type": "boolean" }
+            "declared_language": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "lingua_rs_detected_language": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "text": {
+              "type": "string"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
           },
           "required": ["declared_language", "lingua_rs_detected_language", "text", "truncated"],
           "type": "object"
@@ -28284,7 +28312,9 @@
         "target_is_anonymous": {
           "type": "boolean"
         },
-        "removed_from_community": { "type": "boolean" },
+        "removed_from_community": {
+          "type": "boolean"
+        },
         "target_is_restricted": {
           "type": "boolean"
         },
@@ -33817,12 +33847,43 @@
               "type": "string"
             }
           ]
+        },
+        "user_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "creator_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "revoker_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
         }
       },
       "required": [
         "created_at",
         "created_by_id",
         "creator_display_name",
+        "creator_is_deleted",
         "creator_username",
         "id",
         "reason",
@@ -33832,12 +33893,14 @@
         "revoked_at",
         "revoked_by_id",
         "revoker_display_name",
+        "revoker_is_deleted",
         "revoker_username",
         "source_flag_id",
         "source_flag_type",
         "updated_at",
         "user_display_name",
         "user_id",
+        "user_is_deleted",
         "user_username"
       ],
       "type": "object"
@@ -33992,12 +34055,43 @@
               "type": "string"
             }
           ]
+        },
+        "user_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "creator_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "revoker_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
         }
       },
       "required": [
         "created_at",
         "created_by_id",
         "creator_display_name",
+        "creator_is_deleted",
         "creator_username",
         "id",
         "reason",
@@ -34007,12 +34101,14 @@
         "revoked_at",
         "revoked_by_id",
         "revoker_display_name",
+        "revoker_is_deleted",
         "revoker_username",
         "source_flag_id",
         "source_flag_type",
         "updated_at",
         "user_display_name",
         "user_id",
+        "user_is_deleted",
         "user_username"
       ],
       "type": "object"
@@ -34153,6 +34249,16 @@
               "type": "string"
             }
           ]
+        },
+        "resolver_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
         }
       },
       "required": [
@@ -34172,6 +34278,7 @@
         "resolved_at",
         "resolved_by_id",
         "resolver_display_name",
+        "resolver_is_deleted",
         "resolver_username",
         "rss_feed_item_id"
       ],
@@ -34653,9 +34760,12 @@
               "type": "string"
             }
           ]
+        },
+        "is_deleted": {
+          "type": "boolean"
         }
       },
-      "required": ["id", "profile_image_id", "username", "verified_display_name"],
+      "required": ["id", "is_deleted", "profile_image_id", "username", "verified_display_name"],
       "type": "object"
     },
     "ReviewDisputePostContent": {
@@ -41926,7 +42036,9 @@
         "target_is_anonymous": {
           "type": "boolean"
         },
-        "removed_from_community": { "type": "boolean" },
+        "removed_from_community": {
+          "type": "boolean"
+        },
         "target_is_restricted": {
           "type": "boolean"
         },
@@ -43467,7 +43579,10 @@
     "DELETE:/api/v1/posts/:idOrSlug": {
       "query": {
         "properties": {
-          "expected_removed": { "enum": ["true"], "type": "string" }
+          "expected_removed": {
+            "enum": ["true"],
+            "type": "string"
+          }
         },
         "type": "object"
       },
@@ -44086,9 +44201,18 @@
     "GET:/api/v1/admin/topic-claims": {
       "query": {
         "properties": {
-          "after": { "type": "string" },
-          "limit": { "default": 25, "maximum": 100, "minimum": 1, "type": "integer" },
-          "verified_only": { "type": "boolean" }
+          "after": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "verified_only": {
+            "type": "boolean"
+          }
         },
         "type": "object"
       }
@@ -45765,7 +45889,9 @@
       "query": {
         "additionalProperties": false,
         "properties": {
-          "token": { "type": "string" }
+          "token": {
+            "type": "string"
+          }
         },
         "type": "object"
       }
@@ -52197,7 +52323,9 @@
       "body": {
         "additionalProperties": false,
         "properties": {
-          "token": { "type": "string" }
+          "token": {
+            "type": "string"
+          }
         },
         "required": ["token"],
         "type": "object"

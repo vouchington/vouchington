@@ -57,6 +57,7 @@ describe('DisputeRow', () => {
           username: 'claimant',
           verified_display_name: 'Claimant Name',
           profile_image_id: null,
+          is_deleted: false,
         },
       }),
     })

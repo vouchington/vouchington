@@ -9,12 +9,17 @@ type FlagLabelRow = {
   entity_label: string
   resolver_username: string | null
   resolver_display_name: string | null
+  resolver_is_deleted: boolean | null
   reported_username: string | null
 }
 
 export type ReportFlagLabels = Pick<
   FlagLabelRow,
-  'entity_label' | 'resolver_username' | 'resolver_display_name' | 'reported_username'
+  | 'entity_label'
+  | 'resolver_username'
+  | 'resolver_display_name'
+  | 'resolver_is_deleted'
+  | 'reported_username'
 >
 
 export function attachReportIntegrityFlagLabels<T extends FlagIdentity>(
@@ -28,6 +33,7 @@ export function attachReportIntegrityFlagLabels<T extends FlagIdentity>(
       entity_label: fact?.entity_label ?? flag.flag_type,
       resolver_username: fact?.resolver_username ?? null,
       resolver_display_name: fact?.resolver_display_name ?? null,
+      resolver_is_deleted: fact?.resolver_is_deleted ?? null,
       reported_username: fact?.reported_username ?? null,
     }),
     query,

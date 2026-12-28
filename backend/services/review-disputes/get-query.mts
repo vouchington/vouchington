@@ -34,7 +34,8 @@ export const DISPUTE_SELECT = sql`
       'id', rd.disputant_user_id,
       'username', disputant.username,
       'verified_display_name', disputant.verified_display_name,
-      'profile_image_id', disputant.profile_image_id
+      'profile_image_id', disputant.profile_image_id,
+      'is_deleted', disputant.id IS NULL
     ),
     'review', jsonb_build_object(
       'post', jsonb_build_object(
@@ -107,7 +108,8 @@ export const DISPUTE_SUMMARY_SELECT = sql`
     'id', rd.disputant_user_id,
     'username', disputant.username,
     'verified_display_name', disputant.verified_display_name,
-    'profile_image_id', disputant.profile_image_id
+    'profile_image_id', disputant.profile_image_id,
+    'is_deleted', disputant.id IS NULL
   ) AS disputant
 `
 

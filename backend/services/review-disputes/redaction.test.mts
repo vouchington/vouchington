@@ -41,6 +41,7 @@ function makeDispute(overrides: Partial<ReviewDisputeResponse> = {}): ReviewDisp
         username: 'private-disputant',
         verified_display_name: null,
         profile_image_id: null,
+        is_deleted: false,
       },
       review: {
         post: {
@@ -89,6 +90,7 @@ describe('redactReviewDispute', () => {
       'resolved_by_id',
       'latest_lifecycle_change_id',
       'staff_context',
+      'is_deleted',
     ]) {
       expect(rawJson).not.toContain(`"${field}"`)
     }
@@ -154,6 +156,7 @@ function makeSummary(overrides: Partial<ReviewDisputeSummary> = {}): ReviewDispu
       username: 'claimant',
       verified_display_name: null,
       profile_image_id: null,
+      is_deleted: false,
     },
     has_ai_draft: true,
     has_draft: true,
@@ -176,6 +179,7 @@ describe('listRedactedReviewDisputes', () => {
       expect(row).not.toHaveProperty('post_slug')
       expect(row).not.toHaveProperty('has_ai_draft')
       expect(row).not.toHaveProperty('has_draft')
+      expect(JSON.stringify(row)).not.toContain('"is_deleted"')
     }
   })
 

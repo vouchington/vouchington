@@ -43,22 +43,28 @@ export function IntegrityPenaltyRow<P extends IntegrityPenaltyRecord>({
   const isReconciling = !!state.reconciliationRequired[penalty.id]
   const userLabel = getUserLabel(
     {
+      id: penalty.user_id,
       username: penalty.user_username,
       display_account: { name: penalty.user_display_name },
+      is_deleted: penalty.user_is_deleted ?? undefined,
     },
     t,
   )
   const creatorLabel = getUserLabel(
     {
+      id: penalty.created_by_id ?? undefined,
       username: penalty.creator_username,
       display_account: { name: penalty.creator_display_name },
+      is_deleted: penalty.creator_is_deleted ?? undefined,
     },
     t,
   )
   const revokerLabel = getUserLabel(
     {
+      id: penalty.revoked_by_id ?? undefined,
       username: penalty.revoker_username,
       display_account: { name: penalty.revoker_display_name },
+      is_deleted: penalty.revoker_is_deleted ?? undefined,
     },
     t,
   )

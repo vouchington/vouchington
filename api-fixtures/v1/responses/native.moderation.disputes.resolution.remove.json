@@ -36,6 +36,7 @@
     "staff_context": {
       "disputant": {
         "id": "user-1",
+        "is_deleted": false,
         "profile_image_id": null,
         "username": "native-claimant",
         "verified_display_name": null

@@ -20,15 +20,22 @@ export function IntegrityFlagResolvedActor({
   resolvedById,
   resolverUsername,
   resolverDisplayName,
+  resolverIsDeleted,
 }: {
   resolvedAt: string
   resolvedById: string | null
   resolverUsername: string | null
   resolverDisplayName: string | null
+  resolverIsDeleted: boolean | null
 }) {
   const t = useTranslations()
   const actorLabel = getUserLabel(
-    { username: resolverUsername, display_account: { name: resolverDisplayName } },
+    {
+      id: resolvedById ?? undefined,
+      username: resolverUsername,
+      display_account: { name: resolverDisplayName },
+      is_deleted: resolverIsDeleted ?? undefined,
+    },
     t,
   )
   return (

@@ -26,6 +26,7 @@ export type GetReportIntegrityFlagsResult = {
       reported_username: string | null
       resolver_username: string | null
       resolver_display_name: string | null
+      resolver_is_deleted: boolean | null
     }
   >
   page_info: PageInfo

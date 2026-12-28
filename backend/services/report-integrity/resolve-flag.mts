@@ -18,6 +18,7 @@ export async function resolveReportIntegrityFlag(
     reported_username: string | null
     resolver_username: string | null
     resolver_display_name: string | null
+    resolver_is_deleted: boolean | null
   }
 > {
   return runWithTransaction(undefined, async (transaction: TransactionQuery) => {

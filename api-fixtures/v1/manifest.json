@@ -618,7 +618,7 @@
     },
     "DELETE:/api/v1/report-integrity/penalties/:id": {
       "bodyKind": "content",
-      "hash": "201de00b32abc05762e50271bed8f4d539506de0d6f2dc02251d07b7c63da301",
+      "hash": "50b704ef0540dc364792a2b4627f6fa985de0aa1804bdf874d5b2b9e9b3c4c4d",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "DELETE",
@@ -658,6 +658,20 @@
                     },
                     {
                       "type": "string"
+                    }
+                  ]
+                }
+              },
+              "creator_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
                     }
                   ]
                 }
@@ -764,6 +778,20 @@
                   ]
                 }
               },
+              "revoker_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "revoker_username": {
                 "required": true,
                 "schema": {
@@ -830,6 +858,20 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "user_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
                 }
               },
               "user_username": {
@@ -23663,7 +23705,7 @@
     },
     "GET:/api/v1/disputes#staff": {
       "bodyKind": "content",
-      "hash": "27b2626b419bca5f7aba73d571006d833374cf4e91831841a446c8c9b736b773",
+      "hash": "f00ecdb83a97f20029fe84cd443dccc30e69a42f750b80ee36748164e279ea27",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -23677,6 +23719,12 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "profile_image_id": {
@@ -24362,7 +24410,7 @@
     },
     "GET:/api/v1/disputes/:id#staff": {
       "bodyKind": "content",
-      "hash": "1fb63811eec887a8882cf5c6b5dd1ee9b82367c8507871f03074df68d2d1fddf",
+      "hash": "b0381999bf0a776ab3308fbb5194c627e366a280e4001d5bb26853970b763bab",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -24803,6 +24851,12 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "profile_image_id": {
@@ -49354,7 +49408,7 @@
     },
     "GET:/api/v1/report-integrity/flags": {
       "bodyKind": "content",
-      "hash": "d4e8c5ff93376c6efb58f45c02d938eec63fad0497fd7298904021911607319f",
+      "hash": "1acfe04aed2878bae29c344fc1222cf58196f81e4f3e94ebdf63c64b8e88b82d",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -49572,6 +49626,20 @@
                   ]
                 }
               },
+              "resolver_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "resolver_username": {
                 "required": true,
                 "schema": {
@@ -49633,7 +49701,7 @@
     },
     "GET:/api/v1/report-integrity/flags/:id": {
       "bodyKind": "content",
-      "hash": "d9a2bbe00f0becdf42299d0717382397b099e0bb59e5528e77089e0f1f2d7297",
+      "hash": "103e01b362ee2ebc3647d7671d5a11b8a0ecd8057d5b0b7102a673d9d763f841",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -49811,6 +49879,20 @@
                   ]
                 }
               },
+              "resolver_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "resolver_username": {
                 "required": true,
                 "schema": {
@@ -49862,7 +49944,7 @@
     },
     "GET:/api/v1/report-integrity/penalties": {
       "bodyKind": "content",
-      "hash": "57758c3f7662da71913511957844229b96646af86dae2826bf85c901f79a6d44",
+      "hash": "8ccf6de8c175994ebbcf3c84c4472cf8c6113bf191e19875d1d49faf251db959",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -49969,6 +50051,20 @@
                   ]
                 }
               },
+              "creator_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "creator_username": {
                 "required": true,
                 "schema": {
@@ -50071,6 +50167,20 @@
                   ]
                 }
               },
+              "revoker_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "revoker_username": {
                 "required": true,
                 "schema": {
@@ -50139,6 +50249,20 @@
                   "type": "string"
                 }
               },
+              "user_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "user_username": {
                 "required": true,
                 "schema": {
@@ -50167,7 +50291,7 @@
     },
     "GET:/api/v1/report-integrity/penalties/:id": {
       "bodyKind": "content",
-      "hash": "8c4e32f3786a128c70db488faae826235c8dfcf34f81fc0b9e5ccfaa6e8018bf",
+      "hash": "e6ab614f004c3c573fc702458b1f6619a9225971341874406aaa77f21f70f0de",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -50211,6 +50335,20 @@
                   ]
                 }
               },
+              "creator_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "creator_username": {
                 "required": true,
                 "schema": {
@@ -50313,6 +50451,20 @@
                   ]
                 }
               },
+              "revoker_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "revoker_username": {
                 "required": true,
                 "schema": {
@@ -50381,6 +50533,20 @@
                   "type": "string"
                 }
               },
+              "user_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "user_username": {
                 "required": true,
                 "schema": {
@@ -50418,7 +50584,7 @@
     },
     "GET:/api/v1/report-integrity/penalties/review-due": {
       "bodyKind": "content",
-      "hash": "551adc24ab1cbf1fe21f7b807e3b3c7e9c5124e107b00e1276b581a5f4cdc55a",
+      "hash": "c0a05bfce5262f23ab4e306403b24f518d2674e480c933792792a1002de4ccdd",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -50525,6 +50691,20 @@
                   ]
                 }
               },
+              "creator_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "creator_username": {
                 "required": true,
                 "schema": {
@@ -50627,6 +50807,20 @@
                   ]
                 }
               },
+              "revoker_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "revoker_username": {
                 "required": true,
                 "schema": {
@@ -50693,6 +50887,20 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "user_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
                 }
               },
               "user_username": {
@@ -50749,6 +50957,20 @@
                   ]
                 }
               },
+              "creator_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "creator_username": {
                 "required": true,
                 "schema": {
@@ -50851,6 +51073,20 @@
                   ]
                 }
               },
+              "revoker_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "revoker_username": {
                 "required": true,
                 "schema": {
@@ -50917,6 +51153,20 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "user_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
                 }
               },
               "user_username": {
@@ -82787,7 +83037,7 @@
     },
     "PATCH:/api/v1/disputes/:id#staff": {
       "bodyKind": "content",
-      "hash": "1fb63811eec887a8882cf5c6b5dd1ee9b82367c8507871f03074df68d2d1fddf",
+      "hash": "b0381999bf0a776ab3308fbb5194c627e366a280e4001d5bb26853970b763bab",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "PATCH",
@@ -83228,6 +83478,12 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "profile_image_id": {
@@ -84979,7 +85235,7 @@
     },
     "PATCH:/api/v1/report-integrity/flags/:id": {
       "bodyKind": "content",
-      "hash": "d9a2bbe00f0becdf42299d0717382397b099e0bb59e5528e77089e0f1f2d7297",
+      "hash": "103e01b362ee2ebc3647d7671d5a11b8a0ecd8057d5b0b7102a673d9d763f841",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "PATCH",
@@ -85153,6 +85409,20 @@
                     },
                     {
                       "type": "string"
+                    }
+                  ]
+                }
+              },
+              "resolver_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
                     }
                   ]
                 }
@@ -93425,7 +93695,7 @@
     },
     "POST:/api/v1/disputes/:id/approval#staff": {
       "bodyKind": "content",
-      "hash": "1fb63811eec887a8882cf5c6b5dd1ee9b82367c8507871f03074df68d2d1fddf",
+      "hash": "b0381999bf0a776ab3308fbb5194c627e366a280e4001d5bb26853970b763bab",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -93868,6 +94138,12 @@
                   "type": "string"
                 }
               },
+              "is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
               "profile_image_id": {
                 "required": true,
                 "schema": {
@@ -94161,7 +94437,7 @@
     },
     "POST:/api/v1/disputes/:id/delivery#staff": {
       "bodyKind": "content",
-      "hash": "1fb63811eec887a8882cf5c6b5dd1ee9b82367c8507871f03074df68d2d1fddf",
+      "hash": "b0381999bf0a776ab3308fbb5194c627e366a280e4001d5bb26853970b763bab",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -94604,6 +94880,12 @@
                   "type": "string"
                 }
               },
+              "is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
               "profile_image_id": {
                 "required": true,
                 "schema": {
@@ -94897,7 +95179,7 @@
     },
     "POST:/api/v1/disputes/:id/resolution#staff": {
       "bodyKind": "content",
-      "hash": "1fb63811eec887a8882cf5c6b5dd1ee9b82367c8507871f03074df68d2d1fddf",
+      "hash": "b0381999bf0a776ab3308fbb5194c627e366a280e4001d5bb26853970b763bab",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -95338,6 +95620,12 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "profile_image_id": {
@@ -100614,7 +100902,7 @@
     },
     "POST:/api/v1/report-integrity/flags/:id/penalties": {
       "bodyKind": "content",
-      "hash": "52819150105c0e667ccc52828d150b54b49cf4107728248e21e56603d7ca1cbb",
+      "hash": "b758f8993d1101974e25c25e9a98685192902faa3d8f2412296a60f878a19ae1",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -100839,6 +101127,20 @@
                   ]
                 }
               },
+              "resolver_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "resolver_username": {
                 "required": true,
                 "schema": {
@@ -100882,7 +101184,7 @@
     },
     "POST:/api/v1/report-integrity/penalties/:id/reviews": {
       "bodyKind": "content",
-      "hash": "8c4e32f3786a128c70db488faae826235c8dfcf34f81fc0b9e5ccfaa6e8018bf",
+      "hash": "e6ab614f004c3c573fc702458b1f6619a9225971341874406aaa77f21f70f0de",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -100922,6 +101224,20 @@
                     },
                     {
                       "type": "string"
+                    }
+                  ]
+                }
+              },
+              "creator_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
                     }
                   ]
                 }
@@ -101028,6 +101344,20 @@
                   ]
                 }
               },
+              "revoker_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
               "revoker_username": {
                 "required": true,
                 "schema": {
@@ -101094,6 +101424,20 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "user_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
                 }
               },
               "user_username": {
@@ -116597,7 +116941,7 @@
         "status": "pending"
       },
       "responseSchema": {
-        "hash": "ab70be398f290a6270aff1367cd3b4beb3bb854fb7d352293cfa7b763811cff4",
+        "hash": "22370503a480b923f6d75873ae4dbc27d99e041ead6dde4a7c0d0f4fe06b1fd3",
         "key": "native.moderation.disputes.default"
       },
       "route": {
@@ -116618,7 +116962,7 @@
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201",
       "responseSchema": {
-        "hash": "bbb669da270df947dd7ddbb5cef632546130cbc65ea7e858d60fbe02637ea828",
+        "hash": "afef680efac67ed3d2a156fb81996711ae6db50746204794468f5892b082bbf4",
         "key": "native.moderation.disputes.detail.default"
       },
       "route": {
@@ -116695,7 +117039,7 @@
         "public_response": "We reviewed your dispute."
       },
       "responseSchema": {
-        "hash": "5e4b89f0e63e368503ec0c5629610a2f9b8e8c8a6688c0709cb2869a5f47f08c",
+        "hash": "55fa1cd74ee454c2c5c5655bc3749a21351522bc06b7de7c4e5b7f9f66ba3a2d",
         "key": "native.moderation.disputes.update.default"
       },
       "route": {
@@ -116719,7 +117063,7 @@
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201/approval",
       "responseSchema": {
-        "hash": "be2f2f4b6e46d6d49facab47dd39fe684ad36562b47506e696add0d5ddb84abb",
+        "hash": "294c9652699884f3cee4d970fb0d92cea0567740fc1963f1c9dd152b6cc7de5b",
         "key": "native.moderation.disputes.approval.default"
       },
       "route": {
@@ -116743,7 +117087,7 @@
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201/delivery",
       "responseSchema": {
-        "hash": "00ba8d272fa05ab6fa5b7fa80f70124aa3f4d419203f5433ee5b8e9815477d55",
+        "hash": "4a56204fd80b72a9c8aea47144b7bf1379444a6b24d312373c8f9637b1a2b67b",
         "key": "native.moderation.disputes.delivery.default"
       },
       "route": {
@@ -116770,7 +117114,7 @@
         "action": "remove"
       },
       "responseSchema": {
-        "hash": "6e8eed77c18686dc573056f1349cb681b3b218b2a89f783feecf5e50cbe27770",
+        "hash": "250199756ab1eff6c3d152a9c07b522fa7bb901c8c189f6079311869313ac1ce",
         "key": "native.moderation.disputes.resolution.remove"
       },
       "route": {
@@ -116798,7 +117142,7 @@
         "body_text": "This review reflects a disputed experience."
       },
       "responseSchema": {
-        "hash": "6e8eed77c18686dc573056f1349cb681b3b218b2a89f783feecf5e50cbe27770",
+        "hash": "250199756ab1eff6c3d152a9c07b522fa7bb901c8c189f6079311869313ac1ce",
         "key": "native.moderation.disputes.resolution.annotate"
       },
       "route": {
@@ -116825,7 +117169,7 @@
         "action": "dismiss"
       },
       "responseSchema": {
-        "hash": "6e8eed77c18686dc573056f1349cb681b3b218b2a89f783feecf5e50cbe27770",
+        "hash": "250199756ab1eff6c3d152a9c07b522fa7bb901c8c189f6079311869313ac1ce",
         "key": "native.moderation.disputes.resolution.dismiss"
       },
       "route": {
@@ -117252,7 +117596,7 @@
       "migratedFrom": ["backend/api/v1/report-integrity/flags.mts"],
       "path": "/api/v1/report-integrity/flags",
       "responseSchema": {
-        "hash": "0c8a55205a6c7d8b749059adea267d1f62482caf476112b6b89bc3b70e0a64df",
+        "hash": "297f6c2e5a656ec4f5ffada85356ef983cfd02d20737b03a43b48fc25aeebac3",
         "key": "native.moderation.report-integrity.default"
       },
       "route": {
@@ -117276,7 +117620,7 @@
         "status": "pending"
       },
       "responseSchema": {
-        "hash": "7d3c9aa48341a0024b74d22db7e54899163450f40baa30a4b728a6a40e6030ca",
+        "hash": "4353249bcfb9a68e17b9cc2fc2c6752fb7d69e9e233c74e3b74a93e546228e68",
         "key": "native.moderation.report-integrity.pending"
       },
       "route": {
@@ -117300,7 +117644,7 @@
         "status": "resolved"
       },
       "responseSchema": {
-        "hash": "de30a4c0680c14571963e0772330445cbca9b08d88d320ad371ea428c05f5659",
+        "hash": "77bc5a096d61fdb8f5ff6dcb3f0c02318e479370d0835859fef2c38a8ddf0bb1",
         "key": "native.moderation.report-integrity.resolved"
       },
       "route": {
@@ -117321,7 +117665,7 @@
       "migratedFrom": ["backend/api/v1/report-integrity/flags.mts"],
       "path": "/api/v1/report-integrity/flags/report-flag-1",
       "responseSchema": {
-        "hash": "12bfa6efa7d3d932b51182ad4bf869eeefd0d0931afc048c2a826a5783d3636d",
+        "hash": "9d97e346d8e7f18ae348a5614f68d2b9c97fb0eca539eb486eed3cb832843392",
         "key": "native.moderation.report-integrity.flag"
       },
       "route": {
@@ -117348,7 +117692,7 @@
         "resolution": "dismissed"
       },
       "responseSchema": {
-        "hash": "8d592a46c794a8d825c789f30814548cc490d2c72cb9c136a297f1fbdb11bb57",
+        "hash": "812b7c0abc76c96c51433db53e25312b5faca866e34930faca2504056ddf279e",
         "key": "native.moderation.report-integrity.resolution.dismissed"
       },
       "route": {
@@ -117372,7 +117716,7 @@
       "migratedFrom": ["backend/api/v1/report-integrity/flags.mts"],
       "path": "/api/v1/report-integrity/flags/report-flag-1/penalties",
       "responseSchema": {
-        "hash": "a4f58ab1f3e8df86894a9c5bbe4e269dbc808bc2387b279257553d6ff9701e8f",
+        "hash": "78f3fc6b039d3d12068a66c8df16643a048d4e4d795541011fbe18b04f21b281",
         "key": "native.moderation.report-integrity.penalty"
       },
       "route": {
@@ -117396,7 +117740,7 @@
       "migratedFrom": ["backend/api/v1/report-integrity/penalties.mts"],
       "path": "/api/v1/report-integrity/penalties",
       "responseSchema": {
-        "hash": "daa8bf4eb1c2de92af07acece4cb1589cfdb7f71231eb6211904bfd69685da3a",
+        "hash": "eee61ae60ec4f5df93b90809abde6680ca3d1417a374605d26f1d6cdc44fd5ef",
         "key": "native.moderation.report-integrity.penalties.default"
       },
       "route": {
@@ -117420,7 +117764,7 @@
         "status": "active"
       },
       "responseSchema": {
-        "hash": "fd98ddfe8eec5c8b4f30a27bfdb86a19f2d81231565e5704b69d20c823e4ab30",
+        "hash": "2f7a867caecae0876b317f6613fb791d9dfc522de4a315457dae3d9f71067e07",
         "key": "native.moderation.report-integrity.penalties.active"
       },
       "route": {
@@ -117444,7 +117788,7 @@
         "status": "revoked"
       },
       "responseSchema": {
-        "hash": "8b579e9381f9c66533eef806be051cc9f280e534c6fb1b2a71a8939f7af79ed9",
+        "hash": "ca308d419665775c481c97433620a356fd2d54037b7fb2d9dd6caa1d0c61e647",
         "key": "native.moderation.report-integrity.penalties.revoked"
       },
       "route": {
@@ -117465,7 +117809,7 @@
       "migratedFrom": ["backend/api/v1/report-integrity/penalties.mts"],
       "path": "/api/v1/report-integrity/penalties",
       "responseSchema": {
-        "hash": "daa8bf4eb1c2de92af07acece4cb1589cfdb7f71231eb6211904bfd69685da3a",
+        "hash": "eee61ae60ec4f5df93b90809abde6680ca3d1417a374605d26f1d6cdc44fd5ef",
         "key": "native.moderation.report-integrity.penalties.all"
       },
       "route": {
@@ -117490,7 +117834,7 @@
         "status": "active"
       },
       "responseSchema": {
-        "hash": "fd98ddfe8eec5c8b4f30a27bfdb86a19f2d81231565e5704b69d20c823e4ab30",
+        "hash": "2f7a867caecae0876b317f6613fb791d9dfc522de4a315457dae3d9f71067e07",
         "key": "native.moderation.report-integrity.penalties.page-2"
       },
       "route": {
@@ -117511,7 +117855,7 @@
       "migratedFrom": ["backend/api/v1/report-integrity/penalties.mts"],
       "path": "/api/v1/report-integrity/penalties/019f7000-0000-7000-8000-000000000101",
       "responseSchema": {
-        "hash": "0e4a06ed61f273c316129e32e46cef781a1d7f0ce915dceecea7f786bedc2222",
+        "hash": "8bd8f575537aa933e1e0983ee13dfe1e1937ebf6eb7b91293f60e596e15f3451",
         "key": "native.moderation.report-integrity.penalties.get"
       },
       "route": {
@@ -117535,7 +117879,7 @@
       "migratedFrom": ["backend/api/v1/report-integrity/penalties.mts"],
       "path": "/api/v1/report-integrity/penalties/019f7000-0000-7000-8000-000000000101",
       "responseSchema": {
-        "hash": "90d1c646af10a9c8cb45b064cadf806129913fbc2185dfc5587d8ecb9d224b17",
+        "hash": "43d029d13b9b60c4601ced6adbc308545746c8fca3b1190a5f88a14f3d3ee925",
         "key": "native.moderation.report-integrity.penalties.revoke"
       },
       "route": {
@@ -117559,7 +117903,7 @@
       "migratedFrom": ["backend/api/v1/report-integrity/penalties.mts"],
       "path": "/api/v1/report-integrity/penalties/review-due",
       "responseSchema": {
-        "hash": "fd98ddfe8eec5c8b4f30a27bfdb86a19f2d81231565e5704b69d20c823e4ab30",
+        "hash": "2f7a867caecae0876b317f6613fb791d9dfc522de4a315457dae3d9f71067e07",
         "key": "native.moderation.report-integrity.penalties.review-due"
       },
       "route": {
@@ -117580,7 +117924,7 @@
       "migratedFrom": ["backend/api/v1/report-integrity/penalties.mts"],
       "path": "/api/v1/report-integrity/penalties/019f7000-0000-7000-8000-000000000101/reviews",
       "responseSchema": {
-        "hash": "6ae2e8c2e959ee83aa461c9ebcd84a796cce9d8510649322dcad5830456dd4b7",
+        "hash": "42a8b1278c21e53dc297a8e5f81ff500401d25f094dfa56e8980208ee9fe4662",
         "key": "native.moderation.report-integrity.penalties.review"
       },
       "route": {
@@ -117607,7 +117951,7 @@
         "limit": "1"
       },
       "responseSchema": {
-        "hash": "e5be6433653c639b2dd5a07394f3010c3a185518a75da2f51f7658e73f191064",
+        "hash": "b1566c00cb98e069f037932dfdb51b6126306afd0703d617eb39b862718e9d43",
         "key": "native.moderation.report-integrity.penalties.review-due.page-1"
       },
       "route": {
@@ -117632,7 +117976,7 @@
         "limit": "1"
       },
       "responseSchema": {
-        "hash": "fd98ddfe8eec5c8b4f30a27bfdb86a19f2d81231565e5704b69d20c823e4ab30",
+        "hash": "2f7a867caecae0876b317f6613fb791d9dfc522de4a315457dae3d9f71067e07",
         "key": "native.moderation.report-integrity.penalties.review-due.page-2"
       },
       "route": {

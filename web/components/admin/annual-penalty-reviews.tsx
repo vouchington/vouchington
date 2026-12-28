@@ -103,8 +103,10 @@ function AnnualPenaltyReviewsInner<P extends DuePenalty>({
           {due.map(penalty => {
             const userLabel = getUserLabel(
               {
+                id: penalty.user_id,
                 username: penalty.user_username,
                 display_account: { name: penalty.user_display_name },
+                is_deleted: penalty.user_is_deleted ?? undefined,
               },
               t,
             )

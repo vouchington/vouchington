@@ -26,6 +26,7 @@ export type ApplyReportAbusePenaltyResult = {
     reported_username: string | null
     resolver_username: string | null
     resolver_display_name: string | null
+    resolver_is_deleted: boolean | null
   }
   penalized_user_count: number
   /** Created penalty rows, so callers can surface revocable penalty IDs. */

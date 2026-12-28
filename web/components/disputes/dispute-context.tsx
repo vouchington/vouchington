@@ -44,8 +44,10 @@ export function DisputeContext({ dispute }: { dispute: ReviewDisputeSummary }) {
         <p>
           {getUserLabel(
             {
+              id: dispute.disputant.id,
               username: dispute.disputant.username,
               display_account: { name: dispute.disputant.verified_display_name },
+              is_deleted: dispute.disputant.is_deleted,
             },
             t,
           )}

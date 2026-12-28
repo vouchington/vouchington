@@ -5,6 +5,7 @@ export function flagLabelQuery(ids: string[]): SQLStatement {
     SELECT f.id,
       resolver_profile.username AS resolver_username,
       resolver_profile.verified_display_name AS resolver_display_name,
+      CASE WHEN f.resolved_by_id IS NULL THEN NULL ELSE resolver_profile.id IS NULL END AS resolver_is_deleted,
 `
   const postCase = sql`CASE
         WHEN f.post_id IS NOT NULL AND p.deleted_at IS NULL THEN COALESCE(

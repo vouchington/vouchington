@@ -33,6 +33,7 @@ describe('DisputeDetail', () => {
             username: 'c',
             verified_display_name: null,
             profile_image_id: null,
+            is_deleted: false,
           },
           review: {
             post: {

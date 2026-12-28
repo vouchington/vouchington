@@ -28,6 +28,7 @@ export const pendingDispute: ReviewDispute = {
       username: 'claimant',
       verified_display_name: 'Acme Representative',
       profile_image_id: null,
+      is_deleted: false,
     },
     review: {
       post: {

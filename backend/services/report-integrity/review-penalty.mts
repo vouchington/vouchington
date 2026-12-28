@@ -38,7 +38,7 @@ export async function getReportAbusePenaltyReviewsDue(
   query.append(sql`
       ORDER BY review_due_at, id LIMIT ${limit + 1}
     )
-    SELECT due.id, due.user_id, due.reason, due.source_flag_id, due.created_by_id, due.revoked_at, due.revoked_by_id, due.reviewed_at, due.reviewed_by_id, due.review_due_at, due.created_at, due.updated_at, profile.username AS user_username, due.cursor_timestamp
+    SELECT due.id, due.user_id, due.reason, due.source_flag_id, due.created_by_id, due.revoked_at, due.revoked_by_id, due.reviewed_at, due.reviewed_by_id, due.review_due_at, due.created_at, due.updated_at, profile.username AS user_username, CASE WHEN due.user_id IS NULL THEN NULL ELSE profile.id IS NULL END AS user_is_deleted, due.cursor_timestamp
     FROM due LEFT JOIN view_users_public profile ON profile.id = due.user_id
     ORDER BY due.review_due_at, due.id
   `)
