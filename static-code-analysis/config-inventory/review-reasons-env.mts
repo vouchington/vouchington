@@ -32,6 +32,10 @@ export const ENV_REVIEW_REASONS = new Map<string, string>([
     'AWS SDK endpoint override; set only by the test harness to reach the local AWS Emulator.',
   ],
   [
+    'BUN_TEST_FORK_LEAK_DIR',
+    'The Bun coordinator assigns a private checkpoint directory for one test run and removes it when the child exits.',
+  ],
+  [
     'CLOUDFLARE_CF_FETCH_PATH',
     'Worker endpoint path; keep environment-scoped until route ownership changes.',
   ],
