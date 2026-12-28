@@ -113,7 +113,7 @@ describe('ClaimTopicForm', () => {
     fireEvent.change(screen.getByLabelText(/your role/i), { target: { value: 'Card issuer' } })
     fireEvent.submit(screen.getByRole('button', { name: /claim this topic/i }).closest('form')!)
 
-    await waitFor(() => expect(screen.getByText('Failed to submit claim')).toBeInTheDocument())
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to submit claim')
   })
 
   it('has data-pw attributes', () => {

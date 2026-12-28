@@ -29,6 +29,10 @@ import { applyToCommunity } from '@/lib/api/client'
 
 const mockApplyToCommunity = vi.mocked(applyToCommunity)
 
+const WHY_JOIN = [
+  { id: 'q1', question: 'Why join?', field_type: 'short_text', required: false, options: null },
+] as unknown as import('@/types/api-responses').CommunityApplicationQuestion[]
+
 describe('ApplicationForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -71,9 +75,9 @@ describe('ApplicationForm', () => {
     const message = screen.getByLabelText(/message/i)
     fireEvent.change(message, { target: { value: 'Private message' } })
     fireEvent.click(screen.getByRole('button', { name: 'Apply to Join' }))
-    expect(
-      await screen.findByText(/This address now belongs to another community/),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /This address now belongs to another community/,
+    )
     expect(message).toHaveValue('Private message')
     expect(mockRouterPush).not.toHaveBeenCalled()
   })
@@ -91,8 +95,21 @@ describe('ApplicationForm', () => {
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Apply to Join' }))
-    expect(await screen.findByText(shown)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(shown)
     expect(mockRouterPush).not.toHaveBeenCalled()
+  })
+
+  it('announces a failed submission of a form with questions', async () => {
+    mockApplyToCommunity.mockRejectedValueOnce(new ApiError('Answer is too long', 422))
+    render(
+      <ApplicationForm
+        communitySlug='test-community'
+        communityId='original'
+        questions={WHY_JOIN}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Application' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Answer is too long')
   })
 
   it('renders message textarea when there are no questions', () => {
@@ -112,17 +129,7 @@ describe('ApplicationForm', () => {
       <ApplicationForm
         communityId='original'
         communitySlug='test-community'
-        questions={
-          [
-            {
-              id: 'q1',
-              question: 'Why join?',
-              field_type: 'short_text',
-              required: false,
-              options: null,
-            },
-          ] as unknown as import('@/types/api-responses').CommunityApplicationQuestion[]
-        }
+        questions={WHY_JOIN}
       />,
     )
     expect(screen.getByLabelText(/message/i)).toBeInTheDocument()

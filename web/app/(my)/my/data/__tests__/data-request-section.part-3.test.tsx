@@ -95,6 +95,7 @@ describe('DataRequestSection', () => {
     screen.getByRole('button', { name: 'Request Data Export' }).click()
 
     expect(await screen.findByText('Export is disabled')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(mockOnError).toHaveBeenCalledWith(expect.any(Error), {
       fallback: 'Export is disabled',
       tags: { form: 'my-data-export' },
@@ -170,6 +171,28 @@ describe('DataRequestSection', () => {
     )
   })
 
+  it('announces a conflict that no toast reports when the status cannot be read', async () => {
+    const fetchMock = vi.fn<VitestLooseMock>()
+    vi.stubGlobal('fetch', fetchMock)
+    fetchMock.mockResolvedValueOnce(
+      createJsonResponse(409, { error: 'A data export is already in progress' }),
+    )
+    fetchMock.mockResolvedValueOnce(createJsonResponse(500, {}))
+
+    render(
+      <DataRequestSection
+        userId='user-conflict-unreadable'
+        initialRequest={null}
+      />,
+    )
+    screen.getByRole('button', { name: 'Request Data Export' }).click()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'A data export is already in progress',
+    )
+    expect(mockOnError).not.toHaveBeenCalled()
+  })
+
   it('shows server error details when requesting an export fails', async () => {
     mockOnError.mockReturnValue('Data export service is unavailable')
     const fetchMock = vi.fn<VitestLooseMock>()
@@ -191,6 +214,7 @@ describe('DataRequestSection', () => {
     screen.getByRole('button', { name: 'Request Data Export' }).click()
 
     expect(await screen.findByText('Data export service is unavailable')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(mockOnError).toHaveBeenCalledWith(expect.anything(), {
       fallback: 'An unexpected error occurred',
       tags: { form: 'my-data-export' },

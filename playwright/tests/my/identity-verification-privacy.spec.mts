@@ -28,6 +28,8 @@ test.describe('My Identity Verification Privacy', () => {
     await page.getByTestId('badge-visible-toggle').click()
     await page.getByTestId('save-preferences-button').click()
 
-    await expect(page.getByTestId('identity-display-preferences-success')).toBeVisible()
+    const success = page.getByTestId('identity-display-preferences-success')
+    await expect(success).toBeVisible()
+    await expect(success).toHaveText('Display preferences saved.')
   })
 })

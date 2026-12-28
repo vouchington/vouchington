@@ -26,7 +26,7 @@ export function DataRequestSection({ userId, initialRequest, initialLoadError = 
 function AccountDataRequestSection({ userId, initialRequest, initialLoadError }: Props) {
   const t = useTranslations()
   const now = useNow()
-  const { request, requesting, error, handleRequest } = useDataRequest({
+  const { request, requesting, error, errorToasted, handleRequest } = useDataRequest({
     userId,
     initialRequest,
     initialLoadError,
@@ -104,7 +104,14 @@ function AccountDataRequestSection({ userId, initialRequest, initialLoadError }:
         </Button>
       )}
 
-      {error && <p className='text-sm text-destructive'>{error}</p>}
+      {error && (
+        <p
+          role={errorToasted ? undefined : 'alert'}
+          className='text-sm text-destructive'
+        >
+          {error}
+        </p>
+      )}
     </div>
   )
 }

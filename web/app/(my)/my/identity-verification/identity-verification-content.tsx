@@ -37,7 +37,14 @@ export function IdentityVerificationContent({
             { verificationFee },
           )}
         </p>
-        {errorMessage && <p className='mb-3 text-sm text-destructive'>{errorMessage}</p>}
+        {errorMessage && (
+          <p
+            role='alert'
+            className='mb-3 text-sm text-destructive'
+          >
+            {errorMessage}
+          </p>
+        )}
         <Button
           data-pw='start-verification-button'
           onClick={handleStartVerification}
@@ -82,7 +89,14 @@ export function IdentityVerificationContent({
             'extracted.identityVerification.identityVerificationContent.yourPaymentWasReceivedPleaseComplete_ac62cda9',
           )}
         </p>
-        {errorMessage && <p className='text-sm text-destructive'>{errorMessage}</p>}
+        {errorMessage && (
+          <p
+            role='alert'
+            className='text-sm text-destructive'
+          >
+            {errorMessage}
+          </p>
+        )}
         <Button
           data-pw='continue-verification-button'
           onClick={handleContinueVerification}
@@ -119,7 +133,14 @@ export function IdentityVerificationContent({
             'extracted.identityVerification.identityVerificationContent.yourIdentityCheckCouldNotBe_08124911',
           )}
         </p>
-        {errorMessage && <p className='mb-3 text-sm text-destructive'>{errorMessage}</p>}
+        {errorMessage && (
+          <p
+            role='alert'
+            className='mb-3 text-sm text-destructive'
+          >
+            {errorMessage}
+          </p>
+        )}
         <Button
           data-pw='retry-verification-button'
           onClick={handleStartVerification}

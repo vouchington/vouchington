@@ -38,7 +38,7 @@ function makePenalty(overrides: Partial<IntegrityPenaltyRecord> = {}): Integrity
   }
 }
 
-function renderRow(penalty: IntegrityPenaltyRecord) {
+function renderRow(penalty: IntegrityPenaltyRecord, state = makeState()) {
   return render(
     <table>
       <tbody>
@@ -48,7 +48,7 @@ function renderRow(penalty: IntegrityPenaltyRecord) {
           runAction={async (_id, _action, fn) => {
             await fn()
           }}
-          state={makeState()}
+          state={state}
         />
       </tbody>
     </table>,
@@ -70,6 +70,11 @@ describe('IntegrityPenaltyRow actor labels', () => {
       'href',
       '/user/revoker-user',
     )
+  })
+
+  it('announces a failed action', () => {
+    renderRow(makePenalty(), { ...makeState(), actionErrors: { 'penalty-1': 'Revoke failed.' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('Revoke failed.')
   })
 
   it('renders Unnamed user for unnamed active target, creator, and revoker', () => {

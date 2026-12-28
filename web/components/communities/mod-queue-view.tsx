@@ -100,7 +100,10 @@ export function ModQueueView({
     <ExposureCooldownGate cooldown={cooldown}>
       <div className='space-y-4'>
         {queue.state.error && (
-          <div className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'>
+          <div
+            role='alert'
+            className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'
+          >
             {queue.state.error}
           </div>
         )}

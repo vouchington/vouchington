@@ -146,6 +146,7 @@ export function TopicRecommendationDialogFields(props: FieldsProps) {
       ) : null}
 
       {props.selected.topic_recommendation?.approval_error_message ? (
+        // ast-grep-ignore: web-result-message-needs-live-region -- a stored status of the recommendation, there when the dialog opens
         <div className='rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive'>
           {props.selected.topic_recommendation.approval_error_message}
         </div>

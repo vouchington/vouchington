@@ -78,10 +78,11 @@ describe('IdentityVerificationContent', () => {
           verificationStatus='verified'
         />,
       )
+      expect(screen.queryByText('Display preferences saved.')).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
-      await waitFor(() => {
-        expect(screen.getByText('Display preferences saved.')).toBeInTheDocument()
-      })
+      expect(await screen.findByText('Display preferences saved.')).toBeInTheDocument()
+      // The toast announces it, so the inline copy is no live region.
+      expect(screen.queryByRole('status')).toBeNull()
       expect(mockOnSuccess).toHaveBeenCalledWith('Display preferences saved.')
     })
 
@@ -97,9 +98,8 @@ describe('IdentityVerificationContent', () => {
         />,
       )
       fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
-      await waitFor(() => {
-        expect(screen.getByText('Forbidden')).toBeInTheDocument()
-      })
+      expect(await screen.findByText('Forbidden')).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).toBeNull()
       expect(mockOnError).toHaveBeenCalledWith(expect.any(ApiError), {
         fallback: 'Failed to update display preferences.',
         tags: { form: 'identity-verification-display-preferences' },

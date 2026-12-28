@@ -41,9 +41,15 @@ export function useDataRequest({
   const router = useRouter()
   const [request, setRequest] = useState<DataRequest | null>(initialRequest)
   const [requesting, setRequesting] = useState(false)
-  const [error, setError] = useState<string | null>(() =>
-    getInitialError(t, initialRequest, initialLoadError),
-  )
+  // A toast already announces a failed request; the inline copy announces every other error.
+  const [errorState, setErrorState] = useState(() => ({
+    error: getInitialError(t, initialRequest, initialLoadError),
+    errorToasted: false,
+  }))
+  const { error, errorToasted } = errorState
+  const setError = (message: string | null) =>
+    setErrorState({ error: message, errorToasted: false })
+  const setToastedError = (message: string) => setErrorState({ error: message, errorToasted: true })
 
   function applyRequest(data: DataRequest | null) {
     if (!data) {
@@ -78,7 +84,7 @@ export function useDataRequest({
         router.refresh()
         return
       }
-      setError(
+      setToastedError(
         onError(new Error(data.error ?? t('extracted.actions.failedToRequestExport_9f558ca4')), {
           fallback: data.error ?? t('extracted.actions.failedToRequestExport_9f558ca4'),
           tags: { form: 'my-data-export' },
@@ -110,7 +116,7 @@ export function useDataRequest({
           return
         }
       }
-      setError(
+      setToastedError(
         onError(err, {
           fallback: t('extracted.data.deleteAccountDialog.anUnexpectedErrorOccurred_6615bf1c'),
           tags: { form: 'my-data-export' },
@@ -121,5 +127,5 @@ export function useDataRequest({
     }
   }
 
-  return { request, requesting, error, handleRequest }
+  return { request, requesting, error, errorToasted, handleRequest }
 }

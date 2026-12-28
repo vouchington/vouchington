@@ -112,7 +112,7 @@ export function IntegrityFlagUnresolvedActions({
       </div>
       {!error && !reconciliationRequired ? null : (
         <div className='mt-2 text-xs text-destructive'>
-          <p>{error}</p>
+          <p role='alert'>{error}</p>
           {reconciliationRequired ? (
             <div data-pw='report-integrity-flag-reconciliation'>{reconcileButton}</div>
           ) : null}

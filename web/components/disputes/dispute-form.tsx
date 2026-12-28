@@ -122,7 +122,14 @@ export function DisputeForm({
         </p>
       </div>
       <TurnstileField turnstile={turnstile} />
-      {error ? <p className='text-sm text-destructive'>{error}</p> : null}
+      {error ? (
+        <p
+          role='alert'
+          className='text-sm text-destructive'
+        >
+          {error}
+        </p>
+      ) : null}
       <div className='flex gap-2'>
         <Button
           type='submit'

@@ -119,9 +119,9 @@ describe('DataRequestSection', () => {
       es.emit('error', { error: 'Stream timed out' })
     })
 
-    expect(
-      await screen.findByText('Failed to track export status. Please refresh.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Failed to track export status. Please refresh.',
+    )
     expect(es.closed).toBe(true)
   })
 

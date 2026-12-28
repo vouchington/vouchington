@@ -109,7 +109,10 @@ export function DeleteAccountDialog({ userId }: Props) {
               data-pw='delete-account-confirmation-input'
             />
           </div>
-          {error && <p className='text-sm text-destructive'>{error}</p>}
+          {error && (
+            // ast-grep-ignore: web-result-message-needs-live-region -- the onError toast announces it
+            <p className='text-sm text-destructive'>{error}</p>
+          )}
         </div>
         <DialogFooter>
           <Button

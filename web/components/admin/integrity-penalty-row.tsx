@@ -172,7 +172,10 @@ export function IntegrityPenaltyRow<P extends IntegrityPenaltyRecord>({
           </div>
         ) : null}
         {state.actionErrors[penalty.id] ? (
-          <p className='mt-2 flex max-w-64 items-start gap-1 text-xs text-destructive'>
+          <p
+            role='alert'
+            className='mt-2 flex max-w-64 items-start gap-1 text-xs text-destructive'
+          >
             <AlertCircle className='mt-0.5 h-3 w-3 shrink-0' />
             {state.actionErrors[penalty.id]}
           </p>

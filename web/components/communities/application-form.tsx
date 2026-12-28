@@ -85,7 +85,12 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
           />
         </div>
         {error && (
-          <div className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'>{error}</div>
+          <div
+            role='alert'
+            className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'
+          >
+            {error}
+          </div>
         )}
         <Button
           data-pw='application-form-apply-to-join'
@@ -108,7 +113,12 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
     >
       {guard}
       {error && (
-        <div className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'>{error}</div>
+        <div
+          role='alert'
+          className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'
+        >
+          {error}
+        </div>
       )}
 
       <ApplicationQuestionFields

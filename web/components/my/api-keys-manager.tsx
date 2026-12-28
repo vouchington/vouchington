@@ -116,7 +116,10 @@ export function ApiKeysManager({
       </InfiniteScroll>
 
       {loadError && (
-        <p className='text-sm text-destructive'>
+        <p
+          role='alert'
+          className='text-sm text-destructive'
+        >
           {t('extracted.my.apiKeysManager.failedToLoadApiKeysPlease_27bebc7a')}
         </p>
       )}

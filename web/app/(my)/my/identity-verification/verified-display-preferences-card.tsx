@@ -130,8 +130,12 @@ export function VerifiedDisplayPreferencesCard({
           </SelectContent>
         </Select>
       </div>
-      {errorMessage && <p className='text-sm text-destructive'>{errorMessage}</p>}
+      {errorMessage && (
+        // ast-grep-ignore: web-result-message-needs-live-region -- the onError toast announces it
+        <p className='text-sm text-destructive'>{errorMessage}</p>
+      )}
       {successMessage && (
+        // ast-grep-ignore: web-result-message-needs-live-region -- the onSuccess toast announces it
         <p
           className='text-sm text-green-700 dark:text-green-400'
           data-pw='identity-display-preferences-success'
