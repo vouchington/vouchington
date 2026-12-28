@@ -210,33 +210,4 @@ describe('POST /api/v1/reports bot-challenge rate limits', () => {
       expect(retry.headers['x-ratelimit-remaining']).toBe('2')
     })
   })
-
-  it('rejects a concurrent missing-token request even if another request clears the session', async () => {
-    const reporter = await createTestUser()
-    await withTrustedLowScoreRequest(async request => {
-      await request.authenticateAs(reporter)
-
-      const [missing, valid] = await Promise.all([
-        request
-          .post('/api/v1/reports')
-          .set('Content-Type', 'application/json')
-          .send({ entityType: 'post', entityId: postId, reason: 'spam' }),
-        request
-          .post('/api/v1/reports')
-          .set('Content-Type', 'application/json')
-          .set(VOUCHA_BOT_CHALLENGE_TOKEN_HEADER, 'valid-token')
-          .send({
-            entityType: 'post',
-            entityId: postId,
-            reason: 'spam',
-            cf_turnstile_response: 'valid-token',
-          }),
-      ])
-
-      expect(missing.status).toBe(403)
-      expect(missing.body.code).toBe(BOT_CHALLENGE_REQUIRED)
-      expect(valid.status).toBe(201)
-      expect(valid.headers['x-ratelimit-remaining']).toBe('3')
-    })
-  })
 })

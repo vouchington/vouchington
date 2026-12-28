@@ -3,6 +3,7 @@ import type { Context } from '@jongleberry/api-server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
 import { botChallengeConfig } from '@services/captcha/bot-challenge-config'
+import { recordBotChallengeClearance } from '@services/captcha/bot-challenge-clearance'
 import {
   deleteDynamicConfigFieldsForTest,
   overrideDynamicConfigFieldsForTest,
@@ -18,7 +19,12 @@ import {
   BOT_CHALLENGE_REQUIRED,
   VOUCHA_BOT_CHALLENGE_TOKEN_HEADER,
 } from '@ts-shared/utils/bot-challenge'
-import { enforceLowScoreBotChallenge } from './bot-challenge.mts'
+import {
+  enforceLowScoreBotChallenge,
+  isMissingLowScoreBotChallenge,
+  markEnforcesLowScoreBotChallenge,
+  markMustRejectMissingBotChallenge,
+} from './bot-challenge.mts'
 
 describe('low-score bot challenge', () => {
   const clearanceKeys: string[] = []
@@ -153,6 +159,28 @@ describe('low-score bot challenge', () => {
     await expect(
       asSession(() => enforceLowScoreBotChallenge(context({ score: '7', sid: otherSid }))),
     ).rejects.toMatchObject({ code: BOT_CHALLENGE_REQUIRED })
+  })
+
+  it('still rejects a request classified as missing even if clearance is recorded afterward', async () => {
+    vi.stubEnv('SKIP_CAPTCHA_VERIFICATION', 'false')
+    const sid = crypto.randomUUID()
+    const userId = crypto.randomUUID()
+    const ctx = context({ score: '7', sid })
+    clearanceKeys.push(botChallengeClearanceKey(sid))
+
+    markEnforcesLowScoreBotChallenge(ctx)
+    await expect(
+      asSession(() => isMissingLowScoreBotChallenge(ctx, { sessionId: sid, userId })),
+    ).resolves.toBe(true)
+    markMustRejectMissingBotChallenge(ctx.req)
+
+    await recordBotChallengeClearance(sid, 300)
+
+    await expect(asSession(() => enforceLowScoreBotChallenge(ctx))).rejects.toMatchObject({
+      status: 403,
+      code: BOT_CHALLENGE_REQUIRED,
+      action: BOT_CHALLENGE_ACTION_TAG,
+    })
   })
 })
 
