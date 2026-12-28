@@ -7,15 +7,19 @@ import { publicUsers } from '@/storybook/entities/fixtures/users'
 import { useParticipantRoster } from '@/components/messages/use-participant-roster'
 import { DirectMessageComposeForm } from '../direct-message-compose-form'
 
-const { get, post } = vi.hoisted(() => ({
-  get: vi.fn<VitestLooseMock>(),
-  post: vi.fn<VitestLooseMock>(),
+const { send, add, getRoster, getPolicy } = vi.hoisted(() => ({
+  send: vi.fn<VitestLooseMock>(),
+  add: vi.fn<VitestLooseMock>(),
+  getRoster: vi.fn<VitestLooseMock>(),
+  getPolicy: vi.fn<VitestLooseMock>(),
 }))
 vi.mock(import('next/navigation'), () => navMockModule)
-vi.mock(
-  import('@/lib/api/client/instance'),
-  () => ({ clientApi: { get, post } }) as unknown as typeof import('@/lib/api/client/instance'),
-)
+vi.mock(import('@/lib/api/client/messages'), () => ({
+  sendDirectMessage: send,
+  addConversationParticipant: add,
+  getActiveParticipants: getRoster,
+  getConversationParticipantPolicy: getPolicy,
+}))
 
 const participant = {
   id: 'member',
@@ -24,7 +28,6 @@ const participant = {
   role: 'member',
   created_at: '2026-01-01T00:00:00Z',
 }
-const response = { results: [participant], page_info: { has_next_page: false, end_cursor: null } }
 const conflict = new ApiError('Recipients changed', 412)
 
 describe('changed message recipients', () => {
@@ -50,12 +53,12 @@ describe('changed message recipients', () => {
   }
 
   it('restores a rejected draft and shows the new recipients without resending', async () => {
-    post.mockRejectedValueOnce(conflict)
-    get.mockResolvedValueOnce(response)
+    send.mockRejectedValueOnce(conflict)
+    getRoster.mockResolvedValueOnce([participant])
     const { input, onParticipantsChange } = sendDraft()
     await waitFor(() => expect(onParticipantsChange).toHaveBeenCalledWith([participant]))
     expect(input).toHaveValue('My draft')
-    expect(post).toHaveBeenCalledTimes(1)
+    expect(send).toHaveBeenCalledTimes(1)
     expect(mockOnError).toHaveBeenCalledWith(conflict, {
       fallback: 'The recipients changed. Review the list before sending again.',
       useServerMessage: false,
@@ -63,9 +66,9 @@ describe('changed message recipients', () => {
   })
 
   it('keeps the draft and warns the sender if recipients cannot be refreshed', async () => {
-    post.mockRejectedValueOnce(conflict)
+    send.mockRejectedValueOnce(conflict)
     const failure = new Error('offline')
-    get.mockRejectedValueOnce(failure)
+    getRoster.mockRejectedValueOnce(failure)
     const { input, onParticipantsChange } = sendDraft()
     await waitFor(() =>
       expect(mockOnError).toHaveBeenCalledWith(failure, {
@@ -88,22 +91,22 @@ describe('changed message recipients', () => {
   }
 
   it('rechecks permission and membership after a refused addition', async () => {
-    post.mockRejectedValueOnce(new ApiError('Access denied', 403))
-    get
-      .mockResolvedValueOnce(response)
-      .mockResolvedValueOnce({ conversation: { participant_add_policy: 'owner_only' } })
+    add.mockRejectedValueOnce(new ApiError('Access denied', 403))
+    getRoster.mockResolvedValueOnce([participant])
+    getPolicy.mockResolvedValueOnce('owner_only')
     const { result } = renderHook(useRoster)
     expect(result.current.canAdd).toBe(true)
     await act(async () => result.current.handleAddParticipant(publicUsers[0]!))
-    expect(get).toHaveBeenCalledWith('/api/v1/my/messages/group')
+    expect(getPolicy).toHaveBeenCalledWith('group')
     expect(result.current.canAdd).toBe(false)
     expect(result.current.participants).toEqual([participant])
   })
 
   it('preserves membership and reports a failed refresh after a duplicate add', async () => {
-    post.mockRejectedValueOnce(new ApiError('Duplicate', 409))
+    add.mockRejectedValueOnce(new ApiError('Duplicate', 409))
     const failure = new Error('offline')
-    get.mockResolvedValueOnce(response).mockRejectedValueOnce(failure)
+    getRoster.mockResolvedValueOnce([participant])
+    getPolicy.mockRejectedValueOnce(failure)
     const { result } = renderHook(useRoster)
     await act(async () => result.current.handleAddParticipant(publicUsers[0]!))
     expect(mockOnError).toHaveBeenCalledWith(failure, {

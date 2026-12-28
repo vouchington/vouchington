@@ -17,6 +17,7 @@ import { clientApi } from '@/lib/api/client/instance'
 import {
   createDirectConversation,
   getActiveParticipants,
+  getConversationParticipantPolicy,
   getMyMessagesClient,
   getDirectMessageThreadClient,
   sendDirectMessage,
@@ -154,6 +155,12 @@ describe('messages client api helpers', () => {
         searchParams: { limit: 25, after: 'opaque-cursor' },
       })
     })
+  })
+
+  it('reads the current add policy for a conversation', async () => {
+    mockGet.mockResolvedValueOnce({ conversation: { participant_add_policy: 'owner_only' } })
+    await expect(getConversationParticipantPolicy('group')).resolves.toBe('owner_only')
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/my/messages/group')
   })
 
   describe('sendDirectMessage', () => {
