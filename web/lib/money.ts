@@ -1,6 +1,4 @@
 import {
-  MONEY_SCALE,
-  getCurrency,
   moneyCatalog,
   parseMajorUnitsToMoney,
   type Money,
@@ -14,10 +12,8 @@ import {
 
 type MoneyLocale = string | string[]
 
-const DECIMAL_RADIX = 10
 const MONTHS_PER_YEAR_NUMBER = 12
 const HALF_YEAR_MONTHS_NUMBER = 6
-const BIGINT_TEN = BigInt(DECIMAL_RADIX)
 const MONTHS_PER_YEAR = BigInt(MONTHS_PER_YEAR_NUMBER)
 const HALF_YEAR_MONTHS = BigInt(HALF_YEAR_MONTHS_NUMBER)
 
@@ -44,12 +40,6 @@ export function compatibleMoneyInputValue(
 }
 
 export function monthlyEquivalent(price: Money, locale: MoneyLocale): string {
-  const exponent = getCurrency(price.currency).minor_unit_exponent
-  const scaleFactor = BIGINT_TEN ** BigInt(MONEY_SCALE - exponent)
-  const scaledAnnualAmount = BigInt(price.amount) * scaleFactor
-  const monthlyAmount = (scaledAnnualAmount + HALF_YEAR_MONTHS) / MONTHS_PER_YEAR
-  return formatMoney(
-    { amount: monthlyAmount.toString(), currency: price.currency, scale: MONEY_SCALE },
-    locale,
-  )
+  const monthlyAmount = (BigInt(price.amount) + HALF_YEAR_MONTHS) / MONTHS_PER_YEAR
+  return formatMoney({ amount: Number(monthlyAmount), currency: price.currency }, locale)
 }
