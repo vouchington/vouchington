@@ -132,12 +132,12 @@ describe('buildWorkerOriginRequest client information', () => {
     expect(originRequest.headers.get('x-voucha-client')).toBeNull()
   })
 
-  it('strips a public global-feature-flags kind before forwarding to the backend', () => {
+  it('strips a public global-config kind before forwarding to the backend', () => {
     const originRequest = build(
       new Request('https://voucha.ai/api/v1/feature-flags', {
         headers: {
           'sec-fetch-site': 'same-origin',
-          'x-voucha-request-kind': 'global-feature-flags',
+          'x-voucha-request-kind': 'global-config',
         },
       }),
     )

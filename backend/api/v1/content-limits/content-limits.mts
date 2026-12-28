@@ -1,6 +1,6 @@
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
-import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
+import { setPublicCacheHeaders } from '../../cache-headers.mts'
 import { getCopyrightClaimantTargetsMax } from '@services/copyright-notices/config'
 import { getPostContentLimitsConfig } from '@services/post-content-limits'
 import { getFollowerDistributionRecipientsMax } from '@services/user-product-limits'
@@ -14,7 +14,7 @@ type ContentLimitsResponse = {
 }
 
 app.route('/api/v1/content-limits').get((ctx: Context) => {
-  setPrivateNoStoreCacheHeaders(ctx)
+  setPublicCacheHeaders(ctx)
   const { post_images_max, post_markdown_max_length, review_experience_links_max_items } =
     getPostContentLimitsConfig()
   const body: ContentLimitsResponse = {

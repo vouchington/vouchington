@@ -6,7 +6,7 @@ import { postContentLimitsConfig } from '@services/post-content-limits'
 import { userProductLimitsConfig } from '@services/user-product-limits'
 
 describe('GET /api/v1/content-limits', () => {
-  it('returns the configured content caps without caching', async () => {
+  it('returns the configured content caps with public cache eligibility', async () => {
     const restorePosts = overrideDynamicConfigFieldsForTest(postContentLimitsConfig, {
       post_images_max: 7,
       post_markdown_max_length: 5_000,
@@ -20,7 +20,7 @@ describe('GET /api/v1/content-limits', () => {
     })
     try {
       const response = await createRequest().get('/api/v1/content-limits').expect(200)
-      expect(response.headers['cache-control']).toBe('private, no-store')
+      expect(response.headers['cache-control']).toBe('public')
       expect(response.body).toEqual({
         post_images_max: 7,
         post_markdown_max_length: 5_000,

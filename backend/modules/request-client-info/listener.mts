@@ -20,7 +20,12 @@ import { isDbscCeremonyRequest } from './browser-session-protocol.mts'
 
 type HttpListener = (req: IncomingMessage, res: ServerResponse) => void | Promise<void>
 const TRUSTED_REQUEST_KINDS = new Set(['bot', 'cache-fill'])
-const GLOBAL_FEATURE_FLAGS_REQUEST_KIND = 'global-feature-flags'
+const GLOBAL_CONFIG_REQUEST_KIND = 'global-config'
+const GLOBAL_CONFIG_PATHS = new Set([
+  '/api/v1/feature-flags',
+  '/api/v1/captcha-config',
+  '/api/v1/content-limits',
+])
 const EXEMPT_API_PREFIXES = [
   '/api/v1/mcp',
   '/api/v1/admin/mcp',
@@ -106,14 +111,14 @@ function getBootstrapDeviceId(
 ): string | undefined {
   const isSessionBootstrap = req.method === 'PATCH' && path === '/api/v1/session'
   const isNativeBootstrap = req.method === 'POST' && NATIVE_BOOTSTRAP_PATHS.has(path)
-  const isGlobalFeatureFlagsRead =
+  const isGlobalConfigRead =
     req.method === 'GET' &&
-    path === '/api/v1/feature-flags' &&
+    GLOBAL_CONFIG_PATHS.has(path) &&
     !req.headers.cookie &&
     client === 'web' &&
-    singleHeader(req.headers[VOUCHA_REQUEST_KIND_HEADER]) === GLOBAL_FEATURE_FLAGS_REQUEST_KIND &&
+    singleHeader(req.headers[VOUCHA_REQUEST_KIND_HEADER]) === GLOBAL_CONFIG_REQUEST_KIND &&
     isAuthenticatedOriginRequest(req)
-  if (!isSessionBootstrap && !isNativeBootstrap && !isGlobalFeatureFlagsRead) return undefined
+  if (!isSessionBootstrap && !isNativeBootstrap && !isGlobalConfigRead) return undefined
   const deviceId = dependencies.mintDeviceId()
   cacheBootstrapDeviceId(req, deviceId)
   return deviceId

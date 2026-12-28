@@ -52,8 +52,17 @@ export async function navigateAndCheckServerRequests(
     ).toStrictEqual([])
   }
   const id = requireTestValue(document.headers()['x-request-id'], 'Missing Worker request ID')
+  const recorded = requests.take(id)
+  // A warm layout can render without a send. The member plans page always reads
+  // the live catalog, so it also checks the outbound hook and ID propagation.
+  if (persona === 'member' && pattern === '/plans') {
+    expect(recorded, 'Missing server API trace for the membership catalog').toContainEqual({
+      method: 'GET',
+      url: '/api/v1/memberships/plans',
+    })
+  }
   expect(
-    findDuplicateApiRequests(requests.take(id), KNOWN_SERVER_DUPLICATES),
+    findDuplicateApiRequests(recorded, KNOWN_SERVER_DUPLICATES),
     `[${persona}] ${path}: the server render sent the same API request more than once`,
   ).toStrictEqual([])
 

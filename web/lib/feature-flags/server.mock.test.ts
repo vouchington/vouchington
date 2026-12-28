@@ -77,7 +77,7 @@ describe('server feature flag behavior', () => {
     await expect(getGlobalServerFeatureFlags()).resolves.toEqual({ fediverse: false })
 
     expect(mockGetFeatureFlags).toHaveBeenCalledWith({
-      headers: { Cookie: '', 'x-voucha-request-kind': 'global-feature-flags' },
+      headers: { Cookie: '', 'x-voucha-request-kind': 'global-config' },
     })
   })
 
