@@ -81,7 +81,7 @@ describe('Bun data-store diagnostic', () => {
       `
       import { mock } from 'bun:test'
       mock.module(${JSON.stringify(path)}, () => ({
-        gracefulShutdown() { console.log('closed setup stores') },
+        onGracefulShutdown(signal) { console.log('closed setup stores', signal) },
       }))
     `,
     )
@@ -116,7 +116,7 @@ describe('Bun data-store diagnostic', () => {
       { encoding: 'utf8' },
     )
     expect(result.status).toBe(0)
-    expect(result.stdout).toContain('drained queue\nclosed setup stores')
+    expect(result.stdout).toContain('drained queue\nclosed setup stores SIGTERM')
   })
 
   it('stops on failure and rejects missing reports after a successful exit', async () => {
