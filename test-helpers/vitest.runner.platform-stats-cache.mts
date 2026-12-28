@@ -1,5 +1,7 @@
 import SharedDbScopeGuardRunner from './vitest.runner.shared-db-scope-guard.mts'
-import createPlatformStatsCache from './vitest.platform-stats-cache-container.mts'
+import createPlatformStatsCache, {
+  platformStatsCacheUrls,
+} from './vitest.platform-stats-cache-container.mts'
 
 const changedKeys = ['VALKEY_CACHE_URL', 'VALKEY_RATE_LIMITER_URL', 'VALKEY_BLOOM_URL'] as const
 
@@ -68,11 +70,6 @@ export default class PlatformStatsCacheRunner extends SharedDbScopeGuardRunner {
   async onBeforeCollect() {
     this.#cache = await createPlatformStatsCache()
     this.#previous = new Map(changedKeys.map(key => [key, process.env[key]]))
-    const defaultUrl =
-      process.env.VALKEY_URL || `redis://${process.env.DOCKER_HOST_IP || 'localhost'}:6379`
-    const previousCacheUrl = process.env.VALKEY_CACHE_URL || defaultUrl
-    process.env.VALKEY_RATE_LIMITER_URL ||= previousCacheUrl
-    process.env.VALKEY_BLOOM_URL ||= previousCacheUrl
-    process.env.VALKEY_CACHE_URL = this.#cache.url
+    Object.assign(process.env, platformStatsCacheUrls(this.#cache.url))
   }
 }

@@ -76,6 +76,17 @@ function removeOwnedContainer(containerId: string, owner: string): void {
   docker(['rm', '--force', containerId])
 }
 
+export function platformStatsCacheUrls(url: string) {
+  const defaultUrl =
+    process.env.VALKEY_URL || `redis://${process.env.DOCKER_HOST_IP || 'localhost'}:6379`
+  const previousCacheUrl = process.env.VALKEY_CACHE_URL || defaultUrl
+  return {
+    VALKEY_RATE_LIMITER_URL: process.env.VALKEY_RATE_LIMITER_URL || previousCacheUrl,
+    VALKEY_BLOOM_URL: process.env.VALKEY_BLOOM_URL || previousCacheUrl,
+    VALKEY_CACHE_URL: url,
+  }
+}
+
 export default async function createPlatformStatsCache() {
   const owner = randomUUID()
   const since = new Date().toISOString()
