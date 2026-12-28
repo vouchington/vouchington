@@ -23,6 +23,8 @@ import type { Post, PostBroadcast, PostPrivacy } from '@/types/posts'
 
 export function usePostFormProtectedSubmit({
   addApprovedCard,
+  audienceEdited,
+  anonymityEdited,
   broadcast,
   contentLocked,
   experienceTemplateKey,
@@ -59,6 +61,8 @@ export function usePostFormProtectedSubmit({
   profileBlocksSubmit,
 }: {
   addApprovedCard?: boolean
+  audienceEdited: boolean
+  anonymityEdited: boolean
   broadcast: PostBroadcast
   contentLocked: boolean
   experienceTemplateKey: ExperienceTemplateKey | null
@@ -100,11 +104,6 @@ export function usePostFormProtectedSubmit({
   )
   const recaptcha = useRecaptchaToken()
   const recaptchaTokenRef = useRef<string | undefined>(undefined)
-  const initialAudience = useRef({
-    broadcast: post?.broadcast ?? broadcast,
-    privacy: post?.privacy ?? privacy,
-    isAnonymous,
-  })
   const [preparing, setPreparing] = useState(false)
   const isSubmittingRef = useRef(false)
   const submit = usePostFormSubmit({
@@ -119,7 +118,8 @@ export function usePostFormProtectedSubmit({
     submitInput: () => ({
       addApprovedCard,
       broadcast,
-      initialAudience: initialAudience.current,
+      audienceEdited,
+      anonymityEdited,
       cfTurnstileResponse: turnstile.token ?? undefined,
       recaptchaToken: recaptchaTokenRef.current,
       communityId: effectiveCommunityId,

@@ -30,7 +30,8 @@ function buildInput(): SubmitPostInput {
   } as unknown as Post
 
   return {
-    initialAudience: { broadcast: 'everyone', privacy: 'public', isAnonymous: false },
+    audienceEdited: false,
+    anonymityEdited: false,
     broadcast: 'everyone',
     contentLocked: false,
     experienceTemplateKey: 'credit_card',
@@ -59,6 +60,7 @@ describe('submitPost experience updates', () => {
   it('patches only the audience fields changed in this editor', async () => {
     const input = buildInput()
     input.isAnonymous = true
+    input.anonymityEdited = true
     mockUpdatePost.mockResolvedValue({ post: input.post! } as never)
     await submitPost(input, t)
     const changes = mockUpdatePost.mock.calls[0]![1]
