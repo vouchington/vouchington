@@ -105,6 +105,7 @@ export function ApplicationReviewCard({
               data-focus-confirm
               aria-label={t('extracted.communities.applicationReview.rejectionReason_e5749926')}
               value={rejectionReason}
+              disabled={isLoading}
               onChange={e => onRejectionReasonChange(e.target.value)}
               placeholder={t(
                 'extracted.communities.applicationReview.reasonForRejectionOptional_e546287e',

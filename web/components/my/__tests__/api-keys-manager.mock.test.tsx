@@ -246,6 +246,38 @@ describe('ApiKeysManager Integration Flow', () => {
       )
     })
   })
+
+  it('keeps the next revoke prompt open when the first revoke finishes', async () => {
+    const revoke = Promise.withResolvers<void>()
+    mockRevoke.mockReturnValueOnce(revoke.promise)
+    const nextKey = { ...initialApiKeys[0]!, id: 'key-3', label: 'NextReader' }
+    render(
+      <ApiKeysManager
+        {...managerProps}
+        initialData={{
+          ...managerProps.initialData,
+          results: [initialApiKeys[0]!, nextKey],
+        }}
+      />,
+    )
+    const revokeButtons = screen.getAllByRole('button', { name: 'Revoke' })
+    fireEvent.click(revokeButtons[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(mockRevoke).toHaveBeenCalledWith('key-1'))
+    fireEvent.click(revokeButtons[1]!)
+    await act(async () => {
+      revoke.resolve()
+      await revoke.promise
+    })
+
+    expect(screen.getByText('FeedReader').closest('li')).toHaveAttribute(
+      'data-pw',
+      'api-key-revoked-row',
+    )
+    expect(screen.getByText('NextReader').closest('li')).toContainElement(
+      screen.getByRole('button', { name: 'Confirm' }),
+    )
+  })
 })
 
 function restoreNavigatorClipboard() {

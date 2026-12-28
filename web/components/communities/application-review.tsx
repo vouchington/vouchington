@@ -23,9 +23,9 @@ interface ApplicationReviewProps {
   communitySlug: string
 }
 
-interface ActiveAction {
+interface RejectionDraft {
   applicationId: string
-  type: 'reject'
+  reason: string
 }
 
 export function ApplicationReview({ data, communitySlug }: ApplicationReviewProps) {
@@ -39,8 +39,7 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
   const communityApplications = mergeRecords(pages, page => page.community_application_summaries)
   const users = mergeRecords(pages, page => page.users)
   const [loading, setLoading] = useState<string | null>(null)
-  const [activeAction, setActiveAction] = useState<ActiveAction | null>(null)
-  const [rejectionReason, setRejectionReason] = useState('')
+  const [rejection, setRejection] = useState<RejectionDraft | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [statusOverrides, setStatusOverrides] = useState<
     Readonly<Record<string, CommunityApplicationStatus>>
@@ -48,7 +47,7 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
   const [reviewedId, setReviewedId] = useState<string | null>(null)
   const actionFocus = useRowFocus({
     editingId: null,
-    confirmingId: activeAction?.applicationId ?? null,
+    confirmingId: rejection?.applicationId ?? null,
     acting: loading ? { rowId: loading, selector: '[data-focus-opener]:not(:disabled)' } : null,
   })
   // The list holds only pending applications, so a reviewed one goes away with the next refresh.
@@ -82,19 +81,18 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
         }),
       )
     } finally {
-      setLoading(null)
+      setLoading(current => (current === applicationId ? null : current))
     }
   }
 
-  async function handleRejectSubmit(applicationId: string) {
+  async function handleRejectSubmit({ applicationId, reason }: RejectionDraft) {
     setError(null)
     setLoading(applicationId)
     try {
-      await rejectApplication(communitySlug, applicationId, rejectionReason)
+      await rejectApplication(communitySlug, applicationId, reason)
       setStatusOverrides(current => ({ ...current, [applicationId]: 'rejected' }))
       setReviewedId(applicationId)
-      setActiveAction(null)
-      setRejectionReason('')
+      setRejection(current => (current?.applicationId === applicationId ? null : current))
       refresh()
     } catch (err) {
       setError(
@@ -104,7 +102,7 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
         }),
       )
     } finally {
-      setLoading(null)
+      setLoading(current => (current === applicationId ? null : current))
     }
   }
 
@@ -151,21 +149,17 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
               application={application}
               user={users[application.user_id]}
               isLoading={loading === application.id}
-              isRejecting={
-                activeAction?.applicationId === application.id && activeAction.type === 'reject'
+              isRejecting={rejection?.applicationId === application.id}
+              rejectionReason={rejection?.reason ?? ''}
+              onRejectionReasonChange={reason =>
+                setRejection({ applicationId: application.id, reason })
               }
-              rejectionReason={rejectionReason}
-              onRejectionReasonChange={setRejectionReason}
               onApprove={() => handleApprove(application.id)}
-              onConfirmReject={() => handleRejectSubmit(application.id)}
-              onCancelReject={() => {
-                setActiveAction(null)
-                setRejectionReason('')
+              onConfirmReject={() => {
+                if (rejection) void handleRejectSubmit(rejection)
               }}
-              onStartReject={() => {
-                setActiveAction({ applicationId: application.id, type: 'reject' })
-                setRejectionReason('')
-              }}
+              onCancelReject={() => setRejection(null)}
+              onStartReject={() => setRejection({ applicationId: application.id, reason: '' })}
               onShowDetails={() => setOpenApplicationId(application.id)}
             />
           ))}

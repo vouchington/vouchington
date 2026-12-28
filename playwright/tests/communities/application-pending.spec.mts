@@ -37,7 +37,7 @@ async function seedPrivateCommunityWithApplication(options: { prefix: string; me
     userId: applicant.id,
     message: options.message,
   })
-  return { owner, applicant, slug, communityName }
+  return { owner, applicant, communityId: community.id, slug, communityName }
 }
 
 test.describe('Community Application Review', () => {
@@ -127,5 +127,53 @@ test.describe('Community Application Review', () => {
 
     await reloadPage(page)
     await expect(page.getByText('Rejected', { exact: true })).toBeVisible()
+  })
+
+  test('a slow rejection keeps the reason typed for the next applicant', async ({ page }) => {
+    const { owner, communityId, slug } = await seedPrivateCommunityWithApplication({
+      prefix: 'apply-slow',
+      message: 'First applicant',
+    })
+    const nextApplicant = requireTestValue(await createTestUser(), 'Failed to create applicant')
+    await insertTestCommunityApplication({
+      communityId,
+      userId: nextApplicant.id,
+      message: 'Next applicant',
+    })
+    await loginAsUser(page, owner.id)
+    await navigateTo(page, `/communities/${slug}/settings/applications`)
+
+    const cards = page.locator('[data-focus-row]')
+    const first = cards.filter({ hasText: 'First applicant' })
+    const next = cards.filter({ hasText: 'Next applicant' })
+    const endpoint = `**/api/v1/communities/${slug}/applications/*`
+    const release = Promise.withResolvers<void>()
+    await page.route(
+      endpoint,
+      async route => {
+        await release.promise
+        await route.continue()
+      },
+      { times: 1 },
+    )
+    const rejecting = page.waitForRequest(endpoint)
+    const reason = next.getByRole('textbox')
+    try {
+      await first.getByTestId('application-review-reject').click()
+      await first.getByTestId('application-review-confirm-reject').click()
+      await rejecting
+      await next.getByTestId('application-review-reject').click()
+      await reason.fill('Please add more detail.')
+    } finally {
+      release.resolve()
+    }
+    await expect(first.getByText('Rejected', { exact: true })).toBeVisible()
+    await expect(reason).toHaveValue('Please add more detail.')
+    await expect(reason).toBeFocused()
+
+    const nextRejection = page.waitForRequest(endpoint)
+    await next.getByTestId('application-review-confirm-reject').click()
+    expect((await nextRejection).postData()).toContain('Please add more detail.')
+    await expect(next.getByText('Rejected', { exact: true })).toBeVisible()
   })
 })

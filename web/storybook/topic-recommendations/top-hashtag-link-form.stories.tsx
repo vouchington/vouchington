@@ -14,6 +14,7 @@ type Story = StoryObj<typeof meta>
 export const TopicSelected: Story = {
   args: {
     selectedTopic: { id: 'storybook-topic', name: 'Travel' },
+    saving: false,
     onCancel: fn(),
     onLink: fn(),
     onSelect: fn(),
@@ -23,4 +24,8 @@ export const TopicSelected: Story = {
       <TopHashtagLinkForm {...args} />
     </StoryFrame>
   ),
+}
+
+export const Saving: Story = {
+  args: { ...TopicSelected.args, saving: true },
 }

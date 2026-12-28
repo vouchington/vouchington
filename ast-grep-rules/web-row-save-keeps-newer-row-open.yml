@@ -1,0 +1,97 @@
+id: web-row-save-keeps-newer-row-open
+language: Tsx
+severity: error
+message: >-
+  This closes whichever row is open once the request finishes. If the user opened another row in
+  the meantime, that one closes and loses what they typed. Close only the row that was saved:
+  `setEditingId(current => (current === id ? null : current))`.
+files:
+  - 'web/**/*.ts'
+  - 'web/**/*.tsx'
+ignores:
+  - 'web/storybook/**'
+  # One request at a time: every other row's controls are disabled until it finishes.
+  - 'web/components/my/passkey-manager/use-passkey-manager.ts'
+  - 'web/components/my/totp-manager/use-totp-manager.ts'
+  - 'web/components/my/profile-links.tsx'
+  - 'web/components/copyright/copyright-staff-guest-capability.tsx'
+  # A modal dialog covers the list, so no other row can be opened while it saves.
+  - 'web/components/communities/use-community-members-manager.ts'
+  # Fixed in #10639 (cards) and #10637 (valuations, spending). Remove each line when its PR merges.
+  - 'web/components/my/cards-manager.tsx'
+  - 'web/components/my/point-valuations-manager.tsx'
+  - 'web/components/my/spending-categories-manager/use-spending-category-management.ts'
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '^set(\w*(Editing|Confirming|Renaming|Linking|Dialog)\w*Id|Rejection|LinkDraft|RequestFor)$'
+    - has:
+        field: arguments
+        has:
+          kind: 'null'
+    # An `await` before the close, or before any block around it, within the same function.
+    - inside:
+        stopBy:
+          any: &functions
+            - kind: arrow_function
+            - kind: function_declaration
+            - kind: function_expression
+            - kind: method_definition
+        not:
+          any: *functions
+        follows:
+          stopBy: end
+          has:
+            kind: await_expression
+            stopBy: end
+examples:
+  - code: |
+      async function save(id: string) { try { await updateLink(id); setEditingId(null) } catch (err) { onError(err) } }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      async function revoke(id: string) { await revokeKey(id); setKeys(keys => keys.filter(key => key.id !== id)); setConfirmingRevokeId(null) }
+    isValid: false
+    file: 'web/components/a.ts'
+  - code: |
+      async function reject(id: string) { await rejectApplication(id); setRejection(null) }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      async function save(id: string) { await run(id, async () => { await updateLink(id); setEditingId(null) }) }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      async function link(id: string) { await linkHashtag(id); setLinkDraft(null) }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      async function save(id: string) { const result = await updateLink(id); if (result.ok) { setEditingId(null) } }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      async function save(id: string) { if (await updateLink(id)) setEditingId(null) }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      function Links() { async function load() { await fetchLinks() } function cancel() { setEditingId(null) } }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      async function save(id: string) { await updateLink(id); setEditingId(current => (current === id ? null : current)) }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      function cancel() { setEditingId(null) }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      async function save(id: string) { setEditingId(null); await updateLink(id) }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      async function save(id: string) { await updateLink(id); setSavingId(null) }
+    isValid: true
+    file: 'web/components/a.tsx'

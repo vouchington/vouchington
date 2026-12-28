@@ -70,7 +70,7 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
       await runWithLoadingId(`edit-${link.id}`, async () => {
         await updateReferralLink(link.id, { label: newLabel })
         setLinkOverrides(prev => ({ ...prev, [link.id]: { ...link, label: newLabel } }))
-        setEditingId(null)
+        setEditingId(current => (current === link.id ? null : current))
         toast.success(t('extracted.my.referralLinksManager.labelUpdated_1e4f4b5d'))
       })
     } catch (err) {
@@ -136,7 +136,7 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
       await runWithLoadingId(`delete-${id}`, async () => {
         await deleteReferralLink(id)
         setDeletedIds(prev => new Set(prev).add(id))
-        setConfirmingDeleteId(null)
+        setConfirmingDeleteId(current => (current === id ? null : current))
         toast.success(t('extracted.my.referralLinksManager.referralLinkRemoved_89f3e010'))
       })
     } catch (err) {
