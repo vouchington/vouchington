@@ -1,26 +1,28 @@
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { spyOnLoadedProviderFetch } from '@voucha/test-helpers/provider-http'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRandomString } from '@voucha/test-helpers'
-import type { fetch as undiciFetch } from 'undici'
+import type { fetch as undiciFetch } from 'undici/index.js'
 
 type FetchResponse = Awaited<ReturnType<typeof undiciFetch>>
-const fetchSpy = vi.fn<VitestLooseMock>()
+const fetchSpy = vi.hoisted(() => vi.fn<VitestLooseMock>())
 vi.stubEnv('X_CLIENT_ID', 'test-client')
 vi.stubEnv('X_CLIENT_SECRET', 'test-secret')
 vi.resetModules()
-vi.doMock<typeof import('undici')>(import('undici'), async importOriginal => ({
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async importOriginal => ({
   ...(await importOriginal()),
   fetch: fetchSpy,
 }))
 const { upsertXAccount } = await import('../index.mts')
 
 describe('upsertXAccount', () => {
+  beforeEach(() => spyOnLoadedProviderFetch(fetchSpy))
   afterEach(() => {
     vi.restoreAllMocks()
     fetchSpy.mockReset()
   })
   afterAll(() => {
     vi.unstubAllEnvs()
-    vi.doUnmock('undici')
+    vi.doUnmock('undici/index.js')
   })
 
   it('reports a profile transport failure after a successful token exchange', async () => {

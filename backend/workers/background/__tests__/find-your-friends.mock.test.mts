@@ -28,8 +28,8 @@ const worker = createBackgroundWorker({
 })
 
 const fetchSpy = vi.hoisted(() => vi.fn<VitestLooseMock>())
-vi.mock<typeof import('undici')>(import('undici'), async importOriginal => ({
-  ...(await importOriginal<typeof import('undici')>()),
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async importOriginal => ({
+  ...(await importOriginal<typeof import('undici/index.js')>()),
   fetch: fetchSpy,
 }))
 
