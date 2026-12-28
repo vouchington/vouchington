@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { render, screen } from '@testing-library/react'
 import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CommunityMembersPage, { generateMetadata } from './page'
@@ -68,9 +69,12 @@ describe('CommunityMembersPage', () => {
     expect(metadata.title).toBeUndefined()
   })
 
-  it('renders the members page', async () => {
+  it('renders the members page without a duplicate h1 or redundant sr-only h2', async () => {
     const result = await CommunityMembersPage({ params: Promise.resolve({ slug: 'rewards' }) })
-    expect(result).toBeTruthy()
+    render(result)
+    expect(screen.getByText('members manager')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
     expect(mockGetCommunityMembers).toHaveBeenCalled()
   })
 
