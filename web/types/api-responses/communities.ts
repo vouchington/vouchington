@@ -33,6 +33,7 @@ export interface CommunitiesSearchResponseBody {
   community_metrics: Record<string, CommunityMetrics>
   community_memberships?: Record<string, CommunityMember>
   pending_application_community_ids?: string[]
+  active_ban_community_ids?: string[]
   bookmarks?: Record<string, Record<string, boolean>>
 }
 

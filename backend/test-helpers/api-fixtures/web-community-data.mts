@@ -36,6 +36,7 @@ export const communitySearchBody = {
   community_metrics: { [community.id]: communityMetrics },
   community_memberships: { [community.id]: communityMember },
   pending_application_community_ids: [],
+  active_ban_community_ids: [],
   bookmarks: { [community.id]: { follow: true, save: false } },
 }
 
