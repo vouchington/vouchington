@@ -166,14 +166,7 @@
             "__entity_type": "hostname",
             "hostname": "example.com",
             "id": "feed-hostname-1",
-            "is_blocked": false,
-            "is_crawlable": true,
-            "should_follow_link_rel": true,
-            "should_skip_web_risk": false,
-            "topic_id": null,
-            "votes_count_down": 0,
-            "votes_count_up": 0,
-            "votes_score_net": 0
+            "topic_id": null
           },
           "id": "feed-url-1",
           "pathname": "/feed.xml",
@@ -225,14 +218,7 @@
           "__entity_type": "hostname",
           "hostname": "example.com",
           "id": "hostname-1",
-          "is_blocked": false,
-          "is_crawlable": true,
-          "should_follow_link_rel": true,
-          "should_skip_web_risk": false,
-          "topic_id": "topic-1",
-          "votes_count_down": 2,
-          "votes_count_up": 12,
-          "votes_score_net": 10
+          "topic_id": "topic-1"
         },
         "id": "url-01950000-0000-7000-8000-000000000009",
         "pathname": "/story/01950000-0000-7000-8000-000000000009",

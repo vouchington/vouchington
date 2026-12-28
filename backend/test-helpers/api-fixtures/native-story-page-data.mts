@@ -1,11 +1,7 @@
 import { encodeScopedUuidCursor } from '@modules/pagination'
 import { rssFeedItem, timestamp, user } from './data.mts'
 import { electionVotes, rssFeedItemElection } from './election-data.mts'
-import {
-  nativeModeratedHostname,
-  nativeUrl,
-  publicNativeUrlEmbed,
-} from './native-domain-url-data.mts'
+import { nativeHostname, nativeUrl, publicNativeUrlEmbed } from './native-domain-url-data.mts'
 import { completeNativePost, completePostMetrics } from './native-post-data.mts'
 import { swiftRssFeedSource } from './swift-data.mts'
 
@@ -47,7 +43,7 @@ function peerItem(id: string) {
       id: `url-${id}`,
       url: `https://example.com/story/${id}`,
       pathname: `/story/${id}`,
-      hostname: nativeModeratedHostname,
+      hostname: nativeHostname,
     },
     rss_feed: swiftRssFeedSource,
   }

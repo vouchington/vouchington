@@ -14,7 +14,23 @@ CREATE OR REPLACE VIEW view_rss_feed_items AS
     rss_feed_items.video_id,
     rss_feed_items.video_platform,
     rss_feed_items.data,
-    ROW_TO_JSON(view_urls.*) AS url,
+    CASE
+      WHEN view_urls.id IS NULL THEN NULL
+      ELSE json_build_object(
+        '__entity_type', view_urls.__entity_type,
+        'id', view_urls.id,
+        'url', view_urls.url,
+        'pathname', view_urls.pathname,
+        'search_params', view_urls.search_params,
+        'canonical_url_id', view_urls.canonical_url_id,
+        'hostname', json_build_object(
+          '__entity_type', view_urls.hostname -> '__entity_type',
+          'id', view_urls.hostname -> 'id',
+          'hostname', view_urls.hostname -> 'hostname',
+          'topic_id', view_urls.hostname -> 'topic_id'
+        )
+      )
+    END AS url,
     -- Primary source feed: enabled feeds first, then discoverable feeds, then by owning
     -- topic rating (votes_score_sort DESC), then earliest-discovered (created_at ASC).
     ROW_TO_JSON(primary_feed.*) AS rss_feed,

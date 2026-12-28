@@ -24,10 +24,7 @@ CREATE OR REPLACE VIEW view_rss_feeds AS
           '__entity_type', 'hostname',
           'id', feed_hostname.id,
           'hostname', feed_hostname.hostname,
-          'topic_id', feed_hostname.topic_id,
-          'is_blocked', feed_hostname.is_blocked,
-          'is_crawlable', feed_hostname.is_crawlable,
-          'should_follow_link_rel', feed_hostname.should_follow_link_rel
+          'topic_id', feed_hostname.topic_id
         )
       ) AS rss_feed_url,
       CASE

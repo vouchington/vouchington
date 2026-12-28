@@ -1,30 +1,20 @@
 import type { PublicContentProvenance, StaffContentProvenance } from './content-provenance.mts'
 import type { Topic } from './topic.mts'
 
-// Local, non-exported duplicates of @services/urls/types#ViewUrl and
-// @services/urls-hostnames/types#ViewHostname/#PublicViewHostname field shapes. Entity files
-// here must have zero dependency on @services/* — see topic.mts's PublicViewHostname for the
-// same established pattern.
-type ViewHostname = {
+// Local, non-exported duplicates of @services/urls/types#EmbeddedViewUrl and
+// @services/urls-hostnames/types#PublicViewHostname field shapes. Entity files here must have zero
+// dependency on @services/* — see topic.mts's PublicViewHostname for the same established pattern.
+type PublicViewHostname = {
   __entity_type: 'hostname'
   id: string
   hostname: string
   topic_id: string | null
-  is_blocked: boolean
-  is_crawlable: boolean
-  should_skip_web_risk: boolean
-  should_follow_link_rel: boolean | null
-  votes_score_net: number
-  votes_count_up: number
-  votes_count_down: number
 }
 
-type PublicViewHostname = Pick<ViewHostname, '__entity_type' | 'id' | 'hostname' | 'topic_id'>
-
-type ViewUrl = {
+type EmbeddedViewUrl = {
   __entity_type: 'url'
   id: string
-  hostname: ViewHostname
+  hostname: PublicViewHostname
   canonical_url_id: string | null
   url: string
   pathname: string
@@ -70,7 +60,7 @@ export type ViewRssFeed = {
   last_modified_at: Date | null
   last_fetched_at: Date | null
   feed_type: 'article' | 'podcast' | 'video' | 'mixed'
-  rss_feed_url: ViewUrl
+  rss_feed_url: EmbeddedViewUrl
   home_page_url: ViewRootUrl | null
   hostname: PublicViewHostname | null
   topic: Topic

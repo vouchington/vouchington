@@ -189,13 +189,26 @@ CREATE OR REPLACE VIEW view_posts AS
         'aliases', ptr.aliases,
         'hostname_id', ptr.hostname_id,
         'hostname', (
-          SELECT TO_JSONB(vuh.*)
+          SELECT jsonb_build_object(
+            '__entity_type', vuh.__entity_type,
+            'id', vuh.id,
+            'hostname', vuh.hostname,
+            'topic_id', vuh.topic_id
+          )
           FROM view_url_hostnames vuh
           WHERE vuh.id = ptr.hostname_id
           LIMIT 1
         ),
         'hostnames', COALESCE((
-          SELECT JSON_AGG(TO_JSONB(vuh.*) ORDER BY vuh.hostname)
+          SELECT JSON_AGG(
+            jsonb_build_object(
+              '__entity_type', vuh.__entity_type,
+              'id', vuh.id,
+              'hostname', vuh.hostname,
+              'topic_id', vuh.topic_id
+            )
+            ORDER BY vuh.hostname
+          )
           FROM post_topic_recommendation_hostnames ptrh
           JOIN view_url_hostnames vuh ON vuh.id = ptrh.hostname_id
           WHERE ptrh.post_id = ptr.post_id
