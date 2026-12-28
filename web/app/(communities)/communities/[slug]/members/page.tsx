@@ -37,11 +37,11 @@ export default async function CommunityMembersPage({ params }: PageProps) {
 
   return (
     <>
-      <h1 className='sr-only'>
+      <h2 className='sr-only'>
         {t('extracted.members.page.membersCommunityname_4e563d67', {
           communityName: communityData.community.name,
         })}
-      </h1>
+      </h2>
       {await renderStreamedSection(!!currentUser, request, t, membersData => (
         <CommunityMembersManager
           community={communityData.community}

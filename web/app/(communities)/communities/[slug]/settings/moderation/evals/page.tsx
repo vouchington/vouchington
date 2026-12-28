@@ -54,7 +54,7 @@ export default async function ModeratorEvalsPage({
   const t = await getTranslations()
   return (
     <div className='space-y-4'>
-      <h1 className='text-2xl font-semibold'>{t('evals.heading')}</h1>
+      <h2 className='text-2xl font-semibold'>{t('evals.heading')}</h2>
       <p>{t('evals.community')}</p>
       <EvalWorkspace
         initial={initial}
