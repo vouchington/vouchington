@@ -127,10 +127,12 @@ test.describe('the household changes while an invitation is drafted', () => {
     const { owner, householdId, inviteeId, inviteeUsername } = fixture
     await loginAsUser(page, owner.id)
     await navigateTo(page, '/my/household')
-    await page.getByTestId('household-invitation-user').pressSequentially(inviteeUsername)
+    const username = page.getByTestId('household-invitation-user')
+    await expect(username).toBeEnabled()
+    await username.pressSequentially(inviteeUsername)
     await page.getByRole('option').filter({ hasText: inviteeUsername }).click()
     const field = page.getByTestId('household-invitation-relationship')
-    await field.fill('Famille')
+    await field.pressSequentially('Famille')
     const { invitation } = await createHouseholdInvitation(owner, householdId, {
       user: inviteeId,
       relationship: 'Amis',
@@ -159,7 +161,14 @@ test.describe('the household changes while an invitation is drafted', () => {
 test('the invitation search excludes the owner', async ({ page }) => {
   await loginAsUser(page, fixture.ownerId)
   await navigateTo(page, '/my/household')
-  await page.getByTestId('household-invitation-user').fill(fixture.ownerUsername)
+  const username = page.getByTestId('household-invitation-user')
+  await expect(username).toBeEnabled()
+  // A prior result distinguishes a completed empty search from the initial debounce.
+  await username.pressSequentially(fixture.inviteeUsername)
+  await expect(page.getByRole('option').filter({ hasText: fixture.inviteeUsername })).toBeVisible()
+  await username.selectText()
+  await username.pressSequentially(fixture.ownerUsername)
+  await expect(username).toHaveValue(fixture.ownerUsername)
   await expect(page.getByText('No users found.', { exact: true })).toBeVisible()
   await expect(page.getByTestId('household-invitations-view-send-invitation')).toBeDisabled()
 })

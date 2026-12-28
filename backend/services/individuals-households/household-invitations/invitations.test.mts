@@ -25,10 +25,8 @@ describe('household invitations', () => {
     const owner = await createTestUserDirect()
     const invitee = await createTestUserDirect()
     const household = await insertTestHousehold(owner.id)
-    const created = await createHouseholdInvitation(owner, household.id, {
-      user: invitee.username!,
-      relationship: 'partner',
-    })
+    const details = { user: invitee.username!, relationship: 'partner' }
+    const created = await createHouseholdInvitation(owner, household.id, details)
     expect(created.created).toBe(true)
     expect(created.invitation).toMatchObject({
       invited_user_id: invitee.id,
@@ -37,6 +35,8 @@ describe('household invitations', () => {
       invited_by: { id: owner.id, username: owner.username },
       household_owner: { id: owner.id, username: owner.username },
     })
+    const retry = await createHouseholdInvitation(owner, household.id, details)
+    expect(retry).toEqual({ invitation: created.invitation, created: false })
     const duplicate = await createHouseholdInvitation(owner, household.id, {
       user: invitee.id,
       relationship: 'changed',
