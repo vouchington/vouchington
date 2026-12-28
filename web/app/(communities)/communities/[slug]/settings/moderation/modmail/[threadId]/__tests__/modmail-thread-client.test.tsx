@@ -16,6 +16,10 @@ import { ModmailThreadClient } from '../modmail-thread-client'
 describe('ModmailThreadClient', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    mockGetModmailMessagesClient.mockResolvedValue({
+      results: [makeMessage('incoming')],
+      page_info: { has_next_page: false, end_cursor: null },
+    })
   })
 
   it('renders thread view with no messages', () => {
@@ -181,6 +185,7 @@ describe('ModmailThreadClient', () => {
       'This thread was resolved. Your reply was not sent.',
     )
     expect(input).toHaveValue(' Draft to keep ')
+    expect(await screen.findByText('Message incoming')).toBeVisible()
     expect(input).toHaveAttribute('readonly')
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Resolve' })).toBeNull()

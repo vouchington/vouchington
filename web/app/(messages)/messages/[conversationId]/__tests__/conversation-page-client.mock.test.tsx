@@ -129,6 +129,10 @@ describe('DirectMessagePageClient', () => {
   })
 
   it('sends a message on form submit', async () => {
+    mockGetDirectMessageThreadClient.mockResolvedValueOnce({
+      results: [makeMessage('incoming', 'Answer'), makeMessage('new-msg', 'Reply')],
+      page_info: { has_next_page: false, end_cursor: null },
+    })
     mockSendDirectMessage.mockResolvedValueOnce({
       message: {
         id: 'new-msg',
@@ -163,6 +167,8 @@ describe('DirectMessagePageClient', () => {
     expect(textarea).toHaveFocus()
     await waitFor(() => expect(textarea).not.toHaveAttribute('readonly'))
     expect(textarea).toHaveValue('')
+    expect(await screen.findByText('Answer')).toBeVisible()
+    expect(screen.getAllByText('Reply')).toHaveLength(1)
   })
 
   it('shows load more button when initialHasMore is true', () => {
