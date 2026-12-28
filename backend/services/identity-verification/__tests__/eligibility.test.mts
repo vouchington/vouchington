@@ -37,7 +37,7 @@ describe('assertEligibleForIdentityVerification', () => {
     await expect(assertEligibleForIdentityVerification(user)).rejects.toMatchObject({
       status: 422,
       code: EMAIL_VERIFICATION_REQUIRED,
-      message: /verified non-disposable email/i,
+      message: expect.stringMatching(/verified non-disposable email/i),
     })
   })
 
@@ -47,7 +47,7 @@ describe('assertEligibleForIdentityVerification', () => {
     const updated = (await getPrivateUserByAny(user.id))!
     await expect(assertEligibleForIdentityVerification(updated)).rejects.toMatchObject({
       status: 409,
-      message: /already verified/i,
+      message: expect.stringMatching(/already verified/i),
     })
   })
 
@@ -64,7 +64,7 @@ describe('assertEligibleForIdentityVerification', () => {
     const updated = (await getPrivateUserByAny(user.id))!
     await expect(assertEligibleForIdentityVerification(updated)).rejects.toMatchObject({
       status: 409,
-      message: /already in progress/i,
+      message: expect.stringMatching(/already in progress/i),
     })
   })
 
@@ -74,7 +74,7 @@ describe('assertEligibleForIdentityVerification', () => {
     const updated = (await getPrivateUserByAny(user.id))!
     await expect(assertEligibleForIdentityVerification(updated)).rejects.toMatchObject({
       status: 409,
-      message: /contact support/i,
+      message: expect.stringMatching(/contact support/i),
     })
   })
 })
