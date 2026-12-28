@@ -3,28 +3,49 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { sendDirectMessage } from '@/lib/api/client/messages'
+import { ApiError } from '@vouchington/api-client'
+import { isSignedOutError } from '@/lib/api/signed-out-error'
+import { getActiveParticipants, sendDirectMessage } from '@/lib/api/client/messages'
 import { useAddOnce } from '@/hooks/use-add-once'
 import onError from '@/lib/on-error'
-import type { DirectMessage } from '@/types/messages'
+import type { DirectMessage, DirectMessageParticipant } from '@/types/messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function DirectMessageComposeForm({
   conversationId,
   currentUserId,
   setMessages,
+  recipientIds,
+  onParticipantsChange,
 }: {
   conversationId: string
   currentUserId: string
+  recipientIds: string[]
+  onParticipantsChange: (participants: DirectMessageParticipant[]) => void
   setMessages: Dispatch<SetStateAction<DirectMessage[]>>
 }) {
   const t = useTranslations()
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const sendMessageOnce = useAddOnce((body: string, key) =>
-    sendDirectMessage(conversationId, body, key),
+    sendDirectMessage(conversationId, body, key, recipientIds),
   )
   const inputRef = useRef<HTMLTextAreaElement>(null)
+
+  async function reviewRecipients(conflict: ApiError) {
+    try {
+      onParticipantsChange(await getActiveParticipants(conversationId))
+      onError(conflict, {
+        fallback: t('shared.requestError.participantChanged'),
+        useServerMessage: false,
+      })
+    } catch (err) {
+      onError(err, {
+        fallback: t('shared.requestError.participantRefresh'),
+        useServerMessage: isSignedOutError(err),
+      })
+    }
+  }
 
   async function handleSend() {
     const trimmed = text.trim()
@@ -61,6 +82,10 @@ export function DirectMessageComposeForm({
     } catch (err) {
       setMessages(prev => prev.filter(message => message.id !== optimistic.id))
       setText(text)
+      if (err instanceof ApiError && err.status === 412) {
+        await reviewRecipients(err)
+        return
+      }
       onError(err, {
         fallback: t('extracted.conversationid.conversationPageClient.failedToSendMessage_66b8e077'),
       })

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import { useRouter } from 'next/navigation'
 import { PageWithAside } from '@/components/page-with-aside'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -9,10 +10,15 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { RecipientPicker } from '@/components/messages/recipient-picker'
-import { createDirectConversation, sendDirectMessage } from '@/lib/api/client/messages'
+import {
+  createDirectConversation,
+  getActiveParticipants,
+  sendDirectMessage,
+} from '@/lib/api/client/messages'
 import { useAddOnce } from '@/hooks/use-add-once'
 import { useOptionalMessagesSidebar } from '@/lib/messages-sidebar-context'
 import { useResolvedBreadcrumbs } from '@/lib/navigation/use-resolved-breadcrumbs'
+import { isSignedOutError } from '@/lib/api/signed-out-error'
 import onError from '@/lib/on-error'
 import type { DirectConversation } from '@/types/messages'
 import type { UserSearchResult } from '@/types/user'
@@ -40,13 +46,46 @@ export function NewMessageClient({ currentUserId }: Props) {
   const [submitting, setSubmitting] = useState(false)
   const sendMessageOnce = useAddOnce(
     ({ conversationId, text }: { conversationId: string; text: string }, key) =>
-      sendDirectMessage(conversationId, text, key),
+      sendDirectMessage(
+        conversationId,
+        text,
+        key,
+        recipients.map(r => r.id),
+      ),
   )
   // A group create always makes a new group, so a retry after a failed send must reuse this one.
   const createdRef = useRef<{
     recipientIds: string
     conversation: DirectConversation
   } | null>(null)
+
+  async function reviewRecipients(conversation: DirectConversation, conflict: ApiError) {
+    try {
+      const roster = await getActiveParticipants(conversation.id)
+      const current = roster.flatMap(p =>
+        p.user_id && p.user_id !== currentUserId
+          ? [{ id: p.user_id, username: p.username, account_type: null }]
+          : [],
+      )
+      createdRef.current = {
+        conversation,
+        recipientIds: current
+          .map(user => user.id)
+          .toSorted()
+          .join(),
+      }
+      setRecipients(current)
+      onError(conflict, {
+        fallback: t('shared.requestError.participantChanged'),
+        useServerMessage: false,
+      })
+    } catch (err) {
+      onError(err, {
+        fallback: t('shared.requestError.participantRefresh'),
+        useServerMessage: isSignedOutError(err),
+      })
+    }
+  }
 
   async function handleSubmit() {
     if (submitting || recipients.length === 0 || !body.trim()) return
@@ -66,6 +105,11 @@ export function NewMessageClient({ currentUserId }: Props) {
       sidebar?.prependConversation(conversation)
       router.push(`/messages/${conversation.id}`)
     } catch (err) {
+      if (conversation && err instanceof ApiError && err.status === 412) {
+        await reviewRecipients(conversation, err)
+        setSubmitting(false)
+        return
+      }
       onError(err, {
         fallback: conversation
           ? t('extracted.conversationid.conversationPageClient.failedToSendMessage_66b8e077')

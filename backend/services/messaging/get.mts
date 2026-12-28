@@ -104,7 +104,8 @@ export async function getConversationForThread(
   currentUserId: string,
   conversationId: string,
 ): Promise<(DirectConversation & { participant_add_policy: 'owner_only' | 'all_members' }) | null> {
-  const { rows } = await read<
+  // A member must lose the add control after the owner restricts additions, even on replica lag.
+  const { rows } = await write<
     DirectConversation & { participant_add_policy: 'owner_only' | 'all_members' }
   >(sql`/* getConversationForThread */
     SELECT c.id, c.channel_type, c.title, c.created_at, c.created_by_id, c.updated_at,

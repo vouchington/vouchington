@@ -1,3 +1,5 @@
+import { createCodedError } from '@vouchington/sentry'
+import { CONVERSATION_PARTICIPANT_LIMIT } from '@modules/on-error/error-codes'
 import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import createHttpError from 'http-errors'
@@ -140,7 +142,11 @@ export async function admitConversationParticipants(
       alreadyActiveIds.delete(userId)
     }
     if (admitted.over_capacity) {
-      throw createHttpError(400, `Conversation has reached the maximum of ${limit} participants`)
+      throw createCodedError(
+        400,
+        `Conversation has reached the maximum of ${limit} participants`,
+        CONVERSATION_PARTICIPANT_LIMIT,
+      )
     }
     const lostReactivation = admitted.removed_ids.some(userId => !ownReactivatedIds.has(userId))
     if (admitted.new_count === admitted.inserted_ids.length && !lostReactivation) {

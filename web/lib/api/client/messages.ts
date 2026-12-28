@@ -1,5 +1,6 @@
 'use client'
 
+import { loadConversationRoster, type ParticipantPage } from '../conversation-roster'
 import { clientApi } from './instance'
 import type {
   DirectConversation,
@@ -34,22 +35,11 @@ export function addConversationParticipant(
 export async function getActiveParticipants(
   conversationId: string,
 ): Promise<DirectMessageParticipant[]> {
-  // The participant hard cap is 50, but a runtime pagination limit can lower the page size.
-  const participants: DirectMessageParticipant[] = []
-  let after: string | undefined
-  for (let page = 0; page < 50; page++) {
-    // oxlint-disable-next-line no-await-in-loop -- each cursor comes from the preceding page.
-    const response = await clientApi.get<{
-      results: DirectMessageParticipant[]
-      page_info: { has_next_page: boolean; end_cursor: string | null }
-    }>(`/api/v1/my/messages/${conversationId}/participants`, { searchParams: { limit: 50, after } })
-    participants.push(...response.results)
-    if (!response.page_info.has_next_page) return participants
-    const next = response.page_info.end_cursor
-    if (!next || next === after) break
-    after = next
-  }
-  throw new Error('Incomplete group conversation roster')
+  return loadConversationRoster(after =>
+    clientApi.get<ParticipantPage>(`/api/v1/my/messages/${conversationId}/participants`, {
+      searchParams: { limit: 50, after },
+    }),
+  )
 }
 
 export function removeConversationParticipant(
@@ -57,6 +47,13 @@ export function removeConversationParticipant(
   userId: string,
 ): Promise<void> {
   return clientApi.delete<void>(`/api/v1/my/messages/${conversationId}/participants/${userId}`)
+}
+
+export async function getConversationParticipantPolicy(conversationId: string) {
+  const { conversation } = await clientApi.get<{
+    conversation: { participant_add_policy: 'owner_only' | 'all_members' }
+  }>(`/api/v1/my/messages/${conversationId}`)
+  return conversation.participant_add_policy
 }
 
 export function updateConversationParticipantPolicy(
@@ -91,6 +88,7 @@ export function sendDirectMessage(
   conversationId: string,
   text: string,
   idempotencyKey: string,
+  expectedRecipientIds?: string[],
 ): Promise<{
   message: { id: string; conversation_id: string; body_text: string; created_at: string }
 }> {
@@ -98,7 +96,7 @@ export function sendDirectMessage(
     message: { id: string; conversation_id: string; body_text: string; created_at: string }
   }>(
     `/api/v1/my/messages/${conversationId}/messages`,
-    { text },
+    { text, expected_recipient_ids: expectedRecipientIds },
     { headers: { 'Idempotency-Key': idempotencyKey } },
   )
 }

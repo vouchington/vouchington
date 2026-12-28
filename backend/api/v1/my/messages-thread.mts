@@ -10,7 +10,7 @@ import { apiHeaders } from '@vouchington/utils/api-response-contract'
 import { parseIdempotencyKeyHeader } from '@services/contribution-gating/admit-route-contribution'
 import { apiQuery } from '../../api-query-contract.mts'
 import { simplePaginationParser } from '@modules/pagination'
-type SendMessageRequest = { text: string }
+type SendMessageRequest = { text: string; expected_recipient_ids?: string[] }
 
 app.route('/api/v1/my/messages/:conversationId/messages').get(async (ctx: Context) => {
   apiQuery('GET:/api/v1/my/messages/:conversationId/messages', simplePaginationParser)

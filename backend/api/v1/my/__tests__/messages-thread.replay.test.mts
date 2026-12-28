@@ -5,6 +5,7 @@ import { createTestDirectConversation, createTestUser } from '@voucha/test-helpe
 describe('POST /api/v1/my/messages/:conversationId/messages with Idempotency-Key', () => {
   let request: ReturnType<typeof createRequest>
   let path: string
+  let recipientId: string
 
   beforeEach(async () => {
     const [sender, recipient] = await Promise.all([createTestUser(), createTestUser()])
@@ -12,6 +13,7 @@ describe('POST /api/v1/my/messages/:conversationId/messages with Idempotency-Key
       user1Id: sender.id,
       user2Id: recipient.id,
     })
+    recipientId = recipient.id
     path = `/api/v1/my/messages/${conversation.id}/messages`
     request = createRequest()
     await request.authenticateAs(sender)
@@ -31,6 +33,21 @@ describe('POST /api/v1/my/messages/:conversationId/messages with Idempotency-Key
 
     expect(retry.body).toEqual(first.body)
     expect(await storedTexts()).toEqual(['See you at 6'])
+  })
+
+  it('rolls back a changed audience, allows confirmation and replays a committed send', async () => {
+    const key = crypto.randomUUID()
+    const submit = (ids: string[]) =>
+      request
+        .post(path)
+        .set('Idempotency-Key', key)
+        .send({ text: 'Private draft', expected_recipient_ids: ids })
+    await submit([crypto.randomUUID()]).expect(412)
+    expect(await storedTexts()).toEqual([])
+    const confirmed = await submit([recipientId]).expect(201)
+    const replay = await submit([]).expect(201)
+    expect(replay.body).toEqual(confirmed.body)
+    expect(await storedTexts()).toEqual(['Private draft'])
   })
 
   it('stores the same text again under a new key', async () => {

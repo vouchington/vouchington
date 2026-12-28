@@ -85,7 +85,7 @@ describe('addConversationParticipant', () => {
 
     await expect(
       addConversationParticipant(owner.id, conversationId, blocked.id),
-    ).rejects.toMatchObject({ status: 403 })
+    ).rejects.toMatchObject({ status: 403, code: 'CONVERSATION_PARTICIPANT_BLOCKED' })
   })
 
   it('added participant appears in getConversationParticipants with username and profile_image_id', async () => {

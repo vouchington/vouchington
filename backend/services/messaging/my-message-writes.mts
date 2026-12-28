@@ -26,7 +26,7 @@ import { getMessageRecipientsMax } from '@services/user-product-limits'
 import type { MessageRequestValidation } from './my-message-request.mts'
 
 type CreateConversationRequest = { user_id: string } | { user_ids: string[] }
-type SendMessageRequest = { text: string }
+type SendMessageRequest = { text: string; expected_recipient_ids?: string[] }
 type AddParticipantRequest = { user_id: string }
 type UpdateParticipantAddPolicyRequest = { participant_add_policy: 'owner_only' | 'all_members' }
 
@@ -100,7 +100,7 @@ export async function sendMyConversationMessage(
     provenance,
     conversationId,
     body.text,
-    { idempotencyKey },
+    { idempotencyKey, expectedRecipientIds: body.expected_recipient_ids },
   )
   return { message }
 }

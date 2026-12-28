@@ -35644,6 +35644,14 @@
     "SendMessageRequest": {
       "additionalProperties": false,
       "properties": {
+        "expected_recipient_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "type": "array"
+        },
         "text": {
           "type": "string"
         }

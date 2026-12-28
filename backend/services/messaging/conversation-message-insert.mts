@@ -1,4 +1,4 @@
-import { write, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { createCodedError } from '@vouchington/sentry'
 import { IDEMPOTENCY_KEY_REUSED } from '@modules/on-error/error-codes'
 import sql from 'sql-template-strings'
@@ -13,6 +13,7 @@ export type NewConversationMessage = {
   bodyText: string
   /** The client's key for this send. A retry with the same key stores nothing new. */
   idempotencyKey: string | null
+  expectedRecipientIds?: string[]
 }
 
 export type StoredConversationMessage = { message: DirectMessage; isReplay: boolean }
@@ -23,6 +24,12 @@ export async function insertConversationMessage(
   query?: TransactionQuery,
 ): Promise<StoredConversationMessage | undefined> {
   const { currentUserId, provenance, conversationId, bodyText, idempotencyKey } = input
+  if (input.expectedRecipientIds && !query) {
+    await using transaction = await beginTransaction()
+    const stored = await insertConversationMessage(input, transaction)
+    if (stored) await transaction.commit()
+    return stored
+  }
   // Resolution writes this same conversation row. If it wins, the update returns no row to insert
   // from. A key visible when the statement starts skips the update. Overlapping sends can both
   // move the conversation, but ON CONFLICT stores only one message.
@@ -66,6 +73,21 @@ export async function insertConversationMessage(
   // A nonparticipant gets no row. A participant whose message was not stored gets a null message.
   const stored = rows[0]
   if (!stored) return undefined
+  if (stored.id !== null && input.expectedRecipientIds && query) {
+    // The insert touched the same conversation row that additions and removals update before
+    // commit. A fresh statement now sees any roster change that won that race. Roll back the
+    // insert before scheduling notifications if the sender saw a different audience.
+    const { rows: recipients } = await query<{
+      user_id: string
+    }>(sql`/* createConversationMessage:recipients */
+      SELECT user_id FROM conversation_participants
+      WHERE conversation_id = ${conversationId} AND removed_at IS NULL AND user_id <> ${currentUserId}
+    `)
+    const expected = new Set(input.expectedRecipientIds.map(id => id.toLowerCase()))
+    if (recipients.length !== expected.size || recipients.some(row => !expected.has(row.user_id))) {
+      throw createHttpError(412, 'Conversation recipients changed')
+    }
+  }
   if (stored.id !== null) return { message: stored, isReplay: false }
 
   const sent =

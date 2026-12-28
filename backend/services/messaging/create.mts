@@ -137,6 +137,7 @@ export async function createConversationMessage(
     /** Run admission in the same transaction as the message insert. */
     beforeInsert?: (query: TransactionQuery) => Promise<void>
     idempotencyKey?: string | null
+    expectedRecipientIds?: string[]
   },
 ): Promise<DirectMessage> {
   assertObservedTime(options?.observedTime)
@@ -146,6 +147,7 @@ export async function createConversationMessage(
     conversationId,
     bodyText,
     idempotencyKey: options?.idempotencyKey ?? null,
+    expectedRecipientIds: options?.expectedRecipientIds,
   }
   const stored = options?.beforeInsert
     ? await createMessageWithAdmission(input, options.beforeInsert, options.query)

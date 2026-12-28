@@ -17,6 +17,7 @@ import { clientApi } from '@/lib/api/client/instance'
 import {
   createDirectConversation,
   getActiveParticipants,
+  getConversationParticipantPolicy,
   getMyMessagesClient,
   getDirectMessageThreadClient,
   sendDirectMessage,
@@ -156,6 +157,12 @@ describe('messages client api helpers', () => {
     })
   })
 
+  it('reads the current add policy for a conversation', async () => {
+    mockGet.mockResolvedValueOnce({ conversation: { participant_add_policy: 'owner_only' } })
+    await expect(getConversationParticipantPolicy('group')).resolves.toBe('owner_only')
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/my/messages/group')
+  })
+
   describe('sendDirectMessage', () => {
     it('POSTs to /api/v1/my/messages/:id/messages with text', async () => {
       const message = {
@@ -166,11 +173,11 @@ describe('messages client api helpers', () => {
       }
       mockPost.mockResolvedValueOnce({ message })
 
-      const result = await sendDirectMessage('conv-abc', 'Hello!', 'send-key')
+      const result = await sendDirectMessage('conv-abc', 'Hello!', 'send-key', ['user-1'])
 
       expect(mockPost).toHaveBeenCalledWith(
         '/api/v1/my/messages/conv-abc/messages',
-        { text: 'Hello!' },
+        { text: 'Hello!', expected_recipient_ids: ['user-1'] },
         { headers: { 'Idempotency-Key': 'send-key' } },
       )
       expect(result).toEqual({ message })

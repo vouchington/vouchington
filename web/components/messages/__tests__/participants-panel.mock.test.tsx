@@ -13,6 +13,7 @@ const { mockAddParticipant, mockRemoveParticipant, mockUpdatePolicy, mockPush } 
   }),
 )
 vi.mock(import('@/lib/api/client/messages'), () => ({
+  getConversationParticipantPolicy: vi.fn<VitestLooseMock>().mockResolvedValue('owner_only'),
   addConversationParticipant: mockAddParticipant,
   removeConversationParticipant: mockRemoveParticipant,
   getActiveParticipants: mockGetActiveParticipants,
@@ -40,40 +41,6 @@ vi.mock(
         size?: string
       }) => <span>{username}</span>,
     }) as unknown as typeof import('@/components/shared/user-avatar'),
-)
-vi.mock(
-  import('@/components/ui/button'),
-  () =>
-    ({
-      Button: ({
-        children,
-        onClick,
-        disabled,
-        type: _t,
-        loading: _l,
-        size: _s,
-        variant: _v,
-        ...rest
-      }: {
-        children: React.ReactNode
-        onClick?: () => void
-        disabled?: boolean
-        type?: string
-        loading?: boolean
-        size?: string
-        variant?: string
-        [k: string]: unknown
-      }) => (
-        <button
-          type='button'
-          onClick={onClick}
-          disabled={disabled}
-          {...rest}
-        >
-          {children}
-        </button>
-      ),
-    }) as unknown as typeof import('@/components/ui/button'),
 )
 vi.mock(
   import('@/components/shared/entity-autocomplete'),
@@ -127,14 +94,18 @@ function makeParticipant(
 const OWNER = makeParticipant('p-owner', 'user-owner', 'owneruser')
 const MEMBER = makeParticipant('p-member', 'user-member', 'memberuser')
 
+const defaults = {
+  conversationId: 'conv-1',
+  currentUserId: 'user-owner',
+  isOwner: true,
+  initialParticipants: [OWNER, MEMBER],
+  initialParticipantAddPolicy: 'owner_only' as const,
+}
+
 function renderPanel(extra?: Partial<Parameters<typeof ParticipantsPanel>[0]>) {
   return render(
     <ParticipantsPanel
-      conversationId='conv-1'
-      currentUserId='user-owner'
-      isOwner
-      initialParticipants={[OWNER, MEMBER]}
-      initialParticipantAddPolicy='owner_only'
+      {...defaults}
       {...extra}
     />,
   )
@@ -205,32 +176,51 @@ describe('ParticipantsPanel', () => {
   })
 
   it('all_members policy shows add button for non-owner', () => {
-    const { container } = render(
-      <ParticipantsPanel
-        conversationId='conv-1'
-        currentUserId='user-member'
-        isOwner={false}
-        initialParticipants={[OWNER, MEMBER]}
-        initialParticipantAddPolicy='all_members'
-      />,
-    )
+    const { container } = renderPanel({
+      currentUserId: 'user-member',
+      isOwner: false,
+      initialParticipantAddPolicy: 'all_members',
+    })
     expect(container.querySelector('[data-pw="add-participant-button"]')).not.toBeNull()
   })
 
+  it.each([
+    [403, 'CONVERSATION_MESSAGES_REFUSED', 'This person does not accept messages from you.'],
+    [
+      403,
+      'CONVERSATION_PARTICIPANT_BLOCKED',
+      'A block or mute prevents this person from joining the group.',
+    ],
+    [400, 'CONVERSATION_PARTICIPANT_LIMIT', 'This group has reached its participant limit.'],
+  ] as const)('explains %s %s', async (status, code, message) => {
+    mockAddParticipant.mockRejectedValueOnce(new ApiError('server message', status, { code }))
+    mockGetActiveParticipants.mockResolvedValueOnce([OWNER, MEMBER])
+    const { container } = renderPanel()
+    fireEvent.click(container.querySelector('[data-pw="add-participant-button"]')!)
+    fireEvent.click(container.querySelector('[data-pw="add-participant-item"]')!)
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message))
+  })
   it('add participant submits via EntityAutocomplete', async () => {
     const participant = makeParticipant('p-new', 'new-u', 'newuser')
     const participants = [OWNER, participant]
     mockAddParticipant.mockResolvedValueOnce({ participant, participants })
     const onParticipantsChange = vi.fn<(participants: DirectMessageParticipant[]) => void>()
-    const { container } = renderPanel({ onParticipantsChange })
+    const { container, rerender } = renderPanel({ onParticipantsChange })
     fireEvent.click(container.querySelector('[data-pw="add-participant-button"]')!)
     fireEvent.click(container.querySelector('[data-pw="add-participant-item"]')!)
     await waitFor(() => {
       expect(mockAddParticipant).toHaveBeenCalledWith('conv-1', 'new-u')
       expect(onParticipantsChange).toHaveBeenCalledWith(participants)
-      expect(container.textContent).not.toContain('memberuser')
-      expect(container.textContent).toContain('newuser')
     })
+    rerender(
+      <ParticipantsPanel
+        {...defaults}
+        onParticipantsChange={onParticipantsChange}
+        initialParticipants={participants}
+      />,
+    )
+    expect(container.textContent).not.toContain('memberuser')
+    expect(container.textContent).toContain('newuser')
   })
 
   it('owner sees policy toggle buttons', () => {
