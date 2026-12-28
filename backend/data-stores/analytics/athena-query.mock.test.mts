@@ -77,6 +77,16 @@ describe('queryAthena', () => {
     })
   })
 
+  it('stops a still-running query at the given deadline', async () => {
+    aws.getExecution.mockResolvedValue({ QueryExecution: { Status: { State: 'RUNNING' } } })
+    aws.stop.mockResolvedValue({})
+
+    await expect(queryAthena('slow', [], { deadlineMs: 20 })).rejects.toMatchObject({
+      name: 'AthenaQueryTimeoutError',
+    })
+    expect(aws.stop).toHaveBeenCalledWith({ QueryExecutionId: 'q-1' })
+  })
+
   it('reports a failed stop and rethrows the original error', async () => {
     const report = vi.spyOn(errors, 'default').mockImplementation(() => {})
     const pollError = new Error('throttled')

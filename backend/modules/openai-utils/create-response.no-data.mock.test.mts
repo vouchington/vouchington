@@ -86,6 +86,26 @@ describe('OpenAI response integration boundary', () => {
       expect(openAIMocks.cancel).not.toHaveBeenCalled()
     })
 
+    it("passes the caller's signal to the client", async () => {
+      const controller = new AbortController()
+      openAIMocks.create.mockResolvedValueOnce(
+        makeResponseStream([
+          makeStreamEvent({
+            type: 'response.completed',
+            sequence_number: 1,
+            response: makeSdkTextResponse('hello'),
+          }),
+        ]),
+      )
+
+      await createOpenAIResponse(
+        { model: 'gpt-4.1-mini', input: 'hello' },
+        { signal: controller.signal },
+      )
+
+      expect(openAIMocks.create.mock.calls[0]?.[1]?.signal).toBe(controller.signal)
+    })
+
     it('throws failed responses carrying the billed usage on the error, without cancelling', async () => {
       const response = makeSdkResponse({
         status: 'failed',
