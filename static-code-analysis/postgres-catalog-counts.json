@@ -2728,6 +2728,7 @@
     "membership_purchase_intents.idx_membership_purchase_intents__active_user",
     "membership_purchase_intents.idx_membership_purchase_intents__id_user_context",
     "membership_purchase_intents.idx_membership_purchase_intents__provider_product_id",
+    "membership_purchase_intents.idx_membership_purchase_intents__resume_keys",
     "membership_purchase_intents.idx_membership_purchase_intents__retention",
     "membership_purchase_intents.idx_membership_purchase_intents__user_id",
     "membership_purchase_intents.idx_membership_purchase_intents__user_idempotency",

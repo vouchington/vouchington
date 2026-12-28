@@ -31,7 +31,7 @@ export async function insertPurchaseIntent(
         AND NOT EXISTS (
           SELECT 1 FROM membership_purchase_intents previous
           WHERE previous.user_id = ${options.userId}
-            AND previous.resume_keys @> ARRAY[${options.idempotencyKey}::uuid]
+            AND previous.resume_keys @> ARRAY[${options.idempotencyKey}::uuid::text]
         )
         AND product.retired_at IS NULL
         AND context.provider = ${options.provider}

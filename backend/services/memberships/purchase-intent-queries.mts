@@ -17,7 +17,7 @@ export async function getPurchaseIntent(
   const { rows } = await query<PurchaseIntentRow & { matches_key: boolean }>(
     statement.append(sql`
     SELECT (intent.idempotency_key = ${idempotencyKey}
-      OR intent.resume_keys @> ARRAY[${idempotencyKey}::uuid]) AS matches_key,
+      OR intent.resume_keys @> ARRAY[${idempotencyKey}::uuid::text]) AS matches_key,
       intent.id, intent.user_id, intent.idempotency_key, intent.request_fingerprint, intent.membership_product_id,
       context.provider, context.environment, context.application_id, intent.provider_checkout_id,
       intent.provider_checkout_url, intent.launched_at, intent.failed_at, intent.failure_code,
@@ -31,7 +31,7 @@ export async function getPurchaseIntent(
     INNER JOIN membership_products product ON product.id = intent.membership_product_id
     WHERE intent.user_id = ${userId} AND (
       intent.idempotency_key = ${idempotencyKey}
-      OR intent.resume_keys @> ARRAY[${idempotencyKey}::uuid]
+      OR intent.resume_keys @> ARRAY[${idempotencyKey}::uuid::text]
       OR (${Boolean(admission)} AND intent.failed_at IS NULL AND intent.expired_at IS NULL
         AND intent.expires_at > CURRENT_TIMESTAMP))
     ORDER BY matches_key DESC, intent.id DESC

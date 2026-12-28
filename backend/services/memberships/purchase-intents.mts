@@ -106,13 +106,13 @@ async function admitCheckoutResume(
 ): Promise<void> {
   const { rowCount } = await write(sql`/* rememberMembershipCheckoutResume */
     UPDATE membership_purchase_intents
-    SET resume_keys = CASE WHEN resume_keys @> ARRAY[${key}::uuid] THEN resume_keys
-      ELSE array_append(resume_keys, ${key}::uuid) END
+    SET resume_keys = CASE WHEN resume_keys @> ARRAY[${key}::uuid::text] THEN resume_keys
+      ELSE array_append(resume_keys, ${key}::uuid::text) END
     WHERE id = ${row.id} AND user_id = ${row.user_id}
       AND request_fingerprint = ${fingerprint}
       AND launched_at IS NOT NULL AND failed_at IS NULL AND expired_at IS NULL
       AND expires_at > CURRENT_TIMESTAMP
-      AND (cardinality(resume_keys) < 1024 OR resume_keys @> ARRAY[${key}::uuid])`)
+      AND (cardinality(resume_keys) < 1024 OR resume_keys @> ARRAY[${key}::uuid::text])`)
   if (!rowCount) throw new MembershipPurchaseIneligibleError(null, row.expires_at)
 }
 
