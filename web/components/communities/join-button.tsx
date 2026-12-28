@@ -112,34 +112,34 @@ export default function JoinButton({
     )
   }
 
-  async function handleJoin() {
+  async function changeMembership(joining: boolean) {
     setLoading(true)
     try {
-      await joinCommunity(communitySlug)
-      setMemberOverride(true)
+      const mutate = joining ? joinCommunity : leaveCommunity
+      await mutate(communitySlug)
+      setMemberOverride(joining)
       window.dispatchEvent(new Event(COMMUNITY_MEMBERSHIP_CHANGED_EVENT))
       refresh()
     } catch (err) {
-      if (err instanceof ApiError && (err.status === 403 || err.status === 409)) {
+      if (joining && err instanceof ApiError && (err.status === 403 || err.status === 409)) {
         refresh()
-        onError(err, { fallback: t('shared.membership.joinUnavailable'), useServerMessage: false })
+        const displayMessageByCode = {
+          COMMUNITY_APPROVED_MEMBERS_ONLY: t('shared.membership.joinApprovedOnly'),
+          COMMUNITY_BANNED: t('shared.membership.joinBanned'),
+          COMMUNITY_MEMBERSHIP_LIMIT_REACHED: t('shared.membership.joinLimitReached'),
+        }
+        onError(err, {
+          fallback: t('shared.membership.joinUnavailable'),
+          displayMessageByCode,
+          useServerMessage: err.code !== undefined && Object.hasOwn(displayMessageByCode, err.code),
+        })
         return
       }
-      onError(err, { fallback: t('extracted.actions.failedToJoinCommunityPleaseTry_d80949e8') })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function handleLeave() {
-    setLoading(true)
-    try {
-      await leaveCommunity(communitySlug)
-      setMemberOverride(false)
-      window.dispatchEvent(new Event(COMMUNITY_MEMBERSHIP_CHANGED_EVENT))
-      refresh()
-    } catch (err) {
-      onError(err, { fallback: t('extracted.actions.failedToLeaveCommunityPleaseTry_a4565db9') })
+      onError(err, {
+        fallback: joining
+          ? t('extracted.actions.failedToJoinCommunityPleaseTry_d80949e8')
+          : t('extracted.actions.failedToLeaveCommunityPleaseTry_a4565db9'),
+      })
     } finally {
       setLoading(false)
     }
@@ -171,7 +171,7 @@ export default function JoinButton({
         size='touchSm'
         loading={loading}
         disabled={loading}
-        onClick={handleLeave}
+        onClick={() => changeMembership(false)}
       >
         {loading ? t('shared.membership.leaving') : t('shared.membership.leave')}
       </Button>
@@ -183,7 +183,7 @@ export default function JoinButton({
       size='touchSm'
       loading={loading}
       disabled={loading}
-      onClick={handleJoin}
+      onClick={() => changeMembership(true)}
       data-pw='community-join-button'
     >
       {loading

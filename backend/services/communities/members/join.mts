@@ -3,6 +3,8 @@ import { beginTransaction, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
+import { createCodedError } from '@vouchington/sentry'
+import { COMMUNITY_APPROVED_MEMBERS_ONLY } from '@modules/on-error/error-codes'
 import { enqueueDetectBanEvasionOnJoin } from '@queues/moderation-signals/enqueues'
 import onError from '@modules/on-error'
 import { communityBannedError, selectActiveBanIssuer } from '../bans/get.mts'
@@ -73,11 +75,13 @@ async function insertJoinedCommunityMember(
   if (checks.banned) {
     throw communityBannedError()
   }
-  assert(
-    !checks.approved_members_only,
-    403,
-    'This community is temporarily limited to approved members',
-  )
+  if (checks.approved_members_only) {
+    throw createCodedError(
+      403,
+      'This community is temporarily limited to approved members',
+      COMMUNITY_APPROVED_MEMBERS_ONLY,
+    )
+  }
 
   await assertCommunityMembershipCapacity(currentUserId, communityId, options)
   const { rows } = await writeCommunityMembershipMutation(

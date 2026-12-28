@@ -7742,6 +7742,8 @@
 {"id":"copy.shared.loginAttemptExpired","value":"Tu inicio de sesión ha caducado. Vuelve al inicio de sesión y empieza de nuevo."},
 {"id":"copy.shared.membership.acceptInvite","value":"Aceptar la invitación"},
 {"id":"copy.shared.membership.applicationPending","value":"Tu solicitud está pendiente de revisión. Podrás ver las publicaciones cuando se apruebe."},
+{"id":"copy.shared.membership.joinApprovedOnly","value":"Por ahora, solo se admiten miembros aprobados en esta comunidad."},
+{"id":"copy.shared.membership.joinBanned","value":"Se te ha bloqueado el acceso a esta comunidad."},
 {"id":"copy.shared.membership.joinUnavailable","value":"No puedes unirte desde esta página. Comprueba si ya eres miembro y el estado de la comunidad."},
 {"id":"copy.shared.membership.joining","value":"Uniéndote..."},
 {"id":"copy.shared.membership.leave","value":"Salir"},

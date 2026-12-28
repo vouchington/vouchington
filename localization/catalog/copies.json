@@ -7748,6 +7748,8 @@
 {"descriptor":null,"id":"copy.shared.loginAttemptExpired"},
 {"descriptor":null,"id":"copy.shared.membership.acceptInvite"},
 {"descriptor":null,"id":"copy.shared.membership.applicationPending"},
+{"descriptor":null,"id":"copy.shared.membership.joinApprovedOnly"},
+{"descriptor":null,"id":"copy.shared.membership.joinBanned"},
 {"descriptor":null,"id":"copy.shared.membership.joinUnavailable"},
 {"descriptor":null,"id":"copy.shared.membership.joining"},
 {"descriptor":null,"id":"copy.shared.membership.leave"},
