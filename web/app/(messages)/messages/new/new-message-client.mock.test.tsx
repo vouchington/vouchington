@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { mockOnError } from '@/test-helpers/app/messages/message-clients.mock-support'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 
@@ -174,6 +175,31 @@ describe('NewMessageClient', () => {
     await waitFor(() => expect(mockNav.push).toHaveBeenCalledWith('/messages/conv-new'))
     expect(mockCreateDirectConversation).toHaveBeenCalledTimes(1)
     expect(mockSendDirectMessage).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the first draft but discards a group whose audience changed before the first send', async () => {
+    mockCreateDirectConversation
+      .mockResolvedValueOnce({ conversation: { id: 'changed' } })
+      .mockResolvedValueOnce({ conversation: { id: 'fresh' } })
+    const conflict = new ApiError('Recipients changed', 412)
+    mockSendDirectMessage.mockRejectedValueOnce(conflict).mockResolvedValueOnce({})
+    render(<NewMessageClient currentUserId='u-1' />)
+    fireEvent.click(screen.getByTestId('add-recipient'))
+    const input = screen.getByRole('textbox', { name: 'Message body' })
+    fireEvent.change(input, { target: { value: 'First message' } })
+    const send = screen.getByRole('button', { name: 'Send' })
+    fireEvent.click(send)
+    await waitFor(() =>
+      expect(mockOnError).toHaveBeenCalledWith(conflict, {
+        fallback: 'The recipients changed. Review the list before sending again.',
+        useServerMessage: false,
+      }),
+    )
+    expect(input).toHaveValue('First message')
+    expect(mockNav.push).not.toHaveBeenCalled()
+    fireEvent.click(send)
+    await waitFor(() => expect(mockNav.push).toHaveBeenCalledWith('/messages/fresh'))
+    expect(mockCreateDirectConversation).toHaveBeenCalledTimes(2)
   })
 
   it('creates a new conversation when the recipients change after a failed send', async () => {
