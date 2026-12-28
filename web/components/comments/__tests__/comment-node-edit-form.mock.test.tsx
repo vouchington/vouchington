@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { updatePost } from '@/lib/api/client/post-mutations'
 import { CommentNodeEditForm } from '../comment-node-edit-form'
 import { ContentLimitsProvider } from '@/components/content-limits/content-limits-provider'
@@ -34,6 +35,8 @@ vi.mock(import('@/lib/on-error'), () => ({
     toastMock.success(message)
   },
 }))
+
+vi.mock(import('next/navigation'), () => navMockModule)
 
 const mockedUpdatePost = vi.mocked(updatePost)
 

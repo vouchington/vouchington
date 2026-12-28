@@ -24,7 +24,10 @@ test.use({
   allowErrorToasts: 'Asserts the failed offline comment toast',
 })
 
-test('a failed offline reply can be sent after reconnecting', async ({ page, context }) => {
+test('a failed offline reply survives a link and can be sent after reconnecting', async ({
+  page,
+  context,
+}) => {
   const suffix = randomSuffix()
   const author = requireTestValue(await createTestUser(), 'Failed to create discussion author')
   const postId = await insertTestPost({
@@ -56,6 +59,9 @@ test('a failed offline reply can be sent after reconnecting', async ({ page, con
     await submit.click()
     await expect(page.getByText('Failed to post comment')).toBeVisible()
     await expect(submit).toBeDisabled()
+    // Following a link would end on the offline page and drop the reply.
+    await page.getByTestId('sidebar-nav-discussions').click()
+    await page.getByRole('button', { name: 'Keep editing', exact: true }).click()
   } finally {
     await context.setOffline(false)
   }
