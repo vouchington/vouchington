@@ -2,17 +2,19 @@ import { TopicAutocomplete } from '@/components/posts/topic-autocomplete'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
-type SelectedTopic = { id: string; name: string } | null
+export type SelectedTopic = { id: string; name: string } | null
 
 export function TopHashtagLinkForm({
   onCancel,
   onLink,
   onSelect,
+  saving,
   selectedTopic,
 }: {
   onCancel: () => void
   onLink: () => void
   onSelect: (topic: SelectedTopic) => void
+  saving: boolean
   selectedTopic: SelectedTopic
 }) {
   const t = useTranslations()
@@ -21,13 +23,15 @@ export function TopHashtagLinkForm({
       <TopicAutocomplete
         value={selectedTopic?.id ?? null}
         label={selectedTopic?.name ?? ''}
+        disabled={saving}
         onChange={(id, name) => onSelect(id ? { id, name } : null)}
       />
       <div className='flex gap-2'>
         <Button
           data-pw='top-hashtag-link-form-link-topic'
           type='button'
-          disabled={!selectedTopic}
+          loading={saving}
+          disabled={saving || !selectedTopic}
           onClick={onLink}
         >
           {t('extracted.topicRecommendations.topHashtags.linkTopic_4d3e8c3d')}

@@ -221,4 +221,46 @@ describe('TopHashtags request races', () => {
       }),
     )
   })
+
+  it('keeps the topic picked for the next hashtag when the first link finishes', async () => {
+    const link = deferred<void>()
+    linkTopicAliasMock.mockReturnValueOnce(link.promise).mockResolvedValueOnce(undefined)
+    const data = {
+      ...unlinkedData,
+      results: ['alias-first', 'alias-next'].map(topic_alias_id => ({
+        ...unlinkedData.results[0]!,
+        topic_alias_id,
+        hashtag: `#${topic_alias_id}`,
+      })),
+    }
+    fetchTopHashtagsMock.mockResolvedValue(data)
+    render(
+      <TopHashtags
+        initialData={data}
+        isAdmin
+      />,
+    )
+    const [startFirst, startNext] = screen.getAllByRole('button', { name: 'Link Topic' })
+    fireEvent.click(startFirst!)
+    fireEvent.click(screen.getByRole('button', { name: 'Choose Banking' }))
+    const submitFirst = screen.getAllByRole('button', { name: 'Link Topic' }).at(-1)!
+    fireEvent.click(submitFirst)
+    await waitFor(() => expect(submitFirst).toBeDisabled())
+
+    fireEvent.click(startNext!)
+    fireEvent.click(screen.getByRole('button', { name: 'Choose Banking' }))
+    await act(async () => {
+      link.resolve()
+      await link.promise
+    })
+    await waitFor(() => expect(fetchTopHashtagsMock).toHaveBeenCalledOnce())
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Link Topic' }).at(-1)!)
+    await waitFor(() =>
+      expect(linkTopicAliasMock.mock.calls).toEqual([
+        ['topic-2', 'alias-first'],
+        ['topic-2', 'alias-next'],
+      ]),
+    )
+  })
 })

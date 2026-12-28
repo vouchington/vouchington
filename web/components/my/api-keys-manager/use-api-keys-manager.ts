@@ -121,7 +121,7 @@ export function useApiKeysManager(
       await revokeApiKey(id)
       const revokedAt = new Date().toISOString()
       setLocallyRevokedAtById(prev => new Map(prev).set(id, revokedAt))
-      setConfirmingRevokeId(null)
+      setConfirmingRevokeId(current => (current === id ? null : current))
       toast.success(t('extracted.my.apiKeysManager.apiKeyRevoked_be38cb67'))
     } catch (err) {
       /* c8 ignore next -- error path requires injecting an API key revoke failure */

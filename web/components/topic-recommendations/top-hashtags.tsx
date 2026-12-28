@@ -4,6 +4,7 @@ import { ListContinuation } from '@/components/shared/list-continuation'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useLoadingIds } from '@/hooks/use-loading-ids'
 import onError from '@/lib/on-error'
 import {
   fetchTopHashtags,
@@ -13,8 +14,13 @@ import {
 } from '@/lib/api/client/topic-recommendations'
 import { linkTopicAlias, unlinkTopicAlias } from '@/lib/api/client/topics'
 import { TopHashtagFilters } from './top-hashtag-filters'
-import { TopHashtagLinkForm } from './top-hashtag-link-form'
+import { TopHashtagLinkForm, type SelectedTopic } from './top-hashtag-link-form'
 import { TopHashtagRow } from './top-hashtag-row'
+
+interface LinkDraft {
+  aliasId: string
+  topic: SelectedTopic
+}
 
 export function TopHashtags({
   initialData,
@@ -27,8 +33,8 @@ export function TopHashtags({
   const [q, setQ] = useState('')
   const [mapping, setMapping] = useState<TopHashtagMapping>('all')
   const [loading, setLoading] = useState(false)
-  const [linkingAliasId, setLinkingAliasId] = useState<string | null>(null)
-  const [selectedTopic, setSelectedTopic] = useState<{ id: string; name: string } | null>(null)
+  const [linkDraft, setLinkDraft] = useState<LinkDraft | null>(null)
+  const { loadingIds: linkingAliasIds, runWithLoadingId } = useLoadingIds()
   const fetchGeneration = useRef(0)
   const draftQueryRef = useRef('')
   const activeFiltersRef = useRef<{ q: string; mapping: TopHashtagMapping }>({
@@ -81,10 +87,10 @@ export function TopHashtags({
     setQ(nextQ)
   }
   async function linkSelectedTopic() {
-    if (!linkingAliasId || !selectedTopic) return
-    await linkTopicAlias(selectedTopic.id, linkingAliasId)
-    setLinkingAliasId(null)
-    setSelectedTopic(null)
+    if (!linkDraft?.topic) return
+    const { aliasId, topic } = linkDraft
+    await runWithLoadingId(aliasId, () => linkTopicAlias(topic.id, aliasId))
+    setLinkDraft(current => (current?.aliasId === aliasId ? null : current))
     await search(requestedFiltersRef.current)
   }
   function runLinkSelectedTopic() {
@@ -152,23 +158,19 @@ export function TopHashtags({
             isAdmin={isAdmin}
             item={item}
             linkedTopic={item.topic_id ? data.topics[item.topic_id] : undefined}
-            onStartLink={() => {
-              setSelectedTopic(null)
-              setLinkingAliasId(item.topic_alias_id)
-            }}
+            onStartLink={() => setLinkDraft({ aliasId: item.topic_alias_id, topic: null })}
             onUnlink={unlink}
           />
         ))}
       </ul>
-      {isAdmin && linkingAliasId ? (
+      {isAdmin && linkDraft ? (
         <TopHashtagLinkForm
-          selectedTopic={selectedTopic}
-          onSelect={setSelectedTopic}
+          key={linkDraft.aliasId}
+          selectedTopic={linkDraft.topic}
+          saving={linkingAliasIds.has(linkDraft.aliasId)}
+          onSelect={topic => setLinkDraft({ aliasId: linkDraft.aliasId, topic })}
           onLink={runLinkSelectedTopic}
-          onCancel={() => {
-            setSelectedTopic(null)
-            setLinkingAliasId(null)
-          }}
+          onCancel={() => setLinkDraft(null)}
         />
       ) : null}
       <ListContinuation isShown={data.page_info.has_next_page}>
