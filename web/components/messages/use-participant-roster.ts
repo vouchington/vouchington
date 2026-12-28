@@ -9,6 +9,7 @@ import {
   removeConversationParticipant,
   updateConversationParticipantPolicy,
 } from '@/lib/api/client/messages'
+import { isSignedOutError } from '@/lib/api/signed-out-error'
 import onError from '@/lib/on-error'
 import type { DirectMessageParticipant } from '@/types/messages'
 import type { UserSearchResult } from '@/types/user'
@@ -83,7 +84,7 @@ export function useParticipantRoster({
         updateRoster(participants.filter(p => p.user_id !== userId))
         onError(err, {
           fallback: t('shared.requestError.participantRefresh'),
-          useServerMessage: false,
+          useServerMessage: isSignedOutError(err),
         })
       }
     } catch (err) {
