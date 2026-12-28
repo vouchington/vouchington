@@ -56,22 +56,28 @@ export function MessagesSidebarGroupView({ conversations, pathname }: Props) {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-              {conversations.map(conversation => (
-                <SidebarMenuItem key={conversation.id}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={isActivePath(pathname, messagesHref(conversation.id))}
-                  >
-                    <Link
-                      href={messagesHref(conversation.id)}
-                      prefetch={false}
-                      data-pw='messages-conversation-link'
+              {conversations.map(conversation => {
+                const label =
+                  conversation.title?.trim() ||
+                  conversation.participant_usernames?.filter(Boolean).join(', ') ||
+                  t('extracted.messages.messagesInboxClient.directMessage_2b3c4d5e')
+                return (
+                  <SidebarMenuItem key={conversation.id}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActivePath(pathname, messagesHref(conversation.id))}
                     >
-                      <span className='truncate'>{conversation.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+                      <Link
+                        href={messagesHref(conversation.id)}
+                        prefetch={false}
+                        data-pw='messages-conversation-link'
+                      >
+                        <span className='truncate'>{label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </CollapsibleContent>

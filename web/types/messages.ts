@@ -1,7 +1,7 @@
 export interface DirectConversation {
   id: string
   channel_type: 'direct_message'
-  title: string
+  title: string | null
   created_at: string
   updated_at: string
   participant_usernames?: string[]
