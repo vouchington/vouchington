@@ -169,6 +169,39 @@ describe('inbox store', () => {
     expect(Object.keys(summary.notifications)).toEqual(['second'])
   })
 
+  it('counts duplicate deletes only once when the preview is partial', async () => {
+    const store = createInboxStore('viewer', loadFailureMessage)
+    getSummary.mockResolvedValue(
+      referralClickInboxSummary('first', { unread_count: 4, unread_count_capped: false }),
+    )
+    onTestFinished(store.subscribeInboxStore(vi.fn<() => void>()))
+    await store.refreshInboxStore()
+    for (const id of ['first', 'other', 'first']) {
+      reportNotificationChange('viewer', { kind: 'deleted', id, wasUnread: true })
+    }
+    expect(store.getInboxSnapshot().summary.unread_count).toBe(2)
+  })
+
+  it('does not treat an older preview as complete after a newer count of the same size', async () => {
+    const store = createInboxStore('viewer', loadFailureMessage)
+    const preview = referralClickInboxSummary('old', {
+      unread_count: 1,
+      unread_count_capped: false,
+    })
+    getSummary.mockResolvedValue(preview)
+    onTestFinished(store.subscribeInboxStore(vi.fn<() => void>()))
+    await store.refreshInboxStore()
+    reportNotificationChange('viewer', { kind: 'deleted', id: 'absent', wasUnread: true })
+    expect(store.getInboxSnapshot().summary.unread_count).toBe(1)
+    reportUnreadCount('viewer', { ...preview, unread_count_observed_at_us: 2 })
+    reportNotificationChange('viewer', { kind: 'deleted', id: 'new', wasUnread: true })
+    expect(store.getInboxSnapshot().summary).toMatchObject({
+      unread_count: 0,
+      results: [],
+    })
+    expect(Object.keys(store.getInboxSnapshot().summary.notifications)).toEqual([])
+  })
+
   it('reports an unexpected background failure without a toast', async () => {
     const failure = new Error('unavailable')
     getSummary.mockRejectedValueOnce(failure)

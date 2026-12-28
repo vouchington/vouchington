@@ -18,14 +18,19 @@ export function removeNotification(
 export function previewAfterDeletion(
   current: NotificationsUnreadSummaryResponseBody,
   notificationId: string,
+  previewObservedAtUs: number,
 ): NotificationsUnreadSummaryResponseBody {
-  // When the preview holds every unread row, an absent id cannot reduce its count.
+  // Count-only updates can replace the unread set without changing its size.
   if (
+    previewObservedAtUs === current.unread_count_observed_at_us &&
     !current.unread_count_capped &&
     current.results.length === current.unread_count &&
     !current.results.some(row => row.id === notificationId)
   )
     return current
+  if (!current.unread_count_capped && current.unread_count <= 1) {
+    return { ...current, unread_count: 0, results: [], notifications: {} }
+  }
   const summary = removeNotification(current, notificationId)
   return {
     ...summary,

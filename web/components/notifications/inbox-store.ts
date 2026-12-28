@@ -26,6 +26,8 @@ interface InboxSnapshot {
 
 export function createInboxStore(userId: string, loadFailureMessage: string) {
   let requestId = 0
+  let previewObservedAtUs = 0
+  const deletedIds = new Set<string>()
   const eventName = unreadEventName(userId)
   let poll: ReturnType<typeof startUnreadPoll> | undefined
   let unsubscribeChanges: (() => void) | undefined
@@ -118,7 +120,10 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
   }
 
   function removeDeleted(notificationId: string) {
-    const summary = previewAfterDeletion(snapshot.summary, notificationId)
+    // Both views can finish a queued delete before the worker removes the row.
+    if (deletedIds.has(notificationId)) return
+    deletedIds.add(notificationId)
+    const summary = previewAfterDeletion(snapshot.summary, notificationId, previewObservedAtUs)
     if (summary === snapshot.summary) return
     invalidateInflightRequests()
     setInboxSnapshot({ summary })
@@ -131,6 +136,7 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
     try {
       const summary = await getMyUnreadNotificationsSummaryClient(signal)
       if (nextRequestId !== requestId || signal?.aborted) return
+      previewObservedAtUs = summary.unread_count_observed_at_us
       applyCount(summary, true, summary)
     } catch (err) {
       if (signal) {
