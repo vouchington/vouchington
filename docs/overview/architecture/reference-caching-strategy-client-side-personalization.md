@@ -50,10 +50,8 @@ despite the per-request CSP nonce. What's still excluded from the edge cache:
 
 - **Authenticated responses**: CF Worker bypasses its cache for authenticated users, except on fully
   cached static routes and for bot-classified requests
-- **RSC fetches**: `?_rsc=1` / `accept: text/x-component` navigations bypass the edge cache today,
-  even for anonymous users — pending staging verification of RSC-navigation nonce consistency (see
-  the nonce doc's [RSC navigation](./anon-html-edge-caching-csp.md)
-  section)
+- **RSC fetches** bypass shared caching even when signed out. See the
+  [Flight navigation trace](#flight-navigation-trace) for the router state and nonce constraints.
 - **Login page**: `/login` and `/login/` bypass the edge cache so Cloudflare Turnstile renders on
   every page load
 - **`/auth/callback*`**: OAuth popup-relay pages bypass the edge cache — a stale cached page mid-flow
@@ -74,6 +72,41 @@ despite the per-request CSP nonce. What's still excluded from the edge cache:
   headers on the client response as a defense in depth if an origin route accidentally emits a
   public header. When a bot-classified request hits one of these private bypasses, the Worker
   keeps the bot session invariant and strips `st`/`dt` before forwarding to the backend.
+
+## Flight navigation trace
+
+Next.js returns a React Server Component (Flight) patch for a client navigation. The patch
+depends on which layouts are mounted. The [integration test](../../../integration-tests/web/tests/__tests__/flight-navigation.test.mts)
+sends router trees for `/` and `/explore` to `/plans` through the Worker and a production Next.js
+build. For each tree and request mode, it follows Next's redirect to the correct `_rsc` URL,
+then replays that URL in English and Spanish. The table counts final responses from one serial run.
+
+| Signed-out request | Responses | Distinct `_rsc` values | Backend requests observed                                                                |
+| ------------------ | --------: | ---------------------: | ---------------------------------------------------------------------------------------- |
+| Navigation         |         6 |                      2 | One `/api/v1/memberships/plans` per response, plus two localization reads across the run |
+| Prefetch           |         6 |                      2 | None. Next still returned a route patch for each request                                 |
+
+All twelve responses were `BYPASS` and `no-store`. Localization reads depend on which catalogs
+are warm. The trace counts API requests from Next, so it cannot establish Valkey misses, database
+reads or the production hit rate. The four sample URLs collapse to one path per locale under
+[`getCacheDispatchUrl`](../../../cloudflare-worker/src/cache-dispatch-url.mts), which strips
+`_rsc`. The [dispatch request](../../../cloudflare-worker/src/cache-dispatch.mts) omits the
+router tree and prefetch header. Preserving the hash alone also fails to identify the audience.
+The same URL returned “Plans” or “Planes” depending on language. With signed-in cookies it
+also fetched `/api/v1/memberships/me`, which disappeared again when the cookies were cleared.
+
+Each navigation embedded its own CSP nonce. Neither mode leaked the cache placeholder. The
+fetch test cannot verify scripts inserted into a previously loaded document under that
+document's [CSP](./anon-html-edge-caching-csp.md). Keep both modes on bypass until a bounded
+key and request reconstruction preserve the patch, locale and session isolation, and browser
+navigation verifies nonce handling. The sample establishes no safe cross-request reuse.
+
+To reproduce, follow the [web integration setup](../../development/testing/integration-tests/web/README.md)
+and run the focused suite in the initialized worktree.
+
+```bash
+bun --no-env-file test-helpers/bun-test/run.mts web-integration integration-tests/web/tests/__tests__/flight-navigation.test.mts
+```
 
 ## Related
 
