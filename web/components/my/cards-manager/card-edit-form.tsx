@@ -1,15 +1,13 @@
 'use client'
 import type { Dispatch, SetStateAction } from 'react'
-import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CardsManager holds the guard for every row draft
 import { Textarea } from '@/components/ui/textarea'
 import type { IndividualCard } from '@/types/my'
 import type { CardEditForm } from './types'
-import { CardDateInput } from './card-date-input'
-import { cardToEditForm } from './payload'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { AuthorizedUserSelect } from './authorized-user-select'
 import { CurrencySelect } from '@/components/shared/currency-select'
@@ -43,8 +41,6 @@ export function CardEditFormView({
 }) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
-  const saved = cardToEditForm(card, uiLocale)
-  const hasTypedText = editForm.note !== saved.note || editForm.credit_limit !== saved.credit_limit
   return (
     <form
       className='space-y-3'
@@ -60,14 +56,14 @@ export function CardEditFormView({
         className='min-w-0 space-y-3'
       >
         <div className='grid gap-3 sm:grid-cols-2'>
-          <CardDateInput
+          <DateInput
             id={`opened-${card.id}`}
             label={t('extracted.cardsManager.cardEditForm.openedOn_8444a9ea')}
             value={editForm.opened_on}
             field='opened_on'
             setEditForm={setEditForm}
           />
-          <CardDateInput
+          <DateInput
             id={`closed-${card.id}`}
             label={t('extracted.cardsManager.cardEditForm.closedOn_dd416be7')}
             value={editForm.closed_on}
@@ -75,7 +71,7 @@ export function CardEditFormView({
             field='closed_on'
             setEditForm={setEditForm}
           />
-          <CardDateInput
+          <DateInput
             id={`bonus-${card.id}`}
             label={t('extracted.cardsManager.cardEditForm.signUpBonusReceivedOn_ada12a16')}
             value={editForm.received_sign_up_bonus_on}
@@ -150,7 +146,6 @@ export function CardEditFormView({
           />
         </div>
       </fieldset>
-      <UnsavedChangesGuard dirty={hasTypedText} />
       <div className='flex gap-2'>
         <Button
           type='submit'
@@ -172,5 +167,33 @@ export function CardEditFormView({
         </Button>
       </div>
     </form>
+  )
+}
+function DateInput({
+  id,
+  label,
+  min,
+  value,
+  field,
+  setEditForm,
+}: {
+  id: string
+  label: string
+  min?: string
+  value: string
+  field: keyof Pick<CardEditForm, 'opened_on' | 'closed_on' | 'received_sign_up_bonus_on'>
+  setEditForm: Dispatch<SetStateAction<CardEditForm>>
+}) {
+  return (
+    <div className='space-y-1'>
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type='date'
+        min={min}
+        value={value}
+        onChange={e => setEditForm(f => ({ ...f, [field]: e.target.value }))}
+      />
+    </div>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import onError, { onSuccess } from '@/lib/on-error'
 import { reportMissingEntry } from './report-missing-entry'
 import { useAddOnce } from '@/hooks/use-add-once'
@@ -17,6 +18,7 @@ import {
   buildCardUpdatePayload,
   cardToEditForm,
   EMPTY_CARD_EDIT_FORM,
+  hasTypedCardDraft,
 } from './cards-manager/payload'
 import { mergeCardPages } from './cards-manager/cards-state'
 import type { IndividualCard } from '@/types/my'
@@ -178,6 +180,7 @@ export function CardsManager({ initialData }: Props) {
           ))}
         </ul>
       </InfiniteScroll>
+      <UnsavedChangesGuard dirty={hasTypedCardDraft(edits.some, cards, uiLocale)} />
       <AddCardForm
         newCardId={newCardId}
         newCardLabel={newCardLabel}

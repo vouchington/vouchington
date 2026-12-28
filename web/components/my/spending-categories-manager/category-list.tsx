@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- inline spending editor, left to the open draft change, #10828
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- SpendingCategoriesManager holds the guard for every row draft
 import { Textarea } from '@/components/ui/textarea'
 import type { SpendingCategory } from '@/types/my'
 import { CategorySummary } from './category-summary'

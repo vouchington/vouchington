@@ -1,3 +1,4 @@
+import type { SomeDraft } from '@/hooks/use-row-drafts'
 import { majorUnitsInputValue } from '@/lib/money'
 import type { PointValuation } from '@/types/my'
 import {
@@ -29,6 +30,20 @@ export function pointValuationEditForm(
     currency: valuation.value_per_point.currency,
     note: valuation.note ?? '',
   }
+}
+
+/** Whether a kept draft holds typed text that its valuation does not. */
+export function hasTypedValuationDraft(
+  some: SomeDraft<PointValuationEditForm>,
+  valuations: PointValuation[],
+  locale: string,
+) {
+  return some((id, draft) => {
+    const valuation = valuations.find(item => item.id === id)
+    if (!valuation) return false
+    const saved = pointValuationEditForm(valuation, locale)
+    return draft.note !== saved.note || draft.value_per_point !== saved.value_per_point
+  })
 }
 
 export function parsePointValuationInput(

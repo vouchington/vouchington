@@ -31,4 +31,18 @@ describe('CardsManager unsaved edits', () => {
     })
     expect(asksThenStays()).toBe(false)
   })
+
+  it('still asks while another row is open over an edited draft', async () => {
+    const CardsManager = await loadCardsManager()
+    renderWithSiteLink(<CardsManager initialData={makeCardsPage(initialCards)} />)
+    fireEvent.click(screen.getAllByRole('button', { name: /Edit/i })[0]!)
+    typeInto('Note', 'Ask about the fee')
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Edit/i })[0]!)
+    })
+
+    expect(screen.getByLabelText('Note')).not.toHaveValue('Ask about the fee')
+    expect(asksThenStays()).toBe(true)
+  })
 })
