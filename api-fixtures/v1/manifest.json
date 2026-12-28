@@ -91552,6 +91552,413 @@
       "statusCodes": [202],
       "statusKnowledge": "explicit"
     },
+    "POST:/api/v1/auth/passkeys/registration/options": {
+      "bodyKind": "content",
+      "hash": "841736569602a1d9e03329796efd90bac72ad9437265630fd1e9982be556c3cb",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/auth/passkeys/registration/options",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "options": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "attestation": {
+                    "required": false,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "literal",
+                          "value": "direct"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "enterprise"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "indirect"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "none"
+                        }
+                      ]
+                    }
+                  },
+                  "attestationFormats": {
+                    "required": false,
+                    "schema": {
+                      "items": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "literal",
+                            "value": "android-key"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "android-safetynet"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "apple"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "fido-u2f"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "none"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "packed"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "tpm"
+                          }
+                        ]
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "authenticatorSelection": {
+                    "required": false,
+                    "schema": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "authenticatorAttachment": {
+                          "required": false,
+                          "schema": {
+                            "type": "union",
+                            "variants": [
+                              {
+                                "type": "literal",
+                                "value": "cross-platform"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "platform"
+                              }
+                            ]
+                          }
+                        },
+                        "requireResidentKey": {
+                          "required": false,
+                          "schema": {
+                            "type": "boolean"
+                          }
+                        },
+                        "residentKey": {
+                          "required": false,
+                          "schema": {
+                            "type": "union",
+                            "variants": [
+                              {
+                                "type": "literal",
+                                "value": "discouraged"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "preferred"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "required"
+                              }
+                            ]
+                          }
+                        },
+                        "userVerification": {
+                          "required": false,
+                          "schema": {
+                            "type": "union",
+                            "variants": [
+                              {
+                                "type": "literal",
+                                "value": "discouraged"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "preferred"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "required"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "challenge": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "excludeCredentials": {
+                    "required": false,
+                    "schema": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "required": true,
+                            "schema": {
+                              "type": "string"
+                            }
+                          },
+                          "transports": {
+                            "required": false,
+                            "schema": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": {
+                            "required": true,
+                            "schema": {
+                              "type": "literal",
+                              "value": "public-key"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "extensions": {
+                    "required": false,
+                    "schema": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "appid": {
+                          "required": false,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "credProps": {
+                          "required": false,
+                          "schema": {
+                            "type": "boolean"
+                          }
+                        },
+                        "hmacCreateSecret": {
+                          "required": false,
+                          "schema": {
+                            "type": "boolean"
+                          }
+                        },
+                        "minPinLength": {
+                          "required": false,
+                          "schema": {
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "hints": {
+                    "required": false,
+                    "schema": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "pubKeyCredParams": {
+                    "required": true,
+                    "schema": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "alg": {
+                            "required": true,
+                            "schema": {
+                              "type": "number"
+                            }
+                          },
+                          "type": {
+                            "required": true,
+                            "schema": {
+                              "type": "literal",
+                              "value": "public-key"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "rp": {
+                    "required": true,
+                    "schema": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "required": false,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "name": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "timeout": {
+                    "required": false,
+                    "schema": {
+                      "type": "number"
+                    }
+                  },
+                  "user": {
+                    "required": true,
+                    "schema": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "displayName": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "id": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "name": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-passkeys.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "explicit"
+    },
+    "POST:/api/v1/auth/passkeys/registration/verify": {
+      "bodyKind": "content",
+      "hash": "f9ce1e1283164c9266055e9b6f782e99b3f8ae024747a55daf8d175cdb6dd13b",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/auth/passkeys/registration/verify",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "passkey": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "created_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "device_type": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "literal",
+                          "value": "singleDevice"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "multiDevice"
+                        }
+                      ]
+                    }
+                  },
+                  "id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "is_backed_up": {
+                    "required": true,
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  },
+                  "last_used_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "name": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-passkeys.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "explicit"
+    },
     "POST:/api/v1/auth/re-auth/passkeys/options": {
       "bodyKind": "content",
       "hash": "005aac2e408f52404b5fd9f19f957186a7df447f848c21a50ab3c40804e363b0",
@@ -107489,6 +107896,66 @@
       },
       "route": {
         "routeTemplate": "/api/v1/auth/passkeys"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-sign-in-method-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/auth/passkeys/registration/options",
+      "bodyFile": "responses/native.auth.passkeys.registration.options.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.passkeys.registration.options",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/sessions-authentication/__tests__/auth-passkeys.test.mts"],
+      "path": "/api/v1/auth/passkeys/registration/options",
+      "pending": true,
+      "requestBody": {},
+      "responseSchema": {
+        "hash": "0de0f17a3a88a1ac51e41b953578d488b4735846414a6a3795e29c797cf611ed",
+        "key": "native.auth.passkeys.registration.options"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/auth/passkeys/registration/options"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-sign-in-method-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/auth/passkeys/registration/verify",
+      "bodyFile": "responses/native.auth.passkeys.registration.verify.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.passkeys.registration.verify",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/sessions-authentication/__tests__/auth-passkeys.test.mts"],
+      "path": "/api/v1/auth/passkeys/registration/verify",
+      "pending": true,
+      "requestBody": {
+        "name": "Device",
+        "re_auth_token": "fixture-registration-proof",
+        "response": {
+          "clientExtensionResults": {},
+          "id": "c3ludGhldGljLW5ldy1jcmVkZW50aWFs",
+          "rawId": "c3ludGhldGljLW5ldy1jcmVkZW50aWFs",
+          "response": {
+            "attestationObject": "Zml4dHVyZS1hdHRlc3RhdGlvbg",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSSIsIm9yaWdpbiI6Imh0dHBzOi8vdm91Y2hhLmFpIn0",
+            "transports": ["internal"]
+          },
+          "type": "public-key"
+        }
+      },
+      "responseSchema": {
+        "hash": "747946a3196acbee83711eeba8345b9ffa25746b721f392993103ae8e276e2e9",
+        "key": "native.auth.passkeys.registration.verify"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/auth/passkeys/registration/verify"
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/native-sign-in-method-cases.mts"

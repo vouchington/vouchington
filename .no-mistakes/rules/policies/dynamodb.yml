@@ -1,0 +1,6 @@
+- name: DynamoDB operations use bounded access
+  rule: dynamodb-access-safety
+  scope: repository
+  include:
+    - backend/modules/aws/**
+    - lambdas/image-resize/**

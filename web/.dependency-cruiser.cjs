@@ -102,7 +102,9 @@ module.exports = {
     // A matched module's outgoing imports are never read or checked. `build/` matches that
     // directory segment only: a substring match also skips `*-builders.ts` and `*-rebuild-*.tsx`.
     doNotFollow: {
-      path: ['node_modules', String.raw`\.next`, '(?:^|/)build/'].join('|'),
+      path: ['node_modules', String.raw`\.next`, '(?:^|/)build/', '^web/storybook-static/'].join(
+        '|',
+      ),
     },
     enhancedResolveOptions: {
       exportsFields: ['exports'],

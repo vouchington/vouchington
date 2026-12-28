@@ -36,9 +36,9 @@ skipped cells, empty data, or 📄 unless the mismatch is itself a docs bug.
 
 For parallel QA across worktrees on one host, stagger
 `./dev/initialize web` runs. They share a resource lock. If setup reports a holder PID and no
-`.initialized` marker, check `ps -p <PID>`, wait for that process to finish and rerun the same
-initializer. It clears stale locks itself. Once initialized, suites can run concurrently on
-their own Worker ports and disposable databases.
+`.initialized` marker, check `ps -p <PID>`. Wait for a live holder to finish. If the holder
+is gone and the lock remains, run `./dev/unstick-locks` before retrying the initializer.
+Once initialized, suites can run concurrently on their own Worker ports and disposable databases.
 
 `.env` sourced and the full stack running.
 
@@ -82,7 +82,9 @@ Follow each thing you create to its last state (accepted, declined, removed, exp
 open the page its notice links to as the person who received it. Open lists past the first page.
 Keep a second browser on the original screen while the first changes membership or resolves a
 thread. Submit from the older screen and compare its recipients, status, counts and draft with
-a fresh visit. Check which actions remain available to owners and after archival.
+a fresh visit. For group messages, change membership while someone drafts and verify delivery
+from the added member's browser. Check which actions remain available to owners and after archival.
+Also sign out and switch accounts in the same tab to catch state carried over from the first user.
 
 Sign in separately per browser. Reusing a saved session can revoke it. Accounts on one machine
 share IP limits alongside account limits. A new session's first write (including `PATCH /api/v1/users/:id`) may get `403 BOT_CHALLENGE_REQUIRED`.
@@ -131,11 +133,20 @@ Wait for `html[data-hydrated="true"]` after document navigation and for the cont
 before clicking. See the [hydration helpers](../../../playwright/helpers/hydration.mts).
 For a broad [Playwright run](../../../docs/development/testing/playwright/README.md), stop the
 dev servers with `./dev/stop-services --keep-valkey` first. Run related suites in batches.
-If unrelated controls disappear, check the final URL for a login redirect. Compare a fresh
-run of the affected specs with the original order before attributing a failure to the site.
+If unrelated controls disappear, check the final URL for a login redirect. A saved sign-in
+can expire during a long run. Rerun the affected specs in a small batch with the setup project
+and compare with the original order before attributing a failure to the site.
+
+Playwright builds Storybook into `web/storybook-static/`. Leave the output in place when
+running `pnpm run dep-cruise:web`. The check follows source stories in `web/storybook/`
+and skips the generated bundles. When extracting a component, run
+`bash .github/workflows/static-code-analysis-story-coverage.sh` to catch missing stories.
 
 To test edits during a slow save, hold the matching browser request, change the draft, then
 release it with `route.continue()`. Check the write succeeded before judging the draft.
+Try Cancel and anonymity controls while the request is pending. Compare the displayed choice
+with the saved result as another member and a signed-out reader. For a collapsible form,
+test both leaving it closed and reopening it to type before the response arrives.
 Replaying the comment POST with `route.fetch()` can return `400 INVALID_CLIENT_INFO`.
 For deliberate network failures, scope the expected toast and request failure to the test
 as in [offline replies](../../../playwright/tests/posts/comment-offline.spec.mts). Keep
@@ -152,10 +163,16 @@ Before calling a write broken:
 - For a public edit or deletion, compare the still-open tab with a fresh signed-in visit. Recheck
   the signed-out page after [anonymous cache expiry](../../../docs/overview/architecture/reference-caching-strategy-client-side-personalization.md#cache-invalidation).
   A new browser profile can still receive the same cached public response.
+- Open two editors as the owner. Restrict visibility or hide the author in one, then change only
+  the title in the older editor. Check the second request for stale settings. Verify what an
+  independent reader sees after each save and again after moderation approves the new version.
 - Check the open tab before reloading. In local Playwright, even a signed-in reload can read
   cached post metrics after a comment deletion. Record the response, placeholder and tab count
   separately. Check the count again after publication invalidation. Keep cache clearing out
   of the regression test so it cannot mask a stale read.
+- A notification DELETE returns 204 when queued. The local Playwright stack leaves the job
+  pending. Check the bell and full inbox immediately, then verify persistence after the
+  [notification worker](../../../backend/workers/notifications/processors.mts) processes the deletion.
 
 ### Volume
 
