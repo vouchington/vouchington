@@ -1,4 +1,4 @@
-import { TOPIC_MERGE_SUBTYPE_TABLES } from '@services/topics/merge-reference-inventory'
+import { TOPIC_MERGE_SUBTYPE_TABLES } from '../services/topics/merge-reference-inventory.mts'
 
 type SubtypeTable = (typeof TOPIC_MERGE_SUBTYPE_TABLES)[number]
 
