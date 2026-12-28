@@ -29,7 +29,10 @@ test('a public directory card offers a ban link until the owner lifts the ban', 
     bannedById: owner.id,
   })
   await loginAsUser(page, visitor.id)
-  await navigateTo(page, `/communities?q=${slug}`)
+  await navigateTo(page, '/communities')
+  await page.getByTestId('list-filters-search-input').fill(slug)
+  await page.getByTestId('list-filters-search-submit').click()
+  await expect(page).toHaveURL(url => url.searchParams.get('q') === slug)
   const card = page
     .getByTestId('community-card')
     .filter({ has: page.getByTestId(`community-card-link-${slug}`) })
