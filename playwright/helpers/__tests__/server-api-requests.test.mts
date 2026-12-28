@@ -31,6 +31,11 @@ describe('server API request recording', () => {
 
     send(first)
     sweep.enable()
+    const warm = randomUUID()
+    client.begin(warm)
+    expect(sweep.take(warm)).toStrictEqual([])
+    client.begin(first)
+    client.begin(second)
     send(first)
     send(second)
     send(first, 'https://other.example')

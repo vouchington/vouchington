@@ -21,6 +21,12 @@ export class ServerApiRequests {
     mkdirSync(this.directory, { recursive: true })
   }
 
+  // Warm public configuration can leave an entire render with no outbound requests.
+  begin(id: string | undefined): void {
+    if (!id || !/^[a-f0-9-]{36}$/i.test(id) || !existsSync(this.directory)) return
+    appendFileSync(resolve(this.directory, id), '')
+  }
+
   record({ headers, request }: ClientSend, backend: string): void {
     if (request.origin !== backend || !request.path.startsWith('/api/')) return
     const id = /^x-request-id: ([a-f0-9-]{36})\r?$/im.exec(headers)?.[1]
@@ -31,10 +37,11 @@ export class ServerApiRequests {
   take(id: string): RecordedApiRequest[] {
     if (!/^[a-f0-9-]{36}$/i.test(id)) throw new Error('Expected a Worker request ID')
     const file = resolve(this.directory, id)
-    // Every swept page loads root layout data. Fail closed if the preload or ID forwarding breaks.
+    // Require evidence that the standalone server observed this document.
     if (!existsSync(file)) throw new Error(`No server API requests recorded for render ${id}`)
     const data = readFileSync(file, 'utf8')
     unlinkSync(file)
+    if (!data) return []
     return data
       .trim()
       .split('\n')
