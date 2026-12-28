@@ -25,7 +25,15 @@ export function useRejectedJoinFocus() {
   return { replacement, refresh }
 }
 
-export function showJoinRejection(err: ApiError, t: ReturnType<typeof useTranslations>) {
+export function showMembershipRejection(
+  err: ApiError,
+  t: ReturnType<typeof useTranslations>,
+  joining: boolean,
+) {
+  if (!joining) {
+    onError(err, { fallback: t('shared.membership.leaveUnavailable'), useServerMessage: false })
+    return
+  }
   const displayMessageByCode = {
     ACCOUNT_SUSPENDED: t('extracted.accountStatus.page.yourAccountHasBeenSuspended_b51655b9'),
     BOT_CHALLENGE_REQUIRED: t('shared.botChallenge.completeToContinue'),

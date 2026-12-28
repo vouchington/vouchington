@@ -1,5 +1,7 @@
 'use client'
 
+import { ApiError } from '@vouchington/api-client'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -19,6 +21,7 @@ export function InviteRedemption({ code, communityName, previewFailed }: InviteR
   const t = useTranslations()
   const { push, refresh } = useRouter()
   const [pending, setPending] = useState<'accept' | 'decline' | null>(null)
+  const [unavailableId, setUnavailableId] = useState<string | null>(null)
   const [completed, setCompleted] = useState<'accept' | 'decline' | null>(null)
 
   async function handleRedeem(decision: 'accept' | 'decline') {
@@ -30,6 +33,10 @@ export function InviteRedemption({ code, communityName, previewFailed }: InviteR
       setCompleted(decision)
       push(communityId ? createCommunityPathname(communityId) : '/my/notifications')
     } catch (err: unknown) {
+      if (invitationId && err instanceof ApiError && err.status === 404) {
+        setUnavailableId(invitationId)
+        return
+      }
       onError(err, {
         fallback:
           decision === 'decline'
@@ -39,6 +46,18 @@ export function InviteRedemption({ code, communityName, previewFailed }: InviteR
     } finally {
       setPending(null)
     }
+  }
+
+  if (invitationId && unavailableId === invitationId) {
+    return (
+      <h1
+        ref={focusIfLost}
+        tabIndex={-1}
+        className='rounded-md border bg-card p-4 text-center text-xl font-semibold'
+      >
+        {t('shared.membership.invitationUnavailable')}
+      </h1>
+    )
   }
 
   if (previewFailed) {
