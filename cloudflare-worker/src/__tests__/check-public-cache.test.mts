@@ -1,23 +1,9 @@
-import { spawnSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import metadata from '../../package.json' with { type: 'json' }
 import { checkPublicCache } from '../../scripts/sample-public-cache.mts'
 import { cacheResult } from '../cache-headers.mts'
 
 describe('deployed cache monitor', () => {
-  it.each([
-    ['--help', 0, 'Usage'],
-    ['-h', 0, 'Usage'],
-    ['--version', 0, metadata.version],
-    ['--unknown', 1, '--help'],
-  ] as const)('handles %s before interpreting the origin', (flag, status, expected) => {
-    const script = fileURLToPath(new URL('../../scripts/check-public-cache.mts', import.meta.url))
-    const run = spawnSync(process.execPath, [script, flag], { encoding: 'utf8', timeout: 5000 })
-    expect(run.status).toBe(status)
-    expect(status ? run.stderr : run.stdout).toContain(expected)
-  })
-
   it.each(['HIT', 'MISS', 'REJECTED', 'BYPASS', 'UNKNOWN'])(
     'only accepts proven reuse after a cold fill (%s)',
     async outcome => {
@@ -73,21 +59,35 @@ describe('deployed cache monitor', () => {
     expect(samples[0]).toEqual({ route: 'explore', first: 'BOT', second: 'BOT', passed: false })
   })
 
-  it('reports failed samples and exits unsuccessfully on an origin error', async () => {
-    const previous = process.exitCode ?? 0
-    const output = vi.spyOn(console, 'log').mockReturnValue(undefined)
-    vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }))
-    const args = process.argv
-    process.argv = ['node', 'check-public-cache.mts', 'https://example.com']
-    try {
-      await import('../../scripts/check-public-cache.mts')
-      expect(output).toHaveBeenCalledWith(expect.stringContaining('"second":"ERROR"'))
-      expect(process.exitCode).toBe(1)
-    } finally {
-      process.exitCode = previous
-      process.argv = args
-      output.mockRestore()
-      vi.unstubAllGlobals()
-    }
-  })
+  it.each([
+    [['--help'], 0, 'log', 'Usage', 0],
+    [['-h'], 0, 'log', 'Usage', 0],
+    [['--version'], 0, 'log', metadata.version, 0],
+    [['--unknown'], 1, 'error', '--help', 0],
+    [['https://example.com', 'extra'], 1, 'error', '--help', 0],
+    [['https://example.com'], 1, 'log', '"second":"ERROR"', 4],
+  ] as const)(
+    'reports the result and exit status for %j',
+    async (argv, status, stream, expected, requests) => {
+      vi.resetModules()
+      const previous = process.exitCode ?? 0
+      const output = vi.spyOn(console, stream).mockReturnValue(undefined)
+      const send = vi.fn<typeof fetch>(async () => new Response(null, { status: 503 }))
+      vi.stubGlobal('fetch', send)
+      const args = process.argv
+      process.argv = ['node', 'check-public-cache.mts', ...argv]
+      process.exitCode = 0
+      try {
+        await import('../../scripts/check-public-cache.mts')
+        expect(output).toHaveBeenCalledWith(expect.stringContaining(expected))
+        expect(process.exitCode).toBe(status)
+        expect(send).toHaveBeenCalledTimes(requests)
+      } finally {
+        process.exitCode = previous
+        process.argv = args
+        output.mockRestore()
+        vi.unstubAllGlobals()
+      }
+    },
+  )
 })
