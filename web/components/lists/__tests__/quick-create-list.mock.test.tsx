@@ -22,7 +22,11 @@ vi.mock(import('@/lib/api/client/lists'), () => ({
   getListsContaining: vi.fn<VitestLooseMock>().mockResolvedValue({ list_ids: [] }),
   removeListPost: vi.fn<VitestLooseMock>(),
   removeListRssFeedItem: vi.fn<VitestLooseMock>(),
-  searchMyLists: vi.fn<VitestLooseMock>().mockResolvedValue({ results: [], lists: {} }),
+  searchMyLists: vi.fn<VitestLooseMock>().mockResolvedValue({
+    results: [],
+    lists: {},
+    page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+  }),
 }))
 
 vi.mock(import('@/lib/on-error'), () => ({

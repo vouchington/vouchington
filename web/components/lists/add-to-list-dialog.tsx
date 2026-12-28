@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -10,17 +10,16 @@ import {
 } from '@/components/ui/dialog'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
+import { ListContinuation } from '@/components/shared/list-continuation'
 import {
-  getListsContaining,
-  searchMyLists,
   addListRssFeedItem,
   removeListRssFeedItem,
   addListPost,
   removeListPost,
 } from '@/lib/api/client/lists'
-import type { List as ListType } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { QuickCreateList } from './quick-create-list'
+import { useListChoices } from './use-list-choices'
 import { toastError } from '@/lib/on-error'
 
 export type AddToListItemType = 'rss_feed_item' | 'post'
@@ -42,38 +41,19 @@ export function AddToListDialog({
     rss_feed_item: t('extracted.lists.addToListMenuItem.feedItem_03b8b4e7'),
   }
   const itemLabel = itemLabelByType[itemType]
-  const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set())
-  const [lists, setLists] = useState<Pick<ListType, 'id' | 'name'>[] | null>(null)
+  const {
+    checkedIds,
+    setCheckedIds,
+    lists,
+    setLists,
+    nextCursor,
+    loadMore,
+    loadingMore,
+    loadFailed,
+    retry,
+  } = useListChoices(itemType, entityId)
   const [pending, setPending] = useState<Set<string>>(new Set())
   const [creating, setCreating] = useState(false)
-  const [loadFailed, setLoadFailed] = useState(false)
-  const [loadAttempt, setLoadAttempt] = useState(0)
-
-  const reportLoadError = useEffectEvent((err: unknown) => {
-    toastError(err, t('extracted.lists.addToListMenuItem.failedToLoadLists_674ce92a'))
-  })
-
-  useEffect(() => {
-    let active = true
-    Promise.all([getListsContaining(itemType, entityId), searchMyLists(100)])
-      .then(([containing, myLists]) => {
-        if (!active) return
-        setCheckedIds(new Set(containing.list_ids))
-        setLists(
-          myLists.results
-            .map(r => myLists.lists[r.id])
-            .filter((l): l is ListType => l !== undefined),
-        )
-      })
-      .catch((err: unknown) => {
-        if (!active) return
-        setLoadFailed(true)
-        reportLoadError(err)
-      })
-    return () => {
-      active = false
-    }
-  }, [itemType, entityId, loadAttempt])
 
   async function toggle(listId: string, checked: boolean) {
     if (pending.has(listId)) return
@@ -127,10 +107,7 @@ export function AddToListDialog({
             </p>
             <Button
               variant='outline'
-              onClick={() => {
-                setLoadFailed(false)
-                setLoadAttempt(prev => prev + 1)
-              }}
+              onClick={retry}
               data-pw='add-to-list-retry'
             >
               {t('extracted.app.error.tryAgain_d8b8392e')}
@@ -172,6 +149,20 @@ export function AddToListDialog({
             ))}
           </ul>
         )}
+        <ListContinuation isShown={nextCursor !== null}>
+          <Button
+            variant='outline'
+            size='sm'
+            loading={loadingMore}
+            disabled={loadingMore}
+            onClick={() => {
+              if (nextCursor !== null) void loadMore(nextCursor)
+            }}
+            data-pw='add-to-list-load-more'
+          >
+            {t('extracted.communities.communityAgentPromptHistory.loadMore_ac8991ef')}
+          </Button>
+        </ListContinuation>
         {lists !== null && (
           <QuickCreateList
             saving={creating}
