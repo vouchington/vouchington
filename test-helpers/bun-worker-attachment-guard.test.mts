@@ -38,7 +38,7 @@ it('closes its worker during teardown', () => {})
         '--parallel=1',
         mode === 'reset' ? '--isolate' : mode,
         ...(mode === 'reset'
-          ? ['--preload', './test-helpers/bun-test/resettable-workers.mts']
+          ? ['--preload', fileURLToPath(import.meta.resolve('./bun-test/resettable-workers.mts'))]
           : []),
         '--preload',
         './test-helpers/bun-test/preload.mts',
