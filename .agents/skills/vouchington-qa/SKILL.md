@@ -34,6 +34,12 @@ skipped cells, empty data, or 📄 unless the mismatch is itself a docs bug.
 
 ## Local
 
+For parallel QA across worktrees on one host, stagger
+`./dev/initialize web` runs. They share a resource lock. If setup reports a holder PID and no
+`.initialized` marker, check `ps -p <PID>`, wait for that process to finish and rerun the same
+initializer. It clears stale locks itself. Once initialized, suites can run concurrently on
+their own Worker ports and disposable databases.
+
 `.env` sourced and the full stack running.
 
 ```bash
