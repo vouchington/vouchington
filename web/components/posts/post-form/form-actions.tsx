@@ -36,6 +36,7 @@ export function FormActions({
         type='button'
         variant='outline'
         className='w-full sm:w-auto'
+        disabled={isSubmitting}
         onClick={onCancel}
       >
         {t('extracted.postForm.formActions.cancel_19766ed6')}

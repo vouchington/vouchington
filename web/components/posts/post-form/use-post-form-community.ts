@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { communityPendingPostsHref } from '@/lib/links/entity-href'
 import { getAudienceDefaults } from './initial-state'
+import { useAudienceField } from './use-audience-field'
 import type { PostFormProps } from './types'
 
 const emptyCommunityOptions: NonNullable<PostFormProps['communityOptions']> = []
@@ -42,8 +43,14 @@ export function usePostFormCommunity({
     communitySlug: effectiveCommunitySlug,
     communityVisibility: effectiveCommunityVisibility,
   })
-  const [broadcast, setBroadcast] = useState(audience.initialBroadcast)
-  const [privacy, setPrivacy] = useState(audience.initialPrivacy)
+  const [broadcast, setBroadcast, broadcastEdited] = useAudienceField(
+    audience.initialBroadcast,
+    post?.broadcast,
+  )
+  const [privacy, setPrivacy, privacyEdited] = useAudienceField(
+    audience.initialPrivacy,
+    post?.privacy,
+  )
   const handleSelectedCommunityChange = (nextSlug: string) => {
     setSelectedCommunitySlug(nextSlug)
     const nextCommunity = communityOptions.find(community => community.slug === nextSlug)
@@ -56,6 +63,7 @@ export function usePostFormCommunity({
   }
   return {
     audience,
+    audienceEdited: broadcastEdited || privacyEdited,
     broadcast,
     communityOptions,
     communitySlug,

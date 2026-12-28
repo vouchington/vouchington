@@ -22,6 +22,8 @@ import { getPostImageUpdateFailureMessage } from '@/lib/api/image-placement-limi
 
 export interface SubmitPostInput {
   addApprovedCard?: boolean
+  audienceEdited: boolean
+  anonymityEdited: boolean
   broadcast: PostBroadcast
   /** Cloudflare Turnstile token; required by the backend when creating (not editing) a post. */
   cfTurnstileResponse?: string
@@ -98,9 +100,15 @@ async function updateExistingPost(
   const categories = serializeDiscussionCategories(input.discussionCategories)
   const { post: saved } = await updatePost(post.id, {
     ...(input.contentLocked ? {} : { title: input.title, markdown: input.markdown }),
-    ...(input.postType !== 'comment' && { broadcast: input.broadcast, privacy: input.privacy }),
+    ...(input.postType !== 'comment' &&
+      input.audienceEdited && {
+        broadcast: input.broadcast,
+        privacy: input.privacy,
+      }),
     ...(input.slug !== undefined && input.slug.trim() !== '' && { slug: input.slug.trim() }),
-    is_anonymous: input.isAnonymous,
+    ...(input.anonymityEdited && {
+      is_anonymous: input.isAnonymous,
+    }),
     review_experience_ids: input.reviewExperienceIds,
     ...(input.postType === 'discussion' &&
       !input.contentLocked &&

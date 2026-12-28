@@ -51,6 +51,8 @@ const mockedSubmitPost = vi.mocked(submitPost)
 
 function buildInput(): SubmitPostInput {
   return {
+    audienceEdited: false,
+    anonymityEdited: false,
     broadcast: 'everyone',
     contentLocked: false,
     experienceTemplateKey: null,

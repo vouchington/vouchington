@@ -8,6 +8,7 @@ import { getInitialExperienceTemplateKey, getInitialStructuredData } from './ini
 import { useMarkdownPreview } from './markdown-preview'
 import { useReviewTopicState } from './review-topic-state'
 import { useTextareaAutoResize } from './textarea-auto-resize'
+import { useAudienceField } from './use-audience-field'
 import type { PostFormProps } from './types'
 import { usePostFormProtectedSubmit } from './use-post-form-protected-submit'
 import { useExperienceProfileState } from './use-experience-profile-state'
@@ -63,7 +64,7 @@ export function usePostFormController(props: PostFormProps) {
   )
   const [structuredData, setStructuredData] = useState(() => getInitialStructuredData(props))
   const [experienceFieldErrors, setExperienceFieldErrors] = useState<ExperienceFieldErrors>({})
-  const [isAnonymous, setIsAnonymous] = useState(
+  const [isAnonymous, setIsAnonymous, anonymityEdited] = useAudienceField(
     experienceFollowUp?.isAnonymous ?? post?.is_anonymous ?? false,
   )
   const [reviewExperienceSelections, setReviewExperienceSelections] = useState<
@@ -104,6 +105,8 @@ export function usePostFormController(props: PostFormProps) {
   const protectedSubmit = usePostFormProtectedSubmit({
     addApprovedCard: experienceProfile.approvedCardOptIn?.checked,
     broadcast: community.broadcast,
+    audienceEdited: community.audienceEdited,
+    anonymityEdited,
     contentLocked,
     experienceTemplateKey,
     followUpToPostId: experienceFollowUp?.id,

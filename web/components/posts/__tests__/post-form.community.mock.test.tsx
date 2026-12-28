@@ -293,7 +293,7 @@ describe('PostForm community posts', () => {
     await waitFor(() => {
       expect(mockUpdatePost).toHaveBeenCalledWith(
         'post-1',
-        expect.objectContaining({ broadcast: 'users', privacy: 'private' }),
+        expect.objectContaining({ broadcast: 'users' }),
       )
     })
   })

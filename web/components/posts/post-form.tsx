@@ -37,122 +37,128 @@ export function PostForm(props: PostFormProps) {
         className='space-y-4'
         data-pw='post-form'
       >
-        <TitleField
-          contentLocked={form.contentLocked}
-          setTitle={form.setTitle}
-          title={form.title}
-        />
-        <PostSlugField
-          initialSlug={form.post?.slug ?? ''}
-          onSlugChange={form.handleSlugChange}
-        />
-        {!form.isEdit && !form.communitySlug && (
-          <CommunitySelect
-            communities={form.communityOptions}
-            value={form.selectedCommunitySlug}
-            onValueChange={form.handleSelectedCommunityChange}
+        <fieldset
+          disabled={form.submit.isSubmitting}
+          inert={form.submit.isSubmitting}
+          className='min-w-0 space-y-4'
+        >
+          <TitleField
+            contentLocked={form.contentLocked}
+            setTitle={form.setTitle}
+            title={form.title}
           />
-        )}
-        <PostTypeFields
-          contentLocked={form.contentLocked || form.experienceProfile.loading}
-          experienceFieldErrors={form.experienceFieldErrors}
-          clearExperienceFieldErrors={form.clearExperienceFieldErrors}
-          experienceTemplateKey={form.experienceTemplateKey}
-          discussions={form.discussions}
-          postType={form.postType}
-          reviews={form.reviews}
-          saveToProfile={form.saveToProfile}
-          savedExperience={props.post}
-          approvedCardOptIn={form.experienceProfile.approvedCardOptIn}
-          setExperienceTemplateKey={form.setExperienceTemplateKey}
-          setSaveToProfile={form.setSaveToProfile}
-          setStructuredData={form.setStructuredData}
-          structuredData={form.structuredData}
-          userFinancialProfile={form.experienceProfile.profile}
-          currentUserId={form.currentUserId}
-          currentUserName={form.currentUserName}
-          experienceSubjectOptions={form.experienceSubjectOptions}
-          selectedExperienceSubjectId={form.experienceProfile.selectedSubjectId}
-          experienceProfileSubject={form.experienceProfileSubject}
-          canManageExperienceProfile={form.canManageExperienceProfile}
-          canSaveExperienceProfile={form.canSaveExperienceProfile}
-          experienceProfileLoading={form.experienceProfile.loading}
-          experienceProfileError={form.experienceProfile.error}
-          onExperienceSubjectChange={form.experienceProfile.handleSubjectChange}
-          onRetryExperienceProfile={form.experienceProfile.handleRetry}
-        />
-        {!form.isEdit && (form.postType === 'review' || form.postType === 'experience') && (
-          <div className='space-y-2'>
-            <Label htmlFor='post-proof-file'>{t('shared.proof.optionalFileLabel')}</Label>
-            <p>{t('shared.proof.privacy')}</p>
-            <Input
-              key={form.experienceProfile.selectedSubjectId}
-              id='post-proof-file'
-              type='file'
-              accept={PROOF_ACCEPT}
-              onChange={event => form.setProofFile(event.target.files?.[0] ?? null)}
-            />
-            {proofFileProblem && <p role='alert'>{t('shared.proof.invalidFile')}</p>}
-          </div>
-        )}
-        {form.postType === 'review' &&
-          !form.contentLocked &&
-          (!form.isEdit || props.initialReviewExperiences !== undefined) && (
-            <ReviewExperiencePicker
-              key={String(form.isAnonymous)}
-              selected={form.selectedReviewExperiences}
-              saved={savedReviewExperiences}
-              preservedLinkCount={Math.max(
-                0,
-                (props.initialReviewExperienceCount ?? 0) - (savedReviewExperiences?.length ?? 0),
-              )}
-              onChange={form.handleReviewExperiencesChange}
-              isAnonymous={form.isAnonymous}
+          <PostSlugField
+            initialSlug={form.post?.slug ?? ''}
+            onSlugChange={form.handleSlugChange}
+          />
+          {!form.isEdit && !form.communitySlug && (
+            <CommunitySelect
+              communities={form.communityOptions}
+              value={form.selectedCommunitySlug}
+              onValueChange={form.handleSelectedCommunityChange}
             />
           )}
-        <RelatedUrls urls={form.initialRelatedUrls} />
-        <ImagesFieldset
-          images={form.imageState.images}
-          onImageUploaded={form.imageState.handleImageUploaded}
-          setIsUploading={form.imageState.setIsUploading}
-          moveImage={form.imageState.moveImage}
-          updateCaption={form.imageState.updateCaption}
-          removeImage={form.imageState.removeImage}
-        />
-        <ContentEditor
-          activeTab={form.preview.activeTab}
-          contentLocked={form.contentLocked}
-          markdown={form.markdown}
-          markdownLimit={form.markdownLimit}
-          postType={form.postType}
-          language={form.language}
-          previewHtml={form.preview.previewHtml}
-          previewLoading={form.preview.previewLoading}
-          reviewCharCount={form.reviewMetrics.charCount}
-          reviewSentenceCount={form.reviewMetrics.sentenceCount}
-          reviewWordCount={form.reviewMetrics.wordCount}
-          setActiveTab={form.preview.setActiveTab}
-          setMarkdown={form.setMarkdown}
-          textareaRef={form.textareaRef}
-        />
-        {form.postType !== 'comment' && (
-          <AdvancedOptions
-            anonymityLocked={form.anonymityLocked}
-            broadcast={form.broadcast}
-            isAdvancedOpen={form.isAdvancedOpen}
-            isAnonymous={form.isAnonymous}
-            language={form.language}
-            isCommunityPost={form.audience.isCommunityPost}
-            isPrivateCommunityPost={form.audience.isPrivateCommunityPost}
-            post={form.post}
-            privacy={form.privacy}
-            setBroadcast={form.setBroadcast}
-            setIsAdvancedOpen={form.setIsAdvancedOpen}
-            setIsAnonymous={form.setIsAnonymous}
-            setLanguage={form.setLanguage}
-            setPrivacy={form.setPrivacy}
+          <PostTypeFields
+            contentLocked={form.contentLocked || form.experienceProfile.loading}
+            experienceFieldErrors={form.experienceFieldErrors}
+            clearExperienceFieldErrors={form.clearExperienceFieldErrors}
+            experienceTemplateKey={form.experienceTemplateKey}
+            discussions={form.discussions}
+            postType={form.postType}
+            reviews={form.reviews}
+            saveToProfile={form.saveToProfile}
+            savedExperience={props.post}
+            approvedCardOptIn={form.experienceProfile.approvedCardOptIn}
+            setExperienceTemplateKey={form.setExperienceTemplateKey}
+            setSaveToProfile={form.setSaveToProfile}
+            setStructuredData={form.setStructuredData}
+            structuredData={form.structuredData}
+            userFinancialProfile={form.experienceProfile.profile}
+            currentUserId={form.currentUserId}
+            currentUserName={form.currentUserName}
+            experienceSubjectOptions={form.experienceSubjectOptions}
+            selectedExperienceSubjectId={form.experienceProfile.selectedSubjectId}
+            experienceProfileSubject={form.experienceProfileSubject}
+            canManageExperienceProfile={form.canManageExperienceProfile}
+            canSaveExperienceProfile={form.canSaveExperienceProfile}
+            experienceProfileLoading={form.experienceProfile.loading}
+            experienceProfileError={form.experienceProfile.error}
+            onExperienceSubjectChange={form.experienceProfile.handleSubjectChange}
+            onRetryExperienceProfile={form.experienceProfile.handleRetry}
           />
-        )}
+          {!form.isEdit && (form.postType === 'review' || form.postType === 'experience') && (
+            <div className='space-y-2'>
+              <Label htmlFor='post-proof-file'>{t('shared.proof.optionalFileLabel')}</Label>
+              <p>{t('shared.proof.privacy')}</p>
+              <Input
+                key={form.experienceProfile.selectedSubjectId}
+                id='post-proof-file'
+                type='file'
+                accept={PROOF_ACCEPT}
+                onChange={event => form.setProofFile(event.target.files?.[0] ?? null)}
+              />
+              {proofFileProblem && <p role='alert'>{t('shared.proof.invalidFile')}</p>}
+            </div>
+          )}
+          {form.postType === 'review' &&
+            !form.contentLocked &&
+            (!form.isEdit || props.initialReviewExperiences !== undefined) && (
+              <ReviewExperiencePicker
+                key={String(form.isAnonymous)}
+                selected={form.selectedReviewExperiences}
+                saved={savedReviewExperiences}
+                preservedLinkCount={Math.max(
+                  0,
+                  (props.initialReviewExperienceCount ?? 0) - (savedReviewExperiences?.length ?? 0),
+                )}
+                onChange={form.handleReviewExperiencesChange}
+                isAnonymous={form.isAnonymous}
+              />
+            )}
+          <RelatedUrls urls={form.initialRelatedUrls} />
+          <ImagesFieldset
+            images={form.imageState.images}
+            onImageUploaded={form.imageState.handleImageUploaded}
+            setIsUploading={form.imageState.setIsUploading}
+            moveImage={form.imageState.moveImage}
+            updateCaption={form.imageState.updateCaption}
+            removeImage={form.imageState.removeImage}
+          />
+          <ContentEditor
+            activeTab={form.preview.activeTab}
+            contentLocked={form.contentLocked}
+            markdown={form.markdown}
+            markdownLimit={form.markdownLimit}
+            postType={form.postType}
+            language={form.language}
+            previewHtml={form.preview.previewHtml}
+            previewLoading={form.preview.previewLoading}
+            reviewCharCount={form.reviewMetrics.charCount}
+            reviewSentenceCount={form.reviewMetrics.sentenceCount}
+            reviewWordCount={form.reviewMetrics.wordCount}
+            setActiveTab={form.preview.setActiveTab}
+            setMarkdown={form.setMarkdown}
+            textareaRef={form.textareaRef}
+          />
+          {form.postType !== 'comment' && (
+            <AdvancedOptions
+              anonymityLocked={form.anonymityLocked}
+              broadcast={form.broadcast}
+              isAdvancedOpen={form.isAdvancedOpen}
+              isAnonymous={form.isAnonymous}
+              language={form.language}
+              isCommunityPost={form.audience.isCommunityPost}
+              isPrivateCommunityPost={form.audience.isPrivateCommunityPost}
+              post={form.post}
+              privacy={form.privacy}
+              setBroadcast={form.setBroadcast}
+              setIsAdvancedOpen={form.setIsAdvancedOpen}
+              setIsAnonymous={form.setIsAnonymous}
+              setLanguage={form.setLanguage}
+              setPrivacy={form.setPrivacy}
+            />
+          )}
+        </fieldset>
         <HoneypotFields
           hpPhoneRef={form.hpPhoneRef}
           hpWebsiteRef={form.hpWebsiteRef}

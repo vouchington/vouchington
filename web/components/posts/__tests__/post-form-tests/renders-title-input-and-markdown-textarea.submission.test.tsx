@@ -90,6 +90,22 @@ describe('PostForm submission', () => {
     expect(mockRouterPush).toHaveBeenCalledWith('/discussion/new-1')
   })
 
+  it('locks the draft until a failed submission releases it', async () => {
+    const pending = Promise.withResolvers<never>()
+    mockCreatePost.mockReturnValueOnce(pending.promise)
+    render(<PostForm postType='discussion' />)
+    const body = screen.getByPlaceholderText('Write your post...')
+    fireEvent.change(body, { target: { value: 'Keep this draft' } })
+    fireEvent.click(screen.getByText('Post'))
+    await waitFor(() => expect(mockCreatePost).toHaveBeenCalled())
+    expect(body).toBeDisabled()
+    expect(screen.getByPlaceholderText('Give your post a title...')).toBeDisabled()
+    expect(screen.getByText('Cancel')).toBeDisabled()
+    pending.reject(new Error('offline'))
+    await waitFor(() => expect(body).toBeEnabled())
+    expect(body).toHaveValue('Keep this draft')
+  })
+
   it('keeps the submit button disabled after success while routing', async () => {
     mockCreatePost.mockResolvedValue({ post: mockDiscussion })
     render(<PostForm postType='discussion' />)
@@ -127,9 +143,6 @@ describe('PostForm submission', () => {
       expect(mockUpdatePost).toHaveBeenCalledWith('post-1', {
         title: 'Existing Title',
         markdown: 'Updated content',
-        broadcast: 'everyone',
-        privacy: 'public',
-        is_anonymous: false,
       })
     })
   })

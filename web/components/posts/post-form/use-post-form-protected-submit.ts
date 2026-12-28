@@ -1,4 +1,11 @@
-import { useRef, type Dispatch, type RefObject, type SetStateAction, type SubmitEvent } from 'react'
+import {
+  useRef,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  type SubmitEvent,
+} from 'react'
 import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields-state'
 import type { ExperienceFieldErrors } from '../experience-validation'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -16,6 +23,8 @@ import type { Post, PostBroadcast, PostPrivacy } from '@/types/posts'
 
 export function usePostFormProtectedSubmit({
   addApprovedCard,
+  audienceEdited,
+  anonymityEdited,
   broadcast,
   contentLocked,
   experienceTemplateKey,
@@ -52,6 +61,8 @@ export function usePostFormProtectedSubmit({
   profileBlocksSubmit,
 }: {
   addApprovedCard?: boolean
+  audienceEdited: boolean
+  anonymityEdited: boolean
   broadcast: PostBroadcast
   contentLocked: boolean
   experienceTemplateKey: ExperienceTemplateKey | null
@@ -93,6 +104,7 @@ export function usePostFormProtectedSubmit({
   )
   const recaptcha = useRecaptchaToken()
   const recaptchaTokenRef = useRef<string | undefined>(undefined)
+  const [preparing, setPreparing] = useState(false)
   const isSubmittingRef = useRef(false)
   const submit = usePostFormSubmit({
     communityPendingRedirectPath: effectivePendingRedirectPath,
@@ -106,6 +118,8 @@ export function usePostFormProtectedSubmit({
     submitInput: () => ({
       addApprovedCard,
       broadcast,
+      audienceEdited,
+      anonymityEdited,
       cfTurnstileResponse: turnstile.token ?? undefined,
       recaptchaToken: recaptchaTokenRef.current,
       communityId: effectiveCommunityId,
@@ -168,14 +182,17 @@ export function usePostFormProtectedSubmit({
     })
     if (!valid || isSubmittingRef.current) return
     isSubmittingRef.current = true
+    setPreparing(true)
     try {
       if (!isEdit) {
         recaptchaTokenRef.current = (await recaptcha.execute('create_post')) ?? undefined
       }
       await submit.handleSubmitPost()
     } finally {
+      setPreparing(false)
       isSubmittingRef.current = false
     }
   }
-  return { handleSubmit, markdownLimit, reviewMetrics, submit, turnstile }
+  const state = { ...submit, isSubmitting: preparing || submit.isSubmitting }
+  return { handleSubmit, markdownLimit, reviewMetrics, submit: state, turnstile }
 }
