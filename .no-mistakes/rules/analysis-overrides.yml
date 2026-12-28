@@ -264,3 +264,19 @@
         select: { kind: sql-shape, shape: materialized }
       - name: lateral
         select: { kind: sql-shape, shape: lateral }
+
+# Public post queries can evaluate separate author deletion fences for different
+# audiences. Keep those probes visible for review without blocking publication.
+- name: avoid repeated PostgreSQL lookups on the same key
+  rule: postgres-no-duplicate-keyed-lookups
+  scope: repository
+  severity: advisory
+  options:
+    unanalyzable: advise
+    importSpecifier: '@data-stores/psql'
+    executorFactoryNames:
+      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, Pool, QueryOptions]
+    extraExecutorNames: [readPool, writePool]
+    include: ['backend/services/**/*.{ts,mts,js}']
+    exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**']
