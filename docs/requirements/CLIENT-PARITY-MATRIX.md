@@ -65,6 +65,8 @@ the clients repository yet.
 - Reuse an unused fresh-authentication proof for `proof_ttl_seconds` instead of prompting again.
 - Offer the fediverse opt-in with the member's `@username@domain` address, and show a server's
   `integration_status`.
+- Confirm direct-message recipients with `expected_recipient_ids`. On a 412, preserve the draft,
+  show the current group and require another send. Explain participant limits and restrictions when adding a member.
 - Send an `Idempotency-Key` when adding a spending entry, card or rewards status, and reuse it when
   the member adds the same thing again right after a failed add. Without it, adding again after a
   lost response saves it twice. Take a new key once another entry is added or the list is opened

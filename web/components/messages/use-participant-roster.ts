@@ -79,9 +79,16 @@ export function useParticipantRoster({
       if (err instanceof ApiError && (err.status === 403 || err.status === 409)) {
         if (!(await refreshRoster())) return
       }
+      const messages: Record<string, string> = {
+        CONVERSATION_MESSAGES_REFUSED: t('shared.requestError.participantRefused'),
+        CONVERSATION_PARTICIPANT_BLOCKED: t('shared.requestError.participantBlocked'),
+        CONVERSATION_PARTICIPANT_LIMIT: t('shared.requestError.participantLimit'),
+      }
       onError(err, {
         useServerMessage: isSignedOutError(err),
-        fallback: t('extracted.messages.participantsPanel.failedToAddParticipant_a1104c84'),
+        fallback:
+          (err instanceof ApiError && err.code ? messages[err.code] : undefined) ??
+          t('extracted.messages.participantsPanel.failedToAddParticipant_a1104c84'),
       })
     } finally {
       setUpdating(false)

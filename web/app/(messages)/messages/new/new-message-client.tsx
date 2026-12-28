@@ -10,10 +10,15 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { RecipientPicker } from '@/components/messages/recipient-picker'
-import { createDirectConversation, sendDirectMessage } from '@/lib/api/client/messages'
+import {
+  createDirectConversation,
+  getActiveParticipants,
+  sendDirectMessage,
+} from '@/lib/api/client/messages'
 import { useAddOnce } from '@/hooks/use-add-once'
 import { useOptionalMessagesSidebar } from '@/lib/messages-sidebar-context'
 import { useResolvedBreadcrumbs } from '@/lib/navigation/use-resolved-breadcrumbs'
+import { isSignedOutError } from '@/lib/api/signed-out-error'
 import onError from '@/lib/on-error'
 import type { DirectConversation } from '@/types/messages'
 import type { UserSearchResult } from '@/types/user'
@@ -54,6 +59,34 @@ export function NewMessageClient({ currentUserId }: Props) {
     conversation: DirectConversation
   } | null>(null)
 
+  async function reviewRecipients(conversation: DirectConversation, conflict: ApiError) {
+    try {
+      const roster = await getActiveParticipants(conversation.id)
+      const current = roster.flatMap(p =>
+        p.user_id && p.user_id !== currentUserId
+          ? [{ id: p.user_id, username: p.username, account_type: null }]
+          : [],
+      )
+      createdRef.current = {
+        conversation,
+        recipientIds: current
+          .map(user => user.id)
+          .toSorted()
+          .join(),
+      }
+      setRecipients(current)
+      onError(conflict, {
+        fallback: t('shared.requestError.participantChanged'),
+        useServerMessage: false,
+      })
+    } catch (err) {
+      onError(err, {
+        fallback: t('shared.requestError.participantRefresh'),
+        useServerMessage: isSignedOutError(err),
+      })
+    }
+  }
+
   async function handleSubmit() {
     if (submitting || recipients.length === 0 || !body.trim()) return
     setSubmitting(true)
@@ -73,11 +106,7 @@ export function NewMessageClient({ currentUserId }: Props) {
       router.push(`/messages/${conversation.id}`)
     } catch (err) {
       if (conversation && err instanceof ApiError && err.status === 412) {
-        createdRef.current = null
-        onError(err, {
-          fallback: t('shared.requestError.participantChanged'),
-          useServerMessage: false,
-        })
+        await reviewRecipients(conversation, err)
         setSubmitting(false)
         return
       }

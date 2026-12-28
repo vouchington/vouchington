@@ -32,6 +32,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_82_EXPERIENCE_FILTERS } from './native-
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_82_LOGIN_ATTEMPT_EXPIRED } from './native-consumer-manifest/claims-82-login-attempt-expired.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_83_UNNAMED_USER } from './native-consumer-manifest/claims-83-unnamed-user.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_84_SEARCH_WORD_LIMIT } from './native-consumer-manifest/claims-84-search-word-limit.mts'
+import { DIRECT_MESSAGE_CLAIMS } from './native-consumer-manifest/direct-message-claims.mts'
 import { EXPERIENCE_CLAIMS } from './native-consumer-manifest/experience-claims.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
@@ -56,6 +57,7 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_61_EMAIL_RESEND_TOPIC_FOLLOWERS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_65_LOGIN_AND_POSTS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_66_MODMAIL_NAMES,
+  DIRECT_MESSAGE_CLAIMS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_67_ANALYTICS_AND_RESTRICTIONS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_69_IMPORT_RESULTS,

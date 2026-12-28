@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
+import { loadConversationRoster } from '@/lib/api/conversation-roster'
+import { cache, Suspense } from 'react'
 import { getGroupConversationLabel } from '@/components/messages/group-conversation-label'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import {
@@ -13,6 +14,12 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { DirectMessagePageClient } from './conversation-page-client'
 
 export const dynamic = 'force-dynamic'
+
+const getRoster = cache((conversationId: string) =>
+  loadConversationRoster(after =>
+    getConversationParticipants(conversationId, { after, limit: 50 }),
+  ),
+)
 
 interface Props {
   params: Promise<{ conversationId: string }>
@@ -27,11 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const threadResponse = await getMyMessageThread(conversationId)
     if (!threadResponse) return createNoIndexMetadata()
 
-    const [participantsResponse, t] = await Promise.all([
-      getConversationParticipants(conversationId),
-      getTranslations(),
-    ])
-    const participants = participantsResponse?.results ?? []
+    const [participants, t] = await Promise.all([getRoster(conversationId), getTranslations()])
     const others = participants.filter(p => p.user_id !== currentUser.id)
     const label = getGroupConversationLabel(others, t)
 
@@ -46,15 +49,14 @@ export default async function DirectMessagePage({ params }: Props) {
   const currentUser = await getCurrentUser()
   if (!currentUser) notFound()
 
-  const [threadResponse, participantsResponse, conversation] = await Promise.all([
+  const [threadResponse, participants, conversation] = await Promise.all([
     getMyMessageThread(conversationId),
-    getConversationParticipants(conversationId),
+    getRoster(conversationId),
     getConversation(conversationId),
   ])
 
   if (!threadResponse) notFound()
 
-  const participants = participantsResponse?.results ?? []
   const isOwner = participants.find(p => p.user_id === currentUser.id)?.role === 'owner'
 
   return (

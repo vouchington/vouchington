@@ -5,6 +5,7 @@ import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-moc
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const mockGetActiveParticipants = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const { mockCreateDirectConversation, mockSendDirectMessage, mockPrependConversation } = vi.hoisted(
   () => ({
     mockCreateDirectConversation: vi.fn<VitestLooseMock>(),
@@ -16,6 +17,7 @@ const { mockCreateDirectConversation, mockSendDirectMessage, mockPrependConversa
 const mockNav = createNavMock()
 
 vi.mock(import('@/lib/api/client/messages'), () => ({
+  getActiveParticipants: mockGetActiveParticipants,
   createDirectConversation: mockCreateDirectConversation,
   sendDirectMessage: mockSendDirectMessage,
 }))
@@ -35,14 +37,19 @@ vi.mock(
   () =>
     ({
       RecipientPicker: ({
+        recipients,
         onAdd,
         disabled,
       }: {
+        recipients: { username?: string }[]
         onAdd: (u: { id: string; username?: string; roles: string[] }) => void
         disabled?: boolean
         [k: string]: unknown
       }) => (
         <>
+          {recipients.map(r => (
+            <span key={r.username}>{r.username}</span>
+          ))}
           <button
             type='button'
             data-testid='add-recipient'
@@ -177,10 +184,12 @@ describe('NewMessageClient', () => {
     expect(mockSendDirectMessage).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps the first draft but discards a group whose audience changed before the first send', async () => {
-    mockCreateDirectConversation
-      .mockResolvedValueOnce({ conversation: { id: 'changed' } })
-      .mockResolvedValueOnce({ conversation: { id: 'fresh' } })
+  it('shows changed recipients before retrying the same created conversation', async () => {
+    mockCreateDirectConversation.mockResolvedValueOnce({ conversation: { id: 'changed' } })
+    mockGetActiveParticipants.mockResolvedValueOnce([
+      { user_id: 'u-1', username: 'me' },
+      { user_id: 'u-3', username: 'bob' },
+    ])
     const conflict = new ApiError('Recipients changed', 412)
     mockSendDirectMessage.mockRejectedValueOnce(conflict).mockResolvedValueOnce({})
     render(<NewMessageClient currentUserId='u-1' />)
@@ -196,10 +205,43 @@ describe('NewMessageClient', () => {
       }),
     )
     expect(input).toHaveValue('First message')
+    expect(screen.getByText('bob')).toBeVisible()
+    expect(screen.queryByText('alice')).toBeNull()
     expect(mockNav.push).not.toHaveBeenCalled()
     fireEvent.click(send)
-    await waitFor(() => expect(mockNav.push).toHaveBeenCalledWith('/messages/fresh'))
-    expect(mockCreateDirectConversation).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(mockNav.push).toHaveBeenCalledWith('/messages/changed'))
+    expect(mockCreateDirectConversation).toHaveBeenCalledTimes(1)
+    expect(mockSendDirectMessage).toHaveBeenLastCalledWith(
+      'changed',
+      'First message',
+      expect.any(String),
+      ['u-3'],
+    )
+  })
+
+  it('keeps the original group and draft when refreshing the audience fails', async () => {
+    mockCreateDirectConversation.mockResolvedValueOnce({ conversation: { id: 'original' } })
+    mockSendDirectMessage
+      .mockRejectedValueOnce(new ApiError('Conflict', 412))
+      .mockResolvedValueOnce({})
+    const failure = new Error('Unable to read roster')
+    mockGetActiveParticipants.mockRejectedValueOnce(failure)
+    render(<NewMessageClient currentUserId='u-1' />)
+    fireEvent.click(screen.getByTestId('add-recipient'))
+    const input = screen.getByRole('textbox', { name: 'Message body' })
+    fireEvent.change(input, { target: { value: 'First message' } })
+    const send = screen.getByRole('button', { name: 'Send' })
+    fireEvent.click(send)
+    await waitFor(() =>
+      expect(mockOnError).toHaveBeenCalledWith(
+        failure,
+        expect.objectContaining({ useServerMessage: false }),
+      ),
+    )
+    expect(input).toHaveValue('First message')
+    fireEvent.click(send)
+    await waitFor(() => expect(mockNav.push).toHaveBeenCalledWith('/messages/original'))
+    expect(mockCreateDirectConversation).toHaveBeenCalledTimes(1)
   })
 
   it('creates a new conversation when the recipients change after a failed send', async () => {

@@ -54,7 +54,18 @@ vi.mock(import('react'), async () => {
 })
 
 vi.mock(import('../conversation-page-client'), () => ({
-  DirectMessagePageClient: () => <div data-pw='dm-page-client'>client</div>,
+  DirectMessagePageClient: ({
+    initialParticipants,
+  }: {
+    initialParticipants: { user_id: string | null; username?: string | null }[]
+  }) => (
+    <div data-pw='dm-page-client'>
+      client
+      {initialParticipants.map(p => (
+        <span key={p.user_id}>{p.username}</span>
+      ))}
+    </div>
+  ),
 }))
 
 import * as pageModule from '../page'
@@ -75,11 +86,24 @@ describe('DirectMessagePage', () => {
       results: [],
       page_info: { has_next_page: false, end_cursor: null },
     })
-    mockGetConversationParticipants.mockResolvedValueOnce({ results: [] })
+    mockGetConversationParticipants
+      .mockResolvedValueOnce({
+        results: [{ user_id: 'user-1', username: 'me' }],
+        page_info: { has_next_page: true, end_cursor: 'next' },
+      })
+      .mockResolvedValueOnce({
+        results: [{ user_id: 'user-2', username: 'other' }],
+        page_info: { has_next_page: false, end_cursor: null },
+      })
     mockGetConversation.mockResolvedValueOnce(null)
     const jsx = await DirectMessagePage({ params: Promise.resolve({ conversationId: 'conv-1' }) })
     render(jsx)
     expect(screen.getByText('client')).toBeInTheDocument()
+    expect(screen.getByText('other')).toBeVisible()
+    expect(mockGetConversationParticipants).toHaveBeenLastCalledWith('conv-1', {
+      after: 'next',
+      limit: 50,
+    })
   })
 
   it('calls notFound when thread is missing', async () => {
@@ -104,6 +128,7 @@ describe('DirectMessagePage', () => {
         page_info: { has_next_page: false, end_cursor: null },
       })
       mockGetConversationParticipants.mockResolvedValueOnce({
+        page_info: { has_next_page: false, end_cursor: null },
         results: [
           {
             id: 'p-1',
@@ -136,7 +161,10 @@ describe('DirectMessagePage', () => {
         results: [],
         page_info: { has_next_page: false, end_cursor: null },
       })
-      mockGetConversationParticipants.mockResolvedValueOnce({ results: [] })
+      mockGetConversationParticipants.mockResolvedValueOnce({
+        results: [],
+        page_info: { has_next_page: false, end_cursor: null },
+      })
 
       const meta = await generateMetadata({ params: Promise.resolve({ conversationId: 'conv-1' }) })
       expect(meta).toEqual({ title: 'Conversation | Messages', noIndex: true })

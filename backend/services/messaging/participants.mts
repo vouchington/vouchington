@@ -1,3 +1,8 @@
+import { createCodedError } from '@vouchington/sentry'
+import {
+  CONVERSATION_MESSAGES_REFUSED,
+  CONVERSATION_PARTICIPANT_BLOCKED,
+} from '@modules/on-error/error-codes'
 import { write, beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import createHttpError from 'http-errors'
@@ -52,10 +57,19 @@ export async function addConversationParticipant(
   if (!newUser) throw createHttpError(404, 'User not found')
 
   const canMessage = await currentUserCanMessageUsers(currentUserId, [newUser])
-  if (!canMessage) throw createHttpError(403, 'This user does not accept messages from you')
+  if (!canMessage)
+    throw createCodedError(
+      403,
+      'This user does not accept messages from you',
+      CONVERSATION_MESSAGES_REFUSED,
+    )
 
   if (await anyPairAmongUsersBlockedOrMuted([...currentParticipantIds, newUserId])) {
-    throw createHttpError(403, 'Cannot add a blocked or muted user')
+    throw createCodedError(
+      403,
+      'Cannot add a blocked or muted user',
+      CONVERSATION_PARTICIPANT_BLOCKED,
+    )
   }
 
   const admission = await admitConversationParticipants(query, conversationId, [

@@ -45,6 +45,7 @@ describe('conversation participant admission', () => {
       addConversationParticipant(owner.id, conversation.id, outsider.id),
     ).rejects.toMatchObject({
       status: 400,
+      code: 'CONVERSATION_PARTICIPANT_LIMIT',
       message: 'Conversation has reached the maximum of 2 participants',
     })
     await removeConversationParticipant(owner.id, conversation.id, member.id)

@@ -21,7 +21,7 @@ describe('addConversationParticipant messaging guard', () => {
 
     await expect(
       addConversationParticipant(owner.id, conversationId, blocker.id),
-    ).rejects.toMatchObject({ status: 403 })
+    ).rejects.toMatchObject({ status: 403, code: 'CONVERSATION_MESSAGES_REFUSED' })
   })
 
   it('throws 403 when the adder has muted the added user', async () => {
@@ -35,7 +35,7 @@ describe('addConversationParticipant messaging guard', () => {
 
     await expect(
       addConversationParticipant(owner.id, conversationId, muted.id),
-    ).rejects.toMatchObject({ status: 403 })
+    ).rejects.toMatchObject({ status: 403, code: 'CONVERSATION_MESSAGES_REFUSED' })
   })
 
   it('throws 403 when the added user accepts messages from nobody', async () => {
@@ -49,7 +49,7 @@ describe('addConversationParticipant messaging guard', () => {
 
     await expect(
       addConversationParticipant(owner.id, conversationId, recipient.id),
-    ).rejects.toMatchObject({ status: 403 })
+    ).rejects.toMatchObject({ status: 403, code: 'CONVERSATION_MESSAGES_REFUSED' })
   })
 
   it('applies the followers audience to the added user', async () => {
