@@ -1,3 +1,4 @@
+import { setPublicCacheHeaders } from '../../cache-headers.mts'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
@@ -61,6 +62,7 @@ app
       options,
     )
 
+    setPublicCacheHeaders(ctx)
     ctx.json({
       results: result.results,
       page_info: result.page_info,

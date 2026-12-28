@@ -2,7 +2,7 @@ import { testCacheReads } from '../../data-stores/valkey/cache.mts'
 import { caches } from '../../services/entity-cache/caches.mts'
 import { createTestUser as createUser } from '@voucha/test-helpers'
 import { settleCacheFills } from '../settle-cache-fills.mts'
-import { measureRequest, assertStatementBudget } from './request-query-profile.mts'
+import { measureRequest } from './request-query-profile.mts'
 import { expect, type TestContext } from 'vitest'
 import type { createRequest } from './server.mts'
 
@@ -60,10 +60,19 @@ export async function prepareStatementActor(agent: ReturnType<typeof createReque
   await settleCacheFills(() => agent.get('/api/v1/auth/me').expect(200))
 }
 
+function assertStatementBudget(result: Awaited<ReturnType<typeof measureRequest>>, budget: number) {
+  const { route, statements, annotations } = result
+  if (statements === budget && annotations.length === statements) return
+  const action = statements < budget ? 'Regenerate the budget. ' : ''
+  throw new Error(
+    `${route} expected ${budget} statements, counted ${statements}. ${action}Annotations (${annotations.length}): ${annotations.join(', ') || '(none)'}`,
+  )
+}
+
 export async function checkBudget(
   actorId: string | undefined,
   route: string,
-  budget: { cold: number; warm: number },
+  budget: { cold: number; warm: number; coldPrimary?: number; warmPrimary?: number },
   send: (id: string) => Promise<unknown>,
 ) {
   await Promise.all([clearFixtureMarkers(), clearSharedEntryMarkers()])
@@ -71,7 +80,7 @@ export async function checkBudget(
   let cold
   testCacheReads.setBypass(true)
   try {
-    cold = await settleCacheFills(() => measureRequest(send))
+    cold = await settleCacheFills(() => measureRequest(send, !actorId))
   } finally {
     testCacheReads.setBypass(false)
   }
@@ -81,7 +90,7 @@ export async function checkBudget(
   assertStatementBudget(cold, budget.cold)
   if (actorId && !(await caches.users_private.get(actorId)))
     throw new Error(`${route} measured cold: actor missing from private cache`)
-  const warm = await measureRequest(send)
+  const warm = await measureRequest(send, !actorId)
   expect(warm.route).toBe(route)
   if (!actorId) expect(warm.authentication).toBe(0)
   if (warm.statements > budget.warm && cold.statements > budget.warm)
@@ -89,6 +98,12 @@ export async function checkBudget(
       `${route} measured cold: expected ${budget.warm} warm statements, counted ${warm.statements} (${warm.annotations.join(', ')})`,
     )
   assertStatementBudget(warm, budget.warm)
+  if (!actorId) {
+    expect({ coldPrimary: cold.primary, warmPrimary: warm.primary }).toEqual({
+      coldPrimary: budget.coldPrimary ?? 0,
+      warmPrimary: budget.warmPrimary ?? 0,
+    })
+  }
   expect(warm.statements).toBeLessThanOrEqual(cold.statements)
 }
 
