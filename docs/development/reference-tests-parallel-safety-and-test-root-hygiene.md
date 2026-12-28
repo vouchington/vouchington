@@ -57,6 +57,18 @@ When testing `vi.resetModules()` with the in-memory queue, add `--preload ./test
 
 Run the self-contained check with `bun --no-env-file test-helpers/bun-test/run.mts ci-tools test-helpers/bun-worker-attachment-guard.test.mts`. It uses the in-memory queue adapter. The full `backend-data-stores` project still needs its Vitest runner and services.
 
+### Measure isolated backend data-store tests
+
+From an initialized backend worktree on Linux with its test database, Valkey and test environment ready, pass explicit paths from the backend-data-stores project and a new report directory.
+
+```sh
+node test-helpers/bun-test/data-stores.mts --reports /tmp/store-results backend/data-stores/psql/cursors.test.mts
+```
+
+The diagnostic starts the data stores and AWS and GCS emulators once. It runs up to 16 files at a time with two isolated Bun workers, then replaces the workers to limit memory growth. Each numbered subdirectory contains its own JUnit and LCOV files. A failed batch stops the run. Use a fresh directory when repeating it.
+
+Each batch starts with fresh leak history. Use the normal Vitest job for CI, including its shard-wide SQL checks and coverage gates. The diagnostic does not publish CI artifacts.
+
 ## Fake timers must be restored after every test
 
 Fake timers are process-global. Under `isolate: false` a missing `vi.useRealTimers()` leaks into every later file in the fork. A root `afterEach` guard fails the test and restores real timers. When a spy wraps a fake timer global, call `vi.restoreAllMocks()` before `vi.useRealTimers()`, or the spy's restore callback reinstalls the fake later.
