@@ -70,7 +70,7 @@ export const DuePenalties: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('referral_link_in_post')).toBeVisible()
-    await expect(canvas.getByText('mass_report_campaign')).toBeVisible()
+    await expect(canvas.getByText('Mass report campaign')).toBeVisible()
     const revokeButtons = canvas.getAllByRole('button', { name: 'Revoke' })
     await userEvent.click(revokeButtons[1]!)
     await expect(canvas.getByRole('button', { name: 'Confirm revoke' })).toBeVisible()
