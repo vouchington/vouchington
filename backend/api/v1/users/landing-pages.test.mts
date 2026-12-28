@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, suspendTestUser } from '@voucha/test-helpers'
+import { validateApiResponseContract } from '@voucha/test-helpers/api-response-contract'
 import { createMyLandingPage, replaceMyLandingPageItems } from '@services/my'
 import { createProfileLink } from '@services/my/profile-links'
 import { updateProfileMarkdown } from '@services/my/profile'
@@ -36,6 +37,9 @@ describe('Public landing pages API', () => {
     expect(response.body.landing_page.title).toBe('Public links')
     expect(response.body.landing_page.items).toHaveLength(1)
     expect(response.headers['cache-control']).toContain('public')
+    expect(
+      validateApiResponseContract('GET:/api/v1/users/:username/landing-page', response.body),
+    ).toBeNull()
   })
 
   it('returns a public landing page by slug', async () => {
@@ -65,6 +69,9 @@ describe('Public landing pages API', () => {
     expect(response.body.user_bio_html).toContain('<strong>world</strong>')
     expect(response.body.user_bio_html).toContain('<li>one</li>')
     expect(response.body.user_bio_html).not.toContain('<script')
+    expect(
+      validateApiResponseContract('GET:/api/v1/users/:username/landing-pages/:slug', response.body),
+    ).toBeNull()
   })
 
   it('returns 404 for unknown landing pages', async () => {
