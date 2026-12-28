@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import { Ban, Check, ShieldAlert, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -56,7 +57,16 @@ export function BulkActionToolbar({
   onRemoveReasonChange,
 }: BulkActionToolbarProps) {
   const t = useTranslations()
+  const removeDisabledReasonId = useId()
   if (selectedCount === 0) return null
+
+  const showNoRemovableReason = canRemove && removableCount === 0
+  const noRemovableReason = showNoRemovableReason
+    ? t('moderation.bulkActionToolbar.noRemovableItemsSelected')
+    : undefined
+  const removeDisabledTitle = canRemove
+    ? noRemovableReason
+    : t('extracted.moderation.bulkActionToolbar.onlyAdministratorsCanBulkRemoveReported_56c7021e')
 
   return (
     <div className='rounded-md border bg-card p-3 shadow-sm'>
@@ -82,13 +92,8 @@ export function BulkActionToolbar({
           variant='destructive'
           data-pw='bulk-remove-button'
           disabled={disabled || !canRemove || removableCount === 0}
-          title={
-            canRemove
-              ? undefined
-              : t(
-                  'extracted.moderation.bulkActionToolbar.onlyAdministratorsCanBulkRemoveReported_56c7021e',
-                )
-          }
+          aria-describedby={showNoRemovableReason ? removeDisabledReasonId : undefined}
+          title={removeDisabledTitle}
           onClick={() => onActionChange('remove')}
         >
           <Trash2 className='size-4' />
@@ -127,6 +132,14 @@ export function BulkActionToolbar({
           {t('extracted.moderation.bulkActionToolbar.clear_83b12c22')}
         </Button>
       </div>
+      {noRemovableReason ? (
+        <p
+          id={removeDisabledReasonId}
+          className='mt-2 text-sm text-muted-foreground'
+        >
+          {noRemovableReason}
+        </p>
+      ) : null}
       {message ? <p className='mt-2 text-sm text-muted-foreground'>{message}</p> : null}
       {action && !(action === 'remove' && removableCount === 0) ? (
         <div className='mt-3 space-y-3 rounded-md border bg-muted/30 p-3'>

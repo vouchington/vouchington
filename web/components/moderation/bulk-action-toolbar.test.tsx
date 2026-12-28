@@ -136,14 +136,41 @@ describe('BulkActionToolbar', () => {
   it('disables removal and hides remove confirmation when removableCount is 0 while keeping dismiss enabled', () => {
     renderToolbar({ selectedCount: 1, removableCount: 0, action: 'remove' })
 
-    expect(screen.getByRole('button', { name: /remove/i })).toBeDisabled()
+    const removeButton = screen.getByRole('button', { name: /remove/i })
+    expect(removeButton).toBeDisabled()
+    expect(removeButton).toHaveAttribute('title', 'None of the selected items can be bulk removed.')
+    expect(removeButton).toHaveAccessibleDescription(
+      'None of the selected items can be bulk removed.',
+    )
+    expect(screen.getByText('None of the selected items can be bulk removed.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /dismiss/i })).toBeEnabled()
     expect(screen.queryByRole('button', { name: /^confirm$/i })).not.toBeInTheDocument()
+  })
+
+  it('shows only the administrator reason when canRemove is false and removableCount is 0', () => {
+    renderToolbar({ canRemove: false, selectedCount: 1, removableCount: 0 })
+
+    const removeButton = screen.getByRole('button', { name: /remove/i })
+    expect(removeButton).toBeDisabled()
+    expect(removeButton).toHaveAttribute(
+      'title',
+      'Only administrators can bulk remove reported content.',
+    )
+    expect(removeButton).not.toHaveAttribute('aria-describedby')
+    expect(
+      screen.queryByText('None of the selected items can be bulk removed.'),
+    ).not.toBeInTheDocument()
   })
 
   it('uses removableCount for the removal confirmation copy', () => {
     renderToolbar({ selectedCount: 2, removableCount: 1, action: 'remove' })
 
+    const removeButton = screen.getByRole('button', { name: /remove/i })
+    expect(removeButton).not.toHaveAttribute('title')
+    expect(removeButton).not.toHaveAttribute('aria-describedby')
+    expect(
+      screen.queryByText('None of the selected items can be bulk removed.'),
+    ).not.toBeInTheDocument()
     expect(screen.getByText('2 items selected')).toBeInTheDocument()
     expect(screen.getByText('Confirm removal for 1 selected item.')).toBeInTheDocument()
   })
