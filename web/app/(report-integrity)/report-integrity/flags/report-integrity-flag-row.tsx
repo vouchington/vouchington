@@ -78,6 +78,7 @@ function ReportIntegrityFlagActions({ flag, runAction, state }: FlagRowProps) {
         resolvedById={flag.resolved_by_id}
         resolverUsername={flag.resolver_username}
         resolverDisplayName={flag.resolver_display_name}
+        resolverIsDeleted={flag.resolver_is_deleted}
       />
     )
   }

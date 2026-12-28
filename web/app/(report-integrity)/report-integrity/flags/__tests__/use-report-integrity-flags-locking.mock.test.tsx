@@ -50,6 +50,7 @@ function makeFlag(overrides: Record<string, unknown> = {}) {
     entity_label: 'Target',
     resolver_username: null,
     resolver_display_name: null,
+    resolver_is_deleted: null,
     reported_username: null,
     reporter_count: 3,
     new_account_reporter_percent: 0.5,

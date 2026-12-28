@@ -1051,7 +1051,7 @@
       },
       "review_integrity_flag": {
         "measured": {
-          "list": 1782,
+          "list": 1873,
           "core": 284
         },
         "max": {
@@ -1061,7 +1061,7 @@
       },
       "apply_integrity_penalty": {
         "measured": {
-          "list": 2006,
+          "list": 2097,
           "core": 250
         },
         "max": {
@@ -1071,7 +1071,7 @@
       },
       "lift_integrity_penalty": {
         "measured": {
-          "list": 2347,
+          "list": 2608,
           "core": 341
         },
         "max": {
@@ -1211,7 +1211,7 @@
       },
       "read_report_integrity": {
         "measured": {
-          "list": 5283,
+          "list": 5635,
           "core": 1254
         },
         "max": {
@@ -1241,17 +1241,17 @@
       },
       "read_review_dispute": {
         "measured": {
-          "list": 7838,
+          "list": 7883,
           "core": 704
         },
         "max": {
-          "list": 8000,
+          "list": 9000,
           "core": 1000
         }
       },
       "draft_review_response": {
         "measured": {
-          "list": 9179,
+          "list": 8924,
           "core": 606
         },
         "max": {
@@ -1261,21 +1261,21 @@
       },
       "approve_review_response": {
         "measured": {
-          "list": 9056,
+          "list": 8801,
           "core": 479
         },
         "max": {
-          "list": 10000,
+          "list": 9000,
           "core": 1000
         }
       },
       "deliver_review_response": {
         "measured": {
-          "list": 9055,
+          "list": 8800,
           "core": 479
         },
         "max": {
-          "list": 10000,
+          "list": 9000,
           "core": 1000
         }
       },
@@ -1291,7 +1291,7 @@
       },
       "resolve_review_case": {
         "measured": {
-          "list": 9488,
+          "list": 9233,
           "core": 917
         },
         "max": {

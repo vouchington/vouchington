@@ -28,6 +28,7 @@ describe('DisputeContext', () => {
             username: 'claimant',
             verified_display_name: 'Claimant Name',
             profile_image_id: null,
+            is_deleted: false,
           },
         })}
       />,
@@ -59,7 +60,28 @@ describe('DisputeContext', () => {
     expect(screen.queryByRole('link', { name: 'A review without a slug' })).toBeNull()
   })
 
-  it('shows factual review label and deleted-user text when optional context is absent', () => {
+  it('shows Unnamed user when an active disputant has no name', () => {
+    render(
+      <DisputeContext
+        dispute={makeSummary({
+          post_content: null,
+          disputant: {
+            id: 'claimant-unnamed',
+            username: null,
+            verified_display_name: null,
+            profile_image_id: null,
+            is_deleted: false,
+          },
+        })}
+      />,
+    )
+
+    expect(screen.getByText('Unnamed user')).toBeInTheDocument()
+    expect(screen.queryByText('Deleted user')).not.toBeInTheDocument()
+    expect(screen.queryByText('claimant-unnamed')).not.toBeInTheDocument()
+  })
+
+  it('shows factual review label and deleted-user text when the disputant is deleted', () => {
     render(
       <DisputeContext
         dispute={makeSummary({
@@ -69,6 +91,7 @@ describe('DisputeContext', () => {
             username: null,
             verified_display_name: null,
             profile_image_id: null,
+            is_deleted: true,
           },
         })}
       />,

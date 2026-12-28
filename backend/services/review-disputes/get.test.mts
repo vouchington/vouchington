@@ -139,6 +139,7 @@ describe('getReviewDisputeById', () => {
       username: null,
       verified_display_name: null,
       profile_image_id: null,
+      is_deleted: true,
     })
   })
 

@@ -2396,7 +2396,8 @@
           "id": "user-1",
           "profile_image_id": null,
           "username": "native-claimant",
-          "verified_display_name": null
+          "verified_display_name": null,
+          "is_deleted": false
         },
         "review": {
           "post": {
@@ -2452,7 +2453,8 @@
           "id": "user-1",
           "profile_image_id": null,
           "username": "native-claimant",
-          "verified_display_name": null
+          "verified_display_name": null,
+          "is_deleted": false
         },
         "has_ai_draft": false,
         "has_draft": false
@@ -2784,6 +2786,7 @@
         "entity_label": "Reported post",
         "reported_username": null,
         "resolver_display_name": null,
+        "resolver_is_deleted": null,
         "resolver_username": null
       },
       {
@@ -2805,6 +2808,7 @@
         "entity_label": "Reported post",
         "reported_username": null,
         "resolver_display_name": null,
+        "resolver_is_deleted": false,
         "resolver_username": null
       }
     ]
@@ -2835,6 +2839,7 @@
         "entity_label": "Reported post",
         "reported_username": null,
         "resolver_display_name": null,
+        "resolver_is_deleted": null,
         "resolver_username": null
       }
     ]
@@ -2865,6 +2870,7 @@
         "entity_label": "Reported post",
         "reported_username": null,
         "resolver_display_name": null,
+        "resolver_is_deleted": false,
         "resolver_username": null
       }
     ]
@@ -2890,6 +2896,7 @@
       "entity_label": "Reported post",
       "reported_username": null,
       "resolver_display_name": null,
+      "resolver_is_deleted": null,
       "resolver_username": null
     }
   },
@@ -2914,6 +2921,7 @@
       "entity_label": "Reported post",
       "reported_username": null,
       "resolver_display_name": null,
+      "resolver_is_deleted": false,
       "resolver_username": null
     }
   },
@@ -2938,6 +2946,7 @@
       "entity_label": "Reported post",
       "reported_username": null,
       "resolver_display_name": null,
+      "resolver_is_deleted": false,
       "resolver_username": null
     },
     "penalized_user_count": 2,

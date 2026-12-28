@@ -32,6 +32,7 @@ export const ResolvedActor: Story = {
         resolvedById='admin-1'
         resolverUsername='moderator'
         resolverDisplayName='Case reviewer'
+        resolverIsDeleted={false}
       />
     </Frame>
   ),

@@ -6,6 +6,7 @@ export type ReviewDisputeActorSummary = {
   username: string | null
   verified_display_name: string | null
   profile_image_id: string | null
+  is_deleted: boolean
 }
 
 export type ReviewDisputePostContent = {
