@@ -97,6 +97,7 @@ function AuthorizedUserSelectFixture() {
 
   return (
     <AuthorizedUserSelect
+      disabled={false}
       card={fixtureCards[1]!}
       cards={fixtureCards}
       editForm={editForm}

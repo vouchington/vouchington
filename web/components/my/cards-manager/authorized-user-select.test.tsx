@@ -45,6 +45,7 @@ function Harness({ error, onLoadMore }: { error: Error | null; onLoadMore: () =>
         cards={[card]}
         editForm={editForm}
         setEditForm={setEditForm}
+        disabled={false}
         loadingMore={false}
         canLoadMore
         loadMoreError={error}

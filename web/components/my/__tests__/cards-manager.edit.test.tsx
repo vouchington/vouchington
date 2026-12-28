@@ -175,4 +175,23 @@ describe('CardsManager editing cards', () => {
     expect(screen.getByLabelText('Credit limit')).toHaveValue('15000')
     expect(screen.getByRole('button', { name: /Save/i })).toBeInTheDocument()
   })
+
+  it('locks the edit form while a slow save runs, and keeps the draft when it fails', async () => {
+    const save = Promise.withResolvers<never>()
+    mockUpdate.mockReturnValueOnce(save.promise)
+    const CardsManager = await loadCardsManager()
+    render(<CardsManager initialData={makeCardsPage(initialCards)} />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1]!)
+    const note = screen.getByLabelText('Note')
+    fireEvent.change(note, { target: { value: 'Slow note' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(note).toBeDisabled())
+    expect(screen.getByLabelText('Credit limit')).toBeDisabled()
+    expect(screen.getByLabelText('Authorized user of')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    save.reject(new Error('Network error'))
+    await waitFor(() => expect(note).toBeEnabled())
+    expect(note).toHaveValue('Slow note')
+  })
 })

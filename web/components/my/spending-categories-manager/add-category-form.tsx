@@ -64,71 +64,78 @@ export function AddCategoryForm({
       >
         {t('extracted.spendingCategoriesManager.addCategoryForm.addASpendingCategory_0214ba9e')}
       </p>
-      <TopicAutocomplete
-        value={newCategoryId}
-        label={newCategoryLabel}
-        onChange={(id, name) => {
-          setNewCategoryId(id)
-          setNewCategoryLabel(name)
-        }}
-        spendingCategory
-        placeholder={t(
-          'extracted.spendingCategoriesManager.addCategoryForm.searchSpendingCategories_a0c47f67',
-        )}
-      />
-      <div className='grid gap-3 sm:grid-cols-2'>
-        <div className='space-y-1'>
-          <Label
-            htmlFor='new-amount'
-            data-pw='spending-categories-add-amount-label'
-          >
-            {t('extracted.spendingCategoriesManager.addCategoryForm.amount_49e96d7c')}
-          </Label>
-          <Input
-            id='new-amount'
-            type='text'
-            inputMode='decimal'
-            value={newAmount}
-            onChange={e => setNewAmount(e.target.value)}
-            placeholder={t('extracted.spendingCategoriesManager.addCategoryForm.000_561b2814')}
-          />
-        </div>
-        <CurrencySelect
-          id='new-spending-currency'
-          value={newCurrency}
-          onValueChange={currency => {
-            setNewAmount(compatibleMoneyInputValue(newAmount, currency, uiLocale))
-            setNewCurrency(currency)
+      <fieldset
+        disabled={loading}
+        className='min-w-0 space-y-3'
+      >
+        <TopicAutocomplete
+          value={newCategoryId}
+          label={newCategoryLabel}
+          onChange={(id, name) => {
+            setNewCategoryId(id)
+            setNewCategoryLabel(name)
           }}
-        />
-        <div className='space-y-1'>
-          <Label
-            htmlFor='new-frequency'
-            data-pw='spending-categories-add-frequency-label'
-          >
-            {t('extracted.spendingCategoriesManager.addCategoryForm.frequency_16b6668d')}
-          </Label>
-          <FrequencySelect
-            id='new-frequency'
-            value={newFrequency}
-            onChange={setNewFrequency}
-          />
-        </div>
-      </div>
-      <div className='space-y-1'>
-        <Label htmlFor='new-note'>
-          {t('extracted.spendingCategoriesManager.addCategoryForm.noteOptional_f9b73e1a')}
-        </Label>
-        <Textarea
-          id='new-note'
-          value={newNote}
-          onChange={e => setNewNote(e.target.value)}
-          rows={2}
+          spendingCategory
           placeholder={t(
-            'extracted.spendingCategoriesManager.addCategoryForm.optionalNote_951ddd37',
+            'extracted.spendingCategoriesManager.addCategoryForm.searchSpendingCategories_a0c47f67',
           )}
         />
-      </div>
+        <div className='grid gap-3 sm:grid-cols-2'>
+          <div className='space-y-1'>
+            <Label
+              htmlFor='new-amount'
+              data-pw='spending-categories-add-amount-label'
+            >
+              {t('extracted.spendingCategoriesManager.addCategoryForm.amount_49e96d7c')}
+            </Label>
+            <Input
+              id='new-amount'
+              type='text'
+              inputMode='decimal'
+              value={newAmount}
+              onChange={e => setNewAmount(e.target.value)}
+              placeholder={t('extracted.spendingCategoriesManager.addCategoryForm.000_561b2814')}
+            />
+          </div>
+          <CurrencySelect
+            disabled={loading}
+            id='new-spending-currency'
+            value={newCurrency}
+            onValueChange={currency => {
+              setNewAmount(compatibleMoneyInputValue(newAmount, currency, uiLocale))
+              setNewCurrency(currency)
+            }}
+          />
+          <div className='space-y-1'>
+            <Label
+              htmlFor='new-frequency'
+              data-pw='spending-categories-add-frequency-label'
+            >
+              {t('extracted.spendingCategoriesManager.addCategoryForm.frequency_16b6668d')}
+            </Label>
+            <FrequencySelect
+              disabled={loading}
+              id='new-frequency'
+              value={newFrequency}
+              onChange={setNewFrequency}
+            />
+          </div>
+        </div>
+        <div className='space-y-1'>
+          <Label htmlFor='new-note'>
+            {t('extracted.spendingCategoriesManager.addCategoryForm.noteOptional_f9b73e1a')}
+          </Label>
+          <Textarea
+            id='new-note'
+            value={newNote}
+            onChange={e => setNewNote(e.target.value)}
+            rows={2}
+            placeholder={t(
+              'extracted.spendingCategoriesManager.addCategoryForm.optionalNote_951ddd37',
+            )}
+          />
+        </div>
+      </fieldset>
       <div className='flex gap-2'>
         <Button
           data-pw='add-category-form-add'
