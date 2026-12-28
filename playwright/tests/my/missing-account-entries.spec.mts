@@ -36,7 +36,15 @@ test('a missing card keeps its draft and explains how to recover it', async ({
   ).toBeVisible()
   await expect(note).toHaveValue('Cambios')
   await expect(note).toBeEnabled()
-  await reloadPage(page)
+  // The kept draft makes the browser ask before the reload drops it.
+  // The shared fixture dismisses every dialog and fails the test, so drop its listener here.
+  page.context().removeAllListeners('dialog')
+  const asked = page.waitForEvent('dialog')
+  const reloaded = reloadPage(page)
+  const dialog = await asked
+  expect(dialog.type()).toBe('beforeunload')
+  await dialog.accept()
+  await reloaded
   await expect(page.getByTestId('cards-row-name')).toHaveCount(0)
 })
 

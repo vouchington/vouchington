@@ -239,6 +239,8 @@ test.describe('My Spending Categories writes', () => {
     const edited = writeAnswered(page, 'PATCH')
     await page.getByTestId('spending-category-edit-save-button').click()
     expect((await edited).status()).toBe(200)
+    // The draft is held, and a reload asks, until the row shows the saved amount.
+    await expect(page.getByTestId('spending-category-amount')).toContainText('$99')
     await reloadPage(page)
     await expect(page.getByTestId('spending-category-amount')).toContainText('$99')
 
