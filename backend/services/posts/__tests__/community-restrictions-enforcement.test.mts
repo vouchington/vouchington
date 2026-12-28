@@ -23,10 +23,8 @@ import { assertCommunityNoLinksAllowed } from '@services/communities/restriction
 import { joinCommunity } from '@services/communities/members/join'
 import { searchPendingPosts } from '@services/communities/publications/get'
 
-// createCommunityPostFixture/createPost/updatePost/setPostImages exercise the real posts
-// write path, which calls into @services/communities/restrictions during creation/updates.
-// This suite lives under posts (which legitimately depends on communities) rather than
-// communities, since communities must not depend on posts.
+// These tests exercise community restrictions through real post writes.
+// They live here because communities must not depend on posts.
 describe('community restriction enforcement', () => {
   it('requires moderator approval for root community posts while active', async () => {
     const [owner, member] = await Promise.all([createTestUser(), createTestUser()])
@@ -161,7 +159,10 @@ describe('community restriction enforcement', () => {
       expiresAt: futureDate(),
     })
 
-    await expect(joinCommunity(user!.id, community)).rejects.toMatchObject({ status: 403 })
+    await expect(joinCommunity(user!.id, community)).rejects.toMatchObject({
+      status: 403,
+      code: 'COMMUNITY_APPROVED_MEMBERS_ONLY',
+    })
   })
 
   it('allows approved members to post under approved_members_only', async () => {

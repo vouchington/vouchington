@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import onError from '@/lib/on-error'
@@ -11,8 +12,10 @@ import { COMMUNITY_MEMBERSHIP_CHANGED_EVENT } from '@/lib/communities/membership
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import type { CommunityMember, CommunityVisibility } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { showJoinRejection, type useRejectedJoinFocus } from './join-rejection'
 
 interface JoinButtonProps {
+  joinFocus?: ReturnType<typeof useRejectedJoinFocus>
   communitySlug: string
   visibility: CommunityVisibility
   membership?: CommunityMember | null
@@ -22,6 +25,7 @@ interface JoinButtonProps {
 
 export default function JoinButton({
   communitySlug,
+  joinFocus,
   visibility,
   membership,
   hasPendingApplication,
@@ -67,6 +71,7 @@ export default function JoinButton({
         variant='outline'
       >
         <Link
+          ref={joinFocus?.replacement}
           href='/my/bans'
           data-pw='join-button-banned'
           prefetch={false}
@@ -82,14 +87,19 @@ export default function JoinButton({
 
   if (!isMember && isPrivate && hasPendingApplication) {
     return (
-      <Button
-        size='touchSm'
-        variant='outline'
-        disabled
-        data-pw='join-button-application-pending'
+      <span
+        ref={joinFocus?.replacement}
+        tabIndex={-1}
       >
-        {t('extracted.communities.joinButton.applicationPending_07bf3b11')}
-      </Button>
+        <Button
+          size='touchSm'
+          variant='outline'
+          disabled
+          data-pw='join-button-application-pending'
+        >
+          {t('extracted.communities.joinButton.applicationPending_07bf3b11')}
+        </Button>
+      </span>
     )
   }
 
@@ -101,6 +111,7 @@ export default function JoinButton({
         variant='outline'
       >
         <Link
+          ref={joinFocus?.replacement}
           href={createCommunityPathname(communitySlug, '/apply')}
           data-pw='join-button-apply-to-join'
           prefetch={false}
@@ -111,29 +122,26 @@ export default function JoinButton({
     )
   }
 
-  async function handleJoin() {
+  async function changeMembership(joining: boolean) {
     setLoading(true)
     try {
-      await joinCommunity(communitySlug)
-      setMemberOverride(true)
+      const mutate = joining ? joinCommunity : leaveCommunity
+      await mutate(communitySlug)
+      setMemberOverride(joining)
       window.dispatchEvent(new Event(COMMUNITY_MEMBERSHIP_CHANGED_EVENT))
       refresh()
     } catch (err) {
-      onError(err, { fallback: t('extracted.actions.failedToJoinCommunityPleaseTry_d80949e8') })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function handleLeave() {
-    setLoading(true)
-    try {
-      await leaveCommunity(communitySlug)
-      setMemberOverride(false)
-      window.dispatchEvent(new Event(COMMUNITY_MEMBERSHIP_CHANGED_EVENT))
-      refresh()
-    } catch (err) {
-      onError(err, { fallback: t('extracted.actions.failedToLeaveCommunityPleaseTry_a4565db9') })
+      if (joining && err instanceof ApiError && (err.status === 403 || err.status === 409)) {
+        if (joinFocus) joinFocus.refresh(refresh)
+        else refresh()
+        showJoinRejection(err, t)
+        return
+      }
+      onError(err, {
+        fallback: joining
+          ? t('extracted.actions.failedToJoinCommunityPleaseTry_d80949e8')
+          : t('extracted.actions.failedToLeaveCommunityPleaseTry_a4565db9'),
+      })
     } finally {
       setLoading(false)
     }
@@ -165,7 +173,7 @@ export default function JoinButton({
         size='touchSm'
         loading={loading}
         disabled={loading}
-        onClick={handleLeave}
+        onClick={() => changeMembership(false)}
       >
         {loading ? t('shared.membership.leaving') : t('shared.membership.leave')}
       </Button>
@@ -177,7 +185,7 @@ export default function JoinButton({
       size='touchSm'
       loading={loading}
       disabled={loading}
-      onClick={handleJoin}
+      onClick={() => changeMembership(true)}
       data-pw='community-join-button'
     >
       {loading

@@ -11,6 +11,7 @@ import type { Community, CommunityMember, CommunityMetrics } from '@/types/api-r
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { CommunityAboutCopy } from './community-about-copy'
+import { useRejectedJoinFocus } from './join-rejection'
 import type JoinButtonComponent from './join-button'
 
 const JoinButton = dynamic<Parameters<typeof JoinButtonComponent>[0]>(() => import('./join-button'))
@@ -44,6 +45,7 @@ export function CommunityCard({
   hideJoinButton = false,
 }: CommunityCardProps) {
   const t = useTranslations()
+  const { replacement, refresh } = useRejectedJoinFocus()
   const isMember = membership != null && membership.removed_at == null
 
   const metricsParts: string[] = []
@@ -100,7 +102,11 @@ export function CommunityCard({
             className='mt-1 line-clamp-2 text-sm text-muted-foreground'
           />
           {community.archived_at && (
-            <p className='mt-1 text-sm text-muted-foreground'>
+            <p
+              ref={replacement}
+              tabIndex={-1}
+              className='mt-1 text-sm text-muted-foreground'
+            >
               {t('shared.communityArchive.readOnly')}
             </p>
           )}
@@ -126,6 +132,7 @@ export function CommunityCard({
           )}
           {!hideJoinButton && !community.archived_at && (
             <JoinButton
+              joinFocus={{ replacement, refresh }}
               communitySlug={community.slug}
               visibility={community.visibility}
               membership={membership}

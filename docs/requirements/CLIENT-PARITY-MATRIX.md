@@ -34,6 +34,7 @@ Each gap applies to both Swift and .NET unless it names a client. A gap with no 
 the clients repository yet.
 
 - Swift and .NET are pending for `community_application_received`, its localized title and body, and opening the community applications page.
+- Swift and .NET still need to explain `COMMUNITY_APPROVED_MEMBERS_ONLY` when a public community temporarily restricts joining.
 - Swift and .NET are pending for community invitation notifications, previews, link copying, and accepting or declining by invitation ID.
 
 ### Post deletion

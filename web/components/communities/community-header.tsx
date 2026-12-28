@@ -10,6 +10,7 @@ import { getPlacementImageUrl } from '@/lib/utils/image-url'
 import type { Community, CommunityMember, CommunityMetrics } from '@/types/api-responses'
 import { communityHref } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useRejectedJoinFocus } from './join-rejection'
 import type JoinButtonComponent from './join-button'
 import type MessageModsButtonComponent from './message-mods-button'
 
@@ -34,6 +35,7 @@ export function CommunityHeader({
   hasActiveBan,
 }: CommunityHeaderProps) {
   const t = useTranslations()
+  const { replacement, refresh } = useRejectedJoinFocus()
   const isMember = membership != null && membership.removed_at == null
   const isMod = isMember && (membership.role === 'owner' || membership.role === 'moderator')
 
@@ -136,10 +138,17 @@ export function CommunityHeader({
             />
           )}
           {community.archived_at && (
-            <p className='text-sm text-muted-foreground'>{t('shared.communityArchive.readOnly')}</p>
+            <p
+              ref={replacement}
+              tabIndex={-1}
+              className='text-sm text-muted-foreground'
+            >
+              {t('shared.communityArchive.readOnly')}
+            </p>
           )}
           {(!community.archived_at || hasActiveBan) && (
             <JoinButton
+              joinFocus={{ replacement, refresh }}
               communitySlug={community.slug}
               visibility={community.visibility}
               membership={membership}

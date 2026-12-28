@@ -7,12 +7,13 @@ import type { User } from '@/types/user'
 
 let mockCurrentUser: User | null = null
 
+const mockRefresh = vi.hoisted(() => vi.fn<() => void>())
 const mockPathname = vi.hoisted(() => ({ value: '/communities/test-slug' }))
 vi.mock(
   import('next/navigation'),
   () =>
     ({
-      useRouter: () => ({ refresh: vi.fn<VitestLooseMock>() }),
+      useRouter: () => ({ refresh: mockRefresh }),
       usePathname: () => mockPathname.value,
     }) as unknown as typeof import('next/navigation'),
 )
@@ -65,6 +66,16 @@ vi.mock(
       }),
     }) as unknown as typeof import('@/lib/auth/context'),
 )
+
+function clickJoin() {
+  render(
+    <JoinButton
+      communitySlug='test-slug'
+      visibility='public'
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: /^join$/i }))
+}
 
 const baseUser: User = { account_type: null, id: 'user-1', roles: ['user'] }
 
@@ -175,14 +186,7 @@ describe('JoinButton — signed in', () => {
   })
 
   it('calls joinCommunity on Join click', async () => {
-    render(
-      <JoinButton
-        communitySlug='test-slug'
-        visibility='public'
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: /^join$/i }))
+    clickJoin()
 
     await waitFor(() => {
       expect(mockJoinCommunity).toHaveBeenCalledWith('test-slug')
@@ -217,16 +221,41 @@ describe('JoinButton — signed in', () => {
 
   it('shows the join fallback when the request fails without an API error', async () => {
     mockJoinCommunity.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    render(
-      <JoinButton
-        communitySlug='test-slug'
-        visibility='public'
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: /^join$/i }))
+    clickJoin()
     await waitFor(() => {
       expect(mockToastError).toHaveBeenCalledWith('Failed to join community. Please try again.')
     })
+  })
+
+  it.each([403, 409])('refreshes the membership after a rejected join (%i)', async status => {
+    mockJoinCommunity.mockRejectedValueOnce(new ApiError('Server message', status))
+    clickJoin()
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith(
+        'You can’t join from this page. Check your membership and the community status.',
+      ),
+    )
+    expect(mockRefresh).toHaveBeenCalled()
+  })
+
+  it.each([
+    [
+      403,
+      'COMMUNITY_APPROVED_MEMBERS_ONLY',
+      'This community is temporarily limited to approved members.',
+    ],
+    [403, 'ACCOUNT_SUSPENDED', 'Your account has been suspended'],
+    [403, 'BOT_CHALLENGE_REQUIRED', 'Complete the security verification to continue.'],
+    [403, 'COMMUNITY_BANNED', 'You are banned from this community.'],
+    [
+      409,
+      'COMMUNITY_MEMBERSHIP_LIMIT_REACHED',
+      'This account has reached its community membership limit. It must leave an existing community before another membership can be added.',
+    ],
+  ] as const)('explains a %i rejection with %s', async (status, code, message) => {
+    mockJoinCommunity.mockRejectedValueOnce(new ApiError('Server message', status, { code }))
+    clickJoin()
+    await waitFor(() => expect(mockToastError).toHaveBeenLastCalledWith(message))
   })
 
   it('offers owners Transfer Ownership instead of Leave', () => {
