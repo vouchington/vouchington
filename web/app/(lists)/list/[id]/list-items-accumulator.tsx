@@ -7,7 +7,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ListItem, ListItemsResponseBody } from '@/types/api-responses'
 
 interface Props {
-  activeTab: string
+  activeTab: 'all' | 'reading' | 'watch' | 'listen'
   initialData: ListItemsResponseBody
   listId: string
   mediaType?: string
@@ -15,6 +15,12 @@ interface Props {
 
 export function ListItemsAccumulator({ activeTab, initialData, listId, mediaType }: Props) {
   const t = useTranslations()
+  const emptyMessages = {
+    all: t('extracted.id.page.thisListIsEmpty_7c8d9e0f'),
+    reading: t('shared.feedEmpty.noArticles'),
+    watch: t('shared.feedEmpty.noVideos'),
+    listen: t('shared.feedEmpty.noEpisodes'),
+  }
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
     usePaginatedList(initialData, `/api/v1/lists/${listId}/items`, { media_type: mediaType })
   const items = uniqueItems(
@@ -41,9 +47,7 @@ export function ListItemsAccumulator({ activeTab, initialData, listId, mediaType
           className='text-muted-foreground'
           data-pw='list-empty'
         >
-          {activeTab === 'all'
-            ? t('extracted.id.page.thisListIsEmpty_7c8d9e0f')
-            : t('extracted.id.page.noActivetabItemsYet_1a2b3c4d', { activeTab })}
+          {emptyMessages[activeTab]}
         </p>
       }
     >

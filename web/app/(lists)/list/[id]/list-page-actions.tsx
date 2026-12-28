@@ -18,11 +18,13 @@ export function ListPageActions({ list }: ListPageActionsProps) {
   const router = useRouter()
   const [importOpen, setImportOpen] = useState(false)
 
-  function copyLink() {
-    const url = `${window.location.origin}/list/${list.id}`
-    void navigator.clipboard
-      .writeText(url)
-      .then(() => toast.success(t('extracted.actions.linkCopied_d12860c2')))
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/list/${list.id}`)
+      toast.success(t('extracted.actions.linkCopied_d12860c2'))
+    } catch {
+      toast.error(t('extracted.my.apiKeysManager.failedToCopyToClipboard_978a1dc5'))
+    }
   }
 
   return (
