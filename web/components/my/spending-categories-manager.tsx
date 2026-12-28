@@ -27,6 +27,7 @@ export function SpendingCategoriesManager({ initialData }: SpendingCategoriesMan
     confirmingId: management.confirmingDeleteId,
   })
   const handleStartEdit = management.startEdit
+  const handleCancelEdit = management.discardEdit
   return (
     <div
       ref={rowFocus}
@@ -45,7 +46,7 @@ export function SpendingCategoriesManager({ initialData }: SpendingCategoriesMan
         onStartEdit={handleStartEdit}
         setConfirmingDeleteId={management.setConfirmingDeleteId}
         setEditForm={management.setEditForm}
-        setEditingId={management.setEditingId}
+        onCancelEdit={handleCancelEdit}
       />
       <AddCategoryForm
         loading={management.loadingIds.has('add')}

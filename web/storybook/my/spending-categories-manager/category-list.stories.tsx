@@ -70,7 +70,7 @@ function CategoryRows() {
       }}
       setConfirmingDeleteId={setConfirmingDeleteId}
       setEditForm={setEditForm}
-      setEditingId={setEditingId}
+      onCancelEdit={setEditingId}
     />
   )
 }
@@ -97,7 +97,7 @@ export const Empty: Story = {
         onStartEdit={() => {}}
         setConfirmingDeleteId={() => {}}
         setEditForm={() => {}}
-        setEditingId={() => {}}
+        onCancelEdit={() => {}}
       />
     </StoryFrame>
   ),

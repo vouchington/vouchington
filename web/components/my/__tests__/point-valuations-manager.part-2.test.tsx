@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import {
   initialPointValuationData,
   installPointValuationMockResponses,
@@ -156,5 +156,44 @@ describe('PointValuationsManager Integration Flow', () => {
     save.reject(new Error('Network error'))
     await waitFor(() => expect(note).toBeEnabled())
     expect(note).toHaveValue('Slow note')
+  })
+
+  it('keeps the valuation draft of a failed save and the draft of the row opened meanwhile', async () => {
+    const save = Promise.withResolvers<never>()
+    mockUpdatePointValuation.mockReturnValueOnce(save.promise)
+    const [chase] = initialPointValuationData.results
+    const amex = {
+      ...chase!,
+      id: 'pv-2',
+      rewards_program: { id: 'prog-2', name: 'Amex Membership Rewards', slug: 'amex-mr' },
+    }
+    render(
+      <PointValuationsManager
+        initialData={{ ...initialPointValuationData, results: [chase!, amex] }}
+      />,
+    )
+    const [first, second] = screen.getAllByRole('listitem').map(row => within(row))
+    const press = (row: typeof first, name: string) =>
+      fireEvent.click(row!.getByRole('button', { name }))
+    const type = (row: typeof first, value: string) =>
+      fireEvent.change(row!.getByLabelText('Note'), { target: { value } })
+
+    press(first, 'Edit')
+    type(first, 'First draft')
+    press(first, 'Save')
+    await waitFor(() => expect(mockUpdatePointValuation).toHaveBeenCalledOnce())
+    press(second, 'Edit')
+    type(second, 'Second draft')
+    await act(async () => save.reject(new Error('Network error')))
+
+    expect(second!.getByLabelText('Note')).toHaveValue('Second draft')
+    press(first, 'Edit')
+    expect(first!.getByLabelText('Note')).toHaveValue('First draft')
+    press(second, 'Edit')
+    expect(second!.getByLabelText('Note')).toHaveValue('Second draft')
+
+    press(second, 'Cancel')
+    press(second, 'Edit')
+    expect(second!.getByLabelText('Note')).not.toHaveValue('Second draft')
   })
 })

@@ -26,7 +26,7 @@ interface ValuationListProps {
   onStartEdit: (valuation: PointValuation) => void
   setConfirmingDeleteId: (id: string | null) => void
   setEditForm: (updater: (form: EditForm) => EditForm) => void
-  setEditingId: (id: string | null) => void
+  onCancelEdit: (id: string) => void
 }
 export function ValuationList({
   confirmingDeleteId,
@@ -39,7 +39,7 @@ export function ValuationList({
   onStartEdit,
   setConfirmingDeleteId,
   setEditForm,
-  setEditingId,
+  onCancelEdit,
 }: ValuationListProps) {
   return (
     <ul className='space-y-3'>
@@ -54,7 +54,7 @@ export function ValuationList({
               editForm={editForm}
               loading={loadingIds.has(valuation.id)}
               valuation={valuation}
-              onCancel={() => setEditingId(null)}
+              onCancel={() => onCancelEdit(valuation.id)}
               onSave={() => onSave(valuation.id)}
               setEditForm={setEditForm}
             />

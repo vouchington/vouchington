@@ -2,6 +2,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useRowDrafts } from '@/hooks/use-row-drafts'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { useRowFocus } from '@vouchington/react-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -42,9 +43,9 @@ export function PointValuationsManager({
   const [upserts, setUpserts] = useState(new Map<string, PointValuation>())
   const [deletedIds, setDeletedIds] = useState(new Set<string>())
   const valuations = mergePointValuationPages(pagination.pages, upserts, deletedIds)
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const edits = useRowDrafts(emptyPointValuationEditForm)
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
-  const rowFocus = useRowFocus({ editingId, confirmingId: confirmingDeleteId })
+  const rowFocus = useRowFocus({ editingId: edits.editingId, confirmingId: confirmingDeleteId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const activeMutationsRef = useRef(new Set<string>())
   const [newProgramId, setNewProgramId] = useState<string | null>(null)
@@ -52,7 +53,6 @@ export function PointValuationsManager({
   const [newValuePerPoint, setNewValuePerPoint] = useState('')
   const [newCurrency, setNewCurrency] = useState<CurrencyCode>('usd')
   const [newNote, setNewNote] = useState('')
-  const [editForm, setEditForm] = useState(emptyPointValuationEditForm)
   async function handleAdd() {
     if (activeMutationsRef.current.has('add')) return
     if (!newProgramId) {
@@ -96,16 +96,15 @@ export function PointValuationsManager({
     }
   }
   function startEdit(valuation: PointValuation) {
-    setEditingId(valuation.id)
-    setEditForm(pointValuationEditForm(valuation, uiLocale))
+    edits.open(valuation.id, pointValuationEditForm(valuation, uiLocale))
   }
   async function handleSave(id: string) {
     if (activeMutationsRef.current.has(id)) return
     let valuePerPoint: ScaledMoney
     try {
       valuePerPoint = parsePointValuationInput(
-        editForm.value_per_point,
-        editForm.currency,
+        edits.draft.value_per_point,
+        edits.draft.currency,
         uiLocale,
       )
     } catch {
@@ -116,10 +115,10 @@ export function PointValuationsManager({
       return
     }
     const original = valuations.find(v => v.id === id)
-    const note = editForm.note || null
+    const note = edits.draft.note || null
     const payload = pointValuationUpdatePayload(original, valuePerPoint, note)
     if (Object.keys(payload).length === 0) {
-      setEditingId(null)
+      edits.discard(id)
       return
     }
     try {
@@ -127,7 +126,7 @@ export function PointValuationsManager({
       await runWithLoadingId(id, async () => {
         const { point_valuation: updated } = await updateMyRewardsProgramPointValuation(id, payload)
         setUpserts(prev => new Map(prev).set(id, updated))
-        setEditingId(current => (current === id ? null : current))
+        edits.discard(id)
         onSuccess(t('extracted.my.pointValuationsManager.pointValuationUpdated_fd959a9b'))
       })
     } catch (err) {
@@ -138,6 +137,7 @@ export function PointValuationsManager({
       activeMutationsRef.current.delete(id)
     }
   }
+  const handleCancelEdit = edits.discard
   async function handleDelete(id: string) {
     await deletePointValuationWithMutationGuard({
       activeIds: activeMutationsRef.current,
@@ -167,16 +167,16 @@ export function PointValuationsManager({
       >
         <ValuationList
           confirmingDeleteId={confirmingDeleteId}
-          editForm={editForm}
-          editingId={editingId}
+          editForm={edits.draft}
+          editingId={edits.editingId}
           loadingIds={loadingIds}
           valuations={valuations}
           onDelete={handleDelete}
           onSave={handleSave}
           onStartEdit={startEdit}
           setConfirmingDeleteId={setConfirmingDeleteId}
-          setEditForm={setEditForm}
-          setEditingId={setEditingId}
+          setEditForm={edits.setDraft}
+          onCancelEdit={handleCancelEdit}
         />
       </InfiniteScroll>
       <AddValuationForm

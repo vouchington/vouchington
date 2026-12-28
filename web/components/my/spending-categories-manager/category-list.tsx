@@ -31,7 +31,7 @@ interface CategoryListProps {
   onStartEdit: (category: SpendingCategory) => void
   setConfirmingDeleteId: (id: string | null) => void
   setEditForm: (updater: (form: EditForm) => EditForm) => void
-  setEditingId: (id: string | null) => void
+  onCancelEdit: (id: string) => void
 }
 
 export function CategoryList({
@@ -45,7 +45,7 @@ export function CategoryList({
   onStartEdit,
   setConfirmingDeleteId,
   setEditForm,
-  setEditingId,
+  onCancelEdit,
 }: CategoryListProps) {
   return (
     <ul className='space-y-3'>
@@ -61,7 +61,7 @@ export function CategoryList({
               category={category}
               editForm={editForm}
               loading={loadingIds.has(category.id)}
-              onCancel={() => setEditingId(null)}
+              onCancel={() => onCancelEdit(category.id)}
               onSave={() => onSave(category.id)}
               setEditForm={setEditForm}
             />

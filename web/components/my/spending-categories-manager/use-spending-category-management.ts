@@ -3,6 +3,7 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useAddOnce } from '@/hooks/use-add-once'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
+import { useRowDrafts } from '@/hooks/use-row-drafts'
 import {
   createMySpendingCategory,
   deleteMySpendingCategory,
@@ -38,8 +39,6 @@ export function useSpendingCategoryManagement({
   const addOnce = useAddOnce(createMySpendingCategory)
   const activeMutationsRef = useRef(new Set<string>())
   // ast-grep-ignore: web-row-swap-needs-focus -- SpendingCategoriesManager calls useRowFocus with this id
-  const [editingId, setEditingId] = useState<string | null>(null)
-  // ast-grep-ignore: web-row-swap-needs-focus -- SpendingCategoriesManager calls useRowFocus with this id
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
   const [newCategoryId, setNewCategoryId] = useState<string | null>(null)
   const [newCategoryLabel, setNewCategoryLabel] = useState('')
@@ -47,7 +46,7 @@ export function useSpendingCategoryManagement({
   const [newCurrency, setNewCurrency] = useState<CurrencyCode>('usd')
   const [newFrequency, setNewFrequency] = useState<SpendingFrequency>('monthly')
   const [newNote, setNewNote] = useState('')
-  const [editForm, setEditForm] = useState<EditForm>({
+  const edits = useRowDrafts<EditForm>({
     amount: '',
     currency: 'usd',
     spending_frequency: 'monthly',
@@ -98,8 +97,7 @@ export function useSpendingCategoryManagement({
     }
   }
   function startEdit(category: SpendingCategory) {
-    setEditingId(category.id)
-    setEditForm({
+    edits.open(category.id, {
       amount: majorUnitsInputValue(category.amount, uiLocale),
       currency: category.amount.currency,
       spending_frequency: category.spending_frequency,
@@ -108,23 +106,23 @@ export function useSpendingCategoryManagement({
   }
   async function handleSave(id: string) {
     if (activeMutationsRef.current.has(id)) return
-    const amount = parseAmount(editForm.amount, editForm.currency, uiLocale)
+    const amount = parseAmount(edits.draft.amount, edits.draft.currency, uiLocale)
     if (!amount) return reportInvalidAmount()
     const original = categories.find(category => category.id === id)
-    const note = editForm.note || null
+    const note = edits.draft.note || null
     const payload = buildSpendingCategoryUpdatePayload(
       original,
       amount,
-      editForm.spending_frequency,
+      edits.draft.spending_frequency,
       note,
     )
-    if (!payload) return setEditingId(null)
+    if (!payload) return edits.discard(id)
     try {
       activeMutationsRef.current.add(id)
       await runWithLoadingId(id, async () => {
         const { spending_category: updated } = await updateMySpendingCategory(id, payload)
         setUpserts(previous => new Map(previous).set(id, updated))
-        setEditingId(current => (current === id ? null : current))
+        edits.discard(id)
         onSuccess(t('extracted.my.spendingCategoriesManager.spendingCategoryUpdated_60051d4b'))
       })
     } catch (err) {
@@ -172,8 +170,9 @@ export function useSpendingCategoryManagement({
 
   return {
     confirmingDeleteId,
-    editForm,
-    editingId,
+    discardEdit: edits.discard,
+    editForm: edits.draft,
+    editingId: edits.editingId,
     handleAdd,
     handleDelete,
     handleSave,
@@ -185,8 +184,7 @@ export function useSpendingCategoryManagement({
     newFrequency,
     newNote,
     setConfirmingDeleteId,
-    setEditForm,
-    setEditingId,
+    setEditForm: edits.setDraft,
     setNewAmount,
     setNewCurrency,
     setNewCategoryId,
