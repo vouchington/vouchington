@@ -38,7 +38,7 @@ export function QuickCreateList({
       const { list } = await createList({ name: name.trim() })
       announceListChange({ type: 'created', list })
       onSuccess(t('extracted.lists.listFormDialog.listCreated_a0ab8685'))
-      setName('')
+      setName(current => (current === name ? '' : current))
       onCreated(list)
       // Back to a page that was open before must show the new list.
       router.refresh()
