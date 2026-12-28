@@ -93,10 +93,15 @@ describe('backend uncredentialed Docker test workflow', () => {
 
   const queue = 'backend/worker.real-glide.mock.test.mts'
   const ordinary = 'backend/service.test.mts'
+  const analytics = 'backend/services/jwt-session/flows.test.mts'
+  const initializer = 'backend/data-stores/psql/migrate.mock.test.mts'
+  const mock = 'backend/queues/item.mock.test.mts'
   it.each([
     [queue, 1, false],
     [`${queue} ${ordinary}`, 2, false],
     [`${queue} ${ordinary}`, 1, true],
+    [`${queue} ${analytics} ${mock} ${initializer}`, 4, false],
+    [`${queue} ${analytics} ${mock} ${initializer} ${ordinary}`, 5, false],
   ] as const)(
     'reports the selected queue shard %s with %i tests, missing Bun report %s',
     (files, count, missing) => {
@@ -110,7 +115,7 @@ describe('backend uncredentialed Docker test workflow', () => {
         node() {
           case "$1" in
             --input-type=module) echo 3 ;;
-            */backend-queue.mts) command node "$@" ;;
+            */backend-bun.mts) command node "$@" ;;
             *) echo "profile $*" ;;
           esac
         }
@@ -124,9 +129,9 @@ describe('backend uncredentialed Docker test workflow', () => {
         bun() {
           echo "native $*"
           if [ "$MISSING" = true ]; then return 1; fi
-          printf '%s' '<testsuites><testsuite file="${queue}" tests="1" time="2"><testsuite time="1"/></testsuite></testsuites>' > queue.junit.xml
-          mkdir -p coverage-bun/backend-real-glide-mq
-          printf 'SF:bun\nend_of_record\n' > coverage-bun/backend-real-glide-mq/lcov.info
+          printf '<testsuites><testsuite file="%s" tests="1" time="2"><testsuite time="1"/></testsuite></testsuites>' "$8" > "$5"
+          mkdir -p "$7"
+          printf 'SF:%s\nend_of_record\n' "$3" > "$7/lcov.info"
         }
         ${runBackendTestsScript}
       `,
@@ -157,19 +162,27 @@ describe('backend uncredentialed Docker test workflow', () => {
         const report = readFileSync(join(directory, 'report.xml'), 'utf8')
         expect(report).toContain(missing ? 'name="vitest"' : `<testsuites tests="${count}"`)
         expect(result.stdout).toContain(
-          missing ? 'Missing real GlideMQ Bun JUnit report' : '--collect 1/1',
+          missing ? 'Missing backend-real-glide-mq Bun JUnit report' : '--collect 1/1',
         )
         if (missing) return
         const data = JSON.parse(readFileSync(join(directory, 'timings.json'), 'utf8'))
         expect(data.modules).toHaveLength(count)
-        expect(data.modules.at(-1)).toEqual({
-          moduleId: join(directory, queue),
-          milliseconds: 2000,
-        })
-        const coverage = readFileSync(join(directory, 'coverage/lcov.info'), 'utf8')
-        expect(coverage).toBe(
-          `${count === 2 ? 'SF:vitest\nend_of_record\n' : ''}SF:bun\nend_of_record\n`,
+        const native = count >= 4 ? [queue, analytics, mock, initializer] : [queue]
+        expect(data.modules.slice(-native.length)).toEqual(
+          native.map(file => ({ moduleId: join(directory, file), milliseconds: 2000 })),
         )
+        const coverage = readFileSync(join(directory, 'coverage/lcov.info'), 'utf8')
+        const projects =
+          count >= 4
+            ? [
+                'backend-real-glide-mq',
+                'backend/analytics-integration',
+                'backend-mocks',
+                'backend-migration-initializers',
+              ]
+            : ['backend-real-glide-mq']
+        const reports = files.includes(ordinary) ? ['vitest', ...projects] : projects
+        expect(coverage).toBe(reports.map(project => `SF:${project}\nend_of_record\n`).join(''))
       } finally {
         rmSync(directory, { force: true, recursive: true })
       }

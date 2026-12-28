@@ -166,7 +166,7 @@ describe('Area CI triggers', () => {
       'backend/queues/crawler/enqueues.mts',
       'backend/workers/crawler/workers.mts',
       'backend/api/v1/check-api-message-safety.real-glide.mock.test.mts',
-      'ci/vitest/backend-queue.mts',
+      'ci/vitest/backend-bun.mts',
       '.github/workflows/backend-unit/merge.py',
       '.github/workflows/tests-backend-unit-run-backend-tests.sh',
     ])

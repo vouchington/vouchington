@@ -1,0 +1,41 @@
+import { globSync } from 'node:fs'
+import { matchesGlob } from 'node:path'
+import { backendCoreProjects } from '../../test-helpers/vitest-config/backend-core-projects.mts'
+import {
+  backendDataProjects,
+  backendRealGlideTestFiles,
+} from '../../test-helpers/vitest-config/backend-data-projects.mts'
+
+// The ordinary shards share one file list. Keep each Bun invocation within its Vitest project.
+function projectPatterns(project: string) {
+  if (project === 'backend-real-glide-mq') {
+    return { include: backendRealGlideTestFiles, exclude: ['**/node_modules/**', '**/.git/**'] }
+  }
+  for (const entry of [...backendCoreProjects, ...backendDataProjects]) {
+    if (typeof entry !== 'object' || !('test' in entry)) continue
+    const test = entry.test
+    if (test?.name === project && test.include && test.exclude)
+      return { include: test.include, exclude: test.exclude }
+  }
+  throw new Error(`Unknown backend project: ${project}`)
+}
+
+export function backendBunFiles(project: string, args: string[], cwd = process.cwd()): string[] {
+  const { include, exclude } = projectPatterns(project)
+  if (args[0] !== '--shard') {
+    return args.filter(
+      file =>
+        include.some(glob => matchesGlob(file, glob)) &&
+        !exclude.some(glob => matchesGlob(file, glob)),
+    )
+  }
+  // When timings are absent split each inventory explicitly. Empty Bun shards write no report.
+  const [index, total] = args[1].split('/').map(Number)
+  if (!Number.isInteger(index) || !Number.isInteger(total) || index < 1 || index > total) {
+    throw new Error(`Invalid backend shard: ${args[1]}`)
+  }
+  const files = globSync(include, { cwd, exclude })
+  return files.toSorted().filter((_, i) => i % total === index - 1)
+}
+
+if (import.meta.main) console.log(backendBunFiles(process.argv[2], process.argv.slice(3)).join(' '))

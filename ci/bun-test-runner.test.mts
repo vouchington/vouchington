@@ -39,16 +39,35 @@ describe('Bun project validation', () => {
 
   const awsPreload = './backend/test-helpers/vitest.setup.aws-emulator.mts'
   const awsSetup = './backend/test-helpers/vitest.setup.aws-emulator-server.mts'
-  const webApi = {
+  const guarded = {
     runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
     setupFiles: ['./test-helpers/vitest.setup.shared-db-scope-guard.mts', awsPreload],
     globalSetup: ['./test-helpers/vitest.setup.data-stores.mts', awsSetup],
   }
 
-  it('accepts the guarded web-api project without starting services for an empty selection', () => {
-    const result = runProject('web-api', webApi)
+  const migration = './backend/test-helpers/vitest.setup.migration-initializers.mts'
+  it.each([
+    'web-api',
+    'backend-mocks',
+    'backend-migration-initializers',
+    'backend/analytics-integration',
+  ])('accepts guarded %s without starting services for an empty selection', project => {
+    const setupFiles =
+      project === 'backend-migration-initializers'
+        ? [migration, ...guarded.setupFiles]
+        : guarded.setupFiles
+    const result = runProject(project, { ...guarded, setupFiles })
     expect(result.status).toBe(0)
-    expect(result.stdout).toContain('No web-api test files selected.')
+    expect(result.stdout).toContain(`No ${project} test files selected.`)
+  })
+
+  it('rejects late migration mocks before selecting files', () => {
+    const result = runProject('backend-migration-initializers', {
+      ...guarded,
+      setupFiles: [...guarded.setupFiles, migration],
+    })
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('migration mock must be the first project preload')
   })
 
   it.each([
@@ -60,11 +79,11 @@ describe('Bun project validation', () => {
       'missing preload ./test-helpers/vitest.setup.shared-db-scope-guard.mts',
     ],
     [
-      { setupFiles: [webApi.setupFiles[0]] },
+      { setupFiles: [guarded.setupFiles[0]] },
       'missing preload ./backend/test-helpers/vitest.setup.aws-emulator.mts',
     ],
   ] as const)('refuses web-api setup drift %j', (override, error) => {
-    const result = runProject('web-api', { ...webApi, ...override })
+    const result = runProject('web-api', { ...guarded, ...override })
     expect(result.status).not.toBe(0)
     expect(result.stderr).toContain(error)
   })

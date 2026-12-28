@@ -1,0 +1,47 @@
+import { mkdirSync, mkdtempDisposableSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { backendBunFiles } from './backend-bun.mts'
+
+const worker = 'backend/workers/import.real-glide.test.mts'
+const mock = 'backend/queues/import.real-glide.mock.test.mts'
+const initializer = 'backend/data-stores/psql/migrate.mock.test.mts'
+const guarded = 'backend/queues/import.mock.test.mts'
+const sentry = 'backend/services/post-content-limits/config.test.mts'
+const analytics = 'backend/services/jwt-session/flows.test.mts'
+const selection = [
+  worker,
+  mock,
+  initializer,
+  guarded,
+  sentry,
+  analytics,
+  'backend/queues/import.no-data.mock.test.mts',
+  'backend/queues/import.test.mts',
+  'backend/api/v1/images/__tests__/index.real-presigner.s3.mock.test.mts',
+]
+
+describe('backend Bun shard files', () => {
+  it.each([
+    ['backend-real-glide-mq', [worker, mock]],
+    ['backend-mocks', [guarded, sentry]],
+    ['backend-migration-initializers', [initializer]],
+    ['backend/analytics-integration', [analytics]],
+  ] as const)(
+    'keeps the selected files owned by %s and splits an untimed run exactly once',
+    (project, expected) => {
+      expect(backendBunFiles(project, selection)).toEqual(expected)
+      using root = mkdtempDisposableSync(join(tmpdir(), 'backend-native-files-'))
+      for (const file of [...selection, 'backend/node_modules/extra.real-glide.test.mts']) {
+        mkdirSync(join(root.path, file, '..'), { recursive: true })
+        writeFileSync(join(root.path, file), '')
+      }
+      const shards = [1, 2, 3].map(index =>
+        backendBunFiles(project, ['--shard', `${index}/3`], root.path),
+      )
+      expect(shards.flat().toSorted()).toEqual(expected.toSorted())
+      expect(shards[2]).toEqual([])
+    },
+  )
+})
