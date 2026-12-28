@@ -61,6 +61,7 @@ When architecture decisions change, update the relevant doc here and cross-link 
 
 ## Reference index
 
+- [Android Play Integrity proposal](android-play-integrity.md)
 - [App Attest](app-attestation.md)
 - [AI Agents reference](reference-ai-agents-content-moderation-pipeline.md)
 - [Native Conversation Sync](reference-ai-agents-native-conversations.md)

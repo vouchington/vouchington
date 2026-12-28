@@ -49,6 +49,9 @@ Native Apple clients that have completed [App Attest](app-attestation.md) key at
 hardware-backed assertion instead of a Turnstile token; an invalid assertion is rejected outright
 and never falls back to Turnstile.
 
+The [Android Play Integrity proposal](android-play-integrity.md) keeps Turnstile required.
+A Play verdict cannot grant the Apple bypass or extend a session.
+
 ## Low-score mutation proof
 
 The Cloudflare Worker removes caller-supplied bot-score metadata and forwards a score only from
