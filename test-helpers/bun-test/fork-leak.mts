@@ -1,6 +1,4 @@
-import { appendFileSync, readdirSync, readFileSync, readlinkSync } from 'node:fs'
-import { isAbsolute, join } from 'node:path'
-import { createForkLeakDetector } from '@vouchington/vitest/diagnostics'
+import { readdirSync, readFileSync, readlinkSync } from 'node:fs'
 
 function socketInodes(): Set<string> {
   const sockets = new Set<string>()
@@ -38,7 +36,7 @@ let stableSockets = new Map<string, SocketType>()
 
 // Bun 1.5 omits live TCP handles from getActiveResourcesInfo(). Linux socket
 // tables cover the network namespace, so count only this worker's open inodes.
-export function readBunForkResources(): string[] {
+export function readBunForkResources(tcpSockets?: Set<string>): string[] {
   if (process.platform !== 'linux') throw new Error('Bun fork leak checks require Linux procfs')
   const resources = process
     .getActiveResourcesInfo()
@@ -49,6 +47,7 @@ export function readBunForkResources(): string[] {
     const previous = stableSockets.get(inode)
     if (previous === undefined) continue
     if (previous) resources.push(previous)
+    if (previous === 'TCPSocketWrap') tcpSockets?.add(inode)
     stable.set(inode, previous)
     sockets.delete(inode)
   }
@@ -65,6 +64,7 @@ export function readBunForkResources(): string[] {
       const type = state === '0A' ? 'TCPServerWrap' : 'TCPSocketWrap'
       if (state === '0A' || state === '01') stable.set(inode, type)
       resources.push(type)
+      if (type === 'TCPSocketWrap') tcpSockets?.add(inode)
       if (state === '02') resources.push('ConnectWrap')
     }
   }
@@ -75,28 +75,4 @@ export function readBunForkResources(): string[] {
     }
   }
   return resources
-}
-
-// --isolate keeps the PID but discards the global detector between files.
-// Replay only completed checkpoints, never intermediate pool handshake samples.
-// The coordinator owns a fresh private directory per run and removes it on exit.
-export function createBunForkLeakDetector() {
-  const directory = process.env.BUN_TEST_FORK_LEAK_DIR
-  if (!directory || !isAbsolute(directory)) {
-    throw new Error('Bun fork leak checks require an absolute BUN_TEST_FORK_LEAK_DIR for this run')
-  }
-  const file = join(directory, `${process.pid}.jsonl`)
-  const detector = createForkLeakDetector()
-  const history = readFileSync(file, { encoding: 'utf8', flag: 'a+' })
-  for (const entry of history.split('\n')) {
-    if (!entry) continue
-    const [source, counts] = JSON.parse(entry) as [string, [string, number][]]
-    detector.record(new Map(counts), source)
-  }
-  return {
-    record(counts: ReadonlyMap<string, number>, source: string) {
-      appendFileSync(file, `${JSON.stringify([source, [...counts]])}\n`)
-      return detector.record(counts, source)
-    },
-  }
 }
