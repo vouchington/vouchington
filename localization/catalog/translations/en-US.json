@@ -7876,6 +7876,8 @@
 {"id":"copy.shared.requestError.archiveUpdate","value":"Failed to update archive state"},
 {"id":"copy.shared.requestError.authentication","value":"Authentication failed. Please try again."},
 {"id":"copy.shared.requestError.backfills","value":"Failed to load backfills"},
+{"id":"copy.shared.requestError.banAppealUnavailable","value":"This ban is no longer available to appeal. Your statement was not sent. You can copy it below."},
+{"id":"copy.shared.requestError.banChanged","value":"This ban is no longer available to lift. Check the ban history."},
 {"id":"copy.shared.requestError.bluesky","value":"Failed to start Bluesky sign-in"},
 {"id":"copy.shared.requestError.cacheGroups","value":"Failed to load cache groups"},
 {"id":"copy.shared.requestError.communityUpdate","value":"Failed to update community"},

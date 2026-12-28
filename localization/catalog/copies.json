@@ -7876,6 +7876,8 @@
 {"descriptor":null,"id":"copy.shared.requestError.archiveUpdate"},
 {"descriptor":null,"id":"copy.shared.requestError.authentication"},
 {"descriptor":null,"id":"copy.shared.requestError.backfills"},
+{"descriptor":null,"id":"copy.shared.requestError.banAppealUnavailable"},
+{"descriptor":null,"id":"copy.shared.requestError.banChanged"},
 {"descriptor":null,"id":"copy.shared.requestError.bluesky"},
 {"descriptor":null,"id":"copy.shared.requestError.cacheGroups"},
 {"descriptor":null,"id":"copy.shared.requestError.communityUpdate"},

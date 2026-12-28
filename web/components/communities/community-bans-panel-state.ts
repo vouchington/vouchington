@@ -12,7 +12,24 @@ export function banEndLabel(ban: CommunityBanSummary, t: Translator): string {
   })
 }
 
-export function uniqueBans(bans: CommunityBanSummary[]): CommunityBanSummary[] {
+export function displayedBans(
+  pages: CommunityBansResponseBody[],
+  liftedAtByBanId: Record<string, string>,
+) {
+  return uniqueBans(
+    pages.flatMap(page =>
+      page.results.flatMap(result => {
+        const ban = page.community_bans[result.id]
+        return ban ? [ban] : []
+      }),
+    ),
+  ).map(ban => {
+    const liftedAt = liftedAtByBanId[ban.id]
+    return liftedAt ? { ...ban, lifted_at: ban.lifted_at ?? liftedAt } : ban
+  })
+}
+
+function uniqueBans(bans: CommunityBanSummary[]): CommunityBanSummary[] {
   return [...new Map<string, CommunityBanSummary>(bans.map(ban => [ban.id, ban] as const)).values()]
 }
 

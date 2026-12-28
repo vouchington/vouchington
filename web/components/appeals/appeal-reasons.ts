@@ -1,3 +1,28 @@
+import type { Translator } from '@ts-shared/ui-messages'
+export type ValidationError = { field: 'reason' | 'statement'; message: string }
+export function validateAppeal(
+  reason: AppealReason | '',
+  statement: string,
+  t: Translator,
+): ValidationError | null {
+  if (!reason)
+    return {
+      field: 'reason',
+      message: t('extracted.appeals.appealForm.pleaseSelectAReason_c1776fc7'),
+    }
+  if (!statement)
+    return {
+      field: 'statement',
+      message: t('extracted.appeals.appealForm.pleaseProvideAStatement_224dea3d'),
+    }
+  if (statement.length > 3800)
+    return {
+      field: 'statement',
+      message: t('extracted.appeals.appealForm.statementMustBe3800Characters_a7d6b03f'),
+    }
+  return null
+}
+
 export const APPEAL_REASONS = [
   {
     value: 'incorrect_facts',

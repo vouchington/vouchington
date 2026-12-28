@@ -11,7 +11,12 @@ import { signedOutMessageOr } from '@/lib/api/signed-out-error'
 import { LiftAllBansDialog } from './lift-all-bans-dialog'
 import { ApiError } from '@vouchington/api-client'
 import type { Community, CommunityBan, CommunityBansResponseBody } from '@/types/api-responses'
-import { banEndLabel, collectBanUsers, isBanActive, uniqueBans } from './community-bans-panel-state'
+import {
+  banEndLabel,
+  collectBanUsers,
+  isBanActive,
+  displayedBans,
+} from './community-bans-panel-state'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { getUserLabel } from '@/lib/users/user-helpers'
 interface Props {
@@ -21,31 +26,22 @@ interface Props {
 export function CommunityBansPanel({ community, initialData }: Props) {
   const t = useTranslations()
   const router = useRouter()
+  const pagination = usePaginatedList(
+    initialData,
+    `/api/v1/communities/${community.slug}/bans`,
+    {},
+    {
+      loadPage: cursor => fetchCommunityBans(community.slug, cursor),
+    },
+  )
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(
-      initialData,
-      `/api/v1/communities/${community.slug}/bans`,
-      {},
-      {
-        loadPage: cursor => fetchCommunityBans(community.slug, cursor),
-      },
-    )
+    pagination
   const [liftingId, setLiftingId] = useState<string | null>(null)
   const [details, setDetails] = useState<Record<string, CommunityBan>>({})
   const [liftError, setLiftError] = useState<string | null>(null)
   const [liftedAtByBanId, setLiftedAtByBanId] = useState<Record<string, string>>({})
   const users = collectBanUsers(pages)
-  const bans = uniqueBans(
-    pages.flatMap(page =>
-      page.results.flatMap(result => {
-        const ban = page.community_bans[result.id]
-        return ban ? [ban] : []
-      }),
-    ),
-  ).map(ban => {
-    const liftedAt = liftedAtByBanId[ban.id]
-    return liftedAt ? { ...ban, lifted_at: ban.lifted_at ?? liftedAt } : ban
-  })
+  const bans = displayedBans(pages, liftedAtByBanId)
   async function handleLiftBan(id: string, all: boolean) {
     setLiftingId(id)
     setLiftError(null)
@@ -56,7 +52,10 @@ export function CommunityBansPanel({ community, initialData }: Props) {
       setLiftedAtByBanId(prev => ({ ...prev, ...lifted }))
       router.refresh()
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'COMMUNITY_BAN_LIFT_ALL_FORBIDDEN') {
+      if (err instanceof ApiError && err.status === 404) {
+        setLiftError(t('shared.requestError.banChanged'))
+        await pagination.refreshLoadedPages(() => fetchCommunityBans(community.slug))
+      } else if (err instanceof ApiError && err.code === 'COMMUNITY_BAN_LIFT_ALL_FORBIDDEN') {
         setLiftError(t('moderation.communityBans.liftAllForbidden'))
       } else if (err instanceof ApiError && err.code === 'COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED') {
         const cap =

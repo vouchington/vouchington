@@ -136,7 +136,7 @@ describe('CommunityBansPanel', () => {
     expect(screen.getByText('Activo')).toBeVisible()
     expect(screen.getByText('Levantado')).toBeVisible()
     expect(screen.getByText('Vencido')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Levantar ban' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Levantar baneo' })).toBeVisible()
     expect(screen.queryByText('u-1')).not.toBeInTheDocument()
   })
 
