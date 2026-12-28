@@ -3,6 +3,7 @@ import { caches } from '@services/entity-cache/caches'
 import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { createSearchCache } from '@services/entity-cache/search-cache'
 import { refreshFeedReferences } from './feed-references.mts'
+import { getRssFeedById } from '@services/rss-feeds/get'
 import { getRssFeedsByIdBatch } from '@services/rss-feeds/get-batch'
 import { searchRssFeedRefs, type SearchRssFeedsOptions } from '@services/rss-feeds/search'
 import type { RssFeedSearchRow } from '@services/rss-feeds/types'
@@ -10,6 +11,7 @@ import type { RssFeedSearchRow } from '@services/rss-feeds/types'
 // Do not import search-caches.mts here. It eagerly loads the other search domains.
 // Import this prefix directly to avoid eagerly loading the other search domains.
 
+const getFeedRow = caches.rss_feeds.cacheGetByAny(fillFromPrimary(getRssFeedById))
 const getFeedRows = caches.rss_feeds.cacheGetByAnyBatch(
   fillFromPrimary((ids: string[]) => getRssFeedsByIdBatch(ids)),
 )
@@ -18,7 +20,7 @@ export async function getRssFeedByIdCachedBatch(ids: string[]) {
 }
 
 export async function getRssFeedByIdCached(id: string) {
-  const [feed] = await getRssFeedByIdCachedBatch([id])
+  const [feed] = await refreshFeedReferences([await getFeedRow(id)])
   return feed ?? null
 }
 

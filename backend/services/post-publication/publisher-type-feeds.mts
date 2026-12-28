@@ -14,7 +14,7 @@ export function recordPublisherTypeFeedPublicationWork(
   if (ids.length === 0) return
   const data = { changeId: randomUUID(), topicIds: ids, afterTopicId: null }
   registerPostCommitAction(query, async () => {
-    await Promise.all([invalidate.topics(ids), enqueuePublisherTypeFeedPublication(data)])
+    await Promise.all([invalidate.rssFeedsByTopic(ids), enqueuePublisherTypeFeedPublication(data)])
   })
 }
 
