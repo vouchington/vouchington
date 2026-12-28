@@ -1,4 +1,9 @@
 import app from '../../app.mts'
+import {
+  currentUserCanFilterHostnameModeration,
+  toViewerHostname,
+  withViewerHostname,
+} from '@services/urls-hostnames'
 import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import type { Context } from '@jongleberry/api-server'
@@ -131,9 +136,13 @@ app.route('/api/v1/users/:idOrSlug/urls/:listType').get(async (ctx: Context) => 
     { path: true },
   )
   const urls = await getUserUrlsCollection(resolved.target.id, listType, pagination)
+  const canSeeModeration = currentUserCanFilterHostnameModeration(resolved.currentUser)
 
   setPrivateNoStoreCacheHeaders(ctx)
-  ctx.json(urls)
+  ctx.json({
+    page_info: urls.page_info,
+    results: urls.results.map(url => withViewerHostname(url, canSeeModeration)),
+  })
 })
 
 app.route('/api/v1/users/:idOrSlug/domains/:listType').get(async (ctx: Context) => {
@@ -154,11 +163,11 @@ app.route('/api/v1/users/:idOrSlug/domains/:listType').get(async (ctx: Context) 
   )
   const hostnames = await getUserHostnamesCollection(resolved.target.id, listType, pagination)
 
+  const canSeeModeration = currentUserCanFilterHostnameModeration(resolved.currentUser)
+
   setPrivateNoStoreCacheHeaders(ctx)
   ctx.json({
     page_info: hostnames.page_info,
-    results: hostnames.results.map(
-      ({ publicly_introduced_at: _introduced, ...hostname }) => hostname,
-    ),
+    results: hostnames.results.map(hostname => toViewerHostname(hostname, canSeeModeration)),
   })
 })

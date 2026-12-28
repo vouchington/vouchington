@@ -18,6 +18,7 @@ import {
   searchCommunityListItems,
 } from '@services/communities'
 import { getUrlHostnameByAnyCachedBatch } from '@services/entity-fetch'
+import { currentUserCanFilterHostnameModeration, toViewerHostname } from '@services/urls-hostnames'
 import { isAdminUser } from '@services/users'
 import { indexById } from '@modules/utils'
 
@@ -51,6 +52,7 @@ app
 
     setAnonymousPublicCacheHeaders(ctx, currentUser)
 
+    const canSeeModeration = currentUserCanFilterHostnameModeration(currentUser)
     const output: Record<string, unknown> = {
       results: result.results.map(item => ({
         __entity_type: 'community_list_item' as const,
@@ -60,10 +62,7 @@ app
       community_list_items: indexById(result.results),
       url_hostnames: getUrlHostnameByAnyCachedBatch(entityIds).then(hostnames =>
         hostnames.reduce<Record<string, unknown>>((acc, hostname) => {
-          if (hostname) {
-            const { publicly_introduced_at: _introduction, ...responseHostname } = hostname
-            acc[hostname.id] = responseHostname
-          }
+          if (hostname) acc[hostname.id] = toViewerHostname(hostname, canSeeModeration)
           return acc
         }, {}),
       ),

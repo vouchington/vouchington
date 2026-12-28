@@ -30141,7 +30141,7 @@
     },
     "GET:/api/v1/hostnames/:id#public": {
       "bodyKind": "content",
-      "hash": "bad2aa7aee7d9e0230477d19449901c8ecb832d5e0e3a113a7ed7f9e49feee05",
+      "hash": "28cb5e30a971ff00b7f0dc2ec00db5480f5a5358450521a16ddb0b7b0653d891",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -31158,126 +31158,6 @@
             },
             "type": "object"
           },
-          "ViewHostname": {
-            "additionalProperties": false,
-            "properties": {
-              "__entity_type": {
-                "required": true,
-                "schema": {
-                  "type": "literal",
-                  "value": "hostname"
-                }
-              },
-              "hostname": {
-                "required": true,
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "id": {
-                "required": true,
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "is_blocked": {
-                "required": true,
-                "schema": {
-                  "type": "union",
-                  "variants": [
-                    {
-                      "type": "literal",
-                      "value": false
-                    },
-                    {
-                      "type": "literal",
-                      "value": true
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              "is_crawlable": {
-                "required": true,
-                "schema": {
-                  "type": "union",
-                  "variants": [
-                    {
-                      "type": "literal",
-                      "value": false
-                    },
-                    {
-                      "type": "literal",
-                      "value": true
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              "should_follow_link_rel": {
-                "required": true,
-                "schema": {
-                  "type": "union",
-                  "variants": [
-                    {
-                      "type": "literal",
-                      "value": false
-                    },
-                    {
-                      "type": "literal",
-                      "value": true
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              "should_skip_web_risk": {
-                "required": true,
-                "schema": {
-                  "type": "boolean"
-                }
-              },
-              "topic_id": {
-                "required": true,
-                "schema": {
-                  "type": "union",
-                  "variants": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                }
-              },
-              "votes_count_down": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
-              },
-              "votes_count_up": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
-              },
-              "votes_score_net": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
-              }
-            },
-            "type": "object"
-          },
           "ViewHostnameElection": {
             "additionalProperties": false,
             "properties": {
@@ -31604,65 +31484,6 @@
               }
             },
             "type": "object"
-          },
-          "ViewUrl": {
-            "additionalProperties": false,
-            "properties": {
-              "__entity_type": {
-                "required": true,
-                "schema": {
-                  "type": "literal",
-                  "value": "url"
-                }
-              },
-              "canonical_url_id": {
-                "required": true,
-                "schema": {
-                  "type": "union",
-                  "variants": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                }
-              },
-              "hostname": {
-                "required": true,
-                "schema": {
-                  "name": "ViewHostname",
-                  "type": "ref"
-                }
-              },
-              "id": {
-                "required": true,
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "pathname": {
-                "required": true,
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "search_params": {
-                "required": true,
-                "schema": {
-                  "name": "Record<string,string>",
-                  "type": "ref"
-                }
-              },
-              "url": {
-                "required": true,
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "type": "object"
           }
         },
         "root": {
@@ -31719,7 +31540,7 @@
               "required": true,
               "schema": {
                 "items": {
-                  "name": "ViewUrl",
+                  "name": "EmbeddedViewUrl",
                   "type": "ref"
                 },
                 "type": "array"
@@ -72556,7 +72377,7 @@
     },
     "GET:/api/v1/users/:idOrSlug/domains/:listType": {
       "bodyKind": "content",
-      "hash": "8128c1d9bf1f8194cf423f8a5715e55bf0b35783f14033c60cb8b8d20106d342",
+      "hash": "f89202a146258b82f7e9f3ab08a74aa818ed1f8ea227fbc8205b939b79f11310",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -72603,7 +72424,46 @@
             },
             "type": "object"
           },
-          "ViewHostname": {
+          "PublicViewHostname": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "required": true,
+                "schema": {
+                  "type": "literal",
+                  "value": "hostname"
+                }
+              },
+              "hostname": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "topic_id": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          },
+          "ViewHostnameWithoutElection": {
             "additionalProperties": false,
             "properties": {
               "__entity_type": {
@@ -72701,24 +72561,6 @@
                     }
                   ]
                 }
-              },
-              "votes_count_down": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
-              },
-              "votes_count_up": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
-              },
-              "votes_score_net": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
               }
             },
             "type": "object"
@@ -72738,8 +72580,17 @@
               "required": true,
               "schema": {
                 "items": {
-                  "name": "ViewHostname",
-                  "type": "ref"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "name": "PublicViewHostname",
+                      "type": "ref"
+                    },
+                    {
+                      "name": "ViewHostnameWithoutElection",
+                      "type": "ref"
+                    }
+                  ]
                 },
                 "type": "array"
               }
@@ -79344,7 +79195,7 @@
     },
     "GET:/api/v1/users/:idOrSlug/urls/:listType": {
       "bodyKind": "content",
-      "hash": "592e8223512d8413df6d57887c994bbf89fd2b04159078ac8f5213949ed8887c",
+      "hash": "c90308a690e5e8bc9d3a5377329d2fba3ceedb9a6894e3067b9662c81de761c7",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -79391,6 +79242,45 @@
             },
             "type": "object"
           },
+          "PublicViewHostname": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "required": true,
+                "schema": {
+                  "type": "literal",
+                  "value": "hostname"
+                }
+              },
+              "hostname": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "topic_id": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          },
           "Record<string,string>": {
             "additionalProperties": {
               "type": "string"
@@ -79398,7 +79288,7 @@
             "properties": {},
             "type": "object"
           },
-          "ViewHostname": {
+          "ViewHostnameWithoutElection": {
             "additionalProperties": false,
             "properties": {
               "__entity_type": {
@@ -79496,24 +79386,6 @@
                     }
                   ]
                 }
-              },
-              "votes_count_down": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
-              },
-              "votes_count_up": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
-              },
-              "votes_score_net": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
               }
             },
             "type": "object"
@@ -79545,8 +79417,17 @@
               "hostname": {
                 "required": true,
                 "schema": {
-                  "name": "ViewHostname",
-                  "type": "ref"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "name": "PublicViewHostname",
+                      "type": "ref"
+                    },
+                    {
+                      "name": "ViewHostnameWithoutElection",
+                      "type": "ref"
+                    }
+                  ]
                 }
               },
               "id": {
@@ -113192,7 +113073,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "f5ac0f7920d2e1fbefd36cee4173971a9b54ca38affea7c5aa4b263d679fd8ce",
+        "hash": "83f7e85e6cec9c0137d039d3b65d218b21f4b391b692cb9dabbbbe16c0a601c1",
         "key": "native.bookmarks.urls.saved.default"
       },
       "route": {
@@ -113222,7 +113103,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "8ea2a5cd9e11b826512a8f7ee10fc6b0e0f495f05b99d6bdfeb8648c626c2df9",
+        "hash": "45228e260db155e427fdca455b8eb4a067678840687c23fb1200e82e5114f770",
         "key": "native.bookmarks.domains.blocked.default"
       },
       "route": {
@@ -113252,7 +113133,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "8ea2a5cd9e11b826512a8f7ee10fc6b0e0f495f05b99d6bdfeb8648c626c2df9",
+        "hash": "45228e260db155e427fdca455b8eb4a067678840687c23fb1200e82e5114f770",
         "key": "native.bookmarks.domains.muted.default"
       },
       "route": {
@@ -118704,7 +118585,7 @@
       "migratedFrom": ["web/types/hostnames.ts"],
       "path": "/api/v1/hostnames/hostname-1",
       "responseSchema": {
-        "hash": "002f3e7361cb3a69a051d7216b979396a65180b512b044fd9dc4b98e55d82b9a",
+        "hash": "9bea197aa6ca8e0a4b65ac06600697edaf9a1282026c33166eb1de622e68490c",
         "key": "native.hostname.default"
       },
       "route": {

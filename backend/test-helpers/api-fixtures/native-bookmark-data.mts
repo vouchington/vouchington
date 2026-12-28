@@ -1,5 +1,5 @@
 import { community, pageInfo, rssFeedItem, topic } from './data.mts'
-import { nativeHostname, nativeTopUrl, publicNativeUrlEmbed } from './native-domain-url-data.mts'
+import { nativeTopUrl, publicNativeUrlEmbed } from './native-domain-url-data.mts'
 import { completeNativePost } from './native-post-data.mts'
 import { swiftRssFeedSource } from './swift-data.mts'
 
@@ -28,13 +28,6 @@ const completeHostname = (id: string) => ({
   id,
   hostname: `${id}.example.com`,
   topic_id: null,
-  is_blocked: false,
-  is_crawlable: true,
-  should_skip_web_risk: false,
-  should_follow_link_rel: true,
-  votes_score_net: 0,
-  votes_count_up: 0,
-  votes_count_down: 0,
 })
 
 const completeRssFeed = (id: string) => ({
@@ -90,7 +83,7 @@ export const nativeBookmarkBodies: Record<string, unknown> = {
         data: rssFeedItem.data,
         categories: rssFeedItem.categories.map(category => ({ ...category, topic: null })),
         rss_feed: completeRssFeed('feed-1'),
-        url: { ...nativeTopUrl, hostname: nativeHostname },
+        url: nativeTopUrl,
       },
     ],
     rss_feed_item_thumbnail_url: {},
