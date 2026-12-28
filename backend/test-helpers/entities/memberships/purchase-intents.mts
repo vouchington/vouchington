@@ -19,3 +19,10 @@ export async function lapseTestMembershipPurchaseIntent(purchaseIntentId: string
     WHERE id = ${purchaseIntentId}`)
   if (rowCount !== 1) throw new Error('Test membership purchase intent was not lapsed')
 }
+
+export async function countTestResumeKey(id: string, key: string): Promise<number> {
+  const { rows } = await write<{ count: number }>(sql`/* countTestResumeKey */
+    SELECT count(*)::integer AS count FROM membership_purchase_intent_resume_keys
+    WHERE membership_purchase_intent_id = ${id} AND idempotency_key = ${key}`)
+  return rows[0]!.count
+}

@@ -28,6 +28,13 @@ export async function insertPurchaseIntent(
       INNER JOIN membership_provider_contexts context
         ON context.id = mapping.membership_provider_context_id
       WHERE product.id = ${options.productId}
+        AND NOT EXISTS (
+          SELECT 1 FROM membership_purchase_intents previous
+          INNER JOIN membership_purchase_intent_resume_keys resume
+            ON resume.membership_purchase_intent_id = previous.id
+          WHERE previous.user_id = ${options.userId}
+            AND resume.idempotency_key = ${options.idempotencyKey}
+        )
         AND product.retired_at IS NULL
         AND context.provider = ${options.provider}
         AND context.environment = ${providerContext.environment}

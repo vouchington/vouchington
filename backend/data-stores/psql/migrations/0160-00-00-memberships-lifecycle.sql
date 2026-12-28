@@ -259,6 +259,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_membership_purchase_intents__checkout_conte
 CREATE INDEX IF NOT EXISTS idx_membership_purchase_intents__retention ON membership_purchase_intents (id) INCLUDE (expires_at)
   WHERE launched_at IS NULL OR failed_at IS NOT NULL OR user_id IS NULL OR expired_at IS NOT NULL;
 
+CREATE TABLE IF NOT EXISTS membership_purchase_intent_resume_keys (
+  membership_purchase_intent_id UUID NOT NULL REFERENCES membership_purchase_intents(id) ON DELETE CASCADE,
+  idempotency_key UUID NOT NULL,
+  PRIMARY KEY (idempotency_key, membership_purchase_intent_id)
+);
+CREATE INDEX IF NOT EXISTS idx_membership_purchase_intent_resume_keys__intent
+  ON membership_purchase_intent_resume_keys (membership_purchase_intent_id);
+COMMENT ON TABLE membership_purchase_intent_resume_keys IS 'Accepted Stripe resume keys belong to their purchase intent and cascade on its deletion, so they need no independent retention policy.';
+COMMENT ON COLUMN membership_purchase_intent_resume_keys.membership_purchase_intent_id IS 'Resumed intent that owns the key and determines the member until account deletion.';
+COMMENT ON COLUMN membership_purchase_intent_resume_keys.idempotency_key IS 'Client UUID accepted when continuing an existing Stripe Checkout.';
+
 CREATE TABLE IF NOT EXISTS membership_verifications (
   id UUID PRIMARY KEY DEFAULT uuidv7(), user_id UUID REFERENCES users(id) ON DELETE SET NULL,
   idempotency_key UUID NOT NULL, request_fingerprint TEXT NOT NULL CHECK (request_fingerprint ~ '^[a-f0-9]{64}$'),

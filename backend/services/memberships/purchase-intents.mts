@@ -15,11 +15,7 @@ import {
 } from './purchase-intent-launches.mts'
 import { insertPurchaseIntent } from './insert-purchase-intent.mts'
 import { continueOrCloseOpenCheckout, launchPurchaseIntent } from './purchase-intent-checkout.mts'
-import {
-  getOtherOpenPurchaseIntent,
-  getPurchasableMembershipPlan,
-  getPurchaseIntent,
-} from './purchase-intent-queries.mts'
+import { getPurchasableMembershipPlan, getPurchaseIntent } from './purchase-intent-queries.mts'
 import { isMembershipPurchaseEnabled } from './purchase-controls.mts'
 import type { MembershipPlanSlug } from './types.mts'
 export * from './purchase-intent-launches.mts'
@@ -85,39 +81,64 @@ async function startPurchase(
       SERVICE_UNAVAILABLE,
     )
 
-  const { row, inserted, open } = await admitPurchaseIntent(options, fingerprint)
+  const { row, inserted, open } = await reservePurchaseIntent(options, fingerprint)
   if (open) {
     const continued = await continueOrCloseOpenCheckout(row, {
       sameProduct: row.request_fingerprint === fingerprint,
       mayReplace,
       email: options.email,
     })
-    return continued ?? startPurchase(options, false)
+    if (!continued) return startPurchase(options, false)
+    await admitCheckoutResume(row, options.idempotencyKey, fingerprint)
+    return continued
   }
   if (row.launched_at !== null) return toPurchaseIntent(row, true)
   return launchPurchaseIntent(row, options.email, !inserted)
 }
 
+// Stripe may refuse a resume or report an expired session. Admit the resume in one
+// conditional write after Stripe answers, without holding a transaction across the network.
+// Return the eligible intent even if a concurrent retry won the child insert. Its
+// row may be invisible to this statement's snapshot, but the unique check sees it.
+async function admitCheckoutResume(
+  row: PurchaseIntentRow,
+  key: string,
+  fingerprint: string,
+): Promise<void> {
+  const { rowCount } = await write(sql`/* rememberMembershipCheckoutResume */
+    WITH eligible AS (
+      SELECT id FROM membership_purchase_intents
+      WHERE id = ${row.id} AND user_id = ${row.user_id}
+        AND request_fingerprint = ${fingerprint}
+        AND launched_at IS NOT NULL AND failed_at IS NULL AND expired_at IS NULL
+        AND expires_at > CURRENT_TIMESTAMP
+    ), saved AS (
+      INSERT INTO membership_purchase_intent_resume_keys (membership_purchase_intent_id, idempotency_key)
+      SELECT id, ${key} FROM eligible ORDER BY id ASC NULLS LAST
+      ON CONFLICT (idempotency_key, membership_purchase_intent_id) DO NOTHING
+    )
+    SELECT id FROM eligible`)
+  if (!rowCount) throw new MembershipPurchaseIneligibleError(null, row.expires_at)
+}
+
 /** Reserves the member's launch window, or returns the Stripe intent that already holds it. */
-async function admitPurchaseIntent(
+async function reservePurchaseIntent(
   options: PurchaseStart,
   fingerprint: string,
 ): Promise<{ row: PurchaseIntentRow; inserted: boolean; open: boolean }> {
   const providerContext = getMembershipProviderContext(options.provider)
   await using query = await beginTransaction()
-  const lockedExisting = await getPurchaseIntent(options.userId, options.idempotencyKey, query)
-  let open = lockedExisting ? null : await getOtherOpenPurchaseIntent(options, query)
-  const insertedRow = open
+  const findCandidate = () => getPurchaseIntent(options.userId, options.idempotencyKey, { query })
+  let candidate = await findCandidate()
+  const insertedRow = candidate
     ? undefined
     : await insertPurchaseIntent(query, options, providerContext, fingerprint)
-  // The one-open-intent constraint refused the insert: a concurrent request committed first.
-  if (!open && !insertedRow && !lockedExisting)
-    open = await getOtherOpenPurchaseIntent(options, query)
+  // A concurrent start may have won either the key or the launch window.
+  if (!candidate && !insertedRow) candidate = await findCandidate()
+  const open = candidate && !candidate.matches_key ? candidate : null
   if (open && (options.provider !== 'stripe' || open.provider !== 'stripe'))
     throw new MembershipPurchaseIneligibleError(null, open.expires_at)
-  // Read by key after the last conflict check, so a commit of this request's own intent is seen.
-  const row =
-    open ?? insertedRow ?? (await getPurchaseIntent(options.userId, options.idempotencyKey, query))
+  const row = insertedRow ?? candidate
   if (row && !open) assertMatchingPurchaseIntent(row, fingerprint)
   if (row?.request_fingerprint === fingerprint) assertCheckoutOnSale(row)
   const plan =
