@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
 
 interface Message {
@@ -26,6 +27,12 @@ export function useThreadMessages<M extends Message>({
   fetchPage: (after?: string) => Promise<Page<M>>
   loadError: string
 }) {
+  const t = useTranslations()
+  const [refreshError, setRefreshError] = useState<string | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const refreshId = useRef(0)
+  // Only a server page proves continuity. A locally appended send can follow a failed read.
+  const newestLoaded = useRef(initialMessages.at(-1)?.id)
   const [messages, setMessages] = useState(initialMessages)
   const [hasMore, setHasMore] = useState(initialHasMore)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -74,17 +81,19 @@ export function useThreadMessages<M extends Message>({
     }
   }
 
-  // Called with the snapshot from before the write. The new message alone
-  // cannot establish continuity with the previously loaded history.
   async function refreshLatest() {
     const current = generation.current
+    const request = ++refreshId.current
+    setRefreshing(true)
     try {
       const page = await fetchPage()
-      if (current !== generation.current) return
+      if (current !== generation.current || request !== refreshId.current) return
+      setRefreshError(null)
       const fresh = new Map(page.results.map(m => [m.id, m]))
-      const previous = new Set(messages.map(m => m.id))
-      const connected = page.results.some(m => previous.has(m.id))
-      if (!connected && page.page_info.has_next_page) {
+      const connected = newestLoaded.current !== undefined && fresh.has(newestLoaded.current)
+      newestLoaded.current = page.results.at(-1)?.id
+      const gap = !connected && page.page_info.has_next_page
+      if (gap) {
         // A full page arrived between sends. Restart pagination here so the
         // gap can be loaded and ignore any older request using the old cursor.
         generation.current++
@@ -97,7 +106,7 @@ export function useThreadMessages<M extends Message>({
       setMessages(prev => {
         const combined = new Map(fresh)
         for (const m of prev) {
-          if (!connected && page.page_info.has_next_page && previous.has(m.id)) continue
+          if (gap && page.results[0] && m.id < page.results[0].id) continue
           if (!combined.has(m.id)) combined.set(m.id, m)
         }
         // Both endpoints use ascending conversation_messages UUID order.
@@ -105,7 +114,12 @@ export function useThreadMessages<M extends Message>({
       })
     } catch (err) {
       // A failed read must never roll back or retry the committed send.
-      if (current === generation.current) onError(err, { fallback: loadError })
+      if (current !== generation.current || request !== refreshId.current) return
+      setRefreshError(
+        onError(err, { fallback: t('shared.requestError.threadRefresh'), display: 'inline' }),
+      )
+    } finally {
+      if (request === refreshId.current) setRefreshing(false)
     }
   }
 
@@ -118,5 +132,7 @@ export function useThreadMessages<M extends Message>({
     setLoadMoreError,
     handleLoadMore,
     refreshLatest,
+    refreshError,
+    refreshing,
   }
 }

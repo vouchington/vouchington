@@ -7,6 +7,7 @@ import {
   type ModmailThread,
   type ModmailMessage,
 } from '@/lib/api/client/modmail'
+import { ThreadRefreshError } from '@/components/messages/thread-refresh-error'
 import { useThreadMessages } from '@/components/messages/use-thread-messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ModmailMessageList } from './modmail-message-list'
@@ -41,6 +42,8 @@ export function ModmailThreadClient({
     setLoadMoreError,
     handleLoadMore,
     refreshLatest,
+    refreshError,
+    refreshing,
   } = useThreadMessages({
     initialMessages,
     initialHasMore,
@@ -76,6 +79,11 @@ export function ModmailThreadClient({
 
       <ModmailMessageList messages={messages} />
 
+      <ThreadRefreshError
+        message={refreshError}
+        refreshing={refreshing}
+        retry={refreshLatest}
+      />
       <ModmailThreadComposeForm
         communitySlug={communitySlug}
         threadId={thread.id}

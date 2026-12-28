@@ -11422,6 +11422,7 @@
 {"alias":"shared.requestError.rssSync","consumer":"web","copyId":"copy.shared.requestError.rssSync"},
 {"alias":"shared.requestError.sourceLoad","consumer":"web","copyId":"copy.shared.requestError.sourceLoad"},
 {"alias":"shared.requestError.startVerification","consumer":"web","copyId":"copy.shared.requestError.startVerification"},
+{"alias":"shared.requestError.threadRefresh","consumer":"web","copyId":"copy.shared.requestError.threadRefresh"},
 {"alias":"shared.requestError.topicLoad","consumer":"web","copyId":"copy.shared.requestError.topicLoad"},
 {"alias":"shared.retrying","consumer":"web","copyId":"copy.shared.retrying"},
 {"alias":"shared.rssFeedDeletion.accepted","consumer":"web","copyId":"copy.shared.rssFeedDeletion.accepted"},

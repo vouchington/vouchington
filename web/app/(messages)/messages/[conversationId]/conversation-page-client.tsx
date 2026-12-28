@@ -7,6 +7,7 @@ import { GroupThreadHeader } from '@/components/messages/group-thread-header'
 import { getGroupConversationLabel } from '@/components/messages/group-conversation-label'
 import { ParticipantsPanel } from '@/components/messages/participants-panel'
 import { getDirectMessageThreadClient } from '@/lib/api/client/messages'
+import { ThreadRefreshError } from '@/components/messages/thread-refresh-error'
 import { useThreadMessages } from '@/components/messages/use-thread-messages'
 import type { DirectMessage, DirectMessageParticipant } from '@/types/messages'
 import { useResolvedBreadcrumbs } from '@/lib/navigation/use-resolved-breadcrumbs'
@@ -56,6 +57,8 @@ export function DirectMessagePageClient({
     setLoadMoreError,
     handleLoadMore,
     refreshLatest,
+    refreshError,
+    refreshing,
   } = useThreadMessages({
     initialMessages,
     initialHasMore,
@@ -101,6 +104,11 @@ export function DirectMessagePageClient({
             void handleLoadMore()
           }}
           onClearError={() => setLoadMoreError(null)}
+        />
+        <ThreadRefreshError
+          message={refreshError}
+          refreshing={refreshing}
+          retry={refreshLatest}
         />
         <DirectMessageComposeForm
           onSent={refreshLatest}

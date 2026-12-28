@@ -7916,6 +7916,7 @@
 {"id":"copy.shared.requestError.rssSync","value":"Failed to trigger RSS sync"},
 {"id":"copy.shared.requestError.sourceLoad","value":"Failed to load source"},
 {"id":"copy.shared.requestError.startVerification","value":"Failed to start verification."},
+{"id":"copy.shared.requestError.threadRefresh","value":"Could not load the latest messages."},
 {"id":"copy.shared.requestError.topicLoad","value":"Failed to load topic"},
 {"id":"copy.shared.retrying","value":"Retrying..."},
 {"id":"copy.shared.rssFeedDeletion.accepted","value":"Deleting feed… It stays listed until deletion finishes."},

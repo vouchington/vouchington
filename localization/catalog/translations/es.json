@@ -7910,6 +7910,7 @@
 {"id":"copy.shared.requestError.rssSync","value":"No se pudo iniciar la sincronización RSS"},
 {"id":"copy.shared.requestError.sourceLoad","value":"No se pudo cargar la fuente"},
 {"id":"copy.shared.requestError.startVerification","value":"No se pudo iniciar la verificación."},
+{"id":"copy.shared.requestError.threadRefresh","value":"No se pudieron cargar los últimos mensajes."},
 {"id":"copy.shared.requestError.topicLoad","value":"No se pudo cargar el tema"},
 {"id":"copy.shared.retrying","value":"Reintentando..."},
 {"id":"copy.shared.rssFeedDeletion.accepted","value":"Eliminando el feed… Sigue apareciendo en la lista hasta que termine la eliminación."},
