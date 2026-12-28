@@ -169,7 +169,7 @@ describe('TopicClaimReview', () => {
           emptyMessage='No claims'
         />,
       )
-      expect(screen.getByText('No claims')).toHaveFocus()
+      await waitFor(() => expect(screen.getByText('No claims')).toHaveFocus())
     },
   )
 
