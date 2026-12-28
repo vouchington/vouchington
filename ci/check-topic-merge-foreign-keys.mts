@@ -14,7 +14,12 @@ import { subtypeReferences } from '../backend/services/topics/merge-subtypes.mts
 
 export function topicMergeForeignKeyFailures(schemaSnapshot: PostgresCompleteCatalog): string[] {
   const topicFailures: string[] = []
-  const targets = new Set<string>(['topics', ...TOPIC_MERGE_SUBTYPE_TABLES])
+  const targets = new Set<string>(['topics'])
+  const subtypeKeys: [string, string][] = []
+  for (const table of TOPIC_MERGE_SUBTYPE_TABLES) {
+    targets.add(table)
+    subtypeKeys.push([`${table}.topic_id`, 'subtype'])
+  }
   const foreignKeys = Object.entries(schemaSnapshot.tables).flatMap(([table, definition]) =>
     Object.values(definition.foreignKeys).flatMap(foreignKey => {
       if (!targets.has(foreignKey.referencedTable)) return []
@@ -49,7 +54,7 @@ export function topicMergeForeignKeyFailures(schemaSnapshot: PostgresCompleteCat
     ...subtypeReferences.flatMap(({ table, columns }) =>
       columns.map(column => [`${table}.${column}`, 'subtype'] as const),
     ),
-    ...TOPIC_MERGE_SUBTYPE_TABLES.map(table => [`${table}.topic_id`, 'subtype'] as const),
+    ...subtypeKeys,
     ['rewards_program_status_topics.lifetime_version_id', 'subtype'],
     ...derivedReferences.map(([table, column]) => [`${table}.${column}`, 'derived'] as const),
     ['classifier_candidates.topic_id', 'configuration'],
