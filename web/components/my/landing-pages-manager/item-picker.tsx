@@ -179,13 +179,19 @@ export function LandingPageItemEditor({
           {t('extracted.landingPagesManager.itemPicker.addItem_d1a0b329')}
         </Button>
       </div>
-      <DraftItemsList
-        draftItems={draftItems}
-        moveItem={moveItem}
-        removeItem={removeItem}
-        moveGroupEntry={moveGroupEntry}
-        removeGroupEntry={removeGroupEntry}
-      />
+      <fieldset
+        disabled={loading}
+        className='min-w-0'
+        aria-label={t('extracted.landingPagesManager.itemPicker.pageContent_c661980d')}
+      >
+        <DraftItemsList
+          draftItems={draftItems}
+          moveItem={moveItem}
+          removeItem={removeItem}
+          moveGroupEntry={moveGroupEntry}
+          removeGroupEntry={removeGroupEntry}
+        />
+      </fieldset>
     </div>
   )
 }

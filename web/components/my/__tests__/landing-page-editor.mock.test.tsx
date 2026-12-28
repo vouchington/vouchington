@@ -223,13 +223,7 @@ describe('LandingPageEditor', () => {
   it('forgets the leave destination when a pending save finishes', async () => {
     const save = Promise.withResolvers<Awaited<ReturnType<typeof replaceMyLandingPageItems>>>()
     mockReplace.mockReturnValueOnce(save.promise)
-    const { container } = render(
-      <LandingPageEditor
-        initialPage={makePage()}
-        candidatesData={candidatesData}
-        username='tester'
-      />,
-    )
+    const { container } = renderDraft(makePage())
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     fireEvent.click(pw(container, 'landing-page-save-content'))
     expect(mockReplace).toHaveBeenCalledOnce()
@@ -266,33 +260,36 @@ describe('LandingPageEditor', () => {
     expect(canUnload()).toBe(true)
   })
 
-  it('removes a draft item', () => {
-    render(
+  function renderDraft(initialPage: LandingPageWithItems) {
+    return render(
       <LandingPageEditor
-        initialPage={makePage()}
+        initialPage={initialPage}
         candidatesData={candidatesData}
         username='tester'
       />,
     )
+  }
+
+  it('removes a draft item', () => {
+    renderDraft(makePage())
     expect(screen.getByText('Existing')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(screen.queryByText('Existing')).toBeNull()
   })
 
-  it('surfaces an error toast when saving content fails', async () => {
+  it('shows the save error and lets the member edit the draft again', async () => {
     mockReplace.mockRejectedValue(new Error('boom'))
-    const { container } = render(
-      <LandingPageEditor
-        initialPage={makePage()}
-        candidatesData={candidatesData}
-        username='tester'
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    const page = makePage()
+    page.items.push({ id: 'item-2', type: 'link', label: 'Hotels', url: 'https://example.com' })
+    const { container } = renderDraft(page)
+    fireEvent.click(pw(container, 'draft-items-list-remove'))
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
     fireEvent.click(pw(container, 'landing-page-save-content'))
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
     await waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith('Failed to save landing page content'),
     )
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled()
+    expect(screen.getByText('Hotels')).toBeInTheDocument()
   })
 })

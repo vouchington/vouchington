@@ -14,6 +14,37 @@ const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 test.describe('Landing page content editing', () => {
   test.use({ storageState: AUTH_STATE })
 
+  test('item actions pause until the submitted links are saved', async ({ page }) => {
+    const { slug, landingPageId } = await createTestLandingPage(TEST_USER_ID, 'Trip links')
+    await navigateTo(page, `/my/landing-page/${slug}`)
+    for (const label of ['Flights', 'Hotels']) {
+      await page.getByTestId('landing-page-add-link-label').fill(label)
+      await page.getByTestId('landing-page-add-link-url').fill(`https://example.com/${label}`)
+      await page.getByTestId('landing-page-add-item-button').click()
+    }
+
+    const gate = Promise.withResolvers<void>()
+    await page.route(`**/api/v1/my/landing-pages/${landingPageId}/items`, async route => {
+      await gate.promise
+      await route.continue()
+    })
+    const remove = page.getByTestId('draft-items-list-remove').first()
+    const moveDown = page.getByTestId('draft-items-list-move-item-down').first()
+    await expect(moveDown).toBeEnabled()
+    await page.getByTestId('landing-page-save-content').click()
+    try {
+      await expect(remove).toBeDisabled()
+      await expect(moveDown).toBeDisabled()
+    } finally {
+      gate.resolve()
+    }
+    await expect(page.getByText('Landing page content saved')).toBeVisible()
+    await expect(moveDown).toBeEnabled()
+    await remove.click()
+    await expect(page.getByText('Flights')).toHaveCount(0)
+    await expect(page.getByText('Unsaved changes')).toBeVisible()
+  })
+
   test('warns before leaving unsaved items after a slug change', async ({ page }) => {
     const { slug } = await createTestLandingPage(TEST_USER_ID, 'Unsaved links')
     await navigateTo(page, `/my/landing-page/${slug}`)
