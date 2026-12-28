@@ -1,12 +1,13 @@
 'use client'
 import { PublishedCommentChange } from './published-comment-change'
 import { use, useId, useRef, useState } from 'react'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { CharacterLimitError } from '@/components/shared/character-limit-error'
 import { usePostMarkdownLimit } from '@/hooks/use-post-markdown-limit'
 import { getPostMarkdownLimitDisplayMessages } from '@/lib/api/post-markdown-limit-message'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { CommentAnonymousOption } from './comment-anonymous-option'
 import { CommentReplyActions } from './comment-reply-actions'
 import { CommentSignInPrompt } from './comment-sign-in-prompt'
 import { CommentReplyPreview } from './comment-reply-preview'
@@ -132,6 +133,7 @@ export function CommentReplyForm({
       onSubmit={handleSubmit}
       className='space-y-2'
     >
+      <UnsavedChangesGuard dirty={markdown.trim() !== initialMarkdown.trim()} />
       <Label
         htmlFor={textareaId}
         className='sr-only'
@@ -174,19 +176,11 @@ export function CommentReplyForm({
       )}
       {showTurnstile && <TurnstileField turnstile={turnstile} />}
       {quotaError && <ContributionQuotaAlert quotaError={quotaError} />}
-      <div className='flex items-center gap-2 text-sm'>
-        <Checkbox
-          id={`anonymous-comment-${parentId}`}
-          checked={isAnonymous}
-          onCheckedChange={(checked: boolean | 'indeterminate') => setIsAnonymous(checked === true)}
-        />
-        <Label
-          htmlFor={`anonymous-comment-${parentId}`}
-          className='text-sm font-normal'
-        >
-          {t('extracted.comments.commentReplyForm.replyAnonymously_cddd88bd')}
-        </Label>
-      </div>
+      <CommentAnonymousOption
+        id={`anonymous-comment-${parentId}`}
+        checked={isAnonymous}
+        onChange={setIsAnonymous}
+      />
       <CommentReplyActions
         canSubmit={Boolean(markdown.trim()) && !markdownLimit.isTooLong && Boolean(turnstile.token)}
         isSubmitting={isSubmitting}

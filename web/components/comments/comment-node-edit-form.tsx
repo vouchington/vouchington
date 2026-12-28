@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { CharacterLimitError } from '@/components/shared/character-limit-error'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { usePostMarkdownLimit } from '@/hooks/use-post-markdown-limit'
 import { getPostMarkdownLimitDisplayMessages } from '@/lib/api/post-markdown-limit-message'
 import { updatePost } from '@/lib/api/client/post-mutations'
@@ -52,6 +53,7 @@ export function CommentNodeEditForm({
       className='mb-2 space-y-2'
       data-pw='comment-edit-form'
     >
+      <UnsavedChangesGuard dirty={markdown !== (post.markdown ?? '')} />
       <Label
         htmlFor={textareaId}
         className='sr-only'

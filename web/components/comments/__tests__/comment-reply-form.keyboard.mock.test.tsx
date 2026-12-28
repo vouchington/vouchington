@@ -1,9 +1,9 @@
 import { describe, it, vi, beforeEach, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { expectTextareaCmdEnterSubmits } from '@/test-helpers/form-keyboard'
 
 let mockIsAuthenticated = true
-let mockPathname = '/topic/voucha/comments'
 
 vi.mock(import('@/lib/api/client/post-mutations'), () => ({
   createPost: vi.fn<VitestLooseMock>(),
@@ -26,9 +26,8 @@ vi.mock(
     }) as unknown as typeof import('@/lib/auth/context'),
 )
 
-vi.mock(import('next/navigation'), () => ({
-  usePathname: () => mockPathname,
-}))
+vi.mock(import('next/navigation'), () => navMockModule)
+const nav = createNavMock()
 
 vi.mock(
   import('@/components/shared/markdown-content'),
@@ -54,7 +53,7 @@ describe('CommentReplyForm — keyboard submit convention', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockIsAuthenticated = true
-    mockPathname = '/topic/voucha/comments'
+    nav.setPathname('/topic/voucha/comments')
     mockCreatePost.mockResolvedValue({
       post: { id: 'comment-new' },
     } as Awaited<ReturnType<typeof createPost>>)
@@ -85,7 +84,6 @@ describe('CommentReplyForm — keyboard submit convention', () => {
 
   it('uses a return URL for the signed-out comment CTA', () => {
     mockIsAuthenticated = false
-    mockPathname = '/topic/voucha/comments'
 
     render(<CommentReplyForm {...baseProps} />)
 

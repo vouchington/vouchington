@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { ApiError } from '@vouchington/api-client'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
+
+vi.mock(import('next/navigation'), () => navMockModule)
 
 vi.mock(import('@/lib/api/client/post-mutations'), () => ({
   createPost: vi.fn<VitestLooseMock>(),
