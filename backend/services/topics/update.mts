@@ -43,13 +43,13 @@ export const updateTopic = async (
 ) => {
   assert(currentUserCanUpdateTopic(updater), 403, 'Forbidden')
   let claimedAliases: Awaited<ReturnType<typeof createTopicAliases>> = []
-  async function updateInStore(options: QueryOptions & { query: TransactionQuery }) {
+  async function updateInStore(query: TransactionQuery) {
+    const options = { query }
     const hasUpdates = hasTopicFieldUpdates(changes)
     if (hasUpdates) {
       await assertValidTopicFieldUpdates(topic, changes, allowTypeChange, options)
       let resolvedHostnameId: string | null | undefined
       if (changes.hostname !== undefined) {
-        const query = options.query!
         resolvedHostnameId = await prepareHostnameForOwnedMutation(
           updater.id,
           changes.hostname,
@@ -57,17 +57,16 @@ export const updateTopic = async (
         )
       }
       if (changes.hostname !== undefined || changes.topic_type !== undefined) {
-        await assertEditKeepsServerBlock(options.query, topic.id, {
+        await assertEditKeepsServerBlock(query, topic.id, {
           hostnameId: resolvedHostnameId,
           topicType: changes.topic_type,
         })
       }
       const { logo_image_id: logoImageId, hero_image_id: heroImageId } = changes
       if (logoImageId !== undefined || heroImageId !== undefined) {
-        const imageQuery = options.query ?? write
-        assertImageDeliveryTransaction(imageQuery)
+        assertImageDeliveryTransaction(query)
         // lock-reason: prevents: concurrent image edits making conflicting placement decisions on the same topic, and placing an image on a topic as it is merged or deleted; writer: updateTopic, processTopicMergeOperationPage, disableAndHideSource
-        const { rows: activeTopics } = await imageQuery<{ id: string }>(sql`
+        const { rows: activeTopics } = await query<{ id: string }>(sql`
           /* updateTopic:lockActiveImageOwner */
           SELECT id FROM topics
           WHERE id = ${topic.id} AND deleted_at IS NULL AND merged_into_topic_id IS NULL
@@ -79,7 +78,7 @@ export const updateTopic = async (
             { surfaceKind: 'topic-logo-image', topicId: topic.id },
             logoImageId,
             logoImageId ? updater.id : null,
-            imageQuery,
+            query,
           )
         }
         if (heroImageId !== undefined) {
@@ -87,7 +86,7 @@ export const updateTopic = async (
             { surfaceKind: 'topic-hero-image', topicId: topic.id },
             heroImageId,
             heroImageId ? updater.id : null,
-            imageQuery,
+            query,
           )
         }
       }
@@ -101,7 +100,7 @@ export const updateTopic = async (
       updateQuery.append(sql` WHERE id = ${topic.id}`)
       await write(updateQuery, options)
       if (changes.topic_type !== undefined)
-        await ensureTopicTypeAttributes(topic.id, changes.topic_type, options.query)
+        await ensureTopicTypeAttributes(topic.id, changes.topic_type, query)
 
       if (changes.slug !== undefined) {
         claimedAliases = await createTopicAliases(topic.id, [topic.slug, changes.slug], {
@@ -123,10 +122,10 @@ export const updateTopic = async (
   }
   let topic2
   if (queryOptions.query || queryOptions.client) {
-    topic2 = await withTransactionOptions(queryOptions, query => updateInStore({ query }))
+    topic2 = await withTransactionOptions(queryOptions, updateInStore)
   } else {
     await using query = await beginTransaction()
-    topic2 = await updateInStore({ query })
+    topic2 = await updateInStore(query)
     await query.commit()
     if ('logo_image_id' in changes || 'hero_image_id' in changes) {
       void enqueueReconcileMediaDeliveryRegistry()
