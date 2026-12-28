@@ -95,10 +95,19 @@ describe('ListFormDialog', () => {
 
     await saved
     expect(updateList).toHaveBeenCalledWith('list-1', {
-      name: 'Reading',
       description: null,
       visibility: 'unlisted',
     })
+  })
+
+  it('only submits a changed name when another tab may have made the list private', async () => {
+    updateList.mockResolvedValue({ list: { ...list, name: 'Books', visibility: 'private' } })
+    const saved = renderDialog(list)
+    fireEvent.change(nameField(), { target: { value: 'Books' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await expect(saved).resolves.toMatchObject({ visibility: 'private' })
+    expect(updateList).toHaveBeenCalledWith('list-1', { name: 'Books' })
   })
 
   it('stays open while a save is running', async () => {

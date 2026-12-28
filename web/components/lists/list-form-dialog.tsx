@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { CharacterLimitError } from '@/components/shared/character-limit-error'
 import { Button } from '@/components/ui/button'
 import {
@@ -35,6 +35,8 @@ interface ListFormDialogProps {
 export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialogProps) {
   const t = useTranslations()
   const id = useId()
+  // Compare against the same snapshot that initialized the fields, even if the page refreshes.
+  const initialList = useRef(list)
   const [name, setName] = useState(list?.name ?? '')
   const [description, setDescription] = useState(list?.description ?? '')
   const [visibility, setVisibility] = useState<List['visibility']>(list?.visibility ?? 'private')
@@ -50,10 +52,17 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
+    const original = initialList.current
     setSaving(true)
     const input = { name: name.trim(), description: description.trim() || null, visibility }
     try {
-      const saved = list ? await updateList(list.id, input) : await createList(input)
+      const saved = original
+        ? await updateList(original.id, {
+            ...(input.name !== original.name && { name: input.name }),
+            ...(input.description !== original.description && { description: input.description }),
+            ...(visibility !== original.visibility && { visibility }),
+          })
+        : await createList(input)
       announceListChange({ type: list ? 'updated' : 'created', list: saved.list })
       onSuccess(
         list
