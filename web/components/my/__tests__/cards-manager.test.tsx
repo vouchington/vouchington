@@ -102,6 +102,27 @@ describe('CardsManager adding and removing cards', () => {
     })
   })
 
+  it('keeps the next removal prompt open when the first deletion finishes', async () => {
+    const deletion = Promise.withResolvers<void>()
+    mockDelete.mockReturnValueOnce(deletion.promise)
+    const CardsManager = await loadCardsManager()
+    render(<CardsManager initialData={makeCardsPage(initialCards)} />)
+    const remove = screen.getAllByRole('button', { name: 'Remove' })
+    fireEvent.click(remove[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(mockDelete).toHaveBeenCalledOnce())
+    fireEvent.click(remove[1]!)
+    await act(async () => {
+      deletion.resolve()
+      await deletion.promise
+    })
+    expect(screen.queryByText('Chase Sapphire Preferred')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText('Chase Freedom Flex')).toBeVisible()
+    expect(mockDelete).toHaveBeenCalledOnce()
+  })
+
   it('handles API error when deleting a card', async () => {
     mockDelete.mockRejectedValueOnce(new Error('Network error'))
     const CardsManager = await loadCardsManager()
