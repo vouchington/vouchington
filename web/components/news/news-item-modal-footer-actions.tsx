@@ -127,7 +127,7 @@ export function NewsItemModalFooterActions({
           className='sm:hidden'
         />
       )}
-      {/* Desktop: inline Hide/Save + ... with Share/Report */}
+      {/* Desktop keeps Hide and Save inline. */}
       {isLoggedIn && (
         <div className='hidden min-w-0 items-center justify-center gap-1 overflow-x-auto scrollbar-hide sm:flex'>
           {isLoggedIn && (
@@ -157,6 +157,10 @@ export function NewsItemModalFooterActions({
               entityId={bookmarkProps.entityId}
               menuLeadingItems={
                 <>
+                  <AddToListMenuItem
+                    itemType='rss_feed_item'
+                    entityId={bookmarkProps.entityId}
+                  />
                   <ManageCategoriesMenuItem entityId={bookmarkProps.entityId} />
                   <ReportMenuItem
                     entityType='rss_feed_item'
