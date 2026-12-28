@@ -9,6 +9,8 @@ export const SHARED_READ_TTL_MS = 10_000
  * no timer. The count includes the time in flight, so a hung request is only joined that long.
  * A rejected read is dropped, and the next render reads again.
  *
+ * The root layout forces dynamic rendering, which opts fetch out of the Next.js data cache.
+ * Revalidate on the next read after expiry, without serving stale configuration on failure.
  * Only for responses that do not depend on the viewer: `load` runs in the first caller's request.
  */
 export function createSharedRead<T>(load: () => Promise<T>): () => Promise<T> {

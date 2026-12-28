@@ -17,7 +17,7 @@ describe('GET /api/v1/captcha-config', () => {
     const response = await request.get('/api/v1/captcha-config').expect(200)
 
     expect(response.body).toEqual({ always_approve: false })
-    expect(response.headers['cache-control']).toBe('private, no-store')
+    expect(response.headers['cache-control']).toBe('public')
   })
 
   it('returns always_approve true only on staging when the knob is on', async () => {

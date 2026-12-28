@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getContentLimits } from '@/lib/api/server/content-limits'
 import { getCaptchaConfig } from '@/lib/api/server/captcha-config'
 import { expireSharedReads } from '@/test-helpers/shared-reads'
 import { encodeFeatureFlagCookie } from '../shared'
@@ -59,6 +60,19 @@ describe('config reads shared between viewers', () => {
     await expect(getEffectiveServerFeatureFlag('fediverse')).resolves.toBe(false)
     await expect(getGlobalServerFeatureFlags()).resolves.toEqual({ fediverse: false })
 
+    expect(mockFetch).toHaveBeenCalledOnce()
+    const [, init] = mockFetch.mock.calls[0] as [string, RequestInit]
+    expect(init.headers).toMatchObject({ Cookie: '' })
+  })
+
+  it('shares content limits across viewers without forwarding session cookies', async () => {
+    const limits = { post_images_max: 7 }
+    mockFetch.mockImplementation(async () => Response.json(limits))
+    renderAs('viewer-a', { fediverse: true })
+    const first = getContentLimits()
+    renderAs('viewer-b')
+    await expect(Promise.all([first, getContentLimits()])).resolves.toEqual([limits, limits])
+    await expect(getContentLimits()).resolves.toEqual(limits)
     expect(mockFetch).toHaveBeenCalledOnce()
     const [, init] = mockFetch.mock.calls[0] as [string, RequestInit]
     expect(init.headers).toMatchObject({ Cookie: '' })

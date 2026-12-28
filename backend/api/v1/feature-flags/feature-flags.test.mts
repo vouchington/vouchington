@@ -15,6 +15,7 @@ describe('feature-flags', () => {
       const request = createRequest()
       const response = await request.get('/api/v1/feature-flags').expect(200)
 
+      expect(response.headers['cache-control']).toBe('public')
       expect(response.body).toHaveProperty('flags')
       expect(response.body).toHaveProperty('overrides')
       expect(typeof response.body.flags.memberships).toBe('boolean')
@@ -41,6 +42,7 @@ describe('feature-flags', () => {
         .set('Cookie', `${request.authCookie}; ff=${ffCookie}`)
         .expect(200)
 
+      expect(response.headers['cache-control']).toBe('private, no-store')
       expect(response.body.flags.memberships).toBe(true)
       expect(response.body.overrides).toEqual({ memberships: true })
     })

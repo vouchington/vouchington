@@ -7,5 +7,5 @@ export type CaptchaConfigResponse = {
 
 /** The answer is the same for every viewer, so renders share it. See `createSharedRead`. */
 export const getCaptchaConfig = createSharedRead(() =>
-  serverApi.get<CaptchaConfigResponse>('/api/v1/captcha-config'),
+  serverApi.get<CaptchaConfigResponse>('/api/v1/captcha-config', { headers: { Cookie: '' } }),
 )
