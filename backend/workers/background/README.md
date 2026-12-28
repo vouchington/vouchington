@@ -67,23 +67,23 @@ starts a sweep every 15 minutes, including when both eval gates are off. Each tr
 a fixed UUID range, with its cursor in the job data. The
 `evals.retirement_set_page_size` setting caps the number of sets checked per scan page.
 
-Each traversal visits an eligible set once, hides its oldest excess run when no retirement is already
-pending, and drains a single page. It then advances to the next set. A productive traversal starts
-a new pass with a fresh upper bound. A pass with zero deletes finishes.
-Each delivery deletes up to `evals.retirement_child_page_size` attempt, verdict or frozen label rows
-(default 500, maximum 1,000), one empty arm, or one empty run. A full-size run holds up to ten arms of
-30,000 attempts each. At the default page size, it takes 600 attempt pages, up to 600 verdict pages, ten empty-arm
-deletions, enough pages to drain its frozen labels, and one run deletion. A cap increase changes
-which runs can start retirement. A run already hidden by retirement drains to completion.
+After a cap reduction the next sweep reaches even idle sets, subject to queue and scan time.
+Each pass visits each eligible set once, resuming a marked run or hiding the oldest excess run.
+A delivery deletes one page of attempts, verdicts or frozen labels (bounded by
+`evals.retirement_child_page_size`), one empty arm or one empty run. Add those page and
+parent counts across excess runs to estimate passes. A productive pass refreshes the upper
+bound and starts over. A pass without deletes ends the sweep.
 
-A cap reduction first reaches idle sets on the next sweep, within 15 minutes plus queue and
-scan time. Each later traversal can remove another page from each affected set. A full-size run
-therefore needs up to 1,211 productive visits plus its label pages at the default page size. Multiple
-excess runs need the sum of their page counts. An earlier set contributes one page per traversal regardless of
-its backlog. Failed or lost jobs are recovered by the next sweep. Publication creates
-the entire run in one transaction, and no process appends to a published run. The retirement
-marker is permanent and concurrent deletes can only shrink the eligible rows. This lets
-the sweep use conditional writes at READ COMMITTED without explicit row or advisory locks.
+Raising the cap cannot reverse a marker. The next sweep resumes interrupted cleanup.
+Published runs gain no children, so conditional deletes at READ COMMITTED need no explicit locks.
+
+Older API tasks can expose partial results or use them for promotion or thresholds.
+Fresh environments start with current readers. Staging schema rebuilds drain both API
+and workers, but ordinary rollouts restart workers before waiting for API stability.
+When crossing the retirement change, keep sweeps stopped until every serving API task
+filters marked runs, including during recovery.
+After the first committed delete, roll back only to schema-compatible builds that still
+hide marked runs and resume their cleanup. Restoring task definitions cannot restore rows.
 
 | Failure mode                                | Observable state                                                   | Recovery                                    | Replay guarantee                           |
 | ------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------- | ------------------------------------------ |
