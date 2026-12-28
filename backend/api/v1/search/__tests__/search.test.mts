@@ -155,7 +155,8 @@ describe('GET /api/v1/search', () => {
   it('returns an empty shape for an unknown hashtag topic mention', async () => {
     const request = createRequest()
     const response = await request
-      .get('/api/v1/search?q=%23nonexistent-topic-slug-that-cannot-exist')
+      .get('/api/v1/search')
+      .query({ q: `#missing-${createRandomString(12).toLowerCase()}` })
       .expect(200)
 
     expect(response.body).toEqual({
