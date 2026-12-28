@@ -6,19 +6,25 @@ import type {
   SearchCommunitiesResult,
 } from '../search-types.mts'
 
-type CommunitySearchRow = Community & {
+export type CommunitySearchRef = {
+  id: string
+  name?: string
   tier?: number
-  owner_id: string | null
-  owner_username: string | null
-  owner_account_type: CommunityOwner['account_type']
-  member_count?: number
-  post_count?: number
-  list_item_count?: number
-  proxy_follow_count?: number
-  proxy_mute_count?: number
-  virtual_subscription_count?: number
+  member_count: number
+  post_count: number
+  list_item_count: number
+  proxy_follow_count: number
+  proxy_mute_count: number
+  virtual_subscription_count: number
   trending_score?: number
 }
+
+export type CommunitySearchRow = CommunitySearchRef &
+  Community & {
+    owner_id: string | null
+    owner_username: string | null
+    owner_account_type: CommunityOwner['account_type']
+  }
 
 /** The public fields of one community search result. */
 export function toSearchCommunity(community: Community): Community {
@@ -53,78 +59,54 @@ export function toSearchCommunity(community: Community): Community {
   }
 }
 
-export function mapCommunitySearchResult(
-  rows: unknown[],
-  options: {
-    limit: number
-    needsMetrics: boolean
-    sort: CommunitySortMode
-  },
-): SearchCommunitiesResult {
-  const hasNextPage = rows.length > options.limit
-  const results: Community[] = []
-  const usersMap: Record<string, CommunityOwner> = {}
+export function communitySearchPage<T extends CommunitySearchRef>(
+  rows: T[],
+  limit: number,
+  sort: CommunitySortMode,
+) {
+  const results = rows.slice(0, limit)
   const metricsMap: Record<string, CommunityMetrics> = {}
-  const tiers: Record<string, number> = {}
-  const trendingScores: Record<string, number> = {}
+  for (const row of results) {
+    metricsMap[row.id] = {
+      __entity_type: 'community_metrics',
+      id: row.id,
+      member_count: row.member_count,
+      post_count: row.post_count ?? 0,
+      list_item_count: row.list_item_count ?? 0,
+      proxy_follow_count: row.proxy_follow_count ?? 0,
+      proxy_mute_count: row.proxy_mute_count ?? 0,
+      virtual_subscription_count: row.virtual_subscription_count ?? 0,
+    }
+  }
+  const page_info = buildPageInfo(results, {
+    hasNextPage: rows.length > limit,
+    getCursor: row => {
+      const { tier, id } = row
+      if (sort === 'name') return { tier, name: row.name!, id }
+      if (sort === 'trending') return { tier, score: row.trending_score ?? 0, id }
+      const score =
+        sort === 'virtual_subscriptions' ? row.virtual_subscription_count : row.member_count
+      return { tier, score, id }
+    },
+  })
+  return { results, page_info, community_metrics: metricsMap }
+}
 
-  for (let i = 0; i < Math.min(rows.length, options.limit); i++) {
-    const row = rows[i]! as CommunitySearchRow
-    if (row.tier !== undefined) tiers[row.id] = row.tier
-    results.push(toSearchCommunity(row))
-
-    if (row.trending_score !== undefined) trendingScores[row.id] = row.trending_score
-
-    if (row.owner_id && !usersMap[row.owner_id]) {
-      usersMap[row.owner_id] = {
+export function mapCommunitySearchResult(
+  rows: CommunitySearchRow[],
+  limit: number,
+  sort: CommunitySortMode,
+): SearchCommunitiesResult {
+  const { results, page_info, community_metrics } = communitySearchPage(rows, limit, sort)
+  const users: Record<string, CommunityOwner> = {}
+  for (const row of results) {
+    if (row.owner_id && !users[row.owner_id]) {
+      users[row.owner_id] = {
         id: row.owner_id,
         username: row.owner_username,
         account_type: row.owner_account_type,
       }
     }
-
-    if (options.needsMetrics && row.member_count !== undefined) {
-      metricsMap[row.id] = {
-        __entity_type: 'community_metrics',
-        id: row.id,
-        member_count: row.member_count,
-        post_count: row.post_count ?? 0,
-        list_item_count: row.list_item_count ?? 0,
-        proxy_follow_count: row.proxy_follow_count ?? 0,
-        proxy_mute_count: row.proxy_mute_count ?? 0,
-        virtual_subscription_count: row.virtual_subscription_count ?? 0,
-      }
-    }
   }
-
-  const pageInfo =
-    options.sort === 'name'
-      ? buildPageInfo(results, {
-          hasNextPage,
-          getCursor: c => ({ tier: tiers[c.id], name: c.name, id: c.id }),
-        })
-      : options.sort === 'trending'
-        ? buildPageInfo(results, {
-            hasNextPage,
-            getCursor: c => ({ tier: tiers[c.id], score: trendingScores[c.id] ?? 0, id: c.id }),
-          })
-        : options.sort === 'members' || options.sort === 'discovery'
-          ? buildPageInfo(results, {
-              hasNextPage,
-              getCursor: c => ({
-                tier: tiers[c.id],
-                score: metricsMap[c.id]?.member_count ?? 0,
-                id: c.id,
-              }),
-            })
-          : buildPageInfo(results, {
-              hasNextPage,
-              getCursor: c => ({
-                tier: tiers[c.id],
-                score: metricsMap[c.id]?.virtual_subscription_count ?? 0,
-                id: c.id,
-              }),
-            })
-
-  return { results, users: usersMap, page_info: pageInfo, community_metrics: metricsMap }
+  return { results: results.map(toSearchCommunity), users, page_info, community_metrics }
 }

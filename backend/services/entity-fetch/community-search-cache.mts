@@ -1,22 +1,14 @@
 import { getCommunityByAnyCachedBatch } from '@services/communities/get-cached'
-import { searchCommunities } from '@services/communities/search'
+import {
+  searchCommunityIds,
+  type AnonymousCommunitySearchOptions,
+} from '@services/communities/search'
 import { toSearchCommunity } from '@services/communities/search/result-mapper'
 import type { SearchCommunitiesResult } from '@services/communities/search-types'
 import { COMMUNITIES_ANON_CACHE } from '@services/entity-cache/anonymous-search-prefixes'
 import { createSearchCache } from '@services/entity-cache/search-cache'
 
-type AnonymousCommunitySearchOptions = Omit<
-  NonNullable<Parameters<typeof searchCommunities>[0]>,
-  'currentUser'
-> & { currentUser?: null | undefined }
-
-const searchCommunityIdsCached = createSearchCache(
-  COMMUNITIES_ANON_CACHE,
-  async (options: AnonymousCommunitySearchOptions) => {
-    const { results, page_info, community_metrics } = await searchCommunities(options)
-    return { ids: results.map(community => community.id), page_info, community_metrics }
-  },
-)
+const searchCommunityIdsCached = createSearchCache(COMMUNITIES_ANON_CACHE, searchCommunityIds)
 
 /**
  * Signed-out community search: cached ids and search counts, with current rows and owners read by ID.

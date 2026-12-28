@@ -5,14 +5,17 @@ import sql from 'sql-template-strings'
 import { appendDescendantRootFilter, topicFilters } from './search-topic-filters.mts'
 import type { SearchUrlHostnamesOptions } from './search-types.mts'
 
-export function buildSearchUrlHostnamesQueryBody(options: SearchUrlHostnamesOptions) {
+export function buildSearchUrlHostnamesQueryBody(
+  options: SearchUrlHostnamesOptions,
+  projection: 'full' | 'references' = 'full',
+) {
   const { limit, topic_id, topic_ids = [], include_descendants = false, sort } = options
   const effectiveLimit = limit || 50
   const effectiveTopicIds = Array.from(new Set(topic_id ? [topic_id] : topic_ids))
   const textQuery = options.query || options.hostname
   const walkTopics = effectiveTopicIds.length > 0 && include_descendants && !textQuery
   const filters = buildSearchFilters(options, effectiveTopicIds, walkTopics, textQuery)
-  const searchQuery = sql``
+  const searchQuery = sql`/* searchUrlHostnames */ `
 
   if (effectiveTopicIds.length > 0 && include_descendants) {
     searchQuery.append(sql`WITH RECURSIVE `)
@@ -46,14 +49,19 @@ export function buildSearchUrlHostnamesQueryBody(options: SearchUrlHostnamesOpti
   if (!walkTopics) appendWhereClause(searchQuery, filters)
   searchQuery.append(sql` ORDER BY `).append(order)
   searchQuery.append(sql` LIMIT ${effectiveLimit + 1}`)
-  searchQuery.append(sql`
-    )
-    SELECT hydrated.*, candidate.votes_score_sort AS cursor_score
-    FROM candidate_hostnames candidate
-    JOIN LATERAL (
+  searchQuery.append(sql`) SELECT `)
+  searchQuery.append(
+    projection === 'full' ? sql`hydrated.*` : sql`candidate.id, candidate.hostname`,
+  )
+  searchQuery.append(
+    sql`, candidate.votes_score_sort AS cursor_score FROM candidate_hostnames candidate`,
+  )
+  if (projection === 'full') {
+    searchQuery.append(sql` JOIN LATERAL (
       SELECT * FROM view_url_hostnames WHERE id = candidate.id LIMIT 1
-    ) hydrated ON true
-    ORDER BY `)
+    ) hydrated ON true`)
+  }
+  searchQuery.append(sql` ORDER BY `)
   searchQuery.append(
     sort === 'trust'
       ? sql`candidate.votes_score_sort DESC, candidate.id DESC`

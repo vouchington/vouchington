@@ -8,17 +8,21 @@ import type { PrivateUser } from '@services/users/types'
 import { isAdminUser } from '@services/users/authorization'
 import { appendFeedCategoryFilter } from './search/feed-category-filter.mts'
 import { appendTopicIdsFilter } from './search/topic-ids-filter.mts'
-import { mapCommunitySearchResult } from './search/result-mapper.mts'
+import {
+  communitySearchPage,
+  mapCommunitySearchResult,
+  type CommunitySearchRef,
+  type CommunitySearchRow,
+} from './search/result-mapper.mts'
 import { appendEligiblePostTypeFilter } from './search/eligible-post-type-filter.mts'
 import { parseCommunitySearchCursor } from './search/cursor.mts'
-import { communityCandidateSortTail, communitySelectedSortOrder } from './search/sort-tail.mts'
-import { buildCommunityImagePlacementSelect } from './search/image-placements.mts'
+import { communityCandidateSortTail } from './search/sort-tail.mts'
+import { selectCommunityPage } from './search/page-projection.mts'
 import {
   appendNewCommunityCandidates,
   startCommunityCandidates,
 } from './search/candidate-query.mts'
 import { communityViewerVisibilitySql } from './authorization.mts'
-import { communityColumns } from './columns.mts'
 import type { CommunityRootPostType } from './post-type-settings.mts'
 import type {
   CommunitySortMode,
@@ -41,26 +45,26 @@ const communitySnapshotRank = {
   virtual_subscriptions: 'virtual_subscription_count',
 } as const
 
-export async function searchCommunities(
-  options?: QueryOptions & {
-    currentUser?: PrivateUser | null
-    search?: string
-    limit?: number
-    after?: string
-    memberUserId?: string
-    sort?: CommunitySortMode
-    listType?: CommunityListType
-    listScope?: 'mine'
-    /** Leaves out the private communities that the viewer could otherwise see. */
-    publicOnly?: boolean
-    feedCategory?: CommunityFeedCategory
-    hasListType?: boolean
-    hasListItems?: boolean
-    topicIds?: string[]
-    hashtagHasNoMatches?: boolean
-    eligiblePostType?: CommunityRootPostType
-  },
-): Promise<SearchCommunitiesResult> {
+type CommunitySearchOptions = QueryOptions & {
+  currentUser?: PrivateUser | null
+  search?: string
+  limit?: number
+  after?: string
+  memberUserId?: string
+  sort?: CommunitySortMode
+  listType?: CommunityListType
+  listScope?: 'mine'
+  /** Leaves out the private communities that the viewer could otherwise see. */
+  publicOnly?: boolean
+  feedCategory?: CommunityFeedCategory
+  hasListType?: boolean
+  hasListItems?: boolean
+  topicIds?: string[]
+  hashtagHasNoMatches?: boolean
+  eligiblePostType?: CommunityRootPostType
+}
+
+function buildCommunitySearch(options: CommunitySearchOptions, projection: 'full' | 'references') {
   const limit = options?.limit ?? 20
   assert(Number.isInteger(limit), 422, 'limit must be an integer')
   assert(limit > 0 && limit <= 100, 422, 'limit must be between 1 and 100')
@@ -154,43 +158,29 @@ export async function searchCommunities(
   }
 
   if (listedVirtual && !search) candidates.append(sql` ) picked`)
-  candidates.append(sql`
-    )
-    SELECT `)
-  if (search) candidates.append('selected.tier, ')
-  candidates.append(communityColumns('c'))
-  candidates.append(
-    ', u.id AS owner_id, u.username AS owner_username, (SELECT e.account_type FROM view_embedded_users e WHERE e.id = u.id) AS owner_account_type',
-  )
-  candidates.append(buildCommunityImagePlacementSelect())
-  if (sort === 'trending') candidates.append(sql`, selected.trending_score`)
-  candidates.append(sql`,
-      COALESCE(selected.member_count, 0) AS member_count,
-      vm.post_count,
-      COALESCE(selected.list_item_count, 0) AS list_item_count,
-      COALESCE(selected.proxy_follow_count, 0) AS proxy_follow_count,
-      COALESCE(selected.proxy_mute_count, 0) AS proxy_mute_count,
-      COALESCE(selected.virtual_subscription_count, 0) AS virtual_subscription_count`)
-  // A generic plan can hash every community for a parameterized page size.
-  // Keep hydration to one primary-key lookup for each selected row.
-  candidates.append(sql`
-    FROM candidate_communities selected
-    JOIN LATERAL (SELECT `)
-  candidates.append(communityColumns('hydrated'))
-  candidates.append(
-    sql` FROM communities hydrated WHERE hydrated.id = selected.id LIMIT 1) c ON TRUE`,
-  )
-  candidates.append(sql` LEFT JOIN users u ON u.id = c.created_by_id`)
-  candidates.append(sql` JOIN LATERAL (
-    WITH keyed_metrics AS MATERIALIZED (
-      SELECT post_count FROM view_community_metrics WHERE id = selected.id)
-    SELECT post_count FROM keyed_metrics
-  ) vm ON TRUE`)
-  candidates.append(communitySelectedSortOrder(sort, !!search))
+  candidates.append(sql`)`).append(selectCommunityPage(projection, sort, !!search))
   const searchQuery = sql`/* searchCommunities */`.append(candidates)
+  return { searchQuery, sort, limit }
+}
+
+export type AnonymousCommunitySearchOptions = Omit<CommunitySearchOptions, 'currentUser'> & {
+  currentUser?: null | undefined
+}
+
+export async function searchCommunityIds(options: AnonymousCommunitySearchOptions) {
+  const { searchQuery, sort, limit } = buildCommunitySearch(options, 'references')
+  const { rows } = await read<CommunitySearchRef>(searchQuery, options)
+  const { results, page_info, community_metrics } = communitySearchPage(rows, limit, sort)
+  return { ids: results.map(row => row.id), page_info, community_metrics }
+}
+
+export async function searchCommunities(
+  options: CommunitySearchOptions = {},
+): Promise<SearchCommunitiesResult> {
+  const { searchQuery, sort, limit } = buildCommunitySearch(options, 'full')
   // Private discovery depends on the current ban state before reconciliation.
-  const readPage = () => read(searchQuery, options)
+  const readPage = () => read<CommunitySearchRow>(searchQuery, options)
   const viewer = options?.currentUser
   const { rows } = await (viewer && !isAdminUser(viewer) ? withPrimaryReads(readPage) : readPage())
-  return mapCommunitySearchResult(rows, { limit, needsMetrics: true, sort })
+  return mapCommunitySearchResult(rows, limit, sort)
 }

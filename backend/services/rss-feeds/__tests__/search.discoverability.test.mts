@@ -1,10 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { createRandomString, createTestTopic, WEB_PROVENANCE } from '@voucha/test-helpers'
+import {
+  createRandomString,
+  createTestTopic,
+  createTestUser,
+  insertTestRssFeedDirect,
+  WEB_PROVENANCE,
+} from '@voucha/test-helpers'
+import { softDeleteTopic } from '@voucha/test-helpers/entities/topics/deletion'
 import { createRssFeed } from '../create.mts'
-import { searchRssFeeds } from '../search.mts'
+import { searchRssFeedRefs, searchRssFeeds } from '../search.mts'
 import { updateRssFeedById } from '../update.mts'
 
 describe('searchRssFeeds discoverability', () => {
+  it('omits deleted topics when selecting feed IDs for the anonymous cache', async () => {
+    const topic = await createTestTopic()
+    const owner = await createTestUser()
+    const feed = await insertTestRssFeedDirect({ topicId: topic.id })
+    const options = { topic_id: topic.id, is_enabled: null }
+    expect(await searchRssFeedRefs(options)).toEqual([{ id: feed.id }])
+    await softDeleteTopic(topic.id, owner.id)
+    expect(await searchRssFeedRefs(options)).toEqual([])
+  })
+
   it('returns only undiscoverable feeds when discoverable=false', async () => {
     const random = createRandomString(10)
     const hiddenTopic = await createTestTopic({ hostname: `hidden-only-${random}.example.com` })
