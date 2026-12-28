@@ -38,11 +38,6 @@ export async function RssFeedItemModal({
   const initial = parseRssItemId(getStringValue(searchParams[RSS_ITEM_PARAM]))
   if (!initial) return null
   const closeUrl = buildModalUrl(pathname, searchParams)
-  async function loadItemAction(id: string) {
-    'use server'
-    if (typeof id !== 'string') return null
-    return renderItem(id, closeUrl, communityDiscussionTarget)
-  }
   const content = await renderItem(initial.id, closeUrl, communityDiscussionTarget)
   if (!content) return null
   return (
@@ -50,7 +45,8 @@ export async function RssFeedItemModal({
       <RssItemRoute>
         <RssItemNavigation
           key={initial.id}
-          loadItemAction={loadItemAction}
+          closeUrl={closeUrl}
+          communityDiscussionTarget={communityDiscussionTarget}
         >
           {content}
         </RssItemNavigation>

@@ -1,7 +1,7 @@
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
 import { setPublicCacheHeaders } from '../../cache-headers.mts'
-import { streamJsonObject, type Context } from '@jongleberry/api-server'
+import type { Context } from '@jongleberry/api-server'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
 import {
   getRssFeedItemElectionVotesByUser,
@@ -44,9 +44,6 @@ app.route('/api/v1/rss-feed-items/:id').get(async (ctx: Context) => {
   const [item] = await getRssFeedItemByIdCachedBatch([ctx.params.id!])
   ctx.assert(item, 404, 'RSS feed item not found')
 
-  ctx.set('Cache-Control', 'private, no-store')
-  if (!currentUser) setPublicCacheHeaders(ctx)
-
   const output: Record<string, unknown> = {
     rss_feed_item: proxyRssFeedItemCoverArt(item),
     rss_feed_item_election: getRssFeedItemElectionByIdCachedBatch([item.id]).then(
@@ -71,8 +68,14 @@ app.route('/api/v1/rss-feed-items/:id').get(async (ctx: Context) => {
     )
   }
 
-  ctx.setType('json')
-  await ctx.pipeline(streamJsonObject(output))
+  // The dialog needs the whole article. A failed sidecar must produce an error
+  // response before any part of a successful JSON body reaches the browser.
+  const fields = await Promise.all(
+    Object.entries(output).map(async ([key, value]) => [key, await value] as const),
+  )
+  ctx.set('Cache-Control', 'private, no-store')
+  if (!currentUser) setPublicCacheHeaders(ctx)
+  ctx.json(Object.fromEntries(fields))
 })
 
 app.route('/api/v1/rss-feed-items/:id/follow-context').get(async (ctx: Context) => {

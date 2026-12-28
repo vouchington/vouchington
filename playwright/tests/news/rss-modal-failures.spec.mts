@@ -31,7 +31,12 @@ let feedId = ''
 let topicId = ''
 const items: Array<{ id: string; urlId: string; title: string }> = []
 
-const SERVER_FAILURE = [{ pattern: /\/news\?/, reason: 'The spec makes the Server Function fail.' }]
+const SERVER_FAILURE = [
+  {
+    pattern: /\/api\/v1\/rss-feed-items\/[\da-f-]{36}$/,
+    reason: 'The spec fails the requested article read.',
+  },
+]
 
 test.describe('RSS item dialog failures', () => {
   test.beforeAll(async () => {
@@ -114,6 +119,13 @@ test.describe('RSS item dialog failures', () => {
   // Transport faults step between readable articles, so a retry can succeed.
   const transportCases = [
     {
+      kind: 'stalled',
+      button: previous,
+      from: 1,
+      title: 'Previous survives a stalled step and retries',
+    },
+    { kind: 'stalled', button: next, from: 0, title: 'Next survives a stalled step and retries' },
+    {
       kind: 'aborted',
       button: next,
       from: 0,
@@ -149,7 +161,11 @@ test.describe('RSS item dialog failures', () => {
       test(title, async ({ page }) => {
         const dialog = await openItem(page, from)
         const openUrl = page.url()
-        const fault = await breakDialogStep(page, '/news', kind)
+        const fault = await breakDialogStep(
+          page,
+          items[button === next ? from + 1 : from - 1]!.id,
+          kind,
+        )
 
         await dialog.getByTestId(button).click()
         await expect(dialog.getByRole('alert')).toHaveText(ERROR)
@@ -158,11 +174,11 @@ test.describe('RSS item dialog failures', () => {
         await expect(dialog).toContainText(items[from]!.title)
         await expect(dialog.getByTestId(button)).toBeEnabled()
 
-        await fault.clear()
         await dialog.getByTestId(button).click()
         await expect(page).not.toHaveURL(openUrl)
         await expect(dialog).toContainText(items[button === next ? from + 1 : from - 1]!.title)
         await expect(dialog.getByRole('alert')).toHaveCount(0)
+        await fault.clear()
       })
     }
   })
@@ -222,7 +238,7 @@ test.describe('RSS item dialog failures', () => {
     for (const { kind, dismiss, title } of stepCases) {
       test(title, async ({ page }) => {
         const dialog = await openItem(page, 0)
-        const fault = await breakDialogStep(page, '/news', kind)
+        const fault = await breakDialogStep(page, items[1]!.id, kind)
         await dialog.getByTestId(next).click()
         await expect.poll(() => fault.hits()).toBe(1)
 
