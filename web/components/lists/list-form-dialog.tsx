@@ -102,6 +102,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
             </Label>
             <Input
               id={`${id}-name`}
+              disabled={saving}
               value={name}
               onChange={event => setName(event.target.value)}
               required
@@ -121,6 +122,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
             </Label>
             <Textarea
               id={`${id}-description`}
+              disabled={saving}
               value={description}
               onChange={event => setDescription(event.target.value)}
               aria-invalid={descriptionTooLong}
@@ -138,6 +140,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
               {t('extracted.lists.listFormDialog.whoCanSeeIt_5d34a0f3')}
             </Label>
             <RadioGroup
+              disabled={saving}
               aria-labelledby={`${id}-visibility`}
               value={visibility}
               onValueChange={value => setVisibility(value as List['visibility'])}
