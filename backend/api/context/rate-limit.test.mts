@@ -10,10 +10,7 @@ import { recordBotChallengeClearance } from '@services/captcha/bot-challenge-cle
 import { routeRateLimitConfig } from '@services/route-rate-limits/config'
 import { BOT_CHALLENGE_ACTION_TAG, BOT_CHALLENGE_REQUIRED } from '@ts-shared/utils/bot-challenge'
 import { overrideUncheckedDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import {
-  enforceLowScoreBotChallenge,
-  markEnforcesLowScoreBotChallenge,
-} from '../bot-challenge.mts'
+import { enforceLowScoreBotChallenge, markEnforcesLowScoreBotChallenge } from '../bot-challenge.mts'
 import applyRateLimitContext from './rate-limit.mts'
 
 function getExtensions() {
@@ -25,9 +22,7 @@ function getExtensions() {
 
 function uniqueTestIpv6(): string {
   const bytes = randomBytes(8)
-  const groups = Array.from({ length: 4 }, (_, index) =>
-    bytes.readUInt16BE(index * 2).toString(16),
-  )
+  const groups = Array.from({ length: 4 }, (_, index) => bytes.readUInt16BE(index * 2).toString(16))
   return `2001:db8::${groups.join(':')}`
 }
 
