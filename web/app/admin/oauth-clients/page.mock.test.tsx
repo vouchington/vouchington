@@ -1,7 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import type { ListResponse } from '@/types/api-responses'
 import type { AdminOAuthClientListItem } from '@/types/oauth-apps'
@@ -37,23 +37,6 @@ vi.mock(import('@/components/admin/admin-page-header'), () => ({
       <h1>{title}</h1>
       {children}
     </header>
-  ),
-}))
-
-vi.mock(import('@/components/admin/admin-table-shell'), () => ({
-  AdminTableShell: ({
-    children,
-    emptyMessage,
-    isEmpty,
-  }: {
-    children: ReactNode
-    emptyMessage?: string
-    isEmpty?: boolean
-  }) => (
-    <div>
-      {children}
-      {isEmpty && emptyMessage ? <p>{emptyMessage}</p> : null}
-    </div>
   ),
 }))
 
@@ -139,11 +122,16 @@ describe('AdminOAuthClientsPage', () => {
     )
   })
 
-  it('shows an empty row when no apps match the filter', async () => {
+  it('renders the empty state outside the table scroll region when no apps match the filter', async () => {
     getAdminOAuthClientsMock.mockResolvedValue(emptyPage)
     await renderPage()
 
-    expect(screen.getByText('No OAuth apps match this filter.')).toBeInTheDocument()
+    expect(screen.getByText('No OAuth apps match this filter.')).toBeVisible()
+    expect(
+      within(screen.getByRole('region', { name: 'OAuth Apps' })).queryByText(
+        'No OAuth apps match this filter.',
+      ),
+    ).not.toBeInTheDocument()
   })
 
   it('links to the next and first pages while keeping the filter', async () => {
