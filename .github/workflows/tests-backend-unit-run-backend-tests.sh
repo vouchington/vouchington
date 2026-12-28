@@ -132,26 +132,39 @@ vitest_status=0
   if [ "${CI_BUDGET_SHARD:-0}" = "$shard_index" ]; then
     pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-platform-stats-cache
   else
-    # The queue files are a subset of the timing-balanced list. With no list, split
-    # that project independently across the same non-budget shards as Vitest.
-    queue_list=$(node "$GITHUB_WORKSPACE/ci/vitest/backend-queue.mts" "${shard_args[@]}") || exit 1
-    read -r -a queue_files <<<"$queue_list"
+    # Both runners consume the same assignment. Do not start Vitest for a Bun-only list,
+    # or Bun for an empty subset (it would run the whole project).
+    declare -A native_files=()
+    native_count=0
+    for project in backend-real-glide-mq backend/analytics-integration backend-mocks backend-migration-initializers; do
+      native_files[$project]=$(node "$GITHUB_WORKSPACE/ci/vitest/backend-bun.mts" "$project" "${shard_args[@]}") || exit 1
+      read -r -a assigned <<<"${native_files[$project]}"
+      native_count=$((native_count + ${#assigned[@]}))
+    done
     mixed=0
-    if [ -z "${CI_SHARD_FILES:-}" ] || [ "${#shard_args[@]}" -gt "${#queue_files[@]}" ]; then
-      pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend/analytics-integration --project backend-data-stores --project backend-mocks --project backend-migration-initializers "${shard_args[@]}" || exit $?
+    if [ -z "${CI_SHARD_FILES:-}" ] || [ "${#shard_args[@]}" -gt "$native_count" ]; then
+      pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-data-stores "${shard_args[@]}" || exit $?
       mixed=1
     fi
-    if [ "${#queue_files[@]}" -gt 0 ]; then
-      export VITEST_MAX_WORKERS="$vitest_workers"
-      coverage_args=()
+    export VITEST_MAX_WORKERS="$vitest_workers"
+    run_backend_bun() {
+      # The last argument of each literal runner command is the project name.
+      local project=${!#} status=0
+      local -a files coverage_args=()
+      read -r -a files <<<"${native_files[$project]}"
+      if [ "${#files[@]}" -eq 0 ]; then return 0; fi
       if [ "$VITEST_COVERAGE_ENABLED" = true ]; then
-        coverage_args=(--coverage-dir coverage-bun/backend-real-glide-mq)
+        coverage_args=(--coverage-dir "coverage-bun/$project")
       fi
-      queue_status=0
-      bun --no-env-file test-helpers/bun-test/run.mts backend-real-glide-mq --junit queue.junit.xml "${coverage_args[@]}" "${queue_files[@]}" || queue_status=$?
-      python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" "$mixed" || exit 1
-      exit "$queue_status"
-    fi
+      "$@" --junit "${project//\//-}.junit.xml" "${coverage_args[@]}" "${files[@]}" || status=$?
+      python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" "$mixed" "$project" || return 1
+      mixed=1
+      return "$status"
+    }
+    run_backend_bun bun --no-env-file test-helpers/bun-test/run.mts backend-real-glide-mq || exit $?
+    run_backend_bun bun --no-env-file test-helpers/bun-test/run.mts backend/analytics-integration || exit $?
+    run_backend_bun bun --no-env-file test-helpers/bun-test/run.mts backend-mocks || exit $?
+    run_backend_bun bun --no-env-file test-helpers/bun-test/run.mts backend-migration-initializers || exit $?
   fi
 ) 2>&1 | tee backend-unit-output.log | console_filter || vitest_status=$?
 # Fails the shard when the tests left state their rules forbid (ci/backend-leak-check.sql) and names

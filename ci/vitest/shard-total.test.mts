@@ -105,6 +105,15 @@ describe('shard-total CLI for a selection with budget and other files', () => {
     expect(shardTotal(selectionOf(835).slice(1))).toBe(2)
   })
 
+  it('splits a selection dominated by isolated workers before reserving the budget shard', () => {
+    const mocks = Array.from({ length: 180 }, (_, i) => `backend/${i}.mock.test.mts`)
+    const isolated = [...mocks, 'backend/test.real-glide.test.mts']
+    expect(shardTotal(mocks)).toBe(1)
+    expect(shardTotal(isolated)).toBe(2)
+    expect(shardTotal([budget, ...isolated])).toBe(3)
+    expect(shardTotal(isolated, '300')).toBe(1)
+  })
+
   it('stays within the matrix cap', () => {
     expect(shardTotal(selectionOf(GITHUB_MATRIX_MAX_JOBS), '1')).toBe(GITHUB_MATRIX_MAX_JOBS)
   })

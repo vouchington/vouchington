@@ -4,7 +4,7 @@ type Suite = {
   timeoutMs: number
   bail?: number
   maxWorkers?: number
-  emulators?: 'aws' | 'aws-gcs'
+  emulators?: 'aws' | 'aws-gcs' | 'stores-aws'
   // Resolve the `browser` exports of packages. Always on when the project's environment is a DOM.
   browserExports?: boolean
 }
@@ -12,6 +12,19 @@ type Suite = {
 export const suites: Record<string, Suite> = {
   'backend-no-data-mocks': { isolate: true, timeoutMs: 5_000, bail: 3, emulators: 'aws-gcs' },
   'backend-real-glide-mq': { isolate: true, timeoutMs: 5_000, bail: 3, emulators: 'aws' },
+  'backend/analytics-integration': {
+    isolate: true,
+    timeoutMs: 5_000,
+    bail: 3,
+    emulators: 'stores-aws',
+  },
+  'backend-mocks': { isolate: true, timeoutMs: 5_000, bail: 3, emulators: 'stores-aws' },
+  'backend-migration-initializers': {
+    isolate: true,
+    timeoutMs: 5_000,
+    bail: 3,
+    emulators: 'stores-aws',
+  },
   'backend-modules': { isolate: false, timeoutMs: 5_000 },
   'backend-script-units': { isolate: true, timeoutMs: 5_000, bail: 3 },
   'backend/services/analytics': { isolate: true, timeoutMs: 5_000 },
@@ -39,7 +52,7 @@ export const suites: Record<string, Suite> = {
   'lambdas-mocks': { isolate: true, timeoutMs: 5_000 },
   'web-integration': { isolate: false, timeoutMs: 5_000, bail: 3 },
   // Reuse one API graph across the shard while the Node parent owns the stores and emulator.
-  'web-api': { isolate: false, timeoutMs: 5_000, bail: 3, maxWorkers: 1 },
+  'web-api': { isolate: false, timeoutMs: 5_000, bail: 3, maxWorkers: 1, emulators: 'stores-aws' },
   web: { isolate: true, timeoutMs: 5_000 },
   // A Node project whose files render client components, some under a per-file jsdom comment.
   'web-storybook': { isolate: true, timeoutMs: 5_000, browserExports: true },
@@ -65,11 +78,11 @@ export function nodeSetup(project: string, suite: Suite): NodeSetup | undefined 
       requiredPreloads: [],
     }
   }
-  if (project === 'web-api') {
+  if (suite.emulators === 'stores-aws') {
     // The shared scope preload reports caught violations under Bun. Other Vitest
     // database runners have additional file or worker checks and remain unsupported.
     return {
-      command: [awsWrapper, 'web-api'],
+      command: [awsWrapper, suite.emulators],
       globalSetup: ['./test-helpers/vitest.setup.data-stores.mts', awsSetup],
       runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
       requiredPreloads: ['./test-helpers/vitest.setup.shared-db-scope-guard.mts', awsPreload],

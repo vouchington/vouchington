@@ -4,7 +4,7 @@ import { runWebChild } from './web-child.mts'
 // Keep emulator provisioning in Node. Bun's test workers share the same private emulator and
 // install its CA and credentials in vitest.setup.aws-emulator.mts before test modules load.
 const [emulators, bun, ...args] = process.argv.slice(2)
-if (!bun || !['aws', 'aws-gcs', 'web-api'].includes(emulators))
+if (!bun || !['aws', 'aws-gcs', 'stores-aws'].includes(emulators))
   throw new Error('Expected the Bun executable and test arguments')
 
 async function setupServices() {
@@ -12,9 +12,9 @@ async function setupServices() {
     emulators === 'aws-gcs'
       ? await import('../../backend/test-helpers/vitest.setup.gcs-emulator-server.mts')
       : undefined
-  if (emulators === 'web-api') await import('./register-backend-aliases.mts')
+  if (emulators === 'stores-aws') await import('./register-backend-aliases.mts')
   const stores =
-    emulators === 'web-api' ? await import('../vitest.setup.data-stores.mts') : undefined
+    emulators === 'stores-aws' ? await import('../vitest.setup.data-stores.mts') : undefined
 
   async function closeServices() {
     try {

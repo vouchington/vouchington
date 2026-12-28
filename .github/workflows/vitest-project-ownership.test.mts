@@ -34,11 +34,8 @@ const bunRunner = 'test-helpers/bun-test/run.mts'
 const bunCommands = new Map<string, string>()
 for (const project of Object.keys(projectToJob())) {
   const command = `bun --no-env-file ${bunRunner} ${project}`
-  if (project === 'backend-real-glide-mq') {
-    bunCommands.set(
-      `${command} --junit queue.junit.xml "\${coverage_args[@]}" "\${queue_files[@]}" || queue_status=$?`,
-      project,
-    )
+  if (projectToJob()[project] === 'test-backend-unit') {
+    bunCommands.set(`run_backend_bun ${command} || exit $?`, project)
     continue
   }
   // The schema suite runs serially under a process-group deadline.
@@ -116,7 +113,7 @@ describe('Vitest project ownership <-> workflow --project commands', () => {
           if (
             project &&
             (command.startsWith('run_vitest_with_selection ') ||
-              project === 'backend-real-glide-mq')
+              command.startsWith('run_backend_bun '))
           )
             planned.add(project)
         }

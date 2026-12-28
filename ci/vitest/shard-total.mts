@@ -55,7 +55,15 @@ function resolveSelectedShardTotal(
   const { budget, ordinary } = splitBudgetFiles(job, selected)
   const reserved = budget.length > 0 && ordinary.length > 0 ? 1 : 0
   const sized = reserved === 1 ? ordinary : selected
-  const total = resolveShardTotalFromSuiteCount(job, sized.length, filesPerShardOverride)
+  let total = resolveShardTotalFromSuiteCount(job, sized.length, filesPerShardOverride)
+  // A launcher change selects both isolated suites together. Their separate runtimes
+  // run sequentially and cannot share the data-store project's warm module graph.
+  if (job === 'test-backend-unit' && !filesPerShardOverride) {
+    const isolated = ordinary.filter(
+      file => file.endsWith('.mock.test.mts') || file.endsWith('.real-glide.test.mts'),
+    )
+    total = Math.max(total, shardTotalFor(isolated.length, 180))
+  }
   return Math.min(GITHUB_MATRIX_MAX_JOBS, Math.min(sized.length, total) + reserved)
 }
 

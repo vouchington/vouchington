@@ -76,6 +76,13 @@ if (
 const setupFiles = (projectTest.setupFiles ?? []).map(
   file => `./${relative(root, resolve(root, file))}`,
 )
+// The application and worker preloads bind the PostgreSQL exports on import.
+if (
+  project === 'backend-migration-initializers' &&
+  setupFiles[0] !== './backend/test-helpers/vitest.setup.migration-initializers.mts'
+) {
+  throw new Error(`${project}: migration mock must be the first project preload`)
+}
 for (const required of setup?.requiredPreloads ?? []) {
   if (!setupFiles.includes(required)) throw new Error(`${project}: missing preload ${required}`)
 }

@@ -95,6 +95,9 @@ vitest:
         targets:
           - backend-no-data-mocks
           - backend-real-glide-mq
+          - backend/analytics-integration
+          - backend-mocks
+          - backend-migration-initializers
           - backend-modules
           - backend-script-units
           - backend-test-helpers
@@ -114,12 +117,22 @@ vitest:
         targets:
           - backend-no-data-mocks
           - backend-real-glide-mq
+          - backend/analytics-integration
+          - backend-mocks
+          - backend-migration-initializers
           - backend/data-stores/analytics
           - web-api
       - name: bun-setup-aliases
         paths:
           - test-helpers/bun-test/register-backend-aliases.mts
-        targets: [web-api, web-integration]
+        targets:
+          [
+            web-api,
+            web-integration,
+            backend/analytics-integration,
+            backend-mocks,
+            backend-migration-initializers,
+          ]
       # The planner misses test.runner paths (jongleberry/no-mistakes#10063).
       # Both the data-store and private cache runners extend the shared guard.
       - name: shared-db-guard
@@ -166,9 +179,10 @@ vitest:
           - backend/data-stores/analytics
           - backend/services/analytics
           - backend/analytics-integration
-      - name: backend-queue-shard
+      - name: backend-bun-shard
         paths:
-          - ci/vitest/backend-queue.mts
+          - ci/vitest/backend-bun.mts
+          - ci/vitest/shard-total.mts
           - .github/workflows/backend-unit/merge.py
           - .github/workflows/tests-backend-unit-run-backend-tests.sh
         targets:
