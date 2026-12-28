@@ -292,7 +292,7 @@
   },
   "GET /api/v1/communities/:idOrSlug/list-items/domains": {
     "cold": 5,
-    "warm": 3,
+    "warm": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/posts": {
@@ -311,8 +311,8 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/urls": {
-    "cold": 5,
-    "warm": 3,
+    "cold": 6,
+    "warm": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/members": {
@@ -1497,12 +1497,12 @@
   },
   "GET /api/v1/users/:username/landing-page": {
     "cold": 4,
-    "warm": 4,
+    "warm": 3,
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/users/:username/landing-pages/:slug": {
     "cold": 4,
-    "warm": 4,
+    "warm": 3,
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/valkey/cache-groups": {

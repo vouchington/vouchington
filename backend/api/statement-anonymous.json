@@ -95,8 +95,8 @@
   },
   "GET /api/v1/communities/:idOrSlug/list-items/domains": {
     "cold": 3,
-    "warm": 2,
-    "reason": "Uncached reads via searchCommunityListItems, getUrlHostnamesByAnyBatch",
+    "warm": 1,
+    "reason": "Read current community list membership after edits and removals.",
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/posts": {
@@ -118,9 +118,9 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/urls": {
-    "cold": 3,
-    "warm": 2,
-    "reason": "Uncached reads via searchCommunityListItems, getUrlsByIdBatch",
+    "cold": 4,
+    "warm": 1,
+    "reason": "Read current community list membership after edits and removals.",
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/members": {
@@ -486,14 +486,14 @@
   },
   "GET /api/v1/users/:username/landing-page": {
     "cold": 4,
-    "warm": 4,
-    "reason": "Uncached reads via getPublicUserByAny, getPublicLandingPage, getLandingPageItemRows, isUserSearchIndexable",
+    "warm": 3,
+    "reason": "Check current page, items and owner indexability after edits or removals.",
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/users/:username/landing-pages/:slug": {
     "cold": 4,
-    "warm": 4,
-    "reason": "Uncached reads via getPublicUserByAny, getPublicLandingPage, getLandingPageItemRows, isUserSearchIndexable",
+    "warm": 3,
+    "reason": "Check current page, items and owner indexability after edits or removals.",
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/web-search": {

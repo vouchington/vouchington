@@ -17,7 +17,7 @@ import {
   removeCommunityListItem,
   searchCommunityListItems,
 } from '@services/communities'
-import { getUrlsByIdBatch } from '@services/urls'
+import { getUrlsByIdCachedBatch } from '@services/entity-fetch'
 import { indexById } from '@modules/utils'
 
 app
@@ -53,7 +53,7 @@ app
       })),
       page_info: result.page_info,
       community_list_items: indexById(result.results),
-      urls: getUrlsByIdBatch(entityIds).then(urls =>
+      urls: getUrlsByIdCachedBatch(entityIds).then(urls =>
         urls.reduce<Record<string, unknown>>((acc, url) => {
           if (url) acc[url.id] = url
           return acc

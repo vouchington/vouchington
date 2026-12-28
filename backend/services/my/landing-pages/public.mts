@@ -1,6 +1,7 @@
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { getPublicUserByAny, getUserDisplayName, isUserSearchIndexable } from '@services/users'
+import { getUserPublicByAnyCached } from '@services/users/get-public-cached'
+import { getUserDisplayName, isUserSearchIndexable } from '@services/users'
 import { validateLandingPageSlug } from './shared.mts'
 import { resolveLandingPageWithItems } from './resolve-items.mts'
 import type { LandingPage, LandingPageItem, PublicLandingPage } from './types.mts'
@@ -9,7 +10,7 @@ export async function getPublicLandingPage(
   username: string,
   slug?: string,
 ): Promise<PublicLandingPage | null> {
-  const user = await getPublicUserByAny(username)
+  const user = await getUserPublicByAnyCached(username)
   if (!user?.username) return null
 
   const pageQuery = sql`/* getPublicLandingPage */
