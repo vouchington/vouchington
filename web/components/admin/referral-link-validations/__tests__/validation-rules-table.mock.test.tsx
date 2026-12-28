@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ValidationRuleForm } from '../validation-rule-form'
 import { ValidationRulesTable } from '../validation-rules-table'
 import { deleteReferralLinkValidationRule } from '@/lib/api/client/referral-link-validations'
 import onError, { onSuccess } from '@/lib/on-error'
@@ -15,15 +16,27 @@ vi.mock(import('@/lib/on-error'), () => ({
   onSuccess: vi.fn<VitestLooseMock>(),
 }))
 
+type ValidationRuleFormProps = React.ComponentProps<typeof ValidationRuleForm>
+
+let finishSave: () => void
+
 // ValidationRuleForm is rendered inside ValidationRulesTable; stub it out
 vi.mock(import('../validation-rule-form'), () => ({
-  ValidationRuleForm: ({ onCancel }: { onCancel?: () => void }) => (
+  ValidationRuleForm: ({ existing, onSaved, onCancel }: ValidationRuleFormProps) => (
     <div data-testid='mock-validation-rule-form'>
       <button
         type='button'
         onClick={onCancel}
       >
         Cancel Form
+      </button>
+      <button
+        type='button'
+        onClick={() => {
+          finishSave = () => onSaved?.({ ...existing!, user_error_text: 'Use your own link' })
+        }}
+      >
+        Save {existing?.hostname}
       </button>
     </div>
   ),
@@ -149,6 +162,23 @@ describe('ValidationRulesTable', () => {
         expect.objectContaining({ fallback: 'Failed to delete rule' }),
       )
     })
+  })
+
+  it('keeps the rule you opened when an earlier save finishes', () => {
+    const { container } = render(
+      <ValidationRulesTable
+        validationId='val-1'
+        initialRules={[rule, { ...rule, id: 'rule-2', hostname: 'amex.com' }]}
+      />,
+    )
+
+    fireEvent.click(container.querySelector('[data-pw="rule-edit-rule-1"]')!)
+    fireEvent.click(screen.getByRole('button', { name: 'Save chase.com' }))
+    fireEvent.click(container.querySelector('[data-pw="rule-edit-rule-2"]')!)
+    act(() => finishSave())
+
+    expect(screen.getByText('Use your own link')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save amex.com' })).toBeInTheDocument()
   })
 
   it('keeps the keyboard focus through an edit and a delete', async () => {

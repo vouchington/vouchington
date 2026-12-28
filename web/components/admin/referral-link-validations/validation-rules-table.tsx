@@ -72,7 +72,7 @@ export function ValidationRulesTable({ validationId, initialRules }: ValidationR
 
   function handleRuleUpdated(updated: ReferralLinkValidationRule) {
     setRules(prev => prev.map(r => (r.id === updated.id ? updated : r)))
-    setEditingId(null)
+    setEditingId(current => (current === updated.id ? null : current))
   }
 
   function handleRuleCreated(rule: ReferralLinkValidationRule) {

@@ -26,13 +26,21 @@ rule:
   all:
     - has:
         field: function
-        regex: '^set(\w*(Editing|Confirming|Renaming|Linking|Dialog)\w*Id|ActiveAction|RequestFor)$'
+        regex: '^set(\w*(Editing|Confirming|Renaming|Linking|Dialog)\w*Id|Rejection|LinkDraft|RequestFor)$'
     - has:
         field: arguments
         has:
           kind: 'null'
+    # An `await` before the close, or before any block around it, within the same function.
     - inside:
-        kind: expression_statement
+        stopBy:
+          any: &functions
+            - kind: arrow_function
+            - kind: function_declaration
+            - kind: function_expression
+            - kind: method_definition
+        not:
+          any: *functions
         follows:
           stopBy: end
           has:
@@ -48,12 +56,28 @@ examples:
     isValid: false
     file: 'web/components/a.ts'
   - code: |
-      async function reject(id: string) { await rejectApplication(id); setActiveAction(null) }
+      async function reject(id: string) { await rejectApplication(id); setRejection(null) }
     isValid: false
     file: 'web/components/a.tsx'
   - code: |
       async function save(id: string) { await run(id, async () => { await updateLink(id); setEditingId(null) }) }
     isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      async function link(id: string) { await linkHashtag(id); setLinkDraft(null) }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      async function save(id: string) { const result = await updateLink(id); if (result.ok) { setEditingId(null) } }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      async function save(id: string) { if (await updateLink(id)) setEditingId(null) }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      function Links() { async function load() { await fetchLinks() } function cancel() { setEditingId(null) } }
+    isValid: true
     file: 'web/components/a.tsx'
   - code: |
       async function save(id: string) { await updateLink(id); setEditingId(current => (current === id ? null : current)) }
