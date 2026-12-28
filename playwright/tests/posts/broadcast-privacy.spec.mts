@@ -1,3 +1,4 @@
+import { insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsAdmin } from '../../helpers/auth.mts'
@@ -82,6 +83,39 @@ test.describe('Post Broadcast & Privacy', () => {
     await reloadPage(page)
 
     await expect(page.getByTestId('status-page-title')).toContainText('Page not found')
+  })
+
+  test('a rename from an older editor keeps the newer private audience', async ({
+    page,
+    context,
+  }) => {
+    const slug = `walk-${randomSuffix()}`
+    const id = await insertTestPost({
+      slug,
+      title: 'Walking routes',
+      markdown: 'An afternoon walk near the docks.',
+      postType: 'discussion',
+      createdById: '019f0000-0000-7000-8000-000000000000',
+    })
+    const older = await context.newPage()
+    for (const editor of [older, page]) {
+      await navigateTo(editor, `/discussion/${slug}/edit`)
+      await expect(editor.getByTestId('post-form-title-input')).toHaveValue('Walking routes')
+    }
+    await page.getByTestId('post-form-advanced-toggle').click()
+    await page.getByTestId('post-form-audience-trigger').press(' ')
+    await page.getByTestId('post-form-audience-followers').click()
+    await page.getByTestId('post-form-visibility-trigger').press(' ')
+    await page.getByTestId('post-form-visibility-private').click()
+    await page.getByTestId('post-form-submit').click()
+    await expect(page.getByTestId('post-detail-heading')).toBeVisible()
+    await older.getByTestId('post-form-title-input').fill('Evening routes')
+    await older.getByTestId('post-form-submit').click()
+    await expect(older.getByTestId('post-detail-heading')).toContainText('Evening routes')
+    await approvePostClearance(older, id)
+    await logout(older)
+    await reloadPage(older)
+    await expect(older.getByTestId('status-page-title')).toContainText('Page not found')
   })
 
   test('anonymous posts hide authors after logout', async ({ page }) => {

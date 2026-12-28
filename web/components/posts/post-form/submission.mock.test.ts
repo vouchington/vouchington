@@ -30,6 +30,7 @@ function buildInput(): SubmitPostInput {
   } as unknown as Post
 
   return {
+    initialAudience: { broadcast: 'everyone', privacy: 'public', isAnonymous: false },
     broadcast: 'everyone',
     contentLocked: false,
     experienceTemplateKey: 'credit_card',
@@ -54,6 +55,17 @@ function buildInput(): SubmitPostInput {
 
 describe('submitPost experience updates', () => {
   afterEach(() => vi.clearAllMocks())
+
+  it('patches only the audience fields changed in this editor', async () => {
+    const input = buildInput()
+    input.isAnonymous = true
+    mockUpdatePost.mockResolvedValue({ post: input.post! } as never)
+    await submitPost(input, t)
+    const changes = mockUpdatePost.mock.calls[0]![1]
+    expect(changes).toHaveProperty('is_anonymous', true)
+    expect(changes).not.toHaveProperty('privacy')
+    expect(changes).not.toHaveProperty('broadcast')
+  })
 
   it('omits unchanged experience data when saving an unrelated edit', async () => {
     const input = buildInput()
