@@ -8,6 +8,14 @@
   projects:
     - web
 
+- name: web component spreads use the Playwright test ID attribute
+  rule: playwright-consistent-component-attribute
+  scope: repository
+  include: ['web/**/*.tsx']
+  options:
+    canonicalAttribute: data-pw
+    selectorAttributes: [data-testid, data-pw]
+
 - name: web unique HTML IDs
   rule: playwright-unique-html-ids
   projects:
