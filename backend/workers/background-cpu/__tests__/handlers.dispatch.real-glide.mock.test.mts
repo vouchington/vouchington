@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireBackgroundCpuJob } from '@queues/background-cpu/enqueues/registry'
+import { acquireEmbeddingCreationCooldown } from '@voucha/test-helpers/embedding-creation-cooldown'
 import { waitForQueueDomainTestResult } from '@voucha/test-helpers/queue-domain-controls'
 import { useRealGlideRoutingWorker } from '@voucha/test-helpers/real-glide-routing-worker'
 import { BACKGROUND_CPU_QUEUE_NAME, type BackgroundCpuDomain } from '@queues/background-cpu/config'
@@ -10,8 +11,22 @@ import { BACKGROUND_CPU_HANDLERS } from '../processors/handlers.mts'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
+const MALFORMED_IMAGE_CREATION_CASE = {
+  name: 'gemini-embeddings.create_images',
+  domain: 'gemini-embeddings',
+  data: { cursor: 'invalid' },
+  message: 'Invalid embedding scan cursor',
+} as const
+
+type MalformedDispatchCase = {
+  name: Parameters<typeof requireBackgroundCpuJob>[0]
+  domain: BackgroundCpuDomain
+  data: Record<string, unknown>
+  message: string
+}
+
 describe('background-cpu production routing through real GlideMQ', () => {
-  const { trackMutation, startWorker } = useRealGlideRoutingWorker<
+  const { trackMutation, startWorker, close } = useRealGlideRoutingWorker<
     BackgroundCpuDomain,
     ReturnType<typeof createBackgroundCpuWorker>
   >({
@@ -24,6 +39,30 @@ describe('background-cpu production routing through real GlideMQ', () => {
   beforeEach(context => {
     currentSignal = context.signal
   })
+
+  async function dispatchMalformedJob(signal: AbortSignal, testCase: MalformedDispatchCase) {
+    const { queue, events, worker } = await startWorker(signal, [testCase.domain])
+    const failed = waitForQueueDomainTestResult(once(events, 'failed', { signal }), signal)
+    const workerFailed = waitForQueueDomainTestResult(once(worker, 'failed', { signal }), signal)
+    const activeJobIds: string[] = []
+    worker.on('active', activeJob => activeJobIds.push(activeJob.id))
+    const definition = requireBackgroundCpuJob(testCase.name)
+    const job = await trackMutation(signal, () =>
+      queue.add(definition.name, testCase.data, { ...definition.options, attempts: 1 }),
+    )
+    if (!job) throw new Error('Expected malformed CPU job')
+
+    const [[event], [failedJob, error]] = await Promise.all([failed, workerFailed])
+    const stored = await queue.getJob(job.id)
+    const storedFailure = stored
+      ? {
+          state: await stored.getState(),
+          failedReason: stored.failedReason,
+          attemptsMade: stored.attemptsMade,
+        }
+      : null
+    return { job, definition, event, failedJob, error, activeJobIds, storedFailure }
+  }
 
   it.each([
     {
@@ -57,48 +96,48 @@ describe('background-cpu production routing through real GlideMQ', () => {
       message: 'Post job requires id in job.data',
     },
     {
-      name: 'gemini-embeddings.create_images',
-      domain: 'gemini-embeddings',
-      data: { cursor: 'invalid' },
-      message: 'Invalid embedding scan cursor',
-    },
-    {
       name: 'ai-spend-cap.recheck',
       domain: 'ai-spend-cap',
       data: { day: 'invalid', generation: randomUUID() },
       message: 'Invalid UTC day: invalid',
     },
   ] as const)('rejects malformed $name payloads in their domain runner', async testCase => {
-    const signal = currentSignal
-    const { queue, events, worker } = await startWorker(signal, [testCase.domain])
-    const failed = waitForQueueDomainTestResult(once(events, 'failed', { signal }), signal)
-    const workerFailed = waitForQueueDomainTestResult(once(worker, 'failed', { signal }), signal)
-    const activeJobIds: string[] = []
-    worker.on('active', activeJob => activeJobIds.push(activeJob.id))
-    const definition = requireBackgroundCpuJob(testCase.name)
-    const job = await trackMutation(signal, () =>
-      queue.add(definition.name, testCase.data, { ...definition.options, attempts: 1 }),
-    )
-    if (!job) throw new Error('Expected malformed CPU job')
-
-    const [[event], [failedJob, error]] = await Promise.all([failed, workerFailed])
+    const { job, definition, event, failedJob, error, activeJobIds, storedFailure } =
+      await dispatchMalformedJob(currentSignal, testCase)
     expect(event).toMatchObject({ jobId: job.id, failedReason: testCase.message })
     expect(failedJob).toMatchObject({ id: job.id, failedReason: testCase.message })
     expect(activeJobIds.filter(id => id === job.id)).toEqual([job.id])
     expect(error).toMatchObject({ message: testCase.message })
-    const stored = await queue.getJob(job.id)
-    const storedFailure = stored
-      ? {
-          state: await stored.getState(),
-          failedReason: stored.failedReason,
-          attemptsMade: stored.attemptsMade,
-        }
-      : null
     expect(storedFailure).toEqual(
       definition.options.removeOnFail === true
         ? null
         : { state: 'failed', failedReason: testCase.message, attemptsMade: 1 },
     )
+  })
+
+  describe('with reserved creation cooldown', () => {
+    // no-mistakes-timeout-reason: advisory lock serializes shared embedding creation cooldown fixture across forks
+    beforeEach(async ({ signal }) => {
+      const cooldown = await acquireEmbeddingCreationCooldown(signal)
+      cooldown.beforeRelease(close)
+    }, 25_000)
+
+    it('rejects malformed gemini-embeddings.create_images payloads in their domain runner', async ({
+      signal,
+    }) => {
+      const testCase = MALFORMED_IMAGE_CREATION_CASE
+      const { job, definition, event, failedJob, error, activeJobIds, storedFailure } =
+        await dispatchMalformedJob(signal, testCase)
+      expect(event).toMatchObject({ jobId: job.id, failedReason: testCase.message })
+      expect(failedJob).toMatchObject({ id: job.id, failedReason: testCase.message })
+      expect(activeJobIds.filter(id => id === job.id)).toEqual([job.id])
+      expect(error).toMatchObject({ message: testCase.message })
+      expect(storedFailure).toEqual(
+        definition.options.removeOnFail === true
+          ? null
+          : { state: 'failed', failedReason: testCase.message, attemptsMade: 1 },
+      )
+    })
   })
 
   it('acknowledges a staydown job for an image that no longer exists', async ({ signal }) => {

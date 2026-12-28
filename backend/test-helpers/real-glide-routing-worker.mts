@@ -88,5 +88,9 @@ export function useRealGlideRoutingWorker<TDomain extends string, TWorker extend
     return { queue: ownedQueue, events: ownedEvents, worker: ownedWorker }
   }
 
-  return { trackMutation, startWorker }
+  return {
+    trackMutation,
+    startWorker,
+    close: () => cleanup?.() ?? Promise.resolve(),
+  }
 }
