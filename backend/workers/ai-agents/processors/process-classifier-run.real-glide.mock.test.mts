@@ -39,6 +39,15 @@ import { toClassifierRunJobData } from './classifier-run-handler.mts'
 import { getClassifierRunHandler } from './classifier-run-registry.mts'
 import { processClassifierRun } from './process-classifier-run.mts'
 
+// This worker rejects every other run, including appeal jobs from parallel files.
+vi.hoisted(() => {
+  const url = new URL(
+    process.env.VALKEY_WORKER_QUEUE_URL || process.env.VALKEY_URL || 'redis://localhost:6379',
+  )
+  url.pathname = String(crypto.getRandomValues(new Uint32Array(1))[0] || 1)
+  vi.stubEnv('VALKEY_WORKER_QUEUE_URL', url.toString())
+})
+
 vi.mock<typeof import('@modules/structured-decisions/transport')>(
   import('@modules/structured-decisions/transport'),
   async original => ({

@@ -113,15 +113,16 @@ describe('promoteDelayedJobs', () => {
 
 describe('readAllQueueJobs', () => {
   it('orders jobs added in one millisecond by their numeric counter id, not as strings', async () => {
-    const states: Record<string, { id: string; timestamp: number }[]> = {
-      waiting: [{ id: '10', timestamp: 5 }],
-      active: [{ id: '9', timestamp: 5 }],
-      delayed: [{ id: 'custom', timestamp: 5 }],
-      completed: [{ id: '100', timestamp: 6 }],
-      failed: [{ id: '99', timestamp: 6 }],
-    }
-
-    const jobs = await readAllQueueJobs({ getJobs: async state => states[state] ?? [] })
+    const jobs = await readAllQueueJobs({
+      searchJobs: async () => [
+        { id: '10', timestamp: 5 },
+        { id: '9', timestamp: 5 },
+        { id: 'custom', timestamp: 5 },
+        { id: '100', timestamp: 6 },
+        { id: '99', timestamp: 6 },
+        { id: '10', timestamp: 5 },
+      ],
+    })
 
     expect(jobs.map(job => job.id)).toEqual(['9', '10', 'custom', '99', '100'])
   })
