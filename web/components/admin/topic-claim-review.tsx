@@ -109,8 +109,10 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
           <p className='text-xs text-muted-foreground'>
             {getUserLabel(
               {
+                id: claim.claimant_user_id,
                 username: claim.claimant_username,
                 display_account: { name: claim.claimant_display_name },
+                is_deleted: claim.claimant_is_deleted ?? undefined,
               },
               t,
             )}{' '}

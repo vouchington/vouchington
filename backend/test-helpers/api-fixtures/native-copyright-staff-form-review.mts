@@ -78,6 +78,7 @@ export const reviewedStaffCase = {
       target_id: '00000000-0000-7000-8000-000000000805',
       uploaded_by_id: '00000000-0000-7000-8000-000000000821',
       uploaded_by_username: 'photo-author',
+      uploaded_by_is_deleted: false,
       image_placement: {
         image_id: '00000000-0000-7000-8000-000000000819',
         placement_id: '00000000-0000-7000-8000-000000000822',
@@ -94,6 +95,7 @@ export const reviewedStaffCase = {
       target_id: '00000000-0000-7000-8000-000000000805',
       uploaded_by_id: '00000000-0000-7000-8000-000000000824',
       uploaded_by_username: null,
+      uploaded_by_is_deleted: true,
       image_placement: null,
       match_kind: 'exact',
       hamming_distance: 0,

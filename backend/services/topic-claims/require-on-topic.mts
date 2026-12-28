@@ -53,6 +53,7 @@ export async function requireTopicClaimOnTopic(
       topic_label_destination.id AS claim_label_topic_id,
       claimant_profile.username AS claimant_username,
       claimant_profile.verified_display_name AS claimant_display_name,
+      CASE WHEN tc.claimant_user_id IS NULL THEN NULL ELSE claimant_profile.id IS NULL END AS claimant_is_deleted,
       tc.verification_token_hash,
       matched_topic.hostname_id AS current_hostname_id,
       current_hostname.hostname AS current_hostname,

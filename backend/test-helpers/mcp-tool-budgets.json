@@ -759,7 +759,7 @@
     "brand": {
       "read_my_topic_claims": {
         "measured": {
-          "list": 3812,
+          "list": 3903,
           "core": 1143
         },
         "max": {
@@ -769,7 +769,7 @@
       },
       "manage_topic_claim": {
         "measured": {
-          "list": 4754,
+          "list": 4845,
           "core": 1758
         },
         "max": {
@@ -991,7 +991,7 @@
       },
       "list_pending_topic_claims": {
         "measured": {
-          "list": 2363,
+          "list": 2454,
           "core": 278
         },
         "max": {
@@ -1001,7 +1001,7 @@
       },
       "verify_topic_claim": {
         "measured": {
-          "list": 2055,
+          "list": 2146,
           "core": 208
         },
         "max": {
@@ -1011,7 +1011,7 @@
       },
       "reject_topic_claim": {
         "measured": {
-          "list": 2153,
+          "list": 2244,
           "core": 309
         },
         "max": {
@@ -1021,7 +1021,7 @@
       },
       "revoke_topic_claim": {
         "measured": {
-          "list": 2156,
+          "list": 2247,
           "core": 312
         },
         "max": {
@@ -1171,7 +1171,7 @@
       },
       "read_user_moderation": {
         "measured": {
-          "list": 4735,
+          "list": 4822,
           "core": 1028
         },
         "max": {
@@ -1343,7 +1343,7 @@
     "legal": {
       "list_copyright_review_queue": {
         "measured": {
-          "list": 14127,
+          "list": 14224,
           "core": 300
         },
         "max": {
@@ -1373,7 +1373,7 @@
       },
       "list_repeat_infringer_accounts": {
         "measured": {
-          "list": 1083,
+          "list": 1172,
           "core": 255
         },
         "max": {

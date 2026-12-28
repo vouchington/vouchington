@@ -27,6 +27,7 @@ describe('CopyrightStaffStaydownMatches', () => {
           target_id: 'target-1',
           uploaded_by_id: 'user-1',
           uploaded_by_username: 'poster',
+          uploaded_by_is_deleted: false,
           image_placement: null,
           match_kind: 'exact',
           hamming_distance: 0,
@@ -47,5 +48,68 @@ describe('CopyrightStaffStaydownMatches', () => {
     expect(
       screen.getByRole('link', { name: `Original hosted use: ${LONG_HOSTED_URL}` }),
     ).toBeVisible()
+    expect(screen.getByRole('link', { name: '@poster' })).toBeVisible()
+  })
+
+  it('renders Unnamed user for an unnamed active uploader', () => {
+    const notice = makeCopyrightStaffQueueItem({
+      staydown_matches: [
+        {
+          id: 'match-1',
+          image_id: 'upload-1',
+          registered_image_id: 'registered-1',
+          target_id: 'target-1',
+          uploaded_by_id: 'user-1',
+          uploaded_by_username: null,
+          uploaded_by_is_deleted: false,
+          image_placement: null,
+          match_kind: 'exact',
+          hamming_distance: 0,
+          matched_at: '2026-01-02T00:00:00.000Z',
+        },
+      ],
+    })
+
+    render(
+      <CopyrightStaffStaydownMatches
+        notice={notice}
+        pending={false}
+        submitRecovery={vi.fn<() => void>()}
+      />,
+    )
+
+    expect(screen.getByText(/Unnamed user/)).toBeVisible()
+    expect(screen.queryByText(/Deleted user/)).not.toBeInTheDocument()
+  })
+
+  it('renders Deleted user for a soft-deleted uploader', () => {
+    const notice = makeCopyrightStaffQueueItem({
+      staydown_matches: [
+        {
+          id: 'match-1',
+          image_id: 'upload-1',
+          registered_image_id: 'registered-1',
+          target_id: 'target-1',
+          uploaded_by_id: 'user-1',
+          uploaded_by_username: null,
+          uploaded_by_is_deleted: true,
+          image_placement: null,
+          match_kind: 'exact',
+          hamming_distance: 0,
+          matched_at: '2026-01-02T00:00:00.000Z',
+        },
+      ],
+    })
+
+    render(
+      <CopyrightStaffStaydownMatches
+        notice={notice}
+        pending={false}
+        submitRecovery={vi.fn<() => void>()}
+      />,
+    )
+
+    expect(screen.getByText(/Deleted user/)).toBeVisible()
+    expect(screen.queryByText(/Unnamed user/)).not.toBeInTheDocument()
   })
 })

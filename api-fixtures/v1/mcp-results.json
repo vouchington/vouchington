@@ -471,6 +471,7 @@
           {
             "account_user_id": "0198ffff-0000-7000-8000-000000000032",
             "account_username": "example-account",
+            "account_is_deleted": false,
             "incident_id": "0198ffff-0000-7000-8000-000000000033",
             "is_operative": true,
             "open_review_id": "0198ffff-0000-7000-8000-000000000034",

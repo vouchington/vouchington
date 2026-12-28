@@ -37,6 +37,7 @@ describe('CopyrightRepeatInfringerActions', () => {
           {
             account_user_id: 'account-1',
             account_username: username,
+            account_is_deleted: username === null,
             incident_id: 'incident-1',
             is_operative: true,
             open_review_id: 'review-1',
@@ -76,6 +77,7 @@ describe('CopyrightRepeatInfringerActions', () => {
         {
           account_user_id: 'account-1',
           account_username: 'account-one',
+          account_is_deleted: false,
           incident_id: 'incident-1',
           is_operative: true,
           open_review_id: 'review-1',
@@ -126,6 +128,7 @@ describe('CopyrightRepeatInfringerActions', () => {
         {
           account_user_id: 'account-1',
           account_username: 'account-one',
+          account_is_deleted: false,
           incident_id: 'incident-1',
           is_operative: false,
           open_review_id: null,

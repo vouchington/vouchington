@@ -23,6 +23,7 @@ export async function selectStaffStaydownMatches(
     SELECT requested.notice_id AS copyright_notice_id, match.id, match.image_id,
       match.registered_image_id, match.target_id, match.uploaded_by_id, match.match_kind,
       match.hamming_distance, match.matched_at, uploader.username AS uploaded_by_username,
+      CASE WHEN match.uploaded_by_id IS NULL THEN NULL ELSE uploader.id IS NULL END AS uploaded_by_is_deleted,
       COALESCE(post_candidate.placement_id, surface_candidate.placement_id) AS candidate_placement_id
     FROM unnest(${noticeIds}::uuid[]) AS requested(notice_id)
     CROSS JOIN LATERAL (

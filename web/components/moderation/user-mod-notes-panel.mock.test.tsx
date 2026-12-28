@@ -46,6 +46,7 @@ const makeNote = (overrides: Partial<UserModNote> = {}): UserModNote => ({
   author_user_id: 'admin-00000001',
   author_username: 'moderator',
   author_display_name: null,
+  author_is_deleted: false,
   community_id: null,
   community_name: null,
   body: 'Test moderator note',

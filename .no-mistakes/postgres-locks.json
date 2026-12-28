@@ -76,6 +76,7 @@
 {"file":"backend/services/users/get-private-batch.mts","key":"1958cee794c00ae683147c7bf9475932#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-cases/open.mts","key":"19ca323b26bc847465b5e04913c53249#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"19daabf3eb5434c7ba3cb4d3692edf3c#1","file":"backend/services/media-delivery-safety/delivery-registry-process.mts","category":"for-update"}
+{"file":"backend/services/user-mod-notes/create.mts","key":"19e1c7c9207ac1ed5df11dec53bd02e9#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"1a1942340ee7ef4312048433ee252d2f#1","file":"backend/services/copyright-notices/email-rejection.mts","category":"for-no-key-update"}
 {"file":"backend/services/copyright-notices/retention-case-purge-children.mts","key":"1a7a5f3ffed920ddb97240b8993fc4e7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/elections-votes/shared/vote-queries.mts","key":"1abe921675ae2c050c4302bb6fbf9ae3#1","reason":"executor SQL could not be resolved","count":1}
@@ -306,7 +307,6 @@
 {"file":"backend/services/moderation-reports/get.mts","key":"70ebb16216a8343f2fa8fa6bd9e1cff6#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"710b0b94cc83dc389fccf80f241d9272#1","file":"backend/services/hostname-blocking/unblock-hostname.mts","category":"for-update"}
 {"file":"backend/services/users/update-username-publication.mts","key":"71d6a0c062029448acdcd09786ced59b#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/user-mod-notes/create.mts","key":"71e96031012a32ebd6279e7ba2290f89#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/mfa/complete-login.mts","key":"722ffc2a60184da79003cc0ef66acdb8#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"72454906f472b4eca222367be0943454#1","file":"backend/services/data-retention/cleanup-moderation-candidates.mts","category":"skip-locked"}
 {"key":"72e81822f70289b60ab0fc964581646b#1","file":"backend/services/memberships/ineligible-stripe-purchase-reversal/won-dispute-recovery-operations.mts","category":"for-update"}
@@ -580,6 +580,7 @@
 {"key":"c650ac47b8bf12adfdb6390cfece73a2#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"for-no-key-update"}
 {"key":"c6b7444e86541eb396e01b9c986ca5d5#1","file":"backend/services/data-retention/cleanup-deleted-conversation-cursor.mts","category":"skip-locked"}
 {"file":"backend/services/data-retention/security-record-page.mts","key":"c6ba3d322ebaf2b8ea42fea68cf17638#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/topic-claims/require-on-topic.mts","key":"c70dbb3af4ac21f6668cc495ed38d68a#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"c7a9066f146c745bd257d2705f39bae1#1","file":"backend/services/copyright-notices/dsa-statement-submission-ledger.mts","category":"for-update"}
 {"key":"c8a05fcd72690ed07ef38cab4a90f119#1","file":"backend/services/copyright-notices/operational-retention.mts","category":"skip-locked"}
 {"file":"backend/services/images/cleanup-upload-queries.mts","key":"c8f7fed8aa486f6218801d1f2183e802#1","reason":"executor SQL could not be resolved","count":1}
@@ -680,7 +681,6 @@
 {"file":"backend/services/data-retention/cleanup-vote-ballots.mts","key":"e6c14a20050eb991c28b2dbc03e67946#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderator-actions/aggregate.mts","key":"e80fa8b8253ab0eab11939a08866a15e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-legal-records.mts","key":"e93a2f3ed7af44fb4cc4d2a086fc776f#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/topic-claims/require-on-topic.mts","key":"ea255384a6f82a243044647012cbf48d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/query.mts","key":"eb106b418327fe3c884cf17e224af05d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/contribution-gating/admission.mts","key":"eb2c1244b8f5ab4271cad6a9c0531b1d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-reports/judgements.mts","key":"ebc25b5c00a4d4f7093aface6178cafa#1","reason":"executor SQL could not be resolved","count":1}

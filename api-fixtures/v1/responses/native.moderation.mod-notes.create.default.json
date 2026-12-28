@@ -1,6 +1,7 @@
 {
   "note": {
     "author_display_name": null,
+    "author_is_deleted": false,
     "author_user_id": "00000000-0000-7000-8000-000000000913",
     "author_username": "moderator",
     "body": "Observed repeated spam.",

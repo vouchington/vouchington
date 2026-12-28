@@ -161,6 +161,11 @@ the clients repository yet.
   `resolver_is_deleted` on report-integrity flag responses, and `is_deleted` on staff
   review-dispute `disputant` and `staff_context.disputant` objects so unnamed active accounts
   show the unnamed label instead of "Deleted user" (#10543).
+- Swift and .NET still need to read `claimant_is_deleted` on topic-claim responses,
+  `account_is_deleted` on copyright repeat-infringer account responses,
+  `uploaded_by_is_deleted` on copyright staydown match responses, and `author_is_deleted` on
+  user moderator note responses so unnamed active accounts show the unnamed label instead of
+  "Deleted user" (#10543).
 - Swift and .NET still need to show plain-text excerpts on community and staff report cards
   and link to the full comment or post when the excerpt is truncated.
 - Swift and .NET need to use `preview.declared_language` and `preview.lingua_rs_detected_language`

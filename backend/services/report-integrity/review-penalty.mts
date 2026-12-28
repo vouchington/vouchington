@@ -14,8 +14,6 @@ import {
   type IntegrityPenaltyLabels,
 } from './penalty-labels.mts'
 
-type ReportAbusePenaltyReviewDue = ReportAbusePenalty & IntegrityPenaltyLabels
-
 /** One bounded, independently navigable page of due active penalties. */
 export async function getReportAbusePenaltyReviewsDue(
   options: { after?: string; limit?: number } = {},
@@ -26,23 +24,18 @@ export async function getReportAbusePenaltyReviewsDue(
     ? decodeScopedPreciseTimestampCursor(options.after, scope, 'Invalid penalty review cursor')
     : undefined
   const query = sql`/* getReportAbusePenaltyReviewsDue */
-    WITH due AS MATERIALIZED (
-      SELECT id, user_id, reason, source_flag_id, created_by_id, revoked_at, revoked_by_id, reviewed_at, reviewed_by_id, review_due_at, created_at, updated_at,
-        to_char(review_due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_timestamp
-      FROM report_abuse_penalties
-      WHERE revoked_at IS NULL AND review_due_at <= CURRENT_TIMESTAMP`
+    SELECT id, user_id, reason, source_flag_id, created_by_id, revoked_at, revoked_by_id, reviewed_at, reviewed_by_id, review_due_at, created_at, updated_at,
+      to_char(review_due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_timestamp
+    FROM report_abuse_penalties
+    WHERE revoked_at IS NULL AND review_due_at <= CURRENT_TIMESTAMP`
   if (after)
     query.append(
       sql` AND (review_due_at, id) > (${after.timestamp}::timestamptz, ${after.id}::uuid)`,
     )
   query.append(sql`
-      ORDER BY review_due_at, id LIMIT ${limit + 1}
-    )
-    SELECT due.id, due.user_id, due.reason, due.source_flag_id, due.created_by_id, due.revoked_at, due.revoked_by_id, due.reviewed_at, due.reviewed_by_id, due.review_due_at, due.created_at, due.updated_at, profile.username AS user_username, CASE WHEN due.user_id IS NULL THEN NULL ELSE profile.id IS NULL END AS user_is_deleted, due.cursor_timestamp
-    FROM due LEFT JOIN view_users_public profile ON profile.id = due.user_id
-    ORDER BY due.review_due_at, due.id
+    ORDER BY review_due_at, id LIMIT ${limit + 1}
   `)
-  const { rows } = await write<ReportAbusePenaltyReviewDue & { cursor_timestamp: string }>(query)
+  const { rows } = await write<ReportAbusePenalty & { cursor_timestamp: string }>(query)
   const page = rows.slice(0, limit)
   const cursorFor = (row: (typeof page)[number]) =>
     encodeScopedPreciseTimestampCursor(row.cursor_timestamp, row.id, scope)

@@ -128,6 +128,7 @@ export function setModerationContextFixture(): void {
         author_user_id: publicUsers[0]!.id,
         author_username: publicUsers[0]!.username ?? null,
         author_display_name: publicUsers[0]!.verified_display_name ?? null,
+        author_is_deleted: false,
         community_id: creditCards.id,
         community_name: creditCards.name,
         body: 'Asked for a product-change screenshot before the next review.',

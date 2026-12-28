@@ -33,6 +33,7 @@ const repeatInfringerAccounts: {
     {
       account_user_id: 'user-uploader',
       account_username: 'harbour-uploader',
+      account_is_deleted: false,
       incident_id: 'incident-1',
       is_operative: true,
       open_review_id: 'review-1',

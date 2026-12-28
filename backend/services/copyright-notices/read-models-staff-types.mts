@@ -139,6 +139,7 @@ export type CopyrightStaffCase = {
     target_id: string
     uploaded_by_id: string
     uploaded_by_username: string | null
+    uploaded_by_is_deleted: boolean | null
     /** A policy-checked published placement for inspecting the matched image, when available. */
     image_placement: { image_id: string; placement_id: string; placement_revision: number } | null
     match_kind: FiniteValue<'copyright_staydown_match_kinds'>

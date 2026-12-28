@@ -33,6 +33,7 @@ export const copyrightMcpResultCases: readonly McpResultFixtureCase[] = [
         {
           account_user_id: accountId,
           account_username: 'example-account',
+          account_is_deleted: false,
           incident_id: incidentId,
           is_operative: true,
           open_review_id: reviewId,

@@ -8,6 +8,7 @@ export interface TopicClaim {
   claimant_user_id: string
   claimant_username: string | null
   claimant_display_name: string | null
+  claimant_is_deleted: boolean | null
   verification_method: TopicClaimVerificationMethod | null
   claimed_role: string
   evidence: string

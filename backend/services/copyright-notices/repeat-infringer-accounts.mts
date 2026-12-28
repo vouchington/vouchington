@@ -8,6 +8,7 @@ import { getCopyrightSweepLimits } from './work-limits.mts'
 type CopyrightRepeatInfringerNoticeAccount = {
   account_user_id: string
   account_username: string | null
+  account_is_deleted: boolean | null
   incident_id: string
   is_operative: boolean
   open_review_id: string | null
@@ -29,6 +30,7 @@ export async function listCopyrightRepeatInfringerAccountsForNotice(
       /* listCopyrightRepeatInfringerAccountsForNotice */
       SELECT incident.account_user_id,
         account.username AS account_username,
+        CASE WHEN incident.account_user_id IS NULL THEN NULL ELSE account.id IS NULL END AS account_is_deleted,
         incident.id AS incident_id,
         incident.is_operative,
         open_review.id AS open_review_id,
