@@ -7,10 +7,7 @@ import {
   lapseTestMembershipPurchaseIntent,
   retireTestMembershipProviderProduct,
 } from '@voucha/test-helpers'
-import {
-  fillTestResumeKeys,
-  countTestResumeKey,
-} from '@voucha/test-helpers/entities/memberships/purchase-intents'
+import { countTestResumeKey } from '@voucha/test-helpers/entities/memberships/purchase-intents'
 import { setupCheckoutMember } from '@voucha/test-helpers/checkout-member'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -81,12 +78,22 @@ describe('subscribing again after leaving Stripe checkout', () => {
     expect(member.createCheckoutSession).toHaveBeenCalledOnce()
   })
 
-  it('stores a simultaneous resume once, even at the last available slot', async () => {
+  it('scopes a resume key to the member who used it', async () => {
+    const member = await setupCheckoutMember()
+    const key = randomUUID()
+    await member.startCheckout(randomUUID()).expect(201)
+    await member.startCheckout(key).expect(200)
+
+    const other = await setupCheckoutMember()
+    const started = await other.startCheckout(key, other.plus.id).expect(201)
+
+    expect(started.body.purchase_intent.product_id).toBe(other.plus.id)
+  })
+
+  it('stores a simultaneous resume once', async () => {
     const member = await setupCheckoutMember()
     const first = await member.startCheckout(randomUUID()).expect(201)
     const id = first.body.purchase_intent.id
-    const earlier = randomUUID()
-    await fillTestResumeKeys(id, earlier)
     const key = randomUUID()
     const responses = await Promise.all([member.startCheckout(key), member.startCheckout(key)])
 
@@ -95,18 +102,13 @@ describe('subscribing again after leaving Stripe checkout', () => {
       expect(response.body.purchase_intent.id).toBe(id)
     }
     expect(await countTestResumeKey(id, key)).toBe(1)
-    await member.startCheckout(randomUUID()).expect(409)
-    await member.startCheckout(earlier).expect(200)
-    await member.startCheckout(key).expect(200)
-    expect(member.expireCheckoutSession).not.toHaveBeenCalled()
-    await member.startCheckout(randomUUID(), member.plus.id).expect(201)
-    await member.startCheckout(earlier).expect(409)
-    expect(member.createCheckoutSession).toHaveBeenCalledTimes(2)
+    expect(member.createCheckoutSession).toHaveBeenCalledOnce()
   })
 
   it('refuses a resume if a switch closed the checkout before the key could be saved', async () => {
     const member = await setupCheckoutMember()
-    await member.startCheckout(randomUUID()).expect(201)
+    const first = await member.startCheckout(randomUUID()).expect(201)
+    const key = randomUUID()
     const plus = randomUUID()
     const retrieve = member.retrieveCheckoutSession.getMockImplementation()!
     member.retrieveCheckoutSession.mockImplementationOnce(async (...args) => {
@@ -114,7 +116,8 @@ describe('subscribing again after leaving Stripe checkout', () => {
       await member.startCheckout(plus, member.plus.id).expect(201)
       return snapshot
     })
-    await member.startCheckout(randomUUID()).expect(409)
+    await member.startCheckout(key).expect(409)
+    expect(await countTestResumeKey(first.body.purchase_intent.id, key)).toBe(0)
     await member.startCheckout(plus, member.plus.id).expect(200)
     expect(member.createCheckoutSession).toHaveBeenCalledTimes(2)
   })

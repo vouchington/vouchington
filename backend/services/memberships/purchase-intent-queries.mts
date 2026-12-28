@@ -17,7 +17,7 @@ export async function getPurchaseIntent(
   const { rows } = await query<PurchaseIntentRow & { matches_key: boolean }>(
     statement.append(sql`
     SELECT (intent.idempotency_key = ${idempotencyKey}
-      OR intent.resume_keys @> ARRAY[${idempotencyKey}::uuid::text]) AS matches_key,
+      OR resume.idempotency_key IS NOT NULL) AS matches_key,
       intent.id, intent.user_id, intent.idempotency_key, intent.request_fingerprint, intent.membership_product_id,
       context.provider, context.environment, context.application_id, intent.provider_checkout_id,
       intent.provider_checkout_url, intent.launched_at, intent.failed_at, intent.failure_code,
@@ -26,12 +26,14 @@ export async function getPurchaseIntent(
       mapping.sku_id, product.plan,
       product.retired_at IS NULL AND mapping.retired_at IS NULL AS on_sale
     FROM membership_purchase_intents intent
+    LEFT JOIN membership_purchase_intent_resume_keys resume
+      ON resume.membership_purchase_intent_id = intent.id AND resume.idempotency_key = ${idempotencyKey}
     INNER JOIN membership_provider_products mapping ON mapping.id = intent.membership_provider_product_id
     INNER JOIN membership_provider_contexts context ON context.id = intent.membership_provider_context_id
     INNER JOIN membership_products product ON product.id = intent.membership_product_id
     WHERE intent.user_id = ${userId} AND (
       intent.idempotency_key = ${idempotencyKey}
-      OR intent.resume_keys @> ARRAY[${idempotencyKey}::uuid::text]
+      OR resume.idempotency_key IS NOT NULL
       OR (${Boolean(admission)} AND intent.failed_at IS NULL AND intent.expired_at IS NULL
         AND intent.expires_at > CURRENT_TIMESTAMP))
     ORDER BY matches_key DESC, intent.id DESC

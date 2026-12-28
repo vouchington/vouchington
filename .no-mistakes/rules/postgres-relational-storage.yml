@@ -24,6 +24,8 @@
         reason: uuidv7() identifies the row. The foreign key includes conversation_id.
       - object: column:hostname_votes.id
         reason: uuidv7() identifies the row. The foreign key includes hostname_id.
+      - object: column:membership_purchase_intent_resume_keys.idempotency_key
+        reason: The client UUID identifies the resume within its parent intent and has no separate referenced row.
       - object: column:notifications.id
         reason: uuidv7() identifies the row. The foreign key includes user_id.
       - object: column:post_feed_shares.id

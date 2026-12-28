@@ -287,6 +287,7 @@
 {"key":"6b92e9325bc62f05b084e8a4d2933722#1","file":"backend/services/topics/merge-topic-votes-page.mts","category":"for-update"}
 {"key":"6ba6997ddcff25af197e1521c6f8334f#1","file":"backend/services/post-clearance/check-clearance.mts","category":"for-no-key-update"}
 {"key":"6bcc8d982e31b69a4a1a9f32e058583e#1","file":"backend/services/data-retention/terminate-retained-membership-grants.mts","category":"for-update"}
+{"key":"6c8f890f8d468f19016881c673000e0d#1","file":"backend/services/memberships/purchase-intents.mts","category":"for-share"}
 {"file":"backend/services/communities/restrictions/search.mts","key":"6cf332427965271e3b2065af9167cf79#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"6d00378627783bc0309b8beb582d8684#1","file":"backend/services/experiences/profile-record.mts","category":"for-share"}
 {"file":"backend/services/posts/check-privacy-access-batch.mts","key":"6d213a26c355e2a02745bfa7eef0b12b#1","reason":"executor SQL could not be resolved","count":1}

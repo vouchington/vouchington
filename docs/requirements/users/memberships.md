@@ -64,9 +64,7 @@ already has an open intent or Stripe failed to create the Checkout.
 The creating key and each accepted resume key identify the same intent for that member.
 Retrying a resume key after the launch window returns the original intent. After a switch
 it returns 409 and leaves the newer Checkout payable. Reusing the key for another product
-also returns 409. The intent retains up to 1,024 resume keys. At that limit a fresh resume
-returns 409 without closing the Checkout or forgetting earlier keys. Existing keys and
-switches to another product still work. The keys are deleted with the intent.
+also returns 409. Resume keys are deleted with their intent.
 
 A Checkout whose creation failed is retried for the same product; a different one is refused until
 the window ends, because Stripe may hold a session we have no id for. Store purchases keep one start

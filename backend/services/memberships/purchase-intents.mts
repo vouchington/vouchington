@@ -98,21 +98,28 @@ async function startPurchase(
 
 // Stripe may refuse a resume or report an expired session. Admit the resume in one
 // conditional write after Stripe answers, without holding a transaction across the network.
-// PostgreSQL rechecks the row after a competing append or expiry releases its lock.
+// Return the locked candidate even if a concurrent retry won the child insert. Its
+// row may be invisible to this statement's snapshot, but the unique check sees it.
 async function admitCheckoutResume(
   row: PurchaseIntentRow,
   key: string,
   fingerprint: string,
 ): Promise<void> {
   const { rowCount } = await write(sql`/* rememberMembershipCheckoutResume */
-    UPDATE membership_purchase_intents
-    SET resume_keys = CASE WHEN resume_keys @> ARRAY[${key}::uuid::text] THEN resume_keys
-      ELSE array_append(resume_keys, ${key}::uuid::text) END
-    WHERE id = ${row.id} AND user_id = ${row.user_id}
-      AND request_fingerprint = ${fingerprint}
-      AND launched_at IS NOT NULL AND failed_at IS NULL AND expired_at IS NULL
-      AND expires_at > CURRENT_TIMESTAMP
-      AND (cardinality(resume_keys) < 1024 OR resume_keys @> ARRAY[${key}::uuid::text])`)
+    WITH eligible AS (
+      SELECT id FROM membership_purchase_intents
+      WHERE id = ${row.id} AND user_id = ${row.user_id}
+        AND request_fingerprint = ${fingerprint}
+        AND launched_at IS NOT NULL AND failed_at IS NULL AND expired_at IS NULL
+        AND expires_at > CURRENT_TIMESTAMP
+      -- lock-reason: prevents: accepting a resume after checkout closure; writer: expireStripeMembershipPurchaseIntentForCheckout updates expired_at.
+      FOR SHARE
+    ), saved AS (
+      INSERT INTO membership_purchase_intent_resume_keys (membership_purchase_intent_id, idempotency_key)
+      SELECT id, ${key} FROM eligible ORDER BY id ASC NULLS LAST
+      ON CONFLICT (idempotency_key, membership_purchase_intent_id) DO NOTHING
+    )
+    SELECT id FROM eligible`)
   if (!rowCount) throw new MembershipPurchaseIneligibleError(null, row.expires_at)
 }
 

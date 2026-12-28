@@ -86,8 +86,6 @@
         reason: 'Decision 12 allowed protocol, search, or numeric array: Link href values to strip (exact match) before parsing.'
       - object: 'column:hostname_crawler_configurations.link_text_content_to_remove'
         reason: 'Decision 12 allowed protocol, search, or numeric array: Link text values to strip (exact match) before parsing.'
-      - object: 'column:membership_purchase_intents.resume_keys'
-        reason: 'Opaque client idempotency keys have no referenced row. Canonical UUID text keeps indexed membership checks consistent with the creating key.'
       - object: 'column:oauth_clients.redirect_uris'
         reason: 'Decision 12 allowed protocol, search, or numeric array: Exact validated redirect URIs registered for the client.'
       - object: 'column:post_topic_recommendations.aliases'

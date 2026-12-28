@@ -211,9 +211,6 @@ CREATE TRIGGER trigger_membership_provider_observations_immutable BEFORE UPDATE 
 
 CREATE TABLE IF NOT EXISTS membership_purchase_intents (
   id UUID PRIMARY KEY DEFAULT uuidv7(), user_id UUID REFERENCES users(id) ON DELETE SET NULL,
-  resume_keys TEXT[] NOT NULL DEFAULT '{}' CHECK (
-    cardinality(resume_keys) <= 1024 AND resume_keys = resume_keys::uuid[]::text[]
-  ),
   idempotency_key UUID NOT NULL, request_fingerprint TEXT NOT NULL CHECK (request_fingerprint ~ '^[a-f0-9]{64}$'),
   membership_provider_product_id UUID NOT NULL, membership_product_id UUID NOT NULL,
   membership_provider_context_id UUID NOT NULL,
@@ -251,7 +248,6 @@ END $$;
 CREATE TRIGGER trigger_membership_purchase_intents_stripe_checkout
 BEFORE INSERT OR UPDATE ON membership_purchase_intents
 FOR EACH ROW EXECUTE FUNCTION fn_reject_non_stripe_membership_purchase_intent_checkout();
-CREATE INDEX IF NOT EXISTS idx_membership_purchase_intents__resume_keys ON membership_purchase_intents USING gin (resume_keys);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_purchase_intents__user_idempotency ON membership_purchase_intents (user_id, idempotency_key);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_purchase_intents__id_user_context ON membership_purchase_intents (id, user_id, membership_provider_context_id);
 CREATE INDEX IF NOT EXISTS idx_membership_purchase_intents__user_id ON membership_purchase_intents (user_id, id DESC);
@@ -262,6 +258,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_membership_purchase_intents__checkout_conte
 -- The cleanup cursor advances by the UUIDv7 key, while expiry remains an indexed candidate fact.
 CREATE INDEX IF NOT EXISTS idx_membership_purchase_intents__retention ON membership_purchase_intents (id) INCLUDE (expires_at)
   WHERE launched_at IS NULL OR failed_at IS NOT NULL OR user_id IS NULL OR expired_at IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS membership_purchase_intent_resume_keys (
+  membership_purchase_intent_id UUID NOT NULL REFERENCES membership_purchase_intents(id) ON DELETE CASCADE,
+  idempotency_key UUID NOT NULL,
+  PRIMARY KEY (idempotency_key, membership_purchase_intent_id)
+);
+CREATE INDEX IF NOT EXISTS idx_membership_purchase_intent_resume_keys__intent
+  ON membership_purchase_intent_resume_keys (membership_purchase_intent_id);
+COMMENT ON TABLE membership_purchase_intent_resume_keys IS 'Accepted Stripe resume keys belong to their purchase intent and cascade on its deletion, so they need no independent retention policy.';
+COMMENT ON COLUMN membership_purchase_intent_resume_keys.membership_purchase_intent_id IS 'Resumed intent that owns the key and determines the member until account deletion.';
+COMMENT ON COLUMN membership_purchase_intent_resume_keys.idempotency_key IS 'Client UUID accepted when continuing an existing Stripe Checkout.';
 
 CREATE TABLE IF NOT EXISTS membership_verifications (
   id UUID PRIMARY KEY DEFAULT uuidv7(), user_id UUID REFERENCES users(id) ON DELETE SET NULL,
@@ -1212,7 +1219,6 @@ COMMENT ON COLUMN membership_provider_observations.should_auto_renew IS 'Whether
 
 COMMENT ON TABLE membership_purchase_intents IS 'Owner-scoped, replayable provider purchase launches selected from a provider product mapping.';
 COMMENT ON COLUMN membership_purchase_intents.user_id IS 'Vouchington account that requested the purchase launch; cleared after final account deletion.';
-COMMENT ON COLUMN membership_purchase_intents.resume_keys IS 'Accepted Stripe resume keys in canonical UUID text replay this intent for its member until intent retention deletes it.';
 COMMENT ON COLUMN membership_purchase_intents.idempotency_key IS 'Client-supplied UUID replay identity, unique per owner.';
 COMMENT ON COLUMN membership_purchase_intents.request_fingerprint IS 'SHA-256 digest of the canonical launch request for exact replay validation.';
 COMMENT ON COLUMN membership_purchase_intents.membership_provider_product_id IS 'Provider mapping selected for the launch.';

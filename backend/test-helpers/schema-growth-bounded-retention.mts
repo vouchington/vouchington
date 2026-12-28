@@ -52,6 +52,10 @@ export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
     'A bounded sweep deletes released bindings after final account purge, seven completed UTC calendar years following release, and retirement of all dependent rows.',
   ],
   [
+    'membership_purchase_intent_resume_keys',
+    'Only rate-limited starts during the launch window can add keys. Intent deletion cascades to all its keys.',
+  ],
+  [
     'membership_purchase_intents',
     'Live subscription and native launch replays remain; unlaunched, failed, ownerless, or provider-expired intents with expiry over 30 days ago and no verification reference are deleted by bounded UUIDv7 keyset cleanup.',
   ],
