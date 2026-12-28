@@ -38,6 +38,27 @@ describe('CopyrightGuestCapabilityRows', () => {
     expect(screen.getByRole('button', { name: 'Request information' })).toBeVisible()
   })
 
+  it('announces a list that could not be loaded', () => {
+    render(
+      <CopyrightGuestCapabilityRows
+        list={{
+          status: 'failed',
+          rows: [],
+          endCursor: null,
+          hasNextPage: false,
+          reload: vi.fn<() => void>(),
+          loadOlder: vi.fn<() => Promise<void>>(),
+        }}
+        pending={false}
+        onRequest={vi.fn<(id: string) => void>()}
+        onRevoke={vi.fn<(id: string) => void>()}
+        onLoadOlder={vi.fn<() => void>()}
+      />,
+    )
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load guest access.')
+  })
+
   it('keeps the keyboard focus in the list after the last page', () => {
     const onLoadOlder = vi.fn<() => void>()
     const { rerender } = render(rows(true, onLoadOlder))

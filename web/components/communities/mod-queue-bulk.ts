@@ -151,6 +151,8 @@ export async function confirmModQueueBulk({
     }
   }
 
+  // Emptied first, so that a retry that ends with the same counts is announced again.
+  setBulkMessage(null)
   setBulkLoading(true)
   try {
     const failedKeys = await runModerationBulkOperations(operations)

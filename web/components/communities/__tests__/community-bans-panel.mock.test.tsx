@@ -246,7 +246,7 @@ describe('CommunityBansPanel', () => {
 
     fireEvent.click(screen.getByTestId('community-ban-lift'))
 
-    expect(await screen.findByText('Failed to lift ban')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to lift ban')
     expect(screen.queryByText('nope')).not.toBeInTheDocument()
     mockFetchCommunityBan.mockRejectedValueOnce(new Error('private server detail'))
     fireEvent.click(screen.getByRole('button', { name: 'Show details' }))

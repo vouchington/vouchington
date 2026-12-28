@@ -104,7 +104,7 @@ describe('ApplicationReview row details', () => {
       </LocaleProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
-    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(captureException).toHaveBeenCalledTimes(reports)
     expect(toast.error).not.toHaveBeenCalled()
   })

@@ -32,10 +32,41 @@ function renderToolbar(overrides: Partial<ComponentProps<typeof BulkActionToolba
 }
 
 describe('BulkActionToolbar', () => {
-  it('does not render when no items are selected', () => {
-    const { container } = renderToolbar({ selectedCount: 0 })
+  it('shows only an empty status region when no items are selected', () => {
+    renderToolbar({ selectedCount: 0 })
 
-    expect(container.firstChild).toBeNull()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByText(/selected/)).not.toBeInTheDocument()
+  })
+
+  it('announces the result of an action that left nothing selected', () => {
+    const props = {
+      action: null,
+      removeReason: '',
+      onActionChange: vi.fn<(action: ModerationBulkAction | null) => void>(),
+      onClearSelection: vi.fn<() => void>(),
+      onConfirm: vi.fn<(action: ModerationBulkAction) => void>(),
+    }
+    const { rerender } = render(
+      <BulkActionToolbar
+        {...props}
+        selectedCount={2}
+      />,
+    )
+    const status = screen.getByRole('status')
+
+    rerender(
+      <BulkActionToolbar
+        {...props}
+        selectedCount={0}
+        message='2 succeeded'
+      />,
+    )
+
+    expect(screen.getByRole('status')).toBe(status)
+    expect(status).toHaveTextContent('2 succeeded')
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('announces a bulk result in a region that is there before the result', () => {

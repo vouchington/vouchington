@@ -28,7 +28,10 @@ export function CopyrightGuestCapabilityRows({
   }
   if (list.status === 'failed') {
     return (
-      <p className='text-sm text-destructive'>
+      <p
+        role='alert'
+        className='text-sm text-destructive'
+      >
         Could not load guest access.{' '}
         <Button
           data-pw='copyright-staff-guest-capability-rows-reload'
