@@ -1,0 +1,64 @@
+import { navigateTo } from '../../helpers/hydration.mts'
+import { test, expect } from '../../helpers/test.mts'
+import { loginAsUser } from '../../helpers/auth.mts'
+import { apiRequest } from '../../helpers/api-request.mts'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
+import {
+  createTestUser,
+  insertTestCommunity,
+  insertTestCommunityMember,
+} from '../../../backend/test-helpers/index.mts'
+
+test.use({
+  locale: 'es',
+  allowErrorToasts:
+    'A second browser changes the community before Join, so the old tab shows a localized rejection.',
+})
+
+for (const change of ['archive', 'join']) {
+  test(`Join reflects a concurrent ${change} in another session`, async ({
+    page,
+    withMonitoredPage,
+  }) => {
+    const suffix = randomSuffix()
+    const owner = requireTestValue(await createTestUser(), 'Expected owner')
+    const visitor = requireTestValue(await createTestUser(), 'Expected visitor')
+    const slug = `stale-join-${suffix}`
+    const community = await insertTestCommunity({
+      createdById: owner.id,
+      name: `Join ${suffix}`,
+      slug,
+      visibility: 'public',
+    })
+    await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+    await loginAsUser(page, visitor.id)
+    await navigateTo(page, `/communities/${slug}`)
+    const join = page.getByTestId('community-join-button')
+    await expect(join).toBeVisible()
+    const path = `/api/v1/communities/${slug}`
+    const archived = change === 'archive'
+    await withMonitoredPage(async other => {
+      await loginAsUser(other, archived ? owner.id : visitor.id)
+      const result = archived
+        ? await apiRequest(other, 'PATCH', path, { archive: true })
+        : await apiRequest(other, 'POST', `${path}/members`, {})
+      expect(result.ok()).toBe(true)
+    })
+    const response = page.waitForResponse(
+      r => r.request().method() === 'POST' && new URL(r.url()).pathname === `${path}/members`,
+    )
+    await join.click()
+    expect((await response).status()).toBe(archived ? 403 : 409)
+    await expect(page.locator('[data-sonner-toast]').first()).toContainText(
+      'No puedes unirte desde esta página.',
+    )
+    await expect(join).toBeHidden()
+    if (archived) {
+      await expect(page.getByTestId('community-header')).toContainText(
+        'Esta comunidad es de solo lectura.',
+      )
+    } else {
+      await expect(page.getByTestId('join-button-leave')).toBeVisible()
+    }
+  })
+}

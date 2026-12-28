@@ -11181,6 +11181,7 @@
 {"alias":"shared.loginAttemptExpired","consumer":"web","copyId":"copy.shared.loginAttemptExpired"},
 {"alias":"shared.membership.acceptInvite","consumer":"web","copyId":"copy.shared.membership.acceptInvite"},
 {"alias":"shared.membership.applicationPending","consumer":"web","copyId":"copy.shared.membership.applicationPending"},
+{"alias":"shared.membership.joinUnavailable","consumer":"web","copyId":"copy.shared.membership.joinUnavailable"},
 {"alias":"shared.membership.joining","consumer":"web","copyId":"copy.shared.membership.joining"},
 {"alias":"shared.membership.leave","consumer":"web","copyId":"copy.shared.membership.leave"},
 {"alias":"shared.membership.leaving","consumer":"web","copyId":"copy.shared.membership.leaving"},

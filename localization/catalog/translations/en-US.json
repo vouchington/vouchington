@@ -7748,6 +7748,7 @@
 {"id":"copy.shared.loginAttemptExpired","value":"Your login timed out. Go back to login and start again."},
 {"id":"copy.shared.membership.acceptInvite","value":"Accept Invite"},
 {"id":"copy.shared.membership.applicationPending","value":"Your application is pending review. You’ll be able to view posts once approved."},
+{"id":"copy.shared.membership.joinUnavailable","value":"You can’t join from this page. Check your membership and the community status."},
 {"id":"copy.shared.membership.joining","value":"Joining..."},
 {"id":"copy.shared.membership.leave","value":"Leave"},
 {"id":"copy.shared.membership.leaving","value":"Leaving..."},

@@ -7,12 +7,13 @@ import type { User } from '@/types/user'
 
 let mockCurrentUser: User | null = null
 
+const mockRefresh = vi.hoisted(() => vi.fn<() => void>())
 const mockPathname = vi.hoisted(() => ({ value: '/communities/test-slug' }))
 vi.mock(
   import('next/navigation'),
   () =>
     ({
-      useRouter: () => ({ refresh: vi.fn<VitestLooseMock>() }),
+      useRouter: () => ({ refresh: mockRefresh }),
       usePathname: () => mockPathname.value,
     }) as unknown as typeof import('next/navigation'),
 )
@@ -227,6 +228,23 @@ describe('JoinButton — signed in', () => {
     await waitFor(() => {
       expect(mockToastError).toHaveBeenCalledWith('Failed to join community. Please try again.')
     })
+  })
+
+  it.each([403, 409])('refreshes the membership after a rejected join (%i)', async status => {
+    mockJoinCommunity.mockRejectedValueOnce(new ApiError('Server message', status))
+    render(
+      <JoinButton
+        communitySlug='test-slug'
+        visibility='public'
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /^join$/i }))
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith(
+        'You can’t join from this page. Check your membership and the community status.',
+      ),
+    )
+    expect(mockRefresh).toHaveBeenCalled()
   })
 
   it('offers owners Transfer Ownership instead of Leave', () => {

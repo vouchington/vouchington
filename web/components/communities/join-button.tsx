@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import onError from '@/lib/on-error'
@@ -119,6 +120,11 @@ export default function JoinButton({
       window.dispatchEvent(new Event(COMMUNITY_MEMBERSHIP_CHANGED_EVENT))
       refresh()
     } catch (err) {
+      if (err instanceof ApiError && (err.status === 403 || err.status === 409)) {
+        refresh()
+        onError(err, { fallback: t('shared.membership.joinUnavailable'), useServerMessage: false })
+        return
+      }
       onError(err, { fallback: t('extracted.actions.failedToJoinCommunityPleaseTry_d80949e8') })
     } finally {
       setLoading(false)

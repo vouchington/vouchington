@@ -7742,6 +7742,7 @@
 {"id":"copy.shared.loginAttemptExpired","value":"Votre connexion a expiré. Revenez à la connexion et recommencez."},
 {"id":"copy.shared.membership.acceptInvite","value":"Accepter l’invitation"},
 {"id":"copy.shared.membership.applicationPending","value":"Votre demande est en attente d’examen. Vous pourrez voir les publications une fois qu’elle sera acceptée."},
+{"id":"copy.shared.membership.joinUnavailable","value":"Vous ne pouvez pas rejoindre la communauté depuis cette page. Vérifiez votre adhésion et le statut de la communauté."},
 {"id":"copy.shared.membership.joining","value":"Adhésion en cours..."},
 {"id":"copy.shared.membership.leave","value":"Quitter"},
 {"id":"copy.shared.membership.leaving","value":"Départ en cours..."},
