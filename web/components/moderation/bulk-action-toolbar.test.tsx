@@ -132,4 +132,19 @@ describe('BulkActionToolbar', () => {
     expect(screen.getByRole('button', { name: /^confirm$/i })).toBeDisabled()
     expect(screen.getByRole('button', { name: /^cancel$/i })).toBeDisabled()
   })
+
+  it('disables removal and hides remove confirmation when removableCount is 0 while keeping dismiss enabled', () => {
+    renderToolbar({ selectedCount: 1, removableCount: 0, action: 'remove' })
+
+    expect(screen.getByRole('button', { name: /remove/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /dismiss/i })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: /^confirm$/i })).not.toBeInTheDocument()
+  })
+
+  it('uses removableCount for the removal confirmation copy', () => {
+    renderToolbar({ selectedCount: 2, removableCount: 1, action: 'remove' })
+
+    expect(screen.getByText('2 items selected')).toBeInTheDocument()
+    expect(screen.getByText('Confirm removal for 1 selected item.')).toBeInTheDocument()
+  })
 })

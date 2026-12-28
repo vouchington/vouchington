@@ -8,7 +8,7 @@ export function isBulkActionableReport(report: CommunityModerationReport) {
 }
 
 // The server keeps a community moderator's reason only when it rejects a post waiting for approval.
-export function bulkSelectionIncludesPublishedContent(
+function bulkSelectionIncludesPublishedContent(
   reports: readonly CommunityModerationReport[],
   selectedKeys: ReadonlySet<ModQueueSelectionKey>,
 ) {
@@ -23,7 +23,7 @@ export function bulkSelectionIncludesPublishedContent(
 
 // Rejecting an automod-held post is stored as a removal, and the author of a post that platform
 // clearance rejected cannot open it, so only other waiting posts show them the moderator's reason.
-export function getBulkReasonAuthorVisibility(
+function getBulkReasonAuthorVisibility(
   posts: readonly Pick<Post, 'id' | 'automod_hold' | 'clearance_status'>[],
   reports: readonly CommunityModerationReport[],
   selectedKeys: ReadonlySet<ModQueueSelectionKey>,
@@ -61,7 +61,7 @@ function hidesReasonFromAuthor(post: Pick<Post, 'automod_hold' | 'clearance_stat
 }
 
 // Bulk removal deletes reported comments, and deleting a comment takes no note.
-export function bulkSelectionIncludesComment(
+function bulkSelectionIncludesComment(
   reports: readonly CommunityModerationReport[],
   selectedKeys: ReadonlySet<ModQueueSelectionKey>,
 ) {
@@ -71,4 +71,54 @@ export function bulkSelectionIncludesComment(
       isBulkActionableReport(report) &&
       selectedKeys.has(`report:${report.id}`),
   )
+}
+
+function countBulkRemovableSelection(
+  posts: readonly Pick<Post, 'id'>[],
+  reports: readonly CommunityModerationReport[],
+  selectedKeys: ReadonlySet<ModQueueSelectionKey>,
+  canRemoveReportedComments = true,
+) {
+  const postIds = new Set(posts.map(post => post.id))
+  const reportById = new Map(reports.map(report => [report.id, report]))
+  let count = 0
+  for (const key of selectedKeys) {
+    if (key.startsWith('post:')) {
+      if (postIds.has(key.slice(5))) count += 1
+    } else if (key.startsWith('report:')) {
+      const report = reportById.get(key.slice(7))
+      if (!report || !isBulkActionableReport(report)) continue
+      if (report.entity_type === 'post') count += 1
+      else if (report.entity_type === 'comment' && canRemoveReportedComments) count += 1
+    }
+  }
+  return count
+}
+
+export function getModQueueBulkToolbarState(
+  queue: {
+    isStaff: boolean
+    posts: readonly Pick<Post, 'id' | 'automod_hold' | 'clearance_status'>[]
+    reports: readonly CommunityModerationReport[]
+  },
+  selectedKeys: ReadonlySet<ModQueueSelectionKey>,
+  canRemoveReportedComments = true,
+) {
+  return {
+    authorVisibility: queue.isStaff
+      ? ('none' as const)
+      : getBulkReasonAuthorVisibility(queue.posts, queue.reports, selectedKeys),
+    commentsDropPrivateNote:
+      queue.isStaff &&
+      canRemoveReportedComments &&
+      bulkSelectionIncludesComment(queue.reports, selectedKeys),
+    publishedContentDropsReason:
+      !queue.isStaff && bulkSelectionIncludesPublishedContent(queue.reports, selectedKeys),
+    removableCount: countBulkRemovableSelection(
+      queue.posts,
+      queue.reports,
+      selectedKeys,
+      canRemoveReportedComments,
+    ),
+  }
 }
