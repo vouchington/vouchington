@@ -1,26 +1,39 @@
 import { Secret } from 'otpauth'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { matchTotpTimeStep } from './codes.mts'
-import { stagingAdminCode } from './staging-code.mts'
 
-describe('stagingAdminCode', () => {
-  afterEach(() => vi.unstubAllEnvs())
+describe('staging-admin-code', () => {
+  const argv = process.argv
+  beforeEach(() => {
+    vi.resetModules()
+    process.argv = ['node', 'staging-code.mts']
+  })
+  afterEach(() => {
+    process.argv = argv
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
 
-  it('returns only a current code accepted by the sign-in verifier', () => {
+  it('prints only a current code accepted by the sign-in verifier', async () => {
     const secret = new Secret({ size: 20 }).base32
     vi.stubEnv('QA_ADMIN_TOTP_SECRET', secret)
-    const code = stagingAdminCode([])
-    expect(code).toMatch(/^\d{6}$/)
-    expect(matchTotpTimeStep(secret, code, Date.now())).not.toBeNull()
+    const output = vi.spyOn(console, 'log').mockImplementation(() => {})
+    await import('./staging-code.mts')
+    expect(output).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\d{6}$/))
+    expect(matchTotpTimeStep(secret, output.mock.calls[0]![0], Date.now())).not.toBeNull()
   })
 
-  it('refuses arguments even with a configured secret', () => {
+  it('refuses arguments even with a configured secret', async () => {
     vi.stubEnv('QA_ADMIN_TOTP_SECRET', new Secret({ size: 20 }).base32)
-    expect(() => stagingAdminCode(['unexpected'])).toThrow(/QA_ADMIN_TOTP_SECRET/)
+    process.argv.push('unexpected')
+    await expect(import('./staging-code.mts')).rejects.toThrow(/QA_ADMIN_TOTP_SECRET/)
   })
 
-  it.each([undefined, 'invalid'])('rejects missing or malformed configuration (%s)', value => {
-    vi.stubEnv('QA_ADMIN_TOTP_SECRET', value)
-    expect(() => stagingAdminCode([])).toThrow(/QA_ADMIN_TOTP_SECRET/)
-  })
+  it.each([undefined, 'invalid'])(
+    'rejects missing or malformed configuration (%s)',
+    async value => {
+      vi.stubEnv('QA_ADMIN_TOTP_SECRET', value)
+      await expect(import('./staging-code.mts')).rejects.toThrow(/QA_ADMIN_TOTP_SECRET/)
+    },
+  )
 })
