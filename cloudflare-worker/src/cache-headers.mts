@@ -1,4 +1,5 @@
 import { mergeClientVary, parseSafeCacheVary } from '@vouchington/edge'
+import type { EdgeExecutionContext } from './types.mts'
 
 // A random, gateway-only value. Never use the request ID, a cookie, or a CSP nonce.
 export const INTERNAL_FILL_PROBE = 'x-voucha-internal-fill-probe'
@@ -51,4 +52,22 @@ export function cacheResult(response: Response, probe: string) {
   const fill = response.headers.get(INTERNAL_FILL_PROBE)
   if (!fill) return 'UNKNOWN'
   return fill === probe ? 'MISS' : 'HIT'
+}
+
+// Validate after lookup so the shared entry is always the full representation.
+export function conditionalLocalizationResponse(
+  response: Response,
+  ifNoneMatch: string | null | undefined,
+  context: EdgeExecutionContext,
+) {
+  if (response.status !== 200 || !ifNoneMatch) return response
+  const etag = response.headers.get('etag')?.replace(/^W\//, '')
+  if (!etag || !ifNoneMatch.split(',').some(tag => tag.trim().replace(/^W\//, '') === etag))
+    return response
+  // The body is intentionally unused. A closed stream needs no further cleanup.
+  if (response.body) context.waitUntil(response.body.cancel().catch(() => undefined))
+  const headers = new Headers(response.headers)
+  headers.delete('content-length')
+  headers.delete('content-encoding')
+  return new Response(null, { status: 304, headers })
 }

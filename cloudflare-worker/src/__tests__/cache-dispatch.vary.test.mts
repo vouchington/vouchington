@@ -150,6 +150,34 @@ describe('dispatchToCachedOrigin Vary restoration', () => {
   })
 })
 
+describe('localization validators', () => {
+  it.each([
+    ['"current"', 304],
+    ['"old", W/"current"', 304],
+    ['"changed"', 200],
+    [null, 200],
+  ] as const)('checks %s after fetching the full representation', async (ifNoneMatch, status) => {
+    const context = buildContext(request => {
+      expect(request.headers.has('if-none-match')).toBe(false)
+      return Promise.resolve(
+        new Response('data', { headers: { etag: '"current"', 'content-length': '4' } }),
+      )
+    })
+    const response = await dispatchToCachedOrigin(
+      baseInput({
+        context,
+        ifNoneMatch,
+        dispatchUrl: new URL('https://voucha.ai/api/v1/localization?consumer=web&locales=en'),
+      }),
+    )
+    expect(response.status).toBe(status)
+    expect(response.headers.get('etag')).toBe('"current"')
+    expect(response.headers.get('vary')).toContain('Cookie')
+    expect(response.headers.get('content-length')).toBe(status === 304 ? null : '4')
+    expect(await response.text()).toBe(status === 304 ? '' : 'data')
+  })
+})
+
 describe('anonymous cache probes', () => {
   it.each([
     ['/explore', 'web', 'text/html'],

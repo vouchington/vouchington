@@ -9,6 +9,7 @@ import {
   cacheResult,
   restoreClientVary,
   ANONYMOUS_BACKEND_CLIENT_VARY,
+  conditionalLocalizationResponse,
 } from './cache-headers.mts'
 import {
   edgeErrorResponse,
@@ -65,6 +66,7 @@ type CacheDispatchInput = {
    * this — plus `props` — is what Workers Cache keys the shared entry by, so
    * it must never carry per-request-varying data. */
   dispatchUrl: URL
+  ifNoneMatch?: string | null
   edgeSession: Awaited<ReturnType<typeof ensureSession>>
   env: Env
   /** Relayed to CachedOrigin whenever present, regardless of botTier — see
@@ -180,5 +182,9 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
     ...(probe ? { [CACHE_RESULT]: cacheResult(cachedResponse, probe) } : {}),
     ...(isHtml ? { 'cache-control': 'no-store, max-age=0, must-revalidate' } : {}),
   })
-  return withEdgeSessionCookies(responseForClient, input.edgeSession, input.isProduction)
+  const selected =
+    input.dispatchUrl.pathname === '/api/v1/localization'
+      ? conditionalLocalizationResponse(responseForClient, input.ifNoneMatch, input.context)
+      : responseForClient
+  return withEdgeSessionCookies(selected, input.edgeSession, input.isProduction)
 }
