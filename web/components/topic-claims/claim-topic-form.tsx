@@ -63,7 +63,14 @@ export function ClaimTopicForm({ topicIdOrSlug, onSuccess }: ClaimTopicFormProps
           {t('extracted.topicClaims.claimTopicForm.describeYourRelationshipToThisTopic_db0d1312')}
         </p>
       </div>
-      {error ? <p className='text-sm text-destructive'>{error}</p> : null}
+      {error ? (
+        <p
+          role='alert'
+          className='text-sm text-destructive'
+        >
+          {error}
+        </p>
+      ) : null}
       <Button
         type='submit'
         loading={loading}

@@ -78,10 +78,10 @@ describe('IdentityVerificationContent', () => {
           verificationStatus='verified'
         />,
       )
+      const status = screen.getByRole('status')
+      expect(status).toBeEmptyDOMElement()
       fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
-      await waitFor(() => {
-        expect(screen.getByText('Display preferences saved.')).toBeInTheDocument()
-      })
+      await waitFor(() => expect(status).toHaveTextContent('Display preferences saved.'))
       expect(mockOnSuccess).toHaveBeenCalledWith('Display preferences saved.')
     })
 
@@ -97,9 +97,7 @@ describe('IdentityVerificationContent', () => {
         />,
       )
       fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
-      await waitFor(() => {
-        expect(screen.getByText('Forbidden')).toBeInTheDocument()
-      })
+      expect(await screen.findByRole('alert')).toHaveTextContent('Forbidden')
       expect(mockOnError).toHaveBeenCalledWith(expect.any(ApiError), {
         fallback: 'Failed to update display preferences.',
         tags: { form: 'identity-verification-display-preferences' },

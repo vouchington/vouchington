@@ -148,6 +148,14 @@ describe('TopicClaimReview', () => {
     expect(mockAdminRevoke).toHaveBeenCalledWith('claim-1234', 'Policy violation')
   })
 
+  it('announces a failed verification', async () => {
+    mockAdminVerify.mockRejectedValueOnce(new Error('offline'))
+    mockOnError.mockReturnValueOnce('Could not verify this claim.')
+    render(<TopicClaimReview claim={makeClaim()} />)
+    fireEvent.click(screen.getByRole('button', { name: /verify/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not verify this claim.')
+  })
+
   it.each([false, true])(
     'focuses the empty message after the last decision (verified=%s)',
     async verified => {

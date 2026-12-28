@@ -78,7 +78,7 @@ describe('UserModNotesPanel', () => {
   it('shows error message when API fails', async () => {
     mockGetUserModerationContext.mockRejectedValueOnce(new Error('Network error'))
     render(<UserModNotesPanel targetUserId='user-abc' />)
-    expect(await screen.findByText('Failed to load.')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load.')
   })
 
   it('shows "No notes yet." when notes array is empty', async () => {

@@ -158,16 +158,15 @@ export function MembershipGrantForm({
           </SelectContent>
         </Select>
       </div>
-      {state.successMessage && (
-        <p
-          data-pw='memberships-grant-success'
-          className='text-sm text-green-700 dark:text-green-400'
-        >
-          {state.successMessage}
-        </p>
-      )}
+      <output
+        data-pw='memberships-grant-success'
+        className='block text-sm text-green-700 empty:sr-only dark:text-green-400'
+      >
+        {state.successMessage}
+      </output>
       {state.errorMessage && (
         <p
+          role='alert'
           data-pw='memberships-grant-error'
           className='text-sm text-destructive'
         >

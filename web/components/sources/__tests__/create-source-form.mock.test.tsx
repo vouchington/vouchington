@@ -244,6 +244,15 @@ describe('CreateSourceForm', () => {
     expect(screen.getByText(/Processing|Done/)).toBeInTheDocument()
   })
 
+  it('announces a failed single-source submission', async () => {
+    vi.mocked(clientApi.createSource).mockRejectedValueOnce(new ApiError('Feed unreachable', 422))
+    render(<CreateSourceForm />)
+    const textarea = screen.getByRole('textbox', { name: /RSS Feed URLs/i })
+    fireEvent.change(textarea, { target: { value: 'https://example.com/feed.xml' } })
+    fireEvent.submit(textarea.closest('form')!)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Feed unreachable')
+  })
+
   it('shows inline retry time and /plans link when single-source submission hits quota', async () => {
     vi.mocked(clientApi.createSource).mockRejectedValueOnce(
       new ApiError('Contribution limit exceeded. Please try again later.', 429, {

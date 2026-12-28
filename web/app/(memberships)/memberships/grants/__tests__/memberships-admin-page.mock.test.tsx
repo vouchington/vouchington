@@ -205,9 +205,7 @@ describe('MembershipsAdminPage', () => {
     render(<MembershipsAdminPage />)
     const [planSelect] = screen.getAllByRole('combobox')
     fireEvent.change(planSelect!, { target: { value: 'plus' } })
-    await waitFor(() => {
-      expect(screen.getByText(/failed to load sku/i)).toBeInTheDocument()
-    })
+    expect(await screen.findByRole('alert')).toHaveTextContent(/failed to load sku/i)
   })
 
   it('grants membership with selected user/plan/sku and resets form on success', async () => {
@@ -224,13 +222,14 @@ describe('MembershipsAdminPage', () => {
     )
     fireEvent.change(skuSelect!, { target: { value: 'sku-plus-monthly' } })
     fireEvent.change(screen.getByLabelText(/duration \(days\)/i), { target: { value: '30' } })
+    // The live region is on the page before the result, so that the change is announced.
+    const status = screen.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
     fireEvent.click(screen.getByRole('button', { name: /grant/i }))
     await waitFor(() => {
       expect(mockGrantMembership).toHaveBeenCalledWith('user-abc', 'plus', 'sku-plus-monthly', 30)
     })
-    await waitFor(() => {
-      expect(screen.getByText(/granted successfully/i)).toBeInTheDocument()
-    })
+    await waitFor(() => expect(status).toHaveTextContent(/granted successfully/i))
     // User input should be reset
     expect((screen.getByLabelText('Search users') as unknown as HTMLInputElement).value).toBe('')
   })
@@ -254,7 +253,7 @@ describe('MembershipsAdminPage', () => {
     fireEvent.change(skuSelect!, { target: { value: 'sku-plus-monthly' } })
     fireEvent.change(screen.getByLabelText(/duration \(days\)/i), { target: { value: '30' } })
     fireEvent.click(screen.getByRole('button', { name: /grant/i }))
-    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(screen.queryByText('backend conflict detail')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Search users')).toHaveValue('owned-user')
     expect(screen.queryByText(/granted successfully/i)).toBeNull()

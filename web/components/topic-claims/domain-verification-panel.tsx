@@ -168,6 +168,7 @@ export function DomainVerificationPanel({
       />
       {state.error ? (
         <p
+          role='alert'
           className='text-sm text-destructive'
           data-pw='verification-error'
         >

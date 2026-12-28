@@ -16,6 +16,7 @@ import { getTopicClaimState, type TopicClaim } from '@/types/topic-claims'
 import { TOPIC_CLAIM_STATE_LABEL_KEYS } from '@/lib/i18n/code-labels/topic-claim-state'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { getUserLabel } from '@/lib/users/user-helpers'
+import { TopicClaimEvidence } from './topic-claim-evidence'
 
 interface TopicClaimReviewProps {
   onDecision?: (id: string) => void
@@ -126,21 +127,15 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
           {codeLabel(TOPIC_CLAIM_STATE_LABEL_KEYS, state, t)}
         </span>
       </div>
-      {claim.evidence ? (
-        <div className='rounded bg-muted p-2'>
-          <p className='mb-1 text-xs font-medium'>
-            {t('extracted.admin.topicClaimReview.evidence_e56d5168')}
-          </p>
-          <p
-            lang=''
-            dir='auto'
-            className='whitespace-pre-wrap text-sm'
-          >
-            {claim.evidence}
-          </p>
-        </div>
+      {claim.evidence ? <TopicClaimEvidence evidence={claim.evidence} /> : null}
+      {error ? (
+        <p
+          role='alert'
+          className='text-sm text-destructive'
+        >
+          {error}
+        </p>
       ) : null}
-      {error ? <p className='text-sm text-destructive'>{error}</p> : null}
       {state === 'pending' ? (
         <div className='space-y-2'>
           <div className='flex gap-2'>

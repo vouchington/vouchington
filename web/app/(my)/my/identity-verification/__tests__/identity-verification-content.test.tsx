@@ -8,7 +8,10 @@ import { IdentityVerificationContent } from '../identity-verification-content'
 
 import { ApiError } from '@vouchington/api-client'
 
-import { startMyIdentityVerificationCheckout } from '@/lib/api/client/identity-verification'
+import {
+  getMyIdentityVerificationSessionUrl,
+  startMyIdentityVerificationCheckout,
+} from '@/lib/api/client/identity-verification'
 
 const mockStart = vi.mocked(startMyIdentityVerificationCheckout)
 
@@ -86,9 +89,7 @@ describe('IdentityVerificationContent', () => {
         />,
       )
       fireEvent.click(screen.getByRole('button', { name: /verify my identity/i }))
-      await waitFor(() => {
-        expect(screen.getByText('Not eligible')).toBeInTheDocument()
-      })
+      expect(await screen.findByRole('alert')).toHaveTextContent('Not eligible')
     })
 
     it.each([new Error('network'), new ApiError('database unavailable', 503)])(
@@ -102,11 +103,25 @@ describe('IdentityVerificationContent', () => {
           />,
         )
         fireEvent.click(screen.getByRole('button', { name: /verify my identity/i }))
-        await waitFor(() => {
-          expect(screen.getByText('Failed to start verification.')).toBeInTheDocument()
-        })
+        expect(await screen.findByRole('alert')).toHaveTextContent('Failed to start verification.')
       },
     )
+  })
+
+  it.each([
+    ['failed', /try again/i],
+    ['identity_pending', /continue verification/i],
+  ] as const)('announces the error when the %s status action fails', async (status, action) => {
+    mockStart.mockRejectedValue(new Error('network'))
+    vi.mocked(getMyIdentityVerificationSessionUrl).mockRejectedValue(new Error('network'))
+    render(
+      <IdentityVerificationContent
+        {...defaultProps}
+        verificationStatus={status}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: action }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/failed to/i)
   })
 
   describe('payment_pending status', () => {

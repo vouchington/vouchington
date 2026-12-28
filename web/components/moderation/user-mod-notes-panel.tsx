@@ -91,7 +91,10 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
         </p>
       )}
       {ps.status === 'error' && (
-        <p className='text-sm text-destructive'>
+        <p
+          role='alert'
+          className='text-sm text-destructive'
+        >
           {t('extracted.moderation.userModNotesPanel.failedToLoad_9cbf78a2')}
         </p>
       )}

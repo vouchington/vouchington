@@ -85,11 +85,9 @@ describe('ModQueue approval of a changed post', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
 
-    expect(
-      await screen.findByText(
-        'This post changed after you loaded it. Review the new version, then approve it.',
-      ),
-    ).toBeVisible()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This post changed after you loaded it. Review the new version, then approve it.',
+    )
     await waitFor(() => expect(refreshLoadedPages).toHaveBeenCalledOnce())
     expect(mocks.approvePost).toHaveBeenCalledWith(
       'credit-cards',

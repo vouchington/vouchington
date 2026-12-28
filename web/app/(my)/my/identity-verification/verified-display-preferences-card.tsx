@@ -130,15 +130,20 @@ export function VerifiedDisplayPreferencesCard({
           </SelectContent>
         </Select>
       </div>
-      {errorMessage && <p className='text-sm text-destructive'>{errorMessage}</p>}
-      {successMessage && (
+      {errorMessage && (
         <p
-          className='text-sm text-green-700 dark:text-green-400'
-          data-pw='identity-display-preferences-success'
+          role='alert'
+          className='text-sm text-destructive'
         >
-          {successMessage}
+          {errorMessage}
         </p>
       )}
+      <output
+        className='block text-sm text-green-700 empty:sr-only dark:text-green-400'
+        data-pw='identity-display-preferences-success'
+      >
+        {successMessage}
+      </output>
       <Button
         data-pw='save-preferences-button'
         onClick={handleUpdateDisplayPreferences}

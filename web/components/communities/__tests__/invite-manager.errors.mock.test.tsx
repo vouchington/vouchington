@@ -51,7 +51,7 @@ describe('InviteManager errors', () => {
     renderManager()
     fireEvent.change(screen.getByLabelText(/or username/i), { target: { value: 'someuser' } })
     fireEvent.click(screen.getByRole('button', { name: /send invite/i }))
-    expect(await screen.findByText(shown)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(shown)
     expect(screen.getByLabelText(/or username/i)).toHaveValue('someuser')
   })
 
@@ -74,7 +74,7 @@ describe('InviteManager errors', () => {
     vi.mocked(revokeInvite).mockRejectedValueOnce(new ApiError('Internal Server Error', 500))
     renderManager()
     fireEvent.click(screen.getByRole('button', { name: 'Revoke' }))
-    expect(await screen.findByText('Failed to revoke invite')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to revoke invite')
     expect(screen.getByRole('button', { name: 'Revoke' })).toBeEnabled()
   })
 })

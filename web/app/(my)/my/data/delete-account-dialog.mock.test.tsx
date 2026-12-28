@@ -78,7 +78,9 @@ describe('DeleteAccountDialog', () => {
     await answerConfirmation('Verify MFA')
 
     await waitFor(() => {
-      expect(screen.getByText('You must transfer organization ownership first')).toBeInTheDocument()
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'You must transfer organization ownership first',
+      )
     })
     expect(mockOnError).toHaveBeenCalledWith(expect.any(ApiError), {
       fallback: 'An unexpected error occurred',
@@ -94,7 +96,7 @@ describe('DeleteAccountDialog', () => {
     await answerConfirmation('Verify MFA')
 
     await waitFor(() => {
-      expect(screen.getByText('No')).toBeInTheDocument()
+      expect(screen.getByRole('alert')).toHaveTextContent('No')
     })
   })
 

@@ -269,6 +269,6 @@ describe('DomainVerificationPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /generate verification token/i }))
 
-    await waitFor(() => expect(screen.getByText('Failed to issue token')).toBeInTheDocument())
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to issue token')
   })
 })

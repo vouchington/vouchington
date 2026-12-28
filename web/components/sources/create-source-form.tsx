@@ -114,7 +114,12 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
         <ContributionQuotaAlert quotaError={quotaError} />
       ) : (
         error && (
-          <div className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'>{error}</div>
+          <div
+            role='alert'
+            className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'
+          >
+            {error}
+          </div>
         )
       )}
 

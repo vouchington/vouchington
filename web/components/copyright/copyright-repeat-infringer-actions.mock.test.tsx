@@ -1,5 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   listCopyrightRepeatInfringerAccounts,
@@ -182,10 +182,8 @@ describe('CopyrightRepeatInfringerActions', () => {
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Show repeat-infringer record' }))
-    await waitFor(() =>
-      expect(
-        screen.getByText('The repeat-infringer record could not be loaded.'),
-      ).toBeInTheDocument(),
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The repeat-infringer record could not be loaded.',
     )
   })
 })

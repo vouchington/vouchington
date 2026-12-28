@@ -1,0 +1,131 @@
+id: web-result-message-needs-live-region
+language: Tsx
+severity: error
+# A result is told apart from other red or green text by its name: the element shows, or is shown
+# for, a value named like an error, a success or a message. So it misses:
+# - a result held under another name, such as a `note` or a `problem`;
+# - a message whose color or text sits on a nested element;
+# - a color passed in through a variable.
+message: 'Announce this result to screen readers: an error uses role="alert", a success stays in an <output> or role="status" element that is rendered before its text appears. Text that is on the page from the start needs an ignore that says so.'
+files:
+  - 'web/app/**/*.tsx'
+  - 'web/components/**/*.tsx'
+ignores:
+  - 'web/**/*.test.tsx'
+  # Left unchanged while #10781 and #10786 edit them. Announce each error and drop its line.
+  - 'web/components/communities/application-review.tsx'
+  - 'web/components/communities/community-bans-panel.tsx'
+rule:
+  kind: jsx_element
+  all:
+    # A red or green element that nothing announces and no field refers to.
+    - has:
+        kind: jsx_opening_element
+        all:
+          - has:
+              kind: jsx_attribute
+              regex: '^className=[\s\S]*(text-destructive([^-\w]|$)|text-(green|emerald)-\d|text-success([^-\w]|$))'
+          - not:
+              has:
+                kind: jsx_attribute
+                regex: '^(role|aria-live|id)='
+          - not:
+              has:
+                field: name
+                regex: '^(output|Alert[A-Za-z]*)$'
+    - not:
+        inside:
+          stopBy: end
+          kind: jsx_element
+          has:
+            kind: jsx_opening_element
+            any:
+              - has:
+                  kind: jsx_attribute
+                  regex: '^(role|aria-live)='
+              - has:
+                  field: name
+                  regex: '^(output|Alert)$'
+    # Shown on a condition.
+    - inside:
+        stopBy: end
+        any:
+          - kind: binary_expression
+            regex: '&&'
+          - kind: ternary_expression
+          - kind: if_statement
+    # A result by name.
+    - any:
+        - has:
+            kind: jsx_expression
+            regex: '^\{\s*[\w$.?]*([Ee]rrors?|[Ss]uccess|[Mm]essage)(\[[^\]]*\])?\s*\}$'
+        - inside:
+            stopBy: neighbor
+            kind: binary_expression
+            has:
+              field: left
+              regex: '([Ee]rror|[Ss]uccess)'
+        - inside:
+            stopBy: neighbor
+            kind: parenthesized_expression
+            inside:
+              kind: binary_expression
+              has:
+                field: left
+                regex: '([Ee]rror|[Ss]uccess)'
+examples:
+  - code: |
+      function F() { return <div>{error && <p className='text-sm text-destructive'>{error}</p>}</div> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      function F() { return <div>{state.successMessage && (<p className='text-sm text-green-700 dark:text-green-400'>{state.successMessage}</p>)}</div> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      function F() { return <td>{errors[id] ? <p className='text-xs text-destructive'><Icon />{errors[id]}</p> : null}</td> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  # Fixed wording, shown for a failure.
+  - code: |
+      function F() { return <div>{loadError && (<p className='text-sm text-destructive'>{t('loadFailed')}</p>)}</div> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      function F() { if (failed) return <p className='text-destructive'>{loadError}</p> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      function F() { return <div>{error && <p role='alert' className='text-destructive'>{error}</p>}</div> }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      function F() { return <div>{error && <div role='alert'><p className='text-destructive'>{error}</p></div>}</div> }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      function F() { return <output className='text-green-700'>{successMessage}</output> }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      function F() { return <output className='empty:sr-only text-green-700'>{ok && message}</output> }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      function F() { return <div>{error && <p aria-live='polite' className='text-destructive'>{error}</p>}</div> }
+    isValid: true
+    file: 'web/components/a.tsx'
+  # Linked to its field.
+  - code: |
+      function F() { return <div>{error && <p id={errorId} className='text-destructive'>{error}</p>}</div> }
+    isValid: true
+    file: 'web/components/a.tsx'
+  # Red text that is not a result.
+  - code: |
+      function F() { return <div>{required && <span className='text-destructive'>*</span>}</div> }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      function F() { return <div>{error && <Button className='text-destructive-foreground'>{error}</Button>}</div> }
+    isValid: true
+    file: 'web/components/a.tsx'

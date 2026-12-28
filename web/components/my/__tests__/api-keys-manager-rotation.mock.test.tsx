@@ -60,7 +60,7 @@ describe('ApiKeysManager rotation', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('New API key')).toHaveValue(rotatedApiKey.raw_key),
     )
-    expect(await screen.findByText(loadError)).toBeVisible()
+    expect(await screen.findByRole('alert')).toHaveTextContent(loadError)
     expect(toast.error).not.toHaveBeenCalled()
     expect(screen.getByText('Replaced')).toBeVisible()
     expect(rotateApiKey).toHaveBeenCalledOnce()
