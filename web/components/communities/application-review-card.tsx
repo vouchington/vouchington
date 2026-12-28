@@ -10,6 +10,8 @@ import type { PublicUser } from '@/types/user'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { getUserLabel } from '@/lib/users/user-helpers'
 
+const MAX_REJECTION_REASON_LENGTH = 1000
+
 interface ApplicationReviewCardProps {
   application: CommunityApplicationSummary
   isLoading: boolean
@@ -39,6 +41,9 @@ export function ApplicationReviewCard({
 }: ApplicationReviewCardProps) {
   const uiLocale = useUiLocale()
   const t = useTranslations()
+  // Match rejectApplication's trimmed string length, including surrogate pairs.
+  const reasonTooLong = rejectionReason.trim().length > MAX_REJECTION_REASON_LENGTH
+  const reasonErrorId = `rejection-limit-${application.id}`
   const isPending = application.status === 'pending'
   const isApproved = application.status === 'approved'
   const isRejected = application.status === 'rejected'
@@ -103,6 +108,8 @@ export function ApplicationReviewCard({
           <div className='mt-4 space-y-3'>
             <Textarea
               data-focus-confirm
+              aria-invalid={reasonTooLong}
+              aria-describedby={reasonTooLong ? reasonErrorId : undefined}
               aria-label={t('extracted.communities.applicationReview.rejectionReason_e5749926')}
               value={rejectionReason}
               disabled={isLoading}
@@ -112,6 +119,15 @@ export function ApplicationReviewCard({
               )}
               rows={2}
             />
+            {reasonTooLong && (
+              <p
+                id={reasonErrorId}
+                role='alert'
+                className='text-sm text-destructive'
+              >
+                {t('shared.characterLimit', { max: MAX_REJECTION_REASON_LENGTH })}
+              </p>
+            )}
             <div className='flex gap-2'>
               <Button
                 data-focus-opener
@@ -119,7 +135,7 @@ export function ApplicationReviewCard({
                 size='sm'
                 variant='destructive'
                 loading={isLoading}
-                disabled={isLoading}
+                disabled={isLoading || reasonTooLong}
                 onClick={onConfirmReject}
               >
                 {isLoading

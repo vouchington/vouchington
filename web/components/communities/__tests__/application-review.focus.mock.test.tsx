@@ -74,6 +74,25 @@ describe('ApplicationReview focus', () => {
     expect(firstButton('Reject')).toHaveFocus()
   })
 
+  it('preserves an overlong reason and accepts the trimmed server limit after correction', async () => {
+    render(review(['a']))
+    press('Reject')
+    const reason = screen.getByLabelText('Rejection reason')
+    const limit = 'x'.repeat(1000)
+    fireEvent.change(reason, { target: { value: `${limit}y` } })
+    expect(reason).toHaveAccessibleDescription('Use 1000 characters or fewer.')
+    expect(reason).toHaveValue(`${limit}y`)
+    expect(firstButton('Confirm Reject')).toBeDisabled()
+    fireEvent.click(firstButton('Confirm Reject')!)
+    expect(rejectApplication).not.toHaveBeenCalled()
+    fireEvent.change(reason, { target: { value: ` ${limit} ` } })
+    expect(firstButton('Confirm Reject')).toBeEnabled()
+    expect(screen.queryByRole('alert')).toBeNull()
+    press('Confirm Reject')
+    await screen.findByText('Rejected')
+    expect(rejectApplication).toHaveBeenCalledOnce()
+  })
+
   it('stays on a rejected application, then moves on when the refresh removes it', async () => {
     const { rerender } = render(review(['a', 'b']))
     press('Reject')
