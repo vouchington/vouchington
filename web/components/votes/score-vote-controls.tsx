@@ -30,7 +30,7 @@ const CHOICE_MESSAGE_KEYS = {
 
 interface ChoiceGroupProps {
   choices: readonly ElectionVoteChoice[]
-  dataPw: string
+  voteRoot: string
   disabled?: boolean
   vote: ScoreVoteState
 }
@@ -42,15 +42,15 @@ export interface CompactVoteProps extends ChoiceGroupProps {
   hideDownCount?: boolean
 }
 
-export function ChoiceGroup({ choices, dataPw, disabled, vote }: ChoiceGroupProps) {
+export function ChoiceGroup({ choices, voteRoot, disabled, vote }: ChoiceGroupProps) {
   const t = useTranslations()
   const movesWithArrow = useRef(false)
   return (
     <div
       className='space-y-2'
       data-pw='semantic-vote-choices'
-      data-vote-root={dataPw}
-      data-vote-control={dataPw}
+      data-vote-root={voteRoot}
+      data-vote-control={voteRoot}
     >
       <RadioGroup
         aria-label={t('extracted.votes.semanticVote.vote')}
@@ -94,7 +94,7 @@ export function ChoiceGroup({ choices, dataPw, disabled, vote }: ChoiceGroupProp
 export function CompactVote({
   choices,
   className,
-  dataPw,
+  voteRoot,
   disabled,
   hideDownCount,
   vote,
@@ -107,7 +107,7 @@ export function CompactVote({
   return (
     <div
       className={`flex items-center gap-2 ${className ?? ''}`}
-      data-vote-root={dataPw}
+      data-vote-root={voteRoot}
     >
       <Popover>
         <PopoverTrigger asChild>
@@ -130,7 +130,7 @@ export function CompactVote({
         <PopoverContent aria-label={t('extracted.votes.semanticVote.choose')}>
           <ChoiceGroup
             choices={choices}
-            dataPw={dataPw}
+            voteRoot={voteRoot}
             disabled={disabled}
             vote={vote}
           />
@@ -147,7 +147,7 @@ export function CompactVote({
 export function BinaryVote({
   choices,
   className,
-  dataPw,
+  voteRoot,
   disabled,
   hideDownCount,
   vote,
@@ -156,7 +156,7 @@ export function BinaryVote({
   return (
     <div
       className={`flex items-center gap-2 ${className ?? ''}`}
-      data-vote-root={dataPw}
+      data-vote-root={voteRoot}
     >
       {choices.map(choice => (
         <Button

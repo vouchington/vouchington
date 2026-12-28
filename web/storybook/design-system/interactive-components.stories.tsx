@@ -64,17 +64,17 @@ export const ScoreVoteVariants: Story = {
     <Frame>
       <CompactVote
         choices={['vouch', 'like', 'neutral', 'dislike', 'disavow']}
-        dataPw='storybook-semantic-compact'
+        voteRoot='storybook-semantic-compact'
         vote={semanticVoteState}
       />
       <ChoiceGroup
         choices={['vouch', 'like', 'neutral', 'dislike', 'disavow']}
-        dataPw='storybook-semantic-group'
+        voteRoot='storybook-semantic-group'
         vote={semanticVoteState}
       />
       <BinaryVote
         choices={['support', 'oppose']}
-        dataPw='storybook-semantic-binary'
+        voteRoot='storybook-semantic-binary'
         vote={{ ...semanticVoteState, currentVote: 'support' }}
       />
       <VoteCounts vote={semanticVoteState} />

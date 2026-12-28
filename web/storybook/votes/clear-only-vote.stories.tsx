@@ -32,7 +32,7 @@ const vote: ScoreVoteState = {
 }
 
 export const ExistingVote: Story = {
-  args: { dataPw: 'storybook-clear-only', vote },
+  args: { voteRoot: 'storybook-clear-only', vote },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(/\+1,234/)).toBeVisible()
@@ -43,7 +43,7 @@ export const ExistingVote: Story = {
 }
 
 export const HiddenDownCount: Story = {
-  args: { dataPw: 'storybook-clear-only-hidden-down', hideDownCount: true, vote },
+  args: { voteRoot: 'storybook-clear-only-hidden-down', hideDownCount: true, vote },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(/\+1,234/)).toBeVisible()
@@ -52,7 +52,7 @@ export const HiddenDownCount: Story = {
 }
 
 export const LoadingDisablesClear: Story = {
-  args: { dataPw: 'storybook-clear-only-loading', vote: { ...vote, isLoading: true } },
+  args: { voteRoot: 'storybook-clear-only-loading', vote: { ...vote, isLoading: true } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const clear = canvas.getByRole('button', { name: 'Clear' })
