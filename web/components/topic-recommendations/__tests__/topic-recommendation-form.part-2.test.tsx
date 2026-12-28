@@ -84,10 +84,14 @@ describe('TopicRecommendationForm', () => {
     render(<TopicRecommendationForm />)
     fillRequiredFields()
     fireEvent.click(screen.getByRole('button', { name: 'Submit Recommendation' }))
+    expect(screen.getByLabelText('Proposed Topic Title')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
 
     await waitFor(() => {
       expect(mockOnError).toHaveBeenCalled()
     })
+    expect(screen.getByLabelText('Proposed Topic Title')).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
     // The submit button re-enables (isSubmitting reset) so the user can retry.
     expect(screen.getByRole('button', { name: 'Submit Recommendation' })).not.toBeDisabled()
   })

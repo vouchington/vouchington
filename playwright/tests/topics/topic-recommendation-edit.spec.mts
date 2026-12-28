@@ -40,12 +40,25 @@ test.describe('Topic recommendation edit', () => {
       .getByTestId('topic-recommendation-form-markdown')
       .fill('Updated recommendation description for Playwright flow.')
 
+    const gate = Promise.withResolvers<void>()
+    await page.route(`**/api/v1/posts/${postId}`, async route => {
+      await gate.promise
+      await route.continue()
+    })
     const updateResponsePromise = page.waitForResponse(
       response =>
         response.url().includes(`/api/v1/posts/${postId}`) &&
         response.request().method() === 'PATCH',
     )
     await page.getByTestId('topic-recommendation-form-submit').click()
+    try {
+      await expect(titleInput).toBeDisabled()
+      await expect(page.getByTestId('topic-recommendation-form-markdown')).toBeDisabled()
+      await expect(page.getByTestId('topic-recommendation-form-topic-type')).toBeDisabled()
+      await expect(page.getByTestId('topic-recommendation-form-cancel')).toBeDisabled()
+    } finally {
+      gate.resolve()
+    }
     const updateResponse = await updateResponsePromise
     expect(updateResponse.ok()).toBe(true)
 
