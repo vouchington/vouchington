@@ -55,3 +55,11 @@ classifies every reader found in the registered public-reader scopes in
 Adding a public service namespace therefore also requires registering its scope.
 A fragment that only names `posts` columns counts as a reader. SQL whose table name is built at run time
 is not found, so classify such a reader by hand.
+
+For a `public-view` reader, the inventory checks each live `posts` alias against
+`view_public_post_eligibility.post_id` using the query facts from no-mistakes.
+Use an inner join or a mandatory equality in the same query. The landing-page
+reader also uses a correlated `EXISTS`. Only its complete `SELECT 1` predicate
+is accepted, ignoring indentation, because an aggregate can produce a row for
+empty input. [Upstream tracking](https://github.com/jongleberry/no-mistakes/issues/10347)
+covers the general rule.

@@ -1,5 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest'
-import { initSqlAst } from 'vouchington-tooling/sql-ast'
+import { describe, expect, it } from 'vitest'
 import { checkPostPublicationReaderInventory } from './post-publication-reader-inventory.mts'
 import {
   canonicalBuilder,
@@ -25,7 +24,33 @@ async function getPublicViewErrors(direct: string): Promise<string[]> {
 }
 
 describe('post-publication public-view validation', () => {
-  beforeAll(() => initSqlAst())
+  it.each([
+    'SELECT p.id FROM posts p WHERE EXISTS (SELECT count(*) FROM view_public_post_eligibility eligibility WHERE eligibility.post_id = p.id)',
+    'SELECT p.id FROM posts p JOIN view_public_post_eligibility e ON e.post_id = p.id CROSS JOIN posts other',
+    'SELECT * FROM unnest(ARRAY(SELECT id FROM posts)) ids CROSS JOIN view_public_post_eligibility',
+  ])('rejects an unprotected read in %s', async statement => {
+    const source = `import { read } from '@data-stores/psql'
+read(sql\`${statement}\`)`
+    expect(await getPublicViewErrors(source)).toContain(publicViewCompositionError)
+  })
+
+  it.each([
+    ['INSERT INTO posts (id) VALUES (1) RETURNING id', true],
+    ['INSERT INTO posts (id) SELECT id FROM posts RETURNING id', false],
+    ['DELETE FROM posts RETURNING id', true],
+    ['UPDATE posts SET title = NULL RETURNING id', true],
+    ['UPDATE other SET n = (SELECT count(*) FROM posts) RETURNING id', false],
+    [
+      'MERGE INTO other o USING posts p ON o.id=p.id WHEN MATCHED THEN DELETE RETURNING o.id',
+      false,
+    ],
+    ['SELECT id FROM posts', true],
+  ] as const)('distinguishes reads from write targets in %s', async (statement, allowed) => {
+    const source = `import { read } from '@data-stores/psql'
+read(sql\`WITH changed AS (${statement}) SELECT * FROM view_public_post_eligibility\`)`
+    const errors = await getPublicViewErrors(source)
+    expect(errors).toEqual(allowed ? [] : [publicViewCompositionError])
+  })
 
   it('accepts a reader sourced directly from the eligibility view', async () => {
     const errors = await checkPostPublicationReaderInventory(

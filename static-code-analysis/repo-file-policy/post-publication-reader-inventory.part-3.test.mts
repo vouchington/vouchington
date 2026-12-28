@@ -1,5 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest'
-import { initSqlAst } from 'vouchington-tooling/sql-ast'
+import { describe, expect, it } from 'vitest'
 import { checkPostPublicationReaderInventory } from './post-publication-reader-inventory.mts'
 import {
   canonicalBuilder,
@@ -8,8 +7,6 @@ import {
 } from './post-publication-reader-inventory.test-support.mts'
 
 describe('post-publication reader inventory', () => {
-  beforeAll(() => initSqlAst())
-
   it('accepts a correlated eligibility EXISTS clause appended to its reader query', async () => {
     const direct = `import { read } from '@data-stores/psql'
 const query = sql\`
