@@ -47,6 +47,7 @@ test('saving one card leaves the next draft editable and both notes persist', as
   await expect(travel).toContainText('Flights')
   await expect(note).toHaveValue('Weekly shop')
   await save.click()
+  await expect(groceries.getByTestId('cards-row-edit-button')).toBeVisible()
   await expect(groceries).toContainText('Weekly shop')
   await reloadPage(page)
   await expect(travel).toContainText('Flights')
