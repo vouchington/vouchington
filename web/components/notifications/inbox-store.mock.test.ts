@@ -169,6 +169,29 @@ describe('inbox store', () => {
     expect(Object.keys(summary.notifications)).toEqual(['second'])
   })
 
+  it('removes a queued row again after a server refresh restores it', async () => {
+    const store = createInboxStore('viewer', loadFailureMessage)
+    const preview = referralClickInboxSummary('queued', {
+      unread_count: 1,
+      unread_count_capped: false,
+    })
+    getSummary.mockResolvedValue(preview)
+    onTestFinished(store.subscribeInboxStore(vi.fn<() => void>()))
+    await store.refreshInboxStore()
+    const remove = () =>
+      reportNotificationChange('viewer', { kind: 'deleted', id: 'queued', wasUnread: true })
+    remove()
+    expect(store.getInboxSnapshot().summary.unread_count).toBe(0)
+    getSummary.mockResolvedValue({ ...preview, unread_count_observed_at_us: 2 })
+    await store.refreshInboxStore()
+    expect(store.getInboxSnapshot().summary).toMatchObject({
+      unread_count: 1,
+      results: [{ id: 'queued' }],
+    })
+    remove()
+    expect(store.getInboxSnapshot().summary).toMatchObject({ unread_count: 0, results: [] })
+  })
+
   it('counts duplicate deletes only once when the preview is partial', async () => {
     const store = createInboxStore('viewer', loadFailureMessage)
     getSummary.mockResolvedValue(

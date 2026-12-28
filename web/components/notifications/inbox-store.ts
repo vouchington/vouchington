@@ -121,7 +121,8 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
 
   function removeDeleted(notificationId: string) {
     // Both views can finish a queued delete before the worker removes the row.
-    if (deletedIds.has(notificationId)) return
+    const shown = snapshot.summary.results.some(row => row.id === notificationId)
+    if (deletedIds.has(notificationId) && !shown) return
     deletedIds.add(notificationId)
     const summary = previewAfterDeletion(snapshot.summary, notificationId, previewObservedAtUs)
     if (summary === snapshot.summary) return
