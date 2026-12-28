@@ -93,7 +93,7 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
           </Button>
         </form>
       )}
-      {props.loadError ? (
+      {props.loadError && (
         <div
           className='space-y-2'
           role='alert'
@@ -101,13 +101,15 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
           <p>{t('settings.householdInvitations.loadFailed')}</p>
           <Button
             variant='outline'
+            data-focus-fallback
             onClick={props.onRetry}
             disabled={props.pending}
           >
             {t('settings.householdInvitations.retry')}
           </Button>
         </div>
-      ) : props.invitations.length > 0 ? (
+      )}
+      {props.invitations.length > 0 ? (
         <ul className='space-y-3'>
           {props.invitations.map(invitation => (
             <li
@@ -155,7 +157,7 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
             </li>
           ))}
         </ul>
-      ) : !props.hasMore && !props.pageError ? (
+      ) : !props.loadError && !props.hasMore && !props.pageError ? (
         <p
           data-focus-fallback
           tabIndex={-1}
