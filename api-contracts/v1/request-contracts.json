@@ -40629,95 +40629,6 @@
       "required": ["__entity_type", "id", "votes_count_down", "votes_count_up", "votes_score_net"],
       "type": "object"
     },
-    "ViewHostname": {
-      "additionalProperties": false,
-      "properties": {
-        "__entity_type": {
-          "const": "hostname"
-        },
-        "hostname": {
-          "type": "string"
-        },
-        "id": {
-          "type": "string"
-        },
-        "is_blocked": {
-          "anyOf": [
-            {
-              "const": false
-            },
-            {
-              "const": true
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "is_crawlable": {
-          "anyOf": [
-            {
-              "const": false
-            },
-            {
-              "const": true
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "should_follow_link_rel": {
-          "anyOf": [
-            {
-              "const": false
-            },
-            {
-              "const": true
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "should_skip_web_risk": {
-          "type": "boolean"
-        },
-        "topic_id": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string"
-            }
-          ]
-        },
-        "votes_count_down": {
-          "type": "number"
-        },
-        "votes_count_up": {
-          "type": "number"
-        },
-        "votes_score_net": {
-          "type": "number"
-        }
-      },
-      "required": [
-        "__entity_type",
-        "hostname",
-        "id",
-        "is_blocked",
-        "is_crawlable",
-        "should_follow_link_rel",
-        "should_skip_web_risk",
-        "topic_id",
-        "votes_count_down",
-        "votes_count_up",
-        "votes_score_net"
-      ],
-      "type": "object"
-    },
     "ViewHostnameElection": {
       "additionalProperties": false,
       "properties": {
@@ -41572,7 +41483,7 @@
           ]
         },
         "hostname": {
-          "$ref": "#/components/schemas/ViewHostname"
+          "$ref": "#/components/schemas/PublicViewHostname"
         },
         "id": {
           "type": "string"
