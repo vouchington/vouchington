@@ -1,11 +1,14 @@
+import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempDisposableSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { runStoreBatches } from './bun-test/data-store-batches.mts'
 import { runDataStores } from './bun-test/data-stores.mts'
 import { backendDataStoreTestDefaults } from './vitest-config/backend-data-projects.mts'
 
+const cleanup = fileURLToPath(import.meta.resolve('./bun-test/store-cleanup.mts'))
 const selected = Array.from({ length: 33 }, (_, i) => `backend/service-${i}.test.mts`)
 
 describe('Bun data-store diagnostic', () => {
@@ -32,7 +35,12 @@ describe('Bun data-store diagnostic', () => {
       expect(command).toBe('bun')
       expect(args).toContain('--isolate')
       expect(args).toContain('--parallel=2')
-      expect(args.flatMap((arg, i) => (arg === '--preload' ? [args[i + 1]] : []))).toEqual([
+      const preloads = args.flatMap((arg, i) => (arg === '--preload' ? [args[i + 1]] : []))
+      expect(preloads.indexOf(cleanup)).toBeGreaterThan(0)
+      expect(preloads[preloads.indexOf(cleanup) + 1]).toBe(
+        './test-helpers/vitest.setup.glide-mq-workers.mts',
+      )
+      expect(preloads.filter(file => file !== cleanup)).toEqual([
         './test-helpers/bun-test/resettable-workers.mts',
         './test-helpers/bun-test/preload.mts',
         ...backendDataStoreTestDefaults.setupFiles,
@@ -58,6 +66,57 @@ describe('Bun data-store diagnostic', () => {
     expect(assigned).toEqual(selected.map(file => `./${file}`))
     expect(histories.size).toBe(3)
     for (const history of histories) expect(existsSync(history)).toBe(false)
+  })
+
+  it('drains the worker queue before closing the original setup stores after a reset', () => {
+    using root = mkdtempDisposableSync(join(tmpdir(), 'store-order-'))
+    const setup = join(root.path, 'setup.mts')
+    const drain = join(root.path, 'drain.mts')
+    const test = join(root.path, 'sample.test.mts')
+    const path = fileURLToPath(
+      import.meta.resolve('../backend/data-stores/graceful-shutdown/index.mts'),
+    )
+    writeFileSync(
+      setup,
+      `
+      import { mock } from 'bun:test'
+      mock.module(${JSON.stringify(path)}, () => ({
+        gracefulShutdown() { console.log('closed setup stores') },
+      }))
+    `,
+    )
+    writeFileSync(
+      drain,
+      `
+      import { afterAll } from 'vitest'
+      afterAll(() => console.log('drained queue'))
+    `,
+    )
+    writeFileSync(
+      test,
+      `
+      import { it, vi } from 'vitest'
+      it('resets', () => { vi.resetModules() })
+    `,
+    )
+    const result = spawnSync(
+      'bun',
+      [
+        '--no-env-file',
+        'test',
+        '--isolate',
+        '--preload',
+        setup,
+        '--preload',
+        cleanup,
+        '--preload',
+        drain,
+        test,
+      ],
+      { encoding: 'utf8' },
+    )
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('drained queue\nclosed setup stores')
   })
 
   it('stops on failure and rejects missing reports after a successful exit', async () => {

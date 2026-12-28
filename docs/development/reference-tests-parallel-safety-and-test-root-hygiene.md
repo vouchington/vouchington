@@ -65,7 +65,7 @@ From an initialized backend worktree on Linux with its test database, Valkey and
 node test-helpers/bun-test/data-stores.mts --reports /tmp/store-results backend/data-stores/psql/cursors.test.mts
 ```
 
-The diagnostic starts the data stores and AWS and GCS emulators once. It runs up to 16 files at a time with two isolated Bun workers, then replaces the workers to limit memory growth. Each numbered subdirectory contains its own JUnit and LCOV files. A failed batch stops the run. Use a fresh directory when repeating it.
+The diagnostic starts the data stores and AWS and GCS emulators once. It closes each file’s setup stores after the final queue drain. It runs up to 16 files at a time with two isolated Bun workers, then replaces the workers to limit memory growth. Each numbered subdirectory contains its own JUnit and LCOV files. A failed batch stops the run. Use a fresh directory when repeating it.
 
 Each batch starts with fresh leak history. Use the normal Vitest job for CI, including its shard-wide SQL checks and coverage gates. The diagnostic does not publish CI artifacts.
 

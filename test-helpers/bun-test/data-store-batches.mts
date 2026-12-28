@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempDisposableSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { backendDataStoreTestDefaults } from '../vitest-config/backend-data-projects.mts'
 import { runWebChild } from './web-child.mts'
 
@@ -8,6 +9,12 @@ import { runWebChild } from './web-child.mts'
 // database and emulators across batches. Never give Bun an empty selection.
 export async function runStoreBatches(reports: string, files: string[], run = runWebChild) {
   const size = 16
+  // Bun executes preload afterAll hooks in reverse. Keep the setup graph alive
+  // for the attachment check and the shared queues' final drain.
+  const setup = [...backendDataStoreTestDefaults.setupFiles]
+  const workers = setup.indexOf('./test-helpers/vitest.setup.glide-mq-workers.mts')
+  if (workers < 1) throw new Error('Expected the shared worker preload after store setup')
+  setup.splice(workers, 0, fileURLToPath(import.meta.resolve('./store-cleanup.mts')))
   for (let offset = 0; offset < files.length; offset += size) {
     const directory = join(reports, String(offset / size + 1))
     mkdirSync(directory)
@@ -25,7 +32,7 @@ export async function runStoreBatches(reports: string, files: string[], run = ru
         './test-helpers/bun-test/resettable-workers.mts',
         '--preload',
         './test-helpers/bun-test/preload.mts',
-        ...backendDataStoreTestDefaults.setupFiles.flatMap(file => ['--preload', file]),
+        ...setup.flatMap(file => ['--preload', file]),
         '--preload',
         './test-helpers/bun-test/worker-attachment-guard.mts',
         '--reporter=junit',
