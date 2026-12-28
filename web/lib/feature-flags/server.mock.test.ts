@@ -86,7 +86,9 @@ describe('server feature flag behavior', () => {
     mockGetFeatureFlags.mockRejectedValueOnce(fetchError)
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    await expect(getGlobalServerFeatureFlags()).resolves.toEqual({})
+    const onFailure = vi.fn<() => void>()
+    await expect(getGlobalServerFeatureFlags(onFailure)).resolves.toEqual({})
+    expect(onFailure).toHaveBeenCalledOnce()
 
     expect(consoleError).toHaveBeenCalledExactlyOnceWith(
       'getGlobalServerFeatureFlags: failed to read global feature flags',

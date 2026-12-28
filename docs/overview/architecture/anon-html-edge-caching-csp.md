@@ -60,13 +60,21 @@ Only a deployed repeat request can prove a platform hit. Local Wrangler calls th
 on every dispatch.
 
 The gateway strips client request-kind headers and supplies `cache-fill` only on the shared path.
-The [web proxy](../../../web/proxy.ts) acknowledges credential-free document GETs on an
-[explicit set of routes](../../../web/lib/api/server/public-document.ts) with
-`x-voucha-public-document: 1`. This includes home, web search, public directories, profiles,
-landing pages, selected topic tabs and standalone articles and discussions. The Worker consumes
-the marker before storage. Only a 200 HTML response with a configured placeholder and that exact
-Next.js default can shed the default. A different directive, new cookie, unsupported Vary or
-failed author lookup still prevents storage. Browser HTML remains no-store.
+The [web proxy](../../../web/proxy.ts) sets `x-voucha-public-document: 1` on credential-free
+GET fills of [two routes](../../../web/lib/api/server/public-document.ts). The Explore index
+uses only the root layout's data. Plans also reads the membership catalog. React's request
+cache shares that exact read and its failure with the page.
+
+The [root layout](../../../web/app/root-layout-data.ts) marks the opening HTML tag only
+after config, translations and page data load without a fallback. The Worker checks the exact
+opening bytes and consumes the header before storage. Later markup cannot opt in a page.
+A missing or changed prefix leaves the response private. Only a 200 HTML response with a
+configured placeholder and the exact Next.js policy above can shed that policy. A different
+directive, new cookie or unsupported Vary still prevents storage. Browser HTML remains no-store.
+
+Home, post lists, detail pages, topic tabs, search and landing pages can have independently
+streamed reads. A failure can still produce a 200 page with empty sections. Keep those routes
+private for both people and bots until [the renderer can confirm completion](https://github.com/vouchington/vouchington/issues/10825).
 
 ## Exclusions
 

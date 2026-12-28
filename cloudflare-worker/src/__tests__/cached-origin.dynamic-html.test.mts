@@ -8,45 +8,82 @@ const input = {
   audience: 'anon',
   env: { CACHE_PLACEHOLDER_NONCE: nonce },
   target: 'web',
-  pathname: '/',
+  pathname: '/explore',
 } as const
 
-function documentResponse(extra: Record<string, string> = {}) {
-  return new Response('document', {
+const ready = '<!DOCTYPE html><html data-voucha-public-document="1" lang="en">'
+function documentResponse(extra: Record<string, string> = {}, body: BodyInit = ready) {
+  return new Response(body, {
     headers: { 'content-type': 'text/html', 'cache-control': dynamic, [marker]: '1', ...extra },
   })
 }
 
 describe('anonymous dynamic HTML admission', () => {
   it('applies the audience TTL to an acknowledged fill and consumes the marker', async () => {
-    const response = finalizeCachedOriginResponse(documentResponse(), input)
+    const response = await finalizeCachedOriginResponse(documentResponse(), input)
     expect(response.headers.get('cache-control')).toContain('public, max-age=30,')
     expect(response.headers.has(marker)).toBe(false)
-    expect(await response.text()).toBe('document')
+    expect(await response.text()).toBe(ready)
   })
 
   it.each([
+    ['an unexpected public directive', { 'cache-control': 'public' }],
     ['a private directive', { 'cache-control': 'private, no-store' }],
     ['a new cookie', { 'set-cookie': 'session=abc' }],
     ['an unkeyed variant', { vary: '*' }],
     ['an unknown marker', { [marker]: '0' }],
-  ] as const)('rejects %s', (_reason, headers) => {
-    const response = finalizeCachedOriginResponse(documentResponse(headers), input)
+  ] as const)('rejects %s', async (_reason, headers) => {
+    const response = await finalizeCachedOriginResponse(documentResponse(headers), input)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
     expect(response.headers.has(marker)).toBe(false)
     expect(response.headers.has('cache-tag')).toBe(false)
   })
 
-  it('keeps unacknowledged documents private', () => {
+  it.each(['anon', 'bot'] as const)(
+    'rejects degraded 200s for %s even if content echoes the marker',
+    async audience => {
+      const body = `<!DOCTYPE html><html lang="en">${ready}`
+      const response = await finalizeCachedOriginResponse(documentResponse({}, body), {
+        ...input,
+        audience,
+      })
+      expect(response.headers.get('cache-control')).toBe('private, no-store')
+      expect(response.headers.has('cache-tag')).toBe(false)
+      expect(response.headers.has(marker)).toBe(false)
+      expect(await response.text()).toBe(body)
+    },
+  )
+
+  it('accepts a healthy bot fill even when the opening tag spans chunks', async () => {
+    const stream = new ReadableStream({
+      start(controller) {
+        const bytes = new TextEncoder().encode(ready)
+        controller.enqueue(bytes.slice(0, 12))
+        controller.enqueue(bytes.slice(12))
+        controller.close()
+      },
+    })
+    const response = await finalizeCachedOriginResponse(documentResponse({}, stream), {
+      ...input,
+      audience: 'bot',
+    })
+    expect(response.headers.get('cache-control')).toContain('public, max-age=')
+    expect(await response.text()).toBe(ready)
+  })
+
+  it('keeps unacknowledged documents private', async () => {
     const origin = documentResponse()
     origin.headers.delete(marker)
-    const response = finalizeCachedOriginResponse(origin, input)
+    const response = await finalizeCachedOriginResponse(origin, input)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
   })
 
-  it('requires a configured nonce and a web origin', () => {
-    const missingNonce = finalizeCachedOriginResponse(documentResponse(), { ...input, env: {} })
-    const backend = finalizeCachedOriginResponse(documentResponse(), {
+  it('requires a configured nonce and a web origin', async () => {
+    const missingNonce = await finalizeCachedOriginResponse(documentResponse(), {
+      ...input,
+      env: {},
+    })
+    const backend = await finalizeCachedOriginResponse(documentResponse(), {
       ...input,
       target: 'backend',
     })

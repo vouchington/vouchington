@@ -23,15 +23,18 @@ describe('post detail HTML cache dependencies', () => {
       headers: { 'x-voucha-request-kind': 'cache-fill', 'cf-connecting-ip': '192.0.2.10' },
     }) as any
 
-  it.each(['/', '/web-search', '/topic/travel/news', '/source/news/latest'])(
-    'acknowledges an anonymous document fill for %s',
-    async path => {
-      const response = await proxy(cacheFill(path))
-      expect(response.headers.get('x-voucha-public-document')).toBe('1')
-    },
-  )
+  it.each(['/explore', '/plans'])('acknowledges an anonymous document fill for %s', async path => {
+    const response = await proxy(cacheFill(path))
+    expect(response.headers.get('x-voucha-public-document')).toBe('1')
+  })
 
   it.each([
+    '/',
+    '/articles',
+    '/web-search',
+    '/topic/travel/news',
+    '/source/news/latest',
+    '/explore/ai',
     '/login',
     '/my/profile',
     '/admin',
@@ -45,7 +48,7 @@ describe('post detail HTML cache dependencies', () => {
   })
 
   it.each(['cookie', 'authorization', 'rsc'])('rejects fills carrying %s', async name => {
-    const request = cacheFill('/')
+    const request = cacheFill('/explore')
     request.headers.set(name, '1')
     const response = await proxy(request)
     expect(response.headers.has('x-voucha-public-document')).toBe(false)
@@ -67,7 +70,7 @@ describe('post detail HTML cache dependencies', () => {
       }),
     )
     expect(response.headers.get('Cache-Tag')).toBe('user:author-id')
-    expect(response.headers.get('x-voucha-public-document')).toBe('1')
+    expect(response.headers.has('x-voucha-public-document')).toBe(false)
   })
 
   it('leaves anonymous posts untagged when the backend has no visible author', async () => {

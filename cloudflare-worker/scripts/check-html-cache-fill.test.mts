@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { checkHtmlCacheFill } from './check-html-cache-fill.mts'
 
-describe('standalone homepage cache smoke check', () => {
+describe('standalone document cache smoke check', () => {
   it('verifies the nonce from the fill request on the admitted document', async () => {
     await checkHtmlCacheFill(3000, async (url, init) => {
-      expect(url instanceof URL && url.href).toBe('http://127.0.0.1:3000/')
+      if (url instanceof URL && url.pathname === '/plans') {
+        return new Response('plans-page-heading', {
+          headers: {
+            'content-type': 'text/html',
+            'x-voucha-public-document': '1',
+            'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate',
+          },
+        })
+      }
+      expect(url instanceof URL && url.href).toBe('http://127.0.0.1:3000/explore')
       const headers = new Headers(init?.headers)
       expect(headers.get('x-voucha-request-kind')).toBe('cache-fill')
       const nonce = headers.get('x-nonce')

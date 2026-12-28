@@ -9,6 +9,23 @@ if (!Number.isInteger(port) || port < 1 || port > 65_535) {
   throw new TypeError('Smoke backend port must be a TCP port')
 }
 
+// The Explore index only needs root layout config and localization. Leave the
+// plans catalog unavailable to exercise a real fallback render in the same build.
+const layoutConfig = new Map<string, object>([
+  [
+    '/api/v1/content-limits',
+    {
+      post_images_max: 4,
+      post_markdown_max_length: 1000,
+      review_experience_links_max_items: 5,
+      copyright_claimant_targets_max: 6,
+      follower_distribution_recipients_max: 7,
+    },
+  ],
+  ['/api/v1/feature-flags', { flags: {}, overrides: {} }],
+  ['/api/v1/captcha-config', { always_approve: false }],
+])
+
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`)
   if (request.method !== 'GET') {
@@ -17,6 +34,11 @@ const server = createServer((request, response) => {
   }
   if (url.pathname === '/health') {
     response.writeHead(200).end('ready')
+    return
+  }
+  const layout = layoutConfig.get(url.pathname)
+  if (layout) {
+    response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(layout))
     return
   }
   if (url.pathname === '/api/v1/hacker-news-config') {

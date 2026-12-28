@@ -7,16 +7,20 @@ const output = process.argv[2]
 if (!output) throw new TypeError('Missing smoke catalog output path')
 
 const { chromeSelector, routes } = readRouteSelectors()
-const homepage = routes.find(route => route.pattern === '/')
-if (!homepage) throw new TypeError('Missing homepage route selectors')
-const selectorIds = [chromeSelector, homepage.selectorId]
+const selectorIds = [chromeSelector]
+const selectorsByPath = new Map(routes.map(route => [route.pattern, route.selectorId]))
+for (const pattern of ['/', '/explore', '/plans']) {
+  const selector = selectorsByPath.get(pattern)
+  if (!selector) throw new TypeError(`Missing smoke route selector for ${pattern}`)
+  selectorIds.push(selector)
+}
 const { catalog } = await loadCatalogDirectory('localization/catalog')
 const routeSelectors = (catalog.routeSelectors ?? []).filter(
   row => row.consumer === 'web' && selectorIds.includes(row.selectorId),
 )
 for (const selectorId of selectorIds) {
   if (!routeSelectors.some(row => row.selectorId === selectorId))
-    throw new TypeError(`Homepage smoke catalog has no registered selector for ${selectorId}`)
+    throw new TypeError(`Smoke catalog has no registered selector for ${selectorId}`)
 }
 const routeMembership = (catalog.routeMembership ?? []).filter(
   row => row.consumer === 'web' && selectorIds.includes(row.selectorId),
@@ -27,7 +31,7 @@ const aliases = catalog.aliases.filter(
 )
 const copyIds = new Set(aliases.map(alias => alias.copyId))
 const copies = catalog.copies.filter(copy => copyIds.has(copy.id))
-if (copies.length === 0) throw new TypeError('Homepage smoke catalog has no web copy')
+if (copies.length === 0) throw new TypeError('Smoke catalog has no web copy')
 const smokeCatalog: LocalizationCatalog = {
   copies,
   aliases,
@@ -45,5 +49,5 @@ const smokeCatalog: LocalizationCatalog = {
 }
 
 const resolvedOutput = resolve(output)
-process.stdout.write(`Compiling ${copies.length} homepage messages...\n`)
+process.stdout.write(`Compiling ${copies.length} smoke messages...\n`)
 process.stdout.write(`${compileLocalizationSqlite(smokeCatalog, resolvedOutput)}\n`)
