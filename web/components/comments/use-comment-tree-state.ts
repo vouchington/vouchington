@@ -139,6 +139,9 @@ export function useCommentTreeState({
     // An expand fetch that was in flight when the viewer replied may already hold this comment.
     const added = { post: comment, html: renderedHtml, over: postsMap[comment.id] }
     setLoadedComments(prev => (prev.some(c => c.post.id === comment.id) ? prev : [...prev, added]))
+    // A refresh started before this submission can replace the tab's local increment.
+    // Read the published total again after the write, just as we do for deletion.
+    if (comment.clearance_status === 'approved') refresh()
     if (renderedHtml === undefined && comment.markdown) {
       previewMarkdown(comment.markdown)
         .then(({ html }) => {
