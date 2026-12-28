@@ -5,12 +5,12 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ScoreVoteState } from './score-vote-types'
 
 interface ClearButtonProps {
-  dataPw?: string
+  voteRoot?: string
   disabled?: boolean
   vote: ScoreVoteState
 }
 
-export function ClearButton({ dataPw = 'vote', disabled, vote }: ClearButtonProps) {
+export function ClearButton({ voteRoot = 'vote', disabled, vote }: ClearButtonProps) {
   const t = useTranslations()
   return (
     <Button
@@ -22,7 +22,7 @@ export function ClearButton({ dataPw = 'vote', disabled, vote }: ClearButtonProp
         void vote.handleClear()
       }}
       data-pw='semantic-vote-clear'
-      data-vote-clear-for={dataPw}
+      data-vote-clear-for={voteRoot}
     >
       {t('extracted.votes.semanticVote.clear')}
     </Button>

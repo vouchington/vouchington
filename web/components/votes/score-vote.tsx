@@ -1,4 +1,3 @@
-// no-mistakes-disable-file playwright-unique-test-ids -- the score-vote default and caller-provided data-pw identify the same vote across mutually exclusive signed-out, clear-only, group, binary, and compact branches
 'use client'
 
 import onError from '@/lib/on-error'
@@ -33,7 +32,7 @@ function visiblePolicyChoices(
   return choices.filter(choice => choice !== 'neutral')
 }
 
-export function ScoreVote({ 'data-pw': dataPw = 'score-vote', ...props }: ScoreVoteProps) {
+export function ScoreVote({ 'data-pw': voteRoot = 'score-vote', ...props }: ScoreVoteProps) {
   const auth = useOptionalAuth()
   const t = useTranslations()
   const loginHref = useLoginHref('vote')
@@ -63,7 +62,7 @@ export function ScoreVote({ 'data-pw': dataPw = 'score-vote', ...props }: ScoreV
     return (
       <ClearOnlyVote
         className={props.className}
-        dataPw={dataPw}
+        voteRoot={voteRoot}
         disabled={props.disabled}
         hideDownCount={props.hideDownCount}
         vote={vote}
@@ -75,14 +74,14 @@ export function ScoreVote({ 'data-pw': dataPw = 'score-vote', ...props }: ScoreV
     return (
       <div
         className={`flex items-center gap-2 ${props.className ?? ''}`}
-        data-pw={dataPw}
+        data-pw={voteRoot}
       >
         <Button
           asChild
           variant='ghost'
           size='touch'
           // oxlint-disable-next-line no-mistakes/playwright-literals -- fixed suffix under ScoreVote's literal-default test namespace
-          data-pw={`${dataPw}-sign-in`}
+          data-pw={`${voteRoot}-sign-in`}
         >
           <Link
             href={loginHref}
@@ -102,7 +101,7 @@ export function ScoreVote({ 'data-pw': dataPw = 'score-vote', ...props }: ScoreV
   const officialClear =
     isPlatformAccount(auth?.currentUser) && vote.currentVote !== null ? (
       <ClearButton
-        dataPw={dataPw}
+        voteRoot={voteRoot}
         disabled={props.disabled}
         vote={vote}
       />
@@ -112,11 +111,11 @@ export function ScoreVote({ 'data-pw': dataPw = 'score-vote', ...props }: ScoreV
     return (
       <div
         className={props.className}
-        data-vote-root={dataPw}
+        data-vote-root={voteRoot}
       >
         <ChoiceGroup
           choices={choices}
-          dataPw={dataPw}
+          voteRoot={voteRoot}
           disabled={props.disabled}
           vote={vote}
         />
@@ -129,11 +128,11 @@ export function ScoreVote({ 'data-pw': dataPw = 'score-vote', ...props }: ScoreV
     return (
       <div
         className={`flex items-center gap-2 ${props.className ?? ''}`}
-        data-vote-root={dataPw}
+        data-vote-root={voteRoot}
       >
         <BinaryVote
           choices={choices}
-          dataPw={dataPw}
+          voteRoot={voteRoot}
           disabled={props.disabled}
           hideDownCount={props.hideDownCount}
           vote={vote}
@@ -146,11 +145,11 @@ export function ScoreVote({ 'data-pw': dataPw = 'score-vote', ...props }: ScoreV
   return (
     <div
       className={`flex items-center gap-2 ${props.className ?? ''}`}
-      data-vote-root={dataPw}
+      data-vote-root={voteRoot}
     >
       <CompactVote
         choices={choices}
-        dataPw={dataPw}
+        voteRoot={voteRoot}
         disabled={props.disabled}
         hideDownCount={props.hideDownCount}
         vote={vote}

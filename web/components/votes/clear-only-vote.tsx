@@ -6,7 +6,7 @@ import { VoteCounts } from './vote-counts'
 
 export function ClearOnlyVote({
   className,
-  dataPw,
+  voteRoot,
   disabled,
   hideDownCount,
   vote,
@@ -14,10 +14,10 @@ export function ClearOnlyVote({
   return (
     <div
       className={`flex items-center gap-2 ${className ?? ''}`}
-      data-vote-root={dataPw}
+      data-vote-root={voteRoot}
     >
       <ClearButton
-        dataPw={dataPw}
+        voteRoot={voteRoot}
         disabled={disabled}
         vote={vote}
       />
