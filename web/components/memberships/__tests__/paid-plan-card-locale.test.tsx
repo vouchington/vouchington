@@ -31,7 +31,7 @@ describe('PaidPlanCard', () => {
     )
 
     expect(screen.getByText(/100,00 US\$/)).toBeInTheDocument()
-    expect(screen.getByText(/8,333333 US\$\/mes facturado anualmente/)).toBeInTheDocument()
+    expect(screen.getByText(/8,33 US\$\/mes facturado anualmente/)).toBeInTheDocument()
     expect(screen.queryByText(/\$100\.00/)).not.toBeInTheDocument()
   })
 })

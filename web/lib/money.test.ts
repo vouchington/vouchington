@@ -51,10 +51,16 @@ describe('web money formatting', () => {
     expect(compatibleMoneyInputValue('12,34', 'usd', 'es')).toBe('12,34')
   })
 
-  it('formats a yearly price as an exact rounded monthly equivalent', () => {
-    expect(monthlyEquivalent({ amount: 10_000, currency: 'usd' }, 'en-US')).toBe('$8.333333')
-    expect(monthlyEquivalent({ amount: Number.MAX_SAFE_INTEGER, currency: 'usd' }, 'en-US')).toBe(
-      '$7,505,999,378,950.825833',
-    )
-  })
+  it.each([
+    [10_000, 'usd', '$8.33'],
+    [500, 'usd', '$0.42'],
+    [12_000, 'usd', '$10.00'],
+    [10_002, 'jpy', '¥834'],
+    [Number.MAX_SAFE_INTEGER, 'usd', '$7,505,999,378,950.83'],
+  ] as const)(
+    'rounds a yearly %i %s price half up to the minor unit per month',
+    (amount, currency, expected) => {
+      expect(monthlyEquivalent({ amount, currency }, 'en-US')).toBe(expected)
+    },
+  )
 })
