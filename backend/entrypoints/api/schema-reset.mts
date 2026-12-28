@@ -35,7 +35,7 @@ try {
   for (const { relkind, drop } of RELATION_KINDS) {
     for (;;) {
       // oxlint-disable-next-line no-await-in-loop -- each batch is its own transaction and the next listing depends on it
-      const { rows } = await write<{ name: string }>(
+      const { rows } = await write<{ name: string }>( // no-mistakes-disable-line query-reached-per-item: each listing depends on the drops the previous batch committed.
         `/* resetStagingSchemaListLeafRelations */
         SELECT format('%I.%I', n.nspname, c.relname) AS name
         FROM pg_class c
@@ -53,7 +53,7 @@ try {
       )
       if (rows.length === 0) break
       // oxlint-disable-next-line no-await-in-loop -- batches must commit one at a time to bound the locks held
-      await write(
+      /* no-mistakes-disable-line query-reached-per-item: one bounded DROP per transaction limits the locks held. */ await write(
         `/* resetStagingSchemaDropRelationBatch */ ${drop} ${rows.map(row => row.name).join(', ')} CASCADE`,
       )
     }

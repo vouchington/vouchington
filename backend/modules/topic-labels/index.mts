@@ -10,6 +10,7 @@ export const CANONICAL_TOPIC_LABEL_SQL =
 export function canonicalTopicLabelJoins(source: 'claim' | 'flag'): string {
   switch (source) {
     case 'claim':
+      // no-mistakes-disable-next-line postgres-required-predicates: reads merged source topics to label a claim with their active destination.
       return `LEFT JOIN topics topic_label_source ON topic_label_source.id = tc.topic_id
         AND topic_label_source.deleted_at IS NULL${DESTINATION_JOIN}`
     case 'flag':
