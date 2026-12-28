@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
+import { acquireEmbeddingCreationCooldown } from '@voucha/test-helpers/embedding-creation-cooldown'
 import { acquireEmbeddingQuotaFixture } from '@voucha/test-helpers/embedding-creation-quota'
 import {
   createTestUserDirect,
@@ -33,9 +34,16 @@ function nextId(id: string) {
 }
 
 describe('persisted entity title through real batch submission', () => {
+  let quotaFixture: Awaited<ReturnType<typeof acquireEmbeddingQuotaFixture>>
+  // no-mistakes-timeout-reason: advisory lock serializes shared embedding creation quota fixture across forks
   beforeEach(async () => {
-    await acquireEmbeddingQuotaFixture()
-  })
+    quotaFixture = await acquireEmbeddingQuotaFixture()
+  }, 25_000)
+  // no-mistakes-timeout-reason: advisory lock serializes shared embedding creation cooldown fixture across forks
+  beforeEach(async ({ signal }) => {
+    const cooldown = await acquireEmbeddingCreationCooldown(signal)
+    cooldown.beforeRelease(() => quotaFixture.close())
+  }, 25_000)
   it.each(['topics', 'posts', 'rss_feed_items'] as const)(
     'sends the stored %s title separately from its body',
     async jobType => {
