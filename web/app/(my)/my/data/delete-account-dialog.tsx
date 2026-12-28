@@ -110,12 +110,8 @@ export function DeleteAccountDialog({ userId }: Props) {
             />
           </div>
           {error && (
-            <p
-              role='alert'
-              className='text-sm text-destructive'
-            >
-              {error}
-            </p>
+            // ast-grep-ignore: web-result-message-needs-live-region -- the onError toast announces it
+            <p className='text-sm text-destructive'>{error}</p>
           )}
         </div>
         <DialogFooter>

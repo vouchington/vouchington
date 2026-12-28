@@ -135,7 +135,7 @@ describe('ReportIntegrityFlagRow', () => {
       }),
     )
 
-    expect(screen.getByText('Result uncertain')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Result uncertain')
     expect(screen.getByRole('button', { name: 'Reload result' }).parentElement).toHaveAttribute(
       'data-pw',
       'report-integrity-flag-reconciliation',
@@ -147,7 +147,7 @@ describe('ReportIntegrityFlagRow', () => {
   it('shows an action error without a reconciliation control', () => {
     renderRow(flag, state({ actionErrors: { [flag.id]: 'Result uncertain' } }))
 
-    expect(screen.getByText('Result uncertain')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Result uncertain')
     expect(screen.queryByRole('button', { name: 'Reload result' })).not.toBeInTheDocument()
   })
 

@@ -38,6 +38,29 @@ describe('BulkActionToolbar', () => {
     expect(container.firstChild).toBeNull()
   })
 
+  it('announces a bulk result in a region that is there before the result', () => {
+    const props = {
+      action: null,
+      removeReason: '',
+      selectedCount: 2,
+      onActionChange: vi.fn<(action: ModerationBulkAction | null) => void>(),
+      onClearSelection: vi.fn<() => void>(),
+      onConfirm: vi.fn<(action: ModerationBulkAction) => void>(),
+    }
+    const { rerender } = render(<BulkActionToolbar {...props} />)
+    const status = screen.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
+
+    rerender(
+      <BulkActionToolbar
+        {...props}
+        message='1 succeeded, 1 failed'
+      />,
+    )
+
+    expect(status).toHaveTextContent('1 succeeded, 1 failed')
+  })
+
   it('renders selected count and bulk action selectors', () => {
     const { container } = renderToolbar({ selectedCount: 1 })
 

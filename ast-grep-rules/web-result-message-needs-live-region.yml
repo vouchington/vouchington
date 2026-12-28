@@ -18,7 +18,8 @@ ignores:
 rule:
   kind: jsx_element
   all:
-    # A red or green element that nothing announces and no field refers to.
+    # A red or green element that nothing announces. An `id` is no exemption: the rule cannot tell
+    # whether a field refers to it.
     - has:
         kind: jsx_opening_element
         all:
@@ -28,7 +29,7 @@ rule:
           - not:
               has:
                 kind: jsx_attribute
-                regex: '^(role|aria-live|id)='
+                regex: '^(role|aria-live)='
           - not:
               has:
                 field: name
@@ -115,10 +116,10 @@ examples:
       function F() { return <div>{error && <p aria-live='polite' className='text-destructive'>{error}</p>}</div> }
     isValid: true
     file: 'web/components/a.tsx'
-  # Linked to its field.
+  # An id that no field refers to announces nothing.
   - code: |
       function F() { return <div>{error && <p id={errorId} className='text-destructive'>{error}</p>}</div> }
-    isValid: true
+    isValid: false
     file: 'web/components/a.tsx'
   # Red text that is not a result.
   - code: |

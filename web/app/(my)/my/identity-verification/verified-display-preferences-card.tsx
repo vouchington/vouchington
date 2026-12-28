@@ -131,19 +131,18 @@ export function VerifiedDisplayPreferencesCard({
         </Select>
       </div>
       {errorMessage && (
+        // ast-grep-ignore: web-result-message-needs-live-region -- the onError toast announces it
+        <p className='text-sm text-destructive'>{errorMessage}</p>
+      )}
+      {successMessage && (
+        // ast-grep-ignore: web-result-message-needs-live-region -- the onSuccess toast announces it
         <p
-          role='alert'
-          className='text-sm text-destructive'
+          className='text-sm text-green-700 dark:text-green-400'
+          data-pw='identity-display-preferences-success'
         >
-          {errorMessage}
+          {successMessage}
         </p>
       )}
-      <output
-        className='block text-sm text-green-700 empty:sr-only dark:text-green-400'
-        data-pw='identity-display-preferences-success'
-      >
-        {successMessage}
-      </output>
       <Button
         data-pw='save-preferences-button'
         onClick={handleUpdateDisplayPreferences}

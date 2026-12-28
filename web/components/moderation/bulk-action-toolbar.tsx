@@ -140,7 +140,7 @@ export function BulkActionToolbar({
           {noRemovableReason}
         </p>
       ) : null}
-      {message ? <p className='mt-2 text-sm text-muted-foreground'>{message}</p> : null}
+      <output className='mt-2 block text-sm text-muted-foreground empty:sr-only'>{message}</output>
       {action && !(action === 'remove' && removableCount === 0) ? (
         <div className='mt-3 space-y-3 rounded-md border bg-muted/30 p-3'>
           <p className='text-sm'>
