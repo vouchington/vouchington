@@ -7754,6 +7754,8 @@
 {"id":"copy.shared.membershipGrantConflict","value":"Este usuario ya tiene una membresía activa. Inténtalo de nuevo cuando termine."},
 {"id":"copy.shared.membershipGrantPaidConflict","value":"Este usuario tiene una suscripción de pago. Inténtalo de nuevo cuando termine."},
 {"id":"copy.shared.membershipGrantStaffConflict","value":"Espera a que caduque la concesión {id} o revócala antes de emitir otra."},
+{"id":"copy.shared.membershipRefundChargeUnavailable","value":"No se encontró ningún cargo reembolsable para este pago."},
+{"id":"copy.shared.membershipRefundClosed","value":"Esta solicitud de reembolso se cerró. Revisa los reembolsos y la suscripción del miembro antes de volver a intentarlo."},
 {"id":"copy.shared.membershipRefundLimit","value":"Este cargo ha alcanzado el límite local de reembolsos. Revisa el cargo con soporte antes de realizar otra acción."},
 {"id":"copy.shared.membershipStatus.active","value":"Activa"},
 {"id":"copy.shared.membershipStatus.cancelled","value":"Cancelada"},

@@ -19,7 +19,7 @@ import {
   RefundProviderOperationError,
   unwrapRefundProviderOperationError,
 } from './provider-operations.mts'
-import { handleRefundProviderOutcome } from './retry-policy.mts'
+import { handleRefundProviderOutcome, stopRefundReconciliation } from './retry-policy.mts'
 import type { RefundReconciliationPolicy } from './reconcile-types.mts'
 
 export async function reconcileMembershipRefundOperation(
@@ -42,7 +42,7 @@ async function reconcileLeasedRefundOperation<Context>(
       return
     }
     // A failure that repeats, such as the per-charge refund limit, must still back off and alert.
-    // Nothing to schedule means an administrator closed it, so this run has nothing left to do.
+    // The operation may already be complete, for example after an administrator closed it.
     if (!(await handleRefundProviderOutcome(lease, failureMessageOf(err)))) return
     throw unwrapRefundProviderOperationError(err)
   }
@@ -123,10 +123,16 @@ async function reconcileLeasedRefundOperationProviderWork<Context>(
           },
         })
       } catch (err) {
+        const rejection = stripeRefunds.getRefundBalanceRejection(err)
+        if (rejection) {
+          await stopRefundReconciliation(lease, attempt.id, rejection)
+          return null
+        }
         await recordRefundRequestRejection(attempt.id, err)
         throw err
       }
     })
+    if (!refund) return
   }
   if (!attempt.providerRefundId)
     await enrichRefundReconciliationAttemptProviderRefund(attempt.id, refund.id)

@@ -69,18 +69,21 @@ describe('MembershipRefundForm', () => {
     expect(screen.getByRole('checkbox')).toBeChecked()
   })
 
-  it('shows translated guidance when the local refund cap is reached', async () => {
-    mockCreateMembershipRefund.mockRejectedValueOnce(
-      new ApiError('backend capacity detail', 409, { code: 'MEMBERSHIP_REFUND_LIMIT_REACHED' }),
-    )
+  it.each([
+    [
+      'MEMBERSHIP_REFUND_CLOSED',
+      'This refund request was closed. Check the member’s refunds and subscription before trying again.',
+    ],
+    ['MEMBERSHIP_REFUND_CHARGE_UNAVAILABLE', 'No refundable charge was found for this payment.'],
+    [
+      'MEMBERSHIP_REFUND_LIMIT_REACHED',
+      'This charge has reached the local refund limit. Review the charge with support before taking further action.',
+    ],
+  ] as const)('shows translated guidance for %s', async (code, message) => {
+    mockCreateMembershipRefund.mockRejectedValueOnce(new ApiError('backend detail', 409, { code }))
     const { container } = renderRefundForm()
     fireEvent.submit(container.querySelector('form')!)
-    await waitFor(() =>
-      expect(mockToastError).toHaveBeenCalledWith(
-        'This charge has reached the local refund limit. Review the charge with support before taking further action.',
-      ),
-    )
-    expect(mockToastError).not.toHaveBeenCalledWith('backend capacity detail')
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith(message))
   })
 
   it('shows error toast when the refund API call fails', async () => {

@@ -111,7 +111,7 @@ async function getAdministratorRefundReconciliationResult(
 ): Promise<RefundReconciliationResult> {
   const { rows } = await write(sql`/* getAdministratorRefundReconciliationResult */
     SELECT receipt.id AS "refundId", request.is_cancel_requested AS "cancelRequested",
-      receipt.has_revoked_access AS "revokedAccess", operation.completed_at IS NOT NULL AS completed
+      receipt.has_revoked_access AS "revokedAccess", operation.administrator_closed_at IS NOT NULL AS closed
     FROM membership_operations operation
     INNER JOIN membership_administrator_refund_operation_requests request
       ON request.membership_operation_id = operation.id
@@ -123,11 +123,10 @@ async function getAdministratorRefundReconciliationResult(
         refundId: string | null
         cancelRequested: boolean
         revokedAccess: boolean | null
-        completed: boolean
+        closed: boolean
       }
     | undefined
-  // Only a close completes an operation without its receipt or with its cancellation undone.
-  if (row?.completed && (!row.refundId || (row.cancelRequested && !row.revokedAccess)))
+  if (row?.closed)
     throw createHttpError(
       409,
       'This refund request was closed. Check the member’s refunds and subscription before retrying.',

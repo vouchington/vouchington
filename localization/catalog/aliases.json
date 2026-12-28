@@ -11194,6 +11194,8 @@
 {"alias":"shared.membershipGrantConflict","consumer":"web","copyId":"copy.shared.membershipGrantConflict"},
 {"alias":"shared.membershipGrantPaidConflict","consumer":"web","copyId":"copy.shared.membershipGrantPaidConflict"},
 {"alias":"shared.membershipGrantStaffConflict","consumer":"web","copyId":"copy.shared.membershipGrantStaffConflict"},
+{"alias":"shared.membershipRefundChargeUnavailable","consumer":"web","copyId":"copy.shared.membershipRefundChargeUnavailable"},
+{"alias":"shared.membershipRefundClosed","consumer":"web","copyId":"copy.shared.membershipRefundClosed"},
 {"alias":"shared.membershipRefundLimit","consumer":"web","copyId":"copy.shared.membershipRefundLimit"},
 {"alias":"shared.membershipStatus.active","consumer":"web","copyId":"copy.shared.membershipStatus.active"},
 {"alias":"shared.membershipStatus.cancelled","consumer":"web","copyId":"copy.shared.membershipStatus.cancelled"},

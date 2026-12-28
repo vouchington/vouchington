@@ -90782,6 +90782,8 @@
 {"alias":"shared.communityList.searchUrls","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"shared.countLabel.formatted","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"shared.follow.errorLabel","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
+{"alias":"shared.membershipRefundChargeUnavailable","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
+{"alias":"shared.membershipRefundClosed","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"shared.membershipRefundLimit","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"shared.nothingTagged","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"shared.relationBlocked.follow","consumer":"web","pattern":"/user/[idOrUsername]/admin"},

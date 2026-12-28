@@ -1,3 +1,4 @@
+import { createTestStripeRefundInvalidRequest } from '@voucha/test-helpers/stripe-refund-rejection'
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -61,6 +62,39 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
       }),
     ).rejects.toMatchObject({ status: 409 })
   })
+
+  it.each(['charge_already_refunded', 'amount_too_large'])(
+    'stops on %s but guards purge until close',
+    async code => {
+      const { operation, administratorId, membershipUserId } = await claim()
+      const lease = await leaseDueRefundReconciliation(operation.id)
+      if (!lease) throw new Error('Expected administrator reconciliation lease')
+      vi.spyOn(stripeRefunds, 'createStripeRefund').mockRejectedValue(
+        createTestStripeRefundInvalidRequest(code),
+      )
+      const output = vi.spyOn(process.stdout, 'write')
+      await reconcileMembershipRefundOperation(lease)
+      expect(output).toHaveBeenCalledWith(expect.stringContaining(operation.id))
+      expect(
+        (await ledger.getLatestRefundReconciliationAttempt(operation.id))?.rejectedAt,
+      ).toBeInstanceOf(Date)
+      await expect(getRefundOperationRetryStateForTest(operation.id)).resolves.toEqual({
+        due: null,
+        failed: true,
+        leased: false,
+      })
+      const window = createTestRetentionWindow()
+      await softDeleteUserAt(membershipUserId, window.firstEligibleDate)
+      const eligible = () => isFinalPurgeEligibleForTest(membershipUserId, window.upperBoundDate)
+      await expect(eligible()).resolves.toBe(false)
+      await closeAdministratorRefundOperation({
+        operationId: operation.id,
+        closedById: administratorId,
+        reason: 'refunded_outside_app',
+      })
+      await expect(eligible()).resolves.toBe(true)
+    },
+  )
 
   it('lets a deleted account be purged once the operation is closed', async () => {
     const window = createTestRetentionWindow()

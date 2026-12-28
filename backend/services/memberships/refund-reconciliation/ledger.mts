@@ -83,11 +83,12 @@ export async function enrichRefundReconciliationAttemptProviderRefund(
 
 export async function scheduleRefundReconciliationRetry(
   lease: Pick<RefundReconciliationLease, 'id' | 'leaseToken'>,
-  dueAt: Date,
+  dueAt: Date | 'infinity',
   failureMessage: string,
+  query: QueryExecutor = write,
 ): Promise<boolean> {
   // lock-reason: prevents: refund retry scheduling locking work before a competing completion removes it; writer: completeRefundReconciliation
-  const { rows } = await write(sql`/* scheduleRefundReconciliationRetry */
+  const { rows } = await query(sql`/* scheduleRefundReconciliationRetry */
     WITH candidate AS (
       SELECT id FROM membership_operations WHERE id = ${lease.id} AND completed_at IS NULL FOR UPDATE
     ), scheduled AS (
@@ -103,7 +104,7 @@ export async function scheduleRefundReconciliationRetry(
     RETURNING operation.id
   `)
   if (rows.length > 0) return true
-  await assertRefundOperationCompleted(lease.id)
+  await assertRefundOperationCompleted(lease.id, query)
   return false
 }
 

@@ -1,3 +1,4 @@
+import Stripe from 'stripe'
 import { createStripeRefund } from '../modules/stripe/refunds.mts'
 import { createProviderReplay } from '@vouchington/server-utils/provider-replay'
 import { createReplayStripeClient, loadStripeFixture } from './stripe-replay.mts'
@@ -59,5 +60,14 @@ export async function createTestConcurrentStripeRefundRejections(
   return results.map(result => {
     if (result.status === 'fulfilled') throw new Error('Expected a recorded Stripe rejection')
     return result.reason as unknown
+  })
+}
+
+export function createTestStripeRefundInvalidRequest(code: string) {
+  return new Stripe.errors.StripeInvalidRequestError({
+    type: 'invalid_request_error',
+    code,
+    statusCode: 400,
+    message: 'Refund rejected',
   })
 }

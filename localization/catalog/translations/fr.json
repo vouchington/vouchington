@@ -7754,6 +7754,8 @@
 {"id":"copy.shared.membershipGrantConflict","value":"Cet utilisateur a déjà une adhésion active. Réessayez à son terme."},
 {"id":"copy.shared.membershipGrantPaidConflict","value":"Cet utilisateur a un abonnement payant. Réessayez à son terme."},
 {"id":"copy.shared.membershipGrantStaffConflict","value":"Attendez que l’adhésion accordée {id} expire ou révoquez-la avant d’en accorder une autre."},
+{"id":"copy.shared.membershipRefundChargeUnavailable","value":"Aucun débit remboursable n’a été trouvé pour ce paiement."},
+{"id":"copy.shared.membershipRefundClosed","value":"Cette demande de remboursement a été clôturée. Vérifiez les remboursements et l’abonnement du membre avant de réessayer."},
 {"id":"copy.shared.membershipRefundLimit","value":"Ce paiement a atteint la limite locale de remboursements. Examinez-le avec l’assistance avant toute autre action."},
 {"id":"copy.shared.membershipStatus.active","value":"Actif"},
 {"id":"copy.shared.membershipStatus.cancelled","value":"Résilié"},

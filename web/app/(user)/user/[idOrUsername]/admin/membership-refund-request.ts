@@ -52,6 +52,9 @@ export function isDefiniteRefundRejection(error: unknown, firstSubmission: boole
 
 export function refundErrorMessage(error: unknown, t: ReturnType<typeof useTranslations>): string {
   if (error instanceof ApiError) {
+    if (error.code === 'MEMBERSHIP_REFUND_CLOSED') return t('shared.membershipRefundClosed')
+    if (error.code === 'MEMBERSHIP_REFUND_CHARGE_UNAVAILABLE')
+      return t('shared.membershipRefundChargeUnavailable')
     if (error.code === 'MEMBERSHIP_REFUND_LIMIT_REACHED') return t('shared.membershipRefundLimit')
     if (error.code === 'MEMBERSHIP_REFUND_PENDING_LIMIT_REACHED')
       return t('extracted.admin.membershipRefundForm.refundPendingLimit')

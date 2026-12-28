@@ -33,11 +33,11 @@ export async function getRefundOperationLeaseTokenForTest(operationId: string): 
 
 export async function getRefundOperationRetryStateForTest(operationId: string) {
   const { rows } = await read<{
-    due: boolean
+    due: boolean | null
     failed: boolean
     leased: boolean
   }>(sql`/* administratorProviderExceptionRetry */
-    SELECT work.available_at > CURRENT_TIMESTAMP AS due, operation.failed_at IS NOT NULL AS failed,
+    SELECT CASE WHEN isfinite(work.available_at) THEN work.available_at > CURRENT_TIMESTAMP END AS due, operation.failed_at IS NOT NULL AS failed,
       work.lease_token IS NOT NULL AS leased FROM membership_operations operation
       JOIN membership_operation_execution_work_items work ON work.membership_operation_id = operation.id
       WHERE operation.id = ${operationId}`)

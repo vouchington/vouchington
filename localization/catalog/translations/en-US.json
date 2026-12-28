@@ -7760,6 +7760,8 @@
 {"id":"copy.shared.membershipGrantConflict","value":"This user already has an active membership. Try again when it ends."},
 {"id":"copy.shared.membershipGrantPaidConflict","value":"This user has a paid subscription. Try again when it ends."},
 {"id":"copy.shared.membershipGrantStaffConflict","value":"Wait for grant {id} to expire or revoke it before issuing another grant."},
+{"id":"copy.shared.membershipRefundChargeUnavailable","value":"No refundable charge was found for this payment."},
+{"id":"copy.shared.membershipRefundClosed","value":"This refund request was closed. Check the member’s refunds and subscription before trying again."},
 {"id":"copy.shared.membershipRefundLimit","value":"This charge has reached the local refund limit. Review the charge with support before taking further action."},
 {"id":"copy.shared.membershipStatus.active","value":"Active"},
 {"id":"copy.shared.membershipStatus.cancelled","value":"Cancelled"},

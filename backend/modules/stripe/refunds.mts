@@ -1,4 +1,4 @@
-import type Stripe from 'stripe'
+import Stripe from 'stripe'
 import {
   buildRefundParams,
   buildRefundListParams,
@@ -75,4 +75,13 @@ export async function listStripeRefundsForPaymentPage(options: {
   )
   const parsed = parseStripePage(page, options.startingAfter, 'refund')
   return { refunds: parsed.items, hasMore: parsed.hasMore, nextCursor: parsed.nextCursor }
+}
+
+/** Only applies to POST /v1/refunds, where the maximum is the unrefunded balance. */
+export function getRefundBalanceRejection(error: unknown) {
+  if (!(error instanceof Stripe.errors.StripeInvalidRequestError) || error.statusCode !== 400)
+    return null
+  return error.code === 'charge_already_refunded' || error.code === 'amount_too_large'
+    ? error.code
+    : null
 }

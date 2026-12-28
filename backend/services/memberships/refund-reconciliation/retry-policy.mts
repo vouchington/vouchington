@@ -1,5 +1,7 @@
+import { beginTransaction } from '@data-stores/psql'
+import sql from 'sql-template-strings'
 import { scheduleRefundReconciliationRetry } from './ledger.mts'
-import { alertStuckRefundReconciliation } from './stuck-alert.mts'
+import { alertStuckRefundReconciliation, emitStuckRefundAlert } from './stuck-alert.mts'
 import type { RefundReconciliationLease } from './types.mts'
 
 export async function handleRefundProviderOutcome(
@@ -15,4 +17,23 @@ export async function handleRefundProviderOutcome(
   )
   if (scheduled) alertStuckRefundReconciliation(lease, message)
   return scheduled
+}
+
+export async function stopRefundReconciliation(
+  lease: RefundReconciliationLease,
+  attemptId: string,
+  code: 'charge_already_refunded' | 'amount_too_large',
+): Promise<void> {
+  await using transaction = await beginTransaction()
+  // Keep the work item for administrator close, outside every finite dispatch window.
+  const message = `Stripe refund rejected: ${code}`
+  if (!(await scheduleRefundReconciliationRetry(lease, 'infinity', message, transaction))) return
+  // A replay cannot disprove an earlier unknown execution. Keep that slot reserved.
+  await transaction(sql`/* stopRefundReconciliation */
+    UPDATE membership_refund_operation_attempts
+    SET rejected_at = clock_timestamp(), rejection_reason = 'invalid_parameters'
+    WHERE id = ${attemptId} AND membership_operation_id = ${lease.id}
+      AND provider_refund_id IS NULL AND rejected_at IS NULL AND outcome_unknown_at IS NULL`)
+  await transaction.commit()
+  emitStuckRefundAlert(lease, message)
 }
