@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
+import { reportMissingEntry } from './report-missing-entry'
 import { useAddOnce } from '@/hooks/use-add-once'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { useRowFocus } from '@vouchington/react-focus'
@@ -92,6 +93,7 @@ export function CardsManager({ initialData }: Props) {
         onSuccess(t('extracted.my.cardsManager.cardUpdated_59f297ef'))
       })
     } catch (err) {
+      if (reportMissingEntry(err, t)) return
       onError(err, { fallback: t('extracted.my.cardsManager.failedToUpdateCard_595f6bd2') })
     }
   }

@@ -11,6 +11,7 @@ import {
   updateMyRewardsProgramPointValuation,
 } from '@/lib/api/client'
 import onError from '@/lib/on-error'
+import { reportMissingEntry } from './report-missing-entry'
 import { onSuccess } from '@/lib/on-error/on-success'
 import { AddValuationForm } from './point-valuations-manager/add-valuation-form'
 import { deletePointValuationWithMutationGuard } from './point-valuations-manager/delete-point-valuation'
@@ -131,6 +132,7 @@ export function PointValuationsManager({
         onSuccess(t('extracted.my.pointValuationsManager.pointValuationUpdated_fd959a9b'))
       })
     } catch (err) {
+      if (reportMissingEntry(err, t)) return
       onError(err, {
         fallback: t('extracted.my.pointValuationsManager.failedToUpdatePointValuation_2a4e566a'),
       })
