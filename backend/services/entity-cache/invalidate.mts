@@ -1,6 +1,7 @@
 import { deleteFromCachesInChunks, wrap } from './cache-deletion.mts'
 import {
   getUserCacheKeys,
+  getTopicAndFeedCacheKeys,
   getTopicCacheKeys,
   getCommunityCacheKeys,
   getPostCacheKeys,
@@ -182,8 +183,9 @@ async function invalidateUserCaches(keys: unknown[], includeMetrics: boolean): P
 
 async function invalidateTopicCaches(keys: unknown[], includeMetrics: boolean): Promise<void> {
   // Resolve aliases and merged source identities after the mutation, once for all affected caches.
-  const topicKeys = await getTopicCacheKeys(...keys)
+  const { topicKeys, feedIds } = await getTopicAndFeedCacheKeys(...keys)
   const invalidation = deleteFromCachesInChunks([
+    { cache: caches.rss_feeds, keys: feedIds },
     { cache: caches.topics, keys: topicKeys },
     { cache: caches.topic_provenance, keys: topicKeys },
     { cache: caches.topics_with_redirect, keys: topicKeys },

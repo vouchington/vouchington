@@ -141,8 +141,9 @@ export async function resolveTopicsSearchParams(
 async function parseTopicsSearchParamsImpl(
   query: Record<string, unknown>,
   runtimeLimits?: PaginationRuntimeLimitBounds,
+  options?: { anonymous?: boolean },
 ) {
-  return resolveTopicsSearchParams(prepareTopicsSearchParams(query, runtimeLimits))
+  return resolveTopicsSearchParams(prepareTopicsSearchParams(query, runtimeLimits), options)
 }
 
 export const parseTopicsSearchParams = withQueryContract(

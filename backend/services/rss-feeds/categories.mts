@@ -1,5 +1,12 @@
 import { getRssFeedsWorkLimit } from './work-limits.mts'
-import { read, write, type QueryOptions, type TransactionQuery } from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
+import {
+  registerPostCommitAction,
+  read,
+  write,
+  type QueryOptions,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { chunkArray } from '@services/rss-feed-items/processing-limits'
 import { upsertRssFeedCategoriesChunk } from './category-upsert-chunk.mts'
@@ -54,6 +61,8 @@ export async function upsertRssFeedCategories(
     `,
     options,
   )
+  if (options.query) registerPostCommitAction(options.query, () => invalidate.rss_feeds(rssFeedId))
+  else await invalidate.rss_feeds(rssFeedId)
 }
 
 /**
@@ -70,6 +79,8 @@ export async function deleteRssFeedCategories(
     `,
     options,
   )
+  if (options.query) registerPostCommitAction(options.query, () => invalidate.rss_feeds(rssFeedId))
+  else await invalidate.rss_feeds(rssFeedId)
 }
 
 /**

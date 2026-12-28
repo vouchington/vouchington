@@ -55,9 +55,15 @@ export const getCommunityCacheKeys = async (...keys: unknown[]): Promise<string[
   }
   return [...ids, ...slugs]
 }
-export const getTopicCacheKeys = async (...keys: unknown[]): Promise<string[]> => {
+export async function getTopicCacheKeys(...keys: unknown[]): Promise<string[]> {
+  return (await getTopicAndFeedCacheKeys(...keys)).topicKeys
+}
+
+// A topic owns at most one live feed (idx_rss_feeds__topic_id__unique).
+export async function getTopicAndFeedCacheKeys(...keys: unknown[]) {
+  const feedIds = new Set<string>()
   const { ids, slugs } = getCacheKeys(keys)
-  if (!(ids.size > 0 || slugs.size > 0)) return namedKeys(keys)
+  if (!(ids.size > 0 || slugs.size > 0)) return { topicKeys: namedKeys(keys), feedIds: [] }
   const lookups: string[] = []
   const values: unknown[] = []
   if (ids.size > 0)
@@ -71,7 +77,7 @@ export const getTopicCacheKeys = async (...keys: unknown[]): Promise<string[]> =
     )
   }
   const { rows } = await withPrimaryReads(() =>
-    read<{ id: string; slug: string; name: string; alias: string | null }>(
+    read<{ id: string; slug: string; name: string; alias: string | null; feed_id: string | null }>(
       `/* getTopicCacheKeys */
     WITH matched_topics AS (
       ${lookups.join(' UNION ')}
@@ -83,10 +89,11 @@ export const getTopicCacheKeys = async (...keys: unknown[]): Promise<string[]> =
       FROM topics source_topic
       JOIN matched_topics destination_topic ON destination_topic.id = source_topic.merged_into_topic_id
     )
-    SELECT topic.id, topic.slug, topic.name, ta.alias
+    SELECT topic.id, topic.slug, topic.name, ta.alias, feed.id AS feed_id
     FROM related_topics
     JOIN topics topic ON topic.id = related_topics.id
     LEFT JOIN topic_aliases ta ON ta.topic_id = topic.id
+    LEFT JOIN rss_feeds feed ON feed.topic_id = topic.id AND feed.deleted_at IS NULL
   `,
       values,
     ),
@@ -96,11 +103,12 @@ export const getTopicCacheKeys = async (...keys: unknown[]): Promise<string[]> =
     slugs.add(normalizeKey(row.slug))
     slugs.add(normalizeKey(row.name))
     if (row.alias) slugs.add(normalizeKey(row.alias))
+    if (row.feed_id) feedIds.add(row.feed_id)
   }
 
   // Callers pass a replaced name, which the database no longer holds, as a lowercased name key.
   for (const key of namedKeys(keys)) slugs.add(key)
-  return [...ids, ...slugs]
+  return { topicKeys: [...ids, ...slugs], feedIds: [...feedIds] }
 }
 
 function namedKeys(keys: unknown[]): string[] {

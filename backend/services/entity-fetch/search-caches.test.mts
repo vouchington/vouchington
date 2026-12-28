@@ -6,7 +6,7 @@ import {
 import { searchCommunities } from '@services/communities/search'
 import { updateCommunity } from '@services/communities/update'
 import type { CommunityMember } from '@services/communities/types'
-import { searchCommunitiesCached } from './search-caches.mts'
+import { searchCommunitiesCached } from './community-search-cache.mts'
 import { getUserPrivateByAnyCached } from './get.mts'
 import { createRandomString, createTestUser, insertTestCommunity } from '@voucha/test-helpers'
 import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'

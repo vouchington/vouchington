@@ -1,6 +1,6 @@
 import {
   getPostCacheKeysWithOptions,
-  getTopicCacheKeys,
+  getTopicAndFeedCacheKeys,
   getCommunityCacheKeys,
   getUserCacheKeys,
 } from './keys.mts'
@@ -43,8 +43,9 @@ export async function invalidateCommunityStrict(...keys: unknown[]): Promise<voi
 }
 
 export async function invalidateTopicStrict(...keys: unknown[]): Promise<void> {
-  const topicKeys = await getTopicCacheKeys(...keys)
+  const { topicKeys, feedIds } = await getTopicAndFeedCacheKeys(...keys)
   await deleteFromCachesInChunks([
+    { cache: caches.rss_feeds, keys: feedIds },
     { cache: caches.topics, keys: topicKeys },
     { cache: caches.topic_provenance, keys: topicKeys },
     { cache: caches.topics_with_redirect, keys: topicKeys },

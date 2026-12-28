@@ -18,9 +18,6 @@ import {
 } from '@services/entity-cache/anonymous-search-prefixes'
 import { createSearchCache } from '@services/entity-cache/search-cache'
 
-export { searchCommunitiesCached } from './community-search-cache.mts'
-export { searchUrlHostnamesCached } from './hostname-search-cache.mts'
-
 export const getPostIdsCached = createSearchCache(
   POST_IDS_ANON_CACHE,
   (options: PostSearchOptions) => getPostIds(undefined, options),
