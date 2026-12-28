@@ -50,11 +50,46 @@ a deploy-overlap safety net, because the Worker and web deploy independently.
 - **Non-HTML responses never skip the rewrite.** A document response with a missing or non-HTML media
   type is rejected as a no-store error, so a metadata mistake cannot cache or disclose the placeholder.
 
-## Not covered: RSC navigation
+## Admission of dynamic documents
 
-React Server Component fetches stay on the bypass path. Whether a cached document's nonce can stay
-consistent with scripts a client-side RSC navigation injects later is unverified, so RSC dispatch is
-a gate that has deliberately not been flipped.
+The production standalone build returned `private, no-cache, no-store, max-age=0, must-revalidate`
+for a signed-out homepage fill. Workers Cache rejected it even though the gateway reported
+`DISPATCHED`. The [web smoke test](../../../cloudflare-worker/scripts/check-html-cache-fill.mts)
+now checks the actual origin response through the Worker finalizer, including the nonce and tags.
+Only a deployed repeat request can prove a platform hit. Local Wrangler calls the named entrypoint
+on every dispatch.
+
+The gateway strips client request-kind headers and supplies `cache-fill` only on the shared path.
+The [web proxy](../../../web/proxy.ts) acknowledges credential-free document GETs on an
+[explicit set of routes](../../../web/lib/api/server/public-document.ts) with
+`x-voucha-public-document: 1`. This includes home, web search, public directories, profiles,
+landing pages, selected topic tabs and standalone articles and discussions. The Worker consumes
+the marker before storage. Only a 200 HTML response with a configured placeholder and that exact
+Next.js default can shed the default. A different directive, new cookie, unsupported Vary or
+failed author lookup still prevents storage. Browser HTML remains no-store.
+
+## Exclusions
+
+| Request                                                                     | Reason to keep it out of the shared response                                                                                                                                                                                 |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Login, renewal, callback and consent                                        | Authentication state or fresh challenges are specific to a request.                                                                                                                                                          |
+| Referral attribution or feature flag override                               | A hit skips the attribution action or loses the visitor's override.                                                                                                                                                          |
+| Review and experience details                                               | Links and series neighbors can change visibility independently. Recheck these fields live before displaying them if the rest of the page becomes shared.                                                                     |
+| Mixed post lists, community feeds and topic posts or experiences            | The API checks for series previews before granting public eligibility. The web proxy runs before rendering and cannot see that choice. Keep the HTML private until the renderer can carry that decision through.             |
+| Native REST requests                                                        | The [client marker](../../../cloudflare-worker/src/client-info.mts) selects a wire contract. The shared request reconstructs web identity. Require demonstrated representation parity or a separate client key before reuse. |
+| Unlisted pages, including private collections, staff tools and action forms | No affirmative public document contract. Topic roots redirect to a tab, so measure the final tab.                                                                                                                            |
+
+### RSC navigation
+
+On the local Worker a signed-out homepage request with `RSC: 1` redirected to `/?_rsc`.
+Adding `Next-Router-Prefetch: 1` selected a different `_rsc` value. Both returned
+`text/x-component`, varied by router tree, prefetch and segment prefetch, and bypassed the cache.
+The [dispatch URL](../../../cloudflare-worker/src/cache-dispatch-url.mts) drops `_rsc` and
+the [RPC request](../../../cloudflare-worker/src/cache-dispatch.mts) omits those router headers.
+Consequently the two variants collapse to the same URL and the origin would receive an HTML
+request. Keep bypassing them until the key and forwarded state agree, nonce behavior is verified
+on navigation, and measured reuse justifies the number of variants. Check prefetch, navigation
+from different trees, locale changes and login transitions separately on staging.
 
 ## Deferred: hash-based CSP
 

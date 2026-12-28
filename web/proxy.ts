@@ -6,6 +6,7 @@ import { safeFeatureFlagCookiePart } from '@/lib/feature-flags/shared'
 import { recordProxyReferralAttribution, getProxyClientHeaders } from '@/lib/api/server/proxy'
 import { tagPostDetailCacheFill } from '@/lib/api/server/post-detail-cache-tags'
 import { LANDING_PAGE_HANDLE_RE } from '@/lib/utils/path'
+import { isPublicDocument } from '@/lib/api/server/public-document'
 import { hasGlobalPrivacyControlHeader } from '@/lib/privacy/global-privacy-control'
 import { VOUCHA_BOT_SCORE_HEADER } from '@ts-shared/utils/bot-challenge'
 
@@ -121,6 +122,21 @@ async function proxy(request: NextRequest) {
     : NextResponse.next({ request: { headers: requestHeaders } })
 
   await tagPostDetailCacheFill(response, request, backendUrl, getProxyClientHeaders(request))
+
+  // Only the Worker supplies cache-fill, after discarding credentials. Acknowledge
+  // public documents explicitly so it can distinguish Next's dynamic default
+  // from private responses on other routes. The Worker owns all cache lifetimes.
+  if (
+    request.method === 'GET' &&
+    request.headers.get('x-voucha-request-kind') === 'cache-fill' &&
+    !request.headers.has('cookie') &&
+    !request.headers.has('authorization') &&
+    !request.headers.has('rsc') &&
+    isPublicDocument(request.nextUrl.pathname) &&
+    response.headers.get('Vary') !== '*'
+  ) {
+    response.headers.set('x-voucha-public-document', '1')
+  }
 
   return response
 }

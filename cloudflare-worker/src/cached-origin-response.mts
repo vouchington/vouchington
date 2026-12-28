@@ -16,7 +16,31 @@ import {
 import { WORKER_REQUEST_CONFIG } from './request-config.mts'
 import { RSS_ROUTE_RE, type RouteTarget } from './routing.mts'
 import type { Env } from './types.mts'
-import { isInvalidWebDocumentResponse } from './web-document-response.mts'
+import { isHtmlResponse, isInvalidWebDocumentResponse } from './web-document-response.mts'
+import { isCachePlaceholderNonceValid } from './env-validation.mts'
+
+// Only an explicitly acknowledged, credential-free document fill can replace Next's
+// dynamic rendering default. Other private directives and the edge package's checks
+// for Set-Cookie and unsupported Vary dimensions still apply.
+function prepareDocument(response: Response, env: Env): Response {
+  if (!response.headers.has('x-voucha-public-document')) return response
+  const headers = new Headers(response.headers)
+  if (
+    headers.get('x-voucha-public-document') === '1' &&
+    response.status === 200 &&
+    isHtmlResponse(response) &&
+    isCachePlaceholderNonceValid(env.CACHE_PLACEHOLDER_NONCE) &&
+    headers.get('cache-control') === 'private, no-cache, no-store, max-age=0, must-revalidate'
+  ) {
+    headers.delete('cache-control')
+  }
+  headers.delete('x-voucha-public-document')
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}
 
 export const finalizeCachedOriginResponse = (
   originResponse: Response,
@@ -44,7 +68,9 @@ export const finalizeCachedOriginResponse = (
   const tags = input.cacheTagOverride
     ? [input.cacheTagOverride]
     : [...deriveCacheTags(input.pathname, tagContext), LEGAL_REMOVAL_TAG]
-  return finalizeEdgeCachedOriginResponse(originResponse, {
+  const response =
+    input.target === 'web' ? prepareDocument(originResponse, input.env) : originResponse
+  return finalizeEdgeCachedOriginResponse(response, {
     ttlSeconds,
     tags,
     internalVaryHeader: INTERNAL_CACHE_VARY_HEADER,
