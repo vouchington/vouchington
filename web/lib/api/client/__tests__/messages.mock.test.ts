@@ -16,6 +16,7 @@ vi.mock(
 import { clientApi } from '@/lib/api/client/instance'
 import {
   createDirectConversation,
+  getActiveParticipants,
   getMyMessagesClient,
   getDirectMessageThreadClient,
   sendDirectMessage,
@@ -58,6 +59,31 @@ describe('messages client api helpers', () => {
       })
       expect(result).toEqual({ participant, participants: [participant] })
     })
+  })
+
+  it('reads every active participant when the runtime page size is reduced', async () => {
+    mockGet.mockResolvedValueOnce({
+      results: [{ id: 'owner' }],
+      page_info: { has_next_page: true, end_cursor: 'next' },
+    })
+    mockGet.mockResolvedValueOnce({
+      results: [{ id: 'member' }],
+      page_info: { has_next_page: false, end_cursor: null },
+    })
+    expect(await getActiveParticipants('conv-abc')).toEqual([{ id: 'owner' }, { id: 'member' }])
+    expect(mockGet).toHaveBeenLastCalledWith('/api/v1/my/messages/conv-abc/participants', {
+      searchParams: { limit: 50, after: 'next' },
+    })
+  })
+
+  it('rejects an incomplete roster when continuation is missing', async () => {
+    mockGet.mockResolvedValueOnce({
+      results: [{ id: 'owner' }],
+      page_info: { has_next_page: true, end_cursor: null },
+    })
+    await expect(getActiveParticipants('conv-abc')).rejects.toThrow(
+      'Incomplete group conversation roster',
+    )
   })
 
   describe('removeConversationParticipant', () => {

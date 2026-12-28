@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+const mockGetActiveParticipants = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const { mockAddParticipant, mockRemoveParticipant, mockUpdatePolicy, mockPush, mockOnError } =
   vi.hoisted(() => ({
     mockAddParticipant: vi.fn<VitestLooseMock>(),
@@ -11,6 +12,7 @@ const { mockAddParticipant, mockRemoveParticipant, mockUpdatePolicy, mockPush, m
 vi.mock(import('@/lib/api/client/messages'), () => ({
   addConversationParticipant: mockAddParticipant,
   removeConversationParticipant: mockRemoveParticipant,
+  getActiveParticipants: mockGetActiveParticipants,
   updateConversationParticipantPolicy: mockUpdatePolicy,
 }))
 vi.mock(import('@/lib/api/client/users'), () => ({
@@ -163,17 +165,17 @@ describe('ParticipantsPanel', () => {
     expect(container.querySelector('[data-pw="confirm-remove-participant"]')).not.toBeNull()
   })
 
-  it('owner removes a participant', async () => {
+  it.each([true, false])('owner removes a participant (roster available: %s)', async available => {
     mockRemoveParticipant.mockResolvedValueOnce(undefined)
+    if (available) mockGetActiveParticipants.mockResolvedValueOnce([OWNER])
+    else mockGetActiveParticipants.mockRejectedValueOnce(new Error('Unavailable'))
     const { container } = renderOwner()
-    fireEvent.click(
-      container.querySelector('[data-pw="remove-participant-button"]') as HTMLButtonElement,
-    )
-    fireEvent.click(
-      container.querySelector('[data-pw="confirm-remove-participant"]') as HTMLButtonElement,
-    )
+    fireEvent.click(container.querySelector('[data-pw="remove-participant-button"]')!)
+    fireEvent.click(container.querySelector('[data-pw="confirm-remove-participant"]')!)
     await waitFor(() => {
       expect(mockRemoveParticipant).toHaveBeenCalledWith('conv-1', 'user-member')
+      expect(screen.queryByText('@memberuser')).toBeNull()
+      expect(mockOnError).toHaveBeenCalledTimes(available ? 0 : 1)
     })
   })
 
@@ -206,8 +208,7 @@ describe('ParticipantsPanel', () => {
     )
     await waitFor(() => {
       expect(mockRemoveParticipant).toHaveBeenCalledWith('conv-1', 'user-member')
-    })
-    await waitFor(() => {
+      expect(mockGetActiveParticipants).not.toHaveBeenCalled()
       expect(mockPush).toHaveBeenCalledWith('/messages')
     })
   })
@@ -286,12 +287,8 @@ describe('ParticipantsPanel', () => {
   it('calls onError when removeParticipant fails', async () => {
     mockRemoveParticipant.mockRejectedValueOnce(new Error('fail'))
     const { container } = renderOwner()
-    fireEvent.click(
-      container.querySelector('[data-pw="remove-participant-button"]') as HTMLButtonElement,
-    )
-    fireEvent.click(
-      container.querySelector('[data-pw="confirm-remove-participant"]') as HTMLButtonElement,
-    )
+    fireEvent.click(container.querySelector('[data-pw="remove-participant-button"]')!)
+    fireEvent.click(container.querySelector('[data-pw="confirm-remove-participant"]')!)
     await waitFor(() => {
       expect(mockOnError).toHaveBeenCalled()
     })

@@ -1,96 +1,29 @@
 'use client'
 
 import { codeLabel } from '@/lib/i18n/code-label'
-import { useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { useRouter } from 'next/navigation'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import { Button } from '@/components/ui/button'
-import {
-  addConversationParticipant,
-  removeConversationParticipant,
-  updateConversationParticipantPolicy,
-} from '@/lib/api/client/messages'
-import onError from '@/lib/on-error'
-import type { DirectMessageParticipant } from '@/types/messages'
-import type { UserSearchResult } from '@/types/user'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useParticipantRoster, type ParticipantRosterProps } from './use-participant-roster'
 import { MEMBER_ROLE_LABEL_KEYS } from '@/lib/i18n/code-labels/member-role'
 import { ParticipantAddForm, ParticipantPolicyControls } from './participant-membership-controls'
 
-interface Props {
-  conversationId: string
-  currentUserId: string
-  isOwner: boolean
-  initialParticipants: DirectMessageParticipant[]
-  initialParticipantAddPolicy: 'owner_only' | 'all_members'
-  onParticipantsChange?: (participants: DirectMessageParticipant[]) => void
-}
-
-export function ParticipantsPanel({
-  conversationId,
-  currentUserId,
-  isOwner,
-  initialParticipants,
-  initialParticipantAddPolicy,
-  onParticipantsChange,
-}: Props) {
+export function ParticipantsPanel(props: ParticipantRosterProps) {
   const t = useTranslations()
-  const router = useRouter()
-  const [participants, setParticipants] = useState(initialParticipants)
-  const [policy, setPolicy] = useState(initialParticipantAddPolicy)
-  const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null)
-  const [updating, setUpdating] = useState(false)
-
-  const canAdd = isOwner || policy === 'all_members'
-  const existingUserIds = new Set(
-    participants.map(p => p.user_id).filter((id): id is string => id !== null),
-  )
-
-  async function handleAddParticipant(user: UserSearchResult) {
-    try {
-      const result = await addConversationParticipant(conversationId, user.id)
-      const updated = result.participants
-      setParticipants(updated)
-      onParticipantsChange?.(updated)
-    } catch (err) {
-      onError(err, {
-        fallback: t('extracted.messages.participantsPanel.failedToAddParticipant_a1104c84'),
-      })
-    }
-  }
-
-  async function handleRemoveParticipant(userId: string) {
-    setPendingRemoveId(null)
-    try {
-      await removeConversationParticipant(conversationId, userId)
-      const updated = participants.filter(p => p.user_id !== userId)
-      setParticipants(updated)
-      onParticipantsChange?.(updated)
-      if (userId === currentUserId) {
-        router.push('/messages')
-      }
-    } catch (err) {
-      onError(err, {
-        fallback: t('extracted.messages.participantsPanel.failedToRemoveParticipant_16c63aa8'),
-      })
-    }
-  }
-
-  async function handlePolicyChange(newPolicy: 'owner_only' | 'all_members') {
-    if (updating || newPolicy === policy) return
-    setUpdating(true)
-    try {
-      await updateConversationParticipantPolicy(conversationId, newPolicy)
-      setPolicy(newPolicy)
-    } catch (err) {
-      onError(err, {
-        fallback: t('extracted.messages.participantsPanel.failedToUpdatePolicy_7ed6e98a'),
-      })
-    } finally {
-      setUpdating(false)
-    }
-  }
+  const { currentUserId, isOwner } = props
+  const {
+    participants,
+    policy,
+    pendingRemoveId,
+    setPendingRemoveId,
+    updating,
+    canAdd,
+    existingUserIds,
+    handleAddParticipant,
+    handleRemoveParticipant,
+    handlePolicyChange,
+  } = useParticipantRoster(props)
 
   return (
     <div
@@ -131,6 +64,7 @@ export function ParticipantsPanel({
                   <Button
                     size='sm'
                     variant='destructive'
+                    disabled={updating}
                     data-pw='confirm-remove-participant'
                     onClick={() => {
                       if (participant.user_id) void handleRemoveParticipant(participant.user_id)
@@ -151,6 +85,7 @@ export function ParticipantsPanel({
                 <Button
                   size='sm'
                   variant='ghost'
+                  disabled={updating}
                   data-pw='remove-participant-button'
                   onClick={() => setPendingRemoveId(participant.id)}
                 >
@@ -163,10 +98,12 @@ export function ParticipantsPanel({
       </div>
 
       {canAdd && (
-        <ParticipantAddForm
-          existingUserIds={existingUserIds}
-          onAdd={handleAddParticipant}
-        />
+        <fieldset disabled={updating}>
+          <ParticipantAddForm
+            existingUserIds={existingUserIds}
+            onAdd={handleAddParticipant}
+          />
+        </fieldset>
       )}
 
       {isOwner && (
@@ -181,6 +118,7 @@ export function ParticipantsPanel({
         <Button
           size='sm'
           variant='outline'
+          disabled={updating}
           data-pw='leave-conversation-button'
           onClick={() => handleRemoveParticipant(currentUserId).catch(Sentry.captureException)}
         >
