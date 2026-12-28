@@ -133,6 +133,7 @@ export default function JoinButton({
     } catch (err) {
       if (err instanceof ApiError && (err.status === 403 || err.status === (joining ? 409 : 404))) {
         setMemberOverride(null)
+        if (!joining) window.dispatchEvent(new Event(COMMUNITY_MEMBERSHIP_CHANGED_EVENT))
         if (joinFocus) joinFocus.refresh(refresh)
         else refresh()
         showMembershipRejection(err, t, joining)
