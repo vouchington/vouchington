@@ -127,7 +127,7 @@ export function PointValuationsManager({
       await runWithLoadingId(id, async () => {
         const { point_valuation: updated } = await updateMyRewardsProgramPointValuation(id, payload)
         setUpserts(prev => new Map(prev).set(id, updated))
-        setEditingId(null)
+        setEditingId(current => (current === id ? null : current))
         onSuccess(t('extracted.my.pointValuationsManager.pointValuationUpdated_fd959a9b'))
       })
     } catch (err) {

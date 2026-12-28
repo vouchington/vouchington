@@ -124,7 +124,7 @@ export function useSpendingCategoryManagement({
       await runWithLoadingId(id, async () => {
         const { spending_category: updated } = await updateMySpendingCategory(id, payload)
         setUpserts(previous => new Map(previous).set(id, updated))
-        setEditingId(null)
+        setEditingId(current => (current === id ? null : current))
         onSuccess(t('extracted.my.spendingCategoriesManager.spendingCategoryUpdated_60051d4b'))
       })
     } catch (err) {
