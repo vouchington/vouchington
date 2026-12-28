@@ -76,7 +76,10 @@ export function useParticipantRoster({
       const result = await addConversationParticipant(conversationId, user.id)
       updateRoster(result.participants)
     } catch (err) {
-      if (err instanceof ApiError && (err.status === 403 || err.status === 409)) {
+      if (
+        err instanceof ApiError &&
+        (err.status === 403 || err.status === 409 || err.code === 'CONVERSATION_PARTICIPANT_LIMIT')
+      ) {
         if (!(await refreshRoster())) return
       }
       const messages: Record<string, string> = {
