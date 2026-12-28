@@ -14,7 +14,7 @@ import {
   COMMUNITY_MEMBER_COLUMNS,
   LOADED_COMMUNITY_MEMBER_COLUMNS,
 } from '@services/entity-cache/community-member-columns'
-import { appendUserMembershipPrivacyFilter } from './member-privacy-filter.mts'
+import { appendMemberRosterVisibilityFilter, memberRosterFilter } from './roster-visibility.mts'
 
 export async function getCommunityMember(
   communityId: string,
@@ -139,53 +139,5 @@ function appendMemberRoleFilter(query: SQLStatement, role: CommunityMemberRole):
       const unexpected: never = role
       throw new Error(`Unexpected member role ${String(unexpected)}`)
     }
-  }
-}
-
-function appendMemberRosterVisibilityFilter(
-  query: SQLStatement,
-  roster: 'all' | 'moderators' | 'privacy',
-  currentUser: PrivateUser | null,
-) {
-  if (roster !== 'privacy') return
-  query.append(sql` AND (cm.role IN ('owner', 'moderator') OR `)
-  appendUserMembershipPrivacyFilter(query, currentUser)
-  query.append(sql`)`)
-}
-
-function memberRosterFilter(
-  options?: QueryOptions & {
-    currentUser?: PrivateUser | null
-    rosterVisibility?: CommunityMemberRosterVisibility
-    viewerMembership?: CommunityMember | null
-  },
-): 'all' | 'moderators' | 'privacy' {
-  const currentUser = options?.currentUser ?? null
-  const canModerateRoster =
-    currentUser?.roles.includes('administrator') ||
-    options?.viewerMembership?.role === 'owner' ||
-    options?.viewerMembership?.role === 'moderator'
-  if (canModerateRoster) return 'all'
-  const visible = communityRosterAllowsRegularMembers(
-    options?.rosterVisibility ?? 'public',
-    currentUser,
-    options?.viewerMembership,
-  )
-  return visible ? 'privacy' : 'moderators'
-}
-function communityRosterAllowsRegularMembers(
-  rosterVisibility: CommunityMemberRosterVisibility,
-  currentUser: PrivateUser | null,
-  viewerMembership: CommunityMember | null | undefined,
-): boolean {
-  switch (rosterVisibility) {
-    case 'public':
-      return true
-    case 'users':
-      return !!currentUser
-    case 'members':
-      return !!viewerMembership && !viewerMembership.removed_at
-    case 'moderators':
-      return false
   }
 }
