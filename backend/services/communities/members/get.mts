@@ -10,7 +10,10 @@ import type {
   CommunityMemberRole,
   CommunityMemberRosterVisibility,
 } from '../types.mts'
-import { communityMemberColumns } from '@services/entity-cache/community-member-columns'
+import {
+  COMMUNITY_MEMBER_COLUMNS,
+  LOADED_COMMUNITY_MEMBER_COLUMNS,
+} from '@services/entity-cache/community-member-columns'
 import { appendUserMembershipPrivacyFilter } from './member-privacy-filter.mts'
 
 export async function getCommunityMember(
@@ -19,7 +22,7 @@ export async function getCommunityMember(
   options?: QueryOptions,
 ): Promise<CommunityMember | null> {
   const query = sql`/* getCommunityMember */
-    SELECT `.append(communityMemberColumns()).append(sql`
+    SELECT `.append(COMMUNITY_MEMBER_COLUMNS).append(sql`
     FROM community_members
     WHERE community_id = ${communityId}
       AND user_id = ${userId}
@@ -69,7 +72,7 @@ export async function searchCommunityMembers(
       : buildMemberRosterWalk(communityId, { ...walkOptions, role: options?.role })
   const query = sql`/* searchCommunityMembers */
     SELECT `
-    .append(communityMemberColumns('loaded'))
+    .append(LOADED_COMMUNITY_MEMBER_COLUMNS)
     .append(sql`
     FROM (`)
     .append(page).append(sql`) page
@@ -144,30 +147,18 @@ function appendMemberRosterVisibilityFilter(
   roster: 'all' | 'moderators' | 'privacy',
   currentUser: PrivateUser | null,
 ) {
-  switch (roster) {
-    case 'all':
-    case 'moderators':
-      return
-    case 'privacy':
-      query.append(sql` AND (cm.role IN ('owner', 'moderator') OR `)
-      appendUserMembershipPrivacyFilter(query, currentUser)
-      query.append(sql`)`)
-      return
-    default: {
-      const unexpected: never = roster
-      throw new Error(`Unexpected member roster ${String(unexpected)}`)
-    }
-  }
+  if (roster !== 'privacy') return
+  query.append(sql` AND (cm.role IN ('owner', 'moderator') OR `)
+  appendUserMembershipPrivacyFilter(query, currentUser)
+  query.append(sql`)`)
 }
 
 function memberRosterFilter(
-  options:
-    | (QueryOptions & {
-        currentUser?: PrivateUser | null
-        rosterVisibility?: CommunityMemberRosterVisibility
-        viewerMembership?: CommunityMember | null
-      })
-    | undefined,
+  options?: QueryOptions & {
+    currentUser?: PrivateUser | null
+    rosterVisibility?: CommunityMemberRosterVisibility
+    viewerMembership?: CommunityMember | null
+  },
 ): 'all' | 'moderators' | 'privacy' {
   const currentUser = options?.currentUser ?? null
   const canModerateRoster =
@@ -175,12 +166,12 @@ function memberRosterFilter(
     options?.viewerMembership?.role === 'owner' ||
     options?.viewerMembership?.role === 'moderator'
   if (canModerateRoster) return 'all'
-  const regularMembersVisible = communityRosterAllowsRegularMembers(
+  const visible = communityRosterAllowsRegularMembers(
     options?.rosterVisibility ?? 'public',
     currentUser,
     options?.viewerMembership,
   )
-  return regularMembersVisible ? 'privacy' : 'moderators'
+  return visible ? 'privacy' : 'moderators'
 }
 function communityRosterAllowsRegularMembers(
   rosterVisibility: CommunityMemberRosterVisibility,

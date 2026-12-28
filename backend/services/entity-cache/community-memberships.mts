@@ -3,7 +3,7 @@ import { ValkeyCache } from '@data-stores/valkey/cache'
 import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
 import type { CommunityMember } from '@voucha/types/entities/community'
 import sql from 'sql-template-strings'
-import { communityMemberColumns } from './community-member-columns.mts'
+import { COMMUNITY_MEMBER_COLUMNS } from './community-member-columns.mts'
 import { caches } from './caches.mts'
 
 const userCache = new ValkeyCache({
@@ -30,7 +30,7 @@ const MODERATOR_CACHE_LIMIT = COMMUNITY_MEMBERSHIP_LIMIT_MAX_VALUES.moderators_p
 const loadUserMemberships = userCache.cacheGetByAny(async (userId: string) => {
   const query = sql`/* membershipCache:user */
     SELECT `
-  query.append(communityMemberColumns())
+  query.append(COMMUNITY_MEMBER_COLUMNS)
   query.append(sql`
     FROM community_members
     WHERE user_id = ${userId} AND removed_at IS NULL

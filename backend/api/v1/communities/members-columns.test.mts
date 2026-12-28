@@ -1,3 +1,8 @@
+import {
+  COMMUNITY_MEMBER_COLUMNS,
+  LOADED_COMMUNITY_MEMBER_COLUMNS,
+  communityMemberColumnNames,
+} from '@services/entity-cache/community-member-columns'
 import { listUserMemberCommunities } from '@services/communities/members/member-communities'
 import {
   createRandomString,
@@ -116,5 +121,12 @@ describe('community member response columns', () => {
     const row = page.results.find(item => item.community_id === community.id)
     expect(row).toBeDefined()
     expect(Object.keys(row!).toSorted()).toEqual(EXPECTED_MEMBER_KEYS)
+  })
+
+  it('keeps static column lists aligned with CommunityMember keys', () => {
+    expect(COMMUNITY_MEMBER_COLUMNS).toBe(communityMemberColumnNames.join(', '))
+    expect(LOADED_COMMUNITY_MEMBER_COLUMNS).toBe(
+      communityMemberColumnNames.map(column => `loaded.${column}`).join(', '),
+    )
   })
 })

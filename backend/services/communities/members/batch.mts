@@ -1,6 +1,6 @@
 import { read } from '@data-stores/psql'
 import type { QueryExecutor, QueryOptions } from '@data-stores/psql/types'
-import { communityMemberColumns } from '@services/entity-cache/community-member-columns'
+import { COMMUNITY_MEMBER_COLUMNS } from '@services/entity-cache/community-member-columns'
 import sql from 'sql-template-strings'
 import type { CommunityMember } from '../types.mts'
 
@@ -12,7 +12,7 @@ export async function getCommunityMemberBatch(
   if (communityIds.length === 0) return {}
   const statement = sql`/* getCommunityMemberBatch */
     SELECT `
-  statement.append(communityMemberColumns())
+  statement.append(COMMUNITY_MEMBER_COLUMNS)
   statement.append(sql`
     FROM community_members
     WHERE user_id = ${userId}
@@ -33,12 +33,12 @@ export async function getActiveCommunityMembersForUsers(
   if (userIds.length === 0) return new Map()
   const statement = sql`/* getActiveCommunityMembersForUsers */
     SELECT `
-  statement.append(communityMemberColumns('member'))
+  statement.append(COMMUNITY_MEMBER_COLUMNS)
   statement.append(sql`
-    FROM community_members member
-    WHERE member.community_id = ${communityId}
-      AND member.user_id = ANY(${userIds}::uuid[])
-      AND member.removed_at IS NULL
+    FROM community_members
+    WHERE community_id = ${communityId}
+      AND user_id = ANY(${userIds}::uuid[])
+      AND removed_at IS NULL
   `)
   const execute = (query: QueryExecutor) => query<CommunityMember>(statement)
   const { rows } = await execute(options?.query ?? read)

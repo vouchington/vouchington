@@ -1,4 +1,4 @@
-import { communityMemberColumns } from '@services/entity-cache/community-member-columns'
+import { COMMUNITY_MEMBER_COLUMNS } from '@services/entity-cache/community-member-columns'
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import { beginTransaction, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
@@ -81,7 +81,6 @@ async function insertJoinedCommunityMember(
   )
 
   await assertCommunityMembershipCapacity(currentUserId, communityId, options)
-  const columns = communityMemberColumns()
   const { rows } = await writeCommunityMembershipMutation(
     sql`/* joinCommunity */
     WITH added AS (
@@ -91,14 +90,14 @@ async function insertJoinedCommunityMember(
       .append(selectActiveBanIssuer(communityId, currentUserId))
       .append(sql`)
       RETURNING `)
-      .append(columns)
+      .append(COMMUNITY_MEMBER_COLUMNS)
       .append(sql`
     ), reconciliation AS (
       INSERT INTO community_ban_reconciliations (community_id, user_id)
       SELECT community_id, user_id FROM added
     )
     SELECT `)
-      .append(columns).append(sql`
+      .append(COMMUNITY_MEMBER_COLUMNS).append(sql`
     FROM added
     `),
     { userIds: [currentUserId], communityIds: [communityId] },
