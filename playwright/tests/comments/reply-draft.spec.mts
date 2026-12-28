@@ -43,6 +43,7 @@ test('posting an earlier reply leaves a newer draft open', async ({ page }) => {
   })
   await park.getByTestId('comment-reply-button').click()
   await park.getByTestId('comment-reply-textarea').pressSequentially('Bring a picnic')
+  await expect(park.getByTestId('comment-node-actions-quote')).toBeDisabled()
   await park.getByTestId('comment-reply-submit').click()
   const draft = museum.getByTestId('comment-reply-textarea')
   try {
@@ -53,6 +54,8 @@ test('posting an earlier reply leaves a newer draft open', async ({ page }) => {
         timeout: replyRequestTimeoutMs,
       })
       .toBe(true)
+    await expect(park.getByTestId('comment-reply-cancel')).toBeDisabled()
+    await expect(park.getByRole('checkbox', { name: 'Reply anonymously' })).toBeDisabled()
     await museum.getByTestId('comment-reply-button').click()
     await draft.pressSequentially('Tickets are free')
     await expect(draft).toHaveValue('Tickets are free')

@@ -100,6 +100,7 @@ export function CommentNodeActions({
             data-pw='comment-node-actions-quote'
             type='button'
             variant='ghost'
+            disabled={replyToId === post.id}
             onClick={() => onQuote(post)}
             className='inline-flex min-h-6 min-w-6 items-center p-0 text-xs text-muted-foreground hover:text-foreground'
           >

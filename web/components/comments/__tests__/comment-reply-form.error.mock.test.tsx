@@ -82,6 +82,43 @@ describe('CommentReplyForm — error path', () => {
     vi.clearAllMocks()
   })
 
+  it('keeps a draft available to copy when the parent is removed', () => {
+    const { rerender } = render(<CommentReplyForm {...baseProps} />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Keep me' } })
+    rerender(
+      <CommentReplyForm
+        {...baseProps}
+        parentUnavailable
+      />,
+    )
+    const draft = screen.getByRole('textbox')
+    expect(draft).toHaveValue('Keep me')
+    expect(draft).toHaveAttribute('readonly')
+    expect(screen.getByRole('button', { name: 'Reply' })).toBeDisabled()
+    fireEvent.submit(draft.closest('form')!)
+    expect(mockCreatePost).not.toHaveBeenCalled()
+  })
+
+  it('locks anonymous and cancel while posting and returns from preview on success', async () => {
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof createPost>>>()
+    mockCreatePost.mockReturnValueOnce(pending.promise)
+    render(
+      <CommentReplyForm
+        {...baseProps}
+        showCancel
+        onCancel={vi.fn<() => void>()}
+      />,
+    )
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Post this' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reply' }))
+    await waitFor(() => expect(mockCreatePost).toHaveBeenCalled())
+    expect(screen.getByRole('checkbox')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    pending.resolve({ post: { id: 'new' } } as Awaited<ReturnType<typeof createPost>>)
+    expect(await screen.findByRole('textbox')).toHaveValue('')
+  })
+
   it('keeps the draft when the author has blocked replies', async () => {
     mockCreatePost.mockRejectedValueOnce(
       new ApiError('Forbidden', 403, { code: 'USER_REPLY_BLOCKED' }),

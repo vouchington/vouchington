@@ -212,6 +212,18 @@ describe('CommentNodeActions', () => {
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
   })
 
+  it('prevents Quote from replacing an open draft on this comment', () => {
+    const post = makePost()
+    render(
+      <CommentNodeActions
+        {...defaultProps}
+        node={makeNode(post)}
+        replyToId={post.id}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /Quote/i })).toBeDisabled()
+  })
+
   it('Reply and Quote buttons are visible when the thread is unlocked', () => {
     const post = makePost()
     render(

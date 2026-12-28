@@ -30,6 +30,7 @@ import {
 import { ContributionQuotaAlert } from '@/components/shared/contribution-limit-alert'
 
 interface CommentReplyFormProps {
+  parentUnavailable?: boolean
   parentId: string
   rootId: string
   onSuccess: (comment: Post, html?: string) => void
@@ -40,6 +41,7 @@ interface CommentReplyFormProps {
   dataPw?: string
 }
 export function CommentReplyForm({
+  parentUnavailable = false,
   parentId,
   rootId,
   onSuccess,
@@ -78,9 +80,10 @@ export function CommentReplyForm({
     el.style.height = 'auto'
     el.style.height = `${el.scrollHeight}px`
   }
+  const canReply = !parentUnavailable && Boolean(markdown.trim()) && !markdownLimit.isTooLong
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!markdown.trim() || markdownLimit.isTooLong || isSubmitting) return
+    if (!canReply || isSubmitting) return
     setQuotaError(null)
     setIsSubmitting(true)
 
@@ -101,6 +104,7 @@ export function CommentReplyForm({
       } catch {
         html = undefined
       }
+      setShowPreview(false)
       setMarkdown('')
       setIsAnonymous(false)
       if (textareaRef.current) {
@@ -159,6 +163,7 @@ export function CommentReplyForm({
           onFocus={() => setShowTurnstile(true)}
           placeholder={resolvedPlaceholder}
           rows={3}
+          readOnly={parentUnavailable}
           disabled={isSubmitting}
           className='w-full resize-none'
           dir='auto'
@@ -180,9 +185,10 @@ export function CommentReplyForm({
         id={`anonymous-comment-${parentId}`}
         checked={isAnonymous}
         onChange={setIsAnonymous}
+        disabled={isSubmitting || parentUnavailable}
       />
       <CommentReplyActions
-        canSubmit={Boolean(markdown.trim()) && !markdownLimit.isTooLong && Boolean(turnstile.token)}
+        canSubmit={canReply && Boolean(turnstile.token)}
         isSubmitting={isSubmitting}
         showPreview={showPreview}
         onTogglePreview={() => setShowPreview(p => !p)}
