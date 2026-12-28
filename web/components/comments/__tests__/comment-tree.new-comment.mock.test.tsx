@@ -5,7 +5,7 @@ import {
   makeData,
   renderWithAuth,
 } from '@/test-helpers/components/comment-tree-fixtures'
-import { navMockModule } from '@/test-helpers/next-navigation-mock'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import { createPost, updatePost } from '@/lib/api/client/post-mutations'
 import { lockPost } from '@/lib/api/client/posts-lock'
@@ -28,6 +28,30 @@ const posted = {
   can_edit_content: true,
   can_lock: true,
 }
+
+describe('reply totals across overlapping writes', () => {
+  it('reconciles an approved reply when a deletion refresh overtakes its submission', () => {
+    const nav = createNavMock()
+    const parent = makeComment('1', 'root-1')
+    const original = makeComment('2', parent.id)
+    const replacement = makeComment('3', parent.id)
+    const { result, rerender } = renderHook(
+      data =>
+        useCommentTreeState({ currentUserId: 'user-1', data, isAdmin: true, rootPostId: 'root-1' }),
+      { initialProps: makeData([parent, original]) },
+    )
+    act(() => result.current.handleCommentChanged(original.id, { kind: 'deleted' }))
+    const submit = result.current.handleCommentAdded
+    rerender(makeData([parent]))
+    nav.refresh.mockClear()
+    act(() => submit(parent.id, replacement, '<p>Corrected</p>'))
+    expect(nav.refresh).toHaveBeenCalledTimes(1)
+    rerender(makeData([parent, replacement]))
+    expect(
+      result.current.commentNodes[0]!.children.filter(node => node.post.id === replacement.id),
+    ).toHaveLength(1)
+  })
+})
 
 describe('CommentTree with a comment posted on this page', () => {
   beforeEach(async () => {
