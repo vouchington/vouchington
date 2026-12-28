@@ -39,6 +39,37 @@ describe('CommentTree reply focus', () => {
     localStorage.clear()
   })
 
+  it('inserts a quote into a reply from Preview without replacing the anonymous draft', () => {
+    const { form } = openReply()
+    const draft = form.getByTestId('comment-reply-textarea')
+    fireEvent.change(draft, { target: { value: 'Keep this' } })
+    fireEvent.click(form.getByRole('checkbox'))
+    fireEvent.click(form.getByTestId('comment-reply-form-edit'))
+    fireEvent.click(screen.getAllByTestId('comment-node-actions-quote')[0]!)
+    const editor = form.getByTestId('comment-reply-textarea')
+    expect(editor).toHaveFocus()
+    expect((editor as HTMLTextAreaElement).value).toMatch(/^> [\s\S]*Keep this$/)
+    expect(form.getByRole('checkbox')).toBeChecked()
+  })
+
+  it('focuses only on Quote and leaves focus on the toggle after re-expansion', () => {
+    const { opener } = openReply()
+    fireEvent.click(opener)
+    const quote = screen.getAllByTestId('comment-node-actions-quote')[0]!
+    quote.focus()
+    fireEvent.click(quote)
+    const editor = screen.getByTestId('comment-reply-textarea')
+    expect(editor).toHaveFocus()
+    const text = (editor as HTMLTextAreaElement).value
+    const toggle = screen.getAllByTestId('comment-node-header-toggle-thread')[0]!
+    toggle.focus()
+    fireEvent.click(toggle)
+    expect(screen.queryByTestId('comment-reply-textarea')).toBeNull()
+    fireEvent.click(toggle)
+    expect(screen.getByTestId('comment-reply-textarea')).toHaveValue(text)
+    expect(toggle).toHaveFocus()
+  })
+
   it('returns to the Reply button after Cancel', () => {
     const { opener, form } = openReply()
     const cancel = form.getByTestId('comment-reply-cancel')

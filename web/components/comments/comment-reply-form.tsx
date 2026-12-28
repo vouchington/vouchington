@@ -1,6 +1,7 @@
 'use client'
 import { PublishedCommentChange } from './published-comment-change'
-import { use, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useReplyQuote } from './use-reply-quote'
+import { use, useId, useState } from 'react'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { CharacterLimitError } from '@/components/shared/character-limit-error'
@@ -67,12 +68,9 @@ export function CommentReplyForm({
   const turnstile = useTurnstileToken('posts.create')
   const recaptcha = useRecaptchaToken()
   const { previewHtml, previewLoading } = useCommentReplyPreview(showPreview, markdown, t)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const textareaRef = useReplyQuote(parentId, isSubmitting, setMarkdown, setShowPreview)
   const textareaId = useId()
   const markdownLimit = usePostMarkdownLimit(markdown.trim())
-  useLayoutEffect(() => {
-    if (initialMarkdown) textareaRef.current?.focus()
-  }, [initialMarkdown])
   if (!isAuthenticated) return <CommentSignInPrompt />
   function adjustHeight() {
     const el = textareaRef.current
