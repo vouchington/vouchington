@@ -45,6 +45,7 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_25 = [
   { key: 'nav.search', consumers: ['dotnet'] },
   { key: 'nav.settings', consumers: ['dotnet'] },
   { key: 'nav.sources', consumers: ['swift'] },
+  { key: 'settings.entryUnavailable', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'settings.language.countryLabel', consumers: ['dotnet', 'swift'] },
   { key: 'settings.language.interfaceLabel', consumers: ['swift'] },
   { key: 'settings.language.noCountryPreference', consumers: ['dotnet', 'swift'] },

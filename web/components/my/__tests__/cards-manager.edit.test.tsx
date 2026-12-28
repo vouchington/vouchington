@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import { ApiError } from '@vouchington/api-client'
 
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 
@@ -153,8 +154,19 @@ describe('CardsManager editing cards', () => {
     })
   })
 
-  it('handles API error when updating a card', async () => {
-    mockUpdate.mockRejectedValueOnce(new Error('Network error'))
+  it.each([
+    {
+      reason: 'a network failure',
+      error: new Error('Network error'),
+      message: 'Failed to update card',
+    },
+    {
+      reason: 'deletion in another tab',
+      error: new ApiError('Card not found', 404),
+      message: 'This entry is no longer available. Copy your changes before reloading.',
+    },
+  ])('preserves the card draft and explains $reason', async ({ error, message }) => {
+    mockUpdate.mockRejectedValueOnce(error)
     const CardsManager = await loadCardsManager()
     render(<CardsManager initialData={makeCardsPage(initialCards)} />)
 
@@ -170,7 +182,7 @@ describe('CardsManager editing cards', () => {
     })
 
     await waitFor(() => {
-      expect(toastMock.error).toHaveBeenCalledWith('Failed to update card')
+      expect(toastMock.error).toHaveBeenCalledWith(message)
     })
     expect(screen.getByLabelText('Credit limit')).toHaveValue('15000')
     expect(screen.getByRole('button', { name: /Save/i })).toBeInTheDocument()

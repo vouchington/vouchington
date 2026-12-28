@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
+import { reportMissingEntry } from './report-missing-entry'
 import { Button } from '@/components/ui/button'
 import { useRowFocus, type RowTarget } from '@vouchington/react-focus'
 import {
@@ -57,6 +58,7 @@ export function ProfileLinks({ initialLinks }: Props) {
       setEditingId(null)
       onSuccess(t('extracted.my.profileLinks.profileLinkUpdated_77ed45b7'))
     } catch (err) {
+      if (reportMissingEntry(err, t)) return
       onError(err, {
         fallback: t('extracted.my.profileLinks.failedToUpdateLink_9a4cc50c'),
         displayMessageByCode,

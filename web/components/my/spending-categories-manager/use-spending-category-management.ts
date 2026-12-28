@@ -10,6 +10,7 @@ import {
 } from '@/lib/api/client'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
+import { reportMissingEntry } from '../report-missing-entry'
 import { onSuccess } from '@/lib/on-error/on-success'
 import { majorUnitsInputValue, parseMajorUnitMoneyDraft } from '@/lib/money'
 import type { SpendingCategory } from '@/types/my'
@@ -128,6 +129,7 @@ export function useSpendingCategoryManagement({
         onSuccess(t('extracted.my.spendingCategoriesManager.spendingCategoryUpdated_60051d4b'))
       })
     } catch (err) {
+      if (reportMissingEntry(err, t)) return
       onError(err, {
         fallback: t(
           'extracted.my.spendingCategoriesManager.failedToUpdateSpendingCategory_be2766c6',

@@ -12,6 +12,7 @@ import {
   updateMyRewardsProgramStatus,
 } from '@/lib/api/client'
 import onError from '@/lib/on-error'
+import { reportMissingEntry } from './report-missing-entry'
 import { onSuccess } from '@/lib/on-error/on-success'
 import { AddStatusForm } from './rewards-program-statuses-manager/add-status-form'
 import { StatusList } from './rewards-program-statuses-manager/status-list'
@@ -114,6 +115,7 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
         onSuccess(t('extracted.my.rewardsProgramStatusesManager.statusUpdated_b8220be6'))
       })
     } catch (err) {
+      if (reportMissingEntry(err, t)) return
       onError(err, {
         fallback: t('extracted.my.rewardsProgramStatusesManager.failedToUpdateStatus_9e93be01'),
       })
