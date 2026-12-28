@@ -5,6 +5,7 @@ import { clientApi } from './instance'
 export type CopyrightRepeatInfringerAccountRecord = {
   account_user_id: string
   account_username: string | null
+  account_is_deleted: boolean | null
   incident_id: string
   is_operative: boolean
   open_review_id: string | null

@@ -278,7 +278,7 @@
           "count": 9,
           "list": 31000,
           "core": 3000,
-          "output": 29000
+          "output": 30000
         }
       },
       "Reader": {
@@ -326,7 +326,7 @@
           "count": 9,
           "list": 31000,
           "core": 3000,
-          "output": 29000
+          "output": 30000
         }
       },
       "LegalWrite": {
@@ -340,7 +340,7 @@
           "count": 9,
           "list": 31000,
           "core": 3000,
-          "output": 29000
+          "output": 30000
         }
       }
     }

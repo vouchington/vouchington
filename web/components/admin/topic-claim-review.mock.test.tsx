@@ -39,6 +39,7 @@ function makeClaim(overrides: Partial<TopicClaim> = {}): TopicClaim {
     claimant_user_id: 'user-1',
     claimant_username: 'claimant',
     claimant_display_name: null,
+    claimant_is_deleted: false,
     verification_method: null,
     claimed_role: 'Card issuer',
     evidence: 'See official website.',

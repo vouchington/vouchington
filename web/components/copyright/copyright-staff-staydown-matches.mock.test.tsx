@@ -83,7 +83,9 @@ describe('CopyrightStaffQueue possible re-uploads', () => {
 
   it('keeps a deleted uploader anonymous without exposing retained IDs', () => {
     const notice = makeNotice()
-    notice.staydown_matches = [{ ...notice.staydown_matches[1]!, uploaded_by_username: null }]
+    notice.staydown_matches = [
+      { ...notice.staydown_matches[1]!, uploaded_by_username: null, uploaded_by_is_deleted: true },
+    ]
     render(
       <CopyrightStaffQueue
         data={{
@@ -143,6 +145,7 @@ function makeNotice(): CopyrightStaffQueueItem {
         target_id: 'target-1',
         uploaded_by_id: 'user-1',
         uploaded_by_username: 'photographer',
+        uploaded_by_is_deleted: false,
         image_placement: {
           image_id: 'upload-1',
           placement_id: 'placement-1',
@@ -159,6 +162,7 @@ function makeNotice(): CopyrightStaffQueueItem {
         target_id: 'target-1',
         uploaded_by_id: 'user-2',
         uploaded_by_username: 'photographer',
+        uploaded_by_is_deleted: false,
         image_placement: null,
         match_kind: 'perceptual',
         hamming_distance: 5,

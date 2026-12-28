@@ -165,6 +165,7 @@ export function makeBusyUsStaffCase(): CopyrightStaffQueueItem {
         target_id: 'target-1',
         uploaded_by_id: 'user-uploader',
         uploaded_by_username: 'photographer',
+        uploaded_by_is_deleted: false,
         image_placement: null,
         match_kind: 'perceptual',
         hamming_distance: 4,

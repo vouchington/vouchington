@@ -3449,7 +3449,7 @@
     },
     "GET:/api/v1/admin/topic-claims": {
       "bodyKind": "content",
-      "hash": "7fed10122446c0ebbd9c41ed28fb8a390cb2bb9e1f8974aeffee08c2f5e9d7a3",
+      "hash": "58bab5dbe1b99cb94bd8f52d14e1115970e454e8277c973f1559cc9d1cbc8c6f",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -3516,6 +3516,20 @@
                           },
                           {
                             "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "claimant_is_deleted": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "boolean"
                           }
                         ]
                       }
@@ -19659,7 +19673,7 @@
     },
     "GET:/api/v1/copyright-notices/:id/repeat-infringer-accounts": {
       "bodyKind": "content",
-      "hash": "0d1c191fafafc9fce6fe41b07c37443326212cbef8102068aa2aea07111147fd",
+      "hash": "359db2f65f5798e6ff79445a46e3ed9573d30e67545b99014e2b2e462666e67d",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -19675,6 +19689,20 @@
                 "items": {
                   "additionalProperties": false,
                   "properties": {
+                    "account_is_deleted": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
                     "account_user_id": {
                       "required": true,
                       "schema": {
@@ -20585,7 +20613,7 @@
     },
     "GET:/api/v1/copyright-notices/review-queue": {
       "bodyKind": "content",
-      "hash": "3e0df1db655d7745c5c10f4293edbbfcffdc71d22163b74b10e010e51d390ea4",
+      "hash": "27596056009f3e41bf659457bba44f78368e2e9842a1c43e286b7b4233735518",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -22622,6 +22650,20 @@
                               "required": true,
                               "schema": {
                                 "type": "string"
+                              }
+                            },
+                            "uploaded_by_is_deleted": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  }
+                                ]
                               }
                             },
                             "uploaded_by_username": {
@@ -44221,7 +44263,7 @@
     },
     "GET:/api/v1/my/topic-claims": {
       "bodyKind": "content",
-      "hash": "65d25beb21483b83e821d75eab431bf561abfdd7f6ff1021bb67c81890783b24",
+      "hash": "86ba9a57c0ce3d7a007fa13ed7e627f1f28c92c51d8b123690a8ccce0400805e",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -44281,6 +44323,20 @@
                     },
                     {
                       "type": "string"
+                    }
+                  ]
+                }
+              },
+              "claimant_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
                     }
                   ]
                 }
@@ -61704,7 +61760,7 @@
     },
     "GET:/api/v1/topics/:idOrSlug/claims": {
       "bodyKind": "content",
-      "hash": "65d25beb21483b83e821d75eab431bf561abfdd7f6ff1021bb67c81890783b24",
+      "hash": "86ba9a57c0ce3d7a007fa13ed7e627f1f28c92c51d8b123690a8ccce0400805e",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -61764,6 +61820,20 @@
                     },
                     {
                       "type": "string"
+                    }
+                  ]
+                }
+              },
+              "claimant_is_deleted": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
                     }
                   ]
                 }
@@ -80397,7 +80467,7 @@
     },
     "GET:/api/v1/users/:userId/mod-notes": {
       "bodyKind": "content",
-      "hash": "21b2904640b06a4095a7692cff6d2f82e4980828c0e5f26ad95f7ee5aa618d7e",
+      "hash": "903facb1e5c5914a8596d94438ff1c5ec5c681362a2359bbd71984b9c41de0b6",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -80423,6 +80493,20 @@
                           },
                           {
                             "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "author_is_deleted": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "boolean"
                           }
                         ]
                       }
@@ -80543,7 +80627,7 @@
     },
     "GET:/api/v1/users/:userId/moderation-context": {
       "bodyKind": "content",
-      "hash": "ebf6f8fb61a90d0f506014fee63f393057b05257dbea8bbdec05beb02da7a85d",
+      "hash": "ff63dfe370d4454820044d33945786015b5654acc27fba2dae3cac80560e7b05",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -80700,6 +80784,20 @@
                           },
                           {
                             "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "author_is_deleted": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "boolean"
                           }
                         ]
                       }
@@ -86156,7 +86254,7 @@
     },
     "POST:/api/v1/admin/topic-claims/:id/rejection": {
       "bodyKind": "content",
-      "hash": "57759f475c5b8d1b94fbc00109242c1b9b6f55431d69420cec1715bb97e92119",
+      "hash": "6f846cb258514b4c270e05bf8310872849c9020156f528bd6c4f0d27716a3802",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -86181,6 +86279,20 @@
                         },
                         {
                           "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "claimant_is_deleted": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "boolean"
                         }
                       ]
                     }
@@ -86451,7 +86563,7 @@
     },
     "POST:/api/v1/admin/topic-claims/:id/revocation": {
       "bodyKind": "content",
-      "hash": "57759f475c5b8d1b94fbc00109242c1b9b6f55431d69420cec1715bb97e92119",
+      "hash": "6f846cb258514b4c270e05bf8310872849c9020156f528bd6c4f0d27716a3802",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -86476,6 +86588,20 @@
                         },
                         {
                           "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "claimant_is_deleted": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "boolean"
                         }
                       ]
                     }
@@ -86746,7 +86872,7 @@
     },
     "POST:/api/v1/admin/topic-claims/:id/verification": {
       "bodyKind": "content",
-      "hash": "57759f475c5b8d1b94fbc00109242c1b9b6f55431d69420cec1715bb97e92119",
+      "hash": "6f846cb258514b4c270e05bf8310872849c9020156f528bd6c4f0d27716a3802",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -86771,6 +86897,20 @@
                         },
                         {
                           "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "claimant_is_deleted": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "boolean"
                         }
                       ]
                     }
@@ -102834,7 +102974,7 @@
     },
     "POST:/api/v1/users/:userId/mod-notes": {
       "bodyKind": "content",
-      "hash": "e86b6aae21189b54f12ce13098fe10e558e550fccc63751ed268c6b813a9d629",
+      "hash": "0119e71273c8a903521e3f5417c45dd860a351a63e7275ff53e635c10e8a1fe3",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -102859,6 +102999,20 @@
                         },
                         {
                           "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "author_is_deleted": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "boolean"
                         }
                       ]
                     }
@@ -105815,7 +105969,7 @@
         "limit": "1"
       },
       "responseSchema": {
-        "hash": "bfbf200771703fddec1a40d9e40d4301e49b6194b902bc38e04aa9460a96e23f",
+        "hash": "cb32ab39f040d69a68d505eb88a7093f1d139856bf38778425acf781a7eeae91",
         "key": "native.my-topic-claims.page"
       },
       "route": {
@@ -105841,7 +105995,7 @@
         "mine_only": "true"
       },
       "responseSchema": {
-        "hash": "bfbf200771703fddec1a40d9e40d4301e49b6194b902bc38e04aa9460a96e23f",
+        "hash": "cb32ab39f040d69a68d505eb88a7093f1d139856bf38778425acf781a7eeae91",
         "key": "native.topic-claims.page"
       },
       "route": {
@@ -105866,7 +106020,7 @@
       "path": "/api/v1/admin/topic-claims",
       "pending": true,
       "responseSchema": {
-        "hash": "24764285ccfeb0eb2d59747a07155eaa63f552a3f0f1f0b5943d83b54a9471ad",
+        "hash": "5eacc5ce63083d9588d73f9d89d4858396b237c0c8ecdb3dd80b335d911a4a43",
         "key": "native.moderation.topic-claims.pending"
       },
       "route": {
@@ -105887,7 +106041,7 @@
       "migratedFrom": ["backend/api/v1/admin/topic-claims.mts"],
       "path": "/api/v1/admin/topic-claims/00000000-0000-7000-8000-000000000401/verification",
       "responseSchema": {
-        "hash": "5d9597f912b17eaadf2c7768f0e9f1b50648e81387ba7d75a81a274fb65845a6",
+        "hash": "26fe3a67a62d898609591bbca6589997264cf42533f0c3ef6f02634d06f04e4f",
         "key": "native.moderation.topic-claims.verification"
       },
       "route": {
@@ -105914,7 +106068,7 @@
         "rejection_reason": "Insufficient evidence"
       },
       "responseSchema": {
-        "hash": "6964bc449fa0dbe890a88418fcd64e4aaf74b949caa16ed810ee6320026aa2b5",
+        "hash": "b7990434c4a101e4c1c2eaa900c21457a336fc3afb1c09ea2a877edffe5bf061",
         "key": "native.moderation.topic-claims.rejection"
       },
       "route": {
@@ -105941,7 +106095,7 @@
         "revocation_reason": "Evidence withdrawn"
       },
       "responseSchema": {
-        "hash": "061b21d1e96c29575c4d72706d75bc0917a9481c257e197bec4730d8fce36a13",
+        "hash": "7750957e062bf348e8db8519325a27290079236d1735ae5e441be0d87acf7a33",
         "key": "native.moderation.topic-claims.revocation"
       },
       "route": {
@@ -116424,7 +116578,7 @@
         "limit": "20"
       },
       "responseSchema": {
-        "hash": "4f6866ea2189d66f336f273d10d54cdea397fcbc9ef27c113f8b7bcf635419c5",
+        "hash": "c2dd2a729e1de7bb7b1a6cc13dfb0e7773412a9f8e1c25d7d57ea176dea30821",
         "key": "native.moderation.mod-notes.default"
       },
       "route": {
@@ -116452,7 +116606,7 @@
         "community_id": "00000000-0000-7000-8000-000000000914"
       },
       "responseSchema": {
-        "hash": "74f767c323789dce1c416b697f3c63f5a149669bd5af61ac59425166ae3dfeda",
+        "hash": "783112dd3a519f38df60646e2ce9ff9977bbd9afe6a4df5cbe5db2a51c29e89f",
         "key": "native.moderation.mod-notes.create.default"
       },
       "route": {
@@ -116476,7 +116630,7 @@
       "migratedFrom": ["backend/api/v1/users/mod-notes.mts"],
       "path": "/api/v1/users/00000000-0000-7000-8000-000000000911/moderation-context",
       "responseSchema": {
-        "hash": "ec26f8bdba8431b6852e6247d3ce6d12e04e273dd08004335351bc7de72b64d8",
+        "hash": "5d10bf6b554cb3d37b5c18744b8d19acd2ab969235a1f06103126464f64c2335",
         "key": "native.moderation.context.staff"
       },
       "route": {
@@ -116500,7 +116654,7 @@
       "migratedFrom": ["backend/api/v1/users/mod-notes.mts"],
       "path": "/api/v1/users/00000000-0000-7000-8000-000000000911/moderation-context",
       "responseSchema": {
-        "hash": "f592586bd6ac5d49d3759b8216d4f372e901c4e6fcbbfaed10f5033f4e96b5f2",
+        "hash": "13c7211e34ebed3f2a8286209abb06354c9e09107eaaf3e883d35d5510c9eb7a",
         "key": "native.moderation.context.member"
       },
       "route": {
@@ -119009,7 +119163,7 @@
       ],
       "path": "/api/v1/copyright-notices/00000000-0000-7000-8000-000000000804/repeat-infringer-accounts",
       "responseSchema": {
-        "hash": "319ebbe81cd00edd89a24eb39e18e6ef46abc1f75ae4f9d0768561cb55753198",
+        "hash": "1088f51f354387802a9ea5913292a9d3324824ee48cdddc215fe6ebc8b552aed",
         "key": "native.copyright.repeat-infringer-accounts"
       },
       "route": {
@@ -119037,7 +119191,7 @@
       ],
       "path": "/api/v1/copyright-notices/review-queue",
       "responseSchema": {
-        "hash": "07a9dde025e697ace5f8a86b11657615a791130c5c24b126eb3bcff639882f0d",
+        "hash": "0db1264c99584eb9cb6a8630a4a2b3d93af05cbff94eae9fa584eb59451f4f16",
         "key": "web.copyright.staff-queue.default"
       },
       "route": {

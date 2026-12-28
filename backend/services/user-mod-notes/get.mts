@@ -29,6 +29,7 @@ export async function listUserModNotes(
     SELECT n.id, n.created_at, n.target_user_id, n.author_user_id,
       author.username AS author_username,
       `.append(verifiedDisplayNameSql('author')).append(sql` AS author_display_name,
+      CASE WHEN n.author_user_id IS NULL THEN NULL ELSE author.id IS NULL END AS author_is_deleted,
       n.community_id, community.name AS community_name, n.body, n.deleted_at
     FROM (
       SELECT id, created_at, target_user_id, author_user_id, community_id, body, deleted_at

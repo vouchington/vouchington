@@ -1,6 +1,7 @@
 {
   "claim": {
     "claimant_display_name": null,
+    "claimant_is_deleted": false,
     "claimant_user_id": "00000000-0000-7000-8000-000000000001",
     "claimant_username": "claimant",
     "claimed_role": "Issuer",

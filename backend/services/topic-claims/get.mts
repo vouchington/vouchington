@@ -19,7 +19,8 @@ const CLAIM_COLUMNS = sql`
 const CLAIM_SELECT = sql``.append(CLAIM_COLUMNS).append(', ').append(CANONICAL_TOPIC_LABEL_SQL)
   .append(sql` AS topic_name,
   claimant_profile.username AS claimant_username,
-  claimant_profile.verified_display_name AS claimant_display_name
+  claimant_profile.verified_display_name AS claimant_display_name,
+  CASE WHEN tc.claimant_user_id IS NULL THEN NULL ELSE claimant_profile.id IS NULL END AS claimant_is_deleted
 `)
 
 const CLAIM_JOINS = sql` `.append(canonicalTopicLabelJoins('claim')).append(sql`

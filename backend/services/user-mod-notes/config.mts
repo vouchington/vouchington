@@ -5,6 +5,7 @@ export interface UserModNote {
   author_user_id: string
   author_username: string | null
   author_display_name: string | null
+  author_is_deleted: boolean | null
   community_id: string | null
   community_name: string | null
   body: string

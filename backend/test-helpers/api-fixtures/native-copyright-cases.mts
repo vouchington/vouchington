@@ -39,6 +39,7 @@ export const nativeCopyrightApiFixtureCases: ApiFixtureCase[] = [
         {
           account_user_id: '00000000-0000-7000-8000-000000000808',
           account_username: 'photo-author',
+          account_is_deleted: false,
           incident_id: '00000000-0000-7000-8000-000000000809',
           is_operative: true,
           open_review_id: null,

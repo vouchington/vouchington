@@ -103,6 +103,7 @@ export const verifiedClaim: TopicClaim = {
   claimant_user_id: 'claimant-1',
   claimant_username: 'claimant',
   claimant_display_name: null,
+  claimant_is_deleted: false,
   verification_method: 'manual_admin',
   claimed_role: 'Card issuer',
   evidence: 'We operate acme.example and issue the Acme Card.',

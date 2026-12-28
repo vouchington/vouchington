@@ -4067,6 +4067,16 @@
                     "uploaded_by_id": {
                       "type": "string"
                     },
+                    "uploaded_by_is_deleted": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ]
+                    },
                     "uploaded_by_username": {
                       "anyOf": [
                         {
@@ -4091,6 +4101,7 @@
                     "registered_image_id",
                     "target_id",
                     "uploaded_by_id",
+                    "uploaded_by_is_deleted",
                     "uploaded_by_username"
                   ],
                   "type": "object"
@@ -16836,6 +16847,16 @@
     "CopyrightRepeatInfringerNoticeAccount": {
       "additionalProperties": false,
       "properties": {
+        "account_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
         "account_user_id": {
           "type": "string"
         },
@@ -16870,6 +16891,7 @@
         }
       },
       "required": [
+        "account_is_deleted",
         "account_user_id",
         "account_username",
         "incident_id",
@@ -37070,6 +37092,16 @@
             }
           ]
         },
+        "claimant_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
         "claimant_user_id": {
           "type": "string"
         },
@@ -37243,6 +37275,7 @@
       },
       "required": [
         "claimant_display_name",
+        "claimant_is_deleted",
         "claimant_user_id",
         "claimant_username",
         "claimed_role",
@@ -37282,6 +37315,16 @@
             },
             {
               "type": "string"
+            }
+          ]
+        },
+        "claimant_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
             }
           ]
         },
@@ -37461,6 +37504,7 @@
       },
       "required": [
         "claimant_display_name",
+        "claimant_is_deleted",
         "claimant_user_id",
         "claimant_username",
         "claimed_role",
@@ -39626,6 +39670,16 @@
             }
           ]
         },
+        "author_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
         "author_user_id": {
           "type": "string"
         },
@@ -39684,6 +39738,7 @@
       },
       "required": [
         "author_display_name",
+        "author_is_deleted",
         "author_user_id",
         "author_username",
         "body",

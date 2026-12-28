@@ -118,8 +118,10 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
                     <span>
                       {getUserLabel(
                         {
+                          id: note.author_user_id,
                           username: note.author_username,
                           display_account: { name: note.author_display_name },
+                          is_deleted: note.author_is_deleted ?? undefined,
                         },
                         t,
                       )}
