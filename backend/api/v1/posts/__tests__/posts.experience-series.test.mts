@@ -55,9 +55,8 @@ describe('experience series', () => {
     const createExperience = experienceCreator(request, firstTopic)
     const first = await createExperience('Series experience 0', undefined, secondTopic)
     const anonymous = createRequest()
-    const standalone = await anonymous
-      .get(`/api/v1/posts?post_types=experience&creator=${author.id}&limit=1`)
-      .expect(200)
+    const searchPath = `/api/v1/posts?post_types=experience&creator=${author.id}`
+    const standalone = await anonymous.get(`${searchPath}&limit=1`).expect(200)
     expect(standalone.body.posts[first].experience_series_preview).toBeUndefined()
     expect(standalone.headers['cache-control']).toMatch(/^public(?:,|$)/)
 
@@ -70,6 +69,7 @@ describe('experience series', () => {
     const anchor = members[7]
     const latestNextSlug = await insertTestPostSlugsInOneMillisecond(members[8])
     const detail = await anonymous.get(`/api/v1/posts/${anchor}`).expect(200)
+    expect(detail.headers['cache-control']).toBe('private, no-store')
     const neighborIds = (rows: ExperienceSeriesMember[]) => rows.map(row => row.id)
     expect(neighborIds(detail.body.post.experience_series_neighbors.previous)).toEqual([
       members[6],
@@ -84,15 +84,11 @@ describe('experience series', () => {
     expect(detail.body.post.experience_series_neighbors.next[0].slug).toBe(latestNextSlug)
     expect(detail.body.post.can_add_experience_follow_up).toBeUndefined()
 
-    const search = await request
-      .get(`/api/v1/posts?post_types=experience&creator=${author.id}`)
-      .expect(200)
+    const search = await request.get(searchPath).expect(200)
     expect(neighborIds(search.body.posts[anchor].experience_series_preview)).toEqual(
       members.slice(-5).toReversed(),
     )
-    const publicList = await anonymous
-      .get(`/api/v1/posts?post_types=experience&creator=${author.id}`)
-      .expect(200)
+    const publicList = await anonymous.get(searchPath).expect(200)
     expect(publicList.body.posts[anchor].experience_series_preview).toHaveLength(5)
     expect(publicList.headers['cache-control']).toBe('private, no-store')
     await request.patch(`/api/v1/posts/${first}`).send({ is_anonymous: true }).expect(422)
