@@ -25,10 +25,8 @@ describe('household invitations', () => {
     const owner = await createTestUserDirect()
     const invitee = await createTestUserDirect()
     const household = await insertTestHousehold(owner.id)
-    const created = await createHouseholdInvitation(owner, household.id, {
-      user: invitee.username!,
-      relationship: 'partner',
-    })
+    const details = { user: invitee.username!, relationship: 'partner' }
+    const created = await createHouseholdInvitation(owner, household.id, details)
     expect(created.created).toBe(true)
     expect(created.invitation).toMatchObject({
       invited_user_id: invitee.id,
@@ -37,6 +35,8 @@ describe('household invitations', () => {
       invited_by: { id: owner.id, username: owner.username },
       household_owner: { id: owner.id, username: owner.username },
     })
+    const retry = await createHouseholdInvitation(owner, household.id, details)
+    expect(retry).toEqual({ invitation: created.invitation, created: false })
     const duplicate = await createHouseholdInvitation(owner, household.id, {
       user: invitee.id,
       relationship: 'changed',
@@ -261,7 +261,7 @@ describe('household invitations', () => {
     const household = await insertTestHousehold(owner.id)
     await expect(
       createHouseholdInvitation(administrator, household.id, { user: owner.id }),
-    ).rejects.toMatchObject({ status: 409 })
+    ).rejects.toMatchObject({ status: 409, code: 'HOUSEHOLD_INVITEE_ALREADY_MEMBER' })
   })
 
   it('guards visibility, ownership, invitee identity, membership, and suspended callers', async () => {
@@ -274,7 +274,7 @@ describe('household invitations', () => {
     ).rejects.toMatchObject({ status: 404 })
     await expect(
       createHouseholdInvitation(owner, household.id, { user: owner.id }),
-    ).rejects.toMatchObject({ status: 422 })
+    ).rejects.toMatchObject({ status: 422, code: 'HOUSEHOLD_INVITATION_SELF' })
     await expect(
       createHouseholdInvitation(owner, household.id, { user: 'missing-user' }),
     ).rejects.toMatchObject({ status: 404 })
@@ -290,7 +290,7 @@ describe('household invitations', () => {
     })
     await expect(
       createHouseholdInvitation(owner, household.id, { user: stranger.id }),
-    ).rejects.toMatchObject({ status: 409 })
+    ).rejects.toMatchObject({ status: 409, code: 'HOUSEHOLD_INVITEE_ALREADY_MEMBER' })
     const suspended = { ...owner, suspended_at: new Date() }
     await expect(
       createHouseholdInvitation(suspended, household.id, { user: stranger.id }),

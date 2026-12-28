@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import { HouseholdInvitations } from '../household-invitations'
 import * as api from '@/lib/api/client/household-invitations'
-import onError from '@/lib/on-error'
+import onError, { onSuccess } from '@/lib/on-error'
 import {
   makeHouseholdInvitation,
   makeHouseholdInvitationList,
@@ -119,12 +119,15 @@ describe('household invitation actions', () => {
     })
     expect((send as HTMLButtonElement).disabled).toBe(true)
     await act(async () => request.resolve({ invitation }))
+    expect(screen.getByLabelText('Relationship (optional)')).toHaveValue('')
+    expect(onSuccess).toHaveBeenCalledOnce()
     expect(document.querySelectorAll('[data-pw="household-invitation-row"]')).toHaveLength(1)
     expect(nav.refresh).toHaveBeenCalledOnce()
   })
 
   it('uses the embedded invitee username and remounts the search after sending', async () => {
     const invitation = makeHouseholdInvitation({
+      relationship: null,
       invited_user_id: 'user-alex',
       invited_user: { id: 'user-alex', username: 'alex' },
     })
@@ -144,7 +147,7 @@ describe('household invitation actions', () => {
   })
 
   it('caps relationship input at 64 Unicode code points before sending', async () => {
-    const invitation = makeHouseholdInvitation()
+    const invitation = makeHouseholdInvitation({ relationship: '😀'.repeat(64) })
     vi.mocked(api.createHouseholdInvitation).mockResolvedValueOnce({ invitation })
     render(
       <HouseholdInvitations
@@ -165,7 +168,7 @@ describe('household invitation actions', () => {
   })
 
   it('drops optimistic rows once the server supplies a fresh page', async () => {
-    const invitation = makeHouseholdInvitation()
+    const invitation = makeHouseholdInvitation({ relationship: null })
     vi.mocked(api.createHouseholdInvitation).mockResolvedValueOnce({ invitation })
     const props = { kind: 'sent', householdId: invitation.household_id } as const
     const emptyPage = () => makeHouseholdInvitationPage([])

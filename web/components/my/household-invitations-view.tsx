@@ -12,6 +12,7 @@ import { describeInvitation } from './household-invitation-message'
 
 export interface HouseholdInvitationsViewProps {
   kind: 'sent' | 'received'
+  ownerId?: string
   invitations: HouseholdInvitation[]
   pending: boolean
   /** The invitation whose answer is being sent. */
@@ -61,6 +62,7 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
             key={props.formKey}
             id={`${formId}-user`}
             value={props.selectedUserId}
+            excludeIds={props.ownerId ? new Set([props.ownerId]) : undefined}
             label=''
             placeholder={t('settings.householdInvitations.searchByUsername')}
             ariaLabel={t('settings.householdInvitations.username')}
@@ -91,7 +93,7 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
           </Button>
         </form>
       )}
-      {props.loadError ? (
+      {props.loadError && (
         <div
           className='space-y-2'
           role='alert'
@@ -99,13 +101,15 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
           <p>{t('settings.householdInvitations.loadFailed')}</p>
           <Button
             variant='outline'
+            data-focus-fallback
             onClick={props.onRetry}
             disabled={props.pending}
           >
             {t('settings.householdInvitations.retry')}
           </Button>
         </div>
-      ) : props.invitations.length > 0 ? (
+      )}
+      {props.invitations.length > 0 ? (
         <ul className='space-y-3'>
           {props.invitations.map(invitation => (
             <li
@@ -153,7 +157,7 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
             </li>
           ))}
         </ul>
-      ) : !props.hasMore && !props.pageError ? (
+      ) : !props.loadError && !props.hasMore && !props.pageError ? (
         <p
           data-focus-fallback
           tabIndex={-1}

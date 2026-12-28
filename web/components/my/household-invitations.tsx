@@ -4,12 +4,8 @@ import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import {
-  acceptHouseholdInvitation,
-  createHouseholdInvitation,
-  declineHouseholdInvitation,
   getHouseholdInvitationsClient,
   getMyHouseholdInvitationsClient,
-  revokeHouseholdInvitation,
 } from '@/lib/api/client/household-invitations'
 import { ApiError, pageHasContinuation } from '@vouchington/api-client'
 import { householdInvitationDisplayMessages } from '@/lib/api/household-limit-messages'
@@ -18,10 +14,15 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { HouseholdInvitation, HouseholdInvitationPage } from '@/types/household-invitations'
 import type { ListResponse } from '@/types/api-responses'
 import { HouseholdInvitationsView } from './household-invitations-view'
+import {
+  reportInvitationError,
+  resolveInvitation,
+  sendInvitation,
+} from './household-invitation-actions'
 
 type Props = {
   initialPage: HouseholdInvitationPage
-} & ({ kind: 'received' } | { kind: 'sent'; householdId: string })
+} & ({ kind: 'received' } | { kind: 'sent'; householdId: string; ownerId?: string })
 const PAGE_LIMIT = 25
 
 export function HouseholdInvitations(props: Props) {
@@ -84,21 +85,24 @@ export function HouseholdInvitations(props: Props) {
     inFlight.current = true
     setSaving(true)
     try {
-      const { invitation } = await createHouseholdInvitation(householdId, {
-        user: selectedUserId,
-        ...(relationship ? { relationship } : {}),
-      })
+      const { invitation, matches } = await sendInvitation(
+        householdId,
+        selectedUserId,
+        relationship,
+        t,
+      )
       setCreated({
         source: props.initialPage,
         invitations: [invitation, ...createdInvitations.filter(item => item.id !== invitation.id)],
       })
+      if (!matches) return
       setSelectedUserId(null)
       setFormKey(key => key + 1)
       setRelationship('')
       onSuccess(t('settings.householdInvitations.invitationSent'))
       refresh()
     } catch (err) {
-      onError(err, { fallback: t('settings.householdInvitations.invitationSendFailed') })
+      reportInvitationError(err, t)
     } finally {
       inFlight.current = false
       setSaving(false)
@@ -155,6 +159,7 @@ export function HouseholdInvitations(props: Props) {
   return (
     <HouseholdInvitationsView
       kind={props.kind}
+      ownerId={props.kind === 'sent' ? props.ownerId : undefined}
       invitations={[...invitations.values()].toSorted((a, b) => b.id.localeCompare(a.id))}
       pending={saving || refreshing}
       resolvingId={resolvingId}
@@ -186,13 +191,4 @@ export function HouseholdInvitations(props: Props) {
       }}
     />
   )
-}
-
-async function resolveInvitation(
-  invitation: HouseholdInvitation,
-  action: 'accept' | 'decline' | 'revoke',
-) {
-  if (action === 'accept') return acceptHouseholdInvitation(invitation.id)
-  if (action === 'decline') return declineHouseholdInvitation(invitation.id)
-  return revokeHouseholdInvitation(invitation.household_id, invitation.id)
 }

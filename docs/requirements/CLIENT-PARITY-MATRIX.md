@@ -134,6 +134,7 @@ the clients repository yet.
 
 - Read `membership_pages` for shared households, and explain the household limit codes.
 - Drop a household invitation that fails with `HOUSEHOLD_INVITATION_NOT_PENDING`, reload the households, and say it was already answered or revoked.
+- Explain `HOUSEHOLD_INVITATION_SELF` and `HOUSEHOLD_INVITEE_ALREADY_MEMBER` in the invitation form. Keep a changed relationship when the response returns an existing invitation with different details.
 - Confirm a Stripe return with `POST /api/v1/my/checkout-confirmation`, and resume identity
   verification with `POST /api/v1/my/identity-verification/session-url`.
 - Explain the paid, staff-grant, and busy conflicts when staff grant or revoke a membership, and a

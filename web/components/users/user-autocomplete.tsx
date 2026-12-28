@@ -16,6 +16,7 @@ interface Props {
   placeholder?: string
   id?: string
   disabled?: boolean
+  excludeIds?: ReadonlySet<string>
   /** Accessible name; defaults to the generic search label. Include any visible label text. */
   ariaLabel?: string
   dataPw?: {
@@ -31,12 +32,12 @@ export function UserAutocomplete({
   placeholder,
   id,
   disabled,
+  excludeIds = NO_EXCLUSIONS,
   ariaLabel,
   dataPw,
 }: Props) {
   const t = useTranslations()
-  const search = (q: string, signal: AbortSignal) =>
-    searchUsersExcluding(q, NO_EXCLUSIONS, { signal })
+  const search = (q: string, signal: AbortSignal) => searchUsersExcluding(q, excludeIds, { signal })
 
   return (
     <EntityAutocomplete
