@@ -1,4 +1,5 @@
 import { act, render, screen, fireEvent } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { PaginatedListFooter } from '../paginated-list-footer'
 
@@ -127,6 +128,29 @@ describe('PaginatedListFooter', () => {
     )
     const { rerender } = render(footer(true))
     act(() => screen.getByRole('button', { name: 'Load older messages' }).focus())
+    rerender(footer(false))
+
+    expect(screen.getByText('No older messages')).toHaveFocus()
+  })
+
+  it('moves the focus to its end text when the button had the focus before hydration', () => {
+    const footer = (canLoadMore: boolean) => (
+      <PaginatedListFooter
+        fetchError={null}
+        canLoadMore={canLoadMore}
+        loadingMore={false}
+        clearError={vi.fn<VitestLooseMock>()}
+        loadMore={vi.fn<VitestLooseMock>()}
+        endLabel='No older messages'
+      />
+    )
+    const container = document.createElement('div')
+    document.body.append(container)
+    container.innerHTML = renderToString(footer(true))
+    const button = screen.getByRole('button', { name: 'Load more' })
+    button.focus()
+    const { rerender } = render(footer(true), { container, hydrate: true })
+    expect(screen.getByRole('button', { name: 'Load more' })).toBe(button)
     rerender(footer(false))
 
     expect(screen.getByText('No older messages')).toHaveFocus()

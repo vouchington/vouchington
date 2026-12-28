@@ -28,6 +28,12 @@ export function ListContinuation({
   const wrapperRef = sentinelRef ?? ownRef
   const [hasFocus, setHasFocus] = useState(false)
 
+  // React can lose a focus from before hydration, so onFocus never runs for it.
+  useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-adjust-state-on-prop-change, react-you-might-not-need-an-effect/no-event-handler -- reads the browser's focus once after hydration; the prop is only the ref to look in, and the event is already lost
+    if (wrapperRef.current?.contains(document.activeElement)) setHasFocus(true)
+  }, [wrapperRef])
+
   useEffect(() => {
     if (!hasFocus) return undefined
     function onPointerDown(event: PointerEvent) {
