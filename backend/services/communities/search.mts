@@ -30,11 +30,7 @@ import type {
   SearchCommunitiesResult,
 } from './search-types.mts'
 export { COMMUNITY_SORT_MODES } from './search-types.mts'
-export type {
-  CommunitySortMode,
-  CommunityFeedCategory,
-  SearchCommunitiesResult,
-} from './search-types.mts'
+export type { CommunitySortMode, SearchCommunitiesResult } from './search-types.mts'
 
 // Only snapshot-ranked browse pages need a union with newly created communities.
 const communitySnapshotRank = {

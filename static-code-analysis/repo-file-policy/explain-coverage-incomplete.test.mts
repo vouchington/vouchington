@@ -10,8 +10,13 @@ import { sessionLocalRead } from './explain-coverage-test-fixtures.mts'
 
 describe('EXPLAIN coverage for incomplete SQL', () => {
   it('never covers incomplete composed search SQL despite matching names', async () => {
-    const names = ['searchUrls', 'getPostIdsByUrlIds']
-    const sources = [
+    const names = ['searchItems', 'searchUrls', 'getPostIdsByUrlIds']
+    const incompleteSearch = {
+      fileName: 'backend/services/items/search.mts',
+      source:
+        "import { read } from '@data-stores/psql'; import sql from 'sql-template-strings'; export function searchItems(filters) { const query = sql`/* searchItems */ SELECT id FROM items`; query.append(buildFilters(filters)); return read(query) }",
+    }
+    const unresolved = [
       'backend/services/urls/search.mts',
       'backend/services/posts/search/get-posts-by-url-ids.mts',
     ].map(fileName => ({
@@ -19,7 +24,7 @@ describe('EXPLAIN coverage for incomplete SQL', () => {
       source: readFileSync(join(import.meta.dirname, '../..', fileName), 'utf8'),
     }))
     const facts = await extractExecutedPostgresSql({
-      sources,
+      sources: [incompleteSearch, ...unresolved],
       importSpecifier: '@data-stores/psql',
       executorNames: ['query', 'read', 'write'],
       executorFactoryNames: ['beginTransaction', 'beginBoundedTransaction'],
@@ -33,15 +38,19 @@ describe('EXPLAIN coverage for incomplete SQL', () => {
     const report = buildCoverageReport(facts, captures)
     expect(report).toMatchObject({ reads: 1, coveredReads: 0 })
     expect(report.ambiguousReads).toEqual([
-      expect.objectContaining({ name: 'searchUrls', fileName: sources[0].fileName }),
+      expect.objectContaining({ name: 'searchItems', fileName: incompleteSearch.fileName }),
     ])
-    expect(report.unclassifiedStatements).toEqual([
-      expect.objectContaining({
-        fileName: sources[1].fileName,
-        name: '(annotation unavailable)',
-        reason: 'unresolved-sql-fragment',
-      }),
-    ])
+    // Both URL projections and the post search must remain visible when the builder is opaque.
+    const expected = [unresolved[0], unresolved[0], unresolved[1]]
+    expect(report.unclassifiedStatements).toEqual(
+      expected.map(({ fileName }) =>
+        expect.objectContaining({
+          fileName,
+          name: '(annotation unavailable)',
+          reason: 'unresolved-sql-fragment',
+        }),
+      ),
+    )
   })
 
   it('reports an incomplete write without counting it as a read', async () => {
