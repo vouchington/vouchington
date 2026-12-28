@@ -16,6 +16,7 @@ import {
   CHAPTERS_URL,
   jsonResponse,
 } from '@voucha/test-helpers/rss-chapters'
+import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { getPodcastEpisodeChaptersById } from './chapters.mts'
 
@@ -67,12 +68,8 @@ describe('podcast chapter cache', () => {
 
     const secondLookup = Promise.withResolvers<void>()
     const reads = [getPodcastEpisodeChaptersById(id)]
-    const deadline = setTimeout(() => {
-      if (reads.length === 1) started.reject(new Error('First chapter download did not start'))
-      else secondLookup.reject(new Error('Second chapter lookup did not finish'))
-    }, 3000)
     try {
-      await started.promise
+      await waitForRealGlideEvent(started.promise, 'first chapter download')
       // Observe the actual cache response so the second read cannot become a warm hit.
       const invoke = cacheValkeyClient.invokeScript
       vi.spyOn(cacheValkeyClient, 'invokeScript').mockImplementation(async (...args) => {
@@ -81,9 +78,8 @@ describe('podcast chapter cache', () => {
         return result
       })
       reads.push(getPodcastEpisodeChaptersById(id))
-      await secondLookup.promise
+      await waitForRealGlideEvent(secondLookup.promise, 'second chapter lookup')
     } finally {
-      clearTimeout(deadline)
       release.resolve()
       await Promise.allSettled(reads)
     }
