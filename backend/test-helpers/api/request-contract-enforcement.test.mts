@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
 import { createApp } from '@jongleberry/api-server'
 import { RuntimeRequestValidatorRegistry } from '../../services/runtime-request-validation/index.mts'
@@ -55,29 +55,31 @@ function createEnforcedApp() {
 
 describe('test-time request contract enforcement', () => {
   it('installs the route guard without loading the generated validator registry', () => {
-    // This suite already imports the registry. Check a fresh isolate without a timing threshold.
-    const probe = spawnSync(
-      'bun',
+    // This suite already imports the registry. A fresh Node process also works
+    // in the forward-clock Vitest job, which doesn't install Bun.
+    const probe = execFileSync(
+      'node',
       [
-        '--no-env-file',
+        '--input-type=module',
         '--eval',
         `
-          Bun.plugin({
-            name: 'reject-eager-request-registry',
-            setup(build) {
-              build.onLoad({ filter: /runtime-request-validation[/]index[.]mts$/ }, () => {
+          import { registerHooks } from 'node:module'
+          registerHooks({
+            load(url, context, nextLoad) {
+              if (url.endsWith('/runtime-request-validation/index.mts')) {
                 throw new Error('Unexpected request registry import during setup')
-              })
+              }
+              return nextLoad(url, context)
             },
           })
           const guard = await import('./request-contract-enforcement.mts')
           guard.installRequestContractEnforcement()
+          console.log('installed')
         `,
       ],
       { cwd: import.meta.dirname, encoding: 'utf8' },
     )
-    if (probe.error) throw probe.error
-    expect({ status: probe.status, stderr: probe.stderr }).toEqual({ status: 0, stderr: '' })
+    expect(probe.trim()).toBe('installed')
   })
 
   it('records a violation when a contracted handler returns without validation', async () => {
