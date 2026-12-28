@@ -70,7 +70,7 @@ function CategoryRows() {
       }}
       setConfirmingDeleteId={setConfirmingDeleteId}
       setEditForm={setEditForm}
-      onCancelEdit={setEditingId}
+      onCancelEdit={() => setEditingId(null)}
     />
   )
 }

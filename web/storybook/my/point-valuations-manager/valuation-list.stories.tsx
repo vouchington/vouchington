@@ -79,7 +79,7 @@ function ValuationRows() {
       }}
       setConfirmingDeleteId={setConfirmingDeleteId}
       setEditForm={setEditForm}
-      onCancelEdit={setEditingId}
+      onCancelEdit={() => setEditingId(null)}
     />
   )
 }
