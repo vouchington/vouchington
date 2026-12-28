@@ -13,11 +13,13 @@ import { TopicRecommendationTypeSpecificFields } from './topic-recommendation-ty
 import type { TopicRecommendationTopicType } from './topic-recommendation-topic-type'
 
 interface TopicRecommendationFormFieldsProps {
+  disabled?: boolean
   defaults: ReturnType<typeof getRecommendationFormDefaults>
   onTitleSlugChange?: (title: string, slug: string) => void
 }
 
 export function TopicRecommendationFormFields({
+  disabled,
   defaults,
   onTitleSlugChange,
 }: TopicRecommendationFormFieldsProps) {
@@ -41,7 +43,10 @@ export function TopicRecommendationFormFields({
     onTitleSlugChange?.(topicTitle, slug)
   }
   return (
-    <div className='space-y-4'>
+    <fieldset
+      className='min-w-0 space-y-4'
+      disabled={disabled}
+    >
       <TopicTypeSelectField
         value={topicType}
         onValueChange={value => startTransition(() => setTopicType(value))}
@@ -177,6 +182,6 @@ export function TopicRecommendationFormFields({
           data-pw='topic-recommendation-form-markdown'
         />
       </div>
-    </div>
+    </fieldset>
   )
 }

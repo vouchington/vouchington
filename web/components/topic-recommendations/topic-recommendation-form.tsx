@@ -142,6 +142,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
     >
       <TopicRecommendationFormFields
         defaults={defaults}
+        disabled={isSubmitting}
         onTitleSlugChange={isEdit ? undefined : onTitleSlugChange}
       />
 
@@ -168,6 +169,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
         </Button>
         <Button
           data-pw='topic-recommendation-form-cancel'
+          disabled={isSubmitting}
           type='button'
           variant='outline'
           onClick={() => push('/topic-recommendations')}
