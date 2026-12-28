@@ -16,8 +16,8 @@
  *
  * `readAllQueueJobs` below covers the other shape: an INDIRECT assertion with no job handle to read
  * back by id (the job is a side effect of a service/HTTP call), or a bulk enqueue whose return value
- * has no single `.id`. It scans every state instead of `'waiting'` alone, so it sees jobs a worker has
- * already drained to `active`/`completed`/`failed`/`delayed` in the same fork. Its result includes
+ * has no single `.id`. It reads retained job records, including ordered jobs
+ * parked behind an earlier job in the same group. Its result includes
  * retained jobs from every file in the fork — records remain until native retention removes them
  * or a file explicitly calls `queue.obliterate()` —
  * so every absence assertion built on it must scope itself with a predicate (e.g. `.filter()` on
@@ -29,14 +29,8 @@ import { getOrCreateQueue } from '@vouchington/worker-runtime/testing'
 
 type EnqueuedJobLike = { id: string }
 
-/** The five job states reachable through `getJobs`/`searchJobs`. `'suspended'` is a real record
- * state but is not part of that public union, so it is deliberately excluded here. */
-export const QUEUE_JOB_STATES = ['waiting', 'active', 'delayed', 'completed', 'failed'] as const
-
-export type QueueJobState = (typeof QUEUE_JOB_STATES)[number]
-
 export type AllStateQueueJobReader<T> = {
-  getJobs: (state: QueueJobState) => Promise<T[]>
+  searchJobs: (options: { limit: number }) => Promise<T[]>
 }
 
 export type QueueJobReader<T> = {
@@ -115,7 +109,7 @@ function compareJobIds(a: string, b: string): number {
 }
 
 /**
- * Reads every job on a queue across all five states, for assertions with no enqueue return value to
+ * Reads every retained job on a queue, for assertions with no enqueue return value to
  * read back by id (an INDIRECT side-effect job, or a bulk enqueue whose result has no single `.id`).
  * Sorted by `timestamp` (tiebroken by `id`) so callers can rely on enqueue order regardless of how
  * far a worker has drained the queue — without the sort, every `waiting` job would sort before every
@@ -127,10 +121,13 @@ function compareJobIds(a: string, b: string): number {
 export async function readAllQueueJobs<T extends { id: string; timestamp: number }>(
   queue: AllStateQueueJobReader<T>,
 ): Promise<T[]> {
-  const jobsByState = await Promise.all(QUEUE_JOB_STATES.map(state => queue.getJobs(state)))
-  return jobsByState
-    .flat()
-    .toSorted((a, b) => a.timestamp - b.timestamp || compareJobIds(a.id, b.id))
+  // Without a state, GlideMQ scans job hashes. State indexes omit group-waiting jobs
+  // and can race promotion. Override the default 100 results and deduplicate SCAN repeats.
+  const jobs = await queue.searchJobs({ limit: Number.MAX_SAFE_INTEGER })
+  const byId = new Map(jobs.map(job => [job.id, job]))
+  return [...byId.values()].toSorted(
+    (a, b) => a.timestamp - b.timestamp || compareJobIds(a.id, b.id),
+  )
 }
 
 type DelayedJob = {
