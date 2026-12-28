@@ -62,12 +62,7 @@ export const VideosSearchError: Story = {
   render: () => (
     <StoryFrame width='max-w-5xl'>
       <MediaItemListingView
-        {...listingProps(
-          'Videos',
-          'Latest videos from the channels you follow.',
-          '/videos',
-          'videos',
-        )}
+        {...listingProps('Videos', 'Latest videos from across Vouchington.', '/videos', 'videos')}
         headerActions={<AddSourceButton kind='video' />}
         feed={
           <ListSearchError
