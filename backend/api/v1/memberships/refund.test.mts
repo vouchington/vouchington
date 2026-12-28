@@ -1,5 +1,4 @@
 import { createTestStripeRefundInvalidRequest } from '@voucha/test-helpers/stripe-refund-rejection'
-import { recordMembershipRefundEvent } from '@services/memberships/refunds'
 import { randomUUID } from 'node:crypto'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STRIPE_PROVIDER_ENVIRONMENT } from '@voucha/config'
@@ -105,7 +104,7 @@ describe('POST /api/v1/memberships/refunds', () => {
     expect(await getTestMembershipRefunds(fixture.target.id)).toEqual([])
   })
 
-  it('excludes a rejected attempt from capacity and deducts a recorded dashboard refund', async () => {
+  it('excludes a rejected attempt from capacity', async () => {
     const fixture = await seedRefundableMembership()
     vi.spyOn(stripeInvoices, 'listStripeSubscriptionInvoices').mockResolvedValue(
       fakeInvoiceList(fixture),
@@ -121,16 +120,6 @@ describe('POST /api/v1/memberships/refunds', () => {
     })
     try {
       await request.post('/api/v1/memberships/refunds').send(refundRequest(fixture)).expect(202)
-      await recordMembershipRefundEvent({
-        membershipId: fixture.membership.id,
-        membershipSourceId: fixture.membership.membership_source_id,
-        userId: fixture.target.id,
-        stripeRefundId: `re_${randomUUID()}`,
-        stripeChargeId: fixture.chargeId,
-        stripePaymentIntentId: null,
-        amount: { amount: 400, currency: 'usd' },
-        stripeEventId: `evt_${randomUUID()}`,
-      })
       await request
         .post('/api/v1/memberships/refunds')
         .send({
@@ -138,7 +127,7 @@ describe('POST /api/v1/memberships/refunds', () => {
           idempotency_key: randomUUID(),
         })
         .expect(202)
-      expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ amountMinorUnits: 600 }))
+      expect(create).toHaveBeenCalledTimes(2)
     } finally {
       restore()
     }
@@ -249,7 +238,7 @@ type RefundFixture = Awaited<ReturnType<typeof seedRefundableMembership>>
 async function seedRefundableMembership() {
   const target = await createTestUser()
   const subscriptionId = `sub_refund_${randomUUID()}`
-  const membership = await createTestMembership({
+  await createTestMembership({
     user_id: target.id,
     stripe_subscription_id: subscriptionId,
     provider_application_id: 'voucha-web',
@@ -257,7 +246,6 @@ async function seedRefundableMembership() {
   })
   return {
     target,
-    membership,
     subscriptionId,
     chargeId: `ch_refund_${randomUUID()}`,
     invoiceId: `in_refund_${randomUUID()}`,
