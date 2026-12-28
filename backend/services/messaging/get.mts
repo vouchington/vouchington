@@ -1,5 +1,5 @@
 import type { QueryOptions } from '@data-stores/psql/types'
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { CONVERSATION_PARTICIPANT_HARD_MAX } from './participant-limits.mts'
 import type { DirectConversation, ConversationParticipant, DirectMessage } from './types.mts'
@@ -95,7 +95,8 @@ export async function getConversationParticipants(
     LEFT JOIN view_embedded_users u ON u.id = cp.user_id
     ORDER BY cp.id ASC
   `)
-  const { rows } = await read<ConversationParticipant>(query, options)
+  // Owners refresh after a removal. Replica lag could show a departed user as a recipient.
+  const { rows } = await write<ConversationParticipant>(query, options)
   return rows
 }
 

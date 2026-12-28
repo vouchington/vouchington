@@ -11394,6 +11394,7 @@
 {"alias":"shared.requestError.intake","consumer":"web","copyId":"copy.shared.requestError.intake"},
 {"alias":"shared.requestError.legal","consumer":"web","copyId":"copy.shared.requestError.legal"},
 {"alias":"shared.requestError.operationFailed","consumer":"web","copyId":"copy.native.dotnet.paymentCards.operationFailed"},
+{"alias":"shared.requestError.participantRefresh","consumer":"web","copyId":"copy.shared.requestError.participantRefresh"},
 {"alias":"shared.requestError.partitionStatus","consumer":"web","copyId":"copy.shared.requestError.partitionStatus"},
 {"alias":"shared.requestError.postUpdate","consumer":"web","copyId":"copy.shared.requestError.postUpdate"},
 {"alias":"shared.requestError.rating","consumer":"web","copyId":"copy.shared.requestError.rating"},

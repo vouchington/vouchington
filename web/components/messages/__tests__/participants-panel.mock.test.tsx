@@ -1,16 +1,21 @@
+import { ApiError } from '@vouchington/api-client'
+import { toast } from 'sonner'
+import { ErrorMessages } from '@/lib/i18n/error-messages'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-const { mockAddParticipant, mockRemoveParticipant, mockUpdatePolicy, mockPush, mockOnError } =
-  vi.hoisted(() => ({
+const mockGetActiveParticipants = vi.hoisted(() => vi.fn<VitestLooseMock>())
+const { mockAddParticipant, mockRemoveParticipant, mockUpdatePolicy, mockPush } = vi.hoisted(
+  () => ({
     mockAddParticipant: vi.fn<VitestLooseMock>(),
     mockRemoveParticipant: vi.fn<VitestLooseMock>(),
     mockUpdatePolicy: vi.fn<VitestLooseMock>(),
     mockPush: vi.fn<VitestLooseMock>(),
-    mockOnError: vi.fn<VitestLooseMock>(),
-  }))
+  }),
+)
 vi.mock(import('@/lib/api/client/messages'), () => ({
   addConversationParticipant: mockAddParticipant,
   removeConversationParticipant: mockRemoveParticipant,
+  getActiveParticipants: mockGetActiveParticipants,
   updateConversationParticipantPolicy: mockUpdatePolicy,
 }))
 vi.mock(import('@/lib/api/client/users'), () => ({
@@ -23,9 +28,6 @@ vi.mock(
       useRouter: () => ({ push: mockPush }),
     }) as unknown as typeof import('next/navigation'),
 )
-vi.mock(import('@/lib/on-error'), () => ({
-  default: mockOnError,
-}))
 vi.mock(
   import('@/components/shared/user-avatar'),
   () =>
@@ -125,7 +127,7 @@ function makeParticipant(
 const OWNER = makeParticipant('p-owner', 'user-owner', 'owneruser')
 const MEMBER = makeParticipant('p-member', 'user-member', 'memberuser')
 
-function renderOwner(extra?: Partial<Parameters<typeof ParticipantsPanel>[0]>) {
+function renderPanel(extra?: Partial<Parameters<typeof ParticipantsPanel>[0]>) {
   return render(
     <ParticipantsPanel
       conversationId='conv-1'
@@ -140,22 +142,24 @@ function renderOwner(extra?: Partial<Parameters<typeof ParticipantsPanel>[0]>) {
 
 describe('ParticipantsPanel', () => {
   beforeEach(() => {
+    vi.restoreAllMocks()
     vi.resetAllMocks()
+    vi.spyOn(toast, 'error')
   })
 
   it('renders participant list with usernames', () => {
-    renderOwner()
+    renderPanel()
     expect(screen.getByText('@owneruser')).toBeInTheDocument()
     expect(screen.getByText('@memberuser')).toBeInTheDocument()
   })
 
   it('owner sees remove button for other participants', () => {
-    const { container } = renderOwner()
+    const { container } = renderPanel()
     expect(container.querySelector('[data-pw="remove-participant-button"]')).not.toBeNull()
   })
 
   it('remove button shows confirm step on click', () => {
-    const { container } = renderOwner()
+    const { container } = renderPanel()
     const removeBtn = container.querySelector(
       '[data-pw="remove-participant-button"]',
     ) as HTMLButtonElement
@@ -163,57 +167,40 @@ describe('ParticipantsPanel', () => {
     expect(container.querySelector('[data-pw="confirm-remove-participant"]')).not.toBeNull()
   })
 
-  it('owner removes a participant', async () => {
+  it.each([true, false])('owner removes a participant (roster available: %s)', async available => {
     mockRemoveParticipant.mockResolvedValueOnce(undefined)
-    const { container } = renderOwner()
-    fireEvent.click(
-      container.querySelector('[data-pw="remove-participant-button"]') as HTMLButtonElement,
-    )
-    fireEvent.click(
-      container.querySelector('[data-pw="confirm-remove-participant"]') as HTMLButtonElement,
-    )
+    if (available) mockGetActiveParticipants.mockResolvedValueOnce([OWNER])
+    else mockGetActiveParticipants.mockRejectedValueOnce(new Error('Unavailable'))
+    const { container } = renderPanel()
+    fireEvent.click(container.querySelector('[data-pw="remove-participant-button"]')!)
+    fireEvent.click(container.querySelector('[data-pw="confirm-remove-participant"]')!)
     await waitFor(() => {
       expect(mockRemoveParticipant).toHaveBeenCalledWith('conv-1', 'user-member')
+      expect(screen.queryByText('@memberuser')).toBeNull()
+      expect(toast.error).toHaveBeenCalledTimes(available ? 0 : 1)
     })
   })
 
   it('non-owner sees leave button', () => {
-    const { container } = render(
-      <ParticipantsPanel
-        conversationId='conv-1'
-        currentUserId='user-member'
-        isOwner={false}
-        initialParticipants={[OWNER, MEMBER]}
-        initialParticipantAddPolicy='owner_only'
-      />,
-    )
+    const { container } = renderPanel({ currentUserId: 'user-member', isOwner: false })
     expect(container.querySelector('[data-pw="leave-conversation-button"]')).not.toBeNull()
   })
 
   it('leave conversation calls remove and navigates', async () => {
     mockRemoveParticipant.mockResolvedValueOnce(undefined)
-    const { container } = render(
-      <ParticipantsPanel
-        conversationId='conv-1'
-        currentUserId='user-member'
-        isOwner={false}
-        initialParticipants={[OWNER, MEMBER]}
-        initialParticipantAddPolicy='owner_only'
-      />,
-    )
+    const { container } = renderPanel({ currentUserId: 'user-member', isOwner: false })
     fireEvent.click(
       container.querySelector('[data-pw="leave-conversation-button"]') as HTMLButtonElement,
     )
     await waitFor(() => {
       expect(mockRemoveParticipant).toHaveBeenCalledWith('conv-1', 'user-member')
-    })
-    await waitFor(() => {
+      expect(mockGetActiveParticipants).not.toHaveBeenCalled()
       expect(mockPush).toHaveBeenCalledWith('/messages')
     })
   })
 
   it('owner sees add participant button when policy is owner_only', () => {
-    const { container } = renderOwner()
+    const { container } = renderPanel()
     expect(container.querySelector('[data-pw="add-participant-button"]')).not.toBeNull()
   })
 
@@ -235,7 +222,7 @@ describe('ParticipantsPanel', () => {
     const participants = [OWNER, participant]
     mockAddParticipant.mockResolvedValueOnce({ participant, participants })
     const onParticipantsChange = vi.fn<(participants: DirectMessageParticipant[]) => void>()
-    const { container } = renderOwner({ onParticipantsChange })
+    const { container } = renderPanel({ onParticipantsChange })
     fireEvent.click(container.querySelector('[data-pw="add-participant-button"]')!)
     fireEvent.click(container.querySelector('[data-pw="add-participant-item"]')!)
     await waitFor(() => {
@@ -247,14 +234,14 @@ describe('ParticipantsPanel', () => {
   })
 
   it('owner sees policy toggle buttons', () => {
-    const { container } = renderOwner()
+    const { container } = renderPanel()
     expect(container.querySelector('[data-pw="policy-owner-only"]')).not.toBeNull()
     expect(container.querySelector('[data-pw="policy-all-members"]')).not.toBeNull()
   })
 
   it('owner can change policy to all_members', async () => {
     mockUpdatePolicy.mockResolvedValueOnce(undefined)
-    const { container } = renderOwner()
+    const { container } = renderPanel()
     fireEvent.click(container.querySelector('[data-pw="policy-all-members"]') as HTMLButtonElement)
     await waitFor(() => {
       expect(mockUpdatePolicy).toHaveBeenCalledWith('conv-1', 'all_members')
@@ -262,7 +249,7 @@ describe('ParticipantsPanel', () => {
   })
 
   it('cancel confirm-remove hides the confirm buttons', () => {
-    const { container } = renderOwner()
+    const { container } = renderPanel()
     fireEvent.click(
       container.querySelector('[data-pw="remove-participant-button"]') as HTMLButtonElement,
     )
@@ -273,7 +260,7 @@ describe('ParticipantsPanel', () => {
   })
 
   it('cancel add-form hides the autocomplete', () => {
-    const { container } = renderOwner()
+    const { container } = renderPanel()
     fireEvent.click(
       container.querySelector('[data-pw="add-participant-button"]') as HTMLButtonElement,
     )
@@ -283,17 +270,22 @@ describe('ParticipantsPanel', () => {
     expect(container.querySelector('[data-pw="add-participant-button"]')).not.toBeNull()
   })
 
-  it('calls onError when removeParticipant fails', async () => {
-    mockRemoveParticipant.mockRejectedValueOnce(new Error('fail'))
-    const { container } = renderOwner()
-    fireEvent.click(
-      container.querySelector('[data-pw="remove-participant-button"]') as HTMLButtonElement,
-    )
-    fireEvent.click(
-      container.querySelector('[data-pw="confirm-remove-participant"]') as HTMLButtonElement,
-    )
+  it.each(['remove', 'refresh'])('offers sign-in when the session ends during %s', async step => {
+    const error = new ApiError('Unauthorized', 401, { code: 'AUTH_REQUIRED' })
+    if (step === 'remove') mockRemoveParticipant.mockRejectedValueOnce(error)
+    else {
+      mockRemoveParticipant.mockResolvedValueOnce(undefined)
+      mockGetActiveParticipants.mockRejectedValueOnce(error)
+    }
+    render(<ErrorMessages />)
+    const { container } = renderPanel()
+    fireEvent.click(container.querySelector('[data-pw="remove-participant-button"]')!)
+    fireEvent.click(container.querySelector('[data-pw="confirm-remove-participant"]')!)
     await waitFor(() => {
-      expect(mockOnError).toHaveBeenCalled()
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+        'You are signed out. Sign in from another tab, then try again here.',
+        expect.objectContaining({ action: expect.anything() }),
+      )
     })
   })
 })

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { createTestUser, insertTestBlock } from '@voucha/test-helpers'
 import {
   createTestGroupConversation,
@@ -130,8 +131,12 @@ describe('removeConversationParticipant', () => {
 
     await removeConversationParticipant(owner.id, conversationId, member.id)
 
-    const active = await getTestConversationParticipants(conversationId)
-    expect(active.find(p => p.user_id === member.id)).toBeUndefined()
+    const { result: active, pools } = await observeTestPostgresQueryPools(
+      '/* getConversationParticipants */',
+      () => getConversationParticipants(conversationId),
+    )
+    expect(pools).toEqual(['write'])
+    expect(active.map(row => row.user_id)).toEqual([owner.id])
   })
 
   it('non-owner can remove themselves (leave)', async () => {

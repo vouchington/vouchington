@@ -7882,6 +7882,7 @@
 {"id":"copy.shared.requestError.imagesUnavailable","value":"Impossible d’utiliser {count} images. Choisissez-en d’autres."},
 {"id":"copy.shared.requestError.intake","value":"Impossible de charger ce courriel sur les droits d’auteur."},
 {"id":"copy.shared.requestError.legal","value":"Impossible d’enregistrer cette procédure judiciaire."},
+{"id":"copy.shared.requestError.participantRefresh","value":"Impossible d’actualiser la liste des participants. Rechargez la page avant d’envoyer un message."},
 {"id":"copy.shared.requestError.partitionStatus","value":"Impossible de charger l’état de la partition"},
 {"id":"copy.shared.requestError.postUpdate","value":"Impossible de mettre à jour la publication"},
 {"id":"copy.shared.requestError.rating","value":"Publication enregistrée, mais certaines notes ont pu être perdues. Réessayez."},

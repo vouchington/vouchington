@@ -7888,6 +7888,7 @@
 {"id":"copy.shared.requestError.imagesUnavailable","value":"{count} images can’t be used. Choose different ones."},
 {"id":"copy.shared.requestError.intake","value":"We could not load that copyright email intake."},
 {"id":"copy.shared.requestError.legal","value":"We could not record that legal process."},
+{"id":"copy.shared.requestError.participantRefresh","value":"Could not refresh the participant list. Reload before sending a message."},
 {"id":"copy.shared.requestError.partitionStatus","value":"Could not load partition status"},
 {"id":"copy.shared.requestError.postUpdate","value":"Failed to update post"},
 {"id":"copy.shared.requestError.rating","value":"Post saved, but some rating changes may not have saved. Please retry."},
