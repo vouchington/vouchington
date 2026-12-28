@@ -35,10 +35,11 @@ export function SidebarSiteFooter() {
   const [year] = useState(readCopyrightYear)
   // A streamed chunk can end inside the links. Painting a partial bottom-aligned
   // footer moves every visible row upward as the remaining HTML arrives.
+  // Use gap because space-y adds a trailing margin until the parser sees </footer>.
   return (
     <footer
       data-pw='sidebar-site-footer'
-      className='space-y-1 px-2 py-1 text-xs text-muted-foreground [&:not(:has(>[data-slot=copyright]:not(:empty)))]:hidden'
+      className='flex flex-col gap-1 px-2 py-1 text-xs text-muted-foreground [&:not(:has(>[data-slot=copyright]:not(:empty)))]:hidden'
     >
       <div className='flex flex-wrap gap-x-3 gap-y-1'>
         <FooterLinks links={getFooterSiteLinks(t)} />
