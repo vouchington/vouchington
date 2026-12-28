@@ -137,6 +137,11 @@ If unrelated controls disappear, check the final URL for a login redirect. A sav
 can expire during a long run. Rerun the affected specs in a small batch with the setup project
 and compare with the original order before attributing a failure to the site.
 
+Playwright builds Storybook into `web/storybook-static/`. Leave the output in place when
+running `pnpm run dep-cruise:web`. The check follows source stories in `web/storybook/`
+and skips the generated bundles. When extracting a component, run
+`bash .github/workflows/static-code-analysis-story-coverage.sh` to catch missing stories.
+
 To test edits during a slow save, hold the matching browser request, change the draft, then
 release it with `route.continue()`. Check the write succeeded before judging the draft.
 Try Cancel and anonymity controls while the request is pending. Compare the displayed choice
