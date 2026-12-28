@@ -1,5 +1,4 @@
-import { beforeAll, describe, it } from 'vitest'
-import { initSqlAst } from 'vouchington-tooling/sql-ast'
+import { describe, it } from 'vitest'
 import { runInventoryReaderCase } from '../test-helpers/post-publication-reader-case.mts'
 
 const view = 'must compose view_public_post_eligibility'
@@ -126,7 +125,5 @@ const assertions = {
 }
 
 describe('post-publication reader inventory', () => {
-  beforeAll(() => initSqlAst())
-
   it.each(cases)('$title', testCase => assertions.expect(() => runInventoryReaderCase(testCase)))
 })

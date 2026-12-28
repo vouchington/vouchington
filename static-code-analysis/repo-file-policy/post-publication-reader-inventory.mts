@@ -59,7 +59,10 @@ export async function checkPostPublicationReaderInventory(ctx: SharedContext): P
   ) {
     errors.push(`${INVENTORY_PATH}: a reader path may have only one classification`)
   }
-  for (const row of inventory.implemented) errors.push(...validateImplementedComposition(ctx, row))
+  const compositionErrors = await Promise.all(
+    inventory.implemented.map(row => validateImplementedComposition(ctx, row)),
+  )
+  errors.push(...compositionErrors.flat())
   for (const path of await discoverPublicPostReaders(ctx)) {
     if (!classifiedPaths.has(path)) {
       errors.push(`${INVENTORY_PATH}: unclassified public post reader ${path}`)
@@ -103,10 +106,10 @@ function validateExceptionOwners(inventory: ReaderInventory): string[] {
   return errors
 }
 
-function validateImplementedComposition(
+async function validateImplementedComposition(
   ctx: SharedContext,
   row: ReaderInventory['implemented'][number],
-): string[] {
+): Promise<string[]> {
   const errors: string[] = []
   const content = ctx.readTrackedFile?.(row.path)
   if (content === null || content === undefined) return errors
@@ -125,7 +128,7 @@ function validateImplementedComposition(
     'viewer-discovery-sql': ['buildViewerPostDiscoveryEligibilityFilter'],
   }[row.classification]
   if (row.classification === 'public-view') {
-    const composesEligibilityByPostId = composesPublicEligibilityView(content)
+    const composesEligibilityByPostId = await composesPublicEligibilityView(content)
     if (!composesEligibilityByPostId) {
       errors.push(
         `${INVENTORY_PATH}: implemented ${row.path} must compose view_public_post_eligibility`,

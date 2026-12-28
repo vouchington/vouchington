@@ -11,7 +11,6 @@ import type { DeclaredConfig } from 'no-mistakes'
 
 import type { SharedContext } from 'vouchington-tooling/shared-context'
 import { checkGhaWorkspacePolicy } from 'vouchington-tooling/gha-workspace-policy'
-import { initSqlAst } from 'vouchington-tooling/sql-ast'
 import { checkMigrationTables } from './migration-table-policy.mts'
 import { checkUuidv7CreatedAtDdl } from './uuidv7-created-at-ddl-guard.mts'
 import { checkModerationHistoryGuard } from './moderation-history-guard.mts'
@@ -41,8 +40,6 @@ export async function checkRepoFilePolicy(
   ctx: SharedContext,
   options: RepoFilePolicyOptions,
 ): Promise<{ errors: string[] }> {
-  await initSqlAst()
-
   if (!ctx.isInsideGitRepo) {
     return { errors: [`::error::${ctx.repoRoot} is not inside a git repository`] }
   }
