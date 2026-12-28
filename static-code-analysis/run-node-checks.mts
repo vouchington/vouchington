@@ -25,6 +25,7 @@ async function runOne(check: CheckName, ctx: SharedContext): Promise<CheckResult
     }
     case 'repo-file-policy': {
       const report = await checkRepoFilePolicy(ctx, {
+        // no-mistakes-disable-next-line forbidden-calls: only the CLI runs this; tests replace it with an injected worker.
         declaredConfig: await resolveConfig({ root: ctx.repoRoot, view: 'declared' }),
       })
       return { name: check, errors: report.errors }

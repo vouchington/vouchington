@@ -1,9 +1,11 @@
 {
   "lateral": [
+    "backend/services/activitypub-delivery/publishable-post.mts:60#1",
     "backend/services/classifier-runs/usage-report-runs.mts:78#1",
     "backend/services/comments/descendant-probe.mts:95#1",
     "backend/services/communities/ban-evasion/history-page.mts:42#1",
     "backend/services/communities/membership-limits.mts:56#1",
+    "backend/services/communities/publications/get.mts:84#1",
     "backend/services/communities/restrictions/get.mts:14#1",
     "backend/services/community-agent-prompts/get-active-prompts.mts:32#1",
     "backend/services/community-agent-prompts/get.mts:50#1",
@@ -61,6 +63,8 @@
     "backend/services/hostname-blocking/cleanup-operation-ancestor.mts:20#1",
     "backend/services/hostname-blocking/cleanup-operation-ancestor.mts:63#2",
     "backend/services/identity-verification/attempt-grants.mts:34#1",
+    "backend/services/individuals-households/households/household-lists.mts:101#2",
+    "backend/services/individuals-households/households/shared-membership-previews.mts:22#1",
     "backend/services/individuals-households/individuals/rewards-program-point-valuations-list.mts:41#1",
     "backend/services/individuals-households/individuals/rewards-program-statuses-list.mts:41#1",
     "backend/services/jwt-session/list-active-user-sessions.mts:13#1",
@@ -137,6 +141,7 @@
     "backend/services/rss-feed-items/collaborative-topic-relations.mts:100#1",
     "backend/services/rss-feed-items/get-batch.mts:51#1",
     "backend/services/rss-feed-items/get-classifier-content.mts:32#1",
+    "backend/services/rss-feed-items/get-rss-feed-item-embeds.mts:25#1",
     "backend/services/rss-feed-items/get-url-embeds.mts:19#1",
     "backend/services/rss-feed-items/story-publication-change.mts:42#1",
     "backend/services/rss-feeds/get-batch.mts:53#1",

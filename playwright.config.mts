@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test'
 import { CHROMIUM_USE, createVouchaPlaywrightConfig } from './playwright/config/shared-config.mts'
 import { validatePlaywrightConfigTimeouts } from './playwright/config/test-timeout.mts'
 
+// no-mistakes-disable-next-line test-no-retries: the rule cannot follow createVouchaPlaywrightConfig(); ci/playwright-config.test.mts checks the loaded config has no retries.
 export default validatePlaywrightConfigTimeouts(
   defineConfig(
     createVouchaPlaywrightConfig({
