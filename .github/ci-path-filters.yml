@@ -357,6 +357,7 @@ tooling:
   - 'test-helpers/**'
 cloudflare-worker:
   - '.github/ci-path-filters.yml'
+  - 'backend/api/statement-anonymous.json'
   - 'test-helpers/bun-test/**'
   - 'test-helpers/vitest-config/cloudflare-worker-projects.mts'
   - 'test-helpers/vitest-config/web-projects.mts'

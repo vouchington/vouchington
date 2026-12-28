@@ -22,6 +22,30 @@ An owner-directed partition lifecycle regression may need real child creation an
 
 The platform statistics and route budget files each need a private Valkey cache. A cache generation change in another file can invalidate the warm entry being measured. Rate limiting and Bloom filters retain their original endpoints.
 
+The [anonymous GET inventory](../../backend/api/statement-anonymous.json) records exact cold and warm SQL counts for each fixture. Start a new public GET at zero warm statements. Explain every live read and any increase in review. `coldPrimary` and `warmPrimary` count successful primary pool checkouts separately and default to zero. A single transaction can run several statements on one checkout. Keep [write-evicted cache fills](../overview/architecture/reference-tier-3-backend-valkey-cache.md#filling) on the primary. Clear refill markers left by the fixture's own writes before measuring a warm read.
+
+Set `httpCache` to `public` for a shared response, `conditional` for a route whose public fixture has private variants, or `bypass` for a no-store response. The last two need a `cacheReason`. Cover private variants in the owning route suite. The [Worker dispatch test](../../cloudflare-worker/src/__tests__/anonymous-get-cache.test.mts) checks the same inventory before origin headers are available. Give a `workerBypass` reason only when the Worker skips dispatch entirely. An origin can refuse storage after dispatch.
+
+### Anonymous warm reads
+
+The December 2026 local profile for [#10675](https://github.com/vouchington/vouchington/issues/10675) exercised 88 GET fixtures against the API with a private Valkey. After the cache and fixture fixes, 57 used no warm SQL. The remaining 31 are grouped below. Hits count keys from Valkey `cache:call` events during the warm requests. Each of these 31 fixtures had zero reported key misses. Counts describe one pass over fixtures and give no production frequency or edge hit rate.
+
+| Warm routes                 | GETs | Primary checkouts | Replica checkouts | Key hits | Live work                                                   |
+| --------------------------- | ---: | ----------------: | ----------------: | -------: | ----------------------------------------------------------- |
+| Communities                 |    8 |                 0 |                 8 |       20 | List membership, questions, members and pins                |
+| Users                       |    7 |                 0 |                15 |       20 | Collection privacy and rows, landing pages and indexability |
+| Posts                       |    3 |                 0 |                 5 |       10 | Ancestor visibility, image placements and active disputes   |
+| Topics and entity relations |    4 |                 0 |                 5 |       16 | Relation pages and experience summaries                     |
+| Lists                       |    2 |                 2 |                 1 |        1 | Current list visibility on primary, item page on replica    |
+| Stories and RSS items       |    2 |                 0 |                 5 |        9 | Story membership, linked posts and embeds                   |
+| Membership plans            |    1 |                 1 |                 0 |        0 | Current payment catalog                                     |
+| Search                      |    1 |                 0 |                 1 |       11 | Current public lists                                        |
+| Federation and discovery    |    3 |                 0 |                 4 |        2 | Federation status, actor key and user count                 |
+
+If deployed miss volume warrants more work, measure story membership and shared RSS embeds first. Resolve current visibility before returning any retained IDs. Keep list access checks, owner privacy and payment decisions live. See [#8833](https://github.com/vouchington/vouchington/issues/8833) for the tradeoffs and [#9941](https://github.com/vouchington/vouchington/issues/9941) for the separate sidecar freshness decision.
+
+### Running one budget file
+
 For a local Bun diagnostic, initialize the backend worktree, load its test environment, and ensure Docker is available. From the repository root, select one exact budget file per invocation.
 
 ```sh

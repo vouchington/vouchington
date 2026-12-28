@@ -8,6 +8,7 @@ import {
   setTestEntityRelationIdAndScore,
 } from '../entities/entity-relations.mts'
 import { createOfficialReferralLink } from '../../services/official-referral-program-links/index.mts'
+import { prioritizedLinksCache } from '../../services/user-referral-program-links/prioritized-links-cache.mts'
 import { createCuratedItem } from '../../services/curated-aside-items/index.mts'
 import {
   createTrendingTopicData,
@@ -125,6 +126,7 @@ export async function topicPaths(userId?: string) {
     clearEntryMarkers(caches.topics, [...written, `status-${suffix}`, `rewards-${suffix}`]),
     clearEntryMarkers(caches.topic_attributes, written),
     clearEntryMarkers(caches.referral_link_validations, [validationId]),
+    clearEntryMarkers(prioritizedLinksCache, [referralProgramId]),
   ])
 
   return {

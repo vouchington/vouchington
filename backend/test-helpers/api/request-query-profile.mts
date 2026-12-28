@@ -1,4 +1,5 @@
 import { captureScopedTestQueries } from '../query-capture.mts'
+import { observePostgresReadRoutingForTest } from '../postgres-read-routing.mts'
 import { readFileSync } from 'node:fs'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { validate as isUuid } from 'uuid'
@@ -29,6 +30,7 @@ const requestScopes = scopesGlobal[SCOPES_KEY]
 // HTTP crosses async contexts. Correlate the client with the server's finish snapshot.
 type Measurement = { route: string; statements: number; annotations: string[] }
 type Observer = {
+  routing?: Awaited<ReturnType<typeof observePostgresReadRoutingForTest>>
   result?: Measurement
   authentication?: Promise<number>
   issued?: string[]
@@ -152,7 +154,9 @@ export async function profileApiTestRequest(
     const finished = Promise.withResolvers<void>()
     res.once('finish', finished.resolve)
     res.once('close', finished.resolve)
-    await profileRequestQueries(req, res, handle, matcher)
+    // Supertest's client and server do not share an async context. Observe checkouts in the handler.
+    const run = () => profileRequestQueries(req, res, handle, matcher)
+    await (observer.routing ? observer.routing.run(run) : run())
     await finished.promise
   }).then(queries => {
     observer.issued = queries.map(query => query.text)
@@ -165,9 +169,13 @@ export async function profileApiTestRequest(
   await observer.authentication
 }
 
-export async function measureRequest(send: (id: string) => Promise<unknown>) {
+export async function measureRequest(
+  send: (id: string) => Promise<unknown>,
+  observeRouting = false,
+) {
   const id = crypto.randomUUID()
-  const observer: Observer = {}
+  const routing = observeRouting ? await observePostgresReadRoutingForTest() : undefined
+  const observer: Observer = { routing }
   observers.set(id, observer)
   try {
     await send(id)
@@ -176,6 +184,7 @@ export async function measureRequest(send: (id: string) => Promise<unknown>) {
     const authentication = await observer.authentication
     return {
       ...observer.result,
+      primary: routing?.primaryAcquisitions(),
       authentication,
       // Every statement the request sent, authentication included. `statements` and `annotations`
       // count only those that completed before the response; this list also holds un-awaited ones.
@@ -185,14 +194,6 @@ export async function measureRequest(send: (id: string) => Promise<unknown>) {
     }
   } finally {
     observers.delete(id)
+    await routing?.close()
   }
-}
-
-export function assertStatementBudget(result: Measurement, budget: number) {
-  const { route, statements, annotations } = result
-  if (statements === budget && annotations.length === statements) return
-  const action = statements < budget ? 'Regenerate the budget. ' : ''
-  throw new Error(
-    `${route} expected ${budget} statements, counted ${statements}. ${action}Annotations (${annotations.length}): ${annotations.join(', ') || '(none)'}`,
-  )
 }

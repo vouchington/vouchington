@@ -2,48 +2,59 @@
   "GET /.well-known/nodeinfo": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Server discovery metadata has no fixture owner" }
   },
   "GET /.well-known/oauth-authorization-server": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Server discovery metadata has no fixture owner" }
   },
   "GET /.well-known/oauth-protected-resource/api/v1/admin/mcp": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Server discovery metadata has no fixture owner" }
   },
   "GET /.well-known/oauth-protected-resource/api/v1/brand/mcp": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Server discovery metadata has no fixture owner" }
   },
   "GET /.well-known/oauth-protected-resource/api/v1/community-moderation/mcp": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Server discovery metadata has no fixture owner" }
   },
   "GET /.well-known/oauth-protected-resource/api/v1/legal/mcp": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Server discovery metadata has no fixture owner" }
   },
   "GET /.well-known/oauth-protected-resource/api/v1/mcp": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Server discovery metadata has no fixture owner" }
   },
   "GET /.well-known/webfinger": {
     "cold": 2,
     "warm": 1,
     "reason": "Uncached reads via isFederationEnabledForUser",
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture account name" }
   },
   "GET /ap/users/:userId": {
     "cold": 3,
     "warm": 2,
     "reason": "Uncached reads via isFederationEnabledForUser, getActorKeyPairRow",
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture federated user ID" }
   },
   "GET /api/v1/admin/mcp": {
@@ -61,6 +72,9 @@
   "GET /api/v1/auth/oauth/providers": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "bypass",
+    "cacheReason": "The sign-in flow requires current provider availability.",
+    "workerBypass": "The Worker excludes OAuth and sign-in prefix routes before dispatch.",
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/brand/mcp": {
@@ -70,79 +84,110 @@
   "GET /api/v1/captcha-config": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/communities": {
     "cold": 3,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "global": "Search by unique fixture community name" }
   },
   "GET /api/v1/communities/:idOrSlug": {
     "cold": 3,
     "warm": 0,
+    "httpCache": "conditional",
+    "cacheReason": "Application-only community detail stays private.",
+    "coldPrimary": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/application-questions": {
     "cold": 2,
     "warm": 1,
     "reason": "Uncached reads via getApplicationQuestions",
+    "httpCache": "conditional",
+    "cacheReason": "Only questions for public communities may be shared.",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/counts": {
     "cold": 2,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/domains": {
     "cold": 3,
     "warm": 1,
     "reason": "Read current community list membership after edits and removals.",
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/posts": {
     "cold": 5,
     "warm": 1,
-    "reason": "Uncached reads via searchCommunityListItems",
+    "reason": "Read current community list membership after edits and removals.",
+    "httpCache": "public",
+    "coldPrimary": 4,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/rss-feeds": {
     "cold": 4,
     "warm": 1,
-    "reason": "Uncached reads via searchCommunityListItems",
+    "reason": "Read current community list membership after edits and removals.",
+    "httpCache": "public",
+    "coldPrimary": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/topics": {
     "cold": 5,
     "warm": 1,
-    "reason": "Uncached reads via searchCommunityListItems",
+    "reason": "Read current community list membership after edits and removals.",
+    "httpCache": "public",
+    "coldPrimary": 4,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/urls": {
     "cold": 4,
     "warm": 1,
     "reason": "Read current community list membership after edits and removals.",
+    "httpCache": "public",
+    "coldPrimary": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/members": {
     "cold": 3,
     "warm": 1,
     "reason": "Uncached reads via searchCommunityMembers",
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/news": {
     "cold": 8,
     "warm": 0,
+    "httpCache": "conditional",
+    "cacheReason": "Only public community news may be shared.",
+    "coldPrimary": 6,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/pinned-posts": {
     "cold": 2,
     "warm": 1,
     "reason": "Uncached reads via getPinnedPosts",
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/posts": {
     "cold": 7,
     "warm": 0,
+    "httpCache": "conditional",
+    "cacheReason": "Only public community pages without series previews are shared.",
+    "coldPrimary": 5,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/community-moderation/mcp": {
@@ -152,77 +197,105 @@
   "GET /api/v1/content-limits": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/copyright-jurisdiction-availability": {
     "cold": 1,
     "warm": 0,
+    "httpCache": "bypass",
+    "cacheReason": "Intake availability can be withdrawn independently of the edge TTL.",
+    "coldPrimary": 1,
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/countries": {
     "cold": 1,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/curated-aside-items": {
     "cold": 2,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "global": "Shared topic placements, no specific order or cardinality required" }
   },
   "GET /api/v1/currencies": {
     "cold": 1,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/email-unsubscribe": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "bypass",
+    "cacheReason": "A token-specific redirect must not be replayed.",
     "isolation": { "global": "The redirect only passes the token to the confirmation page" }
   },
   "GET /api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType": {
     "cold": 2,
     "warm": 1,
     "reason": "Uncached reads via buildEntityRelationSelectQuery",
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture entityId path parameter" }
   },
   "GET /api/v1/feature-flags": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "conditional",
+    "cacheReason": "A viewer override cookie changes the flags.",
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/fediverse/instances": {
     "cold": 7,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 6,
     "isolation": { "global": "Search token derived from the fixture author UUID" }
   },
   "GET /api/v1/fediverse/instances/:id": {
     "cold": 4,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 4,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/fediverse/search": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Single-character query below external search threshold" }
   },
   "GET /api/v1/hacker-news-config": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/hostnames": {
     "cold": 4,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 3,
     "isolation": { "global": "Search by unique fixture hostname" }
   },
   "GET /api/v1/hostnames/:id": {
     "cold": 3,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/hostnames/compare": {
     "cold": 2,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture hostname ID" }
   },
   "GET /api/v1/legal/mcp": {
@@ -232,18 +305,25 @@
   "GET /api/v1/lists/:id": {
     "cold": 2,
     "warm": 1,
-    "reason": "Uncached reads via fetchListById",
+    "reason": "Check current visibility on primary so a private or deleted list disappears immediately.",
+    "httpCache": "public",
+    "coldPrimary": 2,
+    "warmPrimary": 1,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/lists/:id/items": {
     "cold": 2,
     "warm": 2,
-    "reason": "Uncached reads via fetchListById, searchListItems",
+    "reason": "Check current visibility on primary so a private or deleted list disappears immediately. Read current items on the replica.",
+    "httpCache": "public",
+    "coldPrimary": 1,
+    "warmPrimary": 1,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/localization": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/mcp": {
@@ -253,200 +333,278 @@
   "GET /api/v1/memberships/plans": {
     "cold": 1,
     "warm": 1,
-    "reason": "Uncached reads via getActiveMembershipCatalogFromPrimary",
+    "reason": "The public plan catalog must agree with the active payment catalog on the primary.",
+    "httpCache": "public",
+    "coldPrimary": 1,
+    "warmPrimary": 1,
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/oauth/native-clients/:app": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
+    "workerBypass": "The Worker excludes OAuth and sign-in prefix routes before dispatch.",
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/platform-stats": {
     "cold": 1,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Site-wide aggregate, values vary with shared data" }
   },
   "GET /api/v1/podcast-episodes/:id/chapters": {
     "cold": 1,
     "warm": 0,
+    "httpCache": "conditional",
+    "cacheReason": "Transient publisher failures must not become cached empty chapters.",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/posts": {
     "cold": 7,
     "warm": 0,
+    "httpCache": "conditional",
+    "cacheReason": "Lists with experience series previews embed independently visible posts.",
+    "coldPrimary": 6,
     "isolation": { "owned": "Fixture creator ID" }
   },
   "GET /api/v1/posts/:idOrSlug": {
     "cold": 8,
     "warm": 0,
+    "httpCache": "conditional",
+    "cacheReason": "Experience and review responses embed independently visible posts.",
+    "coldPrimary": 8,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/posts/:idOrSlug/ancestors": {
     "cold": 7,
     "warm": 2,
     "reason": "Uncached reads via getCommentAncestorTargetByAny, buildCommentAncestorPageQuery",
+    "httpCache": "public",
+    "coldPrimary": 5,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/posts/:idOrSlug/descendants": {
     "cold": 11,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 6,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/posts/:idOrSlug/images": {
     "cold": 3,
     "warm": 2,
     "reason": "Uncached reads via canViewPostsBatch, getPostImages",
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/posts/:postId/dispute-annotation": {
     "cold": 1,
     "warm": 1,
     "reason": "Uncached reads via getActiveAnnotationForPost",
+    "httpCache": "public",
     "isolation": { "owned": "Fixture postId path parameter" }
   },
   "GET /api/v1/referral-link-validations": {
     "cold": 1,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "global": "Shared collection with no ownership filter, page contents may vary" }
   },
   "GET /api/v1/referral-link-validations/:idOrSlug": {
     "cold": 1,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/referral-link-validations/:validationId/rules": {
     "cold": 1,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture validationId path parameter" }
   },
   "GET /api/v1/rss-feed-items": {
     "cold": 9,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 6,
     "isolation": { "owned": "Fixture feed ID" }
   },
   "GET /api/v1/rss-feed-items/:id": {
     "cold": 5,
     "warm": 1,
     "reason": "Uncached reads via getRssFeedItemEmbedsByItems",
+    "httpCache": "public",
+    "coldPrimary": 4,
     "isolation": { "owned": "Fixture id path parameter" }
   },
-  "GET /api/v1/rss-feeds": { "cold": 5, "warm": 0, "isolation": { "owned": "Fixture topic ID" } },
+  "GET /api/v1/rss-feeds": {
+    "cold": 5,
+    "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 4,
+    "isolation": { "owned": "Fixture topic ID" }
+  },
   "GET /api/v1/rss-feeds/:id": {
     "cold": 2,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/scopes": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/search": {
     "cold": 12,
     "warm": 1,
     "reason": "Uncached read via searchPublicLists, so the server never returns a list after it is made private or removed",
+    "httpCache": "public",
+    "coldPrimary": 5,
     "isolation": { "global": "Unique fixture search term across all verticals" }
   },
   "GET /api/v1/stories/:id": {
     "cold": 9,
     "warm": 4,
     "reason": "Uncached reads via getStoryById, getStoryMemberPagesBatch, getRssFeedItemEmbedsByItems, getPostIdsByUrlIds",
+    "httpCache": "public",
+    "coldPrimary": 4,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/topics": {
     "cold": 6,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 5,
     "isolation": { "global": "Search by fixture retailer slug" }
   },
   "GET /api/v1/topics/:id/prioritized-referral-links": {
     "cold": 2,
-    "warm": 1,
-    "reason": "Uncached reads via getOutOfNetworkReferralLinks",
+    "warm": 0,
+    "httpCache": "public",
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug": {
     "cold": 7,
     "warm": 1,
     "reason": "Uncached reads via buildEntityRelationSelectQuery",
+    "httpCache": "public",
+    "coldPrimary": 6,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/card": {
     "cold": 2,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/experience-summary": {
     "cold": 2,
     "warm": 1,
     "reason": "Uncached reads via getTopicExperienceInsights",
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/referral-program/validation-info": {
     "cold": 2,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/relation-previews": {
     "cold": 3,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/retailer": {
     "cold": 2,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/retailer/countries": {
     "cold": 2,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/rewards-program": {
     "cold": 2,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/rewards-program-status": {
     "cold": 2,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/spending-category": {
     "cold": 2,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/compare": {
     "cold": 6,
     "warm": 2,
     "reason": "Uncached reads via getEntityRelationsBatch, getTopicExperienceInsights",
+    "httpCache": "public",
+    "coldPrimary": 4,
     "isolation": { "owned": "Fixture topic slugs" }
   },
   "GET /api/v1/topics/publisher-types": {
     "cold": 1,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/trending-topics": {
     "cold": 4,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 3,
     "isolation": { "global": "One-row cursor just before the seeded score and topic ID" }
   },
   "GET /api/v1/users": {
     "cold": 1,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture username filter" }
   },
   "GET /api/v1/users/:idOrSlug": {
     "cold": 10,
     "warm": 1,
     "reason": "Uncached reads via isUserSearchIndexable",
+    "httpCache": "public",
+    "coldPrimary": 9,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/communities/:listType": {
     "cold": 5,
     "warm": 2,
     "reason": "Uncached reads via getUserPrivacySettings, listUserMemberCommunities",
+    "httpCache": "public",
+    "coldPrimary": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/domains/:listType": {
@@ -465,12 +623,16 @@
     "cold": 6,
     "warm": 2,
     "reason": "Uncached reads via getUserPrivacySettings, getRssFeedRelationRows",
+    "httpCache": "public",
+    "coldPrimary": 4,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/topics/:listType": {
     "cold": 6,
     "warm": 2,
     "reason": "Uncached reads via getUserPrivacySettings, getRelationObjectRows",
+    "httpCache": "public",
+    "coldPrimary": 4,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/urls/:listType": {
@@ -481,23 +643,31 @@
     "cold": 4,
     "warm": 2,
     "reason": "Uncached reads via getUserPrivacySettings, getRelationObjectRows",
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:username/landing-page": {
     "cold": 4,
     "warm": 3,
     "reason": "Check current page, items and owner indexability after edits or removals.",
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/users/:username/landing-pages/:slug": {
     "cold": 4,
     "warm": 3,
     "reason": "Check current page, items and owner indexability after edits or removals.",
+    "httpCache": "public",
+    "coldPrimary": 1,
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/web-search": {
     "cold": 3,
     "warm": 0,
+    "httpCache": "public",
+    "coldPrimary": 2,
     "isolation": { "global": "Search token derived from the fixture author UUID" }
   },
   "GET /authorize": {
@@ -507,12 +677,14 @@
   "GET /client-metadata.json": {
     "cold": 0,
     "warm": 0,
+    "httpCache": "public",
     "isolation": { "global": "Server discovery metadata has no fixture owner" }
   },
   "GET /nodeinfo/2.0": {
     "cold": 1,
     "warm": 1,
     "reason": "Uncached reads via getTotalUserCount",
+    "httpCache": "public",
     "isolation": { "global": "Server discovery metadata has no fixture owner" }
   }
 }
