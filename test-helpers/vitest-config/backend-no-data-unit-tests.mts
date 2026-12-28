@@ -22,6 +22,8 @@ export const backendScriptUnitTestFiles = [
 
 // Dependency-injected unit tests need neither database bootstrap nor module mocking.
 export const backendNoDataUnitTestFiles = [
+  // Install the factory spies before any shared worker is constructed.
+  'backend/entrypoints/worker-cpu/worker-definitions.factory.test.mts',
   'backend/services/embeddings/single/request.test.mts',
   'backend/services/embeddings/vertex-errors.test.mts',
   'backend/services/embeddings-batch/bounded-lines.test.mts',
