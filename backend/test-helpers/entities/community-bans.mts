@@ -73,11 +73,13 @@ export async function setTestBanEvasionFlag(
     UPDATE community_members
     SET suspected_ban_evader_at = CURRENT_TIMESTAMP,
         suspected_ban_evader_source_user_id = ${options.sourceUserId},
-        suspected_ban_evader_score = ${options.score ?? 0.8},
-        suspected_ban_evader_dismissed_at = `
-  statement.append(options.dismissedById ? sql`CURRENT_TIMESTAMP` : sql`NULL`)
-  statement.append(sql`,
-        suspected_ban_evader_dismissed_by_id = ${options.dismissedById ?? null}
+        suspected_ban_evader_score = ${options.score ?? 0.8}`
+  if (options.dismissedById) {
+    statement.append(sql`,
+        suspected_ban_evader_dismissed_at = CURRENT_TIMESTAMP,
+        suspected_ban_evader_dismissed_by_id = ${options.dismissedById}`)
+  }
+  statement.append(sql`
     WHERE community_id = ${options.communityId}
       AND user_id = ${options.userId}
     RETURNING
