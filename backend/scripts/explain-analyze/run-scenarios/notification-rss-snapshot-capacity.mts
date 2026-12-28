@@ -3,12 +3,12 @@ import { randomUUID } from 'node:crypto'
 import { beginTransaction } from '@data-stores/psql'
 import { getRssFeedItemNotificationSnapshot } from '@services/notifications/reconcile-rss-feed-item-snapshot'
 import sql from 'sql-template-strings'
+import type { BeforeExplain } from '../capture-input.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
 
 export async function runNotificationRssSnapshotCapacity(): Promise<void> {
-  const scenario = 'notification-rss-reconciliation-snapshot'
   const cohort = `explain-notification-snapshot-${randomUUID()}`
   const url = `https://seed-host-0.example.com/${cohort}.xml`
   const hostnameId = seedUuid(0, '02')
@@ -66,42 +66,61 @@ export async function runNotificationRssSnapshotCapacity(): Promise<void> {
     UNION ALL
     SELECT ${disabled.id}::uuid, ${hiddenItem.id}::uuid, TIMESTAMPTZ '2025-01-01', now()`)
 
-  registerScenarioContract(scenario, {
-    allowEmptyResult: true,
-    expectations: [
-      { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: 1 },
-      { kind: 'maxProcessedRows', relation: 'rss_feed_item_sources', max: sourceIds.length * 2 },
-      { kind: 'maxProcessedRows', relation: 'rss_feeds', max: sourceIds.length * 2 },
-    ],
+  const captureSnapshot = async (
+    scenario: string,
+    beforeExplain?: BeforeExplain,
+  ): Promise<void> => {
+    registerScenarioContract(scenario, {
+      allowEmptyResult: true,
+      expectations: [
+        { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: 1 },
+        { kind: 'maxProcessedRows', relation: 'rss_feed_item_sources', max: sourceIds.length * 2 },
+        { kind: 'maxProcessedRows', relation: 'rss_feeds', max: sourceIds.length },
+      ],
+    })
+    await runAndCapture(
+      scenario,
+      async () => {
+        assert.deepEqual(
+          await getRssFeedItemNotificationSnapshot(visibleItem.id, { query: transaction }),
+          {
+            rss_feed_item_id: visibleItem.id,
+            url,
+            deleted_at: null,
+            is_content_eligible: true,
+          },
+        )
+        assert.deepEqual(
+          await getRssFeedItemNotificationSnapshot(hiddenItem.id, { query: transaction }),
+          {
+            rss_feed_item_id: hiddenItem.id,
+            url,
+            deleted_at: null,
+            is_content_eligible: false,
+          },
+        )
+        assert.equal(
+          await getRssFeedItemNotificationSnapshot(orphanItem.id, { query: transaction }),
+          null,
+        )
+      },
+      undefined,
+      'getRssFeedItemNotificationSnapshot',
+      { transaction, beforeExplain },
+    )
+  }
+  await captureSnapshot('notification-rss-reconciliation-snapshot')
+  // A rebuilt database loads its feeds before autovacuum first analyzes them. Clear before every
+  // EXPLAIN because the runner analyzes tables between passes. The clear rolls back with this
+  // transaction.
+  await captureSnapshot('notification-rss-reconciliation-snapshot-no-statistics', async () => {
+    await transaction(sql`/* clearExplainRssSnapshotStatistics */
+      SELECT pg_clear_relation_stats(namespace.nspname, relation.relname),
+        pg_clear_attribute_stats(namespace.nspname, relation.relname, attribute.attname, false)
+      FROM pg_class relation
+      JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
+      JOIN pg_attribute attribute ON attribute.attrelid = relation.oid
+      WHERE relation.oid = ANY(${['rss_feed_items', 'rss_feed_items_default', 'rss_feed_item_sources', 'rss_feeds', 'urls']}::regclass[])
+        AND attribute.attnum > 0 AND NOT attribute.attisdropped`)
   })
-  await runAndCapture(
-    scenario,
-    async () => {
-      assert.deepEqual(
-        await getRssFeedItemNotificationSnapshot(visibleItem.id, { query: transaction }),
-        {
-          rss_feed_item_id: visibleItem.id,
-          url,
-          deleted_at: null,
-          is_content_eligible: true,
-        },
-      )
-      assert.deepEqual(
-        await getRssFeedItemNotificationSnapshot(hiddenItem.id, { query: transaction }),
-        {
-          rss_feed_item_id: hiddenItem.id,
-          url,
-          deleted_at: null,
-          is_content_eligible: false,
-        },
-      )
-      assert.equal(
-        await getRssFeedItemNotificationSnapshot(orphanItem.id, { query: transaction }),
-        null,
-      )
-    },
-    undefined,
-    'getRssFeedItemNotificationSnapshot',
-    { transaction },
-  )
 }
