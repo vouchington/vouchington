@@ -131,6 +131,13 @@ packageExtensions:
     peerDependenciesMeta:
       playwright:
         optional: true
+  # dependency-cruiser omits typescript from its manifest and dynamically imports it at
+  # runtime. Give it its own TS 6 copy: Bun cannot run the TypeScript 7.1 native compiler API
+  # (microsoft/TypeScript#64387, oven-sh/bun#39747), so under `bun test` `cruise()` silently
+  # skips TypeScript (sverweij/dependency-cruiser#1156). Remove once Bun can run that API.
+  'dependency-cruiser@*':
+    dependencies:
+      typescript: 'npm:@typescript/typescript6@^6.0.2'
 preferFrozenLockfile: true
 strictDepBuilds: true
 updateNotifier: false
