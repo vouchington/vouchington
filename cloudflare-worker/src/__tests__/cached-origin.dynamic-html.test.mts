@@ -71,6 +71,18 @@ describe('anonymous dynamic HTML admission', () => {
     expect(await response.text()).toBe(ready)
   })
 
+  it('does not cache a response whose opening bytes fail to arrive', async () => {
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.error(new Error('origin disconnected'))
+      },
+    })
+    const response = await finalizeCachedOriginResponse(documentResponse({}, stream), input)
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(response.headers.has('cache-tag')).toBe(false)
+    await expect(response.text()).rejects.toThrow('origin disconnected')
+  })
+
   it('keeps unacknowledged documents private', async () => {
     const origin = documentResponse()
     origin.headers.delete(marker)

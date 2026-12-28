@@ -50,7 +50,4 @@ export async function checkHtmlCacheFill(port: number, send: typeof fetch = fetc
   assert.ok((await privateDocument.text()).includes('plans-page-heading'))
 }
 
-if (import.meta.main) {
-  await checkHtmlCacheFill(Number(process.argv[2]))
-  process.stdout.write('Verified shared Explore and private degraded Plans HTML.\n')
-}
+if (import.meta.main) await checkHtmlCacheFill(Number(process.argv[2]))

@@ -36,13 +36,12 @@ async function hasReadyRoot(response: Response): Promise<boolean> {
       // oxlint-disable-next-line no-await-in-loop -- Read only until the fixed prefix matches or diverges.
       const { value, done } = await reader.read()
       if (done || !value.length) return false
-      for (const byte of value) {
+      for (const byte of value.subarray(0, readyPrefix.length - offset)) {
         if (byte !== readyPrefix[offset]) return false
         offset += 1
-        if (offset === readyPrefix.length) return true
       }
     }
-    return false
+    return true
   } catch {
     return false
   } finally {
