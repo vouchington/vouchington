@@ -2,7 +2,7 @@
 
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { Button } from '@/components/ui/button'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- left to the open message reply changes, #10785 and #10771
+// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- left to the open message reply change, #10785
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError } from '@vouchington/api-client'
 import { isSignedOutError } from '@/lib/api/signed-out-error'
