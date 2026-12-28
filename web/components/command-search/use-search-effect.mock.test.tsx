@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_RESULTS, searchByTab, type SearchResults } from '../command-search-data'
+import { ApiError } from '@vouchington/api-client'
 import { useSearchEffect } from './use-search-effect'
 import { fetchCombinedSearch } from '@/lib/api/client/search'
 import { fetchFediverseSearch } from '@/lib/api/client/fediverse'
@@ -34,6 +35,7 @@ function SearchEffectProbe({ tab = 'all' }: { tab?: 'all' | 'topics' }) {
       <div data-testid='loading'>{String(loading)}</div>
       <div data-testid='search-key'>{results.searchKey}</div>
       <div data-testid='topics'>{results.topics.map(topic => topic.name).join(',')}</div>
+      <div data-testid='error'>{results.errorMessage ?? ''}</div>
       <div data-testid='fediverse'>{results.fediverse.map(item => item.title).join(',')}</div>
     </>
   )
@@ -167,5 +169,24 @@ describe('useSearchEffect', () => {
 
     expect(screen.getByTestId('loading')).toHaveTextContent('false')
     expect(onError).toHaveBeenCalledWith(rejection, expect.anything())
+  })
+
+  it('sets an inline translated message and skips toast on NAME_SEARCH_TOO_LONG', async () => {
+    const rejection = new ApiError('Search query must be 16 words or fewer', 422, {
+      code: 'NAME_SEARCH_TOO_LONG',
+      limit: 16,
+    })
+    vi.mocked(searchByTab).mockRejectedValueOnce(rejection)
+
+    render(<SearchEffectProbe tab='topics' />)
+
+    await act(async () => {
+      vi.advanceTimersByTime(350)
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(screen.getByTestId('error')).toHaveTextContent('Use 16 words or fewer.')
+    expect(onError).toHaveBeenCalledWith(rejection, expect.objectContaining({ display: 'inline' }))
   })
 })

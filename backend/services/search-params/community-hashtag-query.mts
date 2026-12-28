@@ -1,4 +1,5 @@
 import { resolveHashtagTopicSearch } from './hashtag-topic-search.mts'
+import { assertNameSearchWordLimit } from './name-word-limit.mts'
 
 export type CommunityHashtagQuery = {
   /** The text left after the hashtags are taken out; `undefined` when `q` held only hashtags. */
@@ -18,6 +19,7 @@ export async function resolveCommunityHashtagQuery(
   { anonymous }: { anonymous?: boolean } = {},
 ): Promise<CommunityHashtagQuery> {
   const result = await resolveHashtagTopicSearch(rawQuery, { anonymous })
+  assertNameSearchWordLimit(result.textSearchQuery)
   return {
     search: result.textSearchQuery,
     topicIds: result.topicIds,

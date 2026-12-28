@@ -41,6 +41,7 @@ export type SearchResults = {
   searchKey?: string
   /** The search itself failed, so an empty result does not mean that nothing matched. */
   failed?: boolean
+  errorMessage?: string
   news: RssFeedItem[]
   domains: Hostname[]
   communities: Community[]

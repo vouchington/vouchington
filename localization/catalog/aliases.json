@@ -11407,6 +11407,7 @@
 {"alias":"shared.retrying","consumer":"web","copyId":"copy.shared.retrying"},
 {"alias":"shared.rssFeedDeletion.accepted","consumer":"web","copyId":"copy.shared.rssFeedDeletion.accepted"},
 {"alias":"shared.rssFeedDeletion.blockedByAdminImports","consumer":"web","copyId":"copy.shared.rssFeedDeletion.blockedByAdminImports"},
+{"alias":"shared.searchWordLimit","consumer":"web","copyId":"copy.shared.searchWordLimit"},
 {"alias":"shared.section.loadFailed","consumer":"web","copyId":"copy.shared.section.loadFailed"},
 {"alias":"shared.signInMethodRemoval.lastMethod","consumer":"web","copyId":"copy.shared.signInMethodRemoval.lastMethod"},
 {"alias":"shared.signInMethodRemoval.staffMfa","consumer":"web","copyId":"copy.shared.signInMethodRemoval.staffMfa"},

@@ -18,6 +18,7 @@ import {
 import { fetchCombinedSearch } from '@/lib/api/client/search'
 import { fetchFediverseSearch } from '@/lib/api/client/fediverse'
 import onError from '@/lib/on-error'
+import { getNameSearchTooLongMessage } from '@/lib/api/list-search-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function useSearchEffect(
@@ -29,12 +30,15 @@ export function useSearchEffect(
 ): void {
   const t = useTranslations()
   // The server's message (for example the hashtag limit) reaches the user through onError.
-  const reportSearchError = useEffectEvent((err: unknown) =>
+  const reportSearchError = useEffectEvent((err: unknown): string | undefined => {
+    const inlineMessage = getNameSearchTooLongMessage(err, t) ?? undefined
     onError(err, {
       fallback: t('extracted.components.commandSearch.searchFailedPleaseTryAgain_46a6a88b'),
+      display: inlineMessage ? 'inline' : 'toast',
       tags: { component: 'command-search' },
-    }),
-  )
+    })
+    return inlineMessage
+  })
 
   useEffect(() => {
     if (!query.trim()) {
@@ -59,9 +63,14 @@ export function useSearchEffect(
           }
         } catch (err) {
           if (!signal.aborted) {
-            setResults({ ...EMPTY_RESULTS, searchKey: `${activeTab}\0${query}`, failed: true })
+            const errorMessage = reportSearchError(err)
+            setResults({
+              ...EMPTY_RESULTS,
+              searchKey: `${activeTab}\0${query}`,
+              failed: true,
+              errorMessage,
+            })
             setLoading(false)
-            reportSearchError(err)
           }
         }
         // The Fediverse request is independent: a rejected local search (for example
@@ -87,9 +96,14 @@ export function useSearchEffect(
           }
         } catch (err) {
           if (!signal.aborted) {
-            setResults({ ...EMPTY_RESULTS, searchKey: `${activeTab}\0${query}`, failed: true })
+            const errorMessage = reportSearchError(err)
+            setResults({
+              ...EMPTY_RESULTS,
+              searchKey: `${activeTab}\0${query}`,
+              failed: true,
+              errorMessage,
+            })
             setLoading(false)
-            reportSearchError(err)
           }
         }
       }

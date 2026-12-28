@@ -74,6 +74,8 @@ the clients repository yet.
 
 ### Posts, feeds, and search
 
+- Handle `NAME_SEARCH_TOO_LONG` (whose `limit` is the current maximum) using
+  `shared.searchWordLimit`.
 - Handle `POST_TITLE_TOO_LONG`.
 - Read `post_markdown_max_length` from `GET /api/v1/content-limits` and warn before posting. Handle
   `POST_MARKDOWN_TOO_LONG`, whose `limit` is the current maximum.

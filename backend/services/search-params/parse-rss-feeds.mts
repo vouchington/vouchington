@@ -19,6 +19,7 @@ import {
   resolveFilterIds,
 } from './resolve.mts'
 import { resolveHashtagTopicSearch, validateTopicSearchTerms } from './hashtag-topic-search.mts'
+import { assertNameSearchWordLimit } from './name-word-limit.mts'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 import {
@@ -179,6 +180,8 @@ export async function resolveRssFeedsSearchParams(
     ...(resolvedCategoryTopicId ? { category_topic_id: resolvedCategoryTopicId } : {}),
     ...trendingOptions,
   }
+
+  assertNameSearchWordLimit(searchOptions.text_search_query)
 
   return { shouldReturnEmpty, searchOptions }
 }

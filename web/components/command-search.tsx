@@ -1,9 +1,6 @@
 'use client'
 
-/**
- * Global search dialog with entity-type tabs (All, Topics, People, Sources, Lists, Posts, News, Domains),
- * page shortcut autocomplete, and admin page shortcuts.
- */
+// Global search dialog with entity-type tabs and page shortcut autocomplete.
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -174,7 +171,8 @@ export function CommandSearch({
             {loading
               ? t('extracted.components.commandSearch.searching_78c9d9f6')
               : visibleResults.failed
-                ? t('extracted.components.commandSearch.searchFailedPleaseTryAgain_46a6a88b')
+                ? (visibleResults.errorMessage ??
+                  t('extracted.components.commandSearch.searchFailedPleaseTryAgain_46a6a88b'))
                 : query.trim()
                   ? t('extracted.components.commandSearch.noResultsFound_7ecdbfee')
                   : t('extracted.components.commandSearch.typeToSearch_6552c370')}
