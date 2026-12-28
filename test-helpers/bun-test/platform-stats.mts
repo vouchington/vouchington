@@ -1,4 +1,5 @@
-import { globSync } from 'node:fs'
+import { globSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { relative, resolve } from 'node:path'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { runWebChild } from './web-child.mts'
@@ -61,13 +62,20 @@ const args = [
 ]
 const env: NodeJS.ProcessEnv = {}
 Object.assign(process.env, test.env)
-const result = await runWebChild(process.execPath, args, {
-  cwd: root,
-  env,
-  setup: async () => {
-    await import('./register-backend-aliases.mts')
-    const stores = await import('../vitest.setup.data-stores.mts')
-    return setupPlatformStats(env, stores, createPlatformStatsCache)
-  },
-})
-process.exitCode = result.status
+const history = mkdtempSync(resolve(tmpdir(), 'bun-platform-stats-'))
+try {
+  const result = await runWebChild(process.execPath, args, {
+    cwd: root,
+    env,
+    setup: async () => {
+      await import('./register-backend-aliases.mts')
+      const stores = await import('../vitest.setup.data-stores.mts')
+      const teardown = await setupPlatformStats(env, stores, createPlatformStatsCache)
+      env.BUN_TEST_FORK_LEAK_DIR = history
+      return teardown
+    },
+  })
+  process.exitCode = result.status
+} finally {
+  rmSync(history, { recursive: true, force: true })
+}
