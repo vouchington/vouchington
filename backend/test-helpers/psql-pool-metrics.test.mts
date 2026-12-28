@@ -10,6 +10,7 @@ import {
 import { createTestPostgresMultiWait } from './postgres-multi-client-lock-observer.mts'
 
 import type { PsqlPoolSocketHandles } from '@vouchington/postgres/testing'
+import { bunSocketInode } from './bun-pool-sockets.mts'
 
 describe('PostgreSQL pool metrics', () => {
   it('reports the initialized write, read, advisory, and job serialization pools', () => {
@@ -36,11 +37,10 @@ describe('PostgreSQL pool metrics', () => {
       await new Promise<void>(resolve => {
         server.listen(0, '127.0.0.1', resolve)
       })
-      const poolHandle = Reflect.get(Reflect.get(client, 'connection').stream, '_handle') as object
-      const serializationHandle = Reflect.get(
+      const poolHandle = socketIdentity(Reflect.get(client, 'connection').stream)
+      const serializationHandle = socketIdentity(
         Reflect.get(serializationClient, 'connection').stream,
-        '_handle',
-      ) as object
+      )
       const before = getRegisteredPsqlPoolSocketHandles()
       expect(before?.active.has(poolHandle)).toBe(true)
       expect(before?.owned.has(poolHandle)).toBe(true)
@@ -56,7 +56,7 @@ describe('PostgreSQL pool metrics', () => {
       })
 
       const after = getRegisteredPsqlPoolSocketHandles()
-      const unrelatedHandle = Reflect.get(unrelatedSocket, '_handle') as object
+      const unrelatedHandle = socketIdentity(unrelatedSocket)
       expect(after?.active.has(poolHandle)).toBe(true)
       expect(after?.owned.has(poolHandle)).toBe(true)
       expect(after?.active.has(serializationHandle)).toBe(true)
@@ -136,7 +136,7 @@ describe('PostgreSQL pool metrics', () => {
     const runtime = await import('../data-stores/psql/runtime.mts')
     const client = await runtime.jobSerializationPool.connect()
     try {
-      const handle = Reflect.get(Reflect.get(client, 'connection').stream, '_handle') as object
+      const handle = socketIdentity(Reflect.get(client, 'connection').stream)
       const { registerCurrentPsqlPoolMetrics } = await import('./psql-pool-metrics.mts')
       await registerCurrentPsqlPoolMetrics()
       const listeners = runtime.jobSerializationPool.listenerCount('connect')
@@ -166,6 +166,16 @@ function getRegisteredPsqlPoolSocketHandles(): PsqlPoolSocketHandles | null {
     globalThis as typeof globalThis & Record<symbol, (() => PsqlPoolSocketHandles) | undefined>
   )[Symbol.for('vitest-fork-leak-pool-socket-handles')]
   return provider?.() ?? null
+}
+
+function socketIdentity(stream: import('node:stream').Duplex): object {
+  if (!process.versions.bun) return Reflect.get(stream, '_handle') as object
+  const inode = bunSocketInode(stream)
+  const identity = [...getRegisteredPsqlPoolSocketHandles()!.active].find(
+    handle => Reflect.get(handle, 'inode') === inode,
+  )
+  if (!identity) throw new Error('Socket was not present in the active TCP sample')
+  return identity
 }
 
 async function holdAdvisoryLock(key: string) {

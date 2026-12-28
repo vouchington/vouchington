@@ -4,7 +4,18 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
-import { createBunForkLeakDetector } from './bun-test/fork-leak.mts'
+import { EventEmitter, once } from 'node:events'
+import { connect, createServer, type Socket } from 'node:net'
+import {
+  waitForForkLeakHandshakeSettle,
+  waitForResourceCloseCallbacks,
+} from '@vouchington/vitest/diagnostics'
+import { createBunForkLeakDetector } from './bun-test/fork-leak-history.mts'
+import { readBunForkResources } from './bun-test/fork-leak.mts'
+import {
+  registerBunPoolSockets,
+  readBunPoolSocketHandles,
+} from '../backend/test-helpers/bun-pool-sockets.mts'
 
 // A worker receives clean globals for every file. Recreate the prior high-water
 // mark before continuing growth so no individual file can pass detector warmup.
@@ -127,3 +138,64 @@ describe('Bun Linux fork leak guard', () => {
     expect(runGuard(true)).toMatchObject(supported ? closed : unsupported)
   })
 })
+
+describe('Bun pool socket attribution', () => {
+  it.each([false, true])('coalesces only registered socket growth (mixed: %s)', async mixed => {
+    const expected =
+      process.platform === 'linux'
+        ? { growth: 2, coalesced: !mixed, rawGrowth: 2, remaining: 0 }
+        : { message: 'Bun fork leak checks require Linux procfs' }
+    expect(await samplePoolRamp(mixed).catch((err: unknown) => err)).toMatchObject(expected)
+  })
+})
+
+async function samplePoolRamp(mixed: boolean) {
+  const pool = new EventEmitter()
+  registerBunPoolSockets([pool])
+  const server = createServer()
+  const sockets: Socket[] = []
+  let result
+  try {
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const address = server.address()
+    if (!address || typeof address === 'string') throw new Error('TCP server has no address')
+    result = await waitForForkLeakHandshakeSettle({
+      readResources: readBunForkResources,
+      readPoolSocketHandles: readBunPoolSocketHandles,
+      readPoolMetrics: () => ({
+        write: {
+          total: 2,
+          idle: sockets.length,
+          nonIdleOrConnecting: 2 - sockets.length,
+          waiting: 0,
+        },
+      }),
+      async waitForTurn() {
+        if (!sockets.length) {
+          const accepted = once(server, 'connection')
+          const client = connect(address.port, '127.0.0.1')
+          sockets.push(client)
+          await once(client, 'connect')
+          const [peer] = await accepted
+          sockets.push(peer)
+          pool.emit('connect', { connection: { stream: client } })
+          if (!mixed) pool.emit('connect', { connection: { stream: peer } })
+        }
+        await waitForResourceCloseCallbacks()
+      },
+    })
+  } finally {
+    for (const socket of sockets) socket.destroy()
+    await new Promise<void>(resolve => {
+      server.close(() => resolve())
+    })
+  }
+  const initial = result.observations[0]!.tcpSockets
+  return {
+    growth: result.snapshot.tcpSockets - initial,
+    coalesced: result.coalesced,
+    rawGrowth: result.detectorSnapshot.tcpSockets - initial,
+    remaining: readBunPoolSocketHandles().owned.size,
+  }
+}
