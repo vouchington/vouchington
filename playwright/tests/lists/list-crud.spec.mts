@@ -6,7 +6,7 @@ import {
   insertTestTopic,
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 
 test.describe('Managing a list', () => {
@@ -97,7 +97,7 @@ test.describe('Managing a list', () => {
     await page.getByTestId('list-form-name').fill('Train trips')
     await page.getByTestId('list-form-submit').click()
     await expect(page.getByTestId('list-name')).toHaveText('Train trips')
-    await navigateTo(page, path)
+    await reloadPage(page)
     await page.getByTestId('list-edit').click()
     await expect(page.getByRole('radio', { name: 'Only you' })).toBeChecked()
   })
