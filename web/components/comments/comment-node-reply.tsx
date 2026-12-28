@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import { CommentReplyForm } from './comment-reply-form'
 import type { CommentNodeProps } from './comment-node-types'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -14,15 +15,19 @@ export function CommentNodeReplyForm({
   postId: string
 }) {
   const t = useTranslations()
+  const composer = useRef<HTMLDivElement>(null)
   return (
-    <div className='mb-3'>
+    <div
+      className='mb-3'
+      ref={composer}
+    >
       <CommentReplyForm
-        key={quoteMarkdown}
         parentId={postId}
         rootId={rootPostId}
         onSuccess={(newComment, html) => {
           onCommentAdded(postId, newComment, html)
-          onToggleReply(null)
+          // The shared editor may have been reopened, even on this same comment.
+          if (composer.current) onToggleReply(null)
         }}
         onCancel={() => onToggleReply(null)}
         showCancel

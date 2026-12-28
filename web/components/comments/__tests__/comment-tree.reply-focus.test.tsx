@@ -59,6 +59,26 @@ describe('CommentTree reply focus', () => {
     expect(opener).toHaveFocus()
   })
 
+  it('preserves a draft reopened on the same comment while its earlier reply finishes', async () => {
+    const preview = Promise.withResolvers<Awaited<ReturnType<typeof previewMarkdown>>>()
+    vi.mocked(createPost).mockResolvedValueOnce({ post: makeComment('3', '2', 'carol') })
+    vi.mocked(previewMarkdown).mockReturnValueOnce(preview.promise)
+    const { opener, form } = openReply()
+    fireEvent.change(form.getByTestId('comment-reply-textarea'), { target: { value: 'First' } })
+    await act(async () => {
+      fireEvent.click(form.getByTestId('comment-reply-submit'))
+    })
+    fireEvent.click(opener)
+    fireEvent.click(opener)
+    const draft = screen.getByTestId('comment-reply-textarea')
+    draft.focus()
+    fireEvent.change(draft, { target: { value: 'Second' } })
+    await act(async () => preview.resolve({ html: 'First' }))
+    expect(screen.getByText('First')).toBeVisible()
+    expect(screen.getByTestId('comment-reply-textarea')).toHaveValue('Second')
+    expect(draft).toHaveFocus()
+  })
+
   it.each(['comment-reply-button', 'comment-node-actions-quote'])(
     'does not go back to the first comment when %s opens a reply on another',
     name => {

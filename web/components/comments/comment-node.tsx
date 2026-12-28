@@ -147,6 +147,7 @@ export function CommentNode(props: CommentNodeProps) {
 
             {!fold && !isReplyLocked && isReplying && (
               <CommentNodeReplyForm
+                key={props.quoteMarkdown}
                 onCommentAdded={props.onCommentAdded}
                 onToggleReply={props.onToggleReply}
                 postId={post.id}
