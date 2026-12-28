@@ -7447,6 +7447,7 @@
 {"id":"copy.shared.commandDialog.scope","value":"Pesquise em tópicos, publicações, notícias e domínios"},
 {"id":"copy.shared.comments.blocked","value":"Comentário de alguém que você bloqueou"},
 {"id":"copy.shared.comments.muted","value":"Comentário de alguém que você silenciou"},
+{"id":"copy.shared.comments.parentUnavailable","value":"Este comentário não está mais disponível. Você pode copiar seu rascunho, mas não pode mais responder."},
 {"id":"copy.shared.comments.show","value":"Mostrar comentário"},
 {"id":"copy.shared.communityAgents.administratorsOnly","value":"Somente os administradores do site podem alterar este agente."},
 {"id":"copy.shared.communityAgents.moderatorsOnly","value":"Somente os moderadores da comunidade podem alterar este agente."},

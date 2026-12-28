@@ -10775,6 +10775,7 @@
 {"alias":"shared.commandSearch.groups.sources","consumer":"web","copyId":"copy.commandSearch.groups.sources"},
 {"alias":"shared.comments.blocked","consumer":"web","copyId":"copy.shared.comments.blocked"},
 {"alias":"shared.comments.muted","consumer":"web","copyId":"copy.shared.comments.muted"},
+{"alias":"shared.comments.parentUnavailable","consumer":"web","copyId":"copy.shared.comments.parentUnavailable"},
 {"alias":"shared.comments.show","consumer":"web","copyId":"copy.shared.comments.show"},
 {"alias":"shared.communityAgents.administratorsOnly","consumer":"web","copyId":"copy.shared.communityAgents.administratorsOnly"},
 {"alias":"shared.communityAgents.moderatorsOnly","consumer":"web","copyId":"copy.shared.communityAgents.moderatorsOnly"},

@@ -7,6 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useLayoutEffect, useRef } from 'react'
+import { ActiveReplyEditor, type ReplyEditor } from './use-reply-quote'
 import { CommentReveals } from './comment-fold'
 import { CommentNode } from './comment-node'
 import { CommentReplyForm } from './comment-reply-form'
@@ -47,12 +49,20 @@ export function CommentTree({
   const isThreadLocked = rootLockedAt != null
   const hydrated = useDidHydrate()
 
+  const editor = useRef<ReplyEditor>(null)
+  // Collapsing or locking a comment remounts the editor without a new Quote press.
+  useLayoutEffect(() => {
+    if (comments.reply?.quoteMarkdown) editor.current?.focus()
+  }, [comments.reply])
+
   function handleQuote(comment: Post) {
     if (isThreadLocked || comment.locked_at != null) return
-    comments.setReply({
-      id: comment.id,
-      quoteMarkdown: buildQuoteMarkdown(comment, rootPostType, rootPostId, rootPostSlug),
-    })
+    const quoteMarkdown = buildQuoteMarkdown(comment, rootPostType, rootPostId, rootPostSlug)
+    if (editor.current?.parentId === comment.id) {
+      editor.current.insertQuote(quoteMarkdown)
+      return
+    }
+    comments.setReply({ id: comment.id, quoteMarkdown })
   }
 
   return (
@@ -109,35 +119,37 @@ export function CommentTree({
           />
         )}
 
-        <div className='space-y-1'>
-          {comments.commentNodes.map(node => (
-            <CommentNode
-              key={node.post.id}
-              node={node}
-              depth={0}
-              rootPostId={rootPostId}
-              rootPostSlug={rootPostSlug}
-              rootPostType={rootPostType}
-              collapsedIds={comments.collapsedIds}
-              replyToId={comments.reply?.id ?? null}
-              quoteMarkdown={comments.reply?.quoteMarkdown ?? ''}
-              onToggleCollapse={comments.handleToggleCollapse}
-              onToggleReply={id => {
-                if (id !== null) comments.setReply({ id, quoteMarkdown: '' })
-                // A reopened reply has a new identity, even on the same comment.
-                else comments.setReply(current => (current === comments.reply ? null : current))
-              }}
-              onCommentAdded={comments.handleCommentAdded}
-              onCommentChanged={comments.handleCommentChanged}
-              onQuote={handleQuote}
-              isAdmin={isAdmin}
-              isThreadLocked={isThreadLocked}
-              hideDownCount={hideDownCount}
-              moreRepliesIds={comments.moreRepliesIds}
-              onLoadMoreReplies={comments.handleLoadMoreReplies}
-            />
-          ))}
-        </div>
+        <ActiveReplyEditor value={editor}>
+          <div className='space-y-1'>
+            {comments.commentNodes.map(node => (
+              <CommentNode
+                key={node.post.id}
+                node={node}
+                depth={0}
+                rootPostId={rootPostId}
+                rootPostSlug={rootPostSlug}
+                rootPostType={rootPostType}
+                collapsedIds={comments.collapsedIds}
+                replyToId={comments.reply?.id ?? null}
+                quoteMarkdown={comments.reply?.quoteMarkdown ?? ''}
+                onToggleCollapse={comments.handleToggleCollapse}
+                onToggleReply={id => {
+                  if (id !== null) comments.setReply({ id, quoteMarkdown: '' })
+                  // A reopened reply has a new identity, even on the same comment.
+                  else comments.setReply(current => (current === comments.reply ? null : current))
+                }}
+                onCommentAdded={comments.handleCommentAdded}
+                onCommentChanged={comments.handleCommentChanged}
+                onQuote={handleQuote}
+                isAdmin={isAdmin}
+                isThreadLocked={isThreadLocked}
+                hideDownCount={hideDownCount}
+                moreRepliesIds={comments.moreRepliesIds}
+                onLoadMoreReplies={comments.handleLoadMoreReplies}
+              />
+            ))}
+          </div>
+        </ActiveReplyEditor>
       </div>
     </CommentReveals>
   )

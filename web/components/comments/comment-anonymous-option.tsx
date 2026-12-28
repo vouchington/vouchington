@@ -7,10 +7,12 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 export function CommentAnonymousOption({
   id,
   checked,
+  disabled,
   onChange,
 }: {
   id: string
   checked: boolean
+  disabled?: boolean
   onChange: (checked: boolean) => void
 }) {
   const t = useTranslations()
@@ -19,6 +21,7 @@ export function CommentAnonymousOption({
       <Checkbox
         id={id}
         checked={checked}
+        disabled={disabled}
         onCheckedChange={(value: boolean | 'indeterminate') => onChange(value === true)}
       />
       <Label

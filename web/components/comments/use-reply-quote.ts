@@ -1,0 +1,50 @@
+'use client'
+
+import {
+  createContext,
+  use,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  type RefObject,
+} from 'react'
+
+export interface ReplyEditor {
+  parentId: string
+  focus: () => void
+  insertQuote: (quote: string) => void
+}
+
+// Each tree has at most one nested editor. The root composer sits outside this provider.
+export const ActiveReplyEditor = createContext<RefObject<ReplyEditor | null> | null>(null)
+
+export function useReplyQuote(
+  parentId: string,
+  isSubmitting: boolean,
+  setMarkdown: React.Dispatch<React.SetStateAction<string>>,
+  setShowPreview: (show: boolean) => void,
+) {
+  const editor = use(ActiveReplyEditor)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const focusRequested = useRef(false)
+  useImperativeHandle(
+    editor,
+    () => ({
+      parentId,
+      focus: () => textareaRef.current?.focus(),
+      insertQuote(quote: string) {
+        if (isSubmitting) return
+        focusRequested.current = true
+        setShowPreview(false)
+        setMarkdown(draft => quote + draft)
+      },
+    }),
+    [parentId, isSubmitting, setShowPreview, setMarkdown],
+  )
+  useLayoutEffect(() => {
+    if (!focusRequested.current) return
+    focusRequested.current = false
+    textareaRef.current?.focus()
+  })
+  return textareaRef
+}

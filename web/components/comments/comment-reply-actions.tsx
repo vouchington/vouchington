@@ -37,6 +37,7 @@ export function CommentReplyActions({
         type='button'
         variant='ghost'
         size='sm'
+        disabled={isSubmitting}
         onClick={onTogglePreview}
       >
         {showPreview
@@ -48,6 +49,7 @@ export function CommentReplyActions({
           type='button'
           variant='ghost'
           size='sm'
+          disabled={isSubmitting}
           onClick={onCancel}
           data-pw='comment-reply-cancel'
         >

@@ -98,6 +98,20 @@ describe('CommentNode', () => {
     expect(screen.getByText('Anonymous')).toBeInTheDocument()
   })
 
+  it('explains why an open reply can only be copied after its parent is removed', () => {
+    const post = makePost({ placeholder_state: 'deleted' })
+    render(
+      <CommentNode
+        {...defaultProps}
+        replyToId={post.id}
+        node={makeNode(post)}
+      />,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This comment is no longer available. You can copy your draft, but you can’t post a reply.',
+    )
+  })
+
   it('renders plain span [deleted] for deleted comment (no link)', () => {
     const post = makePost({ deleted_at: '2024-01-02T00:00:00Z' })
     render(

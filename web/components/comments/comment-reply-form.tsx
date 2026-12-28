@@ -1,6 +1,7 @@
 'use client'
 import { PublishedCommentChange } from './published-comment-change'
-import { use, useId, useRef, useState } from 'react'
+import { useReplyQuote } from './use-reply-quote'
+import { use, useId, useState } from 'react'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { CharacterLimitError } from '@/components/shared/character-limit-error'
@@ -30,6 +31,7 @@ import {
 import { ContributionQuotaAlert } from '@/components/shared/contribution-limit-alert'
 
 interface CommentReplyFormProps {
+  parentUnavailable?: boolean
   parentId: string
   rootId: string
   onSuccess: (comment: Post, html?: string) => void
@@ -40,6 +42,7 @@ interface CommentReplyFormProps {
   dataPw?: string
 }
 export function CommentReplyForm({
+  parentUnavailable = false,
   parentId,
   rootId,
   onSuccess,
@@ -60,27 +63,25 @@ export function CommentReplyForm({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
   const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
-  // Lazily mount the Turnstile widget once the user starts composing so a page
-  // with many reply forms doesn't render dozens of widgets up front.
+  // Mount Turnstile only for active editors.
   const [showTurnstile, setShowTurnstile] = useState(initialMarkdown.trim().length > 0)
   const turnstile = useTurnstileToken('posts.create')
   const recaptcha = useRecaptchaToken()
   const { previewHtml, previewLoading } = useCommentReplyPreview(showPreview, markdown, t)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const textareaRef = useReplyQuote(parentId, isSubmitting, setMarkdown, setShowPreview)
   const textareaId = useId()
   const markdownLimit = usePostMarkdownLimit(markdown.trim())
-  if (!isAuthenticated) {
-    return <CommentSignInPrompt />
-  }
+  if (!isAuthenticated) return <CommentSignInPrompt />
   function adjustHeight() {
     const el = textareaRef.current
     if (!el) return
     el.style.height = 'auto'
     el.style.height = `${el.scrollHeight}px`
   }
+  const canReply = !parentUnavailable && Boolean(markdown.trim()) && !markdownLimit.isTooLong
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!markdown.trim() || markdownLimit.isTooLong || isSubmitting) return
+    if (!canReply || isSubmitting) return
     setQuotaError(null)
     setIsSubmitting(true)
 
@@ -101,6 +102,7 @@ export function CommentReplyForm({
       } catch {
         html = undefined
       }
+      setShowPreview(false)
       setMarkdown('')
       setIsAnonymous(false)
       if (textareaRef.current) {
@@ -159,6 +161,7 @@ export function CommentReplyForm({
           onFocus={() => setShowTurnstile(true)}
           placeholder={resolvedPlaceholder}
           rows={3}
+          readOnly={parentUnavailable}
           disabled={isSubmitting}
           className='w-full resize-none'
           dir='auto'
@@ -180,9 +183,10 @@ export function CommentReplyForm({
         id={`anonymous-comment-${parentId}`}
         checked={isAnonymous}
         onChange={setIsAnonymous}
+        disabled={isSubmitting || parentUnavailable}
       />
       <CommentReplyActions
-        canSubmit={Boolean(markdown.trim()) && !markdownLimit.isTooLong && Boolean(turnstile.token)}
+        canSubmit={canReply && Boolean(turnstile.token)}
         isSubmitting={isSubmitting}
         showPreview={showPreview}
         onTogglePreview={() => setShowPreview(p => !p)}

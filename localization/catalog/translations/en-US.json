@@ -7453,6 +7453,7 @@
 {"id":"copy.shared.commandDialog.scope","value":"Search across topics, posts, news, and domains"},
 {"id":"copy.shared.comments.blocked","value":"Comment from someone you blocked"},
 {"id":"copy.shared.comments.muted","value":"Comment from someone you muted"},
+{"id":"copy.shared.comments.parentUnavailable","value":"This comment is no longer available. You can copy your draft, but you can’t post a reply."},
 {"id":"copy.shared.comments.show","value":"Show comment"},
 {"id":"copy.shared.communityAgents.administratorsOnly","value":"Only administrators of the site can change this agent."},
 {"id":"copy.shared.communityAgents.moderatorsOnly","value":"Only moderators of the community can change this agent."},
