@@ -70,7 +70,7 @@ jobs:
       - name: Resolve pnpm version
         timeout-minutes: 2
         id: pnpm-version
-        uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         timeout-minutes: 1
         with:

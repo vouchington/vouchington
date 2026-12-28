@@ -34,7 +34,7 @@ jobs:
           fetch-depth: 1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         timeout-minutes: 2
         with:
           install-filters: '@ts-shared/*...'
@@ -77,7 +77,7 @@ jobs:
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
         timeout-minutes: 2
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         with:
           suite: ts-shared
       - name: Upload full ts-shared LCOV to GitHub (attempt 2)
@@ -85,7 +85,7 @@ jobs:
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 2
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         with:
           suite: ts-shared
           name-suffix: -retry
