@@ -93,6 +93,7 @@ export function CrawlerEditForm({ crawler, crawlerId }: CrawlerEditFormProps) {
           prefetch={false}
           href={createCrawlerPathname({ id: crawlerId })}
           data-pw='crawler-cancel-link'
+          data-discards-changes
           className='rounded-md bg-secondary px-4 py-2 text-secondary-foreground hover:bg-secondary/80'
         >
           {t('extracted.edit.crawlerEditForm.cancel_19766ed6')}

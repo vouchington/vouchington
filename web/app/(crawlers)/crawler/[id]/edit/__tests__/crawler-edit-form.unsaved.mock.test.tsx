@@ -7,21 +7,38 @@ import { CrawlerEditForm } from '../crawler-edit-form'
 
 vi.mock(import('@/lib/api/client/admin'), () => ({ updateCrawler: vi.fn<VitestLooseMock>() }))
 
+const crawler = {
+  id: 'crawler-1',
+  description: 'Old',
+  crawler_type: 'fetch' as const,
+  priority: 1,
+  css_selectors_to_remove: [],
+  link_text_content_to_remove: [],
+  link_hrefs_to_remove: [],
+}
+
 describe('CrawlerEditForm with unsaved changes', () => {
+  it('does not ask when the reader cancels typed text', () => {
+    renderWithSiteLink(
+      <CrawlerEditForm
+        crawlerId='crawler-1'
+        crawler={crawler}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText(/description/i, { selector: '#description' }), {
+      target: { value: 'New' },
+    })
+    fireEvent.click(screen.getByRole('link', { name: 'Cancel' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(asksThenStays()).toBe(true)
+  })
+
   it('asks until the fields match the crawler or are saved', async () => {
     vi.mocked(updateCrawler).mockResolvedValue({} as never)
     renderWithSiteLink(
       <CrawlerEditForm
         crawlerId='crawler-1'
-        crawler={{
-          id: 'crawler-1',
-          description: 'Old',
-          crawler_type: 'fetch',
-          priority: 1,
-          css_selectors_to_remove: [],
-          link_text_content_to_remove: [],
-          link_hrefs_to_remove: [],
-        }}
+        crawler={crawler}
       />,
     )
     const description = screen.getByLabelText(/description/i, { selector: '#description' })
