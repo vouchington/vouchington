@@ -26,7 +26,15 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 3
+        id: checkout-types-backend
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-types-backend.outcome != 'success'
+        timeout-minutes: 1
         with:
           persist-credentials: false
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
@@ -93,7 +101,15 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 3
+        id: checkout-types-web
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-types-web.outcome != 'success'
+        timeout-minutes: 1
         with:
           persist-credentials: false
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
