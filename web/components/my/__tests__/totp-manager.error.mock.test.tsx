@@ -132,6 +132,25 @@ describe('TotpManager error handling', () => {
     expect(mockSetupTotp).toHaveBeenCalledTimes(1)
   })
 
+  it('locks the new name while it is being saved', async () => {
+    const rename = Promise.withResolvers<never>()
+    mockRename.mockReturnValueOnce(rename.promise)
+    render(
+      <TotpManager
+        initialData={page([makeAuth('a-1')])}
+        mfaStatus={mfaManagerStatus}
+      />,
+    )
+    renameAndSave(/rename authenticator/i, 'Updated')
+
+    const input = screen.getByLabelText(/rename authenticator/i)
+    await waitFor(() => expect(input).toBeDisabled())
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    rename.reject(new Error('Rename failed'))
+    await waitFor(() => expect(input).toBeEnabled())
+    expect(input).toHaveValue('Updated')
+  })
+
   it('reports rename failures via onError fallback', async () => {
     mockRename.mockRejectedValueOnce(new Error('Rename failed'))
     render(

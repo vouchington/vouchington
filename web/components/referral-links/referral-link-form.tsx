@@ -102,45 +102,52 @@ export function ReferralLinkForm({
           ? t('extracted.referralLinks.referralLinkForm.editYourReferralLink_b3a9a16e')
           : t('extracted.referralLinks.referralLinkForm.addYourReferralLink_f189ae13')}
       </h3>
-      {!existingLink && (
+      <fieldset
+        disabled={isPending}
+        className='min-w-0 space-y-4'
+      >
+        {!existingLink && (
+          <div className='space-y-2'>
+            <Label htmlFor='referral-url'>
+              {t('extracted.referralLinks.referralLinkForm.referralUrl_b4af0546')}
+            </Label>
+            {validationInfo?.user_help_text && (
+              <p className='text-xs text-muted-foreground'>{validationInfo.user_help_text}</p>
+            )}
+            <Input
+              id='referral-url'
+              type='url'
+              placeholder={
+                validationInfo?.example_urls?.[0] ?? 'https://www.brand.com/refer/your-code'
+              }
+              value={url}
+              onChange={e => setUrl(e.target.value)}
+              required
+              data-pw='referral-link-form-url'
+            />
+          </div>
+        )}
+        {existingLink && (
+          <p className='text-sm text-muted-foreground'>
+            {t('extracted.referralLinks.referralLinkForm.urlUrl_38ef9da8', {
+              url: existingLink.url,
+            })}
+          </p>
+        )}
         <div className='space-y-2'>
-          <Label htmlFor='referral-url'>
-            {t('extracted.referralLinks.referralLinkForm.referralUrl_b4af0546')}
+          <Label htmlFor='referral-label'>
+            {t('extracted.referralLinks.referralLinkForm.labelOptional_7df60caf')}
           </Label>
-          {validationInfo?.user_help_text && (
-            <p className='text-xs text-muted-foreground'>{validationInfo.user_help_text}</p>
-          )}
           <Input
-            id='referral-url'
-            type='url'
-            placeholder={
-              validationInfo?.example_urls?.[0] ?? 'https://www.brand.com/refer/your-code'
-            }
-            value={url}
-            onChange={e => setUrl(e.target.value)}
-            required
-            data-pw='referral-link-form-url'
+            id='referral-label'
+            type='text'
+            placeholder={t('extracted.referralLinks.referralLinkForm.myReferralLink_c7602396')}
+            value={label}
+            onChange={e => setLabel(e.target.value)}
+            data-pw='referral-link-form-label'
           />
         </div>
-      )}
-      {existingLink && (
-        <p className='text-sm text-muted-foreground'>
-          {t('extracted.referralLinks.referralLinkForm.urlUrl_38ef9da8', { url: existingLink.url })}
-        </p>
-      )}
-      <div className='space-y-2'>
-        <Label htmlFor='referral-label'>
-          {t('extracted.referralLinks.referralLinkForm.labelOptional_7df60caf')}
-        </Label>
-        <Input
-          id='referral-label'
-          type='text'
-          placeholder={t('extracted.referralLinks.referralLinkForm.myReferralLink_c7602396')}
-          value={label}
-          onChange={e => setLabel(e.target.value)}
-          data-pw='referral-link-form-label'
-        />
-      </div>
+      </fieldset>
       <div className='flex gap-2'>
         <Button
           data-pw='referral-link-form-save-link'

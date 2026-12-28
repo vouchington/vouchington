@@ -40,16 +40,19 @@ vi.mock(
     ({
       Select: ({
         value,
+        disabled,
         onValueChange,
         children,
       }: {
         value: string
+        disabled: boolean
         onValueChange: (value: string) => void
         children: ReactNode
       }) => (
         <select
           id='guest-filing-kind'
           value={value}
+          data-select-disabled={disabled}
           onChange={event => onValueChange(event.target.value)}
         >
           {children}
@@ -103,6 +106,25 @@ describe('CopyrightGuestFilingForm', () => {
       })
     })
     expect(turnstileReset).toHaveBeenCalledOnce()
+  })
+
+  it('locks the filing while it is being submitted', async () => {
+    const submit = Promise.withResolvers<never>()
+    mockSubmit.mockReturnValueOnce(submit.promise)
+    render(<CopyrightGuestFilingForm noticeId={noticeId} />)
+    const token = screen.getByLabelText('Case access token')
+    const statement = screen.getByLabelText('Statement')
+    fireEvent.change(token, { target: { value: 'fixture-guest-capability-token' } })
+    fireEvent.change(statement, { target: { value: 'Corrected work description.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit filing' }))
+
+    expect(token).toBeDisabled()
+    expect(statement).toBeDisabled()
+    // The real select opens on pointerdown, which a disabled fieldset does not stop.
+    expect(screen.getByLabelText('Filing')).toHaveAttribute('data-select-disabled', 'true')
+    submit.reject(new Error('Submit failed'))
+    await waitFor(() => expect(statement).toBeEnabled())
+    expect(statement).toHaveValue('Corrected work description.')
   })
 
   it('submits a withdrawal when that filing kind is selected', async () => {

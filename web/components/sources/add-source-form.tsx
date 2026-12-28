@@ -86,6 +86,7 @@ export function AddSourceForm({
             if (quotaError) setQuotaError(null)
           }}
           placeholder={content.inputPlaceholder}
+          disabled={loading}
           data-pw='add-source-form-url'
         />
       </div>

@@ -28,10 +28,15 @@ function getSocialTypes(
 
 interface ProfileLinkTypeSelectProps {
   value: ProfileLinkType
+  disabled: boolean
   onValueChange: (type: ProfileLinkType) => void
 }
 
-export function ProfileLinkTypeSelect({ value, onValueChange }: ProfileLinkTypeSelectProps) {
+export function ProfileLinkTypeSelect({
+  value,
+  disabled,
+  onValueChange,
+}: ProfileLinkTypeSelectProps) {
   const t = useTranslations()
   const socialTypes = getSocialTypes(t)
 
@@ -40,6 +45,7 @@ export function ProfileLinkTypeSelect({ value, onValueChange }: ProfileLinkTypeS
       <Label htmlFor='link-type'>{t('extracted.my.profileLinkForm.linkType_3c93d388')}</Label>
       <Select
         value={value}
+        disabled={disabled}
         onValueChange={v => onValueChange(v as ProfileLinkType)}
       >
         <SelectTrigger id='link-type'>

@@ -78,6 +78,7 @@ function TypeSelectDemo() {
   return (
     <ProfileLinkTypeSelect
       value={value}
+      disabled={false}
       onValueChange={setValue}
     />
   )

@@ -132,6 +132,8 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
           }}
           placeholder={t('extracted.sources.createSourceForm.httpsExampleComFeedXmlHttps_97cf52c2')}
           rows={4}
+          // An accepted batch has cleared the field, so the next addresses can be typed while it runs.
+          disabled={loading && !batch.progress}
           data-pw='create-source-form-urls'
         />
         <p className='text-xs text-muted-foreground'>

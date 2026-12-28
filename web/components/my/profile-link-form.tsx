@@ -60,61 +60,67 @@ function ProfileLinkFormUI({
       onSubmit={handleSubmit}
       className='space-y-3 rounded-md border p-4'
     >
-      {!link && (
-        <ProfileLinkTypeSelect
-          value={linkType}
-          onValueChange={setLinkType}
-        />
-      )}
-      {linkType === 'url' ? (
-        <div className='space-y-1'>
-          <Label htmlFor='link-url'>{t('extracted.my.profileLinkForm.url_e7a241de')}</Label>
-          <Input
-            id='link-url'
-            name='url'
-            type='url'
-            required
-            value={url}
-            onChange={e => setUrl(e.target.value)}
-            placeholder={t('extracted.my.profileLinkForm.httpsExampleCom_100680ad')}
-            autoComplete='url'
-            inputMode='url'
-            spellCheck={false}
+      <fieldset
+        disabled={loading}
+        className='min-w-0 space-y-3'
+      >
+        {!link && (
+          <ProfileLinkTypeSelect
+            value={linkType}
+            disabled={loading}
+            onValueChange={setLinkType}
           />
-        </div>
-      ) : (
+        )}
+        {linkType === 'url' ? (
+          <div className='space-y-1'>
+            <Label htmlFor='link-url'>{t('extracted.my.profileLinkForm.url_e7a241de')}</Label>
+            <Input
+              id='link-url'
+              name='url'
+              type='url'
+              required
+              value={url}
+              onChange={e => setUrl(e.target.value)}
+              placeholder={t('extracted.my.profileLinkForm.httpsExampleCom_100680ad')}
+              autoComplete='url'
+              inputMode='url'
+              spellCheck={false}
+            />
+          </div>
+        ) : (
+          <div className='space-y-1'>
+            <Label htmlFor='link-handle'>
+              {t('extracted.my.profileLinkForm.handleUsername_e2502184')}
+            </Label>
+            <Input
+              id='link-handle'
+              name='handle'
+              required
+              maxLength={PROFILE_LINK_TEXT_MAX_LENGTH}
+              value={handle}
+              onChange={e => setHandle(e.target.value)}
+              placeholder={t('extracted.my.profileLinkForm.yourusername_deeb7b6f')}
+              autoComplete='off'
+              spellCheck={false}
+              autoCapitalize='none'
+            />
+          </div>
+        )}
         <div className='space-y-1'>
-          <Label htmlFor='link-handle'>
-            {t('extracted.my.profileLinkForm.handleUsername_e2502184')}
+          <Label htmlFor='link-name'>
+            {t('extracted.my.profileLinkForm.labelOptional_7df60caf')}
           </Label>
           <Input
-            id='link-handle'
-            name='handle'
-            required
+            id='link-name'
+            name='name'
             maxLength={PROFILE_LINK_TEXT_MAX_LENGTH}
-            value={handle}
-            onChange={e => setHandle(e.target.value)}
-            placeholder={t('extracted.my.profileLinkForm.yourusername_deeb7b6f')}
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder={t('extracted.my.profileLinkForm.myWebsite_ef977d09')}
             autoComplete='off'
-            spellCheck={false}
-            autoCapitalize='none'
           />
         </div>
-      )}
-      <div className='space-y-1'>
-        <Label htmlFor='link-name'>
-          {t('extracted.my.profileLinkForm.labelOptional_7df60caf')}
-        </Label>
-        <Input
-          id='link-name'
-          name='name'
-          maxLength={PROFILE_LINK_TEXT_MAX_LENGTH}
-          value={name}
-          onChange={e => setName(e.target.value)}
-          placeholder={t('extracted.my.profileLinkForm.myWebsite_ef977d09')}
-          autoComplete='off'
-        />
-      </div>
+      </fieldset>
 
       <div className='flex gap-2'>
         <Button
@@ -133,6 +139,7 @@ function ProfileLinkFormUI({
           data-pw='profile-link-form-cancel'
           type='button'
           variant='outline'
+          disabled={loading}
           onClick={onCancel}
         >
           {t('extracted.my.profileLinkForm.cancel_19766ed6')}

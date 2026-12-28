@@ -175,6 +175,21 @@ describe('UserModNotesPanel', () => {
     expect(await screen.findByRole('button', { name: /delete note/i })).toBeEnabled()
   })
 
+  it('locks the note while it is being added', async () => {
+    const create = Promise.withResolvers<never>()
+    mockGetUserModerationContext.mockResolvedValueOnce(makeContextResponse([]))
+    mockCreateUserModNote.mockReturnValueOnce(create.promise)
+    render(<UserModNotesPanel targetUserId='user-abc' />)
+    const body = await screen.findByPlaceholderText('Add a moderator note…')
+    fireEvent.change(body, { target: { value: 'Some note' } })
+    fireEvent.submit(body.closest('form')!)
+
+    expect(body).toBeDisabled()
+    create.reject(new Error('Create failed'))
+    await waitFor(() => expect(body).toBeEnabled())
+    expect(body).toHaveValue('Some note')
+  })
+
   it('calls onError when createUserModNote fails', async () => {
     mockGetUserModerationContext.mockResolvedValueOnce(makeContextResponse([]))
     mockCreateUserModNote.mockRejectedValueOnce(new Error('Create failed'))

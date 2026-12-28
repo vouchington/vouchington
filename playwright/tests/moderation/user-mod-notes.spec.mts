@@ -84,6 +84,35 @@ test.describe('User Mod Notes — Reports Page', () => {
     await expect(page.getByTestId('mod-note-item').first()).toContainText(noteBody)
   })
 
+  test('a slow save keeps the note locked, then clears it for the next one', async ({ page }) => {
+    await navigateTo(page, '/reports')
+    const reportCluster = await openSeededUserReportCluster(page)
+    await reportCluster.getByTestId('user-mod-notes-trigger').first().click()
+    const notesPath = `**/api/v1/users/${targetUserId}/mod-notes`
+    const saveGate = Promise.withResolvers<void>()
+    await page.route(notesPath, async route => {
+      await saveGate.promise
+      await route.continue()
+    })
+    const noteBody = `Slow note ${suffix}`
+    const textarea = page.getByTestId('mod-note-body').first()
+
+    try {
+      await textarea.fill(noteBody)
+      const saveRequest = page.waitForRequest(notesPath)
+      await page.getByTestId('mod-note-submit').first().click()
+      await saveRequest
+
+      await expect(textarea).toBeDisabled()
+    } finally {
+      saveGate.resolve()
+    }
+
+    await expect(page.getByTestId('mod-note-item').filter({ hasText: noteBody })).toBeVisible()
+    await expect(textarea).toBeEnabled()
+    await expect(textarea).toHaveValue('')
+  })
+
   test('admin can delete a mod note', async ({ page }) => {
     await navigateTo(page, '/reports')
 

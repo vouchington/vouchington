@@ -93,6 +93,7 @@ export function LinkValidationForm({ referralProgramId }: LinkValidationFormProp
           value={slug}
           onChange={e => setSlug(e.target.value)}
           required
+          disabled={isPending}
           data-pw='link-validation-slug-input'
         />
       </div>

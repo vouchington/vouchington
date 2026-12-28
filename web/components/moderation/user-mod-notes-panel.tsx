@@ -157,6 +157,7 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
               onChange={e => setBody(e.target.value)}
               placeholder={t('extracted.moderation.userModNotesPanel.addAModeratorNote_de756503')}
               rows={3}
+              disabled={submitting}
             />
             <Button
               type='submit'

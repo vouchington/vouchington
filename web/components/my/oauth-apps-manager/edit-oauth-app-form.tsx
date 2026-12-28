@@ -49,21 +49,26 @@ export function EditOAuthAppForm({ app, onCancel, onSave }: EditOAuthAppFormProp
       }}
       data-pw='oauth-app-edit-form'
     >
-      <OAuthAppDetailsFields
-        idPrefix={`oauth-app-edit-${app.id}`}
-        name={name}
-        redirectUris={redirectUris}
-        redirectUriError={
-          !redirectUrisTouched || redirectUriValidation.valid
-            ? undefined
-            : redirectUriValidationMessage(t, redirectUriValidation.code)
-        }
-        setName={setName}
-        setRedirectUris={value => {
-          setRedirectUrisTouched(true)
-          setRedirectUris(value)
-        }}
-      />
+      <fieldset
+        disabled={saving}
+        className='min-w-0 space-y-3'
+      >
+        <OAuthAppDetailsFields
+          idPrefix={`oauth-app-edit-${app.id}`}
+          name={name}
+          redirectUris={redirectUris}
+          redirectUriError={
+            !redirectUrisTouched || redirectUriValidation.valid
+              ? undefined
+              : redirectUriValidationMessage(t, redirectUriValidation.code)
+          }
+          setName={setName}
+          setRedirectUris={value => {
+            setRedirectUrisTouched(true)
+            setRedirectUris(value)
+          }}
+        />
+      </fieldset>
       {app.verified_at && (
         <p className='text-xs text-muted-foreground'>
           {t('extracted.oauthAppsManager.editOauthAppForm.changingTheNameOrRedirectUris_8e804a88')}

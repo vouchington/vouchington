@@ -53,103 +53,109 @@ export function CreateApiKeyForm({
       <p className='text-sm font-medium'>
         {t('extracted.apiKeysManager.createApiKeyForm.createApiKey_950dd00f')}
       </p>
-      <ChoiceRadioGroup
-        idPrefix='api-key-type'
-        legend={t('extracted.apiKeysManager.createApiKeyForm.keyType_7e21c8f4')}
-        options={[
-          {
-            value: 'rss',
-            label: t('extracted.apiKeysManager.createApiKeyForm.rssFeed_8058db69'),
-            dataPw: 'api-keys-create-type-rss',
-          },
-          {
-            value: 'mcp',
-            label: t('extracted.apiKeysManager.createApiKeyForm.mcpServer_d938c816'),
-            dataPw: 'api-keys-create-type-mcp',
-          },
-        ]}
-        value={selection.keyType}
-        onChange={selection.handleKeyTypeChange}
-      />
-      {selection.keyType === 'mcp' && (
-        <div className='space-y-3'>
-          <div className='space-y-1'>
-            <Label htmlFor='api-key-audience'>{t('settings.apiKeys.audience.server')}</Label>
-            <Select
-              value={selection.audience ?? ''}
-              onValueChange={value =>
-                selection.handleAudienceChange(value as typeof selection.audience & string)
-              }
-            >
-              <SelectTrigger
-                id='api-key-audience'
-                data-pw='api-keys-create-audience-select'
+      <fieldset
+        disabled={submitting}
+        className='min-w-0 space-y-3'
+      >
+        <ChoiceRadioGroup
+          idPrefix='api-key-type'
+          legend={t('extracted.apiKeysManager.createApiKeyForm.keyType_7e21c8f4')}
+          options={[
+            {
+              value: 'rss',
+              label: t('extracted.apiKeysManager.createApiKeyForm.rssFeed_8058db69'),
+              dataPw: 'api-keys-create-type-rss',
+            },
+            {
+              value: 'mcp',
+              label: t('extracted.apiKeysManager.createApiKeyForm.mcpServer_d938c816'),
+              dataPw: 'api-keys-create-type-mcp',
+            },
+          ]}
+          value={selection.keyType}
+          onChange={selection.handleKeyTypeChange}
+        />
+        {selection.keyType === 'mcp' && (
+          <div className='space-y-3'>
+            <div className='space-y-1'>
+              <Label htmlFor='api-key-audience'>{t('settings.apiKeys.audience.server')}</Label>
+              <Select
+                value={selection.audience ?? ''}
+                disabled={submitting}
+                onValueChange={value =>
+                  selection.handleAudienceChange(value as typeof selection.audience & string)
+                }
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {selection.audiences.map(audience => (
-                  <SelectItem
-                    key={audience}
-                    value={audience}
-                  >
-                    {t(scopeAudienceLabelKey(audience))}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <SelectTrigger
+                  id='api-key-audience'
+                  data-pw='api-keys-create-audience-select'
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {selection.audiences.map(audience => (
+                    <SelectItem
+                      key={audience}
+                      value={audience}
+                    >
+                      {t(scopeAudienceLabelKey(audience))}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <ScopePicker
+              idPrefix='api-key'
+              groups={selection.groups}
+              selected={selection.mcpScopes}
+              onToggle={selection.handleScopeToggle}
+            />
           </div>
-          <ScopePicker
-            idPrefix='api-key'
-            groups={selection.groups}
-            selected={selection.mcpScopes}
-            onToggle={selection.handleScopeToggle}
+        )}
+        <div className='space-y-1'>
+          <Label htmlFor='api-key-label'>
+            {t('extracted.apiKeysManager.createApiKeyForm.label_0e66373f')}
+          </Label>
+          <Input
+            id='api-key-label'
+            maxLength={API_KEY_LABEL_MAX_LENGTH}
+            value={label}
+            onChange={e => setLabel(e.target.value)}
+            placeholder={
+              selection.keyType === 'rss'
+                ? t('extracted.apiKeysManager.createApiKeyForm.eGMyRssReader_2505383d')
+                : t('settings.apiKeys.labelExample.mcp')
+            }
+            data-pw='api-keys-create-label-input'
           />
         </div>
-      )}
-      <div className='space-y-1'>
-        <Label htmlFor='api-key-label'>
-          {t('extracted.apiKeysManager.createApiKeyForm.label_0e66373f')}
-        </Label>
-        <Input
-          id='api-key-label'
-          maxLength={API_KEY_LABEL_MAX_LENGTH}
-          value={label}
-          onChange={e => setLabel(e.target.value)}
-          placeholder={
-            selection.keyType === 'rss'
-              ? t('extracted.apiKeysManager.createApiKeyForm.eGMyRssReader_2505383d')
-              : t('settings.apiKeys.labelExample.mcp')
+        <ChoiceRadioGroup
+          idPrefix='api-key-lifetime'
+          legend={t('settings.apiKeys.expiry')}
+          value={lifetimeDays === null ? 'none' : String(lifetimeDays)}
+          onChange={value =>
+            setLifetimeDays(value === 'none' ? null : (Number(value) as 30 | 90 | 365))
           }
-          data-pw='api-keys-create-label-input'
+          options={[
+            { value: '30', label: t('settings.apiKeys.days30'), dataPw: 'api-keys-lifetime-30' },
+            { value: '90', label: t('settings.apiKeys.days90'), dataPw: 'api-keys-lifetime-90' },
+            ...(!isAdministrator
+              ? [
+                  {
+                    value: '365',
+                    label: t('settings.apiKeys.year1'),
+                    dataPw: 'api-keys-lifetime-365',
+                  },
+                  {
+                    value: 'none',
+                    label: t('settings.apiKeys.noExpiry'),
+                    dataPw: 'api-keys-lifetime-none',
+                  },
+                ]
+              : []),
+          ]}
         />
-      </div>
-      <ChoiceRadioGroup
-        idPrefix='api-key-lifetime'
-        legend={t('settings.apiKeys.expiry')}
-        value={lifetimeDays === null ? 'none' : String(lifetimeDays)}
-        onChange={value =>
-          setLifetimeDays(value === 'none' ? null : (Number(value) as 30 | 90 | 365))
-        }
-        options={[
-          { value: '30', label: t('settings.apiKeys.days30'), dataPw: 'api-keys-lifetime-30' },
-          { value: '90', label: t('settings.apiKeys.days90'), dataPw: 'api-keys-lifetime-90' },
-          ...(!isAdministrator
-            ? [
-                {
-                  value: '365',
-                  label: t('settings.apiKeys.year1'),
-                  dataPw: 'api-keys-lifetime-365',
-                },
-                {
-                  value: 'none',
-                  label: t('settings.apiKeys.noExpiry'),
-                  dataPw: 'api-keys-lifetime-none',
-                },
-              ]
-            : []),
-        ]}
-      />
+      </fieldset>
       <div className='flex gap-2'>
         <Button
           type='submit'
@@ -164,6 +170,7 @@ export function CreateApiKeyForm({
           type='button'
           size='sm'
           variant='outline'
+          disabled={submitting}
           onClick={onCancel}
           data-pw='api-keys-create-cancel-button'
         >

@@ -86,6 +86,26 @@ describe('copyright response forms', () => {
     })
   })
 
+  it('locks the appeal while it is being submitted', async () => {
+    const create = Promise.withResolvers<never>()
+    mockCreateAppeal.mockReturnValueOnce(create.promise)
+    render(
+      <CopyrightAppealForm
+        noticeId={noticeId}
+        targetIds={targetIds}
+      />,
+    )
+    const reason = screen.getByLabelText('Why should this action be changed?')
+    fireEvent.change(reason, { target: { value: 'This material is mine.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit appeal' }))
+
+    expect(reason).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'Affected material 2' })).toBeDisabled()
+    create.reject(new Error('Submit failed'))
+    await waitFor(() => expect(reason).toBeEnabled())
+    expect(reason).toHaveValue('This material is mine.')
+  })
+
   it('warns about §512(f) misrepresentation liability above the counter-notice submit', () => {
     render(
       <CopyrightCounterNoticeForm

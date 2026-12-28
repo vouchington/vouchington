@@ -43,6 +43,7 @@ export function OfficialReferralLinkForm({
   const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set())
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const [isCreating, setIsCreating] = useState(false)
 
   const byId = new Map<string, OfficialReferralLink>()
   for (const page of pagination.pages) {
@@ -58,6 +59,7 @@ export function OfficialReferralLinkForm({
     const nextLabel = label.trim() || null
     if (!nextUrl) return
 
+    setIsCreating(true)
     startTransition(async () => {
       try {
         const created = await createOfficialReferralLink(referralProgramId, {
@@ -87,6 +89,8 @@ export function OfficialReferralLinkForm({
             'extracted.officialReferralLinks.officialReferralLinkForm.failedToCreateOfficialLink_3db0a648',
           ),
         })
+      } finally {
+        setIsCreating(false)
       }
     })
   }
@@ -122,41 +126,46 @@ export function OfficialReferralLinkForm({
         className='space-y-4'
         data-pw='official-referral-link-form'
       >
-        <div className='space-y-2'>
-          <Label htmlFor='official-link-url'>
-            {t('extracted.officialReferralLinks.officialReferralLinkForm.url_e7a241de')}
-          </Label>
-          <Input
-            id='official-link-url'
-            type='url'
-            placeholder={
-              validationInfo?.example_urls?.[0] ?? 'https://www.brand.com/refer/your-code'
-            }
-            value={url}
-            onChange={e => {
-              setUrl(e.target.value)
-            }}
-            required
-            data-pw='official-referral-link-url-input'
-          />
-        </div>
-        <div className='space-y-2'>
-          <Label htmlFor='official-link-label'>
-            {t('extracted.officialReferralLinks.officialReferralLinkForm.labelOptional_7df60caf')}
-          </Label>
-          <Input
-            id='official-link-label'
-            type='text'
-            placeholder={t(
-              'extracted.officialReferralLinks.officialReferralLinkForm.eGOfficialVouchaLink_7c2f2a91',
-            )}
-            value={label}
-            onChange={e => {
-              setLabel(e.target.value)
-            }}
-            data-pw='official-referral-link-label-input'
-          />
-        </div>
+        <fieldset
+          disabled={isCreating}
+          className='min-w-0 space-y-4'
+        >
+          <div className='space-y-2'>
+            <Label htmlFor='official-link-url'>
+              {t('extracted.officialReferralLinks.officialReferralLinkForm.url_e7a241de')}
+            </Label>
+            <Input
+              id='official-link-url'
+              type='url'
+              placeholder={
+                validationInfo?.example_urls?.[0] ?? 'https://www.brand.com/refer/your-code'
+              }
+              value={url}
+              onChange={e => {
+                setUrl(e.target.value)
+              }}
+              required
+              data-pw='official-referral-link-url-input'
+            />
+          </div>
+          <div className='space-y-2'>
+            <Label htmlFor='official-link-label'>
+              {t('extracted.officialReferralLinks.officialReferralLinkForm.labelOptional_7df60caf')}
+            </Label>
+            <Input
+              id='official-link-label'
+              type='text'
+              placeholder={t(
+                'extracted.officialReferralLinks.officialReferralLinkForm.eGOfficialVouchaLink_7c2f2a91',
+              )}
+              value={label}
+              onChange={e => {
+                setLabel(e.target.value)
+              }}
+              data-pw='official-referral-link-label-input'
+            />
+          </div>
+        </fieldset>
         <Button
           type='submit'
           loading={isPending}

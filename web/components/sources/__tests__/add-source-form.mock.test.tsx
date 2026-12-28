@@ -155,6 +155,20 @@ describe('AddSourceForm', () => {
     })
   })
 
+  it('locks the URL while the source is being added', async () => {
+    const create = Promise.withResolvers<never>()
+    mockCreateSource.mockReturnValueOnce(create.promise)
+    render(<AddSourceForm kind='news' />)
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'https://example.com/feed.xml' } })
+    fireEvent.submit(input.closest('form')!)
+
+    expect(input).toBeDisabled()
+    create.reject(new Error('Network error'))
+    await waitFor(() => expect(input).toBeEnabled())
+    expect(input).toHaveValue('https://example.com/feed.xml')
+  })
+
   it('shows inline retry time and /plans link on 429 quota error when can_upgrade is true, and clears on URL edit', async () => {
     mockCreateSource.mockRejectedValueOnce(
       new ApiError('Contribution limit exceeded. Please try again later.', 429, {

@@ -66,6 +66,7 @@ export function AuthenticatorList({
                 className='h-8 flex-1'
                 required
                 maxLength={100}
+                disabled={loading}
                 data-pw='totp-rename-input'
               />
               <Button
@@ -80,6 +81,7 @@ export function AuthenticatorList({
               <Button
                 data-pw='totp-rename-cancel'
                 type='button'
+                disabled={loading}
                 variant='outline'
                 size='sm'
                 onClick={() => {

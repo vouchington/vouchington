@@ -117,6 +117,29 @@ describe('CreateSourceForm', () => {
     })
   })
 
+  it('locks the URLs only until a batch is accepted', async () => {
+    type Accepted = Awaited<ReturnType<typeof importExportApi.importRssFeeds>>
+    const accept = Promise.withResolvers<Accepted>()
+    vi.mocked(importExportApi.importRssFeeds).mockReturnValueOnce(accept.promise)
+    vi.mocked(importStreamApi.streamImportProgress).mockReturnValueOnce(new Promise(() => {}))
+    render(<CreateSourceForm />)
+    const textarea = screen.getByRole('textbox', { name: /RSS Feed URLs/i })
+    fireEvent.change(textarea, {
+      target: { value: 'https://a.com/feed.xml\nhttps://b.com/feed.xml' },
+    })
+    fireEvent.submit(textarea.closest('form')!)
+
+    expect(textarea).toBeDisabled()
+    accept.resolve({
+      import: mockImport,
+      status_url: `/api/v1/my/import/rss-feeds/${mockImport.id}`,
+    })
+    await waitFor(() => expect(textarea).toBeEnabled())
+    expect(textarea).toHaveValue('')
+    fireEvent.change(textarea, { target: { value: 'https://c.com/feed.xml' } })
+    expect(screen.getByRole('button', { name: 'Submitting...' })).toBeDisabled()
+  })
+
   it('calls importRssFeeds then streams progress for multiple URLs', async () => {
     vi.mocked(importExportApi.importRssFeeds).mockResolvedValue({
       import: mockImport,

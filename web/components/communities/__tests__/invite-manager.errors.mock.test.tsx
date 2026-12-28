@@ -1,5 +1,5 @@
 import { ApiError } from '@vouchington/api-client'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeCommunityInvite } from '@/test-helpers/api-responses/communities'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
@@ -53,6 +53,21 @@ describe('InviteManager errors', () => {
     fireEvent.click(screen.getByRole('button', { name: /send invite/i }))
     expect(await screen.findByText(shown)).toBeInTheDocument()
     expect(screen.getByLabelText(/or username/i)).toHaveValue('someuser')
+  })
+
+  it('locks the recipient while the invite is being sent', async () => {
+    const send = Promise.withResolvers<never>()
+    vi.mocked(sendInvite).mockReturnValueOnce(send.promise)
+    renderManager()
+    const username = screen.getByLabelText(/or username/i)
+    fireEvent.change(username, { target: { value: 'someuser' } })
+    fireEvent.click(screen.getByRole('button', { name: /send invite/i }))
+
+    expect(username).toBeDisabled()
+    expect(screen.getByLabelText('Email address')).toBeDisabled()
+    send.reject(new ApiError('User is already a member', 422))
+    await waitFor(() => expect(username).toBeEnabled())
+    expect(username).toHaveValue('someuser')
   })
 
   it('keeps the invite and shows a translated message when revoking fails', async () => {

@@ -109,6 +109,26 @@ describe('ListImportCommunityDialog', () => {
     })
   })
 
+  it('locks the community while the import is being requested', async () => {
+    const importList = Promise.withResolvers<never>()
+    mockImportCommunityList.mockReturnValueOnce(importList.promise)
+    render(
+      <ListImportCommunityDialog
+        listId='list-1'
+        open
+        onOpenChange={vi.fn<VitestLooseMock>()}
+      />,
+    )
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'comm-abc' } })
+    fireEvent.click(document.querySelector('[data-pw="import-community-submit"]')!)
+
+    expect(input).toBeDisabled()
+    importList.reject(new Error('Import failed'))
+    await waitFor(() => expect(input).toBeEnabled())
+    expect(input).toHaveValue('comm-abc')
+  })
+
   it('shows success toast and closes dialog after import', async () => {
     mockImportCommunityList.mockResolvedValue({ posts: 1, items: 4 })
     const onOpenChange = vi.fn<VitestLooseMock>()

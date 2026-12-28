@@ -202,12 +202,15 @@ describe('CopyrightStaffGuestCapability', () => {
     })
     await issueAccess()
 
-    mockRequest.mockRejectedValueOnce(new Error('request failed'))
+    const request = Promise.withResolvers<never>()
+    mockRequest.mockReturnValueOnce(request.promise)
     await clickEnabled('Request information')
     fireEvent.change(screen.getByLabelText('Information request'), {
       target: { value: 'Need the URL.' },
     })
     await clickEnabled('Send information request')
+    expect(screen.getByLabelText('Information request')).toBeDisabled()
+    request.reject(new Error('request failed'))
     await waitFor(() => {
       expect(onError).toHaveBeenCalledWith(expect.any(Error), {
         fallback: 'Could not request information',
