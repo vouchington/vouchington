@@ -371,3 +371,17 @@
         *truncated-http-response,
         *platform-stats-owned-server,
       ]
+
+- name: web, edge and email code import other workspaces by package name
+  rule: no-cross-package-relative-imports
+  scope: repository
+  include:
+    - 'web/**/*.{ts,tsx,mts,js,jsx,mjs}'
+    - 'cloudflare-worker/**/*.{ts,tsx,mts,js,jsx,mjs}'
+    - 'lambdas/**/*.{ts,tsx,mts,js,jsx,mjs}'
+    - 'email-templates/**/*.{ts,tsx,mts,js,jsx,mjs}'
+  exclude:
+    - '**/*.{test,spec}.*'
+    - '**/__tests__/**'
+    - '**/test-helpers/**'
+    - 'web/storybook/**'
