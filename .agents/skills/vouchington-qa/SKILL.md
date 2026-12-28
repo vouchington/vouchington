@@ -34,6 +34,12 @@ skipped cells, empty data, or 📄 unless the mismatch is itself a docs bug.
 
 ## Local
 
+For parallel QA across worktrees on one host, stagger
+`./dev/initialize web` runs. They share a resource lock. If setup reports a holder PID and no
+`.initialized` marker, check `ps -p <PID>`, wait for that process to finish and rerun the same
+initializer. It clears stale locks itself. Once initialized, suites can run concurrently on
+their own Worker ports and disposable databases.
+
 `.env` sourced and the full stack running.
 
 ```bash
@@ -127,6 +133,13 @@ For a broad [Playwright run](../../../docs/development/testing/playwright/README
 dev servers with `./dev/stop-services --keep-valkey` first. Run related suites in batches.
 If unrelated controls disappear, check the final URL for a login redirect. Compare a fresh
 run of the affected specs with the original order before attributing a failure to the site.
+
+To test edits during a slow save, hold the matching browser request, change the draft, then
+release it with `route.continue()`. Check the write succeeded before judging the draft.
+Replaying the comment POST with `route.fetch()` can return `400 INVALID_CLIENT_INFO`.
+For deliberate network failures, scope the expected toast and request failure to the test
+as in [offline replies](../../../playwright/tests/posts/comment-offline.spec.mts). Keep
+unrelated browser errors visible.
 
 Before calling a write broken:
 
