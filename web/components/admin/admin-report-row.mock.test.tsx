@@ -66,6 +66,7 @@ const baseReport: AdminModerationReport = {
   reviewed_at: null,
   reporter_username: 'reporter',
   reporter_display_name: null,
+  reporter_is_deleted: false,
   reporter_user_id: 'reporter-id',
   entity_type: 'post',
   entity_id: 'post-1',
@@ -83,6 +84,7 @@ const baseReport: AdminModerationReport = {
   resolved_by_id: null,
   resolver_username: null,
   resolver_display_name: null,
+  resolver_is_deleted: null,
   is_system_generated: false,
   automatic_judgement_enabled: true,
   judgement: null,
@@ -92,6 +94,24 @@ describe('AdminReportRow', () => {
   afterEach(() => {
     vi.clearAllMocks()
   })
+  const renderRow = (report: AdminModerationReport) =>
+    render(
+      <table>
+        <tbody>
+          <AdminReportRow
+            active={false}
+            disabled={false}
+            canOpenAdmin
+            onActiveChange={vi.fn<VitestLooseMock>()}
+            onResolve={vi.fn<VitestLooseMock>()}
+            onRerun={vi.fn<VitestLooseMock>()}
+            onSelectionToggle={vi.fn<VitestLooseMock>()}
+            report={report}
+            selected={false}
+          />
+        </tbody>
+      </table>,
+    )
   // The API withholds an anonymous post's author from anyone but an administrator.
   it.each([
     ['post', 'report-1'],
@@ -99,50 +119,16 @@ describe('AdminReportRow', () => {
     ['user', 'report-1'],
     ['url_hostname', undefined],
   ] as const)('offers a warning on a %s report only if it has a person', (entity_type, warns) => {
-    const report: AdminModerationReport = { ...baseReport, entity_type, target_user_id: null }
-    const { container } = render(
-      <table>
-        <tbody>
-          <AdminReportRow
-            active={false}
-            disabled={false}
-            canOpenAdmin
-            onActiveChange={vi.fn<VitestLooseMock>()}
-            onResolve={vi.fn<VitestLooseMock>()}
-            onRerun={vi.fn<VitestLooseMock>()}
-            onSelectionToggle={vi.fn<VitestLooseMock>()}
-            report={report}
-            selected={false}
-          />
-        </tbody>
-      </table>,
-    )
+    const { container } = renderRow({ ...baseReport, entity_type, target_user_id: null })
     const warnBtn = container.querySelector('[data-pw="report-row-warn-button"]')
     expect(warnBtn?.getAttribute('data-reportid')).toBe(warns)
   })
   it('does NOT render warn button for non-pending reports even if target_user_id is set', () => {
-    const report: AdminModerationReport = {
+    const { container } = renderRow({
       ...baseReport,
       target_user_id: 'user-99',
       status: 'reviewed',
-    }
-    const { container } = render(
-      <table>
-        <tbody>
-          <AdminReportRow
-            active={false}
-            disabled={false}
-            canOpenAdmin
-            onActiveChange={vi.fn<VitestLooseMock>()}
-            onResolve={vi.fn<VitestLooseMock>()}
-            onRerun={vi.fn<VitestLooseMock>()}
-            onSelectionToggle={vi.fn<VitestLooseMock>()}
-            report={report}
-            selected={false}
-          />
-        </tbody>
-      </table>,
-    )
+    })
     expect(container.querySelector('[data-pw="report-row-warn-button"]')).toBeNull()
   })
   it('renders an excerpt with unknown language as plain text', () => {
@@ -268,6 +254,7 @@ describe('AdminReportRow', () => {
         ...banEvasionReportFixture.community_ban_evasion!,
         source_username: null,
         source_display_name: null,
+        source_is_deleted: true,
       },
     }
     render(

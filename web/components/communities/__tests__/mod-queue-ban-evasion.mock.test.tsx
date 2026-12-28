@@ -158,4 +158,32 @@ describe('ModQueueBanEvasionInfo', () => {
       '/user/banned-user',
     )
   })
+
+  it('distinguishes an unnamed active source account from a deleted one', () => {
+    const { rerender } = render(
+      <ModQueueBanEvasionInfo
+        banEvasion={{
+          ...banEvasion,
+          source_username: null,
+          source_display_name: null,
+          source_is_deleted: false,
+        }}
+      />,
+    )
+    expect(screen.getByText('Unnamed user')).toBeVisible()
+    expect(screen.queryByText('Deleted user')).not.toBeInTheDocument()
+
+    rerender(
+      <ModQueueBanEvasionInfo
+        banEvasion={{
+          ...banEvasion,
+          source_username: null,
+          source_display_name: null,
+          source_is_deleted: true,
+        }}
+      />,
+    )
+    expect(screen.getByText('Deleted user')).toBeVisible()
+    expect(screen.queryByText('Unnamed user')).not.toBeInTheDocument()
+  })
 })

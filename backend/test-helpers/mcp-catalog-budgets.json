@@ -106,7 +106,7 @@
           "count": 1,
           "list": 45000,
           "core": 7000,
-          "output": 44000
+          "output": 45000
         }
       },
       "CommunityPlus": {
@@ -204,9 +204,9 @@
       "all": {
         "on": {
           "count": 56,
-          "list": 190000,
+          "list": 191000,
           "core": 32000,
-          "output": 179000
+          "output": 180000
         }
       },
       "Reader": {
@@ -228,9 +228,9 @@
       "Reviewer": {
         "on": {
           "count": 9,
-          "list": 63000,
+          "list": 64000,
           "core": 6000,
-          "output": 61000
+          "output": 62000
         }
       },
       "CommunityFree": {

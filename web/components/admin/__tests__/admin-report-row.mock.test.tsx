@@ -61,6 +61,7 @@ const report: AdminModerationReport = {
   reviewed_at: null,
   reporter_username: 'reporter',
   reporter_display_name: null,
+  reporter_is_deleted: false,
   reporter_user_id: 'reporter-id',
   entity_type: 'post',
   entity_id: 'post-1',
@@ -78,6 +79,7 @@ const report: AdminModerationReport = {
   resolved_by_id: null,
   resolver_username: null,
   resolver_display_name: null,
+  resolver_is_deleted: null,
   is_system_generated: false,
   automatic_judgement_enabled: true,
   judgement: {

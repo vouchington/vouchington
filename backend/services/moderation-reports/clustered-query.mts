@@ -140,15 +140,12 @@ export async function selectReportsByCluster(
     WITH selected_reports AS (`
   appendSelectedReportBranches(query, clusters, status, sortAsc)
   query.append(sql`) SELECT
-      r.id,
-      r.case_id,
-      r.created_at,
+      r.id, r.case_id, r.created_at,
       to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at,
-      r.reviewed_at,
-      r.proof_deadline_at,
-      r.reporter_user_id,
+      r.reviewed_at, r.proof_deadline_at, r.reporter_user_id,
       reporter_profile.username AS reporter_username,
       reporter_profile.verified_display_name AS reporter_display_name,
+      CASE WHEN r.reporter_user_id IS NULL THEN NULL ELSE reporter_profile.id IS NULL END AS reporter_is_deleted,
       r.entity_type,
       r.entity_id,
   `)
@@ -160,6 +157,7 @@ export async function selectReportsByCluster(
       r.resolved_by_id,
       resolver_profile.username AS resolver_username,
       resolver_profile.verified_display_name AS resolver_display_name,
+      CASE WHEN r.resolved_by_id IS NULL THEN NULL ELSE resolver_profile.id IS NULL END AS resolver_is_deleted,
       0::integer AS report_count,
       0::integer AS cursor_report_count,
       COALESCE(u.username = ${BAN_EVASION_SYSTEM_USERNAME}, false) AS is_system_generated,

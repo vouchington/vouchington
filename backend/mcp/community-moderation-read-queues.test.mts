@@ -268,6 +268,7 @@ describe('community moderation MCP pending report reads — real PostgreSQL and 
         administrator ? expectedReporter.reporter_username : undefined,
       )
       expect(received.reporter_display_name).toBe(administrator ? null : undefined)
+      expect(received.reporter_is_deleted).toBe(administrator ? false : undefined)
       expect(typeof received.automatic_judgement_enabled).toBe(
         administrator ? 'boolean' : 'undefined',
       )

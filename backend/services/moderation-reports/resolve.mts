@@ -60,12 +60,14 @@ export async function resolveModerationReport(
             u.reporter_user_id,
             reporter_profile.username AS reporter_username,
             reporter_profile.verified_display_name AS reporter_display_name,
+            CASE WHEN u.reporter_user_id IS NULL THEN NULL ELSE reporter_profile.id IS NULL END AS reporter_is_deleted,
             u.reason,
             u.note,
             u.resolution_action::text AS status,
             u.resolved_by_id,
             resolver_profile.username AS resolver_username,
             resolver_profile.verified_display_name AS resolver_display_name,
+            CASE WHEN u.resolved_by_id IS NULL THEN NULL ELSE resolver_profile.id IS NULL END AS resolver_is_deleted,
             CASE
               WHEN u.post_id IS NOT NULL AND p.post_type = 'comment' THEN 'comment'
               WHEN u.post_id IS NOT NULL THEN 'post'

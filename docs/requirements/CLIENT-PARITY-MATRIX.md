@@ -152,6 +152,9 @@ the clients repository yet.
 - Swift and .NET still need to read `is_deleted` on list appeal `appellant`, detail
   `staff_context.appellant`, and `staff_context.original_decision.actor` so unnamed active
   accounts show the unnamed label instead of "Deleted user" (#10543).
+- Swift and .NET still need to read `reporter_is_deleted`, `resolver_is_deleted`, and
+  `community_ban_evasion.source_is_deleted` on staff report and community moderation-queue
+  responses so unnamed active accounts show the unnamed label instead of "Deleted user" (#10543).
 - Swift and .NET still need to show plain-text excerpts on community and staff report cards
   and link to the full comment or post when the excerpt is truncated.
 - Swift and .NET need to use `preview.declared_language` and `preview.lingua_rs_detected_language`

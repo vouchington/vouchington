@@ -61,6 +61,7 @@ describe('community moderation MCP implicit decisions — real PostgreSQL and Va
     expect(result.report).not.toHaveProperty('reporter_user_id')
     expect(result.report).not.toHaveProperty('reporter_username')
     expect(result.report).not.toHaveProperty('reporter_display_name')
+    expect(result.report).not.toHaveProperty('reporter_is_deleted')
     expect(JSON.stringify(result)).not.toContain(caseId)
     expect(await readStaffActionTarget('report', reportId)).toMatchObject({
       resolution_action: 'dismissed',

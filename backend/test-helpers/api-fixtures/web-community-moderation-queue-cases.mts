@@ -39,6 +39,7 @@ const heldEntry = {
     '3b0c7a9e5d2f41b8a6c1e4d97f0a28b5c3d6e9f1a4b7c0d2e5f8a1b4c7d0e3f6:00000000-0000-7000-8000-000000000904',
   resolver_username: null,
   resolver_display_name: null,
+  resolver_is_deleted: null,
 }
 
 export const webCommunityModerationQueueApiFixtureCases: ApiFixtureCase[] = [
@@ -124,6 +125,7 @@ export const webCommunityModerationQueueApiFixtureCases: ApiFixtureCase[] = [
           target_user_id: null,
           reporter_user_id: user.id,
           reporter_username: null,
+          reporter_is_deleted: false,
           resolved_by_id: null,
           judgement: null,
           admin_action_path: null,
@@ -135,6 +137,7 @@ export const webCommunityModerationQueueApiFixtureCases: ApiFixtureCase[] = [
           reporter_display_name: null,
           resolver_username: null,
           resolver_display_name: null,
+          resolver_is_deleted: null,
         },
       ],
       page_info: pageInfo,

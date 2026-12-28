@@ -6,6 +6,7 @@ export function redactCommunityReport<
     reporter_user_id?: unknown
     reporter_username?: unknown
     reporter_display_name?: unknown
+    reporter_is_deleted?: unknown
     note?: unknown
     proof_deadline_at?: unknown
   },
@@ -14,6 +15,7 @@ export function redactCommunityReport<
     reporter_user_id: _,
     reporter_username: _username,
     reporter_display_name: _displayName,
+    reporter_is_deleted: _isDeleted,
     note: __,
     proof_deadline_at: _proofDeadline,
     ...redactedReport

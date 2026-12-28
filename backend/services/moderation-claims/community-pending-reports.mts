@@ -94,14 +94,12 @@ async function fetchPostCommentReports(
     SELECT
       r.id,
       r.created_at,
-      to_char(
-        r.created_at AT TIME ZONE 'UTC',
-        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
-      ) AS cursor_created_at,
+      to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at,
       r.reviewed_at,
       r.reporter_user_id,
       reporter_profile.username AS reporter_username,
       reporter_profile.verified_display_name AS reporter_display_name,
+      CASE WHEN r.reporter_user_id IS NULL THEN NULL ELSE reporter_profile.id IS NULL END AS reporter_is_deleted,
       r.entity_type,
       r.entity_id,
   `
@@ -113,6 +111,7 @@ async function fetchPostCommentReports(
       r.resolved_by_id,
       NULL::text AS resolver_username,
       NULL::text AS resolver_display_name,
+      NULL::boolean AS resolver_is_deleted,
       r.escalated_at,
       r.escalated_by_id,
       false AS is_system_generated,

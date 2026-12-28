@@ -31,8 +31,10 @@ export function AdminReportTargetCell({
   const sourceLabel = report.community_ban_evasion
     ? getUserLabel(
         {
+          id: report.community_ban_evasion.source_user_id || undefined,
           username: report.community_ban_evasion.source_username,
           display_account: { name: report.community_ban_evasion.source_display_name },
+          is_deleted: report.community_ban_evasion.source_is_deleted ?? undefined,
         },
         t,
       )

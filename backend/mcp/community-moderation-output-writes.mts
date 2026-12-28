@@ -50,6 +50,7 @@ const report = () => {
         key !== 'reporter_user_id' &&
         key !== 'reporter_username' &&
         key !== 'reporter_display_name' &&
+        key !== 'reporter_is_deleted' &&
         key !== 'note' &&
         key !== 'case_id',
     ),

@@ -53,8 +53,10 @@ export function AdminReportRow({
   const targetLabel = targetLabelFor(report.target_label)
   const reporterLabel = getUserLabel(
     {
+      id: report.reporter_user_id,
       username: report.reporter_username,
       display_account: { name: report.reporter_display_name },
+      is_deleted: report.reporter_is_deleted ?? undefined,
     },
     t,
   )
@@ -134,8 +136,10 @@ export function AdminReportRow({
         {report.resolved_by_id
           ? getUserLabel(
               {
+                id: report.resolved_by_id,
                 username: report.resolver_username,
                 display_account: { name: report.resolver_display_name },
+                is_deleted: report.resolver_is_deleted ?? undefined,
               },
               t,
             )

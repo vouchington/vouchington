@@ -47,6 +47,7 @@ function buildCommunityPostQueueQuery(page: CommunityModerationQueuePage, where:
       NULL::uuid AS reporter_user_id,
       NULL::text AS reporter_username,
       NULL::text AS reporter_display_name,
+      NULL::boolean AS reporter_is_deleted,
       'post'::moderation_report_entity_types AS entity_type,
       cpr.post_id AS entity_id,
       COALESCE(
@@ -71,6 +72,7 @@ function buildCommunityPostQueueQuery(page: CommunityModerationQueuePage, where:
       NULL::uuid AS resolved_by_id,
       NULL::text AS resolver_username,
       NULL::text AS resolver_display_name,
+      NULL::boolean AS resolver_is_deleted,
       0::integer AS report_count,
       0::integer AS cursor_report_count,
       0::integer AS cursor_severity_rank,

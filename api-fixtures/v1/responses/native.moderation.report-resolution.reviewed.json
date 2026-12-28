@@ -8,9 +8,11 @@
     "note": "Repeated contact.",
     "reason": "harassment",
     "reporter_display_name": null,
+    "reporter_is_deleted": false,
     "reporter_user_id": "user-1",
     "resolved_by_id": "admin-1",
     "resolver_display_name": null,
+    "resolver_is_deleted": false,
     "resolver_username": "moderator",
     "reviewed_at": "2026-06-01T12:30:00.000Z",
     "status": "reviewed"

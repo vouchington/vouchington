@@ -52,8 +52,10 @@ describe('moderation-reports/redaction', () => {
       for (const report of reports) {
         expect(report).not.toHaveProperty('reporter_user_id')
         expect(report).not.toHaveProperty('reporter_username')
+        expect(report).not.toHaveProperty('reporter_is_deleted')
         expect(report).not.toHaveProperty('note')
         expect(report).not.toHaveProperty('resolved_by_id')
+        expect(report).not.toHaveProperty('resolver_is_deleted')
         expect(report).not.toHaveProperty('admin_action_path')
         expect(report).not.toHaveProperty('target_is_restricted')
       }

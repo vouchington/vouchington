@@ -14560,6 +14560,16 @@
             }
           ]
         },
+        "source_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
         "source_user_id": {
           "type": "string"
         },
@@ -14580,6 +14590,7 @@
         "flagged_at",
         "score",
         "source_display_name",
+        "source_is_deleted",
         "source_user_id",
         "source_username"
       ],
@@ -25572,6 +25583,16 @@
             }
           ]
         },
+        "reporter_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
         "reporter_user_id": {
           "type": "string"
         },
@@ -25602,6 +25623,16 @@
             },
             {
               "type": "string"
+            }
+          ]
+        },
+        "resolver_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
             }
           ]
         },
@@ -25639,10 +25670,12 @@
         "note",
         "reason",
         "reporter_display_name",
+        "reporter_is_deleted",
         "reporter_user_id",
         "reporter_username",
         "resolved_by_id",
         "resolver_display_name",
+        "resolver_is_deleted",
         "resolver_username",
         "reviewed_at",
         "status"
@@ -28148,6 +28181,16 @@
             }
           ]
         },
+        "reporter_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
         "reporter_user_id": {
           "type": "string"
         },
@@ -28178,6 +28221,16 @@
             },
             {
               "type": "string"
+            }
+          ]
+        },
+        "resolver_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
             }
           ]
         },
@@ -28293,9 +28346,11 @@
         "reason",
         "report_count",
         "reporter_display_name",
+        "reporter_is_deleted",
         "reporter_user_id",
         "resolved_by_id",
         "resolver_display_name",
+        "resolver_is_deleted",
         "resolver_username",
         "reviewed_at",
         "status",
@@ -41768,6 +41823,16 @@
             }
           ]
         },
+        "reporter_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
         "reporter_user_id": {
           "type": "string"
         },
@@ -41798,6 +41863,16 @@
             },
             {
               "type": "string"
+            }
+          ]
+        },
+        "resolver_is_deleted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
             }
           ]
         },
@@ -41914,9 +41989,11 @@
         "report_count",
         "report_count_capped",
         "reporter_display_name",
+        "reporter_is_deleted",
         "reporter_user_id",
         "resolved_by_id",
         "resolver_display_name",
+        "resolver_is_deleted",
         "resolver_username",
         "reviewed_at",
         "status",

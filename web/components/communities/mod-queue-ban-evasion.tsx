@@ -34,8 +34,10 @@ export function ModQueueBanEvasionInfo({ banEvasion }: { banEvasion: CommunityBa
   const t = useTranslations()
   const sourceLabel = getUserLabel(
     {
+      id: banEvasion.source_user_id || undefined,
       username: banEvasion.source_username,
       display_account: { name: banEvasion.source_display_name },
+      is_deleted: banEvasion.source_is_deleted ?? undefined,
     },
     t,
   )

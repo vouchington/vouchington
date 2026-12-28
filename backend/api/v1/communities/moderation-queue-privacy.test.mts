@@ -93,8 +93,10 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
     expect(publicEntry).not.toHaveProperty('reporter_user_id')
     expect(publicEntry).not.toHaveProperty('reporter_username')
     expect(publicEntry).not.toHaveProperty('reporter_display_name')
+    expect(publicEntry).not.toHaveProperty('reporter_is_deleted')
     expect(publicEntry).not.toHaveProperty('resolver_username')
     expect(publicEntry).not.toHaveProperty('resolver_display_name')
+    expect(publicEntry).not.toHaveProperty('resolver_is_deleted')
 
     const modRequest = createRequest()
     await modRequest.authenticateAs(communityMod)
@@ -112,6 +114,7 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
     expect(modRestrictedEntry).not.toHaveProperty('reporter_user_id')
     expect(modRestrictedEntry).not.toHaveProperty('reporter_username')
     expect(modRestrictedEntry).not.toHaveProperty('reporter_display_name')
+    expect(modRestrictedEntry).not.toHaveProperty('reporter_is_deleted')
 
     const staffRequest = createRequest()
     await staffRequest.authenticateAs(staff)
@@ -124,6 +127,7 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
     expect(staffEntry?.reporter_user_id).toBe(reporter.id)
     expect(staffEntry?.reporter_username).toBe(reporter.username)
     expect(staffEntry).toHaveProperty('reporter_display_name')
+    expect(staffEntry?.reporter_is_deleted).toBe(false)
   })
 
   it('member tier masks target_label/target_path for pending-review posts (no approved community_post_reviews row)', async () => {
