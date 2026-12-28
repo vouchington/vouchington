@@ -257,7 +257,7 @@ test.describe('Feed Routes', () => {
 
     const titleLink = page
       .getByTestId('news-item-title-link')
-      .filter({ hasText: 'Test News Article 1' })
+      .filter({ hasText: 'Test News Article 1', visible: true })
     await expect(titleLink).toBeVisible()
     await expect(titleLink).toHaveAttribute('rel', 'nofollow noopener noreferrer')
   })
