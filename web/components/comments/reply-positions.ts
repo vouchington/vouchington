@@ -31,7 +31,7 @@ export function rememberReplyPosition(
   return next
 }
 
-/** Insert markers before their next surviving sibling without reordering live replies. */
+/** Anchor markers to surviving siblings without reordering live replies. */
 export function restoreReplyPositions(
   results: Results,
   held: Record<string, HeldCommentChange>,
@@ -43,24 +43,34 @@ export function restoreReplyPositions(
   if (!orders.length) return results
   const byId = new Map(results.map(r => [r.id, r]))
   const before = new Map<string, Results>()
-  const trailing: Results = []
+  const after = new Map<string, Results>()
+  const leading: Results = []
   for (const order of orders) {
     let pending: Results = []
+    let previous: string | undefined
     for (const id of order) {
       const row = byId.get(id)
       if (!row) continue
       if (!served[id] && (held[id]?.deleted || held[id]?.placeholderParent)) {
         pending.push(row)
         byId.delete(id)
-      } else if (pending.length) {
-        before.set(id, pending)
+      } else {
+        previous = id
+        if (pending.length) before.set(id, pending)
         pending = []
       }
     }
-    trailing.push(...pending)
+    // Replies added since deletion follow the old tail. With no surviving sibling,
+    // buildTree still attaches the markers to their own parent by ID.
+    if (previous) after.set(previous, pending)
+    else leading.push(...pending)
   }
   return [
-    ...Array.from(byId.values()).flatMap(row => [...(before.get(row.id) ?? []), row]),
-    ...trailing,
+    ...leading,
+    ...Array.from(byId.values()).flatMap(row => [
+      ...(before.get(row.id) ?? []),
+      row,
+      ...(after.get(row.id) ?? []),
+    ]),
   ]
 }
