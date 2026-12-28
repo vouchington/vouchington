@@ -7314,6 +7314,7 @@
 {"descriptor":null,"id":"copy.settings.householdFinancialAccess.experienceNotAllowed"},
 {"descriptor":null,"id":"copy.settings.householdFinancialAccess.memberAllowed"},
 {"descriptor":null,"id":"copy.settings.householdFinancialAccess.memberNotAllowed"},
+{"descriptor":null,"id":"copy.settings.householdFinancialAccess.membershipGone"},
 {"descriptor":null,"id":"copy.settings.householdFinancialAccess.remove"},
 {"descriptor":null,"id":"copy.settings.householdFinancialAccess.removedToast"},
 {"descriptor":null,"id":"copy.settings.householdFinancialAccess.updateFailed"},

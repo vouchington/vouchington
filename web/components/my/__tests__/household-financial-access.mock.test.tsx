@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { ApiError } from '@vouchington/api-client'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -67,6 +68,28 @@ describe('HouseholdFinancialAccess', () => {
       ['household-1', false],
     ])
   })
+
+  it.each([true, false])(
+    'retires the control when the membership has ended (granted: %s)',
+    async granted => {
+      mocks.setAccess.mockRejectedValueOnce(new ApiError('Membership not found', 404))
+      render(
+        <Harness
+          householdId='household-1'
+          isOwner={false}
+          granted={granted}
+        />,
+      )
+      fireEvent.click(
+        screen.getByRole('button', { name: granted ? 'Remove access' : 'Allow access' }),
+      )
+      await waitFor(() =>
+        expect(screen.getByText('This household membership is no longer active.')).toHaveFocus(),
+      )
+      expect(screen.queryByRole('button')).toBeNull()
+      expect(mocks.onSuccess).not.toHaveBeenCalled()
+    },
+  )
 
   it('keeps the current state when the change fails', async () => {
     mocks.setAccess.mockRejectedValueOnce(new Error('offline'))

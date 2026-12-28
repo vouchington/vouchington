@@ -10446,6 +10446,7 @@
 {"alias":"settings.householdFinancialAccess.experienceNotAllowed","consumer":"web","copyId":"copy.settings.householdFinancialAccess.experienceNotAllowed"},
 {"alias":"settings.householdFinancialAccess.memberAllowed","consumer":"web","copyId":"copy.settings.householdFinancialAccess.memberAllowed"},
 {"alias":"settings.householdFinancialAccess.memberNotAllowed","consumer":"web","copyId":"copy.settings.householdFinancialAccess.memberNotAllowed"},
+{"alias":"settings.householdFinancialAccess.membershipGone","consumer":"web","copyId":"copy.settings.householdFinancialAccess.membershipGone"},
 {"alias":"settings.householdFinancialAccess.remove","consumer":"web","copyId":"copy.settings.householdFinancialAccess.remove"},
 {"alias":"settings.householdFinancialAccess.removedToast","consumer":"web","copyId":"copy.settings.householdFinancialAccess.removedToast"},
 {"alias":"settings.householdFinancialAccess.updateFailed","consumer":"web","copyId":"copy.settings.householdFinancialAccess.updateFailed"},

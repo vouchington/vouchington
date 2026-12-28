@@ -7308,6 +7308,7 @@
 {"id":"copy.settings.householdFinancialAccess.experienceNotAllowed","value":"Ce membre n’a pas autorisé l’accès à son profil financier. Vous pouvez quand même partager l’expérience, mais elle ne sera ni remplie à partir de son profil ni enregistrée dans celui-ci."},
 {"id":"copy.settings.householdFinancialAccess.memberAllowed","value":"Vous autorise à consulter et à modifier son profil financier"},
 {"id":"copy.settings.householdFinancialAccess.memberNotAllowed","value":"N’a pas autorisé l’accès à son profil financier"},
+{"id":"copy.settings.householdFinancialAccess.membershipGone","value":"Cette adhésion au foyer n’est plus active."},
 {"id":"copy.settings.householdFinancialAccess.remove","value":"Retirer l’accès"},
 {"id":"copy.settings.householdFinancialAccess.removedToast","value":"Accès retiré"},
 {"id":"copy.settings.householdFinancialAccess.updateFailed","value":"Impossible de mettre à jour l’accès à votre profil financier"},

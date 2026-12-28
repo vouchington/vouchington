@@ -25,6 +25,58 @@ async function chooseSubject(page: Page, username: string) {
   await page.getByRole('option').filter({ hasText: username }).click()
 }
 
+test.describe('membership removed in another session', () => {
+  test.use({
+    locale: 'fr',
+    allowErrorToasts: 'The owner confirms a removal completed in a different session',
+  })
+
+  test('the owner and former member see that the membership ended', async ({
+    page,
+    withMonitoredPage,
+  }) => {
+    const suffix = randomSuffix()
+    const owner = await createContributor(`owner-${suffix}`)
+    const member = await createContributor(`member-${suffix}`)
+    await deleteOwnedHouseholdsForTestUser(owner.id)
+    const household = await insertTestHousehold(owner.id)
+    await insertTestHouseholdMembership({
+      householdId: household.id,
+      individualId: requireTestValue(member.individual_id, 'Expected member individual'),
+    })
+    await loginAsUser(page, owner.id)
+    await navigateTo(page, '/my/household')
+    await page.getByTestId('household-remove').click()
+    await withMonitoredPage(async memberPage => {
+      await loginAsUser(memberPage, member.id)
+      await navigateTo(memberPage, '/my/household')
+      const toggle = memberPage.getByTestId('household-financial-access-toggle')
+      await expect(toggle).toBeVisible()
+      await withMonitoredPage(async other => {
+        await loginAsUser(other, owner.id)
+        await navigateTo(other, '/my/household')
+        await other.getByTestId('household-remove').click()
+        const removed = other.waitForResponse(
+          response =>
+            response.url().includes('/memberships/') &&
+            response.request().method() === 'DELETE' &&
+            response.ok(),
+        )
+        await other.getByTestId('household-remove-confirm').click()
+        await removed
+      })
+      await toggle.press('Enter')
+      await expect(memberPage.getByText('Cette adhésion au foyer n’est plus active.')).toBeFocused()
+      await expect(toggle).toHaveCount(0)
+    })
+    await page.getByTestId('household-remove-confirm').click()
+    await expect(page.getByText('Cette adhésion au foyer n’est plus active.')).toBeVisible()
+    await expect(page.getByTestId('household-member-row')).toHaveCount(0)
+    await reloadPage(page)
+    await expect(page.getByTestId('household-member-row')).toHaveCount(0)
+  })
+})
+
 test('only the member can give the household owner access to their financial profile', async ({
   withMonitoredPage,
   page,

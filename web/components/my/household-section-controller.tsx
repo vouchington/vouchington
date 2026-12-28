@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import { HouseholdSectionView } from './household-section'
 import type { HouseholdMembership, HouseholdSection } from '@/types/my'
 import { getHouseholdMembershipsClient, removeHouseholdMembership } from '@/lib/api/client'
@@ -128,6 +129,13 @@ export function HouseholdSectionController({
       await removeHouseholdMembership(householdId, membership.id)
       onSuccess(t('extracted.my.householdManager.memberRemoved_5dcec1a4'))
     } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        onError(err, {
+          fallback: t('settings.householdFinancialAccess.membershipGone'),
+          useServerMessage: false,
+        })
+        return
+      }
       removedIdsRef.current.delete(membership.id)
       setRemovedIds(new Set(removedIdsRef.current))
       setRestoredMemberships(current => new Map(current).set(membership.id, membership))

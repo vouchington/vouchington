@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { ApiError } from '@vouchington/api-client'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import { Button } from '@/components/ui/button'
 import { setHouseholdFinancialAccess } from '@/lib/api/client/households'
 import onError, { onSuccess } from '@/lib/on-error'
@@ -18,6 +20,7 @@ interface Props {
 export function HouseholdFinancialAccess({ householdId, isOwner, granted, onChange }: Props) {
   const t = useTranslations()
   const [pending, setPending] = useState(false)
+  const [membershipGone, setMembershipGone] = useState(false)
 
   if (isOwner) {
     return (
@@ -28,6 +31,18 @@ export function HouseholdFinancialAccess({ householdId, isOwner, granted, onChan
         {granted
           ? t('settings.householdFinancialAccess.memberAllowed')
           : t('settings.householdFinancialAccess.memberNotAllowed')}
+      </p>
+    )
+  }
+
+  if (membershipGone) {
+    return (
+      <p
+        ref={focusIfLost}
+        tabIndex={-1}
+        className='text-sm text-muted-foreground'
+      >
+        {t('settings.householdFinancialAccess.membershipGone')}
       </p>
     )
   }
@@ -43,6 +58,15 @@ export function HouseholdFinancialAccess({ householdId, isOwner, granted, onChan
           : t('settings.householdFinancialAccess.removedToast'),
       )
     } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        setMembershipGone(true)
+        onError(err, {
+          display: 'inline',
+          fallback: t('settings.householdFinancialAccess.membershipGone'),
+          useServerMessage: false,
+        })
+        return
+      }
       onError(err, { fallback: t('settings.householdFinancialAccess.updateFailed') })
     } finally {
       setPending(false)
