@@ -90,5 +90,6 @@ When architecture decisions change, update the relevant doc here and cross-link 
 - [Rate Limiting reference](reference-rate-limiting-mcp-tool-calls-and-rest-route-limits.md)
 - [Rate Limiting reference](reference-rate-limiting-rest-usage-quota.md)
 - [Tier 3: Backend Valkey Cache](reference-tier-3-backend-valkey-cache.md)
+- [Signed-out GET profile, 2026-12-28](anonymous-get-profile-2026-12-28.md)
 - [TypeScript Standards reference](reference-typescript-standards-encoding-invariants-structurally.md)
 - [TypeScript Standards reference](reference-typescript-standards-third-party-type-declarations.md)
