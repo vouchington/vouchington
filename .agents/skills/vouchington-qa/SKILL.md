@@ -244,7 +244,7 @@ leaves existing factors intact. Keep secrets and codes out of logs, screenshots 
 2. Complete email verification with the seeded operator’s inbox. Stop if authorized mailbox access
    is unavailable. The authenticator cannot replace the email code.
 3. At the authenticator prompt, capture the output of
-   `node --env-file="$HOME/voucha.env" backend/services/totp/staging-code.mts` privately and enter
+   `pnpm --silent run staging-admin-code` privately and enter
    it immediately. Never pass the secret as an argument. A used code cannot be replayed.
 4. Confirm the new session can open `/admin`. Enrollment alone does not upgrade an existing session.
 

@@ -1,3 +1,4 @@
+import { getLocalTestUserRawByUsername } from '../../test-helpers/data-stores/psql/users.mts'
 import { Secret } from 'otpauth'
 import { beginTransaction } from '@voucha/test-helpers'
 import { createTotp } from './codes.mts'
@@ -27,9 +28,7 @@ describe('seedStagingAdminTotp', () => {
   it('enrolls the official admin and preserves replay protection across migrations', async () => {
     const secret = new Secret({ size: 20 })
     await using query = await beginTransaction()
-    const { rows } = await query<{ id: string }>(`/* staging admin fixture */
-      SELECT id FROM users WHERE username = 'jong' AND platform_account_kind = 'official'`)
-    const userId = rows[0]!.id
+    const userId = (await getLocalTestUserRawByUsername('jong'))!.id
     vi.stubEnv('ENVIRONMENT', 'staging')
     vi.stubEnv('QA_ADMIN_TOTP_SECRET', secret.base32)
     await seedStagingAdminTotp(query)

@@ -115,6 +115,7 @@
     "explain:coverage": "node static-code-analysis/explain-coverage.mts",
     "explain:dump": "node backend/scripts/explain-analyze/dump.mts",
     "login-as": "bash -c 'source .env && node backend/scripts/login-as/run.mts \"$@\"' --",
+    "staging-admin-code": "node --env-file=\"$HOME/voucha.env\" backend/services/totp/staging-code.mts",
     "pr:attach-screenshots": "gh-pr-attach-screenshots",
     "seed-source": "bash -c 'source .env && node backend/scripts/seed-source/run.mts'",
     "stripe:listen": "bash -c 'source .env && node backend/scripts/stripe-listen/run.mts \"$@\"' --",
