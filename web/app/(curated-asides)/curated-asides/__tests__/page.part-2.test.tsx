@@ -29,7 +29,7 @@ describe('CuratedAsidesPage', () => {
         entity_id: 'topic-selected',
       })
     })
-    expect(screen.getByText('Selected topic')).toBeInTheDocument()
+    expect(await screen.findByText('Selected topic')).toBeInTheDocument()
   })
 
   it('replaces an existing item after create returns an upserted curated aside', async () => {
@@ -64,14 +64,14 @@ describe('CuratedAsidesPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Select topic' }))
 
+    // The old rows stay on screen until the created item is merged in, so wait for the new order.
     await waitFor(() => {
-      expect(mockCreate).toHaveBeenCalled()
+      const rows = screen.getAllByRole('row').slice(1)
+      expect(rows).toHaveLength(2)
+      expect(within(rows[0]!).getByText('Transfer Bonuses')).toBeInTheDocument()
+      expect(within(rows[1]!).getByText('Premium Travel Cards')).toBeInTheDocument()
     })
-
-    const rows = await screen.findAllByRole('row')
-    expect(rows.slice(1)).toHaveLength(2)
-    expect(within(rows[1]!).getByText('Transfer Bonuses')).toBeInTheDocument()
-    expect(within(rows[2]!).getByText('Premium Travel Cards')).toBeInTheDocument()
+    expect(mockCreate).toHaveBeenCalledOnce()
   })
 
   it('shows error toast when reorder fails and restores original order', async () => {
@@ -102,8 +102,10 @@ describe('CuratedAsidesPage', () => {
       expect(toastMock.error).toHaveBeenCalledWith('Failed to reorder curated items')
     })
 
-    const rows = screen.getAllByRole('row').slice(1)
-    expect(within(rows[0]!).getByText('Premium Travel Cards')).toBeInTheDocument()
-    expect(within(rows[1]!).getByText('Transfer Bonuses')).toBeInTheDocument()
+    await waitFor(() => {
+      const rows = screen.getAllByRole('row').slice(1)
+      expect(within(rows[0]!).getByText('Premium Travel Cards')).toBeInTheDocument()
+      expect(within(rows[1]!).getByText('Transfer Bonuses')).toBeInTheDocument()
+    })
   })
 })
