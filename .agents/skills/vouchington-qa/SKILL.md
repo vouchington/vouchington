@@ -134,6 +134,13 @@ dev servers with `./dev/stop-services --keep-valkey` first. Run related suites i
 If unrelated controls disappear, check the final URL for a login redirect. Compare a fresh
 run of the affected specs with the original order before attributing a failure to the site.
 
+To test edits during a slow save, hold the matching browser request, change the draft, then
+release it with `route.continue()`. Check the write succeeded before judging the draft.
+Replaying the comment POST with `route.fetch()` can return `400 INVALID_CLIENT_INFO`.
+For deliberate network failures, scope the expected toast and request failure to the test
+as in [offline replies](../../../playwright/tests/posts/comment-offline.spec.mts). Keep
+unrelated browser errors visible.
+
 Before calling a write broken:
 
 - Start waiting for the write's method and path before clicking. An optimistic Follow toggle
