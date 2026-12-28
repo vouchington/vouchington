@@ -6,6 +6,7 @@ import { getMyUnreadNotificationsSummaryClient } from '@/lib/api/client/my'
 import { EMPTY_NOTIFICATION_HYDRATION } from './empty-notification-hydration'
 import { unreadEventName } from './unread-event'
 import { subscribeNotificationChanges } from './notification-changes'
+import { removeNotification, previewAfterDeletion } from './inbox-preview'
 import { startUnreadPoll } from './unread-poll'
 
 const EMPTY_SUMMARY: NotificationsUnreadSummaryResponseBody = {
@@ -116,27 +117,11 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
     applyCount(receipt, true, removeNotification(snapshot.summary, notificationId))
   }
 
-  // Deletes are queued. Keep the estimate local until the next observed count.
   function removeDeleted(notificationId: string) {
-    const current = snapshot.summary
-    // When the preview holds every unread row, an absent id cannot reduce its count.
-    if (
-      !current.unread_count_capped &&
-      current.results.length === current.unread_count &&
-      !current.results.some(row => row.id === notificationId)
-    )
-      return
+    const summary = previewAfterDeletion(snapshot.summary, notificationId)
+    if (summary === snapshot.summary) return
     invalidateInflightRequests()
-    const summary = removeNotification(snapshot.summary, notificationId)
-    setInboxSnapshot({
-      summary: {
-        ...summary,
-        unread_count: Math.max(
-          summary.unread_count_capped ? Math.max(1, summary.results.length) : 0,
-          summary.unread_count - 1,
-        ),
-      },
-    })
+    setInboxSnapshot({ summary })
   }
 
   async function refreshInboxStore(signal?: AbortSignal) {
@@ -171,19 +156,5 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
     invalidateInflightRequests,
     removeFromInbox,
     applyCount,
-  }
-}
-
-function removeNotification(
-  summary: NotificationsUnreadSummaryResponseBody,
-  notificationId: string,
-): NotificationsUnreadSummaryResponseBody {
-  const results = summary.results.filter(result => result.id !== notificationId)
-  return {
-    ...summary,
-    results,
-    notifications: Object.fromEntries(
-      Object.entries(summary.notifications).filter(([id]) => id !== notificationId),
-    ),
   }
 }
