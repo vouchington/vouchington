@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { toast } from 'sonner'
+import onError, { onSuccess } from '@/lib/on-error'
 import { ListImportCommunityDialog } from '@/components/lists/list-import-community-dialog'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { DeleteListButton } from '@/components/lists/delete-list-button'
@@ -18,11 +18,16 @@ export function ListPageActions({ list }: ListPageActionsProps) {
   const router = useRouter()
   const [importOpen, setImportOpen] = useState(false)
 
-  function copyLink() {
-    const url = `${window.location.origin}/list/${list.id}`
-    void navigator.clipboard
-      .writeText(url)
-      .then(() => toast.success(t('extracted.actions.linkCopied_d12860c2')))
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/list/${list.id}`)
+      onSuccess(t('extracted.actions.linkCopied_d12860c2'))
+    } catch (err) {
+      onError(err, {
+        fallback: t('extracted.my.apiKeysManager.failedToCopyToClipboard_978a1dc5'),
+        useServerMessage: false,
+      })
+    }
   }
 
   return (
