@@ -40,6 +40,8 @@ An owner-directed partition lifecycle regression may need real child creation an
 
 For an isolated Bun diagnostic, use `--parallel=1 --isolate` and add `--preload ./test-helpers/bun-test/worker-attachment-guard.mts` **after** the repository preload and all project setup files. This snapshots the workers that setup intentionally attached. The guard reports any new attachments after the file's own cleanup. With `--no-isolate`, Bun runs preload cleanup only once per worker, so a later file can inherit a consumer and the report can blame the wrong file.
 
+When testing `vi.resetModules()` with the in-memory queue, add `--preload ./test-helpers/bun-test/resettable-workers.mts` **before** the repository preload. Keep the attachment guard last. The first preload loads the published worker factory and testing modules under local module IDs so Bun resets their queues with the application. The guard retains each generation's attachment check until file cleanup. Only workers present in the initial setup are allowed to remain attached. Use this diagnostic only for the in-memory adapter. It creates virtual paths in coverage reports.
+
 Run the self-contained check with `bun --no-env-file test-helpers/bun-test/run.mts ci-tools test-helpers/bun-worker-attachment-guard.test.mts`. It uses the in-memory queue adapter. The full `backend-data-stores` project still needs its Vitest runner and services.
 
 ## Fake timers must be restored after every test
