@@ -50,11 +50,54 @@ a deploy-overlap safety net, because the Worker and web deploy independently.
 - **Non-HTML responses never skip the rewrite.** A document response with a missing or non-HTML media
   type is rejected as a no-store error, so a metadata mistake cannot cache or disclose the placeholder.
 
-## Not covered: RSC navigation
+## Admission of dynamic documents
 
-React Server Component fetches stay on the bypass path. Whether a cached document's nonce can stay
-consistent with scripts a client-side RSC navigation injects later is unverified, so RSC dispatch is
-a gate that has deliberately not been flipped.
+The production standalone build returned `private, no-cache, no-store, max-age=0, must-revalidate`
+for a signed-out homepage fill. Workers Cache rejected it even though the gateway reported
+`DISPATCHED`. The [web smoke test](../../../cloudflare-worker/scripts/check-html-cache-fill.mts)
+now checks the actual origin response through the Worker finalizer, including the nonce and tags.
+Only a deployed repeat request can prove a platform hit. Local Wrangler calls the named entrypoint
+on every dispatch.
+
+The gateway strips client request-kind headers and supplies `cache-fill` only on the shared path.
+The [web proxy](../../../web/proxy.ts) sets `x-voucha-public-document: 1` on credential-free
+GET fills of [two routes](../../../web/lib/api/server/public-document.ts). The Explore index
+uses only the root layout's data. Plans also reads the membership catalog. React's request
+cache shares that exact read and its failure with the page.
+
+The [root layout](../../../web/app/root-layout-data.ts) marks the opening HTML tag only
+after config, translations and page data load without a fallback. The Worker checks the exact
+opening bytes and consumes the header before storage. Later markup cannot opt in a page.
+A missing or changed prefix leaves the response private. Only a 200 HTML response with a
+configured placeholder and the exact Next.js policy above can shed that policy. A different
+directive, new cookie or unsupported Vary still prevents storage. Browser HTML remains no-store.
+
+Home, post lists, detail pages, topic tabs, search and landing pages can have independently
+streamed reads. A failure can still produce a 200 page with empty sections. Keep those routes
+private for both people and bots until [the renderer can confirm completion](https://github.com/vouchington/vouchington/issues/10825).
+
+## Exclusions
+
+| Request                                                                     | Reason to keep it out of the shared response                                                                                                                                                                                 |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Login, renewal, callback and consent                                        | Authentication state or fresh challenges are specific to a request.                                                                                                                                                          |
+| Referral attribution or feature flag override                               | A hit skips the attribution action or loses the visitor's override.                                                                                                                                                          |
+| Review and experience details                                               | Links and series neighbors can change visibility independently. Recheck these fields live before displaying them if the rest of the page becomes shared.                                                                     |
+| Mixed post lists, community feeds and topic posts or experiences            | The API checks for series previews before granting public eligibility. The web proxy runs before rendering and cannot see that choice. Keep the HTML private until the renderer can carry that decision through.             |
+| Native REST requests                                                        | The [client marker](../../../cloudflare-worker/src/client-info.mts) selects a wire contract. The shared request reconstructs web identity. Require demonstrated representation parity or a separate client key before reuse. |
+| Unlisted pages, including private collections, staff tools and action forms | No affirmative public document contract. Topic roots redirect to a tab, so measure the final tab.                                                                                                                            |
+
+### RSC navigation
+
+On the local Worker a signed-out homepage request with `RSC: 1` redirected to `/?_rsc`.
+Adding `Next-Router-Prefetch: 1` selected a different `_rsc` value. Both returned
+`text/x-component`, varied by router tree, prefetch and segment prefetch, and bypassed the cache.
+The [dispatch URL](../../../cloudflare-worker/src/cache-dispatch-url.mts) drops `_rsc` and
+the [RPC request](../../../cloudflare-worker/src/cache-dispatch.mts) omits those router headers.
+Consequently the two variants collapse to the same URL and the origin would receive an HTML
+request. Keep bypassing them until the key and forwarded state agree, nonce behavior is verified
+on navigation, and measured reuse justifies the number of variants. Check prefetch, navigation
+from different trees, locale changes and login transitions separately on staging.
 
 ## Deferred: hash-based CSP
 

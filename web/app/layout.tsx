@@ -37,11 +37,8 @@ import {
 } from '@/lib/i18n/load-server-messages'
 
 export async function generateMetadata(): Promise<Metadata> {
-  // A cache-fill render's HTML is frozen into the shared anon edge cache and replayed to every
-  // later visitor (the Worker replaces the cached placeholder nonce per response) — trace meta
-  // baked in here would misattribute every one of those replays to this one origin request, so
-  // this is the only render that must omit it. Every other render (bypass, authenticated, RSC) is
-  // per-request and keeps emitting trace meta.
+  // Trace metadata in a shared document would attribute every replay to the fill request.
+  // Bypass, authenticated and Flight responses keep their per-request trace.
   const requestKind = (await headers()).get('x-voucha-request-kind')
   return {
     ...createRootMetadata(),
@@ -73,6 +70,7 @@ export default async function RootLayout({
     contentLimits,
     alwaysApprove,
     navIntentOverride,
+    publicDocumentReady,
   } = await loadRootLayoutData()
   const nonce = headersList.get('x-nonce') ?? undefined
   const runtimePublicConfig = getServerRuntimePublicConfig(process.env, {
@@ -110,6 +108,7 @@ export default async function RootLayout({
   )
   return (
     <html
+      data-voucha-public-document={publicDocumentReady ? '1' : undefined}
       lang={uiLocale}
       suppressHydrationWarning
       data-localization-ssr-revision={catalogRevision}

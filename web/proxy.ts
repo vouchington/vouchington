@@ -6,6 +6,7 @@ import { safeFeatureFlagCookiePart } from '@/lib/feature-flags/shared'
 import { recordProxyReferralAttribution, getProxyClientHeaders } from '@/lib/api/server/proxy'
 import { tagPostDetailCacheFill } from '@/lib/api/server/post-detail-cache-tags'
 import { LANDING_PAGE_HANDLE_RE } from '@/lib/utils/path'
+import { isPublicDocumentFill } from '@/lib/api/server/public-document'
 import { hasGlobalPrivacyControlHeader } from '@/lib/privacy/global-privacy-control'
 import { VOUCHA_BOT_SCORE_HEADER } from '@ts-shared/utils/bot-challenge'
 
@@ -121,6 +122,10 @@ async function proxy(request: NextRequest) {
     : NextResponse.next({ request: { headers: requestHeaders } })
 
   await tagPostDetailCacheFill(response, request, backendUrl, getProxyClientHeaders(request))
+
+  if (isPublicDocumentFill(request) && response.headers.get('Vary') !== '*') {
+    response.headers.set('x-voucha-public-document', '1')
+  }
 
   return response
 }

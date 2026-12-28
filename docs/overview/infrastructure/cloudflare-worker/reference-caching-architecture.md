@@ -6,7 +6,9 @@ See [docs/overview/architecture/caching-strategy.md](../../architecture/caching-
 
 Key points for this worker:
 
-- Next.js does not set `Cache-Control` headers -- the CF Worker is the sole HTTP caching layer
+- The Worker owns HTTP lifetimes. Next.js adds a private default to dynamic pages. Only
+  [acknowledged public document fills](../../architecture/anon-html-edge-caching-csp.md#admission-of-dynamic-documents)
+  can replace it.
 - CSP is not stored in shared cache entries; web responses receive the current request's CSP after
   cache lookup
 
