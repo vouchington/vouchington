@@ -27,7 +27,9 @@ The staging cache canary and its fault controls are validated through the
 Run `node cloudflare-worker/scripts/check-public-cache.mts https://voucha.ai` after deployment.
 For protected staging, the private runner calls `checkPublicCache(origin, send)` with its
 approved staging gate transport. Do not supply session cookies or overrides. This monitor requests
-the homepage and country list twice each, draining the first response before the next request.
+`/explore` and `/api/v1/countries` twice each, draining the first response before the next request.
+Enable the check only when the web origin permits shared caching of the Explore index.
+The homepage stays private.
 It has no fault controls. The [staging canary](../../../operations/cloudflare-worker-staging-auth.md)
 remains the place to exercise faults.
 

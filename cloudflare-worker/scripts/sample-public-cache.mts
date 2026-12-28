@@ -1,7 +1,7 @@
 // The private operator supplies the trusted HTTPS origin and, on staging, the gate header.
 // Do not pass cookies, application credentials, synthetic faults or cache-busting query strings.
 const routes = [
-  { name: 'home', path: '/', type: 'text/html' },
+  { name: 'explore', path: '/explore', type: 'text/html' },
   { name: 'countries', path: '/api/v1/countries', type: 'application/json' },
 ] as const
 

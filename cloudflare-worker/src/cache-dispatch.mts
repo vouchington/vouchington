@@ -107,7 +107,8 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
   // origin execution sees this dispatch's random value. A reused entry has an older one.
   const probe =
     input.audience === 'anon' &&
-    (input.dispatchUrl.pathname === '/' || input.dispatchUrl.pathname === '/api/v1/countries')
+    (input.dispatchUrl.pathname === '/explore' ||
+      input.dispatchUrl.pathname === '/api/v1/countries')
       ? crypto.randomUUID()
       : null
   if (probe) dispatchHeaders.set(INTERNAL_FILL_PROBE, probe)
