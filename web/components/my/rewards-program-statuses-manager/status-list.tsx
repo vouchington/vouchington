@@ -114,6 +114,7 @@ function StatusEditForm({
             id={`started_on-${status.id}`}
             type='date'
             value={editForm.started_on}
+            disabled={loading}
             onChange={e => setEditForm(f => ({ ...f, started_on: e.target.value }))}
           />
         </div>
@@ -128,6 +129,7 @@ function StatusEditForm({
             id={`expires_on-${status.id}`}
             type='date'
             value={editForm.expires_on}
+            disabled={loading}
             onChange={e => setEditForm(f => ({ ...f, expires_on: e.target.value }))}
           />
         </div>
@@ -144,6 +146,7 @@ function StatusEditForm({
         </Button>
         <Button
           data-pw='status-list-cancel'
+          disabled={loading}
           size='sm'
           type='button'
           variant='outline'
