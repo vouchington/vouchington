@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { Gift, LayoutTemplate, LogOut, SlidersHorizontal, User, UserCog } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,8 @@ interface ProfileMenuProps {
 
 export function ProfileMenu({ onLogout, user }: ProfileMenuProps) {
   const t = useTranslations()
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isTooltipOpen, setIsTooltipOpen] = useState(false)
   const initials = user.avatarLabel.slice(0, 2).toUpperCase()
   const openProfileMenu = t('extracted.navbar.profileMenu.openProfileMenu_4a239d3d')
   // WCAG 2.5.3 requires the visible initials inside the accessible name.
@@ -30,8 +33,18 @@ export function ProfileMenu({ onLogout, user }: ProfileMenuProps) {
 
   return (
     <TooltipProvider delayDuration={0}>
-      <Tooltip>
-        <DropdownMenu>
+      {/* The menu opens on press, before the tooltip's timer ends, so the tooltip could open over it. */}
+      <Tooltip
+        open={isTooltipOpen && !isMenuOpen}
+        onOpenChange={setIsTooltipOpen}
+      >
+        <DropdownMenu
+          open={isMenuOpen}
+          onOpenChange={open => {
+            setIsMenuOpen(open)
+            setIsTooltipOpen(false)
+          }}
+        >
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
               <Button
