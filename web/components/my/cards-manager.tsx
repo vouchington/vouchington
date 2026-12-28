@@ -88,7 +88,7 @@ export function CardsManager({ initialData }: Props) {
       await runWithLoadingId(id, async () => {
         const { card: updated } = await updateMyCard(id, payload)
         setUpserts(prev => new Map(prev).set(id, updated))
-        setEditingId(null)
+        setEditingId(current => (current === id ? null : current))
         onSuccess(t('extracted.my.cardsManager.cardUpdated_59f297ef'))
       })
     } catch (err) {
@@ -111,7 +111,7 @@ export function CardsManager({ initialData }: Props) {
             ? { ...prev, authorized_user_of_card_id: '' }
             : prev,
         )
-        setConfirmingDeleteId(null)
+        setConfirmingDeleteId(current => (current === id ? null : current))
         onSuccess(t('extracted.my.cardsManager.cardRemoved_0e75e7b8'))
       })
     } catch (err) {
