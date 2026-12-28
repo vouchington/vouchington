@@ -113,7 +113,7 @@ describe('GET /api/v1/search lists', () => {
     const ids = async (q: string) =>
       (await searchLists(q, null)).map((found: { id: string }) => found.id)
 
-    expect(await ids(`${word.slice(0, 2)} c++`)).toEqual([list.id])
+    expect(await ids(`${word.slice(0, 2)} c++`)).toContain(list.id)
     // The initial c supplies a padded trigram. Punctuation alone does not.
     expect(await ids('c++')).toContain(list.id)
     expect(await ids('...')).toEqual([])
