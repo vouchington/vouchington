@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
 import { createApp } from '@jongleberry/api-server'
 import { RuntimeRequestValidatorRegistry } from '../../services/runtime-request-validation/index.mts'
@@ -53,6 +54,34 @@ function createEnforcedApp() {
 }
 
 describe('test-time request contract enforcement', () => {
+  it('installs the route guard without loading the generated validator registry', () => {
+    // This suite already imports the registry. A fresh Node process also works
+    // in the forward-clock Vitest job, which doesn't install Bun.
+    const probe = execFileSync(
+      'node',
+      [
+        '--input-type=module',
+        '--eval',
+        `
+          import { registerHooks } from 'node:module'
+          registerHooks({
+            load(url, context, nextLoad) {
+              if (url.endsWith('/runtime-request-validation/index.mts')) {
+                throw new Error('Unexpected request registry import during setup')
+              }
+              return nextLoad(url, context)
+            },
+          })
+          const guard = await import('./request-contract-enforcement.mts')
+          guard.installRequestContractEnforcement()
+          console.log('installed')
+        `,
+      ],
+      { cwd: import.meta.dirname, encoding: 'utf8' },
+    )
+    expect(probe.trim()).toBe('installed')
+  })
+
   it('records a violation when a contracted handler returns without validation', async () => {
     const app = createEnforcedApp()
     app.route('/api/v1/my/api-keys').post(ctx => ctx.json({ created: true }))

@@ -1,5 +1,5 @@
 import { Application, type Handler, type RouteBuilder } from '@jongleberry/api-server'
-import { RuntimeRequestValidatorRegistry } from '../../services/runtime-request-validation/index.mts'
+import type { RuntimeRequestValidatorRegistry } from '../../services/runtime-request-validation/index.mts'
 import { REQUEST_CONTRACT_EXEMPTIONS } from './request-contract-exemptions.mts'
 
 // Production validates every contracted request but cannot verify that a route did so: by the time
@@ -79,7 +79,7 @@ function withContractCheck(handler: Handler, operation: string, app: Application
     const validated = ctx.requestContractValidatedOperation
     if (validated !== undefined && validated !== operation) {
       record(mismatch(operation, validated))
-    } else if (validated === undefined && needsValidation(operation, app)) {
+    } else if (validated === undefined && (await needsValidation(operation, app))) {
       record(
         violation(
           REQUEST_CONTRACT_VALIDATION_MISSING,
@@ -90,11 +90,15 @@ function withContractCheck(handler: Handler, operation: string, app: Application
   }
 }
 
-function needsValidation(operation: string, app: Application): boolean {
-  const registry = REGISTRIES.get(app) ?? RuntimeRequestValidatorRegistry.shared
-  return (
-    !Object.hasOwn(REQUEST_CONTRACT_EXEMPTIONS, operation) && registry.hasInputCarriers(operation)
-  )
+async function needsValidation(operation: string, app: Application): Promise<boolean> {
+  if (Object.hasOwn(REQUEST_CONTRACT_EXEMPTIONS, operation)) return false
+  // The shared registry compiles every request schema on import. This preload
+  // also runs in isolated store tests that never register a route.
+  const registry =
+    REGISTRIES.get(app) ??
+    (await import('../../services/runtime-request-validation/index.mts'))
+      .RuntimeRequestValidatorRegistry.shared
+  return registry.hasInputCarriers(operation)
 }
 
 function mismatch(operation: string, validated: string): ContractViolation {
