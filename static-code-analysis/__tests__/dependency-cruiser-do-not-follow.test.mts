@@ -16,8 +16,15 @@ describe.each([
   {
     name: 'web',
     config: webConfig,
-    excluded: ['web/build/server.js', 'web/storybook-static/build/iframe.js'],
+    excluded: [
+      'web/build/server.js',
+      'web/storybook-static/build/iframe.js',
+      'web/storybook-static/sb-manager/globals-runtime.js',
+    ],
     followed: [
+      'web/storybook/comments/comment-reply-actions.stories.tsx',
+      'web/storybook-static-tools/index.ts',
+      'web/components/storybook-static/index.ts',
       'web/components/users/user-detail-tab-builders.ts',
       'web/app/admin/valkey/bloom-filter-rebuild-card.tsx',
       'web/next-build-page-data-worker-count.ts',
