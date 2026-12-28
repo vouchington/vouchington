@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { ApiError } from '@vouchington/api-client'
 
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 
 import { initialCards, makeCardsPage } from '@/test-helpers/cards-manager-test-data'
 import {
@@ -205,5 +205,60 @@ describe('CardsManager editing cards', () => {
     save.reject(new Error('Network error'))
     await waitFor(() => expect(note).toBeEnabled())
     expect(note).toHaveValue('Slow note')
+  })
+
+  it('keeps the card draft of a failed save and the draft of the row opened meanwhile', async () => {
+    const save = Promise.withResolvers<never>()
+    mockUpdate.mockReturnValueOnce(save.promise)
+    const CardsManager = await loadCardsManager()
+    render(<CardsManager initialData={makeCardsPage(initialCards)} />)
+    const [first, second] = screen.getAllByRole('listitem').map(row => within(row))
+    const press = (row: typeof first, name: string) =>
+      fireEvent.click(row!.getByRole('button', { name }))
+    const type = (row: typeof first, value: string) =>
+      fireEvent.change(row!.getByLabelText('Note'), { target: { value } })
+
+    press(first, 'Edit')
+    type(first, 'First draft')
+    press(first, 'Save')
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledOnce())
+    press(second, 'Edit')
+    type(second, 'Second draft')
+    await act(async () => save.reject(new Error('Network error')))
+
+    expect(second!.getByLabelText('Note')).toHaveValue('Second draft')
+    press(first, 'Edit')
+    expect(first!.getByLabelText('Note')).toHaveValue('First draft')
+    press(second, 'Edit')
+    expect(second!.getByLabelText('Note')).toHaveValue('Second draft')
+
+    press(second, 'Cancel')
+    press(second, 'Edit')
+    expect(second!.getByLabelText('Note')).not.toHaveValue('Second draft')
+  })
+
+  it('drops a removed card from the draft of a row that is closed', async () => {
+    const third = {
+      ...initialCards[0]!,
+      id: 'card-owner-3',
+      card: { id: 'c-3', name: 'Amex Gold', slug: 'amex-gold' },
+    }
+    const CardsManager = await loadCardsManager()
+    render(<CardsManager initialData={makeCardsPage([...initialCards, third])} />)
+    const [primary, authorized, other] = screen.getAllByRole('listitem').map(row => within(row))
+
+    fireEvent.click(authorized!.getByRole('button', { name: 'Edit' }))
+    fireEvent.click(other!.getByRole('button', { name: 'Edit' }))
+    fireEvent.click(primary!.getByRole('button', { name: 'Remove' }))
+    await act(async () => {
+      fireEvent.click(primary!.getByRole('button', { name: 'Confirm' }))
+    })
+    fireEvent.click(authorized!.getByRole('button', { name: 'Edit' }))
+
+    await act(async () => {
+      fireEvent.click(authorized!.getByRole('button', { name: 'Save' }))
+    })
+
+    expect(mockUpdate).not.toHaveBeenCalled()
   })
 })

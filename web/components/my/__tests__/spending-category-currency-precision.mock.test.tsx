@@ -89,7 +89,7 @@ function EditFormHarness() {
       onStartEdit={() => undefined}
       setConfirmingDeleteId={() => undefined}
       setEditForm={setEditForm}
-      setEditingId={() => undefined}
+      onCancelEdit={() => undefined}
     />
   )
 }

@@ -5,6 +5,7 @@ import onError, { onSuccess } from '@/lib/on-error'
 import { reportMissingEntry } from './report-missing-entry'
 import { useAddOnce } from '@/hooks/use-add-once'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
+import { useRowDrafts } from '@/hooks/use-row-drafts'
 import { useRowFocus } from '@vouchington/react-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { createMyCard, deleteMyCard, updateMyCard } from '@/lib/api/client'
@@ -35,15 +36,14 @@ export function CardsManager({ initialData }: Props) {
   const [upserts, setUpserts] = useState(new Map<string, IndividualCard>())
   const [deletedIds, setDeletedIds] = useState(new Set<string>())
   const cards = mergeCardPages(pages, { upserts, deletedIds })
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const edits = useRowDrafts(EMPTY_CARD_EDIT_FORM)
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
-  const rowFocus = useRowFocus({ editingId, confirmingId: confirmingDeleteId })
+  const rowFocus = useRowFocus({ editingId: edits.editingId, confirmingId: confirmingDeleteId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const addOnce = useAddOnce(createMyCard)
   const addingRef = useRef(false)
   const [newCardId, setNewCardId] = useState<string | null>(null)
   const [newCardLabel, setNewCardLabel] = useState('')
-  const [editForm, setEditForm] = useState(EMPTY_CARD_EDIT_FORM)
 
   async function handleAdd(cardId: string) {
     if (addingRef.current || loadingIds.has('add')) return
@@ -64,14 +64,13 @@ export function CardsManager({ initialData }: Props) {
   }
 
   function startEdit(card: IndividualCard) {
-    setEditingId(card.id)
-    setEditForm(cardToEditForm(card, uiLocale))
+    edits.open(card.id, cardToEditForm(card, uiLocale))
   }
 
   async function handleSave(id: string) {
     const payload = buildCardUpdatePayload(
       cards.find(c => c.id === id),
-      editForm,
+      edits.draft,
       uiLocale,
     )
     if (payload === 'invalid-credit-limit') {
@@ -82,14 +81,14 @@ export function CardsManager({ initialData }: Props) {
       return
     }
     if (payload === null) {
-      setEditingId(null)
+      edits.discard(id)
       return
     }
     try {
       await runWithLoadingId(id, async () => {
         const { card: updated } = await updateMyCard(id, payload)
         setUpserts(prev => new Map(prev).set(id, updated))
-        setEditingId(current => (current === id ? null : current))
+        edits.discard(id)
         onSuccess(t('extracted.my.cardsManager.cardUpdated_59f297ef'))
       })
     } catch (err) {
@@ -108,7 +107,7 @@ export function CardsManager({ initialData }: Props) {
           next.delete(id)
           return next
         })
-        setEditForm(prev =>
+        edits.updateAll(prev =>
           prev.authorized_user_of_card_id === id
             ? { ...prev, authorized_user_of_card_id: '' }
             : prev,
@@ -144,22 +143,22 @@ export function CardsManager({ initialData }: Props) {
               data-focus-row={card.id}
               className='rounded-md border p-3 sm:p-4'
             >
-              {editingId === card.id ? (
+              {edits.editingId === card.id ? (
                 <CardEditFormView
                   card={card}
                   cards={cards}
-                  editForm={editForm}
+                  editForm={edits.draft}
                   loading={loadingIds.has(card.id)}
                   loadingMore={loadingMore}
                   canLoadMore={hasNextPage}
                   loadMoreError={fetchError}
-                  setEditForm={setEditForm}
+                  setEditForm={edits.setDraft}
                   onLoadMore={() => {
                     if (fetchError) clearError()
                     void loadMore()
                   }}
                   onSave={() => handleSave(card.id)}
-                  onCancel={() => setEditingId(null)}
+                  onCancel={() => edits.discard(card.id)}
                 />
               ) : (
                 <CardDisplayRow
