@@ -69,6 +69,12 @@ The diagnostic starts the data stores and AWS and GCS emulators once. It runs up
 
 Each batch starts with fresh leak history. Use the normal Vitest job for CI, including its shard-wide SQL checks and coverage gates. The diagnostic does not publish CI artifacts.
 
+### Checking TCP growth in isolated Bun workers
+
+On Linux, run `bun --no-env-file test-helpers/bun-test/run.mts ci-tools test-helpers/bun-fork-leak.test.mts` for retained and promptly closed loopback controls. The Bun fork leak guard intersects open descriptors with the worker's network namespace in procfs. Unsupported platforms and unreadable tables fail the check. The IPv6 table may be absent on kernels without IPv6.
+
+Coordinators that preload `vitest.setup.fork-leak-detection.mts` under Bun must pass a fresh private directory as an absolute `BUN_TEST_FORK_LEAK_DIR` and remove it after the child exits. Each worker replays its own completed checkpoints after file isolation resets the detector. Use bounded batches since replay time grows with the history. Keep Vitest for CI while Bun lacks the async resource identities used to attribute PostgreSQL pool handshakes. Unattributed socket growth stays visible.
+
 ## Fake timers must be restored after every test
 
 Fake timers are process-global. Under `isolate: false` a missing `vi.useRealTimers()` leaks into every later file in the fork. A root `afterEach` guard fails the test and restores real timers. When a spy wraps a fake timer global, call `vi.restoreAllMocks()` before `vi.useRealTimers()`, or the spy's restore callback reinstalls the fake later.
