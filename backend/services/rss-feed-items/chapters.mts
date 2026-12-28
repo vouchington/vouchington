@@ -1,8 +1,8 @@
 import onError from '@modules/on-error'
-import { readResponseBodyAsBuffer } from '@modules/utils/http-body'
+import { HttpResponseSizeError, readResponseBodyAsBuffer } from '@modules/utils/http-body'
 import { isPublicHostname, normalizeUrlForUrlTable } from '@modules/utils/urls'
 import { safeFetch, UnsafeUrlError } from 'ssrf-guard/node'
-import { stringValue } from './chapters-values.mts'
+import { recordValue, stringValue } from './chapters-values.mts'
 import { normalizePodcastChapters, type PodcastChapter } from './chapters-normalize.mts'
 import { getRssFeedItemByIdCachedBatch } from './get-cached.mts'
 import { ValkeyCache } from '@data-stores/valkey/cache'
@@ -25,6 +25,8 @@ class ChapterDownloadFailed extends Error {}
 const chapterCache = new ValkeyCache<ChapterSource>({
   prefix: 'podcast_chapters',
   ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
+  // A persistent failure suppresses downloads briefly. HTTP still gets private, no-store.
+  nullTtlSeconds: 15,
   staleRefresh: false,
   keySerializer: stableSerialize,
 })
@@ -48,13 +50,27 @@ export async function getPodcastEpisodeChaptersById(
       generation: await getAnonymousCacheGeneration(),
     })
   } catch (err) {
-    if (!(err instanceof UnsafeUrlError || err instanceof ChapterDownloadFailed))
+    if (!(err instanceof ChapterDownloadFailed))
       onError(err instanceof Error ? err : new Error(String(err)))
     return null
   }
 }
 
-async function downloadChapters({ chaptersUrl }: ChapterSource): Promise<PodcastChapter[]> {
+function parseChapters(body: Buffer): PodcastChapter[] | null {
+  let payload: unknown
+  try {
+    payload = JSON.parse(body.toString('utf8'))
+  } catch (err) {
+    if (!(err instanceof SyntaxError)) throw err
+    onError(err)
+    return null
+  }
+  if (!Array.isArray(payload) && !Array.isArray(recordValue(payload)?.chapters))
+    throw new ChapterDownloadFailed()
+  return normalizePodcastChapters(payload)
+}
+
+async function downloadChapters({ chaptersUrl }: ChapterSource): Promise<PodcastChapter[] | null> {
   const abortController = new AbortController()
   const timeoutId = setTimeout(() => {
     abortController.abort(new Error(`Chapter fetch timed out for ${chaptersUrl}`))
@@ -68,6 +84,7 @@ async function downloadChapters({ chaptersUrl }: ChapterSource): Promise<Podcast
     })
     if (!response.ok) {
       await response.body?.cancel().catch(onError)
+      if (response.status === 404 || response.status === 410) return null
       throw new ChapterDownloadFailed()
     }
     const body = await readResponseBodyAsBuffer({
@@ -76,7 +93,10 @@ async function downloadChapters({ chaptersUrl }: ChapterSource): Promise<Podcast
       maxSizeBytes: CHAPTERS_MAX_SIZE_BYTES,
       signal: abortController.signal,
     })
-    return normalizePodcastChapters(JSON.parse(body.toString('utf8')))
+    return parseChapters(body)
+  } catch (err) {
+    if (err instanceof UnsafeUrlError || err instanceof HttpResponseSizeError) return null
+    throw err
   } finally {
     clearTimeout(timeoutId)
   }

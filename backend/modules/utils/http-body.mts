@@ -8,6 +8,8 @@ import {
 } from '@vouchington/utils/http-body'
 import { reportHttpTransportError } from './http.mts'
 
+export { HttpResponseSizeError }
+
 export type ReadResponseBodyOptions = Omit<BoundedReadResponseBodyOptions, 'response'> & {
   readonly response: ResponseWithBody
 }
