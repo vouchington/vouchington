@@ -3,8 +3,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { asksThenStays, renderWithSiteLink, typeInto } from '@/test-helpers/unsaved-changes'
-import { Personal } from './personal'
-import { useEvalWorkspace } from './use-eval-workspace'
+import { Personal } from '../personal'
+import { useEvalWorkspace } from '../use-eval-workspace'
 import type { Workspace } from '@/types/evals'
 
 vi.mock(import('next/navigation'), () => navMockModule)

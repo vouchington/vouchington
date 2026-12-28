@@ -13,10 +13,10 @@ import {
   makeCopyrightEmailQueuePage,
 } from '@/test-helpers/components/copyright/copyright-email-review'
 import { makeBusyUsStaffCase } from '@/test-helpers/api-responses/copyright-staff-case'
-import { CopyrightStaffGuestCapability } from './copyright-staff-guest-capability'
-import { CopyrightStaffQueue } from './copyright-staff-queue'
-import { CopyrightEmailLegalProcessAction } from './copyright-email-legal-process-action'
-import type { SubmitReview } from './copyright-staff-review-buttons'
+import { CopyrightStaffGuestCapability } from '../copyright-staff-guest-capability'
+import { CopyrightStaffQueue } from '../copyright-staff-queue'
+import { CopyrightEmailLegalProcessAction } from '../copyright-email-legal-process-action'
+import type { SubmitReview } from '../copyright-staff-review-buttons'
 
 vi.mock(import('next/navigation'), () => navMockModule)
 vi.mock(import('@/lib/api/client/copyright-email-intakes'), () => intakesClient)
@@ -29,7 +29,7 @@ vi.mock(import('@/lib/api/client/copyright-guest'), () => ({
 vi.mock(import('@/lib/api/client/copyright-notices'), () => ({
   listCopyrightReviewQueue: vi.fn<VitestLooseMock>(),
 }))
-vi.mock(import('./copyright-staff-guest-capability-rows'), () => ({
+vi.mock(import('../copyright-staff-guest-capability-rows'), () => ({
   CopyrightGuestCapabilityRows: ({ onRequest }: { onRequest: (id: string) => void }) => (
     <button
       data-testid='ask'
@@ -40,7 +40,7 @@ vi.mock(import('./copyright-staff-guest-capability-rows'), () => ({
     </button>
   ),
 }))
-vi.mock(import('./copyright-staff-case'), () => ({
+vi.mock(import('../copyright-staff-case'), () => ({
   CopyrightStaffCase: ({ submit }: { submit: SubmitReview }) => (
     <button
       data-testid='decide'

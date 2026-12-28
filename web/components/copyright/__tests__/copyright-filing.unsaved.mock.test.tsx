@@ -12,12 +12,12 @@ import {
 } from '@/lib/api/client/copyright-notices'
 import { makeCopyrightEuNoticeResponse } from '@/test-helpers/api-responses/copyright'
 import { makeCopyrightEuRedressResponse } from '@/test-helpers/api-responses/copyright-eu'
-import { CopyrightEuComplaintForm } from './copyright-eu-complaint-form'
-import { CopyrightEuNoticeForm } from './copyright-eu-notice-form'
-import { CopyrightGuestFilingForm } from './copyright-guest-filing-form'
-import { CopyrightAppealForm } from './copyright-appeal-form'
-import { CopyrightNoticeForm } from './copyright-notice-form'
-import { CopyrightCounterNoticeForm } from './copyright-response-forms'
+import { CopyrightEuComplaintForm } from '../copyright-eu-complaint-form'
+import { CopyrightEuNoticeForm } from '../copyright-eu-notice-form'
+import { CopyrightGuestFilingForm } from '../copyright-guest-filing-form'
+import { CopyrightAppealForm } from '../copyright-appeal-form'
+import { CopyrightNoticeForm } from '../copyright-notice-form'
+import { CopyrightCounterNoticeForm } from '../copyright-response-forms'
 
 vi.mock(import('next/navigation'), () => navMockModule)
 vi.mock(import('@/lib/auth/context'), () => ({
@@ -34,10 +34,10 @@ vi.mock(import('@/hooks/use-turnstile-token'), () => ({
 }))
 vi.mock(import('@/components/shared/turnstile-field'), () => ({ TurnstileField: () => <span /> }))
 vi.mock(import('@/hooks/use-content-limits'), () => ({ useContentLimits: () => null }))
-vi.mock(import('./copyright-notice-target-picker'), () => ({
+vi.mock(import('../copyright-notice-target-picker'), () => ({
   CopyrightNoticeTargetPicker: () => <span />,
 }))
-vi.mock(import('./copyright-filer-disclosure'), () => ({
+vi.mock(import('../copyright-filer-disclosure'), () => ({
   CopyrightFilerDisclosure: () => <span />,
 }))
 vi.mock(import('@/lib/api/client/copyright-guest'), () => ({

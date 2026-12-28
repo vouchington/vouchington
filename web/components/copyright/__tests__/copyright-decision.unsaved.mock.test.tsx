@@ -4,11 +4,11 @@ import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { asksThenStays, renderWithSiteLink, typeInto } from '@/test-helpers/unsaved-changes'
 import { makeCopyrightStaffQueueItem } from '@/test-helpers/api-responses/copyright'
 import { makeCopyrightEmailIntake } from '@/test-helpers/components/copyright/copyright-email-review'
-import { createCopyrightEmailApprovalDraft } from './copyright-email-approval-model'
-import { createCopyrightEmailCorrespondenceDraft } from './copyright-email-correspondence-model'
-import { CopyrightEmailReviewDetail } from './copyright-email-review-detail'
-import { CopyrightStaffTerritorialComplaintReview } from './copyright-staff-territorial-complaint-review'
-import { CopyrightStaffTerritorialDecision } from './copyright-staff-territorial-decision'
+import { createCopyrightEmailApprovalDraft } from '../copyright-email-approval-model'
+import { createCopyrightEmailCorrespondenceDraft } from '../copyright-email-correspondence-model'
+import { CopyrightEmailReviewDetail } from '../copyright-email-review-detail'
+import { CopyrightStaffTerritorialComplaintReview } from '../copyright-staff-territorial-complaint-review'
+import { CopyrightStaffTerritorialDecision } from '../copyright-staff-territorial-decision'
 
 vi.mock(import('next/navigation'), () => navMockModule)
 

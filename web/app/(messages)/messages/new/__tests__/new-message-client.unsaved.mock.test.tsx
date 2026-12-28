@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { asksThenStays, renderWithSiteLink, typeInto } from '@/test-helpers/unsaved-changes'
 import { createDirectConversation, sendDirectMessage } from '@/lib/api/client/messages'
-import { NewMessageClient } from './new-message-client'
+import { NewMessageClient } from '../new-message-client'
 
 const mockNav = createNavMock()
 
