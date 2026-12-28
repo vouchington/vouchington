@@ -12,11 +12,9 @@ const mockTreeState = vi.hoisted(() => ({
   },
   sort: 'new' as 'new' | 'best',
   setSort: vi.fn<(value: 'new' | 'best') => void>(),
-  setQuoteMarkdown: vi.fn<(value: string) => void>(),
-  setReplyToId: vi.fn<(value: string | null) => void>(),
+  setReply: vi.fn<(value: { id: string; quoteMarkdown: string } | null) => void>(),
   collapsedIds: new Set<string>(),
-  replyToId: null as string | null,
-  quoteMarkdown: '',
+  reply: null,
   handleToggleCollapse: vi.fn<(id: string) => void>(),
   handleCommentAdded: vi.fn<(parentId: string, comment: Post, html?: string) => void>(),
 }))
@@ -116,8 +114,7 @@ function makeComment(overrides: Partial<Post> = {}): Post {
 describe('CommentTree quote locking', () => {
   beforeEach(() => {
     getCommentNodes.mockReset()
-    mockTreeState.setQuoteMarkdown.mockClear()
-    mockTreeState.setReplyToId.mockClear()
+    mockTreeState.setReply.mockClear()
   })
 
   it('does not quote an individually locked comment', () => {
@@ -137,8 +134,7 @@ describe('CommentTree quote locking', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Quote comment-1' }))
 
-    expect(mockTreeState.setQuoteMarkdown).not.toHaveBeenCalled()
-    expect(mockTreeState.setReplyToId).not.toHaveBeenCalled()
+    expect(mockTreeState.setReply).not.toHaveBeenCalled()
   })
 
   it('threads rootPostSlug into quote markdown and CommentNode while keeping rootPostId UUID', () => {
@@ -164,9 +160,12 @@ describe('CommentTree quote locking', () => {
 
     fireEvent.click(quoteBtn)
 
-    expect(mockTreeState.setQuoteMarkdown).toHaveBeenCalledWith(
-      expect.stringContaining('/discussion/readable-post-slug/comment/comment-42'),
+    expect(mockTreeState.setReply).toHaveBeenCalledWith({
+      id: 'comment-42',
+      quoteMarkdown: expect.stringContaining('/discussion/readable-post-slug/comment/comment-42'),
+    })
+    expect(mockTreeState.setReply).not.toHaveBeenCalledWith(
+      expect.objectContaining({ quoteMarkdown: expect.stringContaining(uuid) }),
     )
-    expect(mockTreeState.setQuoteMarkdown).not.toHaveBeenCalledWith(expect.stringContaining(uuid))
   })
 })

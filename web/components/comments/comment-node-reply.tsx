@@ -17,7 +17,6 @@ export function CommentNodeReplyForm({
   return (
     <div className='mb-3'>
       <CommentReplyForm
-        key={quoteMarkdown}
         parentId={postId}
         rootId={rootPostId}
         onSuccess={(newComment, html) => {

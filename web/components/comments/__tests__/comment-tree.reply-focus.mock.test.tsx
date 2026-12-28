@@ -10,6 +10,11 @@ import { previewMarkdown } from '@/lib/api/client/markdown'
 import { createPost } from '@/lib/api/client/post-mutations'
 import type { User } from '@/types/user'
 
+vi.mock(import('@/lib/api/client/bookmarks'), () => ({
+  bookmarkEntity: vi.fn<VitestLooseMock>().mockResolvedValue({}),
+  unbookmarkEntity: vi.fn<VitestLooseMock>().mockResolvedValue(undefined),
+}))
+
 function openReply() {
   renderWithAuth(
     <CommentTree
@@ -57,6 +62,44 @@ describe('CommentTree reply focus', () => {
       expect(screen.queryByTestId('comment-reply-textarea')).toBeNull()
     })
     expect(opener).toHaveFocus()
+  })
+
+  async function submitPendingReply() {
+    const preview = Promise.withResolvers<Awaited<ReturnType<typeof previewMarkdown>>>()
+    vi.mocked(createPost).mockResolvedValueOnce({ post: makeComment('3', '2', 'carol') })
+    vi.mocked(previewMarkdown).mockReturnValueOnce(preview.promise)
+    const { opener, form } = openReply()
+    fireEvent.change(form.getByTestId('comment-reply-textarea'), { target: { value: 'First' } })
+    await act(async () => {
+      fireEvent.click(form.getByTestId('comment-reply-submit'))
+    })
+    return { opener, preview }
+  }
+
+  it('closes the submitted reply even if the thread is collapsed when it finishes', async () => {
+    const { preview } = await submitPendingReply()
+    const toggle = screen.getAllByTestId('comment-node-header-toggle-thread')[0]!
+    fireEvent.click(toggle)
+    expect(screen.queryByTestId('comment-reply-textarea')).toBeNull()
+    await act(async () => preview.resolve({ html: 'First' }))
+    await act(async () => {
+      fireEvent.click(toggle)
+    })
+    expect(screen.getByText('First')).toBeVisible()
+    expect(screen.queryByTestId('comment-reply-textarea')).toBeNull()
+  })
+
+  it('preserves a draft reopened on the same comment while its earlier reply finishes', async () => {
+    const { opener, preview } = await submitPendingReply()
+    fireEvent.click(opener)
+    fireEvent.click(opener)
+    const draft = screen.getByTestId('comment-reply-textarea')
+    draft.focus()
+    fireEvent.change(draft, { target: { value: 'Second' } })
+    await act(async () => preview.resolve({ html: 'First' }))
+    expect(screen.getByText('First')).toBeVisible()
+    expect(screen.getByTestId('comment-reply-textarea')).toHaveValue('Second')
+    expect(draft).toHaveFocus()
   })
 
   it.each(['comment-reply-button', 'comment-node-actions-quote'])(
