@@ -5,6 +5,8 @@ import type { UnreadCount, NotificationsUnreadSummaryResponseBody } from '@/type
 import { getMyUnreadNotificationsSummaryClient } from '@/lib/api/client/my'
 import { EMPTY_NOTIFICATION_HYDRATION } from './empty-notification-hydration'
 import { unreadEventName } from './unread-event'
+import { subscribeNotificationChanges } from './notification-changes'
+import { removeNotification, previewAfterDeletion } from './inbox-preview'
 import { startUnreadPoll } from './unread-poll'
 
 const EMPTY_SUMMARY: NotificationsUnreadSummaryResponseBody = {
@@ -24,8 +26,11 @@ interface InboxSnapshot {
 
 export function createInboxStore(userId: string, loadFailureMessage: string) {
   let requestId = 0
+  let previewObservedAtUs = 0
+  const deletedIds = new Set<string>()
   const eventName = unreadEventName(userId)
   let poll: ReturnType<typeof startUnreadPoll> | undefined
+  let unsubscribeChanges: (() => void) | undefined
   let snapshot: InboxSnapshot = { loading: false, summary: EMPTY_SUMMARY }
   const listeners = new Set<() => void>()
 
@@ -41,11 +46,15 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
         receive: observation => applyCount(observation, false),
       })
       window.addEventListener(eventName, onPageCount)
+      unsubscribeChanges = subscribeNotificationChanges(userId, change => {
+        if (change.kind === 'deleted' && change.wasUnread) removeDeleted(change.id)
+      })
     }
     return () => {
       listeners.delete(listener)
       if (listeners.size === 0) {
         window.removeEventListener(eventName, onPageCount)
+        unsubscribeChanges?.()
         poll?.stop()
         poll = undefined
         invalidateInflightRequests()
@@ -110,19 +119,15 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
     applyCount(receipt, true, removeNotification(snapshot.summary, notificationId))
   }
 
-  // Deletes are queued. Keep the estimate local until the next observed count.
   function removeDeleted(notificationId: string) {
+    // Both views can finish a queued delete before the worker removes the row.
+    const shown = snapshot.summary.results.some(row => row.id === notificationId)
+    if (deletedIds.has(notificationId) && !shown) return
+    deletedIds.add(notificationId)
+    const summary = previewAfterDeletion(snapshot.summary, notificationId, previewObservedAtUs)
+    if (summary === snapshot.summary) return
     invalidateInflightRequests()
-    const summary = removeNotification(snapshot.summary, notificationId)
-    setInboxSnapshot({
-      summary: {
-        ...summary,
-        unread_count: Math.max(
-          summary.unread_count_capped ? Math.max(1, summary.results.length) : 0,
-          summary.unread_count - 1,
-        ),
-      },
-    })
+    setInboxSnapshot({ summary })
   }
 
   async function refreshInboxStore(signal?: AbortSignal) {
@@ -132,6 +137,7 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
     try {
       const summary = await getMyUnreadNotificationsSummaryClient(signal)
       if (nextRequestId !== requestId || signal?.aborted) return
+      previewObservedAtUs = summary.unread_count_observed_at_us
       applyCount(summary, true, summary)
     } catch (err) {
       if (signal) {
@@ -156,21 +162,6 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
     refreshInboxStore,
     invalidateInflightRequests,
     removeFromInbox,
-    removeDeleted,
     applyCount,
-  }
-}
-
-function removeNotification(
-  summary: NotificationsUnreadSummaryResponseBody,
-  notificationId: string,
-): NotificationsUnreadSummaryResponseBody {
-  const results = summary.results.filter(result => result.id !== notificationId)
-  return {
-    ...summary,
-    results,
-    notifications: Object.fromEntries(
-      Object.entries(summary.notifications).filter(([id]) => id !== notificationId),
-    ),
   }
 }
