@@ -7,6 +7,7 @@ import { buildCommentNodeData, combineCommentResults } from './comment-tree-util
 import { fetchPostDescendants } from '@/lib/api/client/posts'
 import { useCommentCollapse } from './use-comment-collapse'
 import { sortCommentTree } from './sort-comment-tree'
+import { rememberReplyPosition, restoreReplyPositions } from './reply-positions'
 import {
   applyCommentChange,
   applyEditPreview,
@@ -57,9 +58,13 @@ export function useCommentTreeState({
   const electionsMap = merged.post_elections
   const electionVotesMap = merged.election_votes
 
-  const loadedById = localCommentCopies(loadedComments, held)
+  const loadedById = localCommentCopies(loadedComments, held, postsMap)
   const extraComments = Array.from(loadedById.values(), copy => copy.post)
-  const allResults = combineCommentResults(data.results, extraComments)
+  const allResults = restoreReplyPositions(
+    combineCommentResults(data.results, extraComments),
+    held,
+    postsMap,
+  )
 
   const mergedPostsMap: Record<string, Post> = {}
   const markdownToHtml: Record<string, string | null> = {}
@@ -145,7 +150,12 @@ export function useCommentTreeState({
 
   function handleCommentChanged(id: string, change: CommentChange) {
     const server = serverPosts.get(id)!
-    setHeld(prev => ({ ...prev, [id]: holdCommentChange(prev[id] ?? {}, change, server) }))
+    setHeld(prev => {
+      const next = { ...prev, [id]: holdCommentChange(prev[id] ?? {}, change, server) }
+      return change.kind === 'deleted'
+        ? rememberReplyPosition(next, server, allResults, mergedPostsMap)
+        : next
+    })
     // A later page or expanded subtree can include a reply approved after the tab's
     // snapshot. Its creation time cannot tell us whether the total included it.
     if (change.kind === 'deleted' && server.clearance_status === 'approved') refresh()

@@ -13,10 +13,18 @@ export interface LoadedComment {
 export function localCommentCopies(
   loaded: LoadedComment[],
   held: Record<string, HeldCommentChange>,
+  served: Record<string, Post>,
 ) {
   const byId = new Map(loaded.map(copy => [copy.post.id, copy]))
-  for (const { deleted } of Object.values(held)) {
+  for (const { deleted, placeholderParent } of Object.values(held)) {
     if (deleted) byId.set(deleted.id, { post: deleted, html: null, over: undefined })
+    else if (
+      placeholderParent &&
+      !served[placeholderParent.id] &&
+      !byId.has(placeholderParent.id)
+    ) {
+      byId.set(placeholderParent.id, { post: placeholderParent, html: null, over: undefined })
+    }
   }
   return byId
 }
