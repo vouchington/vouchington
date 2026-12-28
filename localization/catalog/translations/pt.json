@@ -7879,6 +7879,8 @@
 {"id":"copy.shared.requestError.archiveUpdate","value":"Não foi possível alterar o estado de arquivamento"},
 {"id":"copy.shared.requestError.authentication","value":"Não foi possível entrar. Tente novamente."},
 {"id":"copy.shared.requestError.backfills","value":"Não foi possível carregar as tarefas de preenchimento"},
+{"id":"copy.shared.requestError.banAppealUnavailable","value":"Não é mais possível recorrer deste banimento. Sua declaração não foi enviada. Você pode copiá-la abaixo."},
+{"id":"copy.shared.requestError.banChanged","value":"Este banimento não pode mais ser suspenso. Confira o histórico de banimentos."},
 {"id":"copy.shared.requestError.bluesky","value":"Não foi possível iniciar o login no Bluesky"},
 {"id":"copy.shared.requestError.cacheGroups","value":"Não foi possível carregar os grupos de cache"},
 {"id":"copy.shared.requestError.communityUpdate","value":"Não foi possível atualizar a comunidade"},

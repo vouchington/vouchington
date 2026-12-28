@@ -49,7 +49,8 @@ export function AppealDialog({
   postId,
   postRemovalKind,
   suspension,
-}: AppealDialogProps) {
+  onBanUnavailable,
+}: AppealDialogProps & { onBanUnavailable?: (statement: string) => void }) {
   const t = useTranslations()
   const [open, setOpen] = useState(false)
 
@@ -109,6 +110,7 @@ export function AppealDialog({
           targetId={targetId}
           postRemovalKind={postRemovalKind}
           onSuccess={() => setOpen(false)}
+          onBanUnavailable={onBanUnavailable}
         />
       </DialogContent>
     </Dialog>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -17,9 +18,12 @@ import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { createModerationAppeal } from '@/lib/api/client/appeals'
 import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { APPEAL_REASONS, type AppealReason } from './appeal-reasons'
-
-type ValidationError = { field: 'reason' | 'statement'; message: string }
+import {
+  APPEAL_REASONS,
+  type AppealReason,
+  validateAppeal,
+  type ValidationError,
+} from './appeal-reasons'
 
 const validationErrorId = 'appeal-form-validation-error'
 
@@ -28,6 +32,7 @@ interface AppealFormProps {
   targetId?: string
   postRemovalKind?: 'platform' | 'community'
   onSuccess?: () => void
+  onBanUnavailable?: (statement: string) => void
 }
 
 export function AppealForm({
@@ -35,6 +40,7 @@ export function AppealForm({
   targetId,
   postRemovalKind,
   onSuccess: onSuccessProp,
+  onBanUnavailable,
 }: AppealFormProps) {
   const t = useTranslations()
   const router = useRouter()
@@ -48,28 +54,9 @@ export function AppealForm({
   async function handleSubmit() {
     if (isPending || isRefreshing) return
     const trimmedStatement = statement.trim()
-    if (!reason) {
-      setValidationError({
-        field: 'reason',
-        message: t('extracted.appeals.appealForm.pleaseSelectAReason_c1776fc7'),
-      })
-      return
-    }
-    if (trimmedStatement.length === 0) {
-      setValidationError({
-        field: 'statement',
-        message: t('extracted.appeals.appealForm.pleaseProvideAStatement_224dea3d'),
-      })
-      return
-    }
-    if (trimmedStatement.length > 3800) {
-      setValidationError({
-        field: 'statement',
-        message: t('extracted.appeals.appealForm.statementMustBe3800Characters_a7d6b03f'),
-      })
-      return
-    }
-    setValidationError(null)
+    const validation = validateAppeal(reason, trimmedStatement, t)
+    setValidationError(validation)
+    if (validation) return
 
     const reasonLabel = APPEAL_REASONS.find(r => r.value === reason)?.label ?? reason
     const appealReason = `[${reasonLabel}] ${trimmedStatement}`
@@ -83,14 +70,23 @@ export function AppealForm({
           appeal_reason: appealReason,
           cf_turnstile_response: turnstile.token ?? undefined,
         })
-        if (result.isDuplicate) {
-          onSuccess(t('extracted.appeals.appealForm.youAlreadyHaveAPendingAppeal_f6354d0e'))
-        } else {
-          onSuccess(t('extracted.appeals.appealForm.appealSubmittedYouWillBeNotified_e79910fb'))
-        }
+        onSuccess(
+          result.isDuplicate
+            ? t('extracted.appeals.appealForm.youAlreadyHaveAPendingAppeal_f6354d0e')
+            : t('extracted.appeals.appealForm.appealSubmittedYouWillBeNotified_e79910fb'),
+        )
         onSuccessProp?.()
         startRefreshing(() => router.refresh())
       } catch (err) {
+        if (
+          targetType === 'ban' &&
+          onBanUnavailable &&
+          err instanceof ApiError &&
+          err.status === 404
+        ) {
+          onBanUnavailable(statement)
+          return
+        }
         onError(err, {
           fallback: t('extracted.appeals.appealForm.failedToSubmitAppeal_b909cc9f'),
           tags: { form: 'appeal-form' },

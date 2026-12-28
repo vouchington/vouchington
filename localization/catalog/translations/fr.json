@@ -7879,6 +7879,8 @@
 {"id":"copy.shared.requestError.archiveUpdate","value":"Impossible de modifier le statut d’archivage"},
 {"id":"copy.shared.requestError.authentication","value":"Échec de la connexion. Réessayez."},
 {"id":"copy.shared.requestError.backfills","value":"Impossible de charger les tâches de rattrapage"},
+{"id":"copy.shared.requestError.banAppealUnavailable","value":"Ce bannissement ne peut plus faire l’objet d’un appel. Votre déclaration n’a pas été envoyée. Vous pouvez la copier ci-dessous."},
+{"id":"copy.shared.requestError.banChanged","value":"Ce bannissement ne peut plus être levé. Consultez l’historique des bannissements."},
 {"id":"copy.shared.requestError.bluesky","value":"Impossible de lancer la connexion à Bluesky"},
 {"id":"copy.shared.requestError.cacheGroups","value":"Impossible de charger les groupes de cache"},
 {"id":"copy.shared.requestError.communityUpdate","value":"Impossible de mettre à jour la communauté"},

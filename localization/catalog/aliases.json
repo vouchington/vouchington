@@ -11390,6 +11390,8 @@
 {"alias":"shared.requestError.archiveUpdate","consumer":"web","copyId":"copy.shared.requestError.archiveUpdate"},
 {"alias":"shared.requestError.authentication","consumer":"web","copyId":"copy.shared.requestError.authentication"},
 {"alias":"shared.requestError.backfills","consumer":"web","copyId":"copy.shared.requestError.backfills"},
+{"alias":"shared.requestError.banAppealUnavailable","consumer":"web","copyId":"copy.shared.requestError.banAppealUnavailable"},
+{"alias":"shared.requestError.banChanged","consumer":"web","copyId":"copy.shared.requestError.banChanged"},
 {"alias":"shared.requestError.bluesky","consumer":"web","copyId":"copy.shared.requestError.bluesky"},
 {"alias":"shared.requestError.cacheGroups","consumer":"web","copyId":"copy.shared.requestError.cacheGroups"},
 {"alias":"shared.requestError.communityUpdate","consumer":"web","copyId":"copy.shared.requestError.communityUpdate"},

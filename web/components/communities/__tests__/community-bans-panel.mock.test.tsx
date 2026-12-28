@@ -67,11 +67,11 @@ function makeData(bans: CommunityBan[], hasNext = false): CommunityBansResponseB
   }
 }
 
-function renderPanel(bans: CommunityBan[]) {
+function renderPanel(bans: CommunityBan[], hasNext = false) {
   return render(
     <CommunityBansPanel
       community={makeCommunity()}
-      initialData={makeData(bans)}
+      initialData={makeData(bans, hasNext)}
     />,
   )
 }
@@ -82,12 +82,7 @@ describe('CommunityBansPanel', () => {
   })
 
   it('renders the empty state when there are no bans', () => {
-    render(
-      <CommunityBansPanel
-        community={makeCommunity()}
-        initialData={makeData([])}
-      />,
-    )
+    renderPanel([])
     expect(screen.getByTestId('community-bans-empty')).toBeInTheDocument()
   })
 
@@ -136,8 +131,34 @@ describe('CommunityBansPanel', () => {
     expect(screen.getByText('Activo')).toBeVisible()
     expect(screen.getByText('Levantado')).toBeVisible()
     expect(screen.getByText('Vencido')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Levantar ban' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Levantar baneo' })).toBeVisible()
     expect(screen.queryByText('u-1')).not.toBeInTheDocument()
+  })
+
+  it('refreshes history after another moderator lifts a ban', async () => {
+    mockLiftBan.mockRejectedValueOnce(new ApiError('Not found', 404))
+    mockFetchCommunityBans.mockResolvedValueOnce(
+      makeData([makeBan({ lifted_at: '2026-02-01T00:00:00.000Z' })]),
+    )
+    renderPanel([makeBan()])
+    fireEvent.click(screen.getByTestId('community-ban-lift'))
+    expect(await screen.findByText('Lifted')).toBeVisible()
+    expect(screen.queryByTestId('community-ban-lift')).not.toBeInTheDocument()
+  })
+
+  it.each([true, false])('retries history after a 404 with hasNext=%s', async hasNext => {
+    mockLiftBan.mockRejectedValueOnce(new ApiError('Not found', 404))
+    mockFetchCommunityBans
+      .mockRejectedValueOnce(new Error('Offline'))
+      .mockResolvedValueOnce(
+        makeData([makeBan({ lifted_at: '2026-02-01T00:00:00.000Z' })], hasNext),
+      )
+    renderPanel([makeBan()], hasNext)
+    fireEvent.click(screen.getByTestId('community-ban-lift'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('Lifted')).toBeVisible()
+    expect(mockFetchCommunityBans).toHaveBeenLastCalledWith('test-community')
+    expect(screen.queryByTestId('community-ban-lift')).not.toBeInTheDocument()
   })
 
   it('lifts a ban and refreshes', async () => {
@@ -156,16 +177,11 @@ describe('CommunityBansPanel', () => {
 
   it('lifts only the selected ban and keeps sibling bans unchanged', async () => {
     mockLiftBan.mockResolvedValueOnce({ lifted_ban_ids: ['ban-active'] })
-    render(
-      <CommunityBansPanel
-        community={makeCommunity()}
-        initialData={makeData([
-          makeBan({ id: 'ban-active' }),
-          makeBan({ id: 'ban-active-timed', expires_at: '2999-01-01T00:00:00.000Z' }),
-          makeBan({ id: 'ban-expired', expires_at: '2000-01-01T00:00:00.000Z' }),
-        ])}
-      />,
-    )
+    renderPanel([
+      makeBan({ id: 'ban-active' }),
+      makeBan({ id: 'ban-active-timed', expires_at: '2999-01-01T00:00:00.000Z' }),
+      makeBan({ id: 'ban-expired', expires_at: '2000-01-01T00:00:00.000Z' }),
+    ])
 
     fireEvent.click(screen.getAllByTestId('community-ban-lift')[0]!)
 
@@ -178,18 +194,9 @@ describe('CommunityBansPanel', () => {
   })
 
   it('disables all lift actions until the pending request completes', async () => {
-    let resolveLift!: (result: { lifted_ban_ids: string[] }) => void
-    mockLiftBan.mockReturnValueOnce(
-      new Promise(resolve => {
-        resolveLift = resolve
-      }),
-    )
-    render(
-      <CommunityBansPanel
-        community={makeCommunity()}
-        initialData={makeData([makeBan(), makeBan({ id: 'ban-2' })])}
-      />,
-    )
+    const lift = Promise.withResolvers<{ lifted_ban_ids: string[] }>()
+    mockLiftBan.mockReturnValueOnce(lift.promise)
+    renderPanel([makeBan(), makeBan({ id: 'ban-2' })])
     const buttons = screen.getAllByTestId('community-ban-lift')
     fireEvent.click(buttons[0]!)
     expect(buttons[0]).toBeDisabled()
@@ -197,18 +204,13 @@ describe('CommunityBansPanel', () => {
     for (const button of screen.getAllByRole('button', { name: 'Lift all bans' })) {
       expect(button).toBeDisabled()
     }
-    resolveLift({ lifted_ban_ids: ['ban-1'] })
+    lift.resolve({ lifted_ban_ids: ['ban-1'] })
     await waitFor(() => expect(screen.getByTestId('community-ban-lift')).toBeEnabled())
   })
 
   it('confirms lift all and applies only the returned ban ids', async () => {
     mockLiftAllBans.mockResolvedValueOnce({ lifted_ban_ids: ['ban-1', 'ban-2'] })
-    render(
-      <CommunityBansPanel
-        community={makeCommunity()}
-        initialData={makeData([makeBan(), makeBan({ id: 'ban-2' })])}
-      />,
-    )
+    renderPanel([makeBan(), makeBan({ id: 'ban-2' })])
     fireEvent.click(screen.getAllByRole('button', { name: 'Lift all bans' })[0]!)
     expect(mockLiftAllBans).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('alertdialog').querySelector('button:last-child')!)
@@ -276,21 +278,17 @@ describe('CommunityBansPanel', () => {
     expect(screen.queryByTestId('community-ban-lift')).not.toBeInTheDocument()
   })
 
-  it('loads more bans when paginated', async () => {
-    mockFetchCommunityBans.mockResolvedValueOnce(
-      makeData([makeBan({ id: 'ban-2', user_id: 'u-2' })]),
-    )
-    render(
-      <CommunityBansPanel
-        community={makeCommunity()}
-        initialData={makeData([makeBan()], true)}
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
-
-    await waitFor(() =>
-      expect(mockFetchCommunityBans).toHaveBeenCalledWith('test-community', 'cursor'),
-    )
+  it('continues pagination after retrying a refresh', async () => {
+    mockLiftBan.mockRejectedValueOnce(new ApiError('Not found', 404))
+    mockFetchCommunityBans
+      .mockRejectedValueOnce(new Error('Offline'))
+      .mockResolvedValueOnce(makeData([makeBan()], true))
+      .mockResolvedValueOnce(makeData([makeBan({ id: 'ban-2' })]))
+    renderPanel([makeBan()], true)
+    fireEvent.click(screen.getByTestId('community-ban-lift'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
+    await waitFor(() => expect(screen.getAllByTestId('community-ban-row')).toHaveLength(2))
+    expect(mockFetchCommunityBans).toHaveBeenLastCalledWith('test-community', 'cursor')
   })
 })
