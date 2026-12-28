@@ -2,6 +2,7 @@ import { read, write } from '@data-stores/psql'
 import { createTestUser } from './entities/users.mts'
 import {
   createDeliveredMembershipEffectForRetention,
+  createLeftBillingReportsForRetention,
   createEndedMembershipRenewalNoticeForRetention,
 } from './membership-operational-retention.mts'
 import sql from 'sql-template-strings'
@@ -109,7 +110,7 @@ export async function readMembershipContinuationOutsideState(
   return rows
 }
 
-/** The two scoped membership families share one continuation while retaining excluded neighbors. */
+/** The scoped membership families share one continuation while retaining excluded neighbors. */
 export async function createMembershipContinuationFixture() {
   const at = new Date('2001-01-01T00:00:00Z')
   const now = new Date('2002-01-01T00:00:00Z')
@@ -119,6 +120,10 @@ export async function createMembershipContinuationFixture() {
     (await createTestUser()).id,
     at,
   )
+  const reports = await createLeftBillingReportsForRetention((await createTestUser()).id, [
+    new Date('2000-01-01'),
+    new Date('2000-01-02'),
+  ])
   const firstNotice = await createEndedMembershipRenewalNoticeForRetention(
     (await createTestUser()).id,
     at,
@@ -145,13 +150,18 @@ export async function createMembershipContinuationFixture() {
   )
   const options = {
     retention: {
-      families: ['deliveredMembershipEntitlementEffects', 'endedMembershipRenewalNotices'] as const,
+      families: [
+        'deliveredMembershipEntitlementEffects',
+        'stripeLeftBillingReports',
+        'endedMembershipRenewalNotices',
+      ] as const,
       deliveredMembershipEntitlementEffects: {
         recordIds: [firstEffect.effectId, secondEffect.effectId],
         now,
         batchSize: 1,
         maxBatches: 1,
       },
+      stripeLeftBillingReports: { recordIds: reports, now, batchSize: 1 },
       endedMembershipRenewalNotices: {
         recordIds: [firstNotice, secondNotice, thirdNotice],
         now,
