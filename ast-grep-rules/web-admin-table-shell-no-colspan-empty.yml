@@ -1,7 +1,7 @@
 id: web-admin-table-shell-no-colspan-empty
 language: Tsx
 severity: error
-message: Render AdminTableShell empty states via isEmpty and emptyMessage instead of a colSpan table cell so empty text is not clipped inside the horizontal scroll region.
+message: Do not render <td colSpan> cells inside <AdminTableShell> (all colSpan cells are disallowed, not only empty states); render empty states via isEmpty and emptyMessage so empty text is not clipped inside the horizontal scroll region.
 files:
   - web/app/**/*.tsx
   - web/components/**/*.tsx

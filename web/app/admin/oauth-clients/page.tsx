@@ -65,7 +65,7 @@ export default async function AdminOAuthClientsPage({
       >
         <ButtonGroup
           aria-label={t('extracted.oauthClients.page.verificationStatus_aedfff7e')}
-          className='shrink-0 flex-nowrap'
+          className='sm:shrink-0 sm:flex-nowrap'
         >
           {filters.map(filter => (
             <Button
