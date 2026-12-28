@@ -65,8 +65,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     fi; \
     NODE_ENV=production pnpm --dir web exec next build
 
-# Delete build-time source maps from the standalone runtime output. Saves ~0.65 MiB.
-RUN find /app/web/.next/standalone /app/web/.next/static -type f -name '*.map' -delete 2>/dev/null || true
+# Delete build-time source maps and Next.js file-trace manifests (*.nft.json) from the
+# standalone runtime output; neither is read at run time.
+RUN find /app/web/.next/standalone /app/web/.next/static -type f \( -name '*.map' -o -name '*.nft.json' \) -delete 2>/dev/null || true
 
 # Trivy discovers npm packages by their node_modules paths. Keep only the manifests
 # traced by Next before compilation drops those paths, outside /app so the server
