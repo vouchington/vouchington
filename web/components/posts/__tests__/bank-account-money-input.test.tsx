@@ -57,10 +57,12 @@ describe('BankAccountMoneyInput', () => {
   })
 
   it.each([
-    ['dp-ba-bonus', 'Bank bonus', 'es'],
-    ['dp-cc-limit', 'Credit limit', 'fr'],
-    ['dp-profile-income-minimum', 'Income minimum', 'pt'],
-  ])('accepts a locale decimal in the shared %s money path', (id, label, locale) => {
+    ['dp-ba-bonus', 'Bank bonus', 'es', '12,34', 1234],
+    ['dp-cc-limit', 'Credit limit', 'fr', '12,34', 1234],
+    ['dp-profile-income-minimum', 'Income minimum', 'pt', '12,34', 1234],
+    ['dp-ba-bonus', 'Bank bonus', 'en', '1,234.56', 123_456],
+    ['dp-ba-bonus', 'Bank bonus', 'pt', '1.234,56', 123_456],
+  ] as const)('%s (%s, %s) accepts pasted %s as %i cents', (id, label, locale, draft, amount) => {
     const onChange = vi.fn<(money: Money | null) => void>()
 
     function LocalizedControlledInput() {
@@ -86,10 +88,11 @@ describe('BankAccountMoneyInput', () => {
     )
 
     const input = screen.getByLabelText(label)
-    fireEvent.change(input, { target: { value: '12,34' } })
+    fireEvent.input(input, { inputType: 'insertFromPaste', target: { value: draft } })
 
-    expect(input).toHaveValue('12,34')
-    expect(onChange).toHaveBeenCalledWith({ amount: 1234, currency: 'usd' })
+    expect(input).toHaveValue(draft)
+    expect(onChange).toHaveBeenCalledWith({ amount, currency: 'usd' })
+    expect(input).toBeValid()
   })
 
   it('retains a trailing decimal draft until subsequent cents make it valid', () => {
