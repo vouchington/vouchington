@@ -31535,6 +31535,9 @@
     "PublicLandingPage": {
       "additionalProperties": false,
       "properties": {
+        "is_search_indexable": {
+          "type": "boolean"
+        },
         "landing_page": {
           "additionalProperties": false,
           "properties": {
@@ -31764,9 +31767,19 @@
           },
           "required": ["__entity_type", "account_type", "display_name", "id", "markdown", "roles"],
           "type": "object"
+        },
+        "user_bio_html": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         }
       },
-      "required": ["landing_page", "user"],
+      "required": ["is_search_indexable", "landing_page", "user", "user_bio_html"],
       "type": "object"
     },
     "PublicPasskey": {

@@ -106,6 +106,7 @@ export const publicLandingPage: PublicLandingPage = {
     display_name: 'Alex Morgan',
     markdown: 'I publish practical card reviews and keep my referral links current.',
   },
+  user_bio_html: '<p>I publish practical card reviews and keep my referral links current.</p>',
   landing_page: landingPageWithItems,
   is_search_indexable: true,
 }

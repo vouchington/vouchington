@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ProxiedImage as Image } from '@/components/shared/proxied-image'
+import { MARKDOWN_CONTENT_FEATURES_RICH } from '@/components/shared/markdown-content-features'
 import { UserBioCopy } from '@/components/users/user-bio-copy'
 
 interface PublicLandingPageHeaderProps {
@@ -8,7 +9,7 @@ interface PublicLandingPageHeaderProps {
   profileImagePath: string | null
   subtitle?: string | null
   title: string
-  userMarkdown?: string | null
+  userBioHtml?: string | null
   detectedLanguage?: string | null
   username?: string | null
 }
@@ -19,7 +20,7 @@ export function PublicLandingPageHeader({
   profileImagePath,
   subtitle,
   title,
-  userMarkdown,
+  userBioHtml,
   detectedLanguage,
   username,
 }: PublicLandingPageHeaderProps) {
@@ -54,11 +55,12 @@ export function PublicLandingPageHeader({
           <p className='text-lg font-medium text-foreground'>{displayName}</p>
           {subtitle ? <p className='text-base text-muted-foreground'>{subtitle}</p> : null}
         </div>
-        {userMarkdown ? (
+        {userBioHtml ? (
           <UserBioCopy
-            markdown={userMarkdown}
+            html={userBioHtml}
             detectedLanguage={detectedLanguage}
-            className='max-w-2xl text-sm text-muted-foreground'
+            className='max-w-2xl text-sm text-muted-foreground [&_ol]:text-left [&_ul]:text-left'
+            features={MARKDOWN_CONTENT_FEATURES_RICH}
           />
         ) : null}
       </div>

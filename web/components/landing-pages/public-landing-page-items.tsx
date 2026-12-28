@@ -1,7 +1,6 @@
 import Link from 'next/link'
-import { MarkdownContent } from '@/components/shared/markdown-content'
 import { PostContentText } from '@/components/posts/post-content-text'
-import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
+import { createExcerpt } from '@vouchington/utils/seo-metadata'
 import { getProfileLinkHref, getProfileLinkLabel } from '@/lib/users/profile-link-href'
 import type { PublicLandingPage } from '@/types/landing-pages'
 import { appendUtm, isExternalHref, OUTBOUND_UTM } from '@/lib/url/utm'
@@ -116,12 +115,13 @@ function ReviewItem({
           fallback={t('extracted.landingPages.publicLandingPageItems.review_aff0766a')}
           className='text-lg font-semibold'
         />
-        <MarkdownContent
-          markdown={item.review.markdown}
-          lang={getEffectiveContentLanguage({
-            declaredLanguage: item.review.declared_language,
-            detectedLanguage: item.review.lingua_rs_detected_language,
-          })}
+        <PostContentText
+          as='p'
+          content={{
+            text: createExcerpt(item.review.markdown),
+            declared_language: item.review.declared_language,
+            lingua_rs_detected_language: item.review.lingua_rs_detected_language,
+          }}
           className='line-clamp-3 text-sm text-muted-foreground'
         />
       </div>

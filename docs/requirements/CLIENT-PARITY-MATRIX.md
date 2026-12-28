@@ -110,6 +110,7 @@ the clients repository yet.
 - Hide profile tabs that `user_metrics.lists_visible` says the viewer cannot open.
 - Read topic asides from `GET /api/v1/topics/:idOrSlug/relation-previews`.
 - Page a topic's parents and children independently, and show each total.
+- Show the owner’s bio on a public landing page from `user_bio_html`, not as raw Markdown.
 
 ### Topic claims
 
