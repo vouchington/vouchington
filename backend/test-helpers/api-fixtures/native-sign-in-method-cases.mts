@@ -1,4 +1,4 @@
-import { pageInfo, timestamp } from './data.mts'
+import { pageInfo, timestamp, user } from './data.mts'
 import type { ApiFixtureCase } from './types.mts'
 
 const account = {
@@ -23,6 +23,14 @@ const passkey = {
 }
 const totp = '/api/v1/auth/totp'
 const passkeys = '/api/v1/auth/passkeys'
+const registration = `${passkeys}/registration`
+const registrationChallenge = Buffer.alloc(32, 0x42).toString('base64url')
+const credentialId = Buffer.from('synthetic-new-credential').toString('base64url')
+const registrationCase = {
+  ...account,
+  method: 'POST',
+  migratedFrom: ['backend/api/v1/sessions-authentication/__tests__/auth-passkeys.test.mts'],
+} satisfies Partial<ApiFixtureCase>
 const verify = '/api/v1/auth/totp/setup/verification'
 const removal = {
   ...account,
@@ -56,6 +64,68 @@ export const nativeSignInMethodCases: ApiFixtureCase[] = [
     migratedFrom: [
       'backend/api/v1/sessions-authentication/__tests__/auth-passkeys-pagination.test.mts',
     ],
+  },
+  {
+    ...registrationCase,
+    id: 'native.auth.passkeys.registration.options',
+    path: `${registration}/options`,
+    route: { routeTemplate: `${registration}/options` },
+    requestBody: {},
+    body: {
+      options: {
+        challenge: registrationChallenge,
+        rp: { name: 'Vouchington', id: 'voucha.ai' },
+        user: {
+          id: Buffer.from(user.id).toString('base64url'),
+          name: user.username,
+          displayName: user.username,
+        },
+        pubKeyCredParams: [-8, -7, -257].map(alg => ({ alg, type: 'public-key' })),
+        timeout: 60_000,
+        excludeCredentials: [
+          {
+            type: 'public-key',
+            id: Buffer.from('synthetic-existing-credential').toString('base64url'),
+          },
+        ],
+        authenticatorSelection: {
+          residentKey: 'preferred',
+          requireResidentKey: false,
+          userVerification: 'preferred',
+        },
+        attestation: 'none',
+        extensions: { credProps: true },
+      },
+    },
+  },
+  {
+    ...registrationCase,
+    id: 'native.auth.passkeys.registration.verify',
+    path: `${registration}/verify`,
+    route: { routeTemplate: `${registration}/verify` },
+    requestBody: {
+      name: passkey.name,
+      re_auth_token: 'fixture-registration-proof',
+      response: {
+        id: credentialId,
+        rawId: credentialId,
+        type: 'public-key',
+        response: {
+          clientDataJSON: Buffer.from(
+            JSON.stringify({
+              type: 'webauthn.create',
+              challenge: registrationChallenge,
+              origin: 'https://voucha.ai',
+            }),
+          ).toString('base64url'),
+          // Opaque synthetic transport bytes. No authenticator ceremony occurred.
+          attestationObject: Buffer.from('fixture-attestation').toString('base64url'),
+          transports: ['internal'],
+        },
+        clientExtensionResults: {},
+      },
+    },
+    body: { passkey },
   },
   {
     ...account,

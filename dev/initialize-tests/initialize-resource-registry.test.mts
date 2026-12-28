@@ -143,5 +143,6 @@ describe('initialize worktree resource registry', () => {
     expect(result.code).toBe(1)
     expect(result.stderr).toContain(`held by PID ${process.pid}`)
     expect(result.stderr).toContain('no .initialized marker was written')
+    expect(result.stderr).toContain('run ./dev/unstick-locks before retrying ./dev/initialize')
   })
 })

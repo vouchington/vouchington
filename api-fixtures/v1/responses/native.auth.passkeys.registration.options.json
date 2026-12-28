@@ -1,0 +1,44 @@
+{
+  "options": {
+    "attestation": "none",
+    "authenticatorSelection": {
+      "requireResidentKey": false,
+      "residentKey": "preferred",
+      "userVerification": "preferred"
+    },
+    "challenge": "QkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkI",
+    "excludeCredentials": [
+      {
+        "id": "c3ludGhldGljLWV4aXN0aW5nLWNyZWRlbnRpYWw",
+        "type": "public-key"
+      }
+    ],
+    "extensions": {
+      "credProps": true
+    },
+    "pubKeyCredParams": [
+      {
+        "alg": -8,
+        "type": "public-key"
+      },
+      {
+        "alg": -7,
+        "type": "public-key"
+      },
+      {
+        "alg": -257,
+        "type": "public-key"
+      }
+    ],
+    "rp": {
+      "id": "voucha.ai",
+      "name": "Vouchington"
+    },
+    "timeout": 60000,
+    "user": {
+      "displayName": "testuser",
+      "id": "dXNlci0x",
+      "name": "testuser"
+    }
+  }
+}
