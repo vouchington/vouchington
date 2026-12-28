@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useEffectEvent, useState } from 'react'
-import type { AddToListItemType } from './add-to-list-dialog'
 import { getListsContaining, searchMyLists } from '@/lib/api/client/lists'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { toastError } from '@/lib/on-error'
 import type { List, ListsSearchResponseBody } from '@/types/api-responses'
+
+export type AddToListItemType = 'rss_feed_item' | 'post'
 
 const PAGE_SIZE = 100
 

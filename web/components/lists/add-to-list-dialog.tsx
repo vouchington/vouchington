@@ -19,10 +19,8 @@ import {
 } from '@/lib/api/client/lists'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { QuickCreateList } from './quick-create-list'
-import { useListChoices } from './use-list-choices'
+import { useListChoices, type AddToListItemType } from './use-list-choices'
 import { toastError } from '@/lib/on-error'
-
-export type AddToListItemType = 'rss_feed_item' | 'post'
 
 export function AddToListDialog({
   open,
@@ -158,7 +156,6 @@ export function AddToListDialog({
             onClick={() => {
               if (nextCursor !== null) void loadMore(nextCursor)
             }}
-            data-pw='add-to-list-load-more'
           >
             {t('extracted.communities.communityAgentPromptHistory.loadMore_ac8991ef')}
           </Button>
