@@ -39,6 +39,7 @@ describe('changed message recipients', () => {
     const onParticipantsChange = vi.fn<VitestLooseMock>()
     render(
       <DirectMessageComposeForm
+        onSent={vi.fn<() => Promise<void>>().mockResolvedValue(undefined)}
         conversationId='group'
         currentUserId='sender'
         recipientIds={['old']}
