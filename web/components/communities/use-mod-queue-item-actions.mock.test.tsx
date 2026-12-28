@@ -1,5 +1,5 @@
 import '@/test-helpers/components/communities/sort-reports-select.mock-support'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import type {
@@ -119,15 +119,17 @@ describe('ModQueue report actions', () => {
     expect(await screen.findByText('No posts or reports pending review.')).toBeVisible()
     expect(mockUnpublishCommunityPost).toHaveBeenCalledWith('credit-cards', 'post-1')
     expect(mockResolveCommunityModerationReport).not.toHaveBeenCalled()
-    rerender(
-      <ModQueue
-        data={makePostsResponse()}
-        reportsData={makeReportsResponse({
-          reports: [makeReport(), makeReport({ id: 'after-restoration' })],
-        })}
-        communitySlug='credit-cards'
-      />,
-    )
+    await act(async () => {
+      rerender(
+        <ModQueue
+          data={makePostsResponse()}
+          reportsData={makeReportsResponse({
+            reports: [makeReport(), makeReport({ id: 'after-restoration' })],
+          })}
+          communitySlug='credit-cards'
+        />,
+      )
+    })
     expect(await screen.findAllByRole('button', { name: 'Remove' })).toHaveLength(1)
   })
 
@@ -198,17 +200,20 @@ describe('ModQueue report actions', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove', hidden: false }))
 
     await waitFor(() => expect(mockDeletePost).toHaveBeenCalledWith('comment-1'))
+    expect(await screen.findByText('No posts or reports pending review.')).toBeVisible()
     expect(mockResolveCommunityModerationReport).not.toHaveBeenCalled()
 
-    rerender(
-      <ModQueue
-        data={makePostsResponse()}
-        reportsData={makeReportsResponse({
-          reports: [makeReport({ id: 'report-2', entity_type: 'user', entity_id: 'user-1' })],
-        })}
-        communitySlug='credit-cards'
-      />,
-    )
+    await act(async () => {
+      rerender(
+        <ModQueue
+          data={makePostsResponse()}
+          reportsData={makeReportsResponse({
+            reports: [makeReport({ id: 'report-2', entity_type: 'user', entity_id: 'user-1' })],
+          })}
+          communitySlug='credit-cards'
+        />,
+      )
+    })
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
   })
 })

@@ -161,7 +161,13 @@ describe('TopicClaimReview', () => {
       const action = screen.getByRole('button', { name: verified ? /revoke/i : /verify/i })
       action.focus()
       fireEvent.click(action)
-      await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
+      // Wait for `startTransition(() => router.refresh())` to finish before `rerender`;
+      // a queued transition can cause synchronous `rerender` to yield mid-flush when
+      // `useTranslations()` reads its fulfilled thenable via `use()`.
+      await waitFor(() => {
+        expect(mockRefresh).toHaveBeenCalled()
+        expect(action).toBeEnabled()
+      })
       rerender(
         <TopicClaimList
           claims={[]}
