@@ -1,31 +1,20 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { waitForCommentTree } from '../../helpers/comments.mts'
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { test, expect } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { randomSuffix } from '@vouchington/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { insertTestPost, createTestUser } from '../../../backend/test-helpers/index.mts'
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 
-let rootPostId: string
-let commentAuthorId: string
-let otherUserId: string
-let suffix = ''
-let originalCommentText = ''
-
-test.beforeAll(async () => {
-  protectPlaywrightHookTimeouts(test.info())
-  suffix = randomSuffix()
-  originalCommentText = `Original comment text ${suffix}`
+// Editing returns the comment to moderation, so each viewer needs a fresh published reply.
+async function seedPublishedComment() {
+  const suffix = randomSuffix()
+  const originalCommentText = `Original comment text ${suffix}`
   const commentAuthor = await createTestUser({ username: `pw-comment-author-${suffix}` })
   if (!commentAuthor) throw new Error('Failed to create comment author')
-  commentAuthorId = commentAuthor.id
 
-  const otherUser = await createTestUser({ username: `pw-comment-edit-other-${suffix}` })
-  if (!otherUser) throw new Error('Failed to create other user')
-  otherUserId = otherUser.id
-
-  rootPostId = await insertTestPost({
+  const rootPostId = await insertTestPost({
     title: `Comment Edit Root Post ${suffix}`,
     slug: `pw-comment-edit-root-${suffix}`,
     createdById: TEST_USER_ID,
@@ -36,16 +25,18 @@ test.beforeAll(async () => {
   await insertTestPost({
     title: '',
     slug: `pw-comment-edit-comment-${suffix}`,
-    createdById: commentAuthorId,
+    createdById: commentAuthor.id,
     markdown: originalCommentText,
     postType: 'comment',
     rootId: rootPostId,
     parentId: rootPostId,
   })
-})
+  return { rootPostId, commentAuthorId: commentAuthor.id, originalCommentText, suffix }
+}
 
 test.describe('Comment Edit', () => {
   test('signed-out user sees no Edit button on comment', async ({ page }) => {
+    const { rootPostId, originalCommentText } = await seedPublishedComment()
     await navigateTo(page, `/discussion/${rootPostId}`)
 
     const originalComment = page
@@ -58,6 +49,8 @@ test.describe('Comment Edit', () => {
   test('comment author sees Edit button; clicking shows edit form; saving shows updated text', async ({
     page,
   }) => {
+    const { rootPostId, commentAuthorId, originalCommentText, suffix } =
+      await seedPublishedComment()
     await loginAsUser(page, commentAuthorId)
     await navigateTo(page, `/discussion/${rootPostId}`)
 
@@ -95,11 +88,16 @@ test.describe('Comment Edit', () => {
   })
 
   test('non-author sees no Edit button on comment', async ({ page }) => {
-    await loginAsUser(page, otherUserId)
+    const { rootPostId, originalCommentText, suffix } = await seedPublishedComment()
+    const otherUser = requireTestValue(
+      await createTestUser({ username: `pw-comment-edit-other-${suffix}` }),
+      'Failed to create other user',
+    )
+    await loginAsUser(page, otherUser.id)
     await navigateTo(page, `/discussion/${rootPostId}`)
 
     await expect(
-      page.getByTestId('comment-node').first().getByTestId('comment-node-content'),
+      page.getByTestId('comment-node-content').filter({ hasText: originalCommentText }),
     ).toBeVisible()
     await expect(page.getByTestId('comment-edit-button')).toHaveCount(0)
   })
