@@ -49,6 +49,7 @@ export const backendCredentialedTestProjects: TestProjectConfiguration[] = [
         './test-helpers/vitest.setup.glide-mq-workers.mts',
         // The real-presigner test serves requests through the profiled API test server.
         './backend/test-helpers/vitest.setup.request-query-profile.mts',
+        './backend/test-helpers/vitest.setup.response-contract-enforcement.mts',
         './test-helpers/vitest.setup.fork-leak-detection.mts',
       ],
       testTimeout: 5_000,

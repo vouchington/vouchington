@@ -10,6 +10,7 @@
   "html": "<p>Here is how my application went.</p>",
   "post": {
     "__entity_type": "post",
+    "ai_summary_markdown": "",
     "approved_at": "2026-01-01T00:00:00Z",
     "archived_at": null,
     "archived_by_id": null,
@@ -39,6 +40,7 @@
     "deleted_at": null,
     "deleted_by_id": null,
     "id": "70000000-0000-7000-8000-000000005604",
+    "in_review_at": null,
     "is_anonymous": false,
     "locked_at": null,
     "locked_by_id": null,
@@ -46,6 +48,7 @@
     "parent_post_id": null,
     "post_type": "review",
     "privacy": "public",
+    "rejected_at": null,
     "root_post_id": null,
     "slug": "review-with-linked-experiences",
     "title": "My card review",

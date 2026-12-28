@@ -1,6 +1,7 @@
 export * from './types.mts'
 export * from './authorization.mts'
 export * from './get.mts'
+export * from './get-for-hostname-page.mts'
 export * from './get-for-user.mts'
 export * from './create-crawler.mts'
 export * from './get-or-create.mts'
