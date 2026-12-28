@@ -85,6 +85,14 @@ the entire run in one transaction, and no process appends to a published run. Th
 marker is permanent and concurrent deletes can only shrink the eligible rows. This lets
 the sweep use conditional writes at READ COMMITTED without explicit row or advisory locks.
 
+Older API tasks can expose partial results or use them for promotion or thresholds.
+Fresh environments start with current readers. Staging schema rebuilds drain both API
+and workers, but ordinary rollouts restart workers before waiting for API stability.
+When crossing the retirement change, keep sweeps stopped until every serving API task
+filters marked runs, including during recovery.
+After the first committed delete, roll back only to schema-compatible builds that still
+hide marked runs and resume their cleanup. Restoring task definitions cannot restore rows.
+
 | Failure mode                                | Observable state                                                   | Recovery                                    | Replay guarantee                           |
 | ------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------- | ------------------------------------------ |
 | A delivery stops after hiding a run         | History omits the run and PostgreSQL retains the retirement marker | The next delivery or sweep finds the marker | Cleanup only touches hidden runs           |
