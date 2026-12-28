@@ -12,6 +12,7 @@ import { describeInvitation } from './household-invitation-message'
 
 export interface HouseholdInvitationsViewProps {
   kind: 'sent' | 'received'
+  ownerId?: string
   invitations: HouseholdInvitation[]
   pending: boolean
   /** The invitation whose answer is being sent. */
@@ -61,6 +62,7 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
             key={props.formKey}
             id={`${formId}-user`}
             value={props.selectedUserId}
+            excludeIds={props.ownerId ? new Set([props.ownerId]) : undefined}
             label=''
             placeholder={t('settings.householdInvitations.searchByUsername')}
             ariaLabel={t('settings.householdInvitations.username')}

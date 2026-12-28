@@ -2,7 +2,11 @@ import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { beginTransaction, read, write } from '@data-stores/psql'
 import { decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
-import { HOUSEHOLD_INVITATION_NOT_PENDING } from '@modules/on-error/error-codes'
+import {
+  HOUSEHOLD_INVITATION_NOT_PENDING,
+  HOUSEHOLD_INVITATION_SELF,
+  HOUSEHOLD_INVITEE_ALREADY_MEMBER,
+} from '@modules/on-error/error-codes'
 import { validateUUID } from '@modules/utils/ids'
 import { createCodedError } from '@vouchington/sentry'
 import { assertNotSuspended } from '@services/users'
@@ -34,6 +38,11 @@ export type HouseholdInvitation = {
 function assertManageAccess(access: Awaited<ReturnType<typeof readHouseholdMemberManageAccess>>) {
   assert(access.access !== 'hidden', 404, 'Household not found')
   assert(access.access === 'allowed', 403, 'Only the household owner can manage invitations')
+}
+
+function alreadyMember() {
+  const message = 'User is already a household member'
+  return createCodedError(409, message, HOUSEHOLD_INVITEE_ALREADY_MEMBER)
 }
 
 export async function createHouseholdInvitation(
@@ -70,8 +79,9 @@ export async function createHouseholdInvitation(
     options,
   )
   assert(blocked.size === 0, 404, 'User not found')
-  assert(invitedUser.id !== currentUser.id, 422, 'You cannot invite yourself')
-  assert(ownerUserId !== invitedUser.id, 409, 'User is already a household member')
+  if (invitedUser.id === currentUser.id)
+    throw createCodedError(422, 'You cannot invite yourself', HOUSEHOLD_INVITATION_SELF)
+  if (ownerUserId === invitedUser.id) throw alreadyMember()
   const { rows: existingMembers } = await write<{ exists: boolean }>(
     sql`/* createHouseholdInvitation:member */
       SELECT EXISTS (
@@ -81,7 +91,7 @@ export async function createHouseholdInvitation(
       ) AS exists`,
     options,
   )
-  assert(!existingMembers[0]?.exists, 409, 'User is already a household member')
+  if (existingMembers[0]?.exists) throw alreadyMember()
   const insert = sql`/* createHouseholdInvitation */
     WITH inserted AS (
       INSERT INTO household_invitations (household_id, invited_user_id, invited_by_id, relationship)

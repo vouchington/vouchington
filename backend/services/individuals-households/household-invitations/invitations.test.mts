@@ -261,7 +261,7 @@ describe('household invitations', () => {
     const household = await insertTestHousehold(owner.id)
     await expect(
       createHouseholdInvitation(administrator, household.id, { user: owner.id }),
-    ).rejects.toMatchObject({ status: 409 })
+    ).rejects.toMatchObject({ status: 409, code: 'HOUSEHOLD_INVITEE_ALREADY_MEMBER' })
   })
 
   it('guards visibility, ownership, invitee identity, membership, and suspended callers', async () => {
@@ -274,7 +274,7 @@ describe('household invitations', () => {
     ).rejects.toMatchObject({ status: 404 })
     await expect(
       createHouseholdInvitation(owner, household.id, { user: owner.id }),
-    ).rejects.toMatchObject({ status: 422 })
+    ).rejects.toMatchObject({ status: 422, code: 'HOUSEHOLD_INVITATION_SELF' })
     await expect(
       createHouseholdInvitation(owner, household.id, { user: 'missing-user' }),
     ).rejects.toMatchObject({ status: 404 })
@@ -290,7 +290,7 @@ describe('household invitations', () => {
     })
     await expect(
       createHouseholdInvitation(owner, household.id, { user: stranger.id }),
-    ).rejects.toMatchObject({ status: 409 })
+    ).rejects.toMatchObject({ status: 409, code: 'HOUSEHOLD_INVITEE_ALREADY_MEMBER' })
     const suspended = { ...owner, suspended_at: new Date() }
     await expect(
       createHouseholdInvitation(suspended, household.id, { user: stranger.id }),

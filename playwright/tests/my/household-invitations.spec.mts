@@ -9,12 +9,14 @@ import {
   insertTestHouseholdInvitation,
 } from '../../../backend/test-helpers/entities/households.mts'
 import type { PrivateUser } from '../../../backend/services/users/types.mts'
+import { decideHouseholdInvitation } from '../../../backend/services/individuals-households/household-invitations/decision.mts'
 import { MOBILE_VIEWPORTS, randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { test, expect } from '../../helpers/test.mts'
 
 let fixture: {
   owner: PrivateUser
+  invitee: PrivateUser
   ownerId: string
   ownerUsername: string
   inviteeId: string
@@ -37,6 +39,7 @@ test.beforeEach(async () => {
   const household = await insertTestHousehold(owner.id)
   fixture = {
     owner,
+    invitee,
     ownerId: owner.id,
     ownerUsername: owner.username!,
     inviteeId: invitee.id,
@@ -110,6 +113,55 @@ test('owner invites an existing user and revokes the pending invitation', async 
   expect((await revokeResponse).status()).toBe(204)
   await expect(row).toHaveCount(0)
   await expect(sent).toContainText('No pending invitations.')
+})
+
+test.describe('the household changes while an invitation is drafted', () => {
+  test.use({
+    locale: 'fr',
+    allowErrorToasts: 'The invitation cannot be applied to the current household',
+  })
+
+  test('keeps the relationship when a pending invitation differs, then respects a membership change', async ({
+    page,
+  }) => {
+    const { owner, householdId, inviteeId, inviteeUsername } = fixture
+    await loginAsUser(page, owner.id)
+    await navigateTo(page, '/my/household')
+    await page.getByTestId('household-invitation-user').pressSequentially(inviteeUsername)
+    await page.getByRole('option').filter({ hasText: inviteeUsername }).click()
+    const field = page.getByTestId('household-invitation-relationship')
+    await field.fill('Famille')
+    const { invitation } = await createHouseholdInvitation(owner, householdId, {
+      user: inviteeId,
+      relationship: 'Amis',
+    })
+    const send = page.getByTestId('household-invitations-view-send-invitation')
+    await send.click()
+    await expect(
+      page.getByText(
+        'Une invitation est déjà en attente. Révoquez-la avant d’en envoyer une avec un autre lien de parenté.',
+      ),
+    ).toBeVisible()
+    await expect(field).toHaveValue('Famille')
+    await expect(page.getByTestId('household-invitation-row')).toContainText('Amis')
+    await decideHouseholdInvitation(fixture.invitee, invitation.id, 'accept')
+    await send.click()
+    await expect(page.getByText('Cette personne fait déjà partie du foyer.')).toBeVisible()
+    await expect(field).toHaveValue('Famille')
+    await reloadPage(page)
+    await expect(page.getByTestId('household-invitation-row')).toHaveCount(0)
+    await expect(
+      page.getByTestId('household-member-row').filter({ hasText: inviteeUsername }),
+    ).toContainText('Amis')
+  })
+})
+
+test('the invitation search excludes the owner', async ({ page }) => {
+  await loginAsUser(page, fixture.ownerId)
+  await navigateTo(page, '/my/household')
+  await page.getByTestId('household-invitation-user').fill(fixture.ownerUsername)
+  await expect(page.getByText('No users found.', { exact: true })).toBeVisible()
+  await expect(page.getByTestId('household-invitations-view-send-invitation')).toBeDisabled()
 })
 
 test('invitee with many received invitations sees a load-more control', async ({ page }) => {

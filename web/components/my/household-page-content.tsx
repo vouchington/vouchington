@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { HouseholdManager } from './household-manager'
 import { HouseholdInvitations } from './household-invitations'
-import type { HouseholdSection, HouseholdSectionListItem } from '@/types/my'
+import type { Household, HouseholdSection, HouseholdSectionListItem } from '@/types/my'
 import type { HouseholdInvitationPage } from '@/types/household-invitations'
 import type { ListResponse } from '@/types/api-responses'
 
@@ -23,8 +23,8 @@ const EMPTY_INVITATIONS: HouseholdInvitationPage = {
 }
 
 export function HouseholdPageContent(props: Props) {
-  const [createdHouseholdId, setCreatedHouseholdId] = useState<string | null>(null)
-  const householdId = createdHouseholdId ?? props.initialOwnedSection?.household.id
+  const [createdHousehold, setCreatedHousehold] = useState<Household | null>(null)
+  const household = createdHousehold ?? props.initialOwnedSection?.household
   // The manager owns cursor history. A server refresh after acceptance supplies a new first page.
   const [version, setVersion] = useState({ source: props.initialSharedPage, value: 0 })
   let managerKey = version.value
@@ -40,13 +40,14 @@ export function HouseholdPageContent(props: Props) {
         initialSharedPage={props.initialSharedPage}
         ownedProbeSucceeded={props.ownedProbeSucceeded}
         sharedLoadError={props.sharedLoadError}
-        onHouseholdCreated={household => setCreatedHouseholdId(household.id)}
+        onHouseholdCreated={setCreatedHousehold}
       />
-      {householdId && (
+      {household && (
         <HouseholdInvitations
-          key={householdId}
+          key={household.id}
           kind='sent'
-          householdId={householdId}
+          householdId={household.id}
+          ownerId={household.owner_user_id}
           initialPage={props.sentInvitations ?? EMPTY_INVITATIONS}
         />
       )}
