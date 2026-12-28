@@ -1,10 +1,16 @@
 import type { ViewRssFeed } from '@services/rss-feeds/types'
 import { getTopicByAnyCachedBatch } from '@services/topics/get-cached'
-import { getUrlHostnameByAnyCachedBatch } from '@services/urls-hostnames/get-cached'
+import type { ViewHostname } from '@services/urls-hostnames/types'
+import { getUrlHostnamesByAnyBatch } from '@services/urls-hostnames/get-batch'
+import { caches } from '@services/entity-cache/caches'
+import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 
 // A publisher, category or host can appear on arbitrarily many feeds. Read each shared
 // reference once per page, preserving the compact public projection of view_rss_feeds.
-export async function refreshFeedReferences(rows: (ViewRssFeed | null | undefined)[]) {
+export async function refreshFeedReferences(
+  rows: (ViewRssFeed | null | undefined)[],
+  freshHosts: ReadonlyMap<string, ViewHostname>,
+) {
   const topicIds = new Set<string>()
   const hostIds = new Set<string>()
   for (const row of rows) {
@@ -16,9 +22,19 @@ export async function refreshFeedReferences(rows: (ViewRssFeed | null | undefine
     hostIds.add(row.rss_feed_url.hostname.id)
     if (row.hostname) hostIds.add(row.hostname.id)
   }
+  // Only feed misses supply fresh primary rows. Never seed the hostname cache from cached JSON.
+  const readHosts = caches.url_hostnames.cacheGetByAnyBatch(
+    fillFromPrimary(async (ids: string[]) => {
+      const missing = ids.filter(id => !freshHosts.has(id))
+      if (missing.length === 0) return ids.map(id => freshHosts.get(id))
+      const loaded = await getUrlHostnamesByAnyBatch(missing)
+      const found = new Map(loaded.flatMap(host => (host ? [[host.id, host] as const] : [])))
+      return ids.map(id => freshHosts.get(id) ?? found.get(id) ?? null)
+    }),
+  )
   const [topics, hosts] = await Promise.all([
     getTopicByAnyCachedBatch([...topicIds]),
-    getUrlHostnameByAnyCachedBatch([...hostIds]),
+    readHosts([...hostIds]),
   ])
   const byTopic = new Map(topics.flatMap(topic => (topic ? [[topic.id, topic] as const] : [])))
   const byHost = new Map(hosts.flatMap(host => (host ? [[host.id, host] as const] : [])))

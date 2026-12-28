@@ -1,3 +1,4 @@
+import type { ViewHostname } from '@services/urls-hostnames/types'
 import { RSS_FEEDS_ANON_CACHE } from '@services/entity-cache/anonymous-search-prefixes'
 import { caches } from '@services/entity-cache/caches'
 import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
@@ -11,16 +12,20 @@ import type { RssFeedSearchRow } from '@services/rss-feeds/types'
 // Do not import search-caches.mts here. It eagerly loads the other search domains.
 // Import this prefix directly to avoid eagerly loading the other search domains.
 
-const getFeedRow = caches.rss_feeds.cacheGetByAny(fillFromPrimary(getRssFeedById))
-const getFeedRows = caches.rss_feeds.cacheGetByAnyBatch(
-  fillFromPrimary((ids: string[]) => getRssFeedsByIdBatch(ids)),
-)
 export async function getRssFeedByIdCachedBatch(ids: string[]) {
-  return refreshFeedReferences(await getFeedRows(ids))
+  const hosts = new Map<string, ViewHostname>()
+  const getFeedRows = caches.rss_feeds.cacheGetByAnyBatch(
+    fillFromPrimary((misses: string[]) => getRssFeedsByIdBatch(misses, {}, { hosts })),
+  )
+  return refreshFeedReferences(await getFeedRows(ids), hosts)
 }
 
 export async function getRssFeedByIdCached(id: string) {
-  const [feed] = await refreshFeedReferences([await getFeedRow(id)])
+  const hosts = new Map<string, ViewHostname>()
+  const getFeedRow = caches.rss_feeds.cacheGetByAny(
+    fillFromPrimary((key: string) => getRssFeedById(key, hosts)),
+  )
+  const [feed] = await refreshFeedReferences([await getFeedRow(id)], hosts)
   return feed ?? null
 }
 
