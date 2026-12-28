@@ -111,4 +111,33 @@ describe('rejection and removal reasons', () => {
     fireEvent.submit(rule.closest('form')!)
     expect(asksThenStays()).toBe(false)
   })
+
+  it('closes the application rejection from its own Cancel without asking', () => {
+    function Card() {
+      const [isRejecting, setIsRejecting] = useState(true)
+      const [reason, setReason] = useState('')
+      return (
+        <ApplicationReviewCard
+          application={application}
+          isLoading={false}
+          isRejecting={isRejecting}
+          onApprove={noop}
+          onCancelReject={() => setIsRejecting(false)}
+          onConfirmReject={noop}
+          onRejectionReasonChange={setReason}
+          onShowDetails={noop}
+          onStartReject={noop}
+          rejectionReason={reason}
+          user={undefined}
+        />
+      )
+    }
+    renderWithSiteLink(<Card />)
+    typeInto('Rejection reason', 'Needs a fuller answer')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(asksThenStays()).toBe(false)
+  })
 })

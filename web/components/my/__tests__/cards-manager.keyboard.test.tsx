@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { initialCards, makeCardsPage } from '@/test-helpers/cards-manager-test-data'
