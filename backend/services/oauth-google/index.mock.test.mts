@@ -1,8 +1,9 @@
+import { spyOnLoadedProviderFetch } from '@voucha/test-helpers/provider-http'
 import { afterAll, afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createRandomString } from '@voucha/test-helpers'
 import { getOAuthAccountByProviderUserId } from '@services/oauth-accounts'
 import { createSign, generateKeyPairSync, randomUUID } from 'node:crypto'
-import type { fetch as undiciFetch } from 'undici'
+import type { fetch as undiciFetch } from 'undici/index.js'
 import {
   deleteTestOAuthAuthorizationFixtures,
   getTestOAuthAuthorization,
@@ -11,11 +12,11 @@ import {
 } from '@voucha/test-helpers/entities/oauth-authorizations'
 
 const googleClientId = 'google-oauth-test-client'
-const fetchSpy = vi.fn<typeof undiciFetch>()
+const fetchSpy = vi.hoisted(() => vi.fn<typeof undiciFetch>())
 
 vi.resetModules()
-vi.doMock<typeof import('undici')>(import('undici'), async () => {
-  const actual = await vi.importActual<typeof import('undici')>('undici')
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async () => {
+  const actual = await vi.importActual<typeof import('undici/index.js')>('undici/index.js')
   return { ...actual, fetch: fetchSpy }
 })
 
@@ -27,6 +28,7 @@ const { privateKey: googlePrivateKey, publicKey: googlePublicKey } = generateKey
 const googleJwk = googlePublicKey.export({ format: 'jwk' }) as Record<string, string>
 
 describe('google oauth', () => {
+  beforeEach(() => spyOnLoadedProviderFetch(fetchSpy))
   const googleUserId = `google-${createRandomString(10)}`
   const email = `tests+${createRandomString(8)}@voucha.ai`
 
@@ -42,7 +44,7 @@ describe('google oauth', () => {
   })
 
   afterAll(() => {
-    vi.doUnmock('undici')
+    vi.doUnmock('undici/index.js')
   })
 
   it('upserts a google account from a signed credential', async () => {

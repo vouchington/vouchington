@@ -1,17 +1,19 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { spyOnLoadedProviderFetch } from '@voucha/test-helpers/provider-http'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRandomString } from '@voucha/test-helpers'
-import type { fetch as undiciFetch } from 'undici'
+import type { fetch as undiciFetch } from 'undici/index.js'
 
 type FetchResponse = Awaited<ReturnType<typeof undiciFetch>>
-const fetchSpy = vi.fn<VitestLooseMock>()
+const fetchSpy = vi.hoisted(() => vi.fn<VitestLooseMock>())
 vi.resetModules()
-vi.doMock<typeof import('undici')>(import('undici'), async importOriginal => ({
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async importOriginal => ({
   ...(await importOriginal()),
   fetch: fetchSpy,
 }))
 const { upsertGithubAccount } = await import('../index.mts')
 
 describe('upsertGithubAccount', () => {
+  beforeEach(() => spyOnLoadedProviderFetch(fetchSpy))
   afterEach(() => {
     vi.restoreAllMocks()
     fetchSpy.mockReset()

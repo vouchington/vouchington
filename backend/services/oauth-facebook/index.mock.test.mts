@@ -1,25 +1,27 @@
+import { spyOnLoadedProviderFetch } from '@voucha/test-helpers/provider-http'
 import { randomUUID } from 'node:crypto'
-import { afterAll, afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import type { fetch as undiciFetch } from 'undici'
+import { afterAll, afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import type { fetch as undiciFetch } from 'undici/index.js'
 import { createRandomEmailAddress } from '@voucha/test-helpers'
 import { deleteTestOAuthAccount } from '@voucha/test-helpers/entities/oauth-accounts'
 
 type FetchResponse = Awaited<ReturnType<typeof undiciFetch>>
-const fetchSpy = vi.fn<VitestLooseMock>()
+const fetchSpy = vi.hoisted(() => vi.fn<VitestLooseMock>())
 vi.stubEnv('FACEBOOK_APP_ID', 'test-facebook-app')
 vi.stubEnv('FACEBOOK_APP_SECRET', 'test-facebook-secret')
 vi.resetModules()
-vi.doMock<typeof import('undici')>(import('undici'), async importOriginal => ({
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async importOriginal => ({
   ...(await importOriginal()),
   fetch: fetchSpy,
 }))
 const { prepareFacebookAccount } = await import('./index.mts')
 
 describe('Facebook provider email handling', () => {
+  beforeEach(() => spyOnLoadedProviderFetch(fetchSpy))
   afterEach(() => fetchSpy.mockReset())
   afterAll(() => {
     vi.unstubAllEnvs()
-    vi.doUnmock('undici')
+    vi.doUnmock('undici/index.js')
   })
 
   it('stores the provider identity without verifying the profile email', async () => {

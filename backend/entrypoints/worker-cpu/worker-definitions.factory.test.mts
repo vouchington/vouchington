@@ -1,36 +1,28 @@
-import { beforeAll, describe, expect, it, type Mock, vi } from 'vitest'
+import { describe, expect, it, type Mock, vi } from 'vitest'
 import { WORKER_DEFINITIONS } from './worker-definitions.mts'
 
 type WorkerConstructor = typeof import('glide-mq').Worker
 
-const workerMock = vi.hoisted(() => {
-  const worker = vi.fn<WorkerConstructor>() as Mock<WorkerConstructor> & WorkerConstructor
-  // A worker built with a dedicated command client wraps its close() while it is constructed.
-  worker.prototype.close = vi.fn<typeof import('glide-mq').Worker.prototype.close>()
-  return worker
-})
+// This isolated project has no shared worker preload. Spy on the exports
+// that the runtime already imports through the in-memory GlideMQ adapter.
+const sdk = await import('glide-mq')
+const workerMock = vi.fn<WorkerConstructor>() as Mock<WorkerConstructor> & WorkerConstructor
+// Workers with dedicated command clients wrap close() during construction.
+workerMock.prototype.close = vi.fn<typeof sdk.Worker.prototype.close>()
+const setGlobalConcurrency = vi.fn<(limit: number) => Promise<void>>().mockResolvedValue(undefined)
+vi.spyOn(sdk, 'Worker').mockImplementation(workerMock)
+class Queue extends sdk.Queue {
+  override setGlobalConcurrency = setGlobalConcurrency
+}
+vi.spyOn(sdk, 'Queue').mockImplementation(Queue)
 
-// Mock the native Worker so definitions cannot consume jobs left by another test.
-const setGlobalConcurrency = vi.hoisted(() =>
-  vi.fn<(limit: number) => Promise<void>>().mockResolvedValue(undefined),
-)
-vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => {
-  const actual = await importOriginal()
-  class Queue extends actual.Queue {
-    override setGlobalConcurrency = setGlobalConcurrency
-  }
-  return { ...actual, Queue, Worker: workerMock }
-})
+// Import the agent processor graph during collection, before exercising the
+// lazy definition. The worker itself is constructed by definition.load().
+await import('../../workers/ai-agents/workers/core.mts')
 
 const definitions = WORKER_DEFINITIONS
 
 describe('worker definitions build every worker through the factory', () => {
-  beforeAll(() => {
-    // The test setup preloads the data-store factory against the in-memory Worker, so drop it
-    // and let each definition's lazy import rebuild the graph on the mock.
-    vi.resetModules()
-  })
-
   it.each(definitions.map(definition => [definition.queueName, definition] as const))(
     '%s gets the factory command client and stall budget',
     async (queueName, definition) => {

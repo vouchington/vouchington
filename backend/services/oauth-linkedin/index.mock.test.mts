@@ -1,6 +1,7 @@
+import { spyOnLoadedProviderFetch } from '@voucha/test-helpers/provider-http'
 import { randomUUID } from 'node:crypto'
-import { afterAll, afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import type { fetch as undiciFetch } from 'undici'
+import { afterAll, afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import type { fetch as undiciFetch } from 'undici/index.js'
 import {
   deleteTestOAuthAuthorizationFixtures,
   getTestOAuthAuthorization,
@@ -9,21 +10,22 @@ import {
 } from '@voucha/test-helpers/entities/oauth-authorizations'
 
 type FetchResponse = Awaited<ReturnType<typeof undiciFetch>>
-const fetchSpy = vi.fn<VitestLooseMock>()
+const fetchSpy = vi.hoisted(() => vi.fn<VitestLooseMock>())
 vi.stubEnv('LINKEDIN_CLIENT_ID', 'test-linkedin-client')
 vi.stubEnv('LINKEDIN_CLIENT_SECRET', 'test-linkedin-secret')
 vi.resetModules()
-vi.doMock<typeof import('undici')>(import('undici'), async importOriginal => ({
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async importOriginal => ({
   ...(await importOriginal()),
   fetch: fetchSpy,
 }))
 const { upsertLinkedInAccount } = await import('./index.mts')
 
 describe('LinkedIn broker provider exchange', () => {
+  beforeEach(() => spyOnLoadedProviderFetch(fetchSpy))
   afterEach(() => fetchSpy.mockReset())
   afterAll(() => {
     vi.unstubAllEnvs()
-    vi.doUnmock('undici')
+    vi.doUnmock('undici/index.js')
   })
 
   it('uses a confidential server exchange and atomically completes the claimed native flow', async () => {

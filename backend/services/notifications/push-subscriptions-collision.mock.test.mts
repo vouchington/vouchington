@@ -1,18 +1,24 @@
 import { createHash as actualCreateHash } from 'node:crypto'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CONFLICT } from '@modules/on-error/error-codes'
 import { createTestUserDirect, getTestWebPushEndpointOwnerByDigest } from '@voucha/test-helpers'
 
-const digestMock = vi.hoisted(() => vi.fn<() => string | undefined>())
+const { ownedEndpoint, otherEndpoint } = vi.hoisted(() => ({
+  ownedEndpoint: `https://push.example.test/${crypto.randomUUID()}`,
+  otherEndpoint: `https://push.example.test/${crypto.randomUUID()}`,
+}))
 
 vi.mock(import('node:crypto'), async importActual => {
   const actual = await importActual()
   const createHash: typeof actual.createHash = (algorithm, options) => {
     const hash = actual.createHash(algorithm, options)
-    const digest = algorithm === 'sha256' ? digestMock() : undefined
-    if (digest) {
-      hash.update = (() => hash) as typeof hash.update
-      hash.digest = (() => digest) as unknown as typeof hash.digest
+    if (algorithm === 'sha256') {
+      // Only the second endpoint shares the owner's digest. PostgreSQL uses
+      // the same hash API to give BEGIN and ROLLBACK distinct statement names.
+      const update = hash.update
+      hash.update = (...args: [string | NodeJS.ArrayBufferView, BufferEncoding?]) => {
+        return Reflect.apply(update, hash, args[0] === otherEndpoint ? [ownedEndpoint] : args)
+      }
     }
     return hash
   }
@@ -26,21 +32,15 @@ vi.mock(import('node:crypto'), async importActual => {
 import { upsertWebPushSubscription } from './push-subscriptions.mts'
 
 describe('web push endpoint digest collision', () => {
-  afterEach(() => {
-    digestMock.mockReset()
-  })
-
   it('rejects the conflicting claim and rolls back without changing the owner', async () => {
     const user = await createTestUserDirect()
-    const ownedEndpoint = `https://push.example.test/${crypto.randomUUID()}`
     const digest = actualCreateHash('sha256').update(ownedEndpoint).digest('hex')
-    digestMock.mockReturnValue(digest)
     const subscription = await upsertWebPushSubscription(input(user!.id, ownedEndpoint))
 
-    await expect(
-      upsertWebPushSubscription(input(user!.id, 'https://push.example.test/collision')),
-    ).rejects.toMatchObject({ status: 409, code: CONFLICT })
-
+    await expect(upsertWebPushSubscription(input(user!.id, otherEndpoint))).rejects.toMatchObject({
+      status: 409,
+      code: CONFLICT,
+    })
     await expect(getTestWebPushEndpointOwnerByDigest(digest)).resolves.toEqual({
       endpoint: ownedEndpoint,
       subscription_id: subscription.id,

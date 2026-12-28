@@ -1,11 +1,12 @@
+import { spyOnLoadedProviderFetch } from '@voucha/test-helpers/provider-http'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import {
   createMicrosoftIdentitySigningFixture,
   getMicrosoftFixtureRequestUrl,
 } from '@voucha/test-helpers/microsoft-identity-token'
-import { afterAll, afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import type { fetch as undiciFetch } from 'undici'
+import { afterAll, afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import type { fetch as undiciFetch } from 'undici/index.js'
 import { createRandomEmailAddress } from '@voucha/test-helpers'
 import {
   deleteTestOAuthAuthorizationFixtures,
@@ -15,12 +16,12 @@ import {
 } from '@voucha/test-helpers/entities/oauth-authorizations'
 
 type FetchResponse = Awaited<ReturnType<typeof undiciFetch>>
-const fetchSpy = vi.fn<typeof undiciFetch>()
+const fetchSpy = vi.hoisted(() => vi.fn<typeof undiciFetch>())
 vi.stubEnv('MICROSOFT_CLIENT_ID', 'test-microsoft-client')
 vi.stubEnv('MICROSOFT_CLIENT_SECRET', 'test-microsoft-secret')
 vi.stubEnv('MICROSOFT_TENANT_ID', 'common')
 vi.resetModules()
-vi.doMock<typeof import('undici')>(import('undici'), async importOriginal => ({
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async importOriginal => ({
   ...(await importOriginal()),
   fetch: fetchSpy,
 }))
@@ -43,10 +44,11 @@ function mockProvider(
 }
 
 describe('Microsoft provider adapter', () => {
+  beforeEach(() => spyOnLoadedProviderFetch(fetchSpy))
   afterEach(() => fetchSpy.mockReset())
   afterAll(() => {
     vi.unstubAllEnvs()
-    vi.doUnmock('undici')
+    vi.doUnmock('undici/index.js')
   })
 
   it('uses server-held PKCE and atomically completes the claimed native flow', async () => {

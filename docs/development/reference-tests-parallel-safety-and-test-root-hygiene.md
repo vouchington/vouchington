@@ -36,6 +36,12 @@ An owner-directed partition lifecycle regression may need real child creation an
 - A queue is exposed if any file in the same Vitest project attaches a worker to it; check the project's `include` and `exclude` globs, not just whether a workers test exists.
 - The shim is fork-local, so cross-process locks add contention without isolating anything.
 
+### Checking worker ownership with Bun
+
+For an isolated Bun diagnostic, use `--parallel=1 --isolate` and add `--preload ./test-helpers/bun-test/worker-attachment-guard.mts` **after** the repository preload and all project setup files. This snapshots the workers that setup intentionally attached. The guard reports any new attachments after the file's own cleanup. With `--no-isolate`, Bun runs preload cleanup only once per worker, so a later file can inherit a consumer and the report can blame the wrong file.
+
+Run the self-contained check with `bun --no-env-file test-helpers/bun-test/run.mts ci-tools test-helpers/bun-worker-attachment-guard.test.mts`. It uses the in-memory queue adapter. The full `backend-data-stores` project still needs its Vitest runner and services.
+
 ## Fake timers must be restored after every test
 
 Fake timers are process-global. Under `isolate: false` a missing `vi.useRealTimers()` leaks into every later file in the fork. A root `afterEach` guard fails the test and restores real timers. When a spy wraps a fake timer global, call `vi.restoreAllMocks()` before `vi.useRealTimers()`, or the spy's restore callback reinstalls the fake later.

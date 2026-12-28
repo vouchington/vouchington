@@ -1,7 +1,8 @@
+import { spyOnLoadedProviderFetch } from '@voucha/test-helpers/provider-http'
 import { consumeTestAccountChangeProof } from '@voucha/test-helpers/account-change'
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { v7 } from 'uuid'
-import { Response, type fetch as undiciFetch } from 'undici'
+import { Response, type fetch as undiciFetch } from 'undici/index.js'
 import { createTestProviderReAuthIdentity } from '@voucha/test-helpers/entities/oauth-reauth'
 import { getTestOAuthAccountRaw } from '@voucha/test-helpers/entities/oauth-account-raw'
 import {
@@ -22,8 +23,8 @@ vi.stubEnv('MICROSOFT_CLIENT_ID', clientId)
 vi.stubEnv('MICROSOFT_CLIENT_SECRET', 'synthetic-secret')
 vi.stubEnv('MICROSOFT_TENANT_ID', 'common')
 vi.resetModules()
-const fetchSpy = vi.fn<typeof undiciFetch>()
-vi.doMock<typeof import('undici')>(import('undici'), async importOriginal => ({
+const fetchSpy = vi.hoisted(() => vi.fn<typeof undiciFetch>())
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async importOriginal => ({
   ...(await importOriginal()),
   fetch: fetchSpy,
 }))
@@ -125,10 +126,11 @@ async function expectOriginalAccountAndAssurance(
 }
 
 describe('Microsoft nonce-bound broker confirmation', () => {
+  beforeEach(() => spyOnLoadedProviderFetch(fetchSpy))
   afterEach(() => fetchSpy.mockReset())
   afterAll(() => {
     vi.unstubAllEnvs()
-    vi.doUnmock('undici')
+    vi.doUnmock('undici/index.js')
   })
 
   it('grants one settings proof for the fresh signed nonce and exact linked subject', async () => {

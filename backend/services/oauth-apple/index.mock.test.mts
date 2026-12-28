@@ -1,3 +1,4 @@
+import { spyOnLoadedProviderFetch } from '@voucha/test-helpers/provider-http'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { createRandomString } from '@voucha/test-helpers'
@@ -7,9 +8,13 @@ import {
   makeAppleJwk,
   makeFetchResponse,
 } from '@voucha/test-helpers/services/oauth-apple/fixtures'
-import type { fetch as undiciFetch } from 'undici'
+import type { fetch as undiciFetch } from 'undici/index.js'
 
-const fetchSpy = vi.fn<typeof undiciFetch>()
+const fetchSpy = vi.hoisted(() => vi.fn<typeof undiciFetch>())
+vi.mock<typeof import('undici/index.js')>(import('undici/index.js'), async () => {
+  const actual = await vi.importActual<typeof import('undici/index.js')>('undici/index.js')
+  return { ...actual, fetch: fetchSpy }
+})
 const appleClientId = 'test-apple-client'
 const nativeAppleClientId = 'ai.voucha.test-native'
 const originalAppleClientId = process.env.APPLE_CLIENT_ID
@@ -27,12 +32,9 @@ describe('apple oauth', () => {
   beforeEach(async () => {
     fetchSpy.mockReset()
     vi.resetModules()
-    vi.doMock<typeof import('undici')>(import('undici'), async () => {
-      const actual = await vi.importActual<typeof import('undici')>('undici')
-      return { ...actual, fetch: fetchSpy }
-    })
     const service = await import('./index.mts')
     prepareAppleAccount = service.prepareAppleAccount
+    return spyOnLoadedProviderFetch(fetchSpy)
   })
 
   afterAll(() => {
