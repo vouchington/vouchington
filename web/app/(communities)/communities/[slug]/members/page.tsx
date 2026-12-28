@@ -35,20 +35,11 @@ export default async function CommunityMembersPage({ params }: PageProps) {
   observeSectionRequest(request, 'community-members', viewer)
   const currentUser = await viewer
 
-  return (
-    <>
-      <h2 className='sr-only'>
-        {t('extracted.members.page.membersCommunityname_4e563d67', {
-          communityName: communityData.community.name,
-        })}
-      </h2>
-      {await renderStreamedSection(!!currentUser, request, t, membersData => (
-        <CommunityMembersManager
-          community={communityData.community}
-          currentUserMembership={communityData.membership}
-          data={membersData}
-        />
-      ))}
-    </>
-  )
+  return renderStreamedSection(!!currentUser, request, t, membersData => (
+    <CommunityMembersManager
+      community={communityData.community}
+      currentUserMembership={communityData.membership}
+      data={membersData}
+    />
+  ))
 }

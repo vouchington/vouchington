@@ -69,11 +69,12 @@ describe('CommunityMembersPage', () => {
     expect(metadata.title).toBeUndefined()
   })
 
-  it('renders the members page with an h2 heading so it does not duplicate the community h1', async () => {
+  it('renders the members page without a duplicate h1 or redundant sr-only h2', async () => {
     const result = await CommunityMembersPage({ params: Promise.resolve({ slug: 'rewards' }) })
     render(result)
-    expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument()
+    expect(screen.getByText('members manager')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
     expect(mockGetCommunityMembers).toHaveBeenCalled()
   })
 
