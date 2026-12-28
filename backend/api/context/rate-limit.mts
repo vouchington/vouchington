@@ -4,14 +4,19 @@ import {
   checkRouteRateLimit,
   isRouteRateLimitEnabled,
   resolveRateLimitIdentities,
+  usesMissingBotChallengeLimit,
 } from '@services/route-rate-limits'
+import {
+  isMissingLowScoreBotChallenge,
+  markMustRejectMissingBotChallenge,
+} from '../bot-challenge.mts'
 import { meterRestUsage } from '../rest-usage-meter.mts'
 
 export default function applyRateLimitContext(app: Application): void {
   installRouteRateLimit(app, {
     isEnabled: isRouteRateLimitEnabled,
     message: 'Rate limit exceeded. Please try again later.',
-    async resolveIdentities(ctx, _routeKey, extras) {
+    async resolveIdentities(ctx, routeKey, extras) {
       // Pre-compute session data once so identity resolution does not trigger a
       // second JWT/Valkey check. Route rate limiting uses signed session claims
       // and does not load the private user record on the hot path.
@@ -52,10 +57,20 @@ export default function applyRateLimitContext(app: Application): void {
 
       if (typeof extras?.email === 'string') identities.email = extras.email
 
+      const missingBotChallenge =
+        usesMissingBotChallengeLimit(routeKey, identities) &&
+        (await isMissingLowScoreBotChallenge(ctx, {
+          sessionId: identities.sessionId,
+          userId: identities.userId,
+          deviceClass,
+        }))
+      if (missingBotChallenge) markMustRejectMissingBotChallenge(ctx.req)
+
       return {
         identities: {
           ...identities,
           userTrustTier: identities.userTrustTier?.toString(),
+          missingBotChallenge: missingBotChallenge ? '1' : undefined,
         },
         subject: sessionData.uid ?? null,
       }
@@ -73,6 +88,7 @@ export default function applyRateLimitContext(app: Application): void {
           apiKeyId: identities.apiKeyId,
           email: identities.email,
           deviceClass: identities.deviceClass === 'attested' ? 'attested' : undefined,
+          missingBotChallenge: identities.missingBotChallenge === '1',
         },
         null,
       )

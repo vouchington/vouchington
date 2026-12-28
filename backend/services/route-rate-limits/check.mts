@@ -14,11 +14,16 @@ import {
   getAnonThreshold,
   getAnonTtl,
   getAttestedMultiplier,
+  getBotChallengeAttemptMaxRequests,
+  getBotChallengeAttemptWindowSeconds,
   isRouteRateLimitEnabled,
 } from './config.mts'
 import type { RateLimitIdentities, RouteRateLimitCategory } from './types.mts'
 import onError from '@modules/on-error'
 import { getRateLimitKeyDimensions } from './identity.mts'
+import { keepsAddressLimit, usesMissingBotChallengeLimit } from './eligibility.mts'
+
+export { usesMissingBotChallengeLimit }
 
 const routeRateLimiters: Record<RouteRateLimitCategory, RateLimiter> = {
   read: new RateLimiter({ prefix: 'route-rl-read', ttlSeconds: 60 }),
@@ -28,11 +33,27 @@ const routeRateLimiters: Record<RouteRateLimitCategory, RateLimiter> = {
   oauth_callback: new RateLimiter({ prefix: 'route-rl-oauth-callback', ttlSeconds: 60 }),
 }
 
+export const BOT_CHALLENGE_ATTEMPT_ROUTE_KEY = 'bot-challenge-attempt'
+
+export const botChallengeAttemptRateLimiter = new RateLimiter({
+  prefix: 'route-rl-bot-challenge-attempt',
+  ttlSeconds: 60,
+})
+
 const checkPublishedRouteLimit = createRouteRateLimiter<RouteRateLimitPolicy>({
   hashedDimensions: new Set(['email']),
   getBackend(routeKey) {
     return routeRateLimiters[getRouteConfig(routeKey).category]
   },
+  onError,
+  resolvePolicy(_routeKey, _identities, policy) {
+    return policy
+  },
+})
+
+const checkBotChallengeAttemptLimit = createRouteRateLimiter<RouteRateLimitPolicy>({
+  hashedDimensions: new Set(['email']),
+  getBackend: () => botChallengeAttemptRateLimiter,
   onError,
   resolvePolicy(_routeKey, _identities, policy) {
     return policy
@@ -77,21 +98,27 @@ async function resolvePolicy(
   return { threshold, ttlSeconds, failClosed: routeEntry.failClosed }
 }
 
-// Include routes inferred by HTTP method as well as registered auth routes.
-function keepsAddressLimit(routeKey: string): boolean {
-  const path = routeKey.slice(routeKey.indexOf(':') + 1)
-  return (
-    !path.startsWith('/api/v1/') ||
-    path.startsWith('/api/v1/auth/') ||
-    path.startsWith('/api/v1/oauth/') ||
-    path === '/api/v1/session' ||
-    path.startsWith('/api/v1/app-attestation/') ||
-    path.startsWith('/api/v1/my/email-addresses') ||
-    path === '/api/v1/email-unsubscribe' ||
-    path.startsWith('/api/v1/communities/invite-') ||
-    path.includes('verification') ||
-    path.includes('recovery')
+async function checkPersonalThenAddress(
+  checkLimit: typeof checkPublishedRouteLimit,
+  routeKey: string,
+  keyIdentities: Record<string, string | undefined>,
+  policy: RouteRateLimitPolicy,
+  options: RouteRateLimitCheckOptions,
+): Promise<RouteRateLimitResult> {
+  const { ip, ...personal } = keyIdentities
+  // One extra Valkey round trip on success keeps personal refusals off the shared counter.
+  const person = await checkLimit(routeKey, personal, policy, options)
+  if (person.limited) return person
+
+  const address = await checkLimit(
+    routeKey,
+    { ip },
+    { ...policy, threshold: policy.threshold * getSignedInIpMultiplier() },
+    options,
   )
+  // The last allowed request and the first refusal can both have zero remaining.
+  if (address.limited) return address
+  return address.remaining < person.remaining ? address : person
 }
 
 export async function checkRouteRateLimit(
@@ -105,13 +132,26 @@ export async function checkRouteRateLimit(
   }
 
   const keyIdentities = getRateLimitKeyDimensions(identities)
+  if (identities.missingBotChallenge && usesMissingBotChallengeLimit(routeKey, identities)) {
+    const attemptPolicy: RouteRateLimitPolicy = {
+      threshold: getBotChallengeAttemptMaxRequests(),
+      ttlSeconds: getBotChallengeAttemptWindowSeconds(),
+    }
+    return checkPersonalThenAddress(
+      checkBotChallengeAttemptLimit,
+      BOT_CHALLENGE_ATTEMPT_ROUTE_KEY,
+      keyIdentities,
+      attemptPolicy,
+      options,
+    )
+  }
+
   const policy = await resolvePolicy(routeKey, identities, currentUser)
   const { category } = getRouteConfig(routeKey)
-  const { ip, ...personal } = keyIdentities
   if (
-    !ip ||
-    !personal.uid ||
-    !personal.sid ||
+    !keyIdentities.ip ||
+    !keyIdentities.uid ||
+    !keyIdentities.sid ||
     identities.apiKeyId ||
     identities.email ||
     category === 'beacon' ||
@@ -122,19 +162,13 @@ export async function checkRouteRateLimit(
     return checkPublishedRouteLimit(routeKey, keyIdentities, policy, options)
   }
 
-  // One extra Valkey round trip on success keeps personal refusals off the shared counter.
-  const person = await checkPublishedRouteLimit(routeKey, personal, policy, options)
-  if (person.limited) return person
-
-  const address = await checkPublishedRouteLimit(
+  return checkPersonalThenAddress(
+    checkPublishedRouteLimit,
     routeKey,
-    { ip },
-    { ...policy, threshold: policy.threshold * getSignedInIpMultiplier() },
+    keyIdentities,
+    policy,
     options,
   )
-  // The last allowed request and the first refusal can both have zero remaining.
-  if (address.limited) return address
-  return address.remaining < person.remaining ? address : person
 }
 
 export { routeRateLimiters }

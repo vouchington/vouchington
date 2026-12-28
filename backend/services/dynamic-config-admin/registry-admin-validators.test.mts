@@ -261,6 +261,12 @@ describe('follower distribution sender policy validation', () => {
     ['follower_distribution_window_seconds', 3_601],
     ['follower_distribution_window_seconds', 0],
     ['follower_distribution_window_seconds', 1.5],
+    ['bot_challenge_attempt_max_requests', 1_001],
+    ['bot_challenge_attempt_max_requests', 0],
+    ['bot_challenge_attempt_max_requests', 1.5],
+    ['bot_challenge_attempt_window_seconds', 3_601],
+    ['bot_challenge_attempt_window_seconds', 0],
+    ['bot_challenge_attempt_window_seconds', 1.5],
   ])('rejects invalid follower distribution sender policy %s=%s', (field, value) => {
     const entry = dynamicConfigRegistry.get('route-rate-limit-config')!
     expect(() =>

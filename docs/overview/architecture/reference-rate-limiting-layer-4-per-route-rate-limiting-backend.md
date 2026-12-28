@@ -14,7 +14,9 @@ route categories, identity selection, thresholds, and fail-closed decisions.
 
 **Authenticated users**: trust tier thresholds from Layer 3 × route `multiplier`.
 
-For signed-in browsers, the user, session and device check runs first. Only requests that pass it count toward a separate address ceiling of the personal threshold × `route-rate-limit-config.signed_in_ip_multiplier` (default 10). The original address limit still applies to routes outside `/api/v1/` and to authentication, OAuth, session, attestation, email, community invite, verification and recovery paths (see `keepsAddressLimit` in `backend/services/route-rate-limits/check.mts`). Beacon, OAuth callback, fail-closed, API key and email-based checks also keep the original limit.
+For signed-in browsers, the user, session and device check runs first. Only requests that pass it count toward a separate address ceiling of the personal threshold × `route-rate-limit-config.signed_in_ip_multiplier` (default 10). The original address limit still applies to routes outside `/api/v1/` and to authentication, OAuth, session, attestation, email, community invite, verification and recovery paths (see `keepsAddressLimit` in `backend/services/route-rate-limits/eligibility.mts`). Beacon, OAuth callback, fail-closed, API key and email-based checks also keep the original limit.
+
+Signed-in browser attempts refused solely because a low-score bot challenge token is missing draw on a separate bucket configured by `route-rate-limit-config.bot_challenge_attempt_max_requests` and `bot_challenge_attempt_window_seconds` (default 30 per 60 seconds personal, × `signed_in_ip_multiplier` per address) rather than the route bucket. Wrong or used-up tokens, signed-out requests, API keys, email-based checks, fail-closed routes, and every route excluded above plus invitation routes keep the normal route limits.
 
 **Anonymous users**: DynamicConfig `anon_{category}` thresholds × route `multiplier`.
 

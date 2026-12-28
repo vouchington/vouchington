@@ -21,4 +21,6 @@ export type RateLimitIdentities = {
   email?: string
   /** Attested device class from Apple App Attest — used to apply the attested multiplier */
   deviceClass?: DeviceClass
+  /** Request will be refused solely because a required low-score bot challenge token is missing. */
+  missingBotChallenge?: boolean
 }

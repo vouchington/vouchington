@@ -1,8 +1,5 @@
 import type { Context } from '@jongleberry/api-server'
 import createHttpError from 'http-errors'
-import { getTrustedCloudflareBotScore } from '@modules/request-client-info/cloudflare-bot-score'
-import { hasVerifiedSessionCredential } from '@modules/request-client-info/session-credential'
-import { getOptionalRequestOrigin } from '@modules/request-client-info'
 import { BOT_CHALLENGE_REQUIRED } from '@modules/on-error/error-codes'
 import { verifyCaptchaOrAttestation } from '@services/captcha'
 import { getBotChallengeClearanceSeconds } from '@services/captcha/bot-challenge-config'
@@ -18,10 +15,33 @@ import {
   VOUCHA_BOT_CHALLENGE_APP_ATTEST_KEY_ID_HEADER,
   VOUCHA_BOT_CHALLENGE_TOKEN_HEADER,
 } from '@ts-shared/utils/bot-challenge'
+import {
+  isMissingLowScoreBotChallenge as checkMissingLowScoreBotChallenge,
+  shouldRequireLowScoreBotChallenge,
+} from './bot-challenge-admission.mts'
 
-const LOW_BOT_SCORE_MAX = 29
-const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 const verificationByRequest = new WeakMap<object, Promise<void>>()
+const enforcesBotChallengeContexts = new WeakSet<Context>()
+const mustRejectMissingBotChallengeRequests = new WeakSet<object>()
+
+export function markEnforcesLowScoreBotChallenge(ctx: Context): void {
+  enforcesBotChallengeContexts.add(ctx)
+}
+
+export function enforcesLowScoreBotChallenge(ctx: Context): boolean {
+  return enforcesBotChallengeContexts.has(ctx)
+}
+
+export function markMustRejectMissingBotChallenge(req: object): void {
+  mustRejectMissingBotChallengeRequests.add(req)
+}
+
+export function isMissingLowScoreBotChallenge(
+  ctx: Context,
+  options: { sessionId?: string; userId?: string; deviceClass?: string },
+): Promise<boolean> {
+  return checkMissingLowScoreBotChallenge(ctx, options, enforcesLowScoreBotChallenge(ctx))
+}
 
 type BotChallengeRequiredError = Error & {
   action: typeof BOT_CHALLENGE_ACTION_TAG
@@ -30,12 +50,10 @@ type BotChallengeRequiredError = Error & {
 }
 
 export async function enforceLowScoreBotChallenge(ctx: Context): Promise<void> {
-  const origin = getOptionalRequestOrigin()
-  if (origin && origin.credential !== 'session') return
-  if (!hasVerifiedSessionCredential(ctx.req)) return
-  const score = getTrustedCloudflareBotScore(ctx.req)
-  if (score === undefined || score > LOW_BOT_SCORE_MAX) return
-  if (!MUTATING_METHODS.has(ctx.req.method?.toUpperCase() ?? 'GET')) return
+  if (mustRejectMissingBotChallengeRequests.has(ctx.req)) {
+    throw createBotChallengeRequiredError()
+  }
+  if (!shouldRequireLowScoreBotChallenge(ctx)) return
 
   const existing = verificationByRequest.get(ctx.req)
   if (existing) return existing

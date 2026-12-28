@@ -1,5 +1,6 @@
 import {
   ACTIVITYPUB_INBOX_LIMITS,
+  BOT_CHALLENGE_ATTEMPT_LIMITS,
   FOLLOWER_DISTRIBUTION_LIMITS,
 } from '@services/route-rate-limits/config'
 import { MAX_RATE_LIMIT_REQUESTS, MAX_RATE_LIMIT_WINDOW_SECONDS } from './registry-entry-utils.mts'
@@ -64,6 +65,19 @@ export function routeRateLimitFields() {
       description: 'ActivityPub inbox sender rate-limit window length in seconds.',
       minValue: ACTIVITYPUB_INBOX_LIMITS.windowSeconds.min,
       maxValue: ACTIVITYPUB_INBOX_LIMITS.windowSeconds.max,
+      integer: true,
+    },
+    bot_challenge_attempt_max_requests: {
+      description:
+        'Missing low-score bot-challenge attempts per signed-in browser and window before refusal.',
+      minValue: BOT_CHALLENGE_ATTEMPT_LIMITS.maxRequests.min,
+      maxValue: BOT_CHALLENGE_ATTEMPT_LIMITS.maxRequests.max,
+      integer: true,
+    },
+    bot_challenge_attempt_window_seconds: {
+      description: 'Missing low-score bot-challenge attempt window length in seconds.',
+      minValue: BOT_CHALLENGE_ATTEMPT_LIMITS.windowSeconds.min,
+      maxValue: BOT_CHALLENGE_ATTEMPT_LIMITS.windowSeconds.max,
       integer: true,
     },
   }

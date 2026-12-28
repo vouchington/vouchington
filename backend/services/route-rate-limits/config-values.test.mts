@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { overrideUncheckedDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   ACTIVITYPUB_INBOX_LIMITS,
+  BOT_CHALLENGE_ATTEMPT_LIMITS,
   getActivityPubInboxAttemptMaxRequests,
   getActivityPubInboxAttemptWindowSeconds,
   getActivityPubInboxMaxRequests,
@@ -9,6 +10,8 @@ import {
   getAnonThreshold,
   getAnonTtl,
   getAttestedMultiplier,
+  getBotChallengeAttemptMaxRequests,
+  getBotChallengeAttemptWindowSeconds,
   getRouteConfig,
   isRouteRateLimitEnabled,
   routeRateLimitConfig,
@@ -190,6 +193,41 @@ describe('route rate-limit config values', () => {
         activitypub_inbox_window_seconds: value,
       })
       expect(getActivityPubInboxWindowSeconds()).toBe(60)
+      restore()
+    }
+  })
+
+  it.each([
+    [BOT_CHALLENGE_ATTEMPT_LIMITS.maxRequests.min, BOT_CHALLENGE_ATTEMPT_LIMITS.windowSeconds.min],
+    [45, 120],
+    [BOT_CHALLENGE_ATTEMPT_LIMITS.maxRequests.max, BOT_CHALLENGE_ATTEMPT_LIMITS.windowSeconds.max],
+  ])('returns valid configured bot-challenge attempt values', (maxRequests, windowSeconds) => {
+    onTestFinished(
+      overrideUncheckedDynamicConfigFieldsForTest(routeRateLimitConfig, {
+        bot_challenge_attempt_max_requests: maxRequests,
+        bot_challenge_attempt_window_seconds: windowSeconds,
+      }),
+    )
+
+    expect(getBotChallengeAttemptMaxRequests()).toBe(maxRequests)
+    expect(getBotChallengeAttemptWindowSeconds()).toBe(windowSeconds)
+  })
+
+  it('falls back unless bot-challenge attempt values are bounded safe integers', () => {
+    const invalidValues = [1.5, 0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53]
+    for (const value of [...invalidValues, BOT_CHALLENGE_ATTEMPT_LIMITS.maxRequests.max + 1]) {
+      const restore = overrideUncheckedDynamicConfigFieldsForTest(routeRateLimitConfig, {
+        bot_challenge_attempt_max_requests: value,
+      })
+      expect(getBotChallengeAttemptMaxRequests()).toBe(30)
+      restore()
+    }
+
+    for (const value of [...invalidValues, BOT_CHALLENGE_ATTEMPT_LIMITS.windowSeconds.max + 1]) {
+      const restore = overrideUncheckedDynamicConfigFieldsForTest(routeRateLimitConfig, {
+        bot_challenge_attempt_window_seconds: value,
+      })
+      expect(getBotChallengeAttemptWindowSeconds()).toBe(60)
       restore()
     }
   })

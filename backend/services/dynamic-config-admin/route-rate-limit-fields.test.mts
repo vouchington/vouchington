@@ -31,4 +31,15 @@ describe('route rate-limit dynamic config fields', () => {
       integer: true,
     })
   })
+
+  it.each([
+    ['bot_challenge_attempt_max_requests', 1, 1_000],
+    ['bot_challenge_attempt_window_seconds', 1, 3_600],
+  ] as const)('exposes bounded integer %s', (field, minValue, maxValue) => {
+    expect(routeRateLimitFields()[field]).toMatchObject({
+      minValue,
+      maxValue,
+      integer: true,
+    })
+  })
 })
