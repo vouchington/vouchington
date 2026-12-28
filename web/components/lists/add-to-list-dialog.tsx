@@ -106,7 +106,7 @@ export function AddToListDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={creating ? undefined : onOpenChange}
+      onOpenChange={creating || pending.size > 0 ? undefined : onOpenChange}
     >
       <DialogContent
         className='max-h-[90dvh] overflow-y-auto'
