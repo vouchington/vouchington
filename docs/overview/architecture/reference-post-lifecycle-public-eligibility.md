@@ -53,3 +53,5 @@ future authoring paths from becoming implicitly trusted by a type check.
 classifies every reader found in the registered public-reader scopes in
 [`post-publication-reader-inventory-source.mts`](../../../static-code-analysis/repo-file-policy/post-publication-reader-inventory-source.mts).
 Adding a public service namespace therefore also requires registering its scope.
+A fragment that only names `posts` columns counts as a reader. SQL whose table name is built at run time
+is not found, so classify such a reader by hand.

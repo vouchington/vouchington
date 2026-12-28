@@ -12,8 +12,8 @@ export type InventoryReaderCase = {
   expected: string | null
 }
 
-export function runInventoryReaderCase(testCase: InventoryReaderCase) {
-  const errors = checkPostPublicationReaderInventory(
+export async function runInventoryReaderCase(testCase: InventoryReaderCase) {
+  const errors = await checkPostPublicationReaderInventory(
     makeContext(
       {
         version: 1,

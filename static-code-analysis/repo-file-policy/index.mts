@@ -73,7 +73,7 @@ export async function checkRepoFilePolicy(
   diagnostics.push(checkFiniteEnumRippleGuard(ctx, trackedFiles))
   diagnostics.push(checkLifecycleScenarioContract(ctx.repoRoot, trackedFiles))
   diagnostics.push(checkLocalLlmEndpointPolicyContract(ctx.repoRoot, trackedFiles))
-  diagnostics.push(checkPostPublicationReaderInventory(ctx))
+  diagnostics.push(await checkPostPublicationReaderInventory(ctx))
   diagnostics.push(checkPostPublicationWriterInventory(ctx))
   diagnostics.push(checkGhApiShellQuoting(ctx.repoRoot, trackedFiles))
   diagnostics.push(checkMiseGithubTokenGuard(ctx.repoRoot, trackedFiles))

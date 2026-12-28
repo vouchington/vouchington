@@ -9,8 +9,8 @@ import {
 
 const publicViewCompositionError = `${inventoryPath}: implemented backend/direct.mts must compose view_public_post_eligibility`
 
-function getPublicViewErrors(direct: string): string[] {
-  const errors = checkPostPublicationReaderInventory(
+async function getPublicViewErrors(direct: string): Promise<string[]> {
+  const errors = await checkPostPublicationReaderInventory(
     makeContext(
       {
         version: 1,
@@ -27,8 +27,8 @@ function getPublicViewErrors(direct: string): string[] {
 describe('post-publication public-view validation', () => {
   beforeAll(() => initSqlAst())
 
-  it('accepts a reader sourced directly from the eligibility view', () => {
-    const errors = checkPostPublicationReaderInventory(
+  it('accepts a reader sourced directly from the eligibility view', async () => {
+    const errors = await checkPostPublicationReaderInventory(
       makeContext(
         {
           version: 1,
@@ -46,8 +46,8 @@ read(query)`,
     expect(errors).toEqual([])
   })
 
-  it('rejects a file with a safe live reader followed by an unsafe live reader', () => {
-    const errors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+  it('rejects a file with a safe live reader followed by an unsafe live reader', async () => {
+    const errors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const safe = sql\`
   SELECT posts.id FROM posts
   JOIN view_public_post_eligibility eligibility ON eligibility.post_id = posts.id
@@ -58,8 +58,8 @@ read(unsafe)`)
     expect(errors).toContain(publicViewCompositionError)
   })
 
-  it('rejects an eligibility equality weakened by OR TRUE', () => {
-    const errors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+  it('rejects an eligibility equality weakened by OR TRUE', async () => {
+    const errors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`
   SELECT posts.id FROM posts
   JOIN view_public_post_eligibility eligibility
@@ -69,8 +69,8 @@ read(query)`)
     expect(errors).toContain(publicViewCompositionError)
   })
 
-  it('rejects a negated eligibility equality', () => {
-    const errors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+  it('rejects a negated eligibility equality', async () => {
+    const errors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`
   SELECT posts.id FROM posts
   JOIN view_public_post_eligibility eligibility
@@ -80,8 +80,8 @@ read(query)`)
     expect(errors).toContain(publicViewCompositionError)
   })
 
-  it('rejects an unprotected outer post reader beside a protected nested reader', () => {
-    const errors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+  it('rejects an unprotected outer post reader beside a protected nested reader', async () => {
+    const errors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`
   SELECT outer_post.id
   FROM posts outer_post
@@ -96,8 +96,8 @@ read(query)`)
     expect(errors).toContain(publicViewCompositionError)
   })
 
-  it('rejects an unprotected post reader in a set-operation branch', () => {
-    const errors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+  it('rejects an unprotected post reader in a set-operation branch', async () => {
+    const errors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`
   SELECT protected_post.id
   FROM posts protected_post
@@ -110,8 +110,8 @@ read(query)`)
     expect(errors).toContain(publicViewCompositionError)
   })
 
-  it('rejects an unprotected post reader nested in join conditions', () => {
-    const errors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+  it('rejects an unprotected post reader nested in join conditions', async () => {
+    const errors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`
   SELECT protected_post.id
   FROM posts protected_post
@@ -123,8 +123,8 @@ read(query)`)
     expect(errors).toContain(publicViewCompositionError)
   })
 
-  it('rejects a correlated eligibility check weakened by an outer OR', () => {
-    const errors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+  it('rejects a correlated eligibility check weakened by an outer OR', async () => {
+    const errors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`
   SELECT post.id FROM posts post
   WHERE EXISTS (
@@ -136,8 +136,8 @@ read(query)`)
     expect(errors).toContain(publicViewCompositionError)
   })
 
-  it('rejects a negated correlated eligibility check', () => {
-    const errors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+  it('rejects a negated correlated eligibility check', async () => {
+    const errors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`
   SELECT post.id FROM posts post
   WHERE NOT EXISTS (
@@ -149,11 +149,11 @@ read(query)`)
     expect(errors).toContain(publicViewCompositionError)
   })
 
-  it('rejects post readers nested in values and distinct expressions', () => {
-    const valuesErrors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+  it('rejects post readers nested in values and distinct expressions', async () => {
+    const valuesErrors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`VALUES ((SELECT id FROM posts))\`
 read(query)`)
-    const distinctErrors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+    const distinctErrors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`
   SELECT DISTINCT ON ((SELECT id FROM posts LIMIT 1)) eligibility.post_id
   FROM view_public_post_eligibility eligibility
@@ -163,8 +163,8 @@ read(query)`)
     expect(distinctErrors).toContain(publicViewCompositionError)
   })
 
-  it('rejects a non-filtering left join to eligibility', () => {
-    const errors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+  it('rejects a non-filtering left join to eligibility', async () => {
+    const errors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`
   SELECT post.id FROM posts post
   LEFT JOIN view_public_post_eligibility eligibility
@@ -174,15 +174,15 @@ read(query)`)
     expect(errors).toContain(publicViewCompositionError)
   })
 
-  it('rejects eligibility predicates inverted through boolean wrappers', () => {
-    const joinErrors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+  it('rejects eligibility predicates inverted through boolean wrappers', async () => {
+    const joinErrors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`
   SELECT post.id FROM posts post
   JOIN view_public_post_eligibility eligibility
     ON (eligibility.post_id = post.id) IS FALSE
 \`
 read(query)`)
-    const existsErrors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+    const existsErrors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`
   SELECT post.id FROM posts post
   WHERE EXISTS (
@@ -195,8 +195,8 @@ read(query)`)
     expect(existsErrors).toContain(publicViewCompositionError)
   })
 
-  it('rejects eligibility checks neutralized by a case expression', () => {
-    const errors = getPublicViewErrors(`import { read } from '@data-stores/psql'
+  it('rejects eligibility checks neutralized by a case expression', async () => {
+    const errors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
 const query = sql\`
   SELECT post.id FROM posts post
   WHERE CASE WHEN EXISTS (
