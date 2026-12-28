@@ -41,8 +41,19 @@ describe('deployed cache monitor', () => {
     )
   })
 
+  it('does not count a bot response as public reuse', async () => {
+    const samples = await checkPublicCache(
+      new URL('https://example.com'),
+      async () =>
+        new Response(null, {
+          headers: { 'content-type': 'text/html', 'x-voucha-bot-tier': 'bot' },
+        }),
+    )
+    expect(samples[0]).toEqual({ route: 'home', first: 'BOT', second: 'BOT', passed: false })
+  })
+
   it('reports failed samples and exits unsuccessfully on an origin error', async () => {
-    const previous = process.exitCode
+    const previous = process.exitCode ?? 0
     const output = vi.spyOn(console, 'log').mockReturnValue(undefined)
     vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }))
     const args = process.argv
