@@ -86,6 +86,8 @@ it('does not see the prior file delayed bloom-filters job', async () => {
             ...loadCurrentWorktreeEnv(repoRoot, process.env),
             CI: '',
             VITEST_FORK_LEAK_DETECTION: 'on',
+            // Vitest applies this override after maxWorkers. Both files must share one queue.
+            VITEST_MAX_WORKERS: '1',
           },
           timeout: 25_000,
         },
