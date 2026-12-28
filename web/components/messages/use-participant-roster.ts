@@ -89,7 +89,6 @@ export function useParticipantRoster({
     } catch (err) {
       onError(err, {
         fallback: t('extracted.messages.participantsPanel.failedToRemoveParticipant_16c63aa8'),
-        useServerMessage: false,
       })
     } finally {
       setUpdating(false)
