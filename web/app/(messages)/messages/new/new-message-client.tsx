@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import { useRouter } from 'next/navigation'
 import { PageWithAside } from '@/components/page-with-aside'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -40,7 +41,12 @@ export function NewMessageClient({ currentUserId }: Props) {
   const [submitting, setSubmitting] = useState(false)
   const sendMessageOnce = useAddOnce(
     ({ conversationId, text }: { conversationId: string; text: string }, key) =>
-      sendDirectMessage(conversationId, text, key),
+      sendDirectMessage(
+        conversationId,
+        text,
+        key,
+        recipients.map(r => r.id),
+      ),
   )
   // A group create always makes a new group, so a retry after a failed send must reuse this one.
   const createdRef = useRef<{
@@ -66,6 +72,15 @@ export function NewMessageClient({ currentUserId }: Props) {
       sidebar?.prependConversation(conversation)
       router.push(`/messages/${conversation.id}`)
     } catch (err) {
+      if (conversation && err instanceof ApiError && err.status === 412) {
+        createdRef.current = null
+        onError(err, {
+          fallback: t('shared.requestError.participantChanged'),
+          useServerMessage: false,
+        })
+        setSubmitting(false)
+        return
+      }
       onError(err, {
         fallback: conversation
           ? t('extracted.conversationid.conversationPageClient.failedToSendMessage_66b8e077')

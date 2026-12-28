@@ -158,7 +158,7 @@ describe('DirectMessagePageClient', () => {
     fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(mockSendDirectMessage).toHaveBeenCalledWith('conv-1', 'Hello!', expect.any(String))
+      expect(mockSendDirectMessage).toHaveBeenCalledWith('conv-1', 'Hello!', expect.any(String), [])
     })
     expect(textarea).toHaveFocus()
     await waitFor(() => expect(textarea).not.toHaveAttribute('readonly'))

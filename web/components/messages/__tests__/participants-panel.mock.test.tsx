@@ -127,14 +127,18 @@ function makeParticipant(
 const OWNER = makeParticipant('p-owner', 'user-owner', 'owneruser')
 const MEMBER = makeParticipant('p-member', 'user-member', 'memberuser')
 
+const defaults = {
+  conversationId: 'conv-1',
+  currentUserId: 'user-owner',
+  isOwner: true,
+  initialParticipants: [OWNER, MEMBER],
+  initialParticipantAddPolicy: 'owner_only' as const,
+}
+
 function renderPanel(extra?: Partial<Parameters<typeof ParticipantsPanel>[0]>) {
   return render(
     <ParticipantsPanel
-      conversationId='conv-1'
-      currentUserId='user-owner'
-      isOwner
-      initialParticipants={[OWNER, MEMBER]}
-      initialParticipantAddPolicy='owner_only'
+      {...defaults}
       {...extra}
     />,
   )
@@ -205,15 +209,11 @@ describe('ParticipantsPanel', () => {
   })
 
   it('all_members policy shows add button for non-owner', () => {
-    const { container } = render(
-      <ParticipantsPanel
-        conversationId='conv-1'
-        currentUserId='user-member'
-        isOwner={false}
-        initialParticipants={[OWNER, MEMBER]}
-        initialParticipantAddPolicy='all_members'
-      />,
-    )
+    const { container } = renderPanel({
+      currentUserId: 'user-member',
+      isOwner: false,
+      initialParticipantAddPolicy: 'all_members',
+    })
     expect(container.querySelector('[data-pw="add-participant-button"]')).not.toBeNull()
   })
 
@@ -222,15 +222,22 @@ describe('ParticipantsPanel', () => {
     const participants = [OWNER, participant]
     mockAddParticipant.mockResolvedValueOnce({ participant, participants })
     const onParticipantsChange = vi.fn<(participants: DirectMessageParticipant[]) => void>()
-    const { container } = renderPanel({ onParticipantsChange })
+    const { container, rerender } = renderPanel({ onParticipantsChange })
     fireEvent.click(container.querySelector('[data-pw="add-participant-button"]')!)
     fireEvent.click(container.querySelector('[data-pw="add-participant-item"]')!)
     await waitFor(() => {
       expect(mockAddParticipant).toHaveBeenCalledWith('conv-1', 'new-u')
       expect(onParticipantsChange).toHaveBeenCalledWith(participants)
-      expect(container.textContent).not.toContain('memberuser')
-      expect(container.textContent).toContain('newuser')
     })
+    rerender(
+      <ParticipantsPanel
+        {...defaults}
+        onParticipantsChange={onParticipantsChange}
+        initialParticipants={participants}
+      />,
+    )
+    expect(container.textContent).not.toContain('memberuser')
+    expect(container.textContent).toContain('newuser')
   })
 
   it('owner sees policy toggle buttons', () => {

@@ -124,6 +124,7 @@ describe('NewMessageClient', () => {
         'conv-new',
         'Hello group!',
         expect.any(String),
+        ['u-2'],
       )
       expect(mockPrependConversation).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'conv-new' }),
@@ -193,6 +194,7 @@ describe('NewMessageClient', () => {
         'conv-first',
         'Hello!',
         expect.any(String),
+        ['u-2'],
       ),
     )
     await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled())
@@ -205,6 +207,7 @@ describe('NewMessageClient', () => {
       'conv-second',
       'Hello!',
       expect.any(String),
+      ['u-2', 'u-3'],
     )
   })
 })

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import {
   addConversationParticipant,
   getActiveParticipants,
+  getConversationParticipantPolicy,
   removeConversationParticipant,
   updateConversationParticipantPolicy,
 } from '@/lib/api/client/messages'
@@ -34,7 +35,8 @@ export function useParticipantRoster({
 }: ParticipantRosterProps) {
   const t = useTranslations()
   const router = useRouter()
-  const [participants, setParticipants] = useState(initialParticipants)
+  const [localParticipants, setLocalParticipants] = useState(initialParticipants)
+  const participants = onParticipantsChange ? initialParticipants : localParticipants
   const [policy, setPolicy] = useState(initialParticipantAddPolicy)
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null)
   const [updating, setUpdating] = useState(false)
@@ -45,8 +47,26 @@ export function useParticipantRoster({
   )
 
   function updateRoster(updated: DirectMessageParticipant[]) {
-    setParticipants(updated)
-    onParticipantsChange?.(updated)
+    if (onParticipantsChange) onParticipantsChange(updated)
+    else setLocalParticipants(updated)
+  }
+
+  async function refreshRoster() {
+    try {
+      const [roster, currentPolicy] = await Promise.all([
+        getActiveParticipants(conversationId),
+        getConversationParticipantPolicy(conversationId),
+      ])
+      updateRoster(roster)
+      setPolicy(currentPolicy)
+      return true
+    } catch (err) {
+      onError(err, {
+        fallback: t('shared.requestError.participantRefresh'),
+        useServerMessage: isSignedOutError(err),
+      })
+      return false
+    }
   }
 
   async function handleAddParticipant(user: UserSearchResult) {
@@ -56,7 +76,11 @@ export function useParticipantRoster({
       const result = await addConversationParticipant(conversationId, user.id)
       updateRoster(result.participants)
     } catch (err) {
+      if (err instanceof ApiError && (err.status === 403 || err.status === 409)) {
+        if (!(await refreshRoster())) return
+      }
       onError(err, {
+        useServerMessage: isSignedOutError(err),
         fallback: t('extracted.messages.participantsPanel.failedToAddParticipant_a1104c84'),
       })
     } finally {

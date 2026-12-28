@@ -59,6 +59,13 @@ export function removeConversationParticipant(
   return clientApi.delete<void>(`/api/v1/my/messages/${conversationId}/participants/${userId}`)
 }
 
+export async function getConversationParticipantPolicy(conversationId: string) {
+  const { conversation } = await clientApi.get<{
+    conversation: { participant_add_policy: 'owner_only' | 'all_members' }
+  }>(`/api/v1/my/messages/${conversationId}`)
+  return conversation.participant_add_policy
+}
+
 export function updateConversationParticipantPolicy(
   conversationId: string,
   policy: 'owner_only' | 'all_members',
@@ -91,6 +98,7 @@ export function sendDirectMessage(
   conversationId: string,
   text: string,
   idempotencyKey: string,
+  expectedRecipientIds?: string[],
 ): Promise<{
   message: { id: string; conversation_id: string; body_text: string; created_at: string }
 }> {
@@ -98,7 +106,7 @@ export function sendDirectMessage(
     message: { id: string; conversation_id: string; body_text: string; created_at: string }
   }>(
     `/api/v1/my/messages/${conversationId}/messages`,
-    { text },
+    { text, expected_recipient_ids: expectedRecipientIds },
     { headers: { 'Idempotency-Key': idempotencyKey } },
   )
 }

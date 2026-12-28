@@ -133,6 +133,8 @@ export function DirectMessagePageClient({
           conversationId={conversationId}
           currentUserId={currentUserId}
           setMessages={setMessages}
+          recipientIds={others.flatMap(p => (p.user_id ? [p.user_id] : []))}
+          onParticipantsChange={setLiveParticipants}
         />
       </div>
     </PageWithAside>

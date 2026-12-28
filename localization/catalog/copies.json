@@ -7888,6 +7888,7 @@
 {"descriptor":null,"id":"copy.shared.requestError.imagesUnavailable"},
 {"descriptor":null,"id":"copy.shared.requestError.intake"},
 {"descriptor":null,"id":"copy.shared.requestError.legal"},
+{"descriptor":null,"id":"copy.shared.requestError.participantChanged"},
 {"descriptor":null,"id":"copy.shared.requestError.participantRefresh"},
 {"descriptor":null,"id":"copy.shared.requestError.partitionStatus"},
 {"descriptor":null,"id":"copy.shared.requestError.postUpdate"},

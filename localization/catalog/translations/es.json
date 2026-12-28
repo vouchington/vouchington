@@ -7882,6 +7882,7 @@
 {"id":"copy.shared.requestError.imagesUnavailable","value":"No se pueden usar {count} imágenes. Elige otras."},
 {"id":"copy.shared.requestError.intake","value":"No se pudo cargar ese correo de derechos de autor."},
 {"id":"copy.shared.requestError.legal","value":"No se pudo registrar ese procedimiento legal."},
+{"id":"copy.shared.requestError.participantChanged","value":"Los destinatarios han cambiado. Revisa la lista antes de volver a enviar el mensaje."},
 {"id":"copy.shared.requestError.participantRefresh","value":"No se pudo actualizar la lista de participantes. Vuelve a cargar la página antes de enviar un mensaje."},
 {"id":"copy.shared.requestError.partitionStatus","value":"No se pudo cargar el estado de la partición"},
 {"id":"copy.shared.requestError.postUpdate","value":"No se pudo actualizar la publicación"},

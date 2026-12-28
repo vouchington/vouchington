@@ -166,11 +166,11 @@ describe('messages client api helpers', () => {
       }
       mockPost.mockResolvedValueOnce({ message })
 
-      const result = await sendDirectMessage('conv-abc', 'Hello!', 'send-key')
+      const result = await sendDirectMessage('conv-abc', 'Hello!', 'send-key', ['user-1'])
 
       expect(mockPost).toHaveBeenCalledWith(
         '/api/v1/my/messages/conv-abc/messages',
-        { text: 'Hello!' },
+        { text: 'Hello!', expected_recipient_ids: ['user-1'] },
         { headers: { 'Idempotency-Key': 'send-key' } },
       )
       expect(result).toEqual({ message })
