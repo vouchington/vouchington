@@ -1,9 +1,10 @@
+import { isAdminUser } from '@services/users/authorization'
 import { getPrivateUserByAny } from '@services/users/get'
 import { syncLocalArticles } from '@services/articles'
 
 export async function seedArticles(articlesDir?: string) {
   const user = await getPrivateUserByAny('jong', { readOnly: false })
-  if (!user || !user.roles.includes('administrator')) {
+  if (!user || !isAdminUser(user)) {
     throw new Error(
       'Seeded administrator user "jong" not found or missing administrator role — run db:migrate first',
     )
