@@ -56,51 +56,59 @@ export function AddValuationForm({
       >
         {t('extracted.pointValuationsManager.addValuationForm.addAPointValuation_29ced576')}
       </p>
-      <TopicAutocomplete
-        value={newProgramId}
-        label={newProgramLabel}
-        onChange={(id, name) => {
-          setNewProgramId(id)
-          setNewProgramLabel(name)
-        }}
-        topicTypes={['rewards_program']}
-        placeholder={t(
-          'extracted.pointValuationsManager.addValuationForm.searchRewardsPrograms_990e4fa0',
-        )}
-      />
-      <div className='space-y-1'>
-        <Label
-          htmlFor='new-cpp'
-          data-pw='point-valuations-add-cpp-label'
-        >
-          {t('extracted.pointValuationsManager.addValuationForm.valuePerPoint_fa9d9f8a')}
-        </Label>
-        <Input
-          id='new-cpp'
-          type='text'
-          inputMode='decimal'
-          value={newValuePerPoint}
-          onChange={e => setNewValuePerPoint(e.target.value)}
-          placeholder={t('extracted.pointValuationsManager.addValuationForm.00000_297d62f3')}
+      <fieldset
+        disabled={loading}
+        className='min-w-0 space-y-3'
+      >
+        <TopicAutocomplete
+          value={newProgramId}
+          label={newProgramLabel}
+          onChange={(id, name) => {
+            setNewProgramId(id)
+            setNewProgramLabel(name)
+          }}
+          topicTypes={['rewards_program']}
+          placeholder={t(
+            'extracted.pointValuationsManager.addValuationForm.searchRewardsPrograms_990e4fa0',
+          )}
         />
-      </div>
-      <CurrencySelect
-        id='new-point-value-currency'
-        value={newCurrency}
-        onValueChange={setNewCurrency}
-      />
-      <div className='space-y-1'>
-        <Label htmlFor='new-note'>
-          {t('extracted.pointValuationsManager.addValuationForm.noteOptional_f9b73e1a')}
-        </Label>
-        <Textarea
-          id='new-note'
-          value={newNote}
-          onChange={e => setNewNote(e.target.value)}
-          rows={2}
-          placeholder={t('extracted.pointValuationsManager.addValuationForm.optionalNote_951ddd37')}
+        <div className='space-y-1'>
+          <Label
+            htmlFor='new-cpp'
+            data-pw='point-valuations-add-cpp-label'
+          >
+            {t('extracted.pointValuationsManager.addValuationForm.valuePerPoint_fa9d9f8a')}
+          </Label>
+          <Input
+            id='new-cpp'
+            type='text'
+            inputMode='decimal'
+            value={newValuePerPoint}
+            onChange={e => setNewValuePerPoint(e.target.value)}
+            placeholder={t('extracted.pointValuationsManager.addValuationForm.00000_297d62f3')}
+          />
+        </div>
+        <CurrencySelect
+          disabled={loading}
+          id='new-point-value-currency'
+          value={newCurrency}
+          onValueChange={setNewCurrency}
         />
-      </div>
+        <div className='space-y-1'>
+          <Label htmlFor='new-note'>
+            {t('extracted.pointValuationsManager.addValuationForm.noteOptional_f9b73e1a')}
+          </Label>
+          <Textarea
+            id='new-note'
+            value={newNote}
+            onChange={e => setNewNote(e.target.value)}
+            rows={2}
+            placeholder={t(
+              'extracted.pointValuationsManager.addValuationForm.optionalNote_951ddd37',
+            )}
+          />
+        </div>
+      </fieldset>
       <div className='flex gap-2'>
         <Button
           data-pw='add-valuation-form-add'

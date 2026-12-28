@@ -1,13 +1,15 @@
 import {
   initialCategories,
   makeInitialData,
+  mockCreate,
   mockOnError,
+  mockUpdate,
   resetSpendingCategoryApiMocks,
 } from '@/test-helpers/components/my/spending-categories-manager.mock-support'
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SpendingCategoriesManager } from '../spending-categories-manager'
 
 describe('SpendingCategoriesManager Integration Flow', () => {
@@ -62,5 +64,40 @@ describe('SpendingCategoriesManager Integration Flow', () => {
       expect.any(Error),
       expect.objectContaining({ fallback: 'Please enter a valid amount' }),
     )
+  })
+
+  it('locks the add form while a slow save runs, and keeps the draft when it fails', async () => {
+    const save = Promise.withResolvers<never>()
+    mockCreate.mockReturnValueOnce(save.promise)
+    render(<SpendingCategoriesManager initialData={makeInitialData()} />)
+    const topic = screen.getByTestId('mock-topic-autocomplete-input')
+    fireEvent.change(topic, { target: { value: 'cat-2' } })
+    const value = screen.getByLabelText('Amount')
+    fireEvent.change(value, { target: { value: '200' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Add$/ }))
+
+    await waitFor(() => expect(value).toBeDisabled())
+    expect(topic).toBeDisabled()
+    expect(screen.getByLabelText('Note (optional)')).toBeDisabled()
+    save.reject(new Error('Network error'))
+    await waitFor(() => expect(value).toBeEnabled())
+    expect(value).toHaveValue('200')
+  })
+
+  it('locks the edit form while a slow save runs, and keeps the draft when it fails', async () => {
+    const save = Promise.withResolvers<never>()
+    mockUpdate.mockReturnValueOnce(save.promise)
+    render(<SpendingCategoriesManager initialData={makeInitialData()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    const note = screen.getByLabelText('Note')
+    fireEvent.change(note, { target: { value: 'Slow note' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(note).toBeDisabled())
+    expect(screen.getAllByLabelText('Amount')[0]).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    save.reject(new Error('Network error'))
+    await waitFor(() => expect(note).toBeEnabled())
+    expect(note).toHaveValue('Slow note')
   })
 })

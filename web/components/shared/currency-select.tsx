@@ -19,11 +19,13 @@ export function CurrencySelect({
   value,
   onValueChange,
   label,
+  disabled,
 }: {
   id: string
   value: CurrencyCode
   onValueChange: (currency: CurrencyCode) => void
   label?: string
+  disabled?: boolean
 }) {
   const t = useTranslations()
   const resolvedLabel = label ?? t('common.currency')
@@ -44,6 +46,7 @@ export function CurrencySelect({
       <Label htmlFor={id}>{resolvedLabel}</Label>
       <Select
         value={value}
+        disabled={disabled}
         onValueChange={currencyCode => onValueChange(currencyCode as CurrencyCode)}
       >
         <SelectTrigger id={id}>

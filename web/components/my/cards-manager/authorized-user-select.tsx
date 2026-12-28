@@ -20,6 +20,7 @@ export function AuthorizedUserSelect({
   cards,
   editForm,
   setEditForm,
+  disabled,
   loadingMore,
   canLoadMore,
   loadMoreError,
@@ -29,6 +30,7 @@ export function AuthorizedUserSelect({
   cards: IndividualCard[]
   editForm: CardEditForm
   setEditForm: Dispatch<SetStateAction<CardEditForm>>
+  disabled: boolean
   loadingMore: boolean
   canLoadMore: boolean
   loadMoreError: Error | null
@@ -46,6 +48,7 @@ export function AuthorizedUserSelect({
         {t('extracted.cardsManager.cardEditForm.authorizedUserOf_5012dc53')}
       </Label>
       <Select
+        disabled={disabled}
         value={editForm.authorized_user_of_card_id || '__none__'}
         onValueChange={val =>
           setEditForm(f => ({ ...f, authorized_user_of_card_id: val === '__none__' ? '' : val }))

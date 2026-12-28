@@ -15,15 +15,18 @@ export function FrequencySelect({
   id,
   onChange,
   value,
+  disabled,
 }: {
   id: string
   onChange: (value: SpendingFrequency) => void
   value: SpendingFrequency
+  disabled: boolean
 }) {
   const t = useTranslations()
   return (
     <Select
       value={value}
+      disabled={disabled}
       onValueChange={nextValue => onChange(nextValue as SpendingFrequency)}
     >
       <SelectTrigger id={id}>

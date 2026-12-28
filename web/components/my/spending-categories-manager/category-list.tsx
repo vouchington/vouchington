@@ -112,55 +112,64 @@ function CategoryEditForm({
       }}
     >
       <p className='font-medium'>{category.spending_category.name}</p>
-      <div className='grid gap-3 sm:grid-cols-2'>
+      <fieldset
+        disabled={loading}
+        className='min-w-0 space-y-3'
+      >
+        <div className='grid gap-3 sm:grid-cols-2'>
+          <div className='space-y-1'>
+            <Label htmlFor={`amount-${category.id}`}>
+              {t('extracted.spendingCategoriesManager.categoryList.amount_49e96d7c')}
+            </Label>
+            <Input
+              id={`amount-${category.id}`}
+              type='text'
+              inputMode='decimal'
+              value={editForm.amount}
+              onChange={e => setEditForm(f => ({ ...f, amount: e.target.value }))}
+              placeholder={t('extracted.spendingCategoriesManager.categoryList.000_561b2814')}
+              data-pw='spending-category-edit-amount-input'
+            />
+          </div>
+          <CurrencySelect
+            disabled={loading}
+            id={`spending-currency-${category.id}`}
+            value={editForm.currency}
+            onValueChange={currency =>
+              setEditForm(form => ({
+                ...form,
+                amount: compatibleMoneyInputValue(form.amount, currency, uiLocale),
+                currency,
+              }))
+            }
+          />
+          <div className='space-y-1'>
+            <Label htmlFor={`freq-${category.id}`}>
+              {t('extracted.spendingCategoriesManager.categoryList.frequency_16b6668d')}
+            </Label>
+            <FrequencySelect
+              disabled={loading}
+              id={`freq-${category.id}`}
+              value={editForm.spending_frequency}
+              onChange={value => setEditForm(f => ({ ...f, spending_frequency: value }))}
+            />
+          </div>
+        </div>
         <div className='space-y-1'>
-          <Label htmlFor={`amount-${category.id}`}>
-            {t('extracted.spendingCategoriesManager.categoryList.amount_49e96d7c')}
+          <Label htmlFor={`note-${category.id}`}>
+            {t('extracted.spendingCategoriesManager.categoryList.note_d8da2c49')}
           </Label>
-          <Input
-            id={`amount-${category.id}`}
-            type='text'
-            inputMode='decimal'
-            value={editForm.amount}
-            onChange={e => setEditForm(f => ({ ...f, amount: e.target.value }))}
-            placeholder={t('extracted.spendingCategoriesManager.categoryList.000_561b2814')}
-            data-pw='spending-category-edit-amount-input'
+          <Textarea
+            id={`note-${category.id}`}
+            value={editForm.note}
+            onChange={e => setEditForm(f => ({ ...f, note: e.target.value }))}
+            rows={2}
+            placeholder={t(
+              'extracted.spendingCategoriesManager.categoryList.optionalNote_951ddd37',
+            )}
           />
         </div>
-        <CurrencySelect
-          id={`spending-currency-${category.id}`}
-          value={editForm.currency}
-          onValueChange={currency =>
-            setEditForm(form => ({
-              ...form,
-              amount: compatibleMoneyInputValue(form.amount, currency, uiLocale),
-              currency,
-            }))
-          }
-        />
-        <div className='space-y-1'>
-          <Label htmlFor={`freq-${category.id}`}>
-            {t('extracted.spendingCategoriesManager.categoryList.frequency_16b6668d')}
-          </Label>
-          <FrequencySelect
-            id={`freq-${category.id}`}
-            value={editForm.spending_frequency}
-            onChange={value => setEditForm(f => ({ ...f, spending_frequency: value }))}
-          />
-        </div>
-      </div>
-      <div className='space-y-1'>
-        <Label htmlFor={`note-${category.id}`}>
-          {t('extracted.spendingCategoriesManager.categoryList.note_d8da2c49')}
-        </Label>
-        <Textarea
-          id={`note-${category.id}`}
-          value={editForm.note}
-          onChange={e => setEditForm(f => ({ ...f, note: e.target.value }))}
-          rows={2}
-          placeholder={t('extracted.spendingCategoriesManager.categoryList.optionalNote_951ddd37')}
-        />
-      </div>
+      </fieldset>
       <div className='flex gap-2'>
         <Button
           size='sm'
@@ -176,6 +185,7 @@ function CategoryEditForm({
           size='sm'
           type='button'
           variant='outline'
+          disabled={loading}
           onClick={onCancel}
         >
           {t('extracted.spendingCategoriesManager.categoryList.cancel_19766ed6')}

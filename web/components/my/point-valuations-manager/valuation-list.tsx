@@ -103,37 +103,43 @@ function ValuationEditForm({
       }}
     >
       <p className='font-medium'>{valuation.rewards_program.name}</p>
-      <div className='space-y-1'>
-        <Label htmlFor={`cpp-${valuation.id}`}>
-          {t('extracted.pointValuationsManager.valuationList.valuePerPoint_fa9d9f8a')}
-        </Label>
-        <Input
-          id={`cpp-${valuation.id}`}
-          type='text'
-          inputMode='decimal'
-          value={editForm.value_per_point}
-          onChange={e => setEditForm(f => ({ ...f, value_per_point: e.target.value }))}
-          placeholder={t('extracted.pointValuationsManager.valuationList.00000_297d62f3')}
-          data-pw='point-valuation-edit-cpp-input'
+      <fieldset
+        disabled={loading}
+        className='min-w-0 space-y-3'
+      >
+        <div className='space-y-1'>
+          <Label htmlFor={`cpp-${valuation.id}`}>
+            {t('extracted.pointValuationsManager.valuationList.valuePerPoint_fa9d9f8a')}
+          </Label>
+          <Input
+            id={`cpp-${valuation.id}`}
+            type='text'
+            inputMode='decimal'
+            value={editForm.value_per_point}
+            onChange={e => setEditForm(f => ({ ...f, value_per_point: e.target.value }))}
+            placeholder={t('extracted.pointValuationsManager.valuationList.00000_297d62f3')}
+            data-pw='point-valuation-edit-cpp-input'
+          />
+        </div>
+        <CurrencySelect
+          disabled={loading}
+          id={`point-value-currency-${valuation.id}`}
+          value={editForm.currency}
+          onValueChange={currency => setEditForm(form => ({ ...form, currency }))}
         />
-      </div>
-      <CurrencySelect
-        id={`point-value-currency-${valuation.id}`}
-        value={editForm.currency}
-        onValueChange={currency => setEditForm(form => ({ ...form, currency }))}
-      />
-      <div className='space-y-1'>
-        <Label htmlFor={`note-${valuation.id}`}>
-          {t('extracted.pointValuationsManager.valuationList.note_d8da2c49')}
-        </Label>
-        <Textarea
-          id={`note-${valuation.id}`}
-          value={editForm.note}
-          onChange={e => setEditForm(f => ({ ...f, note: e.target.value }))}
-          rows={2}
-          placeholder={t('extracted.pointValuationsManager.valuationList.optionalNote_951ddd37')}
-        />
-      </div>
+        <div className='space-y-1'>
+          <Label htmlFor={`note-${valuation.id}`}>
+            {t('extracted.pointValuationsManager.valuationList.note_d8da2c49')}
+          </Label>
+          <Textarea
+            id={`note-${valuation.id}`}
+            value={editForm.note}
+            onChange={e => setEditForm(f => ({ ...f, note: e.target.value }))}
+            rows={2}
+            placeholder={t('extracted.pointValuationsManager.valuationList.optionalNote_951ddd37')}
+          />
+        </div>
+      </fieldset>
       <div className='flex gap-2'>
         <Button
           size='sm'
@@ -149,6 +155,7 @@ function ValuationEditForm({
           size='sm'
           type='button'
           variant='outline'
+          disabled={loading}
           onClick={onCancel}
         >
           {t('extracted.pointValuationsManager.valuationList.cancel_19766ed6')}

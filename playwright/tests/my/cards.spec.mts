@@ -37,6 +37,8 @@ test('saving one card leaves the next draft editable and both notes persist', as
   try {
     await save.click()
     await saving
+    await expect(note).toBeDisabled()
+    await expect(page.getByTestId('cards-edit-cancel-button')).toBeDisabled()
     await groceries.getByTestId('cards-row-edit-button').click()
     await note.fill('Weekly shop')
   } finally {
