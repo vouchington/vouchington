@@ -4,7 +4,7 @@ import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { createSearchCache } from '@services/entity-cache/search-cache'
 import { getRssFeedById } from '@services/rss-feeds/get'
 import { getRssFeedsByIdBatch } from '@services/rss-feeds/get-batch'
-import { searchRssFeeds, type SearchRssFeedsOptions } from '@services/rss-feeds/search'
+import { searchRssFeedRefs, type SearchRssFeedsOptions } from '@services/rss-feeds/search'
 import type { RssFeedSearchRow } from '@services/rss-feeds/types'
 
 // Do not import search-caches.mts here. It eagerly loads the other search domains.
@@ -14,11 +14,7 @@ export const getRssFeedByIdCached = caches.rss_feeds.cacheGetByAny(fillFromPrima
 export const getRssFeedByIdCachedBatch = caches.rss_feeds.cacheGetByAnyBatch(
   fillFromPrimary((ids: string[]) => getRssFeedsByIdBatch(ids)),
 )
-const searchRssFeedRefsCached = createSearchCache(
-  RSS_FEEDS_ANON_CACHE,
-  async (options: SearchRssFeedsOptions) =>
-    (await searchRssFeeds(options)).map(({ id, cursor_score }) => ({ id, cursor_score })),
-)
+const searchRssFeedRefsCached = createSearchCache(RSS_FEEDS_ANON_CACHE, searchRssFeedRefs)
 
 /**
  * Signed-out feed search. The shared entry holds only ids and the trending cursor score; the rows

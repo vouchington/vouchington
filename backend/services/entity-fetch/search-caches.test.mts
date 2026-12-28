@@ -43,6 +43,30 @@ describe('anonymous community search cache', () => {
 })
 
 describe('anonymous community search hydration', () => {
+  it.each(['name', 'members', 'discovery', 'virtual_subscriptions'] as const)(
+    'keeps both pages and their public cursors for %s order',
+    async sort => {
+      const owner = await createTestUser()
+      const search = createRandomString(12)
+      for (const label of ['one', 'two']) {
+        await insertTestCommunity({
+          createdById: owner.id,
+          name: `${search} ${label}`,
+          slug: `${search}-${label}`,
+        })
+      }
+      const options = { search, sort, limit: 1 }
+      const first = await searchCommunitiesCached(options)
+      expect(first.page_info.has_next_page).toBe(true)
+      expect(first).toEqual(await searchCommunities(options))
+      const continuation = { ...options, after: first.page_info.end_cursor! }
+      const second = await searchCommunitiesCached(continuation)
+      expect(second).toEqual(await searchCommunities(continuation))
+      expect(second.results).toHaveLength(1)
+      expect(second.results[0]!.id).not.toBe(first.results[0]!.id)
+    },
+  )
+
   it('returns the uncached shape, then drops a community made private after the search', async () => {
     const owner = await createTestUser()
     const suffix = createRandomString(8)

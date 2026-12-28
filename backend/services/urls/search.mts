@@ -62,11 +62,7 @@ function appendWhereClauses(query: SQLStatement, filters: SQLStatement[]) {
   })
 }
 
-export async function searchUrls(options: SearchUrlsOptions = {}): Promise<{
-  results: ViewUrl[]
-  page_info: PageInfo
-}> {
-  const safeLimit = clampLimit(options.limit, 50)
+function selectUrls(options: SearchUrlsOptions, limit: number) {
   const filters = buildUrlFilters(options)
 
   const query = sql`/* searchUrls */
@@ -77,8 +73,26 @@ export async function searchUrls(options: SearchUrlsOptions = {}): Promise<{
   appendWhereClauses(query, filters)
   query.append(sql`
       ORDER BY urls.id DESC
-      LIMIT ${safeLimit + 1}
-    )
+      LIMIT ${limit}
+    )`)
+  return query
+}
+
+/** Hostname panels need IDs only. The entity cache supplies the URL and current hostname. */
+export async function searchUrlIds(options: SearchUrlsOptions): Promise<string[]> {
+  const query = selectUrls(options, clampLimit(options.limit, 50))
+  query.append(sql` SELECT id FROM limited_urls ORDER BY id DESC`)
+  const { rows } = await read<{ id: string }>(query)
+  return rows.map(row => row.id)
+}
+
+export async function searchUrls(options: SearchUrlsOptions = {}): Promise<{
+  results: ViewUrl[]
+  page_info: PageInfo
+}> {
+  const safeLimit = clampLimit(options.limit, 50)
+  const query = selectUrls(options, safeLimit + 1)
+  query.append(sql`
     SELECT view_urls.*
     FROM view_urls
     JOIN limited_urls ON limited_urls.id = view_urls.id

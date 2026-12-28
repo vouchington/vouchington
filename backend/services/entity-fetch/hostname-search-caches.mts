@@ -1,6 +1,6 @@
 import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
 import { createSearchCache } from '@services/entity-cache/search-cache'
-import { searchUrls, type SearchUrlsOptions } from '@services/urls/search'
+import { searchUrlIds, searchUrls, type SearchUrlsOptions } from '@services/urls/search'
 import { searchRssFeeds } from '@services/rss-feeds/search'
 import type { PrivateUser } from '@services/users/types'
 import { searchRssFeedsCached } from './rss-feeds.mts'
@@ -9,10 +9,7 @@ import type { ViewUrl } from '@services/urls/types'
 import type { ViewHostname } from '@services/urls-hostnames/types'
 import { getTopUrlsByHostnameIds } from '@services/urls-hostnames/top-urls'
 
-const searchUrlIdsCached = createSearchCache(
-  'hostname_urls_anon',
-  async (options: SearchUrlsOptions) => (await searchUrls(options)).results.map(url => url.id),
-)
+const searchUrlIdsCached = createSearchCache('hostname_urls_anon', searchUrlIds)
 
 async function searchCachedHostnameUrls(
   options: SearchUrlsOptions,

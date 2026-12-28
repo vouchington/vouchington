@@ -8,14 +8,14 @@ import type { RssFeedRow, SearchRssFeedsOptions } from './types.mts'
 import { mutedPublisherTypeFilter, publisherTypeFilter } from './search-publisher-types.mts'
 import { feedStateFilters } from './search-state-filters.mts'
 import { feedTopicFilters } from './search-topic-filters.mts'
-import { searchTrendingRssFeeds } from './search-trending.mts'
+import { trendingRssFeedCandidates } from './search-trending.mts'
 export type { SearchRssFeedsOptions }
 
 const DESCENDANT_FEED_COLUMNS =
   'rss_feeds.id, rss_feeds.topic_id, rss_feeds.deleted_at, rss_feeds.feed_type, rss_feeds.is_enabled, rss_feeds.is_discoverable'
 const DESCENDANT_FEED_TEXT_SEARCH_COLUMNS = `${DESCENDANT_FEED_COLUMNS}, rss_feeds.title`
 
-export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
+function rssFeedCandidates(options: SearchRssFeedsOptions) {
   const {
     hashtag_topic_ids = [],
     publisher_type_id,
@@ -30,18 +30,12 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
     category_topic_id,
     cursorId,
     sort,
-    time_range,
-    cursorScore,
   } = options
   if (sort === 'trending') {
-    return searchTrendingRssFeeds({
-      current_user_id,
-      feed_type,
-      limit,
-      time_range,
-      cursorScore,
-      cursorId,
-    })
+    return {
+      query: trendingRssFeedCandidates(options),
+      order: sql` ORDER BY rss_feed_ids.cursor_score DESC, rss_feed_ids.id DESC`,
+    }
   }
 
   const topics = feedTopicFilters(options)
@@ -87,7 +81,7 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
     appendTopicDescendantsCte(query, topics.topicIds, { shareRootInputs: true })
   }
 
-  query.append(sql`rss_feed_ids AS MATERIALIZED (SELECT id`)
+  query.append(sql`rss_feed_ids AS MATERIALIZED (SELECT rss_feeds.id, rss_feeds.topic_id`)
   if (hasTextSearch) {
     filters.push(
       nameMatches('rss_feeds.title', text_search_query, getNameWordLimit(), {
@@ -130,10 +124,33 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
   query.append(sortBy)
   query.append(sql`
       LIMIT ${limit}
-    )
+    )`)
+  return {
+    query,
+    order: hasTextSearch
+      ? sql` ORDER BY rss_feed_ids.tier, rss_feed_ids.id DESC`
+      : sql` ORDER BY rss_feed_ids.id DESC`,
+  }
+}
 
-    SELECT
-      view_rss_feeds.*`)
+export async function searchRssFeedRefs(options: SearchRssFeedsOptions) {
+  const { query, order } = rssFeedCandidates(options)
+  query.append(sql` SELECT rss_feed_ids.id`)
+  if (options.sort === 'trending') query.append(sql`, rss_feed_ids.cursor_score`)
+  // Keep the same eligibility as view_rss_feeds' inner join to view_embedded_topics.
+  query
+    .append(sql` FROM rss_feed_ids
+    JOIN topics ON topics.id = rss_feed_ids.topic_id
+    WHERE topics.deleted_at IS NULL AND topics.merged_into_topic_id IS NULL`)
+    .append(order)
+  const { rows } = await read<{ id: string; cursor_score?: number }>(query)
+  return rows
+}
+
+export async function searchRssFeeds(options: SearchRssFeedsOptions = {}) {
+  const { query, order } = rssFeedCandidates(options)
+  query.append(sql` SELECT view_rss_feeds.*`)
+  if (options.sort === 'trending') query.append(sql`, rss_feed_ids.cursor_score`)
   query.append(sql`
     FROM rss_feed_ids
     JOIN LATERAL (
@@ -144,11 +161,7 @@ export const searchRssFeeds = async (options: SearchRssFeedsOptions = {}) => {
     ) view_rss_feeds ON TRUE
   `)
 
-  query.append(
-    hasTextSearch
-      ? sql` ORDER BY rss_feed_ids.tier, rss_feed_ids.id DESC`
-      : sql` ORDER BY view_rss_feeds.id DESC`,
-  )
+  query.append(order)
 
   const { rows } = await read<RssFeedRow & { cursor_score?: number }>(query)
   return rows.map(withFeedTitle)

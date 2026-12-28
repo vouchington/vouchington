@@ -1,7 +1,5 @@
-import { withFeedTitle } from '@ts-shared/utils/source-topic-name'
-import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import type { RssFeedRow, SearchRssFeedsOptions } from './types.mts'
+import type { SearchRssFeedsOptions } from './types.mts'
 import { mutedPublisherTypeFilter } from './search-publisher-types.mts'
 
 type TrendingOptions = Pick<
@@ -11,9 +9,9 @@ type TrendingOptions = Pick<
 
 /**
  * The trending page: reads the ranking window of mv_trending_rss_feeds (window_name, score, id)
- * in index order, for one feed type or all of them, and hydrates only the page's feeds. The MV holds enabled, discoverable feeds.
+ * in index order, for one feed type or all of them. The MV holds enabled, discoverable feeds.
  */
-export const searchTrendingRssFeeds = async ({
+export const trendingRssFeedCandidates = ({
   current_user_id,
   feed_type,
   limit = 100,
@@ -23,7 +21,7 @@ export const searchTrendingRssFeeds = async ({
 }: TrendingOptions) => {
   const query = sql`/* searchRssFeeds */
     WITH rss_feed_ids AS MATERIALIZED (
-      SELECT rss_feeds.id, trending.trending_score AS cursor_score
+      SELECT rss_feeds.id, rss_feeds.topic_id, trending.trending_score AS cursor_score
       FROM mv_trending_rss_feeds trending
       JOIN rss_feeds ON rss_feeds.id = trending.id
       WHERE rss_feeds.deleted_at IS NULL
@@ -42,18 +40,6 @@ export const searchTrendingRssFeeds = async ({
   query.append(sql`
       ORDER BY trending.trending_score DESC, trending.id DESC
       LIMIT ${limit}
-    )
-
-    SELECT view_rss_feeds.*, rss_feed_ids.cursor_score
-    FROM rss_feed_ids
-    JOIN LATERAL (
-      WITH keyed_feed AS MATERIALIZED (
-        SELECT * FROM view_rss_feeds WHERE id = rss_feed_ids.id
-      )
-      SELECT * FROM keyed_feed
-    ) view_rss_feeds ON TRUE
-    ORDER BY rss_feed_ids.cursor_score DESC, view_rss_feeds.id DESC
-  `)
-  const { rows } = await read<RssFeedRow & { cursor_score: number }>(query)
-  return rows.map(withFeedTitle)
+    )`)
+  return query
 }
