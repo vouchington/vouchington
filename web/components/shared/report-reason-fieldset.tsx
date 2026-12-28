@@ -14,6 +14,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { REPORT_REASON_LABEL_KEYS } from '@/lib/i18n/code-labels/report-reason'
 
 interface Props {
+  disabled?: boolean
   entityType: ReportableEntityType
   reason: ReportReason | null
   canFlagForProof?: boolean
@@ -35,6 +36,7 @@ const REPORT_REASON_PW_SUFFIX: Record<ReportReason, string> = {
 }
 
 export function ReportReasonFieldset({
+  disabled,
   entityType,
   reason,
   onSelect,
@@ -48,6 +50,7 @@ export function ReportReasonFieldset({
         {t('extracted.shared.reportReasonFieldset.reason_f81ab834')}
       </p>
       <RadioGroup
+        disabled={disabled}
         aria-label={t('extracted.shared.reportReasonFieldset.reason_f81ab834')}
         value={reason ?? ''}
         onValueChange={(value: string) => onSelect(value as ReportReason)}

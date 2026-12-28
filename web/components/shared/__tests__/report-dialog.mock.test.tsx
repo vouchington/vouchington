@@ -209,6 +209,47 @@ describe('ReportDialog', () => {
     )
   })
 
+  it('resets report availability when the viewer changes in the same tab', () => {
+    const dialog = (id: string) => (
+      <AuthContext
+        value={{
+          currentUser: { id, roles: [], account_type: null, canFlagPostForProof: true },
+          isAuthenticated: true,
+        }}
+      >
+        <ReportDialog {...defaultProps} />
+      </AuthContext>
+    )
+    const { rerender } = render(dialog('first'))
+    act(() => {
+      markReportSubmitted('first', 'post', 'post-1', false)
+    })
+    expect(screen.queryByRole('radio', { name: 'Spam' })).toBeNull()
+    expect(screen.getByRole('radio', { name: 'Ask for proof' })).toBeEnabled()
+    rerender(dialog('second'))
+    expect(screen.getByRole('radio', { name: 'Spam' })).toBeEnabled()
+    rerender(dialog('first'))
+    expect(screen.queryByRole('radio', { name: 'Spam' })).toBeNull()
+  })
+
+  it('locks the submitted note and reason until a failed request settles', async () => {
+    const pending = Promise.withResolvers<never>()
+    mockSubmitReport.mockReturnValueOnce(pending.promise)
+    render(<ReportDialog {...defaultProps} />)
+    const note = screen.getByRole('textbox')
+    fireEvent.change(note, { target: { value: 'Original' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Spam' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+    expect(note).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Other' })).toBeDisabled()
+    await act(async () => {
+      pending.reject(new Error('offline'))
+    })
+    expect(note).toBeEnabled()
+    expect(note).toHaveValue('Original')
+    expect(screen.getByRole('radio', { name: 'Spam' })).toBeChecked()
+  })
+
   it('shows inline error on 422', async () => {
     mockSubmitReport.mockRejectedValueOnce(
       new ApiError('Validation failed', 422, { message: 'Validation failed' }),
@@ -225,7 +266,7 @@ describe('ReportDialog', () => {
   })
 
   it('shows success state immediately on reopen when sessionStorage flag is set', () => {
-    sessionStorage.setItem('report:post:post-1', 'submitted')
+    sessionStorage.setItem('report:guest:post:post-1', 'submitted')
     render(<ReportDialog {...defaultProps} />)
     expect(screen.getByText(/report submitted/i)).toBeInTheDocument()
   })
@@ -233,7 +274,7 @@ describe('ReportDialog', () => {
   it('updates success state when another report control submits the same entity', async () => {
     render(<ReportDialog {...defaultProps} />)
     act(() => {
-      markReportSubmitted('post', 'post-1', false)
+      markReportSubmitted('guest', 'post', 'post-1', false)
     })
 
     expect(screen.getByText(/report submitted/i)).toBeInTheDocument()

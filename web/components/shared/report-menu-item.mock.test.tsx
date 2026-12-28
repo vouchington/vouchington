@@ -122,17 +122,17 @@ describe('ReportMenuItem', () => {
         entityId='post-1'
       />,
     )
-    sessionStorage.setItem('report:post:post-1', 'submitted')
+    sessionStorage.setItem('report:guest:post:post-1', 'submitted')
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('voucha:report-submitted', { detail: { key: 'report:post:post-1' } }),
+        new CustomEvent('voucha:report-submitted', { detail: { key: 'report:guest:post:post-1' } }),
       )
     })
     expect(screen.getByRole('menuitem', { name: /reported/i })).toBeInTheDocument()
   })
 
   it('shows "Reported" label when sessionStorage flag is set', () => {
-    sessionStorage.setItem('report:post:post-1', 'submitted')
+    sessionStorage.setItem('report:guest:post:post-1', 'submitted')
     renderMenuItem(
       <ReportMenuItem
         entityType='post'

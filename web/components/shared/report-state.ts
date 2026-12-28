@@ -6,8 +6,13 @@ import type { ReportableEntityType } from '@/lib/api/client/reports'
 
 const REPORT_SUBMITTED_EVENT = 'voucha:report-submitted'
 
-function getReportStorageKey(entityType: ReportableEntityType, entityId: string, proof: boolean) {
-  const key = `report:${entityType}:${entityId}`
+function getReportStorageKey(
+  viewerId: string,
+  entityType: ReportableEntityType,
+  entityId: string,
+  proof: boolean,
+) {
+  const key = `report:${viewerId}:${entityType}:${entityId}`
   return proof ? `${key}:proof` : key
 }
 
@@ -19,11 +24,12 @@ function getReportSubmittedKey(event: Event): string | null {
 }
 
 export function markReportSubmitted(
+  viewerId: string,
   entityType: ReportableEntityType,
   entityId: string,
   proof: boolean,
 ) {
-  const key = getReportStorageKey(entityType, entityId, proof)
+  const key = getReportStorageKey(viewerId, entityType, entityId, proof)
   try {
     sessionStorage.setItem(key, 'submitted')
   } catch {
@@ -54,9 +60,15 @@ function useReportSubmitted(key: string) {
 
 export function useAvailableReportReasons(entityType: ReportableEntityType, entityId: string) {
   const user = useOptionalAuth()?.currentUser
-  const ordinarySubmitted = useReportSubmitted(getReportStorageKey(entityType, entityId, false))
-  const proofSubmitted = useReportSubmitted(getReportStorageKey(entityType, entityId, true))
+  const viewerId = user?.id ?? 'guest'
+  const ordinarySubmitted = useReportSubmitted(
+    getReportStorageKey(viewerId, entityType, entityId, false),
+  )
+  const proofSubmitted = useReportSubmitted(
+    getReportStorageKey(viewerId, entityType, entityId, true),
+  )
   return {
+    viewerId,
     canReportOrdinary: !ordinarySubmitted,
     canFlagForProof: entityType === 'post' && user?.canFlagPostForProof === true && !proofSubmitted,
   }
