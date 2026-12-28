@@ -1,5 +1,5 @@
 import { useFreshAuthenticationMock } from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
-import { beforeEach, describe, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock(
   import('next/navigation'),
@@ -12,7 +12,7 @@ vi.mock(
 vi.mock(import('@/components/my/use-fresh-authentication'), () => ({
   useFreshAuthentication: useFreshAuthenticationMock,
 }))
-import { render } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import {
   clickSubmit,
   confirmRemove,
@@ -141,6 +141,25 @@ describe('PasskeyManager error handling', () => {
     )
     clickSubmit(/add passkey/i)
     await assertions.expect(() => expectToast(toastMock, 'success', 'Passkey added successfully'))
+  })
+
+  it('locks the new name while it is being saved', async () => {
+    const rename = Promise.withResolvers<never>()
+    mockRename.mockReturnValueOnce(rename.promise)
+    render(
+      <PasskeyManager
+        initialData={page([makePasskey('pk-1')])}
+        mfaStatus={mfaManagerStatus}
+      />,
+    )
+    renameAndSave(/rename passkey/i, 'Updated')
+
+    const input = screen.getByLabelText(/rename passkey/i)
+    await waitFor(() => expect(input).toBeDisabled())
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    rename.reject(new Error('Rename failed'))
+    await waitFor(() => expect(input).toBeEnabled())
+    expect(input).toHaveValue('Updated')
   })
 
   it('reports rename failures via onError fallback', async () => {

@@ -143,6 +143,7 @@ export function CopyrightStaffGuestCapability({ noticeId }: { noticeId: string }
             id={`guest-request-${noticeId}`}
             label='Information request'
             value={statement}
+            disabled={pending}
             onChange={event => setStatement(event.target.value)}
           />
           <Button

@@ -152,7 +152,7 @@ describe('OAuthAppRow', () => {
     expect(within(row).getByRole('button', { name: 'Edit' })).toBeInTheDocument()
   })
 
-  it('keeps Cancel disabled until a pending save settles', async () => {
+  it('locks the form until a pending save settles', async () => {
     let settleSave!: (saved: { oauth_app: OAuthApp }) => void
     mockUpdate.mockReturnValueOnce(
       new Promise(resolve => {
@@ -167,6 +167,7 @@ describe('OAuthAppRow', () => {
     await click('Save', row)
 
     expect(within(row).getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    expect(within(row).getByLabelText('App name')).toBeDisabled()
     await act(async () => {
       settleSave({ oauth_app: { ...fixtureApp, client_name: 'Renamed Agent' } })
     })

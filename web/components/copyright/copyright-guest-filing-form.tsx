@@ -60,41 +60,47 @@ export function CopyrightGuestFilingForm({ noticeId }: { noticeId: string }) {
         submit()
       }}
     >
-      <LabeledInput
-        id='guest-capability-token'
-        label={t('extracted.actions.caseAccessToken_ca33728f')}
-        autoComplete='off'
-        type='password'
-        value={token}
-        onChange={event => setToken(event.target.value)}
-      />
-      <div className='space-y-1'>
-        <Label htmlFor='guest-filing-kind'>{t('extracted.actions.filing_5903914f')}</Label>
-        <Select
-          value={kind}
-          onValueChange={value => setKind(value as CopyrightGuestFilingKind)}
-        >
-          <SelectTrigger id='guest-filing-kind'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {filingKinds.map(option => (
-              <SelectItem
-                key={option.value}
-                value={option.value}
-              >
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <LabeledTextarea
-        id='guest-filing-statement'
-        label={t('extracted.appeals.appealForm.statement_6171b2a4')}
-        value={statement}
-        onChange={event => setStatement(event.target.value)}
-      />
+      <fieldset
+        disabled={pending}
+        className='min-w-0 space-y-4'
+      >
+        <LabeledInput
+          id='guest-capability-token'
+          label={t('extracted.actions.caseAccessToken_ca33728f')}
+          autoComplete='off'
+          type='password'
+          value={token}
+          onChange={event => setToken(event.target.value)}
+        />
+        <div className='space-y-1'>
+          <Label htmlFor='guest-filing-kind'>{t('extracted.actions.filing_5903914f')}</Label>
+          <Select
+            value={kind}
+            disabled={pending}
+            onValueChange={value => setKind(value as CopyrightGuestFilingKind)}
+          >
+            <SelectTrigger id='guest-filing-kind'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {filingKinds.map(option => (
+                <SelectItem
+                  key={option.value}
+                  value={option.value}
+                >
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <LabeledTextarea
+          id='guest-filing-statement'
+          label={t('extracted.appeals.appealForm.statement_6171b2a4')}
+          value={statement}
+          onChange={event => setStatement(event.target.value)}
+        />
+      </fieldset>
       <TurnstileField turnstile={turnstile} />
       <Button
         data-pw='copyright-guest-filing-form-submit'

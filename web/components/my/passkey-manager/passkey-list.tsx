@@ -62,6 +62,7 @@ export function PasskeyList({
                 className='h-8 flex-1'
                 required
                 maxLength={100}
+                disabled={loading}
                 data-pw='passkey-rename-input'
               />
               <Button
@@ -76,6 +77,7 @@ export function PasskeyList({
               <Button
                 data-pw='passkey-rename-cancel'
                 type='button'
+                disabled={loading}
                 variant='outline'
                 size='sm'
                 onClick={() => {

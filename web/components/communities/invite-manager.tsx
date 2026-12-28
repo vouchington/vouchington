@@ -5,10 +5,9 @@ import { useRouter } from 'next/navigation'
 import { EmptyState } from '@/components/shared/empty-state'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { InviteItem } from './invite-item'
 import { InviteCodeNotice } from './invite-code-notice'
+import { InviteRecipientFields } from './invite-recipient-fields'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { sendInvite, revokeInvite } from '@/lib/api/client'
 import onError from '@/lib/on-error'
@@ -115,36 +114,15 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
           onSubmit={handleSendInvite}
           className='space-y-4'
         >
-          <div className='space-y-2'>
-            <Label htmlFor='invite-email'>
-              {t('extracted.communities.inviteManager.emailAddress_f2488fd4')}
-            </Label>
-            <Input
-              id='invite-email'
-              type='email'
-              value={email}
-              onChange={e => {
-                setEmail(e.target.value)
-                if (e.target.value) setUsername('')
-              }}
-              placeholder={t('extracted.communities.inviteManager.userExampleCom_b4c9a289')}
-              data-pw='community-invites-email-input'
-            />
-          </div>
-          <div className='space-y-2'>
-            <Label htmlFor='invite-username'>
-              {t('extracted.communities.inviteManager.orUsername_0cb007f9')}
-            </Label>
-            <Input
-              id='invite-username'
-              value={username}
-              onChange={e => {
-                setUsername(e.target.value)
-                if (e.target.value) setEmail('')
-              }}
-              placeholder={t('extracted.communities.inviteManager.username_98f84095')}
-            />
-          </div>
+          <InviteRecipientFields
+            email={email}
+            username={username}
+            disabled={sendLoading}
+            onChange={recipient => {
+              setEmail(recipient.email)
+              setUsername(recipient.username)
+            }}
+          />
           <Button
             type='submit'
             loading={sendLoading}

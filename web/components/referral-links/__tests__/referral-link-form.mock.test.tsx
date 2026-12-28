@@ -70,6 +70,20 @@ describe('ReferralLinkForm — error handling and success', () => {
     })
   })
 
+  it('locks the link while it is being saved', async () => {
+    const create = Promise.withResolvers<never>()
+    mockCreateReferralLink.mockReturnValueOnce(create.promise)
+    render(<ReferralLinkForm referralProgramId='program-1' />)
+    const url = screen.getByLabelText('Referral URL')
+    fireEvent.change(url, { target: { value: 'https://bank.com/ref/you' } })
+    fireEvent.submit(url.closest('form')!)
+
+    await waitFor(() => expect(url).toBeDisabled())
+    create.reject(new Error('Save failed'))
+    await waitFor(() => expect(url).toBeEnabled())
+    expect(url).toHaveValue('https://bank.com/ref/you')
+  })
+
   it('calls onError when API throws', async () => {
     mockCreateReferralLink.mockRejectedValue(new Error('Invalid referral link URL'))
 

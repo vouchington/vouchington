@@ -157,6 +157,23 @@ describe('ApiKeysManager Integration Flow', () => {
     expect(screen.queryByText('Create API key')).not.toBeInTheDocument()
   })
 
+  it('locks the creation form while the key is being created', async () => {
+    const create = Promise.withResolvers<never>()
+    mockCreate.mockReturnValueOnce(create.promise)
+    render(<ApiKeysManager {...managerProps} />)
+    fireEvent.click(await findCreateApiKeyButton())
+    const label = screen.getByLabelText('Label')
+    fireEvent.change(label, { target: { value: 'New RSS Reader' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Create$/ }))
+
+    await waitFor(() => expect(label).toBeDisabled())
+    expect(screen.getAllByRole('radio')[0]).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Cancel/i })).toBeDisabled()
+    create.reject(new Error('Create failed'))
+    await waitFor(() => expect(label).toBeEnabled())
+    expect(label).toHaveValue('New RSS Reader')
+  })
+
   it('successfully creates an API key and allows copying the raw key', async () => {
     render(<ApiKeysManager {...managerProps} />)
 

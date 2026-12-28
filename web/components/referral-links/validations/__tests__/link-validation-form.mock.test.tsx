@@ -57,6 +57,20 @@ describe('LinkValidationForm', () => {
     expect(input.value).toBe('')
   })
 
+  it('locks the slug while it is being linked', async () => {
+    const link = Promise.withResolvers<never>()
+    mockLinkValidationToReferralProgram.mockReturnValueOnce(link.promise)
+    render(<LinkValidationForm referralProgramId='program-1' />)
+    const input = screen.getByLabelText('Validation Slug')
+    fireEvent.change(input, { target: { value: VALID_UUID } })
+    fireEvent.submit(input.closest('form')!)
+
+    await waitFor(() => expect(input).toBeDisabled())
+    link.reject(new Error('Link failed'))
+    await waitFor(() => expect(input).toBeEnabled())
+    expect(input).toHaveValue(VALID_UUID)
+  })
+
   it('looks up validation by slug then links it', async () => {
     const validation = {
       id: 'val-id-1',

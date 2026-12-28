@@ -87,58 +87,63 @@ export function RegisterOAuthAppForm({
       <h3 className='text-sm font-medium'>
         {t('extracted.oauthAppsManager.registerOauthAppForm.registerAnOauthApp_e81d241a')}
       </h3>
-      <OAuthAppDetailsFields
-        idPrefix='oauth-app-register'
-        name={draft.name}
-        redirectUris={draft.redirectUris}
-        redirectUriError={
-          !redirectUrisTouched || redirectUriValidation.valid
-            ? undefined
-            : redirectUriValidationMessage(t, redirectUriValidation.code)
-        }
-        setName={name => updateDraft({ name })}
-        setRedirectUris={redirectUris => {
-          setRedirectUrisTouched(true)
-          updateDraft({ redirectUris })
-        }}
-      />
-      <ChoiceRadioGroup
-        idPrefix='oauth-app-client-type'
-        legend={t('extracted.oauthAppsManager.registerOauthAppForm.clientType_40a3b0cb')}
-        options={[
-          {
-            value: 'client_secret_basic',
-            label: t(
-              'extracted.oauthAppsManager.registerOauthAppForm.confidentialRunsOnAServerAnd_4ee5f053',
-            ),
-            dataPw: 'oauth-app-client-type-confidential',
-          },
-          {
-            value: 'none',
-            label: t(
-              'extracted.oauthAppsManager.registerOauthAppForm.publicRunsOnADeviceOr_fca0e0a8',
-            ),
-            dataPw: 'oauth-app-client-type-public',
-          },
-        ]}
-        value={draft.authMethod}
-        onChange={authMethod => updateDraft({ authMethod })}
-      />
-      <ScopePicker
-        idPrefix='oauth-app-register'
-        groups={scopeResourceGroups(
-          scopeCatalog.scopes,
-          'oauth',
-          availableScopeAudiences(scopeCatalog.audiences, 'oauth', isAdmin, isModerationStaff),
-        )}
-        selected={draft.scopes}
-        onToggle={(scope, checked) =>
-          setDraft(prev => ({
-            ...prev,
-            scopes: toggleScope(scopeCatalog.scopes, prev.scopes, scope, checked),
-          }))
-        }
-      />
+      <fieldset
+        disabled={submitting}
+        className='min-w-0 space-y-3'
+      >
+        <OAuthAppDetailsFields
+          idPrefix='oauth-app-register'
+          name={draft.name}
+          redirectUris={draft.redirectUris}
+          redirectUriError={
+            !redirectUrisTouched || redirectUriValidation.valid
+              ? undefined
+              : redirectUriValidationMessage(t, redirectUriValidation.code)
+          }
+          setName={name => updateDraft({ name })}
+          setRedirectUris={redirectUris => {
+            setRedirectUrisTouched(true)
+            updateDraft({ redirectUris })
+          }}
+        />
+        <ChoiceRadioGroup
+          idPrefix='oauth-app-client-type'
+          legend={t('extracted.oauthAppsManager.registerOauthAppForm.clientType_40a3b0cb')}
+          options={[
+            {
+              value: 'client_secret_basic',
+              label: t(
+                'extracted.oauthAppsManager.registerOauthAppForm.confidentialRunsOnAServerAnd_4ee5f053',
+              ),
+              dataPw: 'oauth-app-client-type-confidential',
+            },
+            {
+              value: 'none',
+              label: t(
+                'extracted.oauthAppsManager.registerOauthAppForm.publicRunsOnADeviceOr_fca0e0a8',
+              ),
+              dataPw: 'oauth-app-client-type-public',
+            },
+          ]}
+          value={draft.authMethod}
+          onChange={authMethod => updateDraft({ authMethod })}
+        />
+        <ScopePicker
+          idPrefix='oauth-app-register'
+          groups={scopeResourceGroups(
+            scopeCatalog.scopes,
+            'oauth',
+            availableScopeAudiences(scopeCatalog.audiences, 'oauth', isAdmin, isModerationStaff),
+          )}
+          selected={draft.scopes}
+          onToggle={(scope, checked) =>
+            setDraft(prev => ({
+              ...prev,
+              scopes: toggleScope(scopeCatalog.scopes, prev.scopes, scope, checked),
+            }))
+          }
+        />
+      </fieldset>
       <Button
         type='submit'
         size='sm'

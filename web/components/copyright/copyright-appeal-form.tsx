@@ -59,22 +59,27 @@ export function CopyrightAppealForm({
         submit()
       }}
     >
-      <div className='space-y-1'>
-        <Label htmlFor='copyright-appeal-reason'>
-          {t('extracted.actions.whyShouldThisActionBeChanged_50bdf438')}
-        </Label>
-        <Textarea
-          id='copyright-appeal-reason'
-          value={reason}
-          onChange={event => setReason(event.target.value)}
-          required
+      <fieldset
+        disabled={pending}
+        className='min-w-0 space-y-3'
+      >
+        <div className='space-y-1'>
+          <Label htmlFor='copyright-appeal-reason'>
+            {t('extracted.actions.whyShouldThisActionBeChanged_50bdf438')}
+          </Label>
+          <Textarea
+            id='copyright-appeal-reason'
+            value={reason}
+            onChange={event => setReason(event.target.value)}
+            required
+          />
+        </div>
+        <TargetScopeSelector
+          targetIds={targetIds}
+          selectedTargetIds={selectedTargetIds}
+          onChange={setSelectedTargetIds}
         />
-      </div>
-      <TargetScopeSelector
-        targetIds={targetIds}
-        selectedTargetIds={selectedTargetIds}
-        onChange={setSelectedTargetIds}
-      />
+      </fieldset>
       <TurnstileField turnstile={turnstile} />
       <Button
         data-pw='copyright-appeal-form-submit'

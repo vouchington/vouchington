@@ -48,6 +48,23 @@ describe('ProfileLinkForm keyboard submit', () => {
     })
   })
 
+  it('locks the whole form while the link is being saved', () => {
+    render(
+      <ProfileLinkForm
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+        loading
+      />,
+    )
+
+    expect(screen.getByLabelText('URL')).toBeDisabled()
+    expect(screen.getByLabelText('Label (optional)')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    // The select opens on pointerdown, which a disabled fieldset does not stop.
+    fireEvent.pointerDown(screen.getByRole('combobox'), { button: 0, pointerType: 'mouse' })
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
   it('shows the API error message when the submit callback rejects', async () => {
     onSubmit.mockRejectedValueOnce(new ApiError('Handle already exists', 409))
 

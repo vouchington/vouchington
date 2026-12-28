@@ -93,6 +93,38 @@ describe('OfficialReferralLinkForm', () => {
     expect(screen.getAllByTestId('official-referral-link-delete')).toHaveLength(2)
   })
 
+  it('locks the new link while it is being created, but not while another is deleted', async () => {
+    const create = Promise.withResolvers<never>()
+    const remove = Promise.withResolvers<never>()
+    mockCreate.mockReturnValueOnce(create.promise)
+    mockDelete.mockReturnValueOnce(remove.promise)
+    const link = { id: 'link-1', url: 'https://example.com/1', label: null, activated_at: null }
+    render(
+      <OfficialReferralLinkForm
+        referralProgramId='prog-1'
+        initialData={{
+          official_referral_links: [link],
+          page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+        }}
+      />,
+    )
+    const url = screen.getByTestId('official-referral-link-url-input')
+    fireEvent.change(url, { target: { value: 'https://example.com/ref/new' } })
+    fireEvent.submit(screen.getByTestId('official-referral-link-form'))
+
+    expect(url).toBeDisabled()
+    create.reject(new Error('Create failed'))
+    await waitFor(() => expect(url).toBeEnabled())
+    expect(url).toHaveValue('https://example.com/ref/new')
+
+    await waitFor(() => expect(screen.getByTestId('official-referral-link-delete')).toBeEnabled())
+    fireEvent.click(screen.getByTestId('official-referral-link-delete'))
+    await waitFor(() => expect(screen.getByTestId('official-referral-link-delete')).toBeDisabled())
+    expect(url).toBeEnabled()
+    remove.reject(new Error('Delete failed'))
+    await waitFor(() => expect(screen.getByTestId('official-referral-link-delete')).toBeEnabled())
+  })
+
   it('retires the local creation once confirmed so a later refresh can remove it', async () => {
     mockCreate.mockResolvedValue({ official_referral_link: { id: 'new-link' } })
 

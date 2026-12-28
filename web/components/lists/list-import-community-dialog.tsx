@@ -80,6 +80,7 @@ export function ListImportCommunityDialog({
               placeholder={t('extracted.lists.listImportCommunityDialog.myCommunityName_15e595ff')}
               value={communitySlug}
               onChange={e => setCommunitySlug(e.target.value)}
+              disabled={pending}
               data-pw='import-community-id-input'
             />
           </div>

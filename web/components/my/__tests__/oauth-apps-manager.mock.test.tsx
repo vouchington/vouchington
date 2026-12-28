@@ -246,12 +246,14 @@ describe('OAuthAppsManager', () => {
     expect(screen.getByLabelText('Client secret')).toHaveValue('fixture-client-secret')
   })
 
-  it('keeps the form filled in when registration fails', async () => {
-    mockCreate.mockRejectedValueOnce(new Error('boom'))
+  it('locks the form while registering and keeps it filled in after a failure', async () => {
+    const create = Promise.withResolvers<never>()
+    mockCreate.mockReturnValueOnce(create.promise)
     renderManager()
     fillRegisterForm()
     await submitRegisterForm()
-
+    expect(screen.getByLabelText('App name')).toBeDisabled()
+    await act(async () => create.reject(new Error('boom')))
     expect(toast.error).toHaveBeenCalledWith('Failed to register the OAuth app')
     expect(screen.getByLabelText('App name')).toHaveValue(' Fixture Agent ')
     expect(screen.getByText('You have not registered any OAuth apps.')).toBeInTheDocument()
