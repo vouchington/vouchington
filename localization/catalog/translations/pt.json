@@ -7307,6 +7307,7 @@
 {"id":"copy.settings.householdFinancialAccess.experienceNotAllowed","value":"Este membro não permitiu o acesso ao perfil financeiro. Você ainda pode compartilhar a experiência, mas ela não será preenchida a partir do perfil nem salva nele."},
 {"id":"copy.settings.householdFinancialAccess.memberAllowed","value":"Permite que você veja e altere o perfil financeiro dessa pessoa"},
 {"id":"copy.settings.householdFinancialAccess.memberNotAllowed","value":"Não permitiu o acesso ao perfil financeiro"},
+{"id":"copy.settings.householdFinancialAccess.membershipGone","value":"Esta participação no domicílio não está mais ativa."},
 {"id":"copy.settings.householdFinancialAccess.remove","value":"Remover acesso"},
 {"id":"copy.settings.householdFinancialAccess.removedToast","value":"Acesso removido"},
 {"id":"copy.settings.householdFinancialAccess.updateFailed","value":"Não foi possível atualizar o acesso ao seu perfil financeiro"},

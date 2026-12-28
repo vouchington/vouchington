@@ -76,6 +76,17 @@ describe('household messages in Spanish', () => {
     expect(toastMock.success).toHaveBeenCalledExactlyOnceWith('Hogar creado')
   })
 
+  it('keeps an absent member off the list after a stale confirmation', async () => {
+    mockRemove.mockRejectedValueOnce(new ApiError('Membership not found', 404))
+    renderInSpanish()
+    await removeOnlyMember()
+
+    expect(allByPw('household-member-row')).toHaveLength(0)
+    expect(toastMock.error).toHaveBeenCalledExactlyOnceWith(
+      'Esta membresía del hogar ya no está activa.',
+    )
+  })
+
   it('restores the member and explains a failed removal', async () => {
     mockRemove.mockRejectedValue(new ApiError('Internal Server Error', 500))
     renderInSpanish()

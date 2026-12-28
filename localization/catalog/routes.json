@@ -42501,6 +42501,7 @@
 {"alias":"settings.householdFinancialAccess.allowedToast","consumer":"web","pattern":"/my/household"},
 {"alias":"settings.householdFinancialAccess.memberAllowed","consumer":"web","pattern":"/my/household"},
 {"alias":"settings.householdFinancialAccess.memberNotAllowed","consumer":"web","pattern":"/my/household"},
+{"alias":"settings.householdFinancialAccess.membershipGone","consumer":"web","pattern":"/my/household"},
 {"alias":"settings.householdFinancialAccess.remove","consumer":"web","pattern":"/my/household"},
 {"alias":"settings.householdFinancialAccess.removedToast","consumer":"web","pattern":"/my/household"},
 {"alias":"settings.householdFinancialAccess.updateFailed","consumer":"web","pattern":"/my/household"},
