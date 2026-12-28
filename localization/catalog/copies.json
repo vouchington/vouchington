@@ -7452,6 +7452,7 @@
 {"descriptor":null,"id":"copy.shared.commandDialog.scope"},
 {"descriptor":null,"id":"copy.shared.comments.blocked"},
 {"descriptor":null,"id":"copy.shared.comments.muted"},
+{"descriptor":null,"id":"copy.shared.comments.parentUnavailable"},
 {"descriptor":null,"id":"copy.shared.comments.show"},
 {"descriptor":null,"id":"copy.shared.communityAgents.administratorsOnly"},
 {"descriptor":null,"id":"copy.shared.communityAgents.moderatorsOnly"},

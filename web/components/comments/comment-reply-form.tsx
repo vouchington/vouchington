@@ -1,6 +1,6 @@
 'use client'
 import { PublishedCommentChange } from './published-comment-change'
-import { use, useId, useRef, useState } from 'react'
+import { use, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { CharacterLimitError } from '@/components/shared/character-limit-error'
@@ -62,8 +62,7 @@ export function CommentReplyForm({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
   const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
-  // Lazily mount the Turnstile widget once the user starts composing so a page
-  // with many reply forms doesn't render dozens of widgets up front.
+  // Mount Turnstile only for active editors.
   const [showTurnstile, setShowTurnstile] = useState(initialMarkdown.trim().length > 0)
   const turnstile = useTurnstileToken('posts.create')
   const recaptcha = useRecaptchaToken()
@@ -71,9 +70,10 @@ export function CommentReplyForm({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textareaId = useId()
   const markdownLimit = usePostMarkdownLimit(markdown.trim())
-  if (!isAuthenticated) {
-    return <CommentSignInPrompt />
-  }
+  useLayoutEffect(() => {
+    if (initialMarkdown) textareaRef.current?.focus()
+  }, [initialMarkdown])
+  if (!isAuthenticated) return <CommentSignInPrompt />
   function adjustHeight() {
     const el = textareaRef.current
     if (!el) return

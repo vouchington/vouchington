@@ -212,7 +212,21 @@ describe('CommentNodeActions', () => {
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
   })
 
+  it('keeps Quote focusable when a guest opens the sign-in prompt', () => {
+    mockUseAuth.mockReturnValue({ currentUser: null, isAuthenticated: false })
+    const post = makePost()
+    render(
+      <CommentNodeActions
+        {...defaultProps}
+        node={makeNode(post)}
+        replyToId={post.id}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /Quote/i })).toBeEnabled()
+  })
+
   it('prevents Quote from replacing an open draft on this comment', () => {
+    mockUseAuth.mockReturnValue({ currentUser: { id: 'user-1' }, isAuthenticated: true })
     const post = makePost()
     render(
       <CommentNodeActions

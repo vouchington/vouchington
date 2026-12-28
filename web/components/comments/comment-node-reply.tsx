@@ -1,5 +1,6 @@
 'use client'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { CommentReplyForm } from './comment-reply-form'
 import type { CommentNodeProps } from './comment-node-types'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -18,6 +19,11 @@ export function CommentNodeReplyForm({
   const t = useTranslations()
   return (
     <div className='mb-3'>
+      {parentUnavailable && (
+        <Alert className='mb-2'>
+          <AlertDescription>{t('shared.comments.parentUnavailable')}</AlertDescription>
+        </Alert>
+      )}
       <CommentReplyForm
         parentUnavailable={parentUnavailable}
         parentId={postId}

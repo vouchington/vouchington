@@ -41,8 +41,11 @@ test('posting an earlier reply leaves a newer draft open', async ({ page }) => {
     await hold.promise
     await route.continue()
   })
-  await park.getByTestId('comment-reply-button').click()
-  await park.getByTestId('comment-reply-textarea').pressSequentially('Bring a picnic')
+  await park.getByTestId('comment-node-actions-quote').press('Enter')
+  const quotedDraft = park.getByTestId('comment-reply-textarea')
+  await expect(quotedDraft).toBeFocused()
+  await expect(quotedDraft).toHaveValue(/Park/)
+  await quotedDraft.fill('Bring a picnic')
   await expect(park.getByTestId('comment-node-actions-quote')).toBeDisabled()
   await park.getByTestId('comment-reply-submit').click()
   const draft = museum.getByTestId('comment-reply-textarea')
