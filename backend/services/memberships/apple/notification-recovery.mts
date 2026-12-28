@@ -32,13 +32,13 @@ export async function findRecoverableAppleNotificationJobs(
   const batchSize = input.batchSize ?? getMembershipWorkLimit('notification_recovery_batch_size')
   const statement = sql`/* findRecoverableAppleNotificationJobs */
     SELECT evidence.id, to_char(evidence.received_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS received_at_cursor,
-      (SELECT provider FROM membership_provider_contexts
-        WHERE id = evidence.membership_provider_context_id) AS provider,
+      provider_context.provider,
       (SELECT provider_lineage_id FROM membership_provider_lineages
         WHERE id = evidence.membership_provider_lineage_id) AS provider_lineage_id,
-      (SELECT environment FROM membership_provider_contexts
-        WHERE id = evidence.membership_provider_context_id) AS environment
+      provider_context.environment
     FROM membership_provider_evidence_records evidence
+    LEFT JOIN membership_provider_contexts provider_context
+      ON provider_context.id = evidence.membership_provider_context_id
     WHERE evidence.provider_event_id IS NOT NULL
       AND evidence.verified_at IS NULL AND evidence.rejected_at IS NULL
       AND (evidence.received_at, evidence.id) <= (${through.receivedAt}::timestamptz, ${through.evidenceId}::uuid)`
