@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setupPlatformStats } from './bun-test/platform-stats-setup.mts'
 import { platformStatsCacheUrls } from './vitest.platform-stats-cache-container.mts'
 
 const cli = fileURLToPath(import.meta.resolve('./bun-test/platform-stats.mts'))
@@ -52,4 +53,37 @@ describe('Bun platform-stats diagnostic', () => {
       VALKEY_BLOOM_URL: 'redis://bloom:6379',
     })
   })
+})
+
+describe('platform-stats cleanup failures', () => {
+  it.each(['setup', 'cache removal'] as const)(
+    'retains both %s and teardown errors',
+    async phase => {
+      const failure = new Error(phase)
+      const teardownFailure = new Error('store teardown')
+      const stores = {
+        async setup() {
+          if (phase === 'setup') throw failure
+        },
+        teardown: vi.fn<() => Promise<void>>(async () => {
+          throw teardownFailure
+        }),
+      }
+      const run = async () => {
+        const close = await setupPlatformStats({}, stores, async () => ({
+          url: 'redis://private:6379',
+          close() {
+            throw failure
+          },
+        }))
+        await close()
+      }
+      await expect(run()).rejects.toMatchObject({
+        name: 'AggregateError',
+        errors: [failure, teardownFailure],
+        cause: failure,
+      })
+      expect(stores.teardown).toHaveBeenCalledTimes(1)
+    },
+  )
 })

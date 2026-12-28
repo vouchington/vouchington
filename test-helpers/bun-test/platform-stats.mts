@@ -2,9 +2,8 @@ import { globSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { runWebChild } from './web-child.mts'
-import createPlatformStatsCache, {
-  platformStatsCacheUrls,
-} from '../vitest.platform-stats-cache-container.mts'
+import { setupPlatformStats } from './platform-stats-setup.mts'
+import createPlatformStatsCache from '../vitest.platform-stats-cache-container.mts'
 import { backendBudgetTestFiles } from '../vitest-config/backend-data-projects.mts'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -68,23 +67,7 @@ const result = await runWebChild(process.execPath, args, {
   setup: async () => {
     await import('./register-backend-aliases.mts')
     const stores = await import('../vitest.setup.data-stores.mts')
-    try {
-      await stores.setup()
-      const cache = await createPlatformStatsCache()
-      Object.assign(env, process.env, platformStatsCacheUrls(cache.url), {
-        BUN_TEST_PROJECT_ALIASES: '[]',
-      })
-      return async () => {
-        try {
-          cache.close()
-        } finally {
-          await stores.teardown()
-        }
-      }
-    } catch (err) {
-      await stores.teardown()
-      throw err
-    }
+    return setupPlatformStats(env, stores, createPlatformStatsCache)
   },
 })
 process.exitCode = result.status
