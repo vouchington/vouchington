@@ -36,7 +36,7 @@ export async function withIsolatedRssSnapshotGeneration<T>(
   const get = GlideClient.prototype.get
   const set = GlideClient.prototype.set
   const snapshotCache = new ValkeyCache({
-    prefix: 'rss_public_post_snapshots_anon',
+    prefix: 'rss_public_post_snapshots_anon:v2',
     ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
     client: primaryCacheValkeyClient,
   })

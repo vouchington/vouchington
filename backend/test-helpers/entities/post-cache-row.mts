@@ -1,5 +1,6 @@
 import type { Post } from '@voucha/types/entities/post'
 import { write } from '@data-stores/psql'
+import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 import sql from 'sql-template-strings'
 
 /**
@@ -14,10 +15,10 @@ import sql from 'sql-template-strings'
  * Reads through `write()`, the primary connection, because callers read posts they just inserted.
  */
 export async function readPostCacheRowForTest(postId: string): Promise<Post> {
-  const { rows } = await write<Post>(sql`/* readPostCacheRowForTest */
+  const { rows } = await write<PostViewRow>(sql`/* readPostCacheRowForTest */
     SELECT * FROM view_posts WHERE id = ${postId} LIMIT 1
   `)
   const row = rows[0]
   if (!row) throw new Error(`Post ${postId} does not exist`)
-  return row
+  return postFromView(row)
 }

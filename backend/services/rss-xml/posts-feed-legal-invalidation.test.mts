@@ -27,7 +27,7 @@ describe('legal RSS snapshot eviction', () => {
     const options = { postIds: [id] }
     const stored = Promise.withResolvers<void>()
     const onSet = (event: { cacheName: string }) => {
-      if (event.cacheName === 'rss_public_post_snapshots_anon') stored.resolve()
+      if (event.cacheName === 'rss_public_post_snapshots_anon:v2') stored.resolve()
     }
     valkeyEvents.on('cache:set', onSet)
     try {
@@ -88,7 +88,7 @@ describe('legal RSS snapshot eviction', () => {
         if (match) stored.resolve(match)
       }
       const onSet = (event: { cacheName: string; keys: string[] }) => {
-        if (event.cacheName !== 'rss_public_post_snapshots_anon') return
+        if (event.cacheName !== 'rss_public_post_snapshots_anon:v2') return
         for (const key of event.keys) storedKeys.add(key)
         settle()
       }

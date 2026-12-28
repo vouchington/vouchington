@@ -52,7 +52,6 @@
     "images": [],
     "in_review_at": null,
     "is_anonymous": false,
-    "is_flagged_by_openai_omni_moderation": null,
     "lingua_rs_detected_language": null,
     "locked_at": null,
     "locked_by_id": null,

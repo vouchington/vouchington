@@ -44698,7 +44698,7 @@
     },
     "GET:/api/v1/posts": {
       "bodyKind": "content",
-      "hash": "e637af0f073d0ef5dde59609823e645216d1ca8a4a06dba8f845a8495ab169f3",
+      "hash": "50506a52d8096ae56bce82d3a361c0496feb88fb5cce15cc9b9ff9025ceec60d",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -46016,20 +46016,6 @@
                 "required": true,
                 "schema": {
                   "type": "boolean"
-                }
-              },
-              "is_flagged_by_openai_omni_moderation": {
-                "required": false,
-                "schema": {
-                  "type": "union",
-                  "variants": [
-                    {
-                      "type": "boolean"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
                 }
               },
               "lingua_rs_detected_language": {
@@ -104962,7 +104948,7 @@
         "time_range": "all"
       },
       "responseSchema": {
-        "hash": "f746fa36594cdeaef300ac29acc8124c1e1f51359e34d90e18b2e986cef16c95",
+        "hash": "97908c39729297aecd8e33b97d9ed08aca9550be2b8baa78d8a42525fe85eb71",
         "key": "native.topics.experiences.list"
       },
       "route": {
@@ -113988,7 +113974,7 @@
       ],
       "path": "/api/v1/posts/waiting-community-post",
       "responseSchema": {
-        "hash": "ed1c10cf6ad70a5b8ef4ea2227eb8170713530ed177021e0d7ddeaa057ab9c8c",
+        "hash": "240d9d16fc713e50ae1ce3e2d51f6dc468af4fbc9008eddb227be0e38e70f8e9",
         "key": "native.posts.author-community-review.pending-approval"
       },
       "route": {
@@ -114014,7 +114000,7 @@
       ],
       "path": "/api/v1/posts/waiting-community-post",
       "responseSchema": {
-        "hash": "ed1c10cf6ad70a5b8ef4ea2227eb8170713530ed177021e0d7ddeaa057ab9c8c",
+        "hash": "240d9d16fc713e50ae1ce3e2d51f6dc468af4fbc9008eddb227be0e38e70f8e9",
         "key": "native.posts.author-community-review.automod-held"
       },
       "route": {
@@ -114040,7 +114026,7 @@
       ],
       "path": "/api/v1/posts/rejected-community-post",
       "responseSchema": {
-        "hash": "18833bede072a7e9af214331fb25f644f7300aa6a3133f6fe0102a2c151e2083",
+        "hash": "f5d9f9267c4620d5cc8c79c0807cfe0cd7a15ecd287b9fed2c40ffd633160c75",
         "key": "native.posts.author-community-review.community-rejected"
       },
       "route": {
@@ -114066,7 +114052,7 @@
       ],
       "path": "/api/v1/posts/removed-community-post",
       "responseSchema": {
-        "hash": "d26fffaba170ed96aa61ac648599ab6c7cd69acd245e33093ec42aa8689222a1",
+        "hash": "0b2c644ae222b508a2a58e1db95b2d432bf3536807e6e885a8a43325bb63eb6c",
         "key": "native.posts.moderator-removed-community-post"
       },
       "route": {

@@ -2,6 +2,7 @@ import type { CurrencyCode } from '@ts-shared/money'
 import type { Post } from '@voucha/types/entities/post'
 
 export type PostViewRow = Omit<Post, 'structured_data'> & {
+  is_flagged_by_openai_omni_moderation?: boolean | null
   experience_attempt_key: string | null
   experience_outcome: string | null
   experience_outcome_text: string | null
@@ -18,6 +19,7 @@ export type PostViewRow = Omit<Post, 'structured_data'> & {
 /** Shape the current API post from the relational projection before caching or returning it. */
 export function postFromView<T extends PostViewRow>(row: T) {
   const {
+    is_flagged_by_openai_omni_moderation: _isFlaggedByOpenaiOmniModeration,
     experience_attempt_key: attempt,
     experience_outcome: result,
     experience_outcome_text: outcome_text,

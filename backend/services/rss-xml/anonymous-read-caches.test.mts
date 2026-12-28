@@ -123,7 +123,7 @@ describe('anonymous read caches', () => {
     const xml = await expectCachedRead(
       [
         caches.users_public.prefix,
-        'rss_public_post_snapshots_anon',
+        'rss_public_post_snapshots_anon:v2',
         POST_IDS_ANON_CACHE,
         'rss_post_descriptions_anon',
       ],
