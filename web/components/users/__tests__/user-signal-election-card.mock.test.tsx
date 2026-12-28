@@ -152,10 +152,12 @@ describe('UserSignalElectionCard', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
 
-      await waitFor(() => expect(clearVote).toHaveBeenCalledWith('user-1'))
-      expect(screen.getByRole('button', { name: 'Approve profile' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
+      expect(clearVote).toHaveBeenCalledWith('user-1')
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Approve profile' })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        ),
       )
       expect(mockOpenEmailVerificationRecovery).toHaveBeenCalledTimes(recoveryCalls)
       expect(vi.mocked(toast.error).mock.calls).toEqual(errorCalls)

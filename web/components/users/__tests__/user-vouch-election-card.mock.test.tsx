@@ -111,6 +111,8 @@ describe('UserVouchElectionCard', () => {
       ),
     )
     expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
+    // The choice is shown before it is saved, and every button stays disabled until then.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Neutral' })).toBeEnabled())
     fireEvent.click(screen.getByRole('button', { name: 'Neutral' }))
     await waitFor(() => expect(submitVote).toHaveBeenCalledWith('user-1', 'neutral'))
     expect(clearVote).not.toHaveBeenCalled()
