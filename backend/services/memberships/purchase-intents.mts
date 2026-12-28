@@ -98,7 +98,7 @@ async function startPurchase(
 
 // Stripe may refuse a resume or report an expired session. Admit the resume in one
 // conditional write after Stripe answers, without holding a transaction across the network.
-// Return the locked candidate even if a concurrent retry won the child insert. Its
+// Return the eligible intent even if a concurrent retry won the child insert. Its
 // row may be invisible to this statement's snapshot, but the unique check sees it.
 async function admitCheckoutResume(
   row: PurchaseIntentRow,
@@ -112,8 +112,6 @@ async function admitCheckoutResume(
         AND request_fingerprint = ${fingerprint}
         AND launched_at IS NOT NULL AND failed_at IS NULL AND expired_at IS NULL
         AND expires_at > CURRENT_TIMESTAMP
-      -- lock-reason: prevents: accepting a resume after checkout closure; writer: expireStripeMembershipPurchaseIntentForCheckout updates expired_at.
-      FOR SHARE
     ), saved AS (
       INSERT INTO membership_purchase_intent_resume_keys (membership_purchase_intent_id, idempotency_key)
       SELECT id, ${key} FROM eligible ORDER BY id ASC NULLS LAST
