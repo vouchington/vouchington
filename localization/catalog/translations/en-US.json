@@ -4543,6 +4543,7 @@
 {"id":"copy.integrity.evidence.windowMinutes","value":"Window (minutes)"},
 {"id":"copy.integrity.evidence.youngAccountVotes","value":"Votes from new accounts"},
 {"id":"copy.moderation.bulkActionToolbar.changedPostsNotRejected","value":"Posts that changed after you loaded them were not rejected and are still selected. Review the new versions, then decide again."},
+{"id":"copy.moderation.bulkActionToolbar.noRemovableItemsSelected","value":"None of the selected items can be bulk removed."},
 {"id":"copy.moderation.bulkActionToolbar.reasonNotSavedForPublished","value":"This reason will not be saved for the selected published posts and comments."},
 {"id":"copy.moderation.bulkActionToolbar.waitingPostAuthorsSeeReason","value":"Authors of the waiting posts will see this reason."},
 {"id":"copy.moderation.communityBans.active","value":"Active"},

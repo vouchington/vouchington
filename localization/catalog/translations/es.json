@@ -4537,6 +4537,7 @@
 {"id":"copy.integrity.evidence.windowMinutes","value":"Período (minutos)"},
 {"id":"copy.integrity.evidence.youngAccountVotes","value":"Votos de cuentas nuevas"},
 {"id":"copy.moderation.bulkActionToolbar.changedPostsNotRejected","value":"Las publicaciones que cambiaron después de que las cargaste no se rechazaron y siguen seleccionadas. Revisa las nuevas versiones y vuelve a decidir."},
+{"id":"copy.moderation.bulkActionToolbar.noRemovableItemsSelected","value":"Ninguno de los elementos seleccionados se puede eliminar de forma masiva."},
 {"id":"copy.moderation.bulkActionToolbar.reasonNotSavedForPublished","value":"Este motivo no se guardará para las publicaciones ya publicadas ni para los comentarios seleccionados."},
 {"id":"copy.moderation.bulkActionToolbar.waitingPostAuthorsSeeReason","value":"Los autores de las publicaciones en espera verán este motivo."},
 {"id":"copy.moderation.communityBans.active","value":"Activo"},
