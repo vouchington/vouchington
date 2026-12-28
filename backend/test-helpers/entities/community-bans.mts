@@ -63,17 +63,23 @@ type SetTestBanEvasionFlagOptions = {
   userId: string
   sourceUserId: string
   score?: number
+  dismissedById?: string
 }
 
 export async function setTestBanEvasionFlag(
   options: SetTestBanEvasionFlagOptions,
 ): Promise<CommunityBanEvasionFlag> {
-  const { rows } = await write(
-    sql`/* setTestBanEvasionFlag */
+  const statement = sql`/* setTestBanEvasionFlag */
     UPDATE community_members
     SET suspected_ban_evader_at = CURRENT_TIMESTAMP,
         suspected_ban_evader_source_user_id = ${options.sourceUserId},
-        suspected_ban_evader_score = ${options.score ?? 0.8}
+        suspected_ban_evader_score = ${options.score ?? 0.8}`
+  if (options.dismissedById) {
+    statement.append(sql`,
+        suspected_ban_evader_dismissed_at = CURRENT_TIMESTAMP,
+        suspected_ban_evader_dismissed_by_id = ${options.dismissedById}`)
+  }
+  statement.append(sql`
     WHERE community_id = ${options.communityId}
       AND user_id = ${options.userId}
     RETURNING
@@ -84,8 +90,8 @@ export async function setTestBanEvasionFlag(
       suspected_ban_evader_score,
       suspected_ban_evader_dismissed_at,
       suspected_ban_evader_dismissed_by_id
-    `,
-  )
+    `)
+  const { rows } = await write(statement)
   return rows[0] as CommunityBanEvasionFlag
 }
 

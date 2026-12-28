@@ -66,4 +66,41 @@ describe('membership cache transaction settlement', () => {
       await cache.delete(user.id)
     }
   })
+
+  it('returns only declared CommunityMember keys from a cached entry with extra fields', async () => {
+    const user = await createTestUser()
+    const owner = await createTestUser()
+    const community = await insertTestCommunity({ createdById: owner.id })
+    await insertApprovedCommunityMember(community.id, user.id, owner.id, {})
+    const fresh = await getMyCommunityMemberships(user.id)
+    const base = fresh.results[0]!
+    const now = new Date().toISOString()
+    await cache.set(user.id, [
+      {
+        ...base,
+        should_suppress_community_digests_while_on_vacation: true,
+        suspected_ban_evader_at: now,
+        suspected_ban_evader_source_user_id: owner.id,
+        suspected_ban_evader_score: 0.9,
+        suspected_ban_evader_dismissed_at: now,
+        suspected_ban_evader_dismissed_by_id: owner.id,
+      },
+    ])
+    try {
+      const cached = await getMyCommunityMemberships(user.id)
+      expect(Object.keys(cached.results[0]!).toSorted()).toEqual([
+        'approved_by_id',
+        'community_id',
+        'created_at',
+        'id',
+        'removed_at',
+        'removed_by_id',
+        'role',
+        'updated_at',
+        'user_id',
+      ])
+    } finally {
+      await cache.delete(user.id)
+    }
+  })
 })

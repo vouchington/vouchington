@@ -3,6 +3,7 @@ import { ValkeyCache } from '@data-stores/valkey/cache'
 import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
 import type { CommunityMember } from '@voucha/types/entities/community'
 import sql from 'sql-template-strings'
+import { COMMUNITY_MEMBER_COLUMNS } from './community-member-columns.mts'
 import { caches } from './caches.mts'
 
 const userCache = new ValkeyCache({
@@ -27,11 +28,14 @@ const USER_CACHE_LIMIT = COMMUNITY_MEMBERSHIP_LIMIT_MAX_VALUES.communities_per_u
 const MODERATOR_CACHE_LIMIT = COMMUNITY_MEMBERSHIP_LIMIT_MAX_VALUES.moderators_per_community + 1
 
 const loadUserMemberships = userCache.cacheGetByAny(async (userId: string) => {
-  const { rows } = await write<CommunityMember>(sql`/* membershipCache:user */
-    SELECT id, community_id, user_id, role, approved_by_id, created_at, updated_at, removed_at, removed_by_id
+  const query = sql`/* membershipCache:user */
+    SELECT `
+  query.append(COMMUNITY_MEMBER_COLUMNS)
+  query.append(sql`
     FROM community_members
     WHERE user_id = ${userId} AND removed_at IS NULL
     ORDER BY id LIMIT ${USER_CACHE_LIMIT}`)
+  const { rows } = await write<CommunityMember>(query)
   return rows
 })
 
@@ -48,15 +52,25 @@ async function readModerators(communityId: string, options: QueryOptions = {}): 
 
 const loadModerators = moderatorCache.cacheGetByAny(readModerators)
 
+type StoredCommunityMember = Omit<CommunityMember, '__entity_type'>
+
 export async function getCachedUserMemberships(userId: string): Promise<CommunityMember[] | null> {
   const rows = await loadUserMemberships(userId)
   if (!rows || rows.length >= USER_CACHE_LIMIT) return null
-  return rows.map(row => ({
-    ...row,
-    created_at: new Date(row.created_at),
-    updated_at: new Date(row.updated_at),
-    removed_at: row.removed_at ? new Date(row.removed_at) : null,
-  }))
+  return rows.map((row): CommunityMember => {
+    const member: StoredCommunityMember = {
+      id: row.id,
+      community_id: row.community_id,
+      user_id: row.user_id,
+      role: row.role,
+      approved_by_id: row.approved_by_id,
+      created_at: new Date(row.created_at),
+      updated_at: new Date(row.updated_at),
+      removed_at: row.removed_at ? new Date(row.removed_at) : null,
+      removed_by_id: row.removed_by_id,
+    }
+    return member as CommunityMember
+  })
 }
 
 export async function getCachedCommunityModerators(

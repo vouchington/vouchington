@@ -10,24 +10,25 @@ import type {
   CommunityMemberRole,
   CommunityMemberRosterVisibility,
 } from '../types.mts'
-import { appendUserMembershipPrivacyFilter } from './member-privacy-filter.mts'
+import {
+  COMMUNITY_MEMBER_COLUMNS,
+  LOADED_COMMUNITY_MEMBER_COLUMNS,
+} from '@services/entity-cache/community-member-columns'
+import { appendMemberRosterVisibilityFilter, memberRosterFilter } from './roster-visibility.mts'
 
 export async function getCommunityMember(
   communityId: string,
   userId: string,
   options?: QueryOptions,
 ): Promise<CommunityMember | null> {
-  const { rows } = await read(
-    sql`/* getCommunityMember */
-    SELECT id, community_id, user_id, role, approved_by_id, created_at, updated_at, removed_at, removed_by_id
+  const query = sql`/* getCommunityMember */
+    SELECT `.append(COMMUNITY_MEMBER_COLUMNS).append(sql`
     FROM community_members
     WHERE community_id = ${communityId}
       AND user_id = ${userId}
       AND removed_at IS NULL
-    LIMIT 1
-    `,
-    options,
-  )
+    LIMIT 1`)
+  const { rows } = await read(query, options)
   return (rows[0] as CommunityMember) ?? null
 }
 
@@ -70,8 +71,11 @@ export async function searchCommunityMembers(
           .append(sql`)) roles ORDER BY id LIMIT ${limit + 1}`)
       : buildMemberRosterWalk(communityId, { ...walkOptions, role: options?.role })
   const query = sql`/* searchCommunityMembers */
-    SELECT loaded.*
-    FROM (`.append(page).append(sql`) page
+    SELECT `
+    .append(LOADED_COMMUNITY_MEMBER_COLUMNS)
+    .append(sql`
+    FROM (`)
+    .append(page).append(sql`) page
     INNER JOIN community_members loaded ON loaded.id = page.id
     ORDER BY page.id ASC`)
 
@@ -135,65 +139,5 @@ function appendMemberRoleFilter(query: SQLStatement, role: CommunityMemberRole):
       const unexpected: never = role
       throw new Error(`Unexpected member role ${String(unexpected)}`)
     }
-  }
-}
-
-function appendMemberRosterVisibilityFilter(
-  query: SQLStatement,
-  roster: 'all' | 'moderators' | 'privacy',
-  currentUser: PrivateUser | null,
-) {
-  switch (roster) {
-    case 'all':
-    case 'moderators':
-      return
-    case 'privacy':
-      query.append(sql` AND (cm.role IN ('owner', 'moderator') OR `)
-      appendUserMembershipPrivacyFilter(query, currentUser)
-      query.append(sql`)`)
-      return
-    default: {
-      const unexpected: never = roster
-      throw new Error(`Unexpected member roster ${String(unexpected)}`)
-    }
-  }
-}
-
-function memberRosterFilter(
-  options:
-    | (QueryOptions & {
-        currentUser?: PrivateUser | null
-        rosterVisibility?: CommunityMemberRosterVisibility
-        viewerMembership?: CommunityMember | null
-      })
-    | undefined,
-): 'all' | 'moderators' | 'privacy' {
-  const currentUser = options?.currentUser ?? null
-  const canModerateRoster =
-    currentUser?.roles.includes('administrator') ||
-    options?.viewerMembership?.role === 'owner' ||
-    options?.viewerMembership?.role === 'moderator'
-  if (canModerateRoster) return 'all'
-  const regularMembersVisible = communityRosterAllowsRegularMembers(
-    options?.rosterVisibility ?? 'public',
-    currentUser,
-    options?.viewerMembership,
-  )
-  return regularMembersVisible ? 'privacy' : 'moderators'
-}
-function communityRosterAllowsRegularMembers(
-  rosterVisibility: CommunityMemberRosterVisibility,
-  currentUser: PrivateUser | null,
-  viewerMembership: CommunityMember | null | undefined,
-): boolean {
-  switch (rosterVisibility) {
-    case 'public':
-      return true
-    case 'users':
-      return !!currentUser
-    case 'members':
-      return !!viewerMembership && !viewerMembership.removed_at
-    case 'moderators':
-      return false
   }
 }
