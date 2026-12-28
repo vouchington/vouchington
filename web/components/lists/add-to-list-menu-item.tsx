@@ -3,7 +3,8 @@ import { useMenuDialog } from '@/components/ui/menu-dialog'
 import { List } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { AddToListDialog, type AddToListItemType } from './add-to-list-dialog'
+import { AddToListDialog } from './add-to-list-dialog'
+import type { AddToListItemType } from './use-list-choices'
 
 interface AddToListMenuItemProps {
   itemType: AddToListItemType

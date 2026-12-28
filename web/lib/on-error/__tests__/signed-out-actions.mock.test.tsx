@@ -117,6 +117,7 @@ describe('actions after the session has ended', () => {
     vi.mocked(searchMyLists).mockResolvedValue({
       results: [{ __entity_type: 'list', id: 'list-1' }],
       lists: { 'list-1': { id: 'list-1', name: 'Favourites' } },
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
     } as unknown as Awaited<ReturnType<typeof searchMyLists>>)
     vi.mocked(addListPost).mockRejectedValue(signedOut())
     renderAddToList()

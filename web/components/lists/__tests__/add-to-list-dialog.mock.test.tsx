@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
+import { toast } from 'sonner'
 
 const { mockGetListsContaining, mockSearchMyLists } = vi.hoisted(() => ({
   mockGetListsContaining: vi.fn<VitestLooseMock>(),
@@ -28,6 +30,7 @@ describe('AddToListDialog', () => {
     mockSearchMyLists.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce({
       results: [{ id: 'list-1' }],
       lists: { 'list-1': { id: 'list-1', name: 'Favourites' } },
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
     })
     await act(async () => {
       render(
@@ -42,5 +45,47 @@ describe('AddToListDialog', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
     expect(await screen.findByLabelText('Favourites')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
+  it('reaches lists past the first page', async () => {
+    const toastError = vi.spyOn(toast, 'error')
+    mockSearchMyLists
+      .mockResolvedValueOnce({
+        results: [{ id: 'list-1' }],
+        lists: { 'list-1': { id: 'list-1', name: 'Newest' } },
+        page_info: { has_next_page: true, start_cursor: 'c1', end_cursor: 'c1' },
+      })
+      .mockRejectedValueOnce(new ApiError('Wait 30 seconds', 429))
+      .mockResolvedValueOnce({
+        results: [{ id: 'list-2' }],
+        lists: { 'list-2': { id: 'list-2', name: 'Oldest' } },
+        page_info: { has_next_page: false, start_cursor: 'c2', end_cursor: 'c2' },
+      })
+    mockGetListsContaining.mockResolvedValue({ list_ids: ['list-2'] })
+    await act(async () => {
+      render(
+        <AddToListDialog
+          open
+          onOpenChange={vi.fn<(open: boolean) => void>()}
+          itemType='post'
+          entityId='post-1'
+        />,
+      )
+    })
+    const press = async () => {
+      const button = await screen.findByRole('button', { name: 'Load more' })
+      await waitFor(() => expect(button).toBeEnabled())
+      fireEvent.click(button)
+    }
+    await press()
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledExactlyOnceWith('Wait 30 seconds')
+    })
+    // The failed page can be asked for again.
+    await press()
+    expect(await screen.findByLabelText('Oldest')).toBeChecked()
+    expect(screen.getByLabelText('Newest')).not.toBeChecked()
+    expect(mockSearchMyLists).toHaveBeenLastCalledWith(100, { after: 'c1' })
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
   })
 })
