@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
+import { toast } from 'sonner'
 
 const { mockGetListsContaining, mockSearchMyLists } = vi.hoisted(() => ({
   mockGetListsContaining: vi.fn<VitestLooseMock>(),
@@ -46,13 +48,14 @@ describe('AddToListDialog', () => {
   })
 
   it('reaches lists past the first page', async () => {
+    const toastError = vi.spyOn(toast, 'error')
     mockSearchMyLists
       .mockResolvedValueOnce({
         results: [{ id: 'list-1' }],
         lists: { 'list-1': { id: 'list-1', name: 'Newest' } },
         page_info: { has_next_page: true, start_cursor: 'c1', end_cursor: 'c1' },
       })
-      .mockRejectedValueOnce(new Error('boom'))
+      .mockRejectedValueOnce(new ApiError('Wait 30 seconds', 429))
       .mockResolvedValueOnce({
         results: [{ id: 'list-2' }],
         lists: { 'list-2': { id: 'list-2', name: 'Oldest' } },
@@ -75,7 +78,9 @@ describe('AddToListDialog', () => {
       fireEvent.click(button)
     }
     await press()
-    await waitFor(() => expect(mockSearchMyLists).toHaveBeenCalledTimes(2))
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledExactlyOnceWith('Wait 30 seconds')
+    })
     // The failed page can be asked for again.
     await press()
     expect(await screen.findByLabelText('Oldest')).toBeChecked()

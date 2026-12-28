@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { getListsContaining, searchMyLists } from '@/lib/api/client/lists'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { toastError } from '@/lib/on-error'
+import onError from '@/lib/on-error'
 import type { List, ListsSearchResponseBody } from '@/types/api-responses'
 
 export type AddToListItemType = 'rss_feed_item' | 'post'
@@ -29,7 +29,7 @@ export function useListChoices(itemType: AddToListItemType, entityId: string) {
   const [loadAttempt, setLoadAttempt] = useState(0)
 
   function reportLoadError(err: unknown) {
-    toastError(err, t('extracted.lists.addToListMenuItem.failedToLoadLists_674ce92a'))
+    onError(err, { fallback: t('extracted.lists.addToListMenuItem.failedToLoadLists_674ce92a') })
   }
   const reportFirstLoadError = useEffectEvent(reportLoadError)
 
