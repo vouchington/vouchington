@@ -17,10 +17,6 @@ ignores:
   - 'web/components/copyright/copyright-staff-guest-capability.tsx'
   # A modal dialog covers the list, so no other row can be opened while it saves.
   - 'web/components/communities/use-community-members-manager.ts'
-  # Fixed in #10639 (cards) and #10637 (valuations, spending). Remove each line when its PR merges.
-  - 'web/components/my/cards-manager.tsx'
-  - 'web/components/my/point-valuations-manager.tsx'
-  - 'web/components/my/spending-categories-manager/use-spending-category-management.ts'
 rule:
   kind: call_expression
   all:
