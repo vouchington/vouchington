@@ -4,8 +4,9 @@ import { seedCopyright } from '../scripts/seed/copyright.mts'
 
 /**
  * Runs the post seeders `pnpm run db:seed` runs and lists what they created, as JSON for the seed
- * smoke test. Every such post is authored by the system user, so the list comes from the database
- * rather than from slugs written down here.
+ * smoke test. Copyright seed posts are authored by `system`, and articles are authored by the
+ * seeded official administrator account, so the list comes from the database rather than from
+ * slugs written down here.
  */
 export async function seedDevSeedPosts(): Promise<string> {
   await seedArticles()
@@ -16,7 +17,7 @@ export async function seedDevSeedPosts(): Promise<string> {
     FROM users author
     JOIN posts post ON post.created_by_id = author.id AND post.deleted_at IS NULL
     JOIN post_slugs slug ON slug.post_id = post.id
-    WHERE author.username = 'system'`,
+    WHERE author.deleted_at IS NULL AND author.platform_account_kind IN ('system', 'official')`,
   )
   return JSON.stringify(rows)
 }

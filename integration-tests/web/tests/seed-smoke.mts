@@ -51,6 +51,10 @@ describe('dev seed entities are readable', () => {
     expect(posts.length).toBeGreaterThan(0)
   })
 
+  it('seeds at least one article post', () => {
+    expect(seededPosts.some(post => post.post_type === 'article')).toBe(true)
+  })
+
   it('maps every seeded post type to a page', () => {
     expect(unmappedTypes).toEqual([])
   })
