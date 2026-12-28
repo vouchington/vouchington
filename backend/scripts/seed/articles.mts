@@ -1,3 +1,5 @@
+// Side-effect registration: articles with frontmatter topics perform vote-backed relation writes.
+import '@backend/service-registrations'
 import { isAdminUser } from '@services/users/authorization'
 import { getPrivateUserByAny } from '@services/users/get'
 import { syncLocalArticles } from '@services/articles'
