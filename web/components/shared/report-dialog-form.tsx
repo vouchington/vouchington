@@ -46,6 +46,7 @@ export function ReportDialogForm({
       className='space-y-4'
     >
       <ReportReasonFieldset
+        disabled={submitting}
         entityType={entityType}
         reason={reason}
         canFlagForProof={canFlagForProof}
@@ -64,6 +65,7 @@ export function ReportDialogForm({
           </span>
         </Label>
         <Textarea
+          disabled={submitting}
           id='report-note'
           value={note}
           onChange={e => onNoteChange(e.target.value)}

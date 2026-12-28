@@ -28,9 +28,28 @@ interface Props {
   onOpenChange: (v: boolean) => void
 }
 
-export function ReportDialog({ entityType, entityId, open, onOpenChange }: Props) {
+export function ReportDialog(props: Props) {
+  const availability = useAvailableReportReasons(props.entityType, props.entityId)
+  return (
+    <ViewerReportDialog
+      key={JSON.stringify([availability.viewerId, props.entityType, props.entityId])}
+      {...props}
+      {...availability}
+    />
+  )
+}
+
+function ViewerReportDialog({
+  viewerId,
+  canFlagForProof,
+  canReportOrdinary,
+  entityType,
+  entityId,
+  open,
+  onOpenChange,
+}: Props & ReturnType<typeof useAvailableReportReasons>) {
   const t = useTranslations()
-  const { canFlagForProof, canReportOrdinary } = useAvailableReportReasons(entityType, entityId)
+
   const [reason, setReason] = useState<ReportReason | null>(null)
   const [note, setNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -65,7 +84,7 @@ export function ReportDialog({ entityType, entityId, open, onOpenChange }: Props
         note: note.trim() || undefined,
         cf_turnstile_response: turnstile.token ?? undefined,
       })
-      markReportSubmitted(entityType, entityId, visibleReason === 'proof')
+      markReportSubmitted(viewerId, entityType, entityId, visibleReason === 'proof')
       keepFormOpen = false
       setSuccess(true)
     } catch (err) {

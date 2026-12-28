@@ -42,7 +42,18 @@ test.describe('Report submission', () => {
 
     const submitButton = page.getByTestId('report-submit')
     await expect(submitButton).toBeEnabled()
-    await submitButton.click()
+    const hold = Promise.withResolvers<void>()
+    await page.route('**/api/v1/reports', async route => {
+      await hold.promise
+      await route.continue()
+    })
+    try {
+      await submitButton.click()
+      await expect(dialog.getByRole('textbox')).toBeDisabled()
+      await expect(dialog.getByTestId('report-reason-other')).toBeDisabled()
+    } finally {
+      hold.resolve()
+    }
 
     await expect(dialog.getByTestId('report-success-message')).toBeVisible()
   })
