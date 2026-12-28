@@ -4,6 +4,18 @@ import { vi } from 'vitest'
 import { spendCapConfig } from '../services/ai-usage/index.mts'
 import { overrideDynamicConfigFieldsForTest } from './dynamic-config.mts'
 
+// A timeout can run teardown while the callback is still awaiting I/O. Only release
+// this fixture's globals, and never release a later test's clock from a late finally.
+let restoreSpendCap: (() => void) | undefined
+
+export function releaseCurrentClassifierUsage() {
+  if (!restoreSpendCap) return
+  const restore = restoreSpendCap
+  restoreSpendCap = undefined
+  vi.useRealTimers()
+  restore()
+}
+
 /**
  * Runs an end-to-end classifier test near the real clock so PostgreSQL's UUIDv7 run and batch
  * receipts, the billed ledger row, and the report window describe the same period. Spend-cap
@@ -16,14 +28,14 @@ export async function withCurrentClassifierUsage<T>(
   await spendCapConfig.waitForInitialization()
   const now = new Date()
   const ownedRunIds = new Set<string>()
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(now)
   const restore = overrideDynamicConfigFieldsForTest(spendCapConfig, { enabled: false })
+  restoreSpendCap = restore
   try {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(now)
     return await run(runId => ownedRunIds.add(runId))
   } finally {
-    restore()
-    vi.useRealTimers()
+    if (restoreSpendCap === restore) releaseCurrentClassifierUsage()
     if (ownedRunIds.size > 0) {
       // The classifier run identities and their replay receipts stay intact.
       await write(sql`/* cleanupCurrentClassifierUsage */

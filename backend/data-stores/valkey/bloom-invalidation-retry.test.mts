@@ -17,22 +17,39 @@ function ownTask() {
     enqueueCoveringRebuild: enqueue,
     onError,
   }
-  return { task, makeUnready, enqueue, onError }
+  function recover() {
+    makeUnready.mockReset().mockResolvedValue(true)
+    enqueue.mockReset().mockResolvedValue(undefined)
+  }
+  return { recover, task, makeUnready, enqueue, onError }
 }
 
 describe('Bloom invalidation retry', () => {
+  let owned: ReturnType<typeof ownTask>[]
+  function singleTask() {
+    const entry = ownTask()
+    owned = [entry]
+    return entry
+  }
+
   beforeEach(async () => {
+    owned = []
     await retryPendingBloomInvalidationsNow()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   })
 
   afterEach(async () => {
-    await retryPendingBloomInvalidationsNow()
-    vi.useRealTimers()
+    // A failed assertion can interrupt an outage before the test restores its tasks.
+    for (const { recover } of owned) recover()
+    try {
+      await retryPendingBloomInvalidationsNow()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('keeps one retry for repeated failures on a key and reports the first', async () => {
-    const { task, makeUnready, enqueue, onError } = ownTask()
+    const { task, makeUnready, enqueue, onError } = singleTask()
     makeUnready.mockRejectedValue(new Error('unreachable'))
     for (let failure = 0; failure < 3; failure++) await invalidateThenRebuildBloom(task)
     expect(vi.getTimerCount()).toBe(1)
@@ -47,7 +64,9 @@ describe('Bloom invalidation retry', () => {
   })
 
   it('tries one key at a time while Valkey is down, however many are pending', async () => {
-    const owned = [ownTask(), ownTask(), ownTask()]
+    // Fix jitter at the lower bound so unrelated timers cannot consume a retry step.
+    using jitter = vi.spyOn(Math, 'random').mockReturnValue(0)
+    owned = [ownTask(), ownTask(), ownTask()]
     for (const { task, makeUnready } of owned) {
       makeUnready.mockRejectedValue(new Error('unreachable'))
       await invalidateThenRebuildBloom(task)
@@ -57,10 +76,12 @@ describe('Bloom invalidation retry', () => {
       owned.reduce((sum, { makeUnready }) => sum + makeUnready.mock.calls.length, 0)
 
     for (let pass = 1; pass <= 8; pass++) {
-      await vi.advanceTimersToNextTimerAsync()
+      if (pass === 8) jitter.mockReturnValue(1 - Number.EPSILON)
+      const delay = Math.min(1_000 * 2 ** (pass - 1), MAX_DELAY_MS) / 2
+      await vi.advanceTimersByTimeAsync(delay)
       expect(attempts()).toBe(pass)
     }
-    // The delay has stopped growing: one more pass is due within the cap.
+    // Even at maximum jitter, the next pass is due within the cap.
     await vi.advanceTimersByTimeAsync(MAX_DELAY_MS)
     expect(attempts()).toBeGreaterThan(8)
 
@@ -70,7 +91,7 @@ describe('Bloom invalidation retry', () => {
   })
 
   it('retries a failed enqueue without invalidating again', async () => {
-    const { task, makeUnready, enqueue, onError } = ownTask()
+    const { task, makeUnready, enqueue, onError } = singleTask()
     enqueue.mockRejectedValueOnce(new Error('queue down'))
     await invalidateThenRebuildBloom(task)
 
@@ -83,7 +104,7 @@ describe('Bloom invalidation retry', () => {
   })
 
   it('invalidates again for a failure that arrives while the rebuild is being queued', async () => {
-    const { task, makeUnready, enqueue } = ownTask()
+    const { task, makeUnready, enqueue } = singleTask()
     makeUnready.mockRejectedValueOnce(new Error('unreachable'))
     await invalidateThenRebuildBloom(task)
     enqueue.mockImplementationOnce(async () => {
@@ -102,7 +123,7 @@ describe('Bloom invalidation retry', () => {
 
   it('starts the next outage at the shortest delay', async () => {
     for (let pass = 0; pass < 6; pass++) await retryPendingBloomInvalidationsNow()
-    const { task, makeUnready } = ownTask()
+    const { task, makeUnready } = singleTask()
     makeUnready.mockRejectedValueOnce(new Error('unreachable'))
     await invalidateThenRebuildBloom(task)
 
@@ -112,7 +133,7 @@ describe('Bloom invalidation retry', () => {
   })
 
   it('queues nothing when the first invalidation finds no filter to rebuild', async () => {
-    const { task, makeUnready, enqueue } = ownTask()
+    const { task, makeUnready, enqueue } = singleTask()
     makeUnready.mockResolvedValue(false)
     await invalidateThenRebuildBloom(task)
 

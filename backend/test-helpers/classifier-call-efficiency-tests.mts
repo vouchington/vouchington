@@ -1,6 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchStructuredDecisionProvider } from '../modules/structured-decisions/transport.mts'
-import { withCurrentClassifierUsage } from './classifier-current-usage.mts'
+import {
+  releaseCurrentClassifierUsage,
+  withCurrentClassifierUsage,
+} from './classifier-current-usage.mts'
 import { installEfficiencyProvider } from './classifier-call-efficiency-provider.mts'
 import {
   deliverRun,
@@ -17,6 +20,12 @@ import {
   getSubjectClassifierRunFacts,
 } from './data-stores/psql/classifier-runs/run-facts.mts'
 import { listAiUsageRecordsForClassifierRun } from './entities/ai-usage.mts'
+
+function resetEfficiencyFixture() {
+  releaseCurrentClassifierUsage()
+  vi.unstubAllEnvs()
+  vi.mocked(fetchStructuredDecisionProvider).mockReset()
+}
 
 /**
  * The D3 call-efficiency scenarios the four scopes #223 names share (C5, C6, C8 and C9). Each
@@ -41,10 +50,7 @@ export function describeClassifierCallEfficiency(driver: EfficiencyDriver): void
     beforeEach(() => {
       vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
     })
-    afterEach(() => {
-      vi.unstubAllEnvs()
-      vi.mocked(fetchStructuredDecisionProvider).mockReset()
-    })
+    afterEach(resetEfficiencyFixture)
     afterAll(async () => release?.())
 
     it.each(driver.fanOuts)(
@@ -169,10 +175,7 @@ export function describeClassifierLateCandidateReplay(driver: EfficiencyDriver):
       release = await driver.initialize?.()
     })
     beforeEach(() => vi.stubEnv('GEMINI_API_KEY', 'test-provider-key'))
-    afterEach(() => {
-      vi.unstubAllEnvs()
-      vi.mocked(fetchStructuredDecisionProvider).mockReset()
-    })
+    afterEach(resetEfficiencyFixture)
     afterAll(async () => release?.())
     it('asks nothing again when the candidate set changed after the run completed', async () => {
       const provider = installEfficiencyProvider()
