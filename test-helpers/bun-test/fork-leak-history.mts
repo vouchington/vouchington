@@ -1,6 +1,14 @@
-import { appendFileSync, readFileSync } from 'node:fs'
+import { appendFileSync, readFileSync, statSync, truncateSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { createForkLeakDetector } from '@vouchington/vitest/diagnostics'
+
+// Reject an oversized batch rather than dropping evidence to fit the limit.
+const maxHistoryBytes = 4 * 1024 * 1024
+
+function checkSize(bytes: number) {
+  if (bytes > maxHistoryBytes)
+    throw new Error('Bun fork leak history exceeds 4 MiB. Reduce the batch size.')
+}
 
 // --isolate keeps the PID but discards the global detector between files.
 // Replay only completed checkpoints, never intermediate pool handshake samples.
@@ -12,15 +20,29 @@ export function createBunForkLeakDetector() {
   }
   const file = join(directory, `${process.pid}.jsonl`)
   const detector = createForkLeakDetector()
-  const history = readFileSync(file, { encoding: 'utf8', flag: 'a+' })
-  for (const entry of history.split('\n')) {
+  checkSize(statSync(file, { throwIfNoEntry: false })?.size ?? 0)
+  const history = readFileSync(file, { flag: 'a+' })
+  // The newline commits the entire record. Only an unfinished final write can
+  // be discarded. A malformed committed checkpoint must still fail replay.
+  let committed = history.lastIndexOf(10) + 1
+  if (committed !== history.length) truncateSync(file, committed)
+  for (const entry of history.toString('utf8', 0, committed).split('\n')) {
     if (!entry) continue
     const [source, counts] = JSON.parse(entry) as [string, [string, number][]]
     detector.record(new Map(counts), source)
   }
   return {
     record(counts: ReadonlyMap<string, number>, source: string) {
-      appendFileSync(file, `${JSON.stringify([source, [...counts]])}\n`)
+      const row = Buffer.from(`${JSON.stringify([source, [...counts]])}\n`)
+      checkSize(committed + row.length)
+      try {
+        appendFileSync(file, row)
+      } catch (err) {
+        // Keep subsequent tests in this isolate from appending to a torn row.
+        truncateSync(file, committed)
+        throw err
+      }
+      committed += row.length
       return detector.record(counts, source)
     },
   }

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -113,6 +113,28 @@ describe('Bun Linux fork leak guard', () => {
       expect(() => createBunForkLeakDetector()).toThrow('absolute BUN_TEST_FORK_LEAK_DIR')
     } finally {
       vi.unstubAllEnvs()
+    }
+  })
+
+  it('repairs only an unfinished last write and rejects malformed completed records', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'bun-fork-history-'))
+    vi.stubEnv('BUN_TEST_FORK_LEAK_DIR', directory)
+    try {
+      const file = join(directory, `${process.pid}.jsonl`)
+      const counts = new Map([['TCPSocketWrap', 1]])
+      createBunForkLeakDetector().record(counts, 'café')
+      const first = readFileSync(file, 'utf8')
+      expect(() => createBunForkLeakDetector().record(counts, 'x'.repeat(4 * 1024 * 1024))).toThrow(
+        'exceeds 4 MiB',
+      )
+      appendFileSync(file, '["partial",[[')
+      createBunForkLeakDetector().record(counts, 'second')
+      expect(readFileSync(file, 'utf8')).toBe(`${first}["second",[["TCPSocketWrap",1]]]\n`)
+      appendFileSync(file, '["corrupt",[[\n')
+      expect(() => createBunForkLeakDetector()).toThrow(SyntaxError)
+    } finally {
+      vi.unstubAllEnvs()
+      rmSync(directory, { recursive: true, force: true })
     }
   })
 
