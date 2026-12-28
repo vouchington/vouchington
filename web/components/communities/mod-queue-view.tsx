@@ -14,11 +14,7 @@ import {
 } from '@/lib/api/client/community-post-decisions'
 import { MODERATION_QUEUE_SHORTCUTS } from '@/lib/moderation-queue-shortcuts'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import {
-  bulkSelectionIncludesComment,
-  bulkSelectionIncludesPublishedContent,
-  getBulkReasonAuthorVisibility,
-} from './mod-queue-bulk-eligibility'
+import { getModQueueBulkToolbarState } from './mod-queue-bulk-eligibility'
 import { ModQueueTabs } from './mod-queue-tabs'
 import type { ModQueueTab } from './mod-queue-state'
 import { pageHasContinuation } from '@vouchington/api-client'
@@ -98,6 +94,7 @@ export function ModQueueView({
   const reportItemCount = reportsTab
     ? queue.pendingReports.length
     : queue.escalatedReports.length + queue.escalatedPosts.length
+  const bulkState = getModQueueBulkToolbarState(queue, selectedKeys, canRemoveReportedComments)
 
   return (
     <ExposureCooldownGate cooldown={cooldown}>
@@ -109,21 +106,11 @@ export function ModQueueView({
         )}
         <BulkActionToolbar
           action={bulkAction}
-          authorVisibility={
-            queue.isStaff
-              ? 'none'
-              : getBulkReasonAuthorVisibility(queue.posts, queue.reports, selectedKeys)
-          }
-          commentsDropPrivateNote={
-            queue.isStaff &&
-            canRemoveReportedComments &&
-            bulkSelectionIncludesComment(queue.reports, selectedKeys)
-          }
+          authorVisibility={bulkState.authorVisibility}
+          commentsDropPrivateNote={bulkState.commentsDropPrivateNote}
           disabled={mutationsDisabled}
           message={bulkMessage}
-          publishedContentDropsReason={
-            !queue.isStaff && bulkSelectionIncludesPublishedContent(queue.reports, selectedKeys)
-          }
+          publishedContentDropsReason={bulkState.publishedContentDropsReason}
           onActionChange={setBulkAction}
           onClearSelection={() => {
             setSelectedKeys(new Set())
@@ -135,6 +122,7 @@ export function ModQueueView({
           onRemoveReasonChange={setBulkReason}
           privateNoteMaxLength={queue.isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : undefined}
           reasonMaxLength={MODERATOR_REASON_MAX_LENGTH}
+          removableCount={bulkState.removableCount}
           removeReason={bulkReason}
           selectedCount={selectedKeys.size}
           showRemoveReason

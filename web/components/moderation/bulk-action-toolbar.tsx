@@ -26,6 +26,8 @@ interface BulkActionToolbarProps {
   commentsDropPrivateNote?: boolean
   /** Set when the selection holds published posts or comments, whose removal saves no reason. */
   publishedContentDropsReason?: boolean
+  /** Number of selected items eligible for bulk removal; defaults to selectedCount. */
+  removableCount?: number
   selectedCount: number
   showRemoveReason?: boolean
   onActionChange: (action: ModerationBulkAction | null) => void
@@ -46,6 +48,7 @@ export function BulkActionToolbar({
   reasonMaxLength,
   removeReason,
   selectedCount,
+  removableCount = selectedCount,
   showRemoveReason = false,
   onActionChange,
   onClearSelection,
@@ -78,7 +81,7 @@ export function BulkActionToolbar({
           size='sm'
           variant='destructive'
           data-pw='bulk-remove-button'
-          disabled={disabled || !canRemove}
+          disabled={disabled || !canRemove || removableCount === 0}
           title={
             canRemove
               ? undefined
@@ -125,12 +128,12 @@ export function BulkActionToolbar({
         </Button>
       </div>
       {message ? <p className='mt-2 text-sm text-muted-foreground'>{message}</p> : null}
-      {action ? (
+      {action && !(action === 'remove' && removableCount === 0) ? (
         <div className='mt-3 space-y-3 rounded-md border bg-muted/30 p-3'>
           <p className='text-sm'>
             {action === 'dismiss'
               ? t('shared.counts.confirmDismissal', { count: selectedCount })
-              : t('shared.counts.confirmRemoval', { count: selectedCount })}
+              : t('shared.counts.confirmRemoval', { count: removableCount })}
           </p>
           {action === 'remove' && showRemoveReason ? (
             <BulkRemovalReason
