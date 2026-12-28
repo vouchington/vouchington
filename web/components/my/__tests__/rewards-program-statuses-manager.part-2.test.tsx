@@ -41,6 +41,9 @@ describe('RewardsProgramStatusesManager Integration Flow', () => {
         expect.objectContaining({ fallback: 'Failed to update status' }),
       )
     })
+    expect(untilInput).toBeEnabled()
+    expect(untilInput).toHaveValue('2024-01-01')
+    expect(saveButton).toBeEnabled()
   })
 
   it('keeps a newer edit open when an earlier save completes', async () => {
@@ -71,10 +74,14 @@ describe('RewardsProgramStatusesManager Integration Flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /Save/i }))
 
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledOnce())
+    expect(screen.getByLabelText('Since')).toBeDisabled()
+    expect(screen.getByLabelText('Until')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
 
     fireEvent.click(screen.getByRole('button', { name: /Edit/i }))
     expect(screen.getByText('Marriott Bonvoy Platinum')).toBeInTheDocument()
     expect(screen.getByLabelText('Since')).toHaveValue('')
+    expect(screen.getByLabelText('Since')).toBeEnabled()
 
     await act(async () => {
       resolveFirstSave!({
