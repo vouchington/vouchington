@@ -101,42 +101,38 @@ async function reconcileLeasedRefundOperationProviderWork<Context>(
     return
   }
 
-  if (!attempt || refund) {
-    const key = policy.providerIdempotencyKey(lease, refund)
-    attempt = await recordRefundReconciliationAttempt(lease, key)
-    refund = null
-  } else if (!refund) {
-    attempt = await recordRefundReconciliationAttempt(lease, attempt.providerIdempotencyKey)
-  }
-  if (!refund) {
-    // The call must end while the lease still blocks a close, or a closed refund could be paid.
-    if (!lease.hasLeaseTimeLeft(stripeRefunds.STRIPE_REFUND_CREATE_MAX_MS)) return
-    refund = await callRefundProvider('create', async () => {
-      try {
-        return await stripeRefunds.createStripeRefund({
-          ...policy.createLookup(context),
-          amountMinorUnits: attempt.amount.amount,
-          idempotencyKey: attempt.providerIdempotencyKey,
-          metadata: {
-            membership_refund_operation_id: lease.id,
-            membership_refund_attempt_id: attempt.providerRequestOriginalAttemptId ?? attempt.id,
-          },
-        })
-      } catch (err) {
-        const rejection = stripeRefunds.getRefundBalanceRejection(err)
-        if (rejection) {
-          await stopRefundReconciliation(lease, attempt.id, rejection)
-          return null
-        }
-        await recordRefundRequestRejection(attempt.id, err)
-        throw err
+  const key =
+    !attempt || refund
+      ? policy.providerIdempotencyKey(lease, refund)
+      : attempt.providerIdempotencyKey
+  const issuance = await recordRefundReconciliationAttempt(lease, key)
+  // The call must end while the lease still blocks a close, or a closed refund could be paid.
+  if (!lease.hasLeaseTimeLeft(stripeRefunds.STRIPE_REFUND_CREATE_MAX_MS)) return
+  refund = await callRefundProvider('create', async () => {
+    try {
+      return await stripeRefunds.createStripeRefund({
+        ...policy.createLookup(context),
+        amountMinorUnits: issuance.amount.amount,
+        idempotencyKey: issuance.providerIdempotencyKey,
+        metadata: {
+          membership_refund_operation_id: lease.id,
+          membership_refund_attempt_id: issuance.providerRequestOriginalAttemptId ?? issuance.id,
+        },
+      })
+    } catch (err) {
+      const rejection = stripeRefunds.getRefundBalanceRejection(err)
+      if (rejection) {
+        await stopRefundReconciliation(lease, issuance.id, rejection)
+        return null
       }
-    })
-    if (!refund) return
-  }
-  if (!attempt.providerRefundId)
-    await enrichRefundReconciliationAttemptProviderRefund(attempt.id, refund.id)
-  await reconcileObservedRefund(lease, context, attempt, refund, policy)
+      await recordRefundRequestRejection(issuance.id, err)
+      throw err
+    }
+  })
+  if (!refund) return
+  if (!issuance.providerRefundId)
+    await enrichRefundReconciliationAttemptProviderRefund(issuance.id, refund.id)
+  await reconcileObservedRefund(lease, context, issuance, refund, policy)
 }
 
 async function reconcileObservedRefund<Context>(
