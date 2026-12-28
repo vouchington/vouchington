@@ -46,6 +46,7 @@ export type DataRetentionCleanupResult = {
   expiredTopicImportAttempts: CleanupResult
   terminalNotificationPushIntents: CleanupResult
   deliveredMembershipEntitlementEffects: CleanupResult
+  stripeLeftBillingReports: CleanupResult
   endedMembershipRenewalNotices: CleanupResult
   terminalGooglePlayAcknowledgments: CleanupResult
   terminalStripeEventWork: PaymentOperationCleanupResult

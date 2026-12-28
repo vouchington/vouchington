@@ -14,13 +14,13 @@ export async function applyStripeMembership(
     throw new Error(`Stripe subscription ${options.subscriptionId} raced a membership change`)
 }
 
-/** A subscription Stripe does not know cannot bill, and must not block the one being applied. */
+/** A missing subscription has no cancellation event to wait for. */
 async function readKeptStripeSubscription(subscriptionId: string): Promise<KeptStripeSubscription> {
   try {
     return await getStripeSubscription(subscriptionId)
   } catch (err) {
     if (err instanceof Error && 'code' in err && err.code === 'resource_missing')
-      return { id: subscriptionId, status: 'incomplete_expired' }
+      return { id: subscriptionId, status: 'resource_missing' }
     throw err
   }
 }

@@ -25,6 +25,7 @@ export async function cleanupMembershipFamilies(
   Pick<
     DataRetentionCleanupResult,
     | 'deliveredMembershipEntitlementEffects'
+    | 'stripeLeftBillingReports'
     | 'endedMembershipRenewalNotices'
     | 'terminalGooglePlayAcknowledgments'
     | 'terminalStripeEventWork'
@@ -39,6 +40,7 @@ export async function cleanupMembershipFamilies(
 
   const {
     deliveredMembershipEntitlementEffects,
+    stripeLeftBillingReports,
     endedMembershipRenewalNotices,
     terminalGooglePlayAcknowledgments,
   } = await cleanupMembershipOperational(
@@ -46,6 +48,7 @@ export async function cleanupMembershipFamilies(
       deliveredMembershipEntitlementEffects: withLimits(
         options.deliveredMembershipEntitlementEffects,
       ),
+      stripeLeftBillingReports: withLimits(options.stripeLeftBillingReports),
       endedMembershipRenewalNotices: withLimits(options.endedMembershipRenewalNotices),
       terminalGooglePlayAcknowledgments: withLimits(options.terminalGooglePlayAcknowledgments),
     },
@@ -80,6 +83,7 @@ export async function cleanupMembershipFamilies(
     : []
   return {
     deliveredMembershipEntitlementEffects,
+    stripeLeftBillingReports,
     endedMembershipRenewalNotices,
     terminalGooglePlayAcknowledgments,
     terminalStripeEventWork,

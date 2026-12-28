@@ -2,12 +2,15 @@ import type { QueryExecutor } from '@data-stores/psql'
 import { recordStripeSubscriptionLeftBilling } from '@modules/on-error'
 import sql from 'sql-template-strings'
 import type Stripe from 'stripe'
-import { getUnendedStripeMembership } from '@services/memberships'
+import { getLatestMembershipByUserId } from '@services/memberships'
 import { recordIneligibleStripePurchaseCollisionWork } from '@services/memberships/ineligible-stripe-purchase-reversal/collision-work'
 import type { StripeMembershipSourceIdentity } from '@services/memberships/create-types'
 import type { Membership } from '@services/memberships/types'
 
-export type KeptStripeSubscription = Pick<Stripe.Subscription, 'id' | 'status'>
+export type KeptStripeSubscription = {
+  id: string
+  status: Stripe.Subscription['status'] | 'resource_missing'
+}
 
 /**
  * A member holds one Stripe subscription. A second one bought through Checkout is queued to be
@@ -34,6 +37,7 @@ export async function recordDuplicateStripeCheckoutWork(
   if (!keptSubscriptionId || keptSubscriptionId === subscription.id) return null
   const boughtThroughCheckout = !!subscription.metadata?.membership_purchase_intent_id
   if (keptSubscription?.id !== keptSubscriptionId) return keptSubscriptionId
+  if (keptSubscription.status === 'resource_missing' && !boughtThroughCheckout) return null
   if (keptSubscription.status === 'canceled' || keptSubscription.status === 'incomplete_expired') {
     // The new subscription replaces the kept one once its cancellation is recorded, so a Checkout
     // purchase's webhook is retried until then. A Checkout return leaves that to the webhook.
@@ -51,7 +55,12 @@ export async function recordDuplicateStripeCheckoutWork(
         subscriptionId: subscription.id,
         keptSubscriptionId,
         keptSubscriptionStatus: keptSubscription.status,
-        reason: keptIsCurrent ? 'not-bought-through-checkout' : 'kept-subscription-not-current',
+        reason:
+          keptSubscription.status === 'resource_missing'
+            ? 'kept-subscription-missing'
+            : keptIsCurrent
+              ? 'not-bought-through-checkout'
+              : 'kept-subscription-not-current',
       },
       query,
     )
@@ -74,7 +83,7 @@ export async function recordDuplicateStripeCheckoutWork(
 
 /**
  * A recorded `unpaid` status, or an ended paused period, drops the earlier subscription from the
- * member's current access, so the new one replaces it while Stripe can still collect on it. That is
+ * member's current access, so an entitling subscription replaces it while Stripe can still collect on it. That is
  * reported to operators once. Returns the earlier subscription's id when the caller has yet to read
  * it from Stripe.
  */
@@ -91,12 +100,16 @@ export async function reportReplacedStripeSubscription(
   if (subscription.status === 'canceled' || subscription.status === 'incomplete_expired')
     return null
   const replaced =
-    options.currentMembership ?? (await getUnendedStripeMembership(options.userId, { query }))
+    options.currentMembership ?? (await getLatestMembershipByUserId(options.userId, { query }))
   const replacedSubscriptionId = replaced?.stripe_subscription_id
   if (!replacedSubscriptionId || replacedSubscriptionId === subscription.id) return null
   if (keptSubscription?.id !== replacedSubscriptionId) return replacedSubscriptionId
   // An `incomplete` one has collected nothing and Stripe expires it within a day.
-  if (['canceled', 'incomplete_expired', 'incomplete'].includes(keptSubscription.status))
+  if (
+    ['resource_missing', 'canceled', 'incomplete_expired', 'incomplete'].includes(
+      keptSubscription.status,
+    )
+  )
     return null
   await reportSubscriptionLeftBilling(
     {
@@ -104,7 +117,10 @@ export async function reportReplacedStripeSubscription(
       subscriptionId: subscription.id,
       keptSubscriptionId: replacedSubscriptionId,
       keptSubscriptionStatus: keptSubscription.status,
-      reason: 'kept-subscription-replaced',
+      // Later observations use the retained source and do not revisit this decision.
+      reason: ['incomplete', 'paused', 'unpaid'].includes(subscription.status)
+        ? 'second-subscription-not-entitling'
+        : 'kept-subscription-replaced',
     },
     query,
   )

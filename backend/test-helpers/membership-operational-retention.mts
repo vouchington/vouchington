@@ -1,3 +1,4 @@
+import { v7 as uuidv7 } from 'uuid'
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { createTestMembership } from './entities/memberships.mts'
@@ -80,4 +81,15 @@ export async function googlePlayAcknowledgmentExists(id: string): Promise<boolea
     SELECT EXISTS(SELECT 1 FROM membership_google_play_acknowledgments WHERE id = ${id}) AS exists
   `)
   return rows[0]?.exists ?? false
+}
+
+export async function createLeftBillingReportsForRetention(userId: string, dates: Date[]) {
+  const membership = await createTestMembership({ user_id: userId, plan: 'plus' })
+  const ids = dates.map(date => uuidv7({ msecs: date.getTime() }))
+  await write(sql`/* createLeftBillingReportsForRetention */
+    INSERT INTO membership_source_left_billing_subscriptions (id, membership_source_id, stripe_subscription_id)
+    SELECT id, ${membership.membership_source_id}, 'sub_' || id::text
+    FROM unnest(${ids}::uuid[]) AS reports(id)
+  `)
+  return ids
 }

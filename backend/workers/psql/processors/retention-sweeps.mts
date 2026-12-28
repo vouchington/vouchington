@@ -33,6 +33,7 @@ export function unfinishedClassifierSweeps(
 
 const MEMBERSHIP_FAMILIES = [
   'deliveredMembershipEntitlementEffects',
+  'stripeLeftBillingReports',
   'endedMembershipRenewalNotices',
   'terminalGooglePlayAcknowledgments',
 ] as const

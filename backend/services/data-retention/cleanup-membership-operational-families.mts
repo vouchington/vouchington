@@ -1,3 +1,4 @@
+import { cleanupStripeLeftBillingReports } from './cleanup-stripe-left-billing-reports.mts'
 import {
   cleanupDeliveredMembershipEntitlementEffects,
   cleanupEndedMembershipRenewalNotices,
@@ -7,6 +8,7 @@ import {
 
 type MembershipOperationalFamily =
   | 'deliveredMembershipEntitlementEffects'
+  | 'stripeLeftBillingReports'
   | 'endedMembershipRenewalNotices'
   | 'terminalGooglePlayAcknowledgments'
 
@@ -25,6 +27,9 @@ export async function cleanupMembershipOperational(
         options.deliveredMembershipEntitlementEffects,
       )
     : idle
+  const stripeLeftBillingReports = active('stripeLeftBillingReports')
+    ? await cleanupStripeLeftBillingReports(options.stripeLeftBillingReports)
+    : idle
   const endedMembershipRenewalNotices = active('endedMembershipRenewalNotices')
     ? await cleanupEndedMembershipRenewalNotices(options.endedMembershipRenewalNotices)
     : idle
@@ -33,6 +38,7 @@ export async function cleanupMembershipOperational(
     : idle
   return {
     deliveredMembershipEntitlementEffects,
+    stripeLeftBillingReports,
     endedMembershipRenewalNotices,
     terminalGooglePlayAcknowledgments,
   }

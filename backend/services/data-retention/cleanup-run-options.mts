@@ -60,6 +60,7 @@ export type DataRetentionCleanupOptions = {
   expiredTopicImportAttempts?: OptionalRetentionLimits<ExpiryCleanupOptions>
   terminalNotificationPushIntents?: OptionalRetentionLimits<CleanupOptions>
   deliveredMembershipEntitlementEffects?: OptionalRetentionLimits<MembershipOperationalCleanupOptions>
+  stripeLeftBillingReports?: OptionalRetentionLimits<MembershipOperationalCleanupOptions>
   endedMembershipRenewalNotices?: OptionalRetentionLimits<MembershipOperationalCleanupOptions>
   terminalGooglePlayAcknowledgments?: OptionalRetentionLimits<MembershipOperationalCleanupOptions>
   terminalStripeEventWork?: OptionalRetentionLimits<PaymentOperationCleanupOptions>

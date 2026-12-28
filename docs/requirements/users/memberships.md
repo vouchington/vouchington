@@ -74,14 +74,18 @@ A Checkout session stays payable after its window ends, so a member can still pa
 through the same reversal cases as an overlapping purchase, while Stripe reports the kept one as
 active or trialing.
 
-Three cases leave a member billed for two subscriptions: a second one beside a kept subscription
-that is failing at Stripe (`past_due`, `paused`), a second one created outside a Vouchington
-Checkout, and a second one that replaces an `unpaid` subscription or an ended paused period, which
-no longer counts as the member's current membership. Each raises its own
-`stripe_subscription_left_billing` issue in Sentry, once, with both subscription ids and the reason.
-It carries no member data. An operator finds the member in Stripe from either id and decides which
-subscription to cancel or refund there. With `kept-subscription-replaced`, the membership is now on
-the second subscription and the earlier one is the one left over.
+A second subscription can keep billing when the first is failing or the purchase happened outside
+Checkout. If Stripe cannot find the current subscription (`kept-subscription-missing`), we keep
+the membership unchanged and leave the Checkout purchase for staff review without waiting for
+a cancellation. We do not automatically cancel or refund either subscription in these cases.
+
+Sentry reports `stripe_subscription_left_billing` with both subscription ids and no member data.
+After an unpaid subscription or an ended pause, `kept-subscription-replaced` means the second
+subscription took over. With `second-subscription-not-entitling`, the second subscription was
+incomplete, paused or unpaid when observed. It may become active later without a new alert.
+Verify current access and payment history for both ids before cancelling or refunding anything.
+The retention job removes report records after 400 days by default (minimum 365 days).
+A subscription still billing after cleanup can trigger another report.
 
 Once a second Checkout subscription is cancelled and its refunds are requested, the member gets one
 in-app notification (and a push, where they have push on) saying so and naming the membership they
