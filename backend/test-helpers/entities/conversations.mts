@@ -1,5 +1,11 @@
-import { write } from '@data-stores/psql'
+import { write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+
+export async function touchTestConversation(query: TransactionQuery, conversationId: string) {
+  await query(sql`/* touchTestConversation */
+    UPDATE conversations SET last_activity_at = CURRENT_TIMESTAMP WHERE id = ${conversationId}
+  `)
+}
 
 type CreateTestConversationOptions = {
   createdById: string

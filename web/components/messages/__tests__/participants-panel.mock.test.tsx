@@ -192,14 +192,29 @@ describe('ParticipantsPanel', () => {
       'A block or mute prevents this person from joining the group.',
     ],
     [400, 'CONVERSATION_PARTICIPANT_LIMIT', 'This group has reached its participant limit.'],
-  ] as const)('explains %s %s', async (status, code, message) => {
+  ] as const)('refreshes the roster and explains %s %s', async (status, code, message) => {
+    const roster = [OWNER, MEMBER, makeParticipant('p-last', 'last', 'lastuser')]
+    mockGetActiveParticipants.mockResolvedValueOnce(roster)
     mockAddParticipant.mockRejectedValueOnce(new ApiError('server message', status, { code }))
-    mockGetActiveParticipants.mockResolvedValueOnce([OWNER, MEMBER])
-    const { container } = renderPanel()
+    const onParticipantsChange = vi.fn<(participants: DirectMessageParticipant[]) => void>()
+    const { container } = renderPanel({ onParticipantsChange })
     fireEvent.click(container.querySelector('[data-pw="add-participant-button"]')!)
     fireEvent.click(container.querySelector('[data-pw="add-participant-item"]')!)
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message))
+    expect(onParticipantsChange).toHaveBeenCalledWith(roster)
   })
+
+  it('does not refresh for other bad requests even if the text mentions the limit', async () => {
+    mockAddParticipant.mockRejectedValueOnce(
+      new ApiError('This group has reached its participant limit.', 400, { code: 'INVALID_INPUT' }),
+    )
+    const { container } = renderPanel()
+    fireEvent.click(container.querySelector('[data-pw="add-participant-button"]')!)
+    fireEvent.click(container.querySelector('[data-pw="add-participant-item"]')!)
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Failed to add participant'))
+    expect(mockGetActiveParticipants).not.toHaveBeenCalled()
+  })
+
   it('add participant submits via EntityAutocomplete', async () => {
     const participant = makeParticipant('p-new', 'new-u', 'newuser')
     const participants = [OWNER, participant]

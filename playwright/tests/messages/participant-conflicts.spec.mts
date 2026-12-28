@@ -7,6 +7,10 @@ import {
   createTestUser,
   createTestGroupConversation,
 } from '../../../backend/test-helpers/index.mts'
+import {
+  conversationParticipantLimitsConfig,
+  getConversationParticipantLimit,
+} from '../../../backend/services/messaging/participant-limits.mts'
 
 test.use({ locale: 'es', allowErrorToasts: 'Verify localized stale recipient errors' })
 
@@ -120,4 +124,45 @@ test('shows the updated roster after a duplicate addition', async ({ page, withM
   const username = await conflict(page, withMonitoredPage, 'duplicate')
   await expect(page.getByTestId('group-thread-header')).toContainText(username)
   await expect(page.getByTestId('participant-item')).toHaveCount(4)
+})
+
+test('shows who filled the group when another member takes the last slot', async ({
+  page,
+  withMonitoredPage,
+}) => {
+  const { owner, member, username, path, url } = await seed()
+  const lastUsername = `last-${randomSuffix()}`
+  const last = await createTestUser({ username: lastUsername })
+  await conversationParticipantLimitsConfig.waitForInitialization()
+  const previousLimit = getConversationParticipantLimit()
+  try {
+    await conversationParticipantLimitsConfig.setFields({ participants_per_conversation: 4 })
+    await loginAsUser(page, member.id)
+    await withMonitoredPage(async other => {
+      await loginAsUser(other, owner.id)
+      expect(
+        (await apiRequest(other, 'PATCH', url, { participant_add_policy: 'all_members' })).status(),
+      ).toBe(200)
+      await navigateTo(page, path)
+      const match = await search(page, username)
+      expect(
+        (await apiRequest(other, 'POST', `${url}/participants`, { user_id: last.id })).ok(),
+      ).toBe(true)
+      await match.click()
+      await expect(
+        page.getByText('Este grupo ha alcanzado el límite de participantes.'),
+      ).toBeVisible()
+      const header = page.getByTestId('group-thread-header')
+      const participants = page.getByTestId('participant-item')
+      await expect(header).toContainText(lastUsername)
+      await expect(participants.filter({ hasText: lastUsername })).toBeVisible()
+      await expect(participants).toHaveCount(4)
+      await expect(header).not.toContainText(username)
+      await expect(participants.filter({ hasText: username })).toHaveCount(0)
+    })
+  } finally {
+    await conversationParticipantLimitsConfig.setFields({
+      participants_per_conversation: previousLimit,
+    })
+  }
 })
