@@ -13,7 +13,9 @@ function checkSize(bytes: number) {
 // --isolate keeps the PID but discards the global detector between files.
 // Replay only completed checkpoints, never intermediate pool handshake samples.
 // The coordinator owns a fresh private directory per run and removes it on exit.
-export function createBunForkLeakDetector() {
+export function createBunForkLeakDetector(
+  append: (file: string, row: Buffer) => void = appendFileSync,
+) {
   const directory = process.env.BUN_TEST_FORK_LEAK_DIR
   if (!directory || !isAbsolute(directory)) {
     throw new Error('Bun fork leak checks require an absolute BUN_TEST_FORK_LEAK_DIR for this run')
@@ -36,7 +38,7 @@ export function createBunForkLeakDetector() {
       const row = Buffer.from(`${JSON.stringify([source, [...counts]])}\n`)
       checkSize(committed + row.length)
       try {
-        appendFileSync(file, row)
+        append(file, row)
       } catch (err) {
         // Keep subsequent tests in this isolate from appending to a torn row.
         truncateSync(file, committed)

@@ -116,6 +116,35 @@ describe('Bun Linux fork leak guard', () => {
     }
   })
 
+  it('rolls back a partial append before the same detector records another checkpoint', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'bun-fork-history-'))
+    vi.stubEnv('BUN_TEST_FORK_LEAK_DIR', directory)
+    try {
+      const file = join(directory, `${process.pid}.jsonl`)
+      const counts = new Map([['TCPSocketWrap', 1]])
+      const failure = new Error('disk full')
+      let writes = 0
+      const detector = createBunForkLeakDetector((path, row) => {
+        if (++writes === 2) {
+          appendFileSync(path, row.subarray(0, 5))
+          throw failure
+        }
+        appendFileSync(path, row)
+      })
+      detector.record(counts, 'café')
+      const first = readFileSync(file)
+      expect(() => detector.record(counts, 'partial')).toThrow(failure)
+      expect(readFileSync(file)).toEqual(first)
+      detector.record(counts, 'recovered')
+      expect(readFileSync(file, 'utf8')).toBe(
+        `${first.toString('utf8')}["recovered",[["TCPSocketWrap",1]]]\n`,
+      )
+    } finally {
+      vi.unstubAllEnvs()
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+
   it('repairs only an unfinished last write and rejects malformed completed records', () => {
     const directory = mkdtempSync(join(tmpdir(), 'bun-fork-history-'))
     vi.stubEnv('BUN_TEST_FORK_LEAK_DIR', directory)
