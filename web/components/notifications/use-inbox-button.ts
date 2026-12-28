@@ -14,6 +14,7 @@ import {
 import { hasErrorCode } from '@vouchington/api-client'
 import { resolveNotificationTarget } from './utils'
 import { createInboxStore } from './inbox-store'
+import { reportNotificationChange } from './notification-changes'
 
 export function useInboxButton(userId: string) {
   const t = useTranslations()
@@ -40,6 +41,7 @@ export function useInboxButton(userId: string) {
       const receipt = await markAllMyNotificationsRead()
       store.applyCount(receipt)
       store.invalidateInflightRequests()
+      reportNotificationChange(userId, { kind: 'read-all', hasMore: receipt.has_more })
       await store.refreshInboxStore()
     } catch (err) {
       onError(err, { fallback: t('extracted.actions.failedToMarkNotificationsAsRead_2d1197b3') })
@@ -72,7 +74,7 @@ export function useInboxButton(userId: string) {
   async function handleDeleteNotification(notificationId: string) {
     try {
       await deleteMyNotification(notificationId)
-      store.removeDeleted(notificationId)
+      reportNotificationChange(userId, { kind: 'deleted', id: notificationId, wasUnread: true })
     } catch (err) {
       onError(err, { fallback: t('extracted.actions.failedToDeleteNotification_4ce86aef') })
     }

@@ -5,6 +5,7 @@ import type { UnreadCount, NotificationsUnreadSummaryResponseBody } from '@/type
 import { getMyUnreadNotificationsSummaryClient } from '@/lib/api/client/my'
 import { EMPTY_NOTIFICATION_HYDRATION } from './empty-notification-hydration'
 import { unreadEventName } from './unread-event'
+import { subscribeNotificationChanges } from './notification-changes'
 import { startUnreadPoll } from './unread-poll'
 
 const EMPTY_SUMMARY: NotificationsUnreadSummaryResponseBody = {
@@ -26,6 +27,7 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
   let requestId = 0
   const eventName = unreadEventName(userId)
   let poll: ReturnType<typeof startUnreadPoll> | undefined
+  let unsubscribeChanges: (() => void) | undefined
   let snapshot: InboxSnapshot = { loading: false, summary: EMPTY_SUMMARY }
   const listeners = new Set<() => void>()
 
@@ -41,11 +43,15 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
         receive: observation => applyCount(observation, false),
       })
       window.addEventListener(eventName, onPageCount)
+      unsubscribeChanges = subscribeNotificationChanges(userId, change => {
+        if (change.kind === 'deleted' && change.wasUnread) removeDeleted(change.id)
+      })
     }
     return () => {
       listeners.delete(listener)
       if (listeners.size === 0) {
         window.removeEventListener(eventName, onPageCount)
+        unsubscribeChanges?.()
         poll?.stop()
         poll = undefined
         invalidateInflightRequests()
@@ -112,6 +118,14 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
 
   // Deletes are queued. Keep the estimate local until the next observed count.
   function removeDeleted(notificationId: string) {
+    const current = snapshot.summary
+    // When the preview holds every unread row, an absent id cannot reduce its count.
+    if (
+      !current.unread_count_capped &&
+      current.results.length === current.unread_count &&
+      !current.results.some(row => row.id === notificationId)
+    )
+      return
     invalidateInflightRequests()
     const summary = removeNotification(snapshot.summary, notificationId)
     setInboxSnapshot({
@@ -156,7 +170,6 @@ export function createInboxStore(userId: string, loadFailureMessage: string) {
     refreshInboxStore,
     invalidateInflightRequests,
     removeFromInbox,
-    removeDeleted,
     applyCount,
   }
 }

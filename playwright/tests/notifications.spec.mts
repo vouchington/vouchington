@@ -1,5 +1,5 @@
 import { navigateTo, waitForHydrated } from '../helpers/hydration.mts'
-import { expect, test } from '../helpers/test.mts'
+import { expect, test, type Page } from '../helpers/test.mts'
 import { withCleanUser } from '../helpers/auth.mts'
 import {
   createTestModmailThread,
@@ -12,7 +12,47 @@ import { createFollowNotification } from '../../backend/services/notifications/c
 import { createModmailNotifications } from '../../backend/services/notifications/create-modmail-notification.mts'
 import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 
+async function openUnreadFollow(page: Page) {
+  const viewer = await withCleanUser(page)
+  const follower = requireTestValue(
+    await createTestUser({ username: `follower-${randomSuffix()}` }),
+    'Expected a follower',
+  )
+  await createFollowNotification(viewer.id, follower.id)
+  await navigateTo(page, '/my/notifications')
+  await expect(page.getByTestId('notification-unread-indicator')).toBeVisible()
+  await expect(page.getByTestId('inbox-open-button')).toHaveAccessibleName('Open inbox, 1 unread')
+}
+
 test.describe('/my/notifications page', () => {
+  test('marking everything read in the inbox clears the dot on the open page', async ({ page }) => {
+    await openUnreadFollow(page)
+    await page.getByTestId('inbox-open-button').click()
+    await page.getByTestId('inbox-button-mark-all-as-read').click()
+    await expect(page.getByTestId('notification-row-open-compact')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('inbox-open-button')).toHaveAccessibleName('Open inbox')
+    await expect(page.getByTestId('notification-item-follow')).toBeVisible()
+    await expect(page.getByTestId('notification-unread-indicator')).toHaveCount(0)
+  })
+
+  test('deleting in the inbox removes the row from the open page', async ({ page }) => {
+    await openUnreadFollow(page)
+    await page.getByTestId('inbox-open-button').click()
+    await page.getByTestId('notification-row-delete-compact').click()
+    await expect(page.getByTestId('notification-row-open-compact')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('inbox-open-button')).toHaveAccessibleName('Open inbox')
+    await expect(page.getByTestId('notification-item-follow')).toHaveCount(0)
+  })
+
+  test('deleting the only unread row on the page clears the inbox badge', async ({ page }) => {
+    await openUnreadFollow(page)
+    await page.getByTestId('notification-row-delete-full').click()
+    await expect(page.getByTestId('notification-item-follow')).toHaveCount(0)
+    await expect(page.getByTestId('inbox-open-button')).toHaveAccessibleName('Open inbox')
+  })
+
   test('opens a follow notification, lands on the follower profile, and marks it read', async ({
     page,
   }) => {

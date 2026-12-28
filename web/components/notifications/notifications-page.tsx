@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import type {
@@ -23,6 +23,7 @@ import { NotificationsHeader } from './notifications-header'
 import { NotificationsListPanel } from './notifications-list-panel'
 import { useNotificationPushActions } from './use-notification-push-actions'
 import { reportUnreadCount } from './unread-event'
+import { reportNotificationChange, subscribeNotificationChanges } from './notification-changes'
 import { useMarkAllReadProgress } from './use-mark-all-read-progress'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 
@@ -59,6 +60,33 @@ export function NotificationsPage({
 
   const notifications = mergeNotificationPages(pages, deletedIds, readAtById)
 
+  function markLoadedRowsRead() {
+    setReadAllPending(false)
+    setReadAtById(() => {
+      const now = new Date().toISOString()
+      return Object.fromEntries(
+        notifications.results.map(notification => [notification.id, notification.read_at ?? now]),
+      )
+    })
+  }
+
+  const onInboxReadAll = useEffectEvent((hasMore: boolean) => {
+    if (!hasMore) {
+      markLoadedRowsRead()
+      return
+    }
+    setReadAllPending(true)
+    refreshReadState().catch(Sentry.captureException)
+  })
+  useEffect(
+    () =>
+      subscribeNotificationChanges(userId, change => {
+        if (change.kind === 'deleted') setDeletedIds(prev => new Set([...prev, change.id]))
+        else onInboxReadAll(change.hasMore)
+      }),
+    [userId],
+  )
+
   // Zero-arg `new Date()` stays inside the state updaters. Render reads `read_at`, so a clock
   // read in the handler body is an impure render.
   function handleMarkRead(notification: NotificationListNotification) {
@@ -77,7 +105,11 @@ export function NotificationsPage({
   async function handleDelete(notificationId: string) {
     try {
       await deleteMyNotification(notificationId)
-      setDeletedIds(prev => new Set([...prev, notificationId]))
+      reportNotificationChange(userId, {
+        kind: 'deleted',
+        id: notificationId,
+        wasUnread: notifications.notifications[notificationId]?.read_at === null,
+      })
     } catch (err) {
       onError(err, { fallback: t('extracted.actions.failedToDeleteNotification_4ce86aef') })
     }
@@ -92,13 +124,7 @@ export function NotificationsPage({
         await refreshReadState()
         return
       }
-      setReadAllPending(false)
-      setReadAtById(() => {
-        const now = new Date().toISOString()
-        return Object.fromEntries(
-          notifications.results.map(notification => [notification.id, notification.read_at ?? now]),
-        )
-      })
+      markLoadedRowsRead()
     } catch (err) {
       onError(err, { fallback: t('extracted.actions.failedToMarkNotificationsAsRead_2d1197b3') })
     }

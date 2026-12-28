@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { referralClickInboxSummary } from '@/test-helpers/components/notifications/inbox-summary-fixture'
 import { reportUnreadCount } from './unread-event'
+import { reportNotificationChange } from './notification-changes'
 import { createInboxStore } from './inbox-store'
 
 const loadFailureMessage = 'Failed to load notifications.'
@@ -144,6 +145,28 @@ describe('inbox store', () => {
     await request
     expect(store.getInboxSnapshot()).toEqual({ loading: false, summary: { ...preview, ...count } })
     expect(getSummary).toHaveBeenCalledTimes(2)
+  })
+
+  it('applies a page deletion only once to the matching viewer’s unread preview', async () => {
+    const store = createInboxStore('viewer', loadFailureMessage)
+    getSummary.mockResolvedValue(
+      referralClickInboxSummary(['first', 'second'], {
+        unread_count: 2,
+        unread_count_capped: false,
+      }),
+    )
+    const stop = store.subscribeInboxStore(vi.fn<() => void>())
+    onTestFinished(stop)
+    await store.refreshInboxStore()
+    reportNotificationChange('other', { kind: 'deleted', id: 'first', wasUnread: true })
+    reportNotificationChange('viewer', { kind: 'deleted', id: 'read', wasUnread: false })
+    expect(store.getInboxSnapshot().summary.unread_count).toBe(2)
+    reportNotificationChange('viewer', { kind: 'deleted', id: 'first', wasUnread: true })
+    reportNotificationChange('viewer', { kind: 'deleted', id: 'first', wasUnread: true })
+    const summary = store.getInboxSnapshot().summary
+    expect(summary.unread_count).toBe(1)
+    expect(summary.results.map(row => row.id)).toEqual(['second'])
+    expect(Object.keys(summary.notifications)).toEqual(['second'])
   })
 
   it('reports an unexpected background failure without a toast', async () => {
