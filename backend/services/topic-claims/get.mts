@@ -27,6 +27,7 @@ const CLAIM_JOINS = sql` `.append(canonicalTopicLabelJoins('claim')).append(sql`
   LEFT JOIN view_users_public claimant_profile ON claimant_profile.id = tc.claimant_user_id
 `)
 
+// no-mistakes-disable-next-line postgres-required-predicates: canonicalTopicLabelJoins() follows a merged topic to its active destination.
 const CLAIM_FROM = sql` FROM topic_claims tc `.append(CLAIM_JOINS)
 
 export async function getTopicClaimById(

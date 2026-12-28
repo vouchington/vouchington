@@ -125,8 +125,10 @@ function installGraphMocks(resolveCheck?: ResolveCheckBatchResult): void {
     )
     return {
       reports: options.reports.map(report => {
-        if (report.type !== 'resolveCheckDependencies')
+        if (report.type === 'dependencies')
           return { id: report.id, type: report.type, result: dependencyReports.get(report.id)! }
+        if (report.type !== 'resolveCheckDependencies')
+          throw new Error(`Unexpected report type: ${report.type}`)
         const files = report.dependencyReportIds.flatMap(id => [
           ...requestedFiles(requests.get(id)!),
           ...dependencyPaths(dependencyReports.get(id)),
