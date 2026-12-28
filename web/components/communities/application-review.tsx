@@ -1,5 +1,6 @@
 'use client'
 
+import { ApiError } from '@vouchington/api-client'
 import onError from '@/lib/on-error'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDate } from '@ts-shared/utils/format'
@@ -9,7 +10,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { useRemovalFocus, useRowFocus } from '@vouchington/react-focus'
-import { approveApplication, rejectApplication } from '@/lib/api/client'
+import { approveApplication, rejectApplication, getPaginatedPage } from '@/lib/api/client'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { CommunityApplicationStatus } from '@/types/api-responses'
 import type { CommunityApplicationsResponseBody } from '@/types/api-responses/community-applications'
@@ -33,8 +34,17 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
   const t = useTranslations()
   const { refresh } = useRouter()
   const endpoint = `/api/v1/communities/${encodeURIComponent(communitySlug)}/applications`
-  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(data, endpoint, {})
+  const {
+    pages,
+    hasNextPage,
+    endCursor,
+    loadMore,
+    loadingMore,
+    fetchError,
+    clearError,
+    resetKey,
+    refreshLoadedPages,
+  } = usePaginatedList(data, endpoint, {})
   const results = mergePageResultsById(pages)
   const communityApplications = mergeRecords(pages, page => page.community_application_summaries)
   const users = mergeRecords(pages, page => page.users)
@@ -63,43 +73,47 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
 
   const openApplication = applications.find(application => application.id === openApplicationId)
 
-  async function handleApprove(applicationId: string) {
-    setError(null)
-    setLoading(applicationId)
-    try {
-      await approveApplication(communitySlug, applicationId)
-      setStatusOverrides(current => ({ ...current, [applicationId]: 'approved' }))
-      setReviewedId(applicationId)
-      refresh()
-    } catch (err) {
+  async function showDecisionError(err: unknown, fallback: string) {
+    if (err instanceof ApiError && err.status === 422) {
+      // A validation error may leave the application pending. Keep its draft and
+      // let the refreshed status decide whether the controls should remain.
       setError(
         onError(err, {
           display: 'inline',
-          fallback: t(
-            'extracted.communities.applicationReview.failedToApproveApplication_ebdd8f6e',
-          ),
+          fallback: t('shared.membership.applicationChanged'),
+          useServerMessage: false,
         }),
       )
-    } finally {
-      setLoading(current => (current === applicationId ? null : current))
+      refresh()
+      if (pages.length > 1)
+        await refreshLoadedPages(() =>
+          getPaginatedPage<CommunityApplicationsResponseBody>(endpoint, {}),
+        )
+      return
     }
+    setError(onError(err, { display: 'inline', fallback }))
   }
 
-  async function handleRejectSubmit({ applicationId, reason }: RejectionDraft) {
+  async function submitDecision(
+    applicationId: string,
+    decision: 'approved' | 'rejected',
+    reason = '',
+  ) {
     setError(null)
     setLoading(applicationId)
     try {
-      await rejectApplication(communitySlug, applicationId, reason)
-      setStatusOverrides(current => ({ ...current, [applicationId]: 'rejected' }))
+      if (decision === 'approved') await approveApplication(communitySlug, applicationId)
+      else await rejectApplication(communitySlug, applicationId, reason)
+      setStatusOverrides(current => ({ ...current, [applicationId]: decision }))
       setReviewedId(applicationId)
       setRejection(current => (current?.applicationId === applicationId ? null : current))
       refresh()
     } catch (err) {
-      setError(
-        onError(err, {
-          display: 'inline',
-          fallback: t('extracted.communities.applicationReview.failedToRejectApplication_a6453cea'),
-        }),
+      await showDecisionError(
+        err,
+        decision === 'approved'
+          ? t('extracted.communities.applicationReview.failedToApproveApplication_ebdd8f6e')
+          : t('extracted.communities.applicationReview.failedToRejectApplication_a6453cea'),
       )
     } finally {
       setLoading(current => (current === applicationId ? null : current))
@@ -154,9 +168,10 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
               onRejectionReasonChange={reason =>
                 setRejection({ applicationId: application.id, reason })
               }
-              onApprove={() => handleApprove(application.id)}
+              onApprove={() => submitDecision(application.id, 'approved')}
               onConfirmReject={() => {
-                if (rejection) void handleRejectSubmit(rejection)
+                if (rejection)
+                  void submitDecision(rejection.applicationId, 'rejected', rejection.reason)
               }}
               onCancelReject={() => setRejection(null)}
               onStartReject={() => setRejection({ applicationId: application.id, reason: '' })}

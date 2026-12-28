@@ -48,6 +48,19 @@ describe('InviteRedemption', () => {
     },
   )
 
+  it.each(['Accept Invite', 'Decline'])(
+    'retires the actions after %s finds an unavailable invitation',
+    async label => {
+      decide.mockRejectedValueOnce(new ApiError('Invite not found or has expired', 404))
+      render(<InviteRedemption code='id-gone' />)
+      fireEvent.click(screen.getByRole('button', { name: label }))
+      expect(
+        await screen.findByRole('heading', { name: 'This invitation is no longer available.' }),
+      ).toBeVisible()
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    },
+  )
+
   it('keeps Accept idle while declining and lets the recipient retry a failed decline', async () => {
     const request = Promise.withResolvers<never>()
     decide.mockReturnValueOnce(request.promise)

@@ -12,7 +12,7 @@ import { COMMUNITY_MEMBERSHIP_CHANGED_EVENT } from '@/lib/communities/membership
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import type { CommunityMember, CommunityVisibility } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { showJoinRejection, type useRejectedJoinFocus } from './join-rejection'
+import { showMembershipRejection, type useRejectedJoinFocus } from './join-rejection'
 
 interface JoinButtonProps {
   joinFocus?: ReturnType<typeof useRejectedJoinFocus>
@@ -131,10 +131,12 @@ export default function JoinButton({
       window.dispatchEvent(new Event(COMMUNITY_MEMBERSHIP_CHANGED_EVENT))
       refresh()
     } catch (err) {
-      if (joining && err instanceof ApiError && (err.status === 403 || err.status === 409)) {
+      if (err instanceof ApiError && (err.status === 403 || err.status === (joining ? 409 : 404))) {
+        setMemberOverride(null)
+        if (!joining) window.dispatchEvent(new Event(COMMUNITY_MEMBERSHIP_CHANGED_EVENT))
         if (joinFocus) joinFocus.refresh(refresh)
         else refresh()
-        showJoinRejection(err, t)
+        showMembershipRejection(err, t, joining)
         return
       }
       onError(err, {
@@ -186,6 +188,7 @@ export default function JoinButton({
       loading={loading}
       disabled={loading}
       onClick={() => changeMembership(true)}
+      ref={joinFocus?.replacement}
       data-pw='community-join-button'
     >
       {loading

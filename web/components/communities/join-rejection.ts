@@ -25,16 +25,24 @@ export function useRejectedJoinFocus() {
   return { replacement, refresh }
 }
 
-export function showJoinRejection(err: ApiError, t: ReturnType<typeof useTranslations>) {
+export function showMembershipRejection(
+  err: ApiError,
+  t: ReturnType<typeof useTranslations>,
+  joining: boolean,
+) {
   const displayMessageByCode = {
     ACCOUNT_SUSPENDED: t('extracted.accountStatus.page.yourAccountHasBeenSuspended_b51655b9'),
     BOT_CHALLENGE_REQUIRED: t('shared.botChallenge.completeToContinue'),
-    COMMUNITY_APPROVED_MEMBERS_ONLY: t('shared.membership.joinApprovedOnly'),
-    COMMUNITY_BANNED: t('shared.membership.joinBanned'),
-    COMMUNITY_MEMBERSHIP_LIMIT_REACHED: t('shared.membership.joinLimitReached'),
+    ...(joining && {
+      COMMUNITY_APPROVED_MEMBERS_ONLY: t('shared.membership.joinApprovedOnly'),
+      COMMUNITY_BANNED: t('shared.membership.joinBanned'),
+      COMMUNITY_MEMBERSHIP_LIMIT_REACHED: t('shared.membership.joinLimitReached'),
+    }),
   }
   onError(err, {
-    fallback: t('shared.membership.joinUnavailable'),
+    fallback: joining
+      ? t('shared.membership.joinUnavailable')
+      : t('shared.membership.leaveUnavailable'),
     displayMessageByCode,
     useServerMessage: err.code !== undefined && Object.hasOwn(displayMessageByCode, err.code),
   })

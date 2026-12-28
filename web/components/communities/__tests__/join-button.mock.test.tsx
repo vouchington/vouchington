@@ -1,6 +1,8 @@
+import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { ApiError } from '@vouchington/api-client'
+import { COMMUNITY_MEMBERSHIP_CHANGED_EVENT } from '@/lib/communities/membership-event'
 import JoinButton from '../join-button'
 import type { CommunityMember } from '@/types/api-responses'
 import type { User } from '@/types/user'
@@ -18,28 +20,7 @@ vi.mock(
     }) as unknown as typeof import('next/navigation'),
 )
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        ...props
-      }: {
-        children: React.ReactNode
-        href: string
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 const mockToastError = vi.hoisted(() => vi.fn<VitestLooseMock>())
 vi.mock(
@@ -67,16 +48,6 @@ vi.mock(
     }) as unknown as typeof import('@/lib/auth/context'),
 )
 
-function clickJoin() {
-  render(
-    <JoinButton
-      communitySlug='test-slug'
-      visibility='public'
-    />,
-  )
-  fireEvent.click(screen.getByRole('button', { name: /^join$/i }))
-}
-
 const baseUser: User = { account_type: null, id: 'user-1', roles: ['user'] }
 
 const activeMembership: CommunityMember = {
@@ -90,6 +61,17 @@ const activeMembership: CommunityMember = {
   removed_at: null,
   approved_by_id: null,
   removed_by_id: null,
+}
+
+function clickMembership(action: 'Join' | 'Leave') {
+  render(
+    <JoinButton
+      communitySlug='test-slug'
+      visibility='public'
+      membership={action === 'Leave' ? activeMembership : null}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: action }))
 }
 
 describe('JoinButton — signed out', () => {
@@ -186,7 +168,7 @@ describe('JoinButton — signed in', () => {
   })
 
   it('calls joinCommunity on Join click', async () => {
-    clickJoin()
+    clickMembership('Join')
 
     await waitFor(() => {
       expect(mockJoinCommunity).toHaveBeenCalledWith('test-slug')
@@ -221,7 +203,7 @@ describe('JoinButton — signed in', () => {
 
   it('shows the join fallback when the request fails without an API error', async () => {
     mockJoinCommunity.mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    clickJoin()
+    clickMembership('Join')
     await waitFor(() => {
       expect(mockToastError).toHaveBeenCalledWith('Failed to join community. Please try again.')
     })
@@ -229,7 +211,7 @@ describe('JoinButton — signed in', () => {
 
   it.each([403, 409])('refreshes the membership after a rejected join (%i)', async status => {
     mockJoinCommunity.mockRejectedValueOnce(new ApiError('Server message', status))
-    clickJoin()
+    clickMembership('Join')
     await waitFor(() =>
       expect(mockToastError).toHaveBeenCalledWith(
         'You can’t join from this page. Check your membership and the community status.',
@@ -254,7 +236,7 @@ describe('JoinButton — signed in', () => {
     ],
   ] as const)('explains a %i rejection with %s', async (status, code, message) => {
     mockJoinCommunity.mockRejectedValueOnce(new ApiError('Server message', status, { code }))
-    clickJoin()
+    clickMembership('Join')
     await waitFor(() => expect(mockToastError).toHaveBeenLastCalledWith(message))
   })
 
@@ -274,18 +256,33 @@ describe('JoinButton — signed in', () => {
     )
   })
 
+  it.each([
+    ['ACCOUNT_SUSPENDED', 'Your account has been suspended'],
+    ['BOT_CHALLENGE_REQUIRED', 'Complete the security verification to continue.'],
+    [undefined, 'Could not leave this community. Check your membership and the community status.'],
+  ] as const)('explains Leave refusals with code %s', async (code, message) => {
+    mockLeaveCommunity.mockRejectedValueOnce(new ApiError('Server message', 403, { code }))
+    clickMembership('Leave')
+    await waitFor(() => expect(mockToastError).toHaveBeenLastCalledWith(message))
+  })
+
+  it('notifies My Communities when another session already left', async () => {
+    mockLeaveCommunity.mockRejectedValueOnce(new ApiError('Missing membership', 404))
+    const changed = vi.fn<() => void>()
+    window.addEventListener(COMMUNITY_MEMBERSHIP_CHANGED_EVENT, changed)
+    try {
+      clickMembership('Leave')
+      await waitFor(() => expect(changed).toHaveBeenCalledOnce())
+    } finally {
+      window.removeEventListener(COMMUNITY_MEMBERSHIP_CHANGED_EVENT, changed)
+    }
+  })
+
   it('shows the server message when an owner cannot leave', async () => {
     mockLeaveCommunity.mockRejectedValueOnce(
       new ApiError('Owners cannot leave a community. Transfer ownership first.', 422),
     )
-    render(
-      <JoinButton
-        communitySlug='test-slug'
-        visibility='public'
-        membership={activeMembership}
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: /leave/i }))
+    clickMembership('Leave')
     await waitFor(() => {
       expect(mockToastError).toHaveBeenCalledWith(
         'Owners cannot leave a community. Transfer ownership first.',

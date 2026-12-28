@@ -86,7 +86,7 @@ describe('ApplicationReview row details', () => {
 
   it.each([
     [503, 'Failed to approve application', 1],
-    [422, 'Application already reviewed', 0],
+    [422, 'Could not save this decision. Check the current application status.', 0],
   ] as const)('shows the right inline approval error for %i', async (status, message, reports) => {
     vi.clearAllMocks()
     vi.mocked(approveApplication).mockRejectedValueOnce(
