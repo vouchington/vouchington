@@ -64,6 +64,20 @@
     },
     {
       "files": ["**/*.{ts,tsx}"],
+      "excludeFiles": ["storybook/**"],
+      "rules": {
+        "no-mistakes/no-fixed-string-catch-report": [
+          "error",
+          {
+            "reporters": ["toast.error"],
+            "checkReporterArguments": true,
+            "message": "A catch clause must not toast a fixed string; it throws the server error away. Use `onError(err, { fallback })` from `@/lib/on-error`, which shows the API error message and keeps the string as the fallback."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.{ts,tsx}"],
       "rules": {
         "no-mistakes/restricted-api-usage": [
           "error",
