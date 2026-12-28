@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/lib/auth/context'
 import { rssFeedItem } from '@/test-helpers/rss-feed-item-modal'
-import { SteppedRssArticle } from './stepped-rss-article'
+import { RssArticle } from './stepped-rss-article'
 
 const read = vi.hoisted(() =>
   vi.fn<typeof import('@/lib/api/client/rss-feed-items').fetchRssFeedItemFollowContext>(),
@@ -23,7 +23,7 @@ vi.mock(import('./render-rss-article'), () => ({
 function openArticle(isAuthenticated: boolean) {
   return render(
     <AuthContext value={{ isAuthenticated, currentUser: null }}>
-      <SteppedRssArticle
+      <RssArticle
         closeUrl='/news'
         response={{ rss_feed_item: rssFeedItem, content_html: null }}
       />

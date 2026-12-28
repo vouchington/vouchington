@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useEffectEvent, useState } from 'react'
+import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { fetchRssFeedItemFollowContext } from '@/lib/api/client/rss-feed-items'
 import { useAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -39,7 +39,8 @@ function SteppedFollowContext({ id }: { id: string }) {
   return isAuthenticated ? renderFollowContext(context, t) : null
 }
 
-export function SteppedRssArticle(props: {
+export function RssArticle(props: {
+  initialFollowContext?: ReactNode
   response: RssFeedItemResponseBody
   closeUrl: string
   communityDiscussionTarget?: NewsCommunityDiscussionTarget
@@ -49,11 +50,14 @@ export function SteppedRssArticle(props: {
     ...props,
     t: useTranslations(),
     uiLocale: useUiLocale(),
-    followContext: (
-      <SteppedFollowContext
-        key={id}
-        id={id}
-      />
-    ),
+    followContext:
+      props.initialFollowContext !== undefined ? (
+        props.initialFollowContext
+      ) : (
+        <SteppedFollowContext
+          key={id}
+          id={id}
+        />
+      ),
   })
 }

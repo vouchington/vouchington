@@ -15,7 +15,7 @@ const load = vi.hoisted(() =>
 vi.mock(import('@/lib/api/client/rss-feed-items'), () => ({ fetchRssFeedItem: load }))
 
 vi.mock(import('./stepped-rss-article'), () => ({
-  SteppedRssArticle: ({ response }) => <p>{response.rss_feed_item.id}</p>,
+  RssArticle: ({ response }) => <p>{response.rss_feed_item.id}</p>,
 }))
 
 function Controls() {

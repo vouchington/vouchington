@@ -8,7 +8,8 @@ import { RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
 
 import { fetchRssFeedItem } from '@/lib/api/client/rss-feed-items'
 import type { NewsCommunityDiscussionTarget } from '@/components/news/community-discussion-types'
-import { SteppedRssArticle } from './stepped-rss-article'
+import type { RssFeedItemResponseBody } from '@/types/api-responses'
+import { RssArticle } from './stepped-rss-article'
 import { Navigation } from './rss-item-navigation-context'
 // Removing rss_item must unmount the local navigation state, even when Next
 // reuses the cached route tree for a subsequent click on the same article.
@@ -19,15 +20,17 @@ export function RssItemRoute({ children }: { children: ReactNode }) {
 
 export function RssItemNavigation({
   children,
+  initialResponse,
   closeUrl,
   communityDiscussionTarget,
 }: {
   children: ReactNode
+  initialResponse?: RssFeedItemResponseBody
   closeUrl: string
   communityDiscussionTarget?: NewsCommunityDiscussionTarget
 }) {
   const t = useTranslations()
-  const [item, setItem] = useState<ReactNode>()
+  const [item, setItem] = useState<RssFeedItemResponseBody>()
   const [error, setError] = useState<string>()
   const [closed, setClosed] = useState(false)
   const request = useRef<AbortController | null>(null)
@@ -56,13 +59,7 @@ export function RssItemNavigation({
           const response = await fetchRssFeedItem(itemId, signal)
           signal.throwIfAborted()
           window.history.replaceState(null, '', url)
-          setItem(
-            <SteppedRssArticle
-              response={response}
-              closeUrl={closeUrl}
-              communityDiscussionTarget={communityDiscussionTarget}
-            />,
-          )
+          setItem(response)
         } catch (err) {
           if (controller.signal.aborted) return
           setError(
@@ -76,10 +73,24 @@ export function RssItemNavigation({
       }
       void navigate(id)
     },
-    [closeUrl, communityDiscussionTarget, t],
+    [t],
   )
 
   const value = useMemo(() => ({ push, error }), [push, error])
   if (closed) return null
-  return <Navigation value={value}>{item ?? children}</Navigation>
+  const response = item ?? initialResponse
+  return (
+    <Navigation value={value}>
+      {response ? (
+        <RssArticle
+          response={response}
+          closeUrl={closeUrl}
+          communityDiscussionTarget={communityDiscussionTarget}
+          initialFollowContext={item ? undefined : children}
+        />
+      ) : (
+        children
+      )}
+    </Navigation>
+  )
 }
