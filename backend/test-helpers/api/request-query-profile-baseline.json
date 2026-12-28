@@ -242,8 +242,8 @@
   },
   {
     "annotation": "getMembershipPurchaseIntent",
-    "maxCount": null,
-    "reason": "Idempotency is checked before the transaction and again inside it; an open intent under another key is read by its key, the intent is reread after the external provider launch, and closing an open checkout starts the sequence over once",
+    "maxCount": 3,
+    "reason": "A start reads by key before admission, repeats once after closing another checkout, and rereads the intent after launch.",
     "permanent": true,
     "code": "backend/services/memberships/purchase-intents.mts:74",
     "routes": ["POST /api/v1/membership-purchase-intents"]

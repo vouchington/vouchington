@@ -19,3 +19,18 @@ export async function lapseTestMembershipPurchaseIntent(purchaseIntentId: string
     WHERE id = ${purchaseIntentId}`)
   if (rowCount !== 1) throw new Error('Test membership purchase intent was not lapsed')
 }
+
+/** Leave one slot on a single intent without issuing a thousand HTTP requests. */
+export async function fillTestResumeKeys(id: string, earlier: string): Promise<void> {
+  await write(sql`/* fillTestResumeKeys */
+    UPDATE membership_purchase_intents
+    SET resume_keys = array_prepend(${earlier}::uuid, ARRAY(SELECT uuidv7() FROM generate_series(1, 1022)))
+    WHERE id = ${id}`)
+}
+
+export async function countTestResumeKey(id: string, key: string): Promise<number> {
+  const { rows } = await write<{ count: number }>(sql`/* countTestResumeKey */
+    SELECT cardinality(array_positions(resume_keys, ${key}::uuid)) AS count
+    FROM membership_purchase_intents WHERE id = ${id}`)
+  return rows[0]!.count
+}

@@ -211,6 +211,7 @@ CREATE TRIGGER trigger_membership_provider_observations_immutable BEFORE UPDATE 
 
 CREATE TABLE IF NOT EXISTS membership_purchase_intents (
   id UUID PRIMARY KEY DEFAULT uuidv7(), user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  resume_keys UUID[] NOT NULL DEFAULT '{}' CHECK (cardinality(resume_keys) <= 1024),
   idempotency_key UUID NOT NULL, request_fingerprint TEXT NOT NULL CHECK (request_fingerprint ~ '^[a-f0-9]{64}$'),
   membership_provider_product_id UUID NOT NULL, membership_product_id UUID NOT NULL,
   membership_provider_context_id UUID NOT NULL,
@@ -248,6 +249,7 @@ END $$;
 CREATE TRIGGER trigger_membership_purchase_intents_stripe_checkout
 BEFORE INSERT OR UPDATE ON membership_purchase_intents
 FOR EACH ROW EXECUTE FUNCTION fn_reject_non_stripe_membership_purchase_intent_checkout();
+CREATE INDEX IF NOT EXISTS idx_membership_purchase_intents__resume_keys ON membership_purchase_intents USING gin (resume_keys);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_purchase_intents__user_idempotency ON membership_purchase_intents (user_id, idempotency_key);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_purchase_intents__id_user_context ON membership_purchase_intents (id, user_id, membership_provider_context_id);
 CREATE INDEX IF NOT EXISTS idx_membership_purchase_intents__user_id ON membership_purchase_intents (user_id, id DESC);
@@ -1208,6 +1210,7 @@ COMMENT ON COLUMN membership_provider_observations.should_auto_renew IS 'Whether
 
 COMMENT ON TABLE membership_purchase_intents IS 'Owner-scoped, replayable provider purchase launches selected from a provider product mapping.';
 COMMENT ON COLUMN membership_purchase_intents.user_id IS 'Vouchington account that requested the purchase launch; cleared after final account deletion.';
+COMMENT ON COLUMN membership_purchase_intents.resume_keys IS 'Accepted Stripe resume keys replay this intent for its member until intent retention deletes it.';
 COMMENT ON COLUMN membership_purchase_intents.idempotency_key IS 'Client-supplied UUID replay identity, unique per owner.';
 COMMENT ON COLUMN membership_purchase_intents.request_fingerprint IS 'SHA-256 digest of the canonical launch request for exact replay validation.';
 COMMENT ON COLUMN membership_purchase_intents.membership_provider_product_id IS 'Provider mapping selected for the launch.';

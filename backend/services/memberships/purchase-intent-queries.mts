@@ -7,10 +7,18 @@ import type { MembershipPlanSlug } from './types.mts'
 export async function getPurchaseIntent(
   userId: string,
   idempotencyKey: string,
-  query: QueryExecutor = write,
+  admission?: { query: QueryExecutor },
 ) {
-  const { rows } = await query<PurchaseIntentRow>(sql`/* getMembershipPurchaseIntent */
-    SELECT intent.id, intent.user_id, intent.idempotency_key, intent.request_fingerprint, intent.membership_product_id,
+  const query = admission?.query ?? write
+  const statement = !admission
+    ? sql`/* getMembershipPurchaseIntent */`
+    : sql`/* getConflictingPurchaseIntent */`
+  // A replay takes precedence over a newer open intent in the same statement snapshot.
+  const { rows } = await query<PurchaseIntentRow & { matches_key: boolean }>(
+    statement.append(sql`
+    SELECT (intent.idempotency_key = ${idempotencyKey}
+      OR intent.resume_keys @> ARRAY[${idempotencyKey}::uuid]) AS matches_key,
+      intent.id, intent.user_id, intent.idempotency_key, intent.request_fingerprint, intent.membership_product_id,
       context.provider, context.environment, context.application_id, intent.provider_checkout_id,
       intent.provider_checkout_url, intent.launched_at, intent.failed_at, intent.failure_code,
       intent.expires_at, intent.expired_at,
@@ -21,25 +29,15 @@ export async function getPurchaseIntent(
     INNER JOIN membership_provider_products mapping ON mapping.id = intent.membership_provider_product_id
     INNER JOIN membership_provider_contexts context ON context.id = intent.membership_provider_context_id
     INNER JOIN membership_products product ON product.id = intent.membership_product_id
-    WHERE intent.user_id = ${userId} AND intent.idempotency_key = ${idempotencyKey}
-    LIMIT 1`)
+    WHERE intent.user_id = ${userId} AND (
+      intent.idempotency_key = ${idempotencyKey}
+      OR intent.resume_keys @> ARRAY[${idempotencyKey}::uuid]
+      OR (${Boolean(admission)} AND intent.failed_at IS NULL AND intent.expired_at IS NULL
+        AND intent.expires_at > CURRENT_TIMESTAMP))
+    ORDER BY matches_key DESC, intent.id DESC
+    LIMIT 1`),
+  )
   return rows[0] ?? null
-}
-
-// An intent under the request's own idempotency key is a replay, never a conflict.
-export async function getOtherOpenPurchaseIntent(
-  options: { userId: string; idempotencyKey: string },
-  query: QueryExecutor,
-): Promise<PurchaseIntentRow | null> {
-  const { rows } = await query<{
-    idempotency_key: string
-  }>(sql`/* getConflictingPurchaseIntent */
-    SELECT idempotency_key FROM membership_purchase_intents
-    WHERE user_id = ${options.userId} AND idempotency_key <> ${options.idempotencyKey}
-      AND failed_at IS NULL AND expired_at IS NULL AND expires_at > CURRENT_TIMESTAMP
-    ORDER BY expires_at DESC, id DESC
-    LIMIT 1`)
-  return rows[0] ? getPurchaseIntent(options.userId, rows[0].idempotency_key, query) : null
 }
 
 /** The plan of a product that is on sale through the provider, or null when it is not. */
