@@ -1,3 +1,7 @@
+import { ApiError } from '@vouchington/api-client'
+import { nativeSelectMock } from '@/test-helpers/native-select-mock'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
+import { createModerationAppeal } from '@/lib/api/client/appeals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { MyBansResponse } from '@/types/my'
@@ -14,6 +18,20 @@ vi.mock(
       TimeAgo: ({ date }: { date: string }) => <time data-testid='time-ago'>{date}</time>,
     }) as unknown as typeof import('@/components/shared/time-ago'),
 )
+
+vi.mock(import('next/navigation'), () => navMockModule)
+vi.mock(import('@/components/ui/select'), () => nativeSelectMock())
+vi.mock(import('@/lib/api/client/appeals'), () => ({
+  createModerationAppeal: vi.fn<VitestLooseMock>(),
+}))
+vi.mock(
+  import('@/hooks/use-turnstile-token'),
+  () =>
+    ({
+      useTurnstileToken: () => ({ token: 'test-token', reset: vi.fn<VitestLooseMock>() }),
+    }) as unknown as typeof import('@/hooks/use-turnstile-token'),
+)
+vi.mock(import('@/components/shared/turnstile-field'), () => ({ TurnstileField: () => null }))
 
 const emptyData: MyBansResponse = {
   bans: [],
@@ -40,6 +58,30 @@ const dataWithBan: MyBansResponse = {
 }
 
 describe('MyBansClient', () => {
+  it('lets the member copy and dismiss an unsent appeal after the ban disappears', async () => {
+    vi.mocked(createModerationAppeal).mockRejectedValueOnce(
+      new ApiError('Ban no longer active', 404),
+    )
+    render(<MyBansClient initialData={dataWithBan} />)
+    fireEvent.click(screen.getByRole('button', { name: 'File an appeal' }))
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Reason' }), {
+      target: { value: 'incorrect_facts' },
+    })
+    const draft = 'The complaint refers to a different post.'
+    fireEvent.change(screen.getByRole('textbox', { name: 'Statement' }), {
+      target: { value: draft },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Submit appeal' }))
+    expect(await screen.findByText('You have no active community bans.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'File an appeal' })).not.toBeInTheDocument()
+    const copy = screen.getByRole('textbox', { name: 'Statement' })
+    expect(copy).toHaveValue(draft)
+    expect(copy).toHaveAttribute('readonly')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(copy).not.toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
+
   it('shows empty state when there are no bans', () => {
     render(<MyBansClient initialData={emptyData} />)
 

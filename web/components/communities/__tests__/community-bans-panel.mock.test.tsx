@@ -67,11 +67,11 @@ function makeData(bans: CommunityBan[], hasNext = false): CommunityBansResponseB
   }
 }
 
-function renderPanel(bans: CommunityBan[]) {
+function renderPanel(bans: CommunityBan[], hasNext = false) {
   return render(
     <CommunityBansPanel
       community={makeCommunity()}
-      initialData={makeData(bans)}
+      initialData={makeData(bans, hasNext)}
     />,
   )
 }
@@ -82,12 +82,7 @@ describe('CommunityBansPanel', () => {
   })
 
   it('renders the empty state when there are no bans', () => {
-    render(
-      <CommunityBansPanel
-        community={makeCommunity()}
-        initialData={makeData([])}
-      />,
-    )
+    renderPanel([])
     expect(screen.getByTestId('community-bans-empty')).toBeInTheDocument()
   })
 
@@ -138,6 +133,17 @@ describe('CommunityBansPanel', () => {
     expect(screen.getByText('Vencido')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Levantar baneo' })).toBeVisible()
     expect(screen.queryByText('u-1')).not.toBeInTheDocument()
+  })
+
+  it('refreshes history after another moderator lifts a ban', async () => {
+    mockLiftBan.mockRejectedValueOnce(new ApiError('Not found', 404))
+    mockFetchCommunityBans.mockResolvedValueOnce(
+      makeData([makeBan({ lifted_at: '2026-02-01T00:00:00.000Z' })]),
+    )
+    renderPanel([makeBan()])
+    fireEvent.click(screen.getByTestId('community-ban-lift'))
+    expect(await screen.findByText('Lifted')).toBeVisible()
+    expect(screen.queryByTestId('community-ban-lift')).not.toBeInTheDocument()
   })
 
   it('lifts a ban and refreshes', async () => {
@@ -280,12 +286,7 @@ describe('CommunityBansPanel', () => {
     mockFetchCommunityBans.mockResolvedValueOnce(
       makeData([makeBan({ id: 'ban-2', user_id: 'u-2' })]),
     )
-    render(
-      <CommunityBansPanel
-        community={makeCommunity()}
-        initialData={makeData([makeBan()], true)}
-      />,
-    )
+    renderPanel([makeBan()], true)
 
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
 
