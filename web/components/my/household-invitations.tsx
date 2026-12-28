@@ -4,11 +4,8 @@ import { useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import {
-  acceptHouseholdInvitation,
-  declineHouseholdInvitation,
   getHouseholdInvitationsClient,
   getMyHouseholdInvitationsClient,
-  revokeHouseholdInvitation,
 } from '@/lib/api/client/household-invitations'
 import { ApiError, pageHasContinuation } from '@vouchington/api-client'
 import { householdInvitationDisplayMessages } from '@/lib/api/household-limit-messages'
@@ -17,7 +14,11 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { HouseholdInvitation, HouseholdInvitationPage } from '@/types/household-invitations'
 import type { ListResponse } from '@/types/api-responses'
 import { HouseholdInvitationsView } from './household-invitations-view'
-import { sendInvitation } from './send-household-invitation'
+import {
+  reportInvitationError,
+  resolveInvitation,
+  sendInvitation,
+} from './household-invitation-actions'
 
 type Props = {
   initialPage: HouseholdInvitationPage
@@ -84,9 +85,12 @@ export function HouseholdInvitations(props: Props) {
     inFlight.current = true
     setSaving(true)
     try {
-      const result = await sendInvitation(householdId, selectedUserId, relationship, t)
-      if (!result) return
-      const { invitation, matches } = result
+      const { invitation, matches } = await sendInvitation(
+        householdId,
+        selectedUserId,
+        relationship,
+        t,
+      )
       setCreated({
         source: props.initialPage,
         invitations: [invitation, ...createdInvitations.filter(item => item.id !== invitation.id)],
@@ -97,6 +101,8 @@ export function HouseholdInvitations(props: Props) {
       setRelationship('')
       onSuccess(t('settings.householdInvitations.invitationSent'))
       refresh()
+    } catch (err) {
+      reportInvitationError(err, t)
     } finally {
       inFlight.current = false
       setSaving(false)
@@ -185,13 +191,4 @@ export function HouseholdInvitations(props: Props) {
       }}
     />
   )
-}
-
-async function resolveInvitation(
-  invitation: HouseholdInvitation,
-  action: 'accept' | 'decline' | 'revoke',
-) {
-  if (action === 'accept') return acceptHouseholdInvitation(invitation.id)
-  if (action === 'decline') return declineHouseholdInvitation(invitation.id)
-  return revokeHouseholdInvitation(invitation.household_id, invitation.id)
 }
