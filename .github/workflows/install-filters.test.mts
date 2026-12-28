@@ -63,6 +63,19 @@ describe('CI workspace installs', () => {
     expect(setup?.with?.['install-scripts']).toBe('false')
   })
 
+  it('checks integration tests in the full workspace so web can skip the backend install', () => {
+    const source = readFileSync('.github/workflows/static-code-analysis.yml', 'utf8')
+    const { jobs } = parse(source) as { jobs: Record<string, WorkflowJob> }
+
+    expect(installFilters('static-code-analysis', 'static-types-web')).toEqual([
+      'web...',
+      '@lambdas/*...',
+      '@voucha/cloudflare-worker...',
+    ])
+    const check = requiredNamedStep(jobs['static-code-analysis'], 'Typecheck integration-tests')
+    expect(requiredStepRun(check)).toContain('integration-tests/tsconfig.json')
+  })
+
   it.each(['listed', 'rest'])('passes the same %s paths to both type-aware linters', shard => {
     const source = readFileSync('.github/workflows/static-code-analysis.yml', 'utf8')
     const { jobs } = parse(source) as { jobs: Record<string, WorkflowJob> }
