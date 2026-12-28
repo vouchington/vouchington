@@ -1,6 +1,6 @@
 import type { ensureSession } from './auth/session-mint.mts'
 import { withEdgeSessionCookies } from './auth/session-cookies.mts'
-import { INTERNAL_CACHE_VARY_HEADER } from './cache-headers.mts'
+import { CACHE_RESULT, INTERNAL_FILL_PROBE, INTERNAL_CACHE_VARY_HEADER } from './cache-headers.mts'
 import { NO_STORE_HEADERS, withFailureNoStoreHeaders, withHeaders } from '@vouchington/edge'
 
 type CacheWritebackOptions = {
@@ -32,7 +32,14 @@ export function finalizeOriginResponse({
 }: CacheWritebackOptions): Response {
   const sanitizedHeaders = new Headers()
   originResponse.headers.forEach((value, key) => {
-    if (key.toLowerCase() !== INTERNAL_CACHE_VARY_HEADER.toLowerCase()) {
+    if (
+      ![
+        INTERNAL_CACHE_VARY_HEADER,
+        INTERNAL_FILL_PROBE,
+        CACHE_RESULT,
+        'x-voucha-public-document',
+      ].includes(key.toLowerCase())
+    ) {
       sanitizedHeaders.append(key, value)
     }
   })

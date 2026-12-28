@@ -21,3 +21,36 @@ Worker-owned TTL (bio-language changes included).
 
 The staging cache canary and its fault controls are validated through the
 [staging Basic Auth runbook](../../../operations/cloudflare-worker-staging-auth.md#verify).
+
+## Checking real cache reuse
+
+Run `node cloudflare-worker/scripts/check-public-cache.mts https://voucha.ai` after deployment.
+For protected staging, the private runner calls `checkPublicCache(origin, send)` with its
+approved staging gate transport. Do not supply session cookies or overrides. This monitor requests
+`/explore` and `/api/v1/countries` twice each, draining the first response before the next request.
+Enable the check only when the web origin permits shared caching of the Explore index.
+The homepage stays private.
+It has no fault controls. The [staging canary](../../../operations/cloudflare-worker-staging-auth.md)
+remains the place to exercise faults.
+
+On those two anonymous paths the gateway sends a fresh random probe to the cache entrypoint.
+The entrypoint strips it before origin fetch and stamps it on the internal response. The gateway
+strips the stamp before delivery. An equal stamp means the entrypoint ran for this request
+(`MISS`). A different stamp means another fill supplied these bytes (`HIT`), which can include a
+stale response during revalidation. A hit does not prove absence of background refresh work.
+The public result header is `x-voucha-cache-result`. The separate `DISPATCHED` value alone says
+nothing about reuse. Local Wrangler always runs the entrypoint.
+
+The monitor exits unsuccessfully unless both second samples are hits. For operator scheduling,
+baseline each route by environment and region after a deploy. Alert on three consecutive failed
+pairs from the same region and clear after a healthy pair. Keep only the route name, environment,
+region and outcome in metric labels. A single cold first request is expected.
+
+- For `BYPASS` or `BOT`, check the audience, cookies, native markers and Worker configuration.
+- For `REJECTED`, inspect the origin status, cache directives, document acknowledgement, Vary and
+  Set-Cookie presence. Never record cookie or nonce values.
+- For `UNKNOWN`, confirm both Worker components are on the same release and the cache preserved
+  the internal response header. For repeated misses, check region, dispatch URL and locale.
+- When a real fill is slow, compare web backend request counts, Valkey hits and PostgreSQL
+  statements by pool with the [anonymous route budgets](../../../../backend/api/statement-anonymous.json).
+  Keep these origin metrics separate from edge hits, which skip the handler.

@@ -4,13 +4,14 @@ import type { ensureSession } from './auth/session-mint.mts'
 import type { BotTier } from './bot-tier.mts'
 import type { CacheAudience } from './cache-policy.mts'
 import {
-  INTERNAL_CACHE_VARY_HEADER,
-  VOUCHA_SAFE_SHARED_CACHE_VARY_TOKENS,
+  CACHE_RESULT,
+  INTERNAL_FILL_PROBE,
+  cacheResult,
+  restoreClientVary,
+  ANONYMOUS_BACKEND_CLIENT_VARY,
 } from './cache-headers.mts'
 import {
   edgeErrorResponse,
-  mergeClientVary,
-  parseSafeCacheVary,
   rewritePlaceholderNonce,
   withFailureNoStoreHeaders,
   withHeaders,
@@ -37,30 +38,6 @@ import type { StagingCanaryFault } from './staging-canary.mts'
 // metadata.
 export const DISPATCH_BOT_TIER_HEADER = 'x-voucha-dispatch-bot-tier'
 export const DISPATCH_IP_HEADER = 'x-voucha-dispatch-ip'
-
-// Anonymous backend JSON stays publicly cacheable. The platform key partitions
-// locale with ctx.props.lang and omits that property at the default locale, which
-// a browser or other shared cache never sees. Accept-Language has to be on the
-// outer Vary for that default entry too, or the cache reuses it for another locale.
-const ANONYMOUS_BACKEND_CLIENT_VARY = ['Cookie', 'Authorization', 'Accept-Language'] as const
-
-function restoreClientVary(response: Response, additions: readonly string[]): Response {
-  const headers = new Headers(response.headers)
-  const tunneledTokens =
-    parseSafeCacheVary(
-      headers.get(INTERNAL_CACHE_VARY_HEADER),
-      VOUCHA_SAFE_SHARED_CACHE_VARY_TOKENS,
-    ) ?? []
-  headers.delete(INTERNAL_CACHE_VARY_HEADER)
-  const vary = mergeClientVary(headers.get('vary'), [...tunneledTokens, ...additions])
-  if (vary === null) headers.delete('vary')
-  else headers.set('vary', vary)
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  })
-}
 
 // canDispatchToCache (request-handler.mts) only ever routes target==='web' requests here once
 // isCachePlaceholderNonceValid(env.CACHE_PLACEHOLDER_NONCE) has passed, so this should be
@@ -110,7 +87,7 @@ type CacheDispatchInput = {
 /**
  * Dispatches a cacheable request to the CachedOrigin entrypoint (see
  * the Wrangler `exports.CachedOrigin` entrypoint and cached-origin.mts) and shapes
- * the response for the client. The RPC request carries only x-request-id,
+ * the response for the client. The RPC request carries a random probe on monitored paths, x-request-id,
  * DISPATCH_IP_HEADER (whenever the client IP is known), and — for
  * unknown-bot traffic only — DISPATCH_BOT_TIER_HEADER — so nothing
  * per-request that could vary cached bytes (cookies, the real nonce) ever
@@ -126,6 +103,15 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
   if (input.audience === 'anon' || input.lang !== undefined) {
     dispatchHeaders.set('accept-language', input.lang ?? 'en')
   }
+  // Limit diagnostics to the two public, anonymous monitor paths. Only a fresh
+  // origin execution sees this dispatch's random value. A reused entry has an older one.
+  const probe =
+    input.audience === 'anon' &&
+    (input.dispatchUrl.pathname === '/explore' ||
+      input.dispatchUrl.pathname === '/api/v1/countries')
+      ? crypto.randomUUID()
+      : null
+  if (probe) dispatchHeaders.set(INTERNAL_FILL_PROBE, probe)
   dispatchHeaders.set('x-request-id', input.requestId)
   if (input.ip) dispatchHeaders.set(DISPATCH_IP_HEADER, input.ip)
   if (input.botTier === 'unknown') {
@@ -191,6 +177,7 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
   const responseForClient = withHeaders(withFailureNoStoreHeaders(rewritten), {
     'server-timing': `origin;dur=${dispatchDuration}`,
     'x-voucha-cache': 'DISPATCHED',
+    ...(probe ? { [CACHE_RESULT]: cacheResult(cachedResponse, probe) } : {}),
     ...(isHtml ? { 'cache-control': 'no-store, max-age=0, must-revalidate' } : {}),
   })
   return withEdgeSessionCookies(responseForClient, input.edgeSession, input.isProduction)

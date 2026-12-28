@@ -149,3 +149,39 @@ describe('dispatchToCachedOrigin Vary restoration', () => {
     expect(response.headers.get('set-cookie')).toBeNull()
   })
 })
+
+describe('anonymous cache probes', () => {
+  it.each([
+    ['/explore', 'web', 'text/html'],
+    ['/api/v1/countries', 'backend', 'application/json'],
+  ] as const)(
+    'distinguishes a cached %s response from a new fill without leaking the probe',
+    async (path, target, contentType) => {
+      let stored: Response | undefined
+      const context = buildContext(request => {
+        const probe = request.headers.get('x-voucha-internal-fill-probe')
+        if (!probe) throw new Error('Missing probe')
+        stored ??= new Response('sample', {
+          headers: {
+            'content-type': contentType,
+            'x-voucha-internal-fill-probe': probe,
+            'cache-control': 'public, max-age=30',
+          },
+        })
+        return Promise.resolve(stored.clone())
+      })
+      const input = baseInput({
+        context,
+        target,
+        dispatchUrl: new URL(path, 'https://voucha.ai'),
+        env: { CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-safely-over-32-chars' },
+      })
+      for (const expected of ['MISS', 'HIT']) {
+        const response = await dispatchToCachedOrigin(input)
+        expect(response.headers.get('x-voucha-cache-result')).toBe(expected)
+        expect(response.headers.has('x-voucha-internal-fill-probe')).toBe(false)
+        expect(await response.text()).toBe('sample')
+      }
+    },
+  )
+})
