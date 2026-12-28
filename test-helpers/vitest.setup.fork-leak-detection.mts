@@ -16,12 +16,14 @@ import {
   waitForForkLeakHandshakeSettle,
   waitForResourceCloseCallbacks,
 } from '@vouchington/vitest/diagnostics'
+import { createBunForkLeakDetector, readBunForkResources } from './bun-test/fork-leak.mts'
 import { settleSharedBackgroundJobs } from './shared-background-job-settlement.mts'
 import { registerCurrentPsqlPoolMetrics } from '../backend/test-helpers/psql-pool-metrics.mts'
 
 // Escape hatch for a run where the heuristic misfires — see docs/development/ci.md.
 const detectionDisabled = process.env.VITEST_FORK_LEAK_DETECTION === 'off'
-const detector = getForkLeakDetector()
+const detector =
+  process.versions.bun && !detectionDisabled ? createBunForkLeakDetector() : getForkLeakDetector()
 
 const MAX_JOB_DATA_CHARS = 300
 
@@ -106,7 +108,9 @@ afterEach(async ({ task }) => {
   // Collapse only registered PostgreSQL pool handshakes into the checkpoint
   // that observes them. Unmatched socket growth remains visible to the detector.
   const settlement = await waitForForkLeakHandshakeSettle({
-    readResources: () => process.getActiveResourcesInfo(),
+    readResources: process.versions.bun
+      ? readBunForkResources
+      : () => process.getActiveResourcesInfo(),
     readPoolMetrics: getRegisteredPoolMetrics,
     readPoolSocketHandles: getRegisteredPoolSocketHandles,
     waitForTurn: waitForResourceCloseCallbacks,

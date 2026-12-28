@@ -57,6 +57,12 @@ When testing `vi.resetModules()` with the in-memory queue, add `--preload ./test
 
 Run the self-contained check with `bun --no-env-file test-helpers/bun-test/run.mts ci-tools test-helpers/bun-worker-attachment-guard.test.mts`. It uses the in-memory queue adapter. The full `backend-data-stores` project still needs its Vitest runner and services.
 
+### Checking TCP growth in isolated Bun workers
+
+On Linux, run `bun --no-env-file test-helpers/bun-test/run.mts ci-tools test-helpers/bun-fork-leak.test.mts` for retained and promptly closed loopback controls. The Bun fork leak guard intersects open descriptors with the worker's network namespace in procfs. Unsupported platforms and unreadable tables fail the check. The IPv6 table may be absent on kernels without IPv6.
+
+Coordinators that preload `vitest.setup.fork-leak-detection.mts` under Bun must pass a fresh private directory as an absolute `BUN_TEST_FORK_LEAK_DIR` and remove it after the child exits. Each worker replays its own completed checkpoints after file isolation resets the detector. Use bounded batches since replay time grows with the history. Keep Vitest for CI while Bun lacks the async resource identities used to attribute PostgreSQL pool handshakes. Unattributed socket growth stays visible.
+
 ## Fake timers must be restored after every test
 
 Fake timers are process-global. Under `isolate: false` a missing `vi.useRealTimers()` leaks into every later file in the fork. A root `afterEach` guard fails the test and restores real timers. When a spy wraps a fake timer global, call `vi.restoreAllMocks()` before `vi.useRealTimers()`, or the spy's restore callback reinstalls the fake later.
