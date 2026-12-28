@@ -11,6 +11,7 @@ import {
   toCappedCount,
   type CappedCount,
 } from '@services/users/profile-count-cap'
+import { communityMemberColumns } from '@services/entity-cache/community-member-columns'
 import type { CommunityMember } from '../types.mts'
 import { appendUserMembershipPrivacyFilter } from './member-privacy-filter.mts'
 import { communityViewerVisibilitySql, noActiveCommunityViewerBanSql } from '../authorization.mts'
@@ -30,7 +31,7 @@ export async function listUserMemberCommunities(
     ? decodeScopedUuidCursor(after, scope, 'Invalid member-community cursor').id
     : undefined
   const query = sql`/* listUserMemberCommunities */
-    SELECT loaded.*
+    SELECT `.append(communityMemberColumns('loaded')).append(sql`
     FROM (
     SELECT cm.id
     FROM community_members cm
@@ -40,7 +41,7 @@ export async function listUserMemberCommunities(
       AND cm.removed_at IS NULL
       AND member_user.deleted_at IS NULL
       AND c.deleted_at IS NULL
-      AND `
+      AND `)
   appendMemberCommunityVisibilityFilters(query, targetUserId, currentUser)
   if (cursorId) query.append(sql` AND cm.id > ${cursorId}`)
   query.append(sql` ORDER BY cm.id ASC LIMIT ${limit + 1}

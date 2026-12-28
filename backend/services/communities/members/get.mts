@@ -10,6 +10,7 @@ import type {
   CommunityMemberRole,
   CommunityMemberRosterVisibility,
 } from '../types.mts'
+import { communityMemberColumns } from '@services/entity-cache/community-member-columns'
 import { appendUserMembershipPrivacyFilter } from './member-privacy-filter.mts'
 
 export async function getCommunityMember(
@@ -17,17 +18,14 @@ export async function getCommunityMember(
   userId: string,
   options?: QueryOptions,
 ): Promise<CommunityMember | null> {
-  const { rows } = await read(
-    sql`/* getCommunityMember */
-    SELECT id, community_id, user_id, role, approved_by_id, created_at, updated_at, removed_at, removed_by_id
+  const query = sql`/* getCommunityMember */
+    SELECT `.append(communityMemberColumns()).append(sql`
     FROM community_members
     WHERE community_id = ${communityId}
       AND user_id = ${userId}
       AND removed_at IS NULL
-    LIMIT 1
-    `,
-    options,
-  )
+    LIMIT 1`)
+  const { rows } = await read(query, options)
   return (rows[0] as CommunityMember) ?? null
 }
 
@@ -70,8 +68,11 @@ export async function searchCommunityMembers(
           .append(sql`)) roles ORDER BY id LIMIT ${limit + 1}`)
       : buildMemberRosterWalk(communityId, { ...walkOptions, role: options?.role })
   const query = sql`/* searchCommunityMembers */
-    SELECT loaded.*
-    FROM (`.append(page).append(sql`) page
+    SELECT `
+    .append(communityMemberColumns('loaded'))
+    .append(sql`
+    FROM (`)
+    .append(page).append(sql`) page
     INNER JOIN community_members loaded ON loaded.id = page.id
     ORDER BY page.id ASC`)
 

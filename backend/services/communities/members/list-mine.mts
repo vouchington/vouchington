@@ -5,6 +5,7 @@ import { validateUUID } from '@modules/utils'
 import type { PageInfo } from '@voucha/types/pagination'
 import sql from 'sql-template-strings'
 import type { CommunityMember } from '../types.mts'
+import { communityMemberColumns } from '@services/entity-cache/community-member-columns'
 import { getCachedUserMemberships } from '@services/entity-cache/community-memberships'
 
 export async function getMyCommunityMemberships(
@@ -29,10 +30,12 @@ export async function getMyCommunityMemberships(
   } else {
     // UUIDv7 id order matches the generated created_at order and uses (user_id, id).
     const query = sql`/* getMyCommunityMemberships */
-      SELECT id, community_id, user_id, role, approved_by_id, created_at, updated_at, removed_at, removed_by_id
+      SELECT `
+    query.append(communityMemberColumns())
+    query.append(sql`
       FROM community_members
       WHERE user_id = ${userId}
-        AND removed_at IS NULL`
+        AND removed_at IS NULL`)
     if (cursorId) query.append(sql` AND id > ${cursorId}`)
     query.append(sql` ORDER BY id ASC LIMIT ${limit + 1}`)
     ;({ rows } = await read<CommunityMember>(query, options))

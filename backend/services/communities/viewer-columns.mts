@@ -1,4 +1,9 @@
+import { communityMemberColumnNames } from '@services/entity-cache/community-member-columns'
 import sql, { type SQLStatement } from 'sql-template-strings'
+
+const viewerMembershipColumns = communityMemberColumnNames
+  .map(column => `cm.${column} AS membership_${column}`)
+  .join(', ')
 export type ViewerFlags = {
   includePendingApplication?: boolean
   includeActiveBan?: boolean
@@ -24,14 +29,7 @@ function viewerColumns(viewerId: string | null, flags: ViewerFlags) {
         AND COALESCE(cb.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
     ) AS has_active_ban`
     : sql``
-  return sql`,
-    cm.id AS membership_id, cm.community_id AS membership_community_id,
-    cm.user_id AS membership_user_id, cm.role AS membership_role,
-    cm.approved_by_id AS membership_approved_by_id, cm.created_at AS membership_created_at,
-    cm.updated_at AS membership_updated_at, cm.removed_at AS membership_removed_at,
-    cm.removed_by_id AS membership_removed_by_id`
-    .append(pending)
-    .append(ban)
+  return sql`, `.append(viewerMembershipColumns).append(pending).append(ban)
 }
 
 export function viewerExtra(viewerId: string | null, flags: ViewerFlags = {}) {
