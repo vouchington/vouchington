@@ -32,7 +32,10 @@ const chapterCache = new ValkeyCache<ChapterSource>({
 })
 const readChapters = chapterCache.cacheGetByAny(downloadChapters)
 
-/** null means the upstream failed. An empty array is a successful, cacheable answer. */
+/**
+ * null means no successful answer was read, including when the cache generation is unavailable.
+ * An empty array is a successful, cacheable answer.
+ */
 export async function getPodcastEpisodeChaptersById(
   rssFeedItemId: string,
 ): Promise<PodcastChapter[] | null> {
