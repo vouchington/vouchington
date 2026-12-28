@@ -1065,7 +1065,7 @@
   },
   "GET /api/v1/podcast-episodes/:id/chapters": {
     "cold": 2,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/podcast-episodes/:id/playback-position": {

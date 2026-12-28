@@ -1,4 +1,7 @@
-import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
+import {
+  setAnonymousPublicCacheHeaders,
+  setPrivateNoStoreCacheHeaders,
+} from '../../cache-headers.mts'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
@@ -16,8 +19,8 @@ app.route('/api/v1/podcast-episodes/:id/chapters').get(async (ctx: Context) => {
   validateRequestContract(ctx, 'GET:/api/v1/podcast-episodes/:id/chapters', { path: ctx.params })
   const rssFeedItemId = validateUUIDParam(ctx, 'id')
 
-  setAnonymousPublicCacheHeaders(ctx, currentUser)
-
   const chapters = await getPodcastEpisodeChaptersById(rssFeedItemId)
-  ctx.json({ chapters })
+  if (chapters === null) setPrivateNoStoreCacheHeaders(ctx)
+  else setAnonymousPublicCacheHeaders(ctx, currentUser)
+  ctx.json({ chapters: chapters ?? [] })
 })

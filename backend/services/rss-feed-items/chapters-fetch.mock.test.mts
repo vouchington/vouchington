@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { mockSafeFetch } = vi.hoisted(() => ({ mockSafeFetch: vi.fn<VitestLooseMock>() }))
@@ -10,42 +10,21 @@ vi.mock<typeof import('ssrf-guard/node')>(import('ssrf-guard/node'), async impor
 
 import { UnsafeUrlError } from 'ssrf-guard/node'
 import { TEST_SIDELOAD_SIGNING_KEY } from '@ts-shared/url-signing/test-key'
-import { createTestUrlWithHostname, insertTestRssFeedItem } from '@voucha/test-helpers'
-import { createTestRssFeed } from '@voucha/test-helpers/rss-feed-create'
+import {
+  createChapterItemFactory,
+  CHAPTERS_URL,
+  jsonResponse,
+  withUrl,
+} from '@voucha/test-helpers/rss-chapters'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
+import { softDeleteTestRssFeedItem } from '@voucha/test-helpers/entities/url-ranking'
+import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
+import { invalidateRssFeedItemsStrict } from '@services/entity-cache/invalidate-rss-feed-items'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { getPodcastEpisodeChaptersById } from './chapters.mts'
 
-const CHAPTERS_URL = 'https://chapters.example.com/episode.json'
-
-let feedId: string
-let urlId: string
-
-async function makeItem(itemOverrides: Record<string, unknown>): Promise<string> {
-  const random = randomUUID()
-  const itemData = {
-    link: 'https://example.com/episode',
-    guid: random,
-    title: 'Episode',
-    ...itemOverrides,
-  }
-  return insertTestRssFeedItem({
-    rssFeedId: feedId,
-    urlId,
-    guid: `chapters-fetch-${random}`,
-    itemData,
-    contentSha256: createHash('sha256').update(JSON.stringify(itemData)).digest(),
-  })
-}
-
-function jsonResponse(body: unknown, url = CHAPTERS_URL): Response {
-  return withUrl(new Response(JSON.stringify(body)), url)
-}
-
-function withUrl(response: Response, url: string): Response {
-  Object.defineProperty(response, 'url', { value: url })
-  return response
-}
-
+let makeItem: Awaited<ReturnType<typeof createChapterItemFactory>>
 function capturedErrors(): Error[] {
   return sentryCaptureExceptionMock.mock.calls.map(([captured]) => captured as Error)
 }
@@ -54,8 +33,7 @@ describe('getPodcastEpisodeChaptersById', () => {
   beforeAll(async () => {
     vi.stubEnv('IMAGE_ORIGIN', 'https://images.example.com/')
     vi.stubEnv('VOUCHA_SIDELOAD_SIGNING_KEYS', TEST_SIDELOAD_SIGNING_KEY)
-    feedId = (await createTestRssFeed({})).id
-    urlId = await createTestUrlWithHostname()
+    makeItem = await createChapterItemFactory()
   })
 
   beforeEach(() => {
@@ -140,7 +118,7 @@ describe('getPodcastEpisodeChaptersById', () => {
     const chapters = await getPodcastEpisodeChaptersById(itemId)
 
     expect(chapters).toHaveLength(200)
-    expect(chapters.slice(0, 2)).toEqual([
+    expect(chapters?.slice(0, 2)).toEqual([
       expect.objectContaining({
         start_seconds: 10,
         end_seconds: 50,
@@ -158,7 +136,87 @@ describe('getPodcastEpisodeChaptersById', () => {
     ])
   })
 
-  it('returns [] and cancels the body for non-2xx responses', async () => {
+  it('shares a successful download and retries after an upstream failure', async () => {
+    const itemId = await makeItem({ chapters_url: CHAPTERS_URL })
+    const generation = await getAnonymousCacheGeneration()
+    mockSafeFetch
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockImplementation(async () => jsonResponse({ chapters: [] }))
+    const read = () => getPodcastEpisodeChaptersById(itemId)
+    await expect(settleCacheFills(read)).resolves.toBeNull()
+    await expect(settleCacheFills(read)).resolves.toEqual([])
+    await expect(Promise.all([read(), read()])).resolves.toEqual([[], []])
+    const stableGeneration = generation === (await getAnonymousCacheGeneration())
+    expect(mockSafeFetch.mock.calls.length).toBeLessThanOrEqual(stableGeneration ? 2 : 4)
+  })
+
+  it.each([
+    ['not found', () => new Response(null, { status: 404 })],
+    ['gone', () => new Response(null, { status: 410 })],
+    ['invalid JSON', () => new Response('not json')],
+    ['oversized file', () => jsonResponse(['x'.repeat(256 * 1024)])],
+    [
+      'unsafe redirect',
+      () => {
+        throw new UnsafeUrlError('https://localhost/', 'hostname not allowed')
+      },
+    ],
+  ] as const)(
+    'suppresses repeat downloads for %s without sharing an HTTP success',
+    async (reason, fail) => {
+      const itemId = await makeItem({ chapters_url: CHAPTERS_URL })
+      const path = `/api/v1/podcast-episodes/${itemId}/chapters`
+      const generation = await getAnonymousCacheGeneration()
+      mockSafeFetch.mockImplementation(async () => fail())
+      const agent = createRequest()
+      const read = async () => agent.get(path).expect(200)
+      const first = await settleCacheFills(read)
+      expect(capturedErrors().map(error => error.name)).toEqual(
+        reason === 'invalid JSON' ? ['SyntaxError'] : [],
+      )
+      const second = await read()
+      for (const response of [first, second]) {
+        expect(response.headers['cache-control']).toBe('private, no-store')
+        expect(response.body).toEqual({ chapters: [] })
+      }
+      const stableGeneration = generation === (await getAnonymousCacheGeneration())
+      expect(mockSafeFetch).toHaveBeenCalled()
+      expect(mockSafeFetch.mock.calls.length).toBeLessThanOrEqual(stableGeneration ? 1 : 2)
+    },
+  )
+
+  it.each([
+    ['service unavailable', () => new Response(null, { status: 503 })],
+    ['rate limited', () => new Response(null, { status: 429 })],
+    ['publisher error object', () => jsonResponse({ error: 'try later' })],
+    ['invalid chapter list', () => jsonResponse({ chapters: null })],
+  ] as const)('keeps %s out of both caches and admits recovery', async (_, fail) => {
+    const itemId = await makeItem({ chapters_url: CHAPTERS_URL })
+    const path = `/api/v1/podcast-episodes/${itemId}/chapters`
+    mockSafeFetch
+      .mockResolvedValueOnce(fail())
+      .mockResolvedValueOnce(jsonResponse([{ startTime: 0, title: 'Intro' }]))
+    const agent = createRequest()
+    const failure = await agent.get(path).expect(200)
+    expect(failure.headers['cache-control']).toBe('private, no-store')
+    expect(failure.body).toEqual({ chapters: [] })
+    const recovery = await agent.get(path).expect(200)
+    expect(recovery.headers['cache-control']).toBe('public')
+    expect(recovery.body.chapters).toEqual([expect.objectContaining({ title: 'Intro' })])
+  })
+
+  it('does not reuse downloaded chapters after item removal', async () => {
+    const id = await makeItem({ chapters_url: CHAPTERS_URL })
+    mockSafeFetch.mockResolvedValueOnce(jsonResponse([{ startTime: 0, title: 'Intro' }]))
+    const read = () => getPodcastEpisodeChaptersById(id)
+    await expect(settleCacheFills(read)).resolves.toHaveLength(1)
+    await softDeleteTestRssFeedItem(id)
+    await invalidateRssFeedItemsStrict(id)
+    await expect(read()).resolves.toEqual([])
+    expect(mockSafeFetch).toHaveBeenCalledOnce()
+  })
+
+  it('returns null and cancels the body for non-2xx responses', async () => {
     const itemId = await makeItem({ chapters_url: CHAPTERS_URL })
     let cancelled = false
     const body = new ReadableStream<Uint8Array>({
@@ -168,37 +226,8 @@ describe('getPodcastEpisodeChaptersById', () => {
     })
     mockSafeFetch.mockResolvedValue(withUrl(new Response(body, { status: 503 }), CHAPTERS_URL))
 
-    await expect(getPodcastEpisodeChaptersById(itemId)).resolves.toEqual([])
+    await expect(getPodcastEpisodeChaptersById(itemId)).resolves.toBeNull()
     expect(cancelled).toBe(true)
-  })
-
-  it('returns [] without reading a body above the 256 KiB chapter limit', async () => {
-    const itemId = await makeItem({ chapters_url: CHAPTERS_URL })
-    const padding = 'x'.repeat(256 * 1024)
-    mockSafeFetch.mockResolvedValue(jsonResponse([{ startTime: 0, title: padding }]))
-
-    await expect(getPodcastEpisodeChaptersById(itemId)).resolves.toEqual([])
-    expect(capturedErrors()).toEqual([])
-  })
-
-  it('does not report SSRF rejections', async () => {
-    const itemId = await makeItem({ chapters_url: CHAPTERS_URL })
-    mockSafeFetch.mockRejectedValue(
-      new UnsafeUrlError('https://localhost/chapters.json', 'hostname not allowed'),
-    )
-
-    await expect(getPodcastEpisodeChaptersById(itemId)).resolves.toEqual([])
-    expect(capturedErrors()).toEqual([])
-  })
-
-  it('reports invalid chapter JSON', async () => {
-    const itemId = await makeItem({ chapters_url: CHAPTERS_URL })
-    mockSafeFetch.mockResolvedValue(withUrl(new Response('not json'), CHAPTERS_URL))
-
-    await expect(getPodcastEpisodeChaptersById(itemId)).resolves.toEqual([])
-    const errors = capturedErrors()
-    expect(errors).toHaveLength(1)
-    expect(errors[0]).toBeInstanceOf(SyntaxError)
   })
 
   it('aborts the safe fetch when the chapter deadline expires', async () => {
@@ -219,7 +248,7 @@ describe('getPodcastEpisodeChaptersById', () => {
       const signal = await fetchStarted.promise
       await vi.advanceTimersByTimeAsync(5000)
 
-      await expect(chaptersPromise).resolves.toEqual([])
+      await expect(chaptersPromise).resolves.toBeNull()
       expect(signal.aborted).toBe(true)
       expect(capturedErrors().map(error => error.message)).toEqual([
         `Chapter fetch timed out for ${CHAPTERS_URL}`,
@@ -243,7 +272,7 @@ describe('getPodcastEpisodeChaptersById', () => {
       await fetched.promise
       await vi.advanceTimersByTimeAsync(5000)
 
-      await expect(chaptersPromise).resolves.toEqual([])
+      await expect(chaptersPromise).resolves.toBeNull()
       expect(capturedErrors().map(error => error.message)).toEqual([
         `Chapter fetch timed out for ${CHAPTERS_URL}`,
       ])
