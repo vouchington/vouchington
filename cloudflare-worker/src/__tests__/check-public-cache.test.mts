@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { checkPublicCache } from '../../scripts/check-public-cache.mts'
+import { checkPublicCache } from '../../scripts/sample-public-cache.mts'
+import { cacheResult } from '../cache-headers.mts'
 
 describe('deployed cache monitor', () => {
   it.each(['HIT', 'MISS', 'REJECTED', 'BYPASS', 'UNKNOWN'])(
@@ -30,4 +31,31 @@ describe('deployed cache monitor', () => {
       expect(send).toHaveBeenCalledTimes(4)
     },
   )
+
+  it('rejects a private fill and an invalid operator URL', async () => {
+    expect(
+      cacheResult(new Response(null, { headers: { 'cache-control': 'private' } }), 'probe'),
+    ).toBe('REJECTED')
+    await expect(checkPublicCache(new URL('https://example.com/private'))).rejects.toThrow(
+      'bare HTTPS',
+    )
+  })
+
+  it('reports failed samples and exits unsuccessfully on an origin error', async () => {
+    const previous = process.exitCode
+    const output = vi.spyOn(console, 'log').mockReturnValue(undefined)
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }))
+    const args = process.argv
+    process.argv = ['node', 'check-public-cache.mts', 'https://example.com']
+    try {
+      await import('../../scripts/check-public-cache.mts')
+      expect(output).toHaveBeenCalledWith(expect.stringContaining('"second":"ERROR"'))
+      expect(process.exitCode).toBe(1)
+    } finally {
+      process.exitCode = previous
+      process.argv = args
+      output.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
 })
