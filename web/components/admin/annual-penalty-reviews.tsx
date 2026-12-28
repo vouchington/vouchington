@@ -129,7 +129,11 @@ function AnnualPenaltyReviewsInner<P extends DuePenalty>({
                   ) : (
                     <span>{userLabel}</span>
                   )}
-                  <span className='ml-3'>{penalty.reason}</span>
+                  <span className='ml-3'>
+                    {penalty.reason === 'mass_report_campaign'
+                      ? t('extracted.flags.integrityPenalties.massReportCampaign_2ce35627')
+                      : penalty.reason}
+                  </span>
                   <div className='text-muted-foreground'>
                     {t('moderation.penaltyReviews.due')}:{' '}
                     <time dateTime={penalty.review_due_at}>

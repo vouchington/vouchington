@@ -28,8 +28,8 @@ function makeDuePenalty(id: string, overrides: Partial<DuePenalty> = {}): DuePen
   }
 }
 
-describe('AnnualPenaltyReviews actor labels', () => {
-  it('renders named, unnamed, and deleted targets accurately', () => {
+describe('AnnualPenaltyReviews labels', () => {
+  it('names the reason, and named, unnamed, and deleted targets accurately', () => {
     const due = [
       makeDuePenalty('named', { user_username: 'alice', user_display_name: 'Alice' }),
       makeDuePenalty('unnamed', {
@@ -60,6 +60,7 @@ describe('AnnualPenaltyReviews actor labels', () => {
 
     expect(screen.getByRole('link', { name: 'Alice' })).toHaveAttribute('href', '/user/alice')
     expect(screen.getByText('Unnamed user')).toBeInTheDocument()
+    expect(screen.getAllByText('Mass report campaign')).toHaveLength(due.length)
     expect(screen.getByText('Deleted user')).toBeInTheDocument()
   })
 })
