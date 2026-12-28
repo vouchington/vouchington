@@ -8,6 +8,14 @@ import { CommentNodeEditForm } from '../comment-node-edit-form'
 import { CommentReplyForm } from '../comment-reply-form'
 
 vi.mock(import('next/navigation'), () => navMockModule)
+vi.mock(
+  import('@/components/shared/markdown-content'),
+  () =>
+    ({
+      MARKDOWN_CONTENT_FEATURES_RICH: { code: true, images: true, utm: true },
+      MarkdownContent: ({ html }: { html: string }) => <div>{html}</div>,
+    }) as unknown as typeof import('@/components/shared/markdown-content'),
+)
 const nav = createNavMock()
 
 function type(value: string) {
