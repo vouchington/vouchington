@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { fetchRssFeedItemFollowContext } from '@/lib/api/client/rss-feed-items'
 import { useAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -18,6 +18,11 @@ function SteppedFollowContext({ id }: { id: string }) {
   const { isAuthenticated } = useAuth()
   const t = useTranslations()
   const [context, setContext] = useState<EntityFollowContextResponseBody | null>(null)
+  const reportFailure = useEffectEvent((err: unknown) => {
+    onError(err, {
+      fallback: t('extracted.api.errorHelpers.anErrorOccurredPleaseTryAgain_9c170dda'),
+    })
+  })
   useEffect(() => {
     if (!isAuthenticated) return
     const controller = new AbortController()
@@ -27,13 +32,10 @@ function SteppedFollowContext({ id }: { id: string }) {
         if (!signal.aborted) setContext(result)
       })
       .catch((err: unknown) => {
-        if (!controller.signal.aborted)
-          onError(err, {
-            fallback: t('extracted.api.errorHelpers.anErrorOccurredPleaseTryAgain_9c170dda'),
-          })
+        if (!controller.signal.aborted) reportFailure(err)
       })
     return () => controller.abort()
-  }, [id, isAuthenticated, t])
+  }, [id, isAuthenticated])
   return isAuthenticated ? renderFollowContext(context, t) : null
 }
 
