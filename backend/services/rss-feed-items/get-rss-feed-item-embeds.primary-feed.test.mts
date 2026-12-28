@@ -46,7 +46,7 @@ describe('the show of an RSS item embed', () => {
 describe('the show of a URL embed', () => {
   it('is the feed the view ranks first, not the feed with the lowest id', async () => {
     const { item, first, second } = await itemWithRankedFeeds()
-    expect(first > second).toBe(true)
+    expect([first, second].toSorted()).toEqual([second, first])
 
     const embed = await getUrlEmbedByUrlId(item.url.id)
 
