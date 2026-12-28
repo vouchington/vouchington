@@ -32,24 +32,38 @@ test.describe('Keyboard shortcuts — sidebar (Cmd+/)', () => {
   })
 })
 
-test.describe('Keyboard shortcuts — settings (Cmd+.)', () => {
+test.describe('Keyboard shortcuts — member settings (Cmd+.)', () => {
   test.use({ storageState: AUTH_STATE })
 
   test('Cmd+. navigates to preferences for authenticated user', async ({ page }) => {
     await navigateTo(page, '/')
+    await expect(page.getByTestId('navbar-profile-menu-button')).toBeVisible()
 
     await page.keyboard.press('ControlOrMeta+.')
-    await expect(page).toHaveURL(/\/my\/preferences/)
+    await expect(page).toHaveURL('/my/preferences')
   })
+})
 
-  test('Cmd+. does nothing for unauthenticated user', async ({ page }) => {
-    await navigateTo(page, '/')
-    const initialUrl = page.url()
+test('Cmd+. leaves the preferences shortcut unhandled for guests', async ({ page }) => {
+  await navigateTo(page, '/')
+  await expect(page.getByTestId('navbar-signin-link')).toBeVisible()
 
-    await page.keyboard.press('ControlOrMeta+.')
-    await expect(page).not.toHaveURL(/\/my\/preferences/)
-    expect(page.url()).toBe(initialUrl)
+  // The shortcut cancels the keydown before requesting navigation. A URL check alone
+  // can pass while the router is still fetching the destination.
+  const shortcut = await page.evaluateHandle(() => {
+    const handled = new Promise<boolean>(resolve => {
+      function observe(event: KeyboardEvent) {
+        if (event.key !== '.' || !(event.metaKey || event.ctrlKey)) return
+        window.removeEventListener('keydown', observe)
+        resolve(event.defaultPrevented)
+      }
+      window.addEventListener('keydown', observe)
+    })
+    return { handled }
   })
+  await page.keyboard.press('ControlOrMeta+.')
+  expect(await shortcut.evaluate(({ handled }) => handled)).toBe(false)
+  await expect(page).toHaveURL('/')
 })
 
 test.describe('Keyboard shortcuts — shortcuts dialog (?)', () => {
