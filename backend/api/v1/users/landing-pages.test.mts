@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { createTestUser, suspendTestUser } from '@voucha/test-helpers'
 import { createMyLandingPage, replaceMyLandingPageItems } from '@services/my'
 import { createProfileLink } from '@services/my/profile-links'
@@ -80,6 +81,10 @@ describe('Public landing pages API', () => {
     await replaceMyLandingPageItems(owner.id, page.id, [
       { type: 'link', label: 'Newsletter', url: 'https://example.com/newsletter' },
     ])
+    const before = await settleCacheFills(async () =>
+      createRequest().get(`/api/v1/users/${owner.username}/landing-page`).expect(200),
+    )
+    expect(before.body.is_search_indexable).toBe(true)
     await suspendTestUser(owner.id)
 
     const response = await createRequest()

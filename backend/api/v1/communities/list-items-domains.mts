@@ -17,7 +17,7 @@ import {
   removeCommunityListItem,
   searchCommunityListItems,
 } from '@services/communities'
-import { getUrlHostnamesByAnyBatch } from '@services/urls-hostnames'
+import { getUrlHostnameByAnyCachedBatch } from '@services/entity-fetch'
 import { isAdminUser } from '@services/users'
 import { indexById } from '@modules/utils'
 
@@ -58,7 +58,7 @@ app
       })),
       page_info: result.page_info,
       community_list_items: indexById(result.results),
-      url_hostnames: getUrlHostnamesByAnyBatch(entityIds).then(hostnames =>
+      url_hostnames: getUrlHostnameByAnyCachedBatch(entityIds).then(hostnames =>
         hostnames.reduce<Record<string, unknown>>((acc, hostname) => {
           if (hostname) {
             const { publicly_introduced_at: _introduction, ...responseHostname } = hostname

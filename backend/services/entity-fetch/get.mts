@@ -6,8 +6,8 @@ import {
   assertUserIdOrSlug,
   getPrivateUserByAny,
   getPrivateUserRowByAny,
-  getPublicUserByAny,
 } from '@services/users/get'
+import { getUserPublicByAnyCached } from '@services/users/get-public-cached'
 import { getTopicByAnyWithRedirect } from '@services/topics/get'
 import { getTopicsByAnyWithRedirectBatch } from '@services/topics/get-with-redirect-batch'
 import { getTopicMetricsByAny } from '@services/topics/metrics'
@@ -60,9 +60,7 @@ export async function getUserPrivateByAnyCached(identifier: string) {
   return getPrivateUserByAny(identifier, { readOnly: false })
 }
 
-export const getUserPublicByAnyCached = caches.users_public.cacheGetByAny(identifier =>
-  getPublicUserByAny(identifier, { readOnly: false }),
-)
+export { getUserPublicByAnyCached }
 export function getUserPublicByIdOrSlugCached(idOrSlug: string) {
   assertUserIdOrSlug(idOrSlug)
   return getUserPublicByAnyCached(idOrSlug)
