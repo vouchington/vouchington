@@ -1,3 +1,4 @@
+import { withCapturedTestQueries, type CapturedTestQuery } from '@voucha/test-helpers/query-capture'
 import { describe, expect, it } from 'vitest'
 import { beginTransaction, createTestUser } from '@voucha/test-helpers'
 import {
@@ -44,14 +45,52 @@ describe('completed import retention', () => {
               { batches: 1, rows: 0, discoveries: 0 },
               { batches: 0, rows: 0, discoveries: 0 },
             ]
+      const statements: CapturedTestQuery[] = []
       for (const [index, counts] of expected.entries()) {
-        const result = await cleanupCompletedImportBatches(family, options())
+        const { result, queries } = await withCapturedTestQueries(() =>
+          cleanupCompletedImportBatches(family, options()),
+        )
+        statements.push(...queries)
         expect(result.deleted).toBe(1)
         expect(result.continuation?.batchId ?? null).toBe(
           index === expected.length - 1 ? null : batchId,
         )
         expect(await countImportRetentionRows(family, batchId)).toEqual(counts)
       }
+      const prefix = family === 'admin' ? 'admin_import' : 'user_rss_feed_import'
+      const cutoff = plusMs(aged, 1)
+      const captured = (name: string) =>
+        statements.filter(({ text }) => text.includes(`/* ${name} */`))
+      expect(captured('selectCompletedImportRetentionBatch')).toMatchObject([
+        {
+          text: expect.stringContaining(`FROM ${prefix}_batches`),
+          values: [cutoff, lowerBoundDate],
+        },
+      ])
+      expect(captured('lockCurrentImportRetentionBatch')).toContainEqual(
+        expect.objectContaining({
+          text: expect.stringContaining(`FROM ${prefix}_batches WHERE id = $1`),
+          values: [batchId, cutoff, lowerBoundDate],
+        }),
+      )
+      expect(captured('selectImportRowRetentionPage')[0]).toMatchObject({
+        text: expect.stringContaining(`FROM ${prefix}_rows WHERE batch_id = $1`),
+        values: [batchId, '00000000-0000-7000-8000-000000000000', 2],
+      })
+      expect(captured('deleteImportRowRetentionPage')[0]).toMatchObject({
+        text: expect.stringContaining(`DELETE FROM ${prefix}_rows`),
+        values: [batchId, [expect.any(String)]],
+      })
+      expect(captured('updateImportRetentionCursor').at(-1)).toMatchObject({
+        text: expect.stringContaining(`SET ${family}_batch_id = $2`),
+        values: [family, null, family === 'admin' ? 'rows' : 'discoveries', null, null],
+      })
+      expect(captured('nextCompletedImportRetentionBatch')).toMatchObject([
+        {
+          text: expect.stringContaining(`FROM ${prefix}_batches`),
+          values: [cutoff, lowerBoundDate],
+        },
+      ])
       expect(await cleanupCompletedImportBatches(family, options())).toMatchObject({
         deleted: 0,
         hasMore: false,

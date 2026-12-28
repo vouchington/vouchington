@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import {
-  selectCompletedAdminImportBatch,
-  selectAdminImportRowPage,
+  selectCompletedImportBatch,
+  selectImportRowPage,
 } from '@services/data-retention/cleanup-import-batches'
 import {
   cleanupExpiredUserDataRequestAttempts,
@@ -34,7 +34,7 @@ export async function runImportRequestRetentionScenarios(): Promise<void> {
     seededRows: { admin_import_batches: 20_001 },
   })
   await runAndCapture('import-retention-parent', () =>
-    write(selectCompletedAdminImportBatch, [new Date(), new Date(0)]),
+    write(selectCompletedImportBatch('admin'), [new Date(), new Date(0)]),
   )
 
   registerScenarioContract('import-retention-child-continuation', {
@@ -50,7 +50,7 @@ export async function runImportRequestRetentionScenarios(): Promise<void> {
     seededRows: { admin_import_rows: 20_000 },
   })
   await runAndCapture('import-retention-child-continuation', () =>
-    write(selectAdminImportRowPage, [
+    write(selectImportRowPage('admin'), [
       '019e0000-7a01-7000-8000-000000000000',
       '019e0000-7a02-7000-8000-000000010000',
       101,

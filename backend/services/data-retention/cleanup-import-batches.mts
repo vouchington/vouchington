@@ -13,17 +13,29 @@ import { DATA_RETENTION_MAX_VALUES } from './config.mts'
 import { runPersistedRetentionPages } from './run-persisted-pages.mts'
 const MIN_UUIDV7 = '00000000-0000-7000-8000-000000000000'
 
-export const selectCompletedAdminImportBatch = `/* selectCompletedImportRetentionBatch */
-  SELECT id FROM admin_import_batches
+function batchTable(family: ImportFamily) {
+  return family === 'admin' ? 'admin_import_batches' : 'user_rss_feed_import_batches'
+}
+
+function rowTable(family: ImportFamily) {
+  return family === 'admin' ? 'admin_import_rows' : 'user_rss_feed_import_rows'
+}
+
+export function selectCompletedImportBatch(family: ImportFamily) {
+  return `/* selectCompletedImportRetentionBatch */
+  SELECT id FROM ${batchTable(family)}
   WHERE completed_at IS NOT NULL AND completed_at < $1
     AND completed_at >= $2
   -- lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
   ORDER BY completed_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`
+}
 
-export const selectAdminImportRowPage = `/* selectImportRowRetentionPage */
-  SELECT id FROM admin_import_rows WHERE batch_id = $1
+export function selectImportRowPage(family: ImportFamily) {
+  return `/* selectImportRowRetentionPage */
+  SELECT id FROM ${rowTable(family)} WHERE batch_id = $1
     AND id > $2::uuid
   ORDER BY id LIMIT $3`
+}
 
 /** Each pass commits at most one child page or one empty parent, together with its cursor. */
 export async function cleanupCompletedImportBatches(
@@ -67,17 +79,13 @@ async function deleteCompletedImportPage(
     [family],
   )
   let cursor = cursorRows[0]!
-  let batchId = family === 'admin' ? cursor.admin_batch_id : cursor.rss_batch_id
+  const cursorColumn = family === 'admin' ? 'admin_batch_id' : 'rss_batch_id'
+  let batchId = cursor[cursorColumn]
 
   async function updateCursor(): Promise<void> {
     await query(
-      family === 'admin'
-        ? `/* updateImportRetentionCursor */ UPDATE import_retention_cursors
-         SET admin_batch_id = $2, phase = $3::import_retention_phases,
-             cursor_row_id = $4, cursor_discovery_url_id = $5
-         WHERE family = $1::import_retention_families`
-        : `/* updateImportRetentionCursor */ UPDATE import_retention_cursors
-         SET rss_batch_id = $2, phase = $3::import_retention_phases,
+      `/* updateImportRetentionCursor */ UPDATE import_retention_cursors
+         SET ${cursorColumn} = $2, phase = $3::import_retention_phases,
              cursor_row_id = $4, cursor_discovery_url_id = $5
          WHERE family = $1::import_retention_families`,
       [family, batchId, cursor.phase, cursor.cursor_row_id, cursor.cursor_discovery_url_id],
@@ -86,13 +94,8 @@ async function deleteCompletedImportPage(
 
   if (batchId) {
     const { rows } = await query<{ id: string }>(
-      family === 'admin'
-        ? `/* lockCurrentImportRetentionBatch */
-       SELECT id FROM admin_import_batches WHERE id = $1 AND completed_at < $2
-         -- lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
-         AND completed_at >= $3 FOR UPDATE`
-        : `/* lockCurrentImportRetentionBatch */
-       SELECT id FROM user_rss_feed_import_batches WHERE id = $1 AND completed_at < $2
+      `/* lockCurrentImportRetentionBatch */
+       SELECT id FROM ${batchTable(family)} WHERE id = $1 AND completed_at < $2
          -- lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
          AND completed_at >= $3 FOR UPDATE`,
       [batchId, cutoff, lowerBound ?? new Date(0)],
@@ -100,17 +103,10 @@ async function deleteCompletedImportPage(
     if (rows.length === 0) batchId = null
   }
   if (!batchId) {
-    const { rows } = await query<{ id: string }>(
-      family === 'admin'
-        ? selectCompletedAdminImportBatch
-        : `/* selectCompletedImportRetentionBatch */
-       SELECT id FROM user_rss_feed_import_batches
-       WHERE completed_at IS NOT NULL AND completed_at < $1
-         AND completed_at >= $2
-       -- lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
-       ORDER BY completed_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
-      [cutoff, lowerBound ?? new Date(0)],
-    )
+    const { rows } = await query<{ id: string }>(selectCompletedImportBatch(family), [
+      cutoff,
+      lowerBound ?? new Date(0),
+    ])
     batchId = rows[0]?.id ?? null
     if (!batchId) {
       await query.commit()
@@ -125,22 +121,15 @@ async function deleteCompletedImportPage(
     deleted = discovery.deleted
     cursor = discovery.cursor
   } else if (cursor.phase === 'rows') {
-    const { rows } = await query<{ id: string }>(
-      family === 'admin'
-        ? selectAdminImportRowPage
-        : `/* selectImportRowRetentionPage */
-       SELECT id FROM user_rss_feed_import_rows WHERE batch_id = $1
-         AND id > $2::uuid
-       ORDER BY id LIMIT $3`,
-      [batchId, cursor.cursor_row_id ?? MIN_UUIDV7, batchSize + 1],
-    )
+    const { rows } = await query<{ id: string }>(selectImportRowPage(family), [
+      batchId,
+      cursor.cursor_row_id ?? MIN_UUIDV7,
+      batchSize + 1,
+    ])
     const page = rows.slice(0, batchSize)
     if (page.length > 0) {
       const { rowCount } = await query(
-        family === 'admin'
-          ? `/* deleteImportRowRetentionPage */ DELETE FROM admin_import_rows
-         WHERE batch_id = $1 AND id = ANY($2::uuid[])`
-          : `/* deleteImportRowRetentionPage */ DELETE FROM user_rss_feed_import_rows
+        `/* deleteImportRowRetentionPage */ DELETE FROM ${rowTable(family)}
          WHERE batch_id = $1 AND id = ANY($2::uuid[])`,
         [batchId, page.map(row => row.id)],
       )
@@ -171,14 +160,8 @@ async function deleteCompletedImportPage(
   let hasMore = batchId !== null
   if (!hasMore) {
     const { rows } = await query(
-      family === 'admin'
-        ? `/* nextCompletedImportRetentionBatch */
-      SELECT id FROM admin_import_batches
-      WHERE completed_at IS NOT NULL AND completed_at < $1
-        AND completed_at >= $2
-      ORDER BY completed_at, id LIMIT 1`
-        : `/* nextCompletedImportRetentionBatch */
-      SELECT id FROM user_rss_feed_import_batches
+      `/* nextCompletedImportRetentionBatch */
+      SELECT id FROM ${batchTable(family)}
       WHERE completed_at IS NOT NULL AND completed_at < $1
         AND completed_at >= $2
       ORDER BY completed_at, id LIMIT 1`,
