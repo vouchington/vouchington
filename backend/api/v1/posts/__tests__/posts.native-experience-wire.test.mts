@@ -19,18 +19,14 @@ describe('native experience REST contract', () => {
       result: 'approved',
       creditScoreRange: '800-850',
     })
-    const request = createRequest()
-    request.setClientInfo({ 'x-voucha-client': 'swift', 'x-voucha-platform': 'ios' })
-    const response = await request
-      .get('/api/v1/posts')
-      .query({
-        post_types: 'experience',
-        experience_topic: cardTopicId,
-        experience_result: 'approved',
-        experience_credit_score_range: '800-850',
-        creator: user.id,
-      })
-      .expect(200)
+    const query = {
+      post_types: 'experience',
+      experience_topic: cardTopicId,
+      experience_result: 'approved',
+      experience_credit_score_range: '800-850',
+      creator: user.id,
+    }
+    const response = await createRequest().get('/api/v1/posts').query(query).expect(200)
 
     expect(response.body.results).toEqual([expect.objectContaining({ id })])
     expect(response.body.posts[id]).toMatchObject({
@@ -40,21 +36,18 @@ describe('native experience REST contract', () => {
     })
     expect(response.headers['cache-control']).toBe('public')
 
-    const canonical = await createRequest()
-      .get('/api/v1/posts')
-      .query({ post_types: 'experience', experience_topic: cardTopicId, creator: user.id })
-      .expect(200)
-    expect(canonical.body.posts[id]).toMatchObject({
-      post_type: 'experience',
-      experience_template_key: 'credit_card',
-      structured_data: { result: 'approved', topic_ids: [cardTopicId] },
-    })
     expect(response.body.post_experience_facts[id].outcome).toBe('approved')
-    expect(response.body.post_experience_facts).toEqual(canonical.body.post_experience_facts)
-    expect(response.body.posts[id].structured_data).toEqual(
-      canonical.body.posts[id].structured_data,
-    )
-    expect(canonical.body.posts[id]).not.toHaveProperty('experience_details')
+    expect(response.body.posts[id]).not.toHaveProperty('experience_details')
+    for (const [client, platform] of [
+      ['swift', 'ios'],
+      ['dotnet', 'windows'],
+    ] as const) {
+      const request = createRequest()
+      request.setClientInfo({ 'x-voucha-client': client, 'x-voucha-platform': platform })
+      const native = await request.get('/api/v1/posts').query(query).expect(200)
+      expect(native.headers['cache-control']).toBe('public')
+      expect(native.body).toEqual(response.body)
+    }
   })
 
   it.each([

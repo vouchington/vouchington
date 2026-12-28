@@ -210,6 +210,7 @@ describe('review experience links', () => {
     const reviewPath = `/api/v1/posts/${review.id}`
     const experiencePath = `/api/v1/posts/${experience.id}`
     const initial = await visitor.get(reviewPath).expect(200)
+    expect(initial.headers['cache-control']).toBe('private, no-store')
     expect(initial.body.review_linked_experiences).toMatchObject([{ id: experience.id }])
 
     await editor.patch(experiencePath).send({ archive: true }).expect(200)
@@ -228,6 +229,7 @@ describe('review experience links', () => {
 
     await editor.patch(experiencePath).send({ broadcast: 'users', privacy: 'private' }).expect(200)
     const privateForVisitor = await visitor.get(reviewPath).expect(200)
+    expect(privateForVisitor.headers['cache-control']).toBe('private, no-store')
     expect(privateForVisitor.body.review_linked_experiences).toEqual([])
     const privateForOwner = await editor.get(reviewPath).expect(200)
     expect(privateForOwner.body.review_linked_experiences).toMatchObject([{ id: experience.id }])

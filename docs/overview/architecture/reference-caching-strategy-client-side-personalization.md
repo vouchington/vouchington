@@ -44,7 +44,7 @@ caching policy rather than assume the edge lifetime.
 
 ## What is NOT Cached
 
-Anonymous SSR HTML is cached — see
+Eligible anonymous SSR HTML is cached — see
 [Anonymous HTML edge caching vs. CSP nonces](./anon-html-edge-caching-csp.md) for why that's safe
 despite the per-request CSP nonce. What's still excluded from the edge cache:
 
@@ -72,8 +72,18 @@ despite the per-request CSP nonce. What's still excluded from the edge cache:
   headers on the client response as a defense in depth if an origin route accidentally emits a
   public header. When a bot-classified request hits one of these private bypasses, the Worker
   keeps the bot session invariant and strips `st`/`dt` before forwarding to the backend.
+- **Session renewal, OAuth consent and feature overrides** bypass shared lookup.
 
-## Flight navigation trace
+### Referral attribution
+
+A nonempty `referrer` query value bypasses shared lookup. Share links carry this marker so eligible
+clicks reach the [web proxy](../../../web/proxy.ts) with session and device cookies.
+The landing page owner takes precedence over the marker value. Bots and Global Privacy
+Control requests receive no referral credit. [Plain anonymous handle visits](https://github.com/vouchington/vouchington/pull/5699)
+to `/@handle` and `/@handle/:slug`, including an empty `?referrer=`, intentionally remain
+eligible for caching. A hit skips origin attribution.
+
+### Flight navigation trace
 
 Next.js returns a React Server Component (Flight) patch for a client navigation. The patch
 depends on which layouts are mounted. The [integration test](../../../integration-tests/web/tests/__tests__/flight-navigation.test.mts)
@@ -107,6 +117,53 @@ and run the focused suite in the initialized worktree.
 ```bash
 bun --no-env-file test-helpers/bun-test/run.mts web-integration integration-tests/web/tests/__tests__/flight-navigation.test.mts
 ```
+
+### Signed-out reviews, experience series and native GETs
+
+The [Worker dispatch decision](../../../cloudflare-worker/src/cache-dispatch-decision.mts)
+controls whether a request can look up shared bytes. A miss still needs a cacheable origin
+response. Conversely, an origin can return `public` on a request that bypassed the edge.
+
+- **Review HTML** at `/review/:slug`, including a trailing slash and bot visits, bypasses the
+  Worker cache and gets no-store even when no links are visible. A review can gain or lose
+  links. Each linked experience and its series preview has its own visibility.
+- **Review Markdown** at `/review/:slug.md` and `/reviews.md` follows normal anonymous cache
+  policy. The [Markdown renderer](../../../backend/md/posts.mts) uses the indexable public
+  projection without the linked-experience panel.
+- **Post detail** at `/api/v1/posts/:idOrSlug` stays `private, no-store` for reviews and
+  experiences, even with empty links or neighbors. Other anonymous post types can return
+  `public`. A linked post can become private, be unpublished or be deleted. Experience
+  neighbors can change in both directions. Author editing fields and private subjects depend
+  on the viewer.
+- **Post search** at `/api/v1/posts` can be public for anonymous empty results and lists
+  without previews. Any nonempty series preview, including on a returned root, keeps the
+  whole response private because it contains other posts' IDs, titles and slugs.
+- **Community posts** at `/api/v1/communities/:idOrSlug/posts` apply the same preview check
+  across pinned and regular results. Only a public community with no viewer qualifies for
+  sharing. Another member of the series can belong to a private community.
+- **Native backend GETs** declaring `x-voucha-client: swift` or `dotnet` bypass shared lookup
+  even without a login. This alone does not force no-store. The origin validates client
+  metadata and can select a different representation. For example, authenticated
+  `/api/v1/reports`, `/api/v1/reports/:id` and `/api/v1/communities/:idOrSlug/reports/pending`
+  map the proof reason to other for native clients. Keep those routes private.
+
+#### What could be shared
+
+- **Reviews and series.** Keep the existing anonymous post snapshots and cached series
+  membership in Valkey. The [link query](../../../backend/services/posts/review-experience-link-reads.mts)
+  and [series windows](../../../backend/services/posts/experience-series-read.mts) check each
+  member on the primary. Share only a base document that omits those fields, including in
+  embedded page data. Fetch visible links, previews and neighbors together for the displayed
+  anchors with fresh access checks and no-store. This costs a request. Keep complete detail
+  and mixed list HTML out of shared storage until a warm render after removal, privacy change
+  or unpublishing shows no stale member in markup or serialized data.
+- **Native search.** A standalone experience search returned equal JSON for web, Swift and
+  .NET in the [API fixture](../../../backend/api/v1/posts/__tests__/posts.native-experience-wire.test.mts).
+  Limit an initial candidate to this public, preview-free projection. A hit skips origin
+  validation and a trusted cache fill is exempt from it. First preserve [client and device
+  handling](request-client-info.md), rate limits and attribution on every request. Test each
+  client warming the others' entries, including errors, cookies, locale and app versions.
+  Treat client headers as declarations, never as credentials.
 
 ## Related
 

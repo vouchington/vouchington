@@ -112,6 +112,14 @@ describe('experience series community feeds', () => {
       community: privateCommunity,
       anchor,
     })
+    const listing = await createRequest()
+      .get(`/api/v1/communities/${publicCommunity.slug}/posts`)
+      .expect(200)
+    expect(listing.headers['cache-control']).toBe('private, no-store')
+    expect(listing.body.posts[publicId].experience_series_preview).toEqual([
+      expect.objectContaining({ id: publicId }),
+      expect.objectContaining({ id: anchor }),
+    ])
     const seriesPath = `/api/v1/bookmarks/experience_series/${anchor}/follow`
     await Promise.all([
       followerRequest.put(seriesPath).expect(200),
