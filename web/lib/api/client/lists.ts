@@ -13,7 +13,7 @@ export function createList(input: ListInput): Promise<ListResponseBody> {
   return clientApi.post<ListResponseBody>('/api/v1/lists', input)
 }
 
-export function updateList(listId: string, input: ListInput): Promise<ListResponseBody> {
+export function updateList(listId: string, input: Partial<ListInput>): Promise<ListResponseBody> {
   return clientApi.patch<ListResponseBody>(`/api/v1/lists/${listId}`, input)
 }
 

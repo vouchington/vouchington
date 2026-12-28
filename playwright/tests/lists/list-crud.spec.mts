@@ -5,8 +5,8 @@ import {
   insertTestRssFeed,
   insertTestTopic,
 } from '../../../backend/test-helpers/index.mts'
-import { withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo } from '../../helpers/hydration.mts'
+import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 
 test.describe('Managing a list', () => {
@@ -77,6 +77,29 @@ test.describe('Managing a list', () => {
     await expect(name).toBeEditable()
     await expect(description).toHaveValue('Summer')
     await expect(visibility).toBeChecked()
+  })
+
+  test('a rename in an older tab keeps the list private', async ({ page, withMonitoredPage }) => {
+    const user = await withCleanUser(page)
+    const list = await insertTestList({ ownerUserId: user.id, name: 'Trips', visibility: 'public' })
+    const path = `/list/${list.id}`
+    await navigateTo(page, path)
+    await withMonitoredPage(async other => {
+      await loginAsUser(other, user.id)
+      await navigateTo(other, path)
+      await other.getByTestId('list-edit').click()
+      await other.getByRole('radio', { name: 'Only you' }).click()
+      await other.getByTestId('list-form-submit').click()
+      await expect(other.getByTestId('list-form-dialog')).toHaveCount(0)
+    })
+
+    await page.getByTestId('list-edit').click()
+    await page.getByTestId('list-form-name').fill('Train trips')
+    await page.getByTestId('list-form-submit').click()
+    await expect(page.getByTestId('list-name')).toHaveText('Train trips')
+    await reloadPage(page)
+    await page.getByTestId('list-edit').click()
+    await expect(page.getByRole('radio', { name: 'Only you' })).toBeChecked()
   })
 
   test('Back after creating a list shows it on My Lists', async ({ page }) => {
