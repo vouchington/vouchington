@@ -47,7 +47,7 @@ async function tryStaleJoin(
   const response = page.waitForResponse(
     r => r.request().method() === 'POST' && new URL(r.url()).pathname === `${path}/members`,
   )
-  await join.click()
+  await join.press('Enter')
   expect((await response).status()).toBe(archived ? 403 : 409)
   await expect(page.locator('[data-sonner-toast]').first()).toContainText(
     'No puedes unirte desde esta página.',
@@ -60,9 +60,11 @@ test('a stale join shows the archive notice after the owner archives the communi
   withMonitoredPage,
 }) => {
   await tryStaleJoin(page, withMonitoredPage, 'archive')
-  await expect(page.getByTestId('community-header')).toContainText(
-    'Esta comunidad es de solo lectura.',
-  )
+  await expect(
+    page
+      .getByTestId('community-header')
+      .getByText('Archivada. Esta comunidad es de solo lectura.', { exact: true }),
+  ).toBeFocused()
 })
 
 test('a stale join offers Leave after the visitor joins in another session', async ({

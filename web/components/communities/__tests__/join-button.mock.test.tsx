@@ -186,14 +186,7 @@ describe('JoinButton — signed in', () => {
   })
 
   it('calls joinCommunity on Join click', async () => {
-    render(
-      <JoinButton
-        communitySlug='test-slug'
-        visibility='public'
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: /^join$/i }))
+    clickJoin()
 
     await waitFor(() => {
       expect(mockJoinCommunity).toHaveBeenCalledWith('test-slug')
@@ -251,6 +244,8 @@ describe('JoinButton — signed in', () => {
       'COMMUNITY_APPROVED_MEMBERS_ONLY',
       'This community is temporarily limited to approved members.',
     ],
+    [403, 'ACCOUNT_SUSPENDED', 'Your account has been suspended'],
+    [403, 'BOT_CHALLENGE_REQUIRED', 'Complete the security verification to continue.'],
     [403, 'COMMUNITY_BANNED', 'You are banned from this community.'],
     [
       409,

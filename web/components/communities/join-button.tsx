@@ -12,8 +12,10 @@ import { COMMUNITY_MEMBERSHIP_CHANGED_EVENT } from '@/lib/communities/membership
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import type { CommunityMember, CommunityVisibility } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { showJoinRejection, type useRejectedJoinFocus } from './join-rejection'
 
 interface JoinButtonProps {
+  joinFocus?: ReturnType<typeof useRejectedJoinFocus>
   communitySlug: string
   visibility: CommunityVisibility
   membership?: CommunityMember | null
@@ -23,6 +25,7 @@ interface JoinButtonProps {
 
 export default function JoinButton({
   communitySlug,
+  joinFocus,
   visibility,
   membership,
   hasPendingApplication,
@@ -68,6 +71,7 @@ export default function JoinButton({
         variant='outline'
       >
         <Link
+          ref={joinFocus?.replacement}
           href='/my/bans'
           data-pw='join-button-banned'
           prefetch={false}
@@ -83,14 +87,19 @@ export default function JoinButton({
 
   if (!isMember && isPrivate && hasPendingApplication) {
     return (
-      <Button
-        size='touchSm'
-        variant='outline'
-        disabled
-        data-pw='join-button-application-pending'
+      <span
+        ref={joinFocus?.replacement}
+        tabIndex={-1}
       >
-        {t('extracted.communities.joinButton.applicationPending_07bf3b11')}
-      </Button>
+        <Button
+          size='touchSm'
+          variant='outline'
+          disabled
+          data-pw='join-button-application-pending'
+        >
+          {t('extracted.communities.joinButton.applicationPending_07bf3b11')}
+        </Button>
+      </span>
     )
   }
 
@@ -102,6 +111,7 @@ export default function JoinButton({
         variant='outline'
       >
         <Link
+          ref={joinFocus?.replacement}
           href={createCommunityPathname(communitySlug, '/apply')}
           data-pw='join-button-apply-to-join'
           prefetch={false}
@@ -122,17 +132,9 @@ export default function JoinButton({
       refresh()
     } catch (err) {
       if (joining && err instanceof ApiError && (err.status === 403 || err.status === 409)) {
-        refresh()
-        const displayMessageByCode = {
-          COMMUNITY_APPROVED_MEMBERS_ONLY: t('shared.membership.joinApprovedOnly'),
-          COMMUNITY_BANNED: t('shared.membership.joinBanned'),
-          COMMUNITY_MEMBERSHIP_LIMIT_REACHED: t('shared.membership.joinLimitReached'),
-        }
-        onError(err, {
-          fallback: t('shared.membership.joinUnavailable'),
-          displayMessageByCode,
-          useServerMessage: err.code !== undefined && Object.hasOwn(displayMessageByCode, err.code),
-        })
+        if (joinFocus) joinFocus.refresh(refresh)
+        else refresh()
+        showJoinRejection(err, t)
         return
       }
       onError(err, {
