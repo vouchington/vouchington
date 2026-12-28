@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 function runFiles(source: string, isolation: '--isolate' | '--no-isolate' = '--isolate') {
@@ -41,7 +42,7 @@ it('closes its worker during teardown', () => {})
         '--preload',
         setup,
         '--preload',
-        './test-helpers/bun-test/worker-attachment-guard.mts',
+        fileURLToPath(import.meta.resolve('./bun-test/worker-attachment-guard.mts')),
         '--reporter=junit',
         `--reporter-outfile=${report}`,
         guarded,
