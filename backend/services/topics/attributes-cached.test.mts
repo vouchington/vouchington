@@ -16,7 +16,7 @@ import {
 import { updateCardAttributes } from './cards.mts'
 import { getTopicByAny } from './get.mts'
 import { processTopicMergeReferencePage } from './merge-reference-pages.mts'
-import { TOPIC_MERGE_SUBTYPE_TABLES } from './merge-reference-inventory.mts'
+import { topicMergeSubtypePosition } from '@voucha/test-helpers/topic-merge-subtype-positions'
 import type { TopicMergeOperationRow } from './merge-operation-types.mts'
 import { processTopicMergeReferenceStagePage } from './merge-stage-reference.mts'
 import { updateRetailerCountries } from './retailers.mts'
@@ -51,14 +51,14 @@ async function primed<T>(topicId: string, read: () => Promise<T>): Promise<T> {
 /** Runs the one merge step that writes a subtype table, in its own committed transaction. */
 async function runSubtypeStage(
   stage: 'subtype_create' | 'subtype_delete',
-  table: (typeof TOPIC_MERGE_SUBTYPE_TABLES)[number],
+  table: Parameters<typeof topicMergeSubtypePosition>[0],
   sourceId: string,
   destinationId: string,
 ) {
   const operation = {
     id: crypto.randomUUID(),
     stage,
-    stage_table_position: TOPIC_MERGE_SUBTYPE_TABLES.indexOf(table),
+    stage_table_position: topicMergeSubtypePosition(table),
     source_topic_id: sourceId,
     destination_topic_id: destinationId,
   } as TopicMergeOperationRow

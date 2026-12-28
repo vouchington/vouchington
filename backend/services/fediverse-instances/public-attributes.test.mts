@@ -9,7 +9,7 @@ import {
 import { primeValkeyCache } from '@voucha/test-helpers/prime-valkey-cache'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { caches } from '@services/entity-cache/caches'
-import { TOPIC_MERGE_SUBTYPE_TABLES } from '@services/topics/merge-reference-inventory'
+import { topicMergeSubtypePosition } from '@voucha/test-helpers/topic-merge-subtype-positions'
 import type { TopicMergeOperationRow } from '@services/topics/merge-operation-types'
 import { processTopicMergeReferenceStagePage } from '@services/topics/merge-stage-reference'
 import { getTopicByAny } from '@services/topics/get'
@@ -51,7 +51,7 @@ async function runSubtypeStage(
   const operation = {
     id: crypto.randomUUID(),
     stage,
-    stage_table_position: TOPIC_MERGE_SUBTYPE_TABLES.indexOf('fediverse_instance_topics'),
+    stage_table_position: topicMergeSubtypePosition('fediverse_instance_topics'),
     source_topic_id: sourceId,
     destination_topic_id: destinationId,
   } as TopicMergeOperationRow

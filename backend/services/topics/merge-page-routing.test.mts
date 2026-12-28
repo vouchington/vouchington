@@ -4,14 +4,15 @@ import {
   processTopicMergeCompatibilityPage,
   topicMergeCompatibilityProbeCount,
 } from './merge-preflight-pages.mts'
-import { TOPIC_MERGE_SUBTYPE_TABLES } from './merge-reference-inventory.mts'
+import { topicMergeSubtypeCases } from '@voucha/test-helpers/topic-merge-subtype-positions'
 import { deleteTopicMergeSourceSubtype } from './merge-reference-page-subtypes.mts'
 
 describe('merge page routing', () => {
-  it.each(TOPIC_MERGE_SUBTYPE_TABLES)('deletes the source subtype from %s', async table => {
+  const subtypes = topicMergeSubtypeCases()
+  it.each(subtypes)('deletes the source subtype from $table', async ({ table, position }) => {
     const { query, calls } = captureEmptyPage()
     const sourceId = crypto.randomUUID()
-    await deleteTopicMergeSourceSubtype(query, TOPIC_MERGE_SUBTYPE_TABLES.indexOf(table), sourceId)
+    await deleteTopicMergeSourceSubtype(query, position, sourceId)
     expect(calls).toEqual([
       [expect.stringContaining(`DELETE FROM ${table} WHERE topic_id = $1::uuid`), [sourceId]],
     ])
@@ -19,11 +20,7 @@ describe('merge page routing', () => {
 
   it('skips the delete beyond the last subtype', async () => {
     const { query, calls } = captureEmptyPage()
-    await deleteTopicMergeSourceSubtype(
-      query,
-      TOPIC_MERGE_SUBTYPE_TABLES.length,
-      crypto.randomUUID(),
-    )
+    await deleteTopicMergeSourceSubtype(query, subtypes.length, crypto.randomUUID())
     expect(calls).toHaveLength(0)
   })
 
