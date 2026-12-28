@@ -1422,6 +1422,9 @@ importers:
       '@modules/scopes':
         specifier: workspace:^
         version: link:../../modules/scopes
+      '@modules/token-secrets':
+        specifier: workspace:^
+        version: link:../../modules/token-secrets
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils

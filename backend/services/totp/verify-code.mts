@@ -1,7 +1,7 @@
 import { write, type TransactionQuery, type QueryExecutor } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
-import { getTotpSecretPurpose } from './create.mts'
+import { getTotpSecretPurpose } from '@modules/token-secrets/totp'
 import { matchTotpTimeStep } from './codes.mts'
 
 export async function verifyTotpCode(
