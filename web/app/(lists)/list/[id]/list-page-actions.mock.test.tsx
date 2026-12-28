@@ -1,14 +1,23 @@
+import { captureException } from '@sentry/nextjs'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
-const { mockToastSuccess, mockRouterRefresh } = vi.hoisted(() => ({
+const { mockToastError, mockToastSuccess, mockRouterRefresh } = vi.hoisted(() => ({
+  mockToastError: vi.fn<VitestLooseMock>(),
   mockToastSuccess: vi.fn<VitestLooseMock>(),
   mockRouterRefresh: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('@sentry/nextjs'), () => ({
+  captureException: vi.fn<typeof captureException>(),
+}))
+
 vi.mock(
   import('sonner'),
-  () => ({ toast: { success: mockToastSuccess } }) as unknown as typeof import('sonner'),
+  () =>
+    ({
+      toast: { success: mockToastSuccess, error: mockToastError },
+    }) as unknown as typeof import('sonner'),
 )
 vi.mock(
   import('next/navigation'),
@@ -61,6 +70,7 @@ const makeList = (id: string) => ({
 describe('ListPageActions', () => {
   beforeEach(() => {
     mockToastSuccess.mockReset()
+    mockToastError.mockReset()
     mockRouterRefresh.mockReset()
     Object.assign(navigator, {
       clipboard: { writeText: vi.fn<VitestLooseMock>().mockResolvedValue(undefined) },
@@ -92,6 +102,16 @@ describe('ListPageActions', () => {
     await copied.promise
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://example.com/list/list-abc')
     expect(mockToastSuccess).toHaveBeenCalledWith('Link copied')
+  })
+
+  it('reports the original clipboard failure and shows only the translated fallback', async () => {
+    const failure = new Error('Browser blocked clipboard access')
+    vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(failure)
+    render(<ListPageActions list={makeList('list-abc')} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Failed to copy to clipboard'))
+    expect(captureException).toHaveBeenCalledWith(failure, {})
+    expect(mockToastSuccess).not.toHaveBeenCalled()
   })
 
   it('opens import dialog when import button clicked', () => {
