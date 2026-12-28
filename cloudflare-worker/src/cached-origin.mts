@@ -134,7 +134,7 @@ export class CachedOrigin extends WorkerEntrypoint<Env, CachedOriginProps> {
     if ('error' in originFetch) return originFetch.error
     const { response: originResponse } = originFetch
 
-    const finalized = finalizeCachedOriginResponse(originResponse, {
+    const finalized = await finalizeCachedOriginResponse(originResponse, {
       audience,
       env,
       pathname: url.pathname,
