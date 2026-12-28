@@ -111,6 +111,9 @@ describe('ListFormDialog', () => {
 
     fireEvent.keyDown(nameField(), { key: 'Escape' })
     expect(onClose).not.toHaveBeenCalled()
+    expect(nameField()).toBeDisabled()
+    expect(screen.getByRole('textbox', { name: 'Description (optional)' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Anyone with the link' })).toBeDisabled()
 
     saving.resolve({ list })
     await expect(saved).resolves.toStrictEqual(list)
@@ -153,5 +156,8 @@ describe('ListFormDialog', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Create list' })).toBeEnabled())
     expect(onError).toHaveBeenCalledOnce()
     expect(nameField()).toHaveValue('Reading')
+    expect(nameField()).toBeEnabled()
+    expect(screen.getByRole('textbox', { name: 'Description (optional)' })).toBeEnabled()
+    expect(screen.getByRole('radio', { name: 'Anyone with the link' })).toBeEnabled()
   })
 })
