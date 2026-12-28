@@ -17,15 +17,20 @@ export async function lockPost(
   const run = async (query: TransactionQuery): Promise<LockResult> => {
     const { rows } = await query<{ community_id: string | null; created_by_id: string | null }>(
       sql`/* lockPost:insert */
-      INSERT INTO post_locks (post_id, locked_by_id)
-      SELECT p.id, ${lockedById}
-      FROM posts p
-      WHERE p.id = ${postId}
-        AND p.deleted_at IS NULL
-      ON CONFLICT (post_id) WHERE lifted_at IS NULL DO NOTHING
-      RETURNING
-        (SELECT community_id FROM posts WHERE id = post_locks.post_id) AS community_id,
-        (SELECT created_by_id FROM posts WHERE id = post_locks.post_id) AS created_by_id
+      WITH target AS (
+        SELECT id, community_id, created_by_id
+        FROM posts
+        WHERE id = ${postId}
+          AND deleted_at IS NULL
+      ), locked AS (
+        INSERT INTO post_locks (post_id, locked_by_id)
+        SELECT id, ${lockedById} FROM target
+        ON CONFLICT (post_id) WHERE lifted_at IS NULL DO NOTHING
+        RETURNING post_id
+      )
+      SELECT target.community_id, target.created_by_id
+      FROM target
+      JOIN locked ON locked.post_id = target.id
       `,
     )
     return rows[0] ?? null
