@@ -100,26 +100,16 @@ describe('AppealsClient — rendering and staff actions', () => {
 
   it('calls approveAppeal when Approve is clicked', async () => {
     h.mockApproveAppeal.mockResolvedValueOnce({ appeal: makeAppeal({ approved_at: 'x' }) })
-    h.mockUpdateAppealDraft.mockResolvedValueOnce({ appeal: makeAppeal() })
     await openStaffClient()
     await clickApprove()
     expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1')
   })
 
   it('calls onError when approveAppeal fails', async () => {
-    const err = new Error('Network error')
-    h.mockApproveAppeal.mockRejectedValueOnce(err)
-    h.mockUpdateAppealDraft.mockResolvedValueOnce({ appeal: makeAppeal() })
+    h.mockApproveAppeal.mockRejectedValueOnce(new Error('Network error'))
     await openStaffClient()
     await clickApprove()
     expect(h.mockOnError).toHaveBeenCalled()
-  })
-
-  it('updates public_response in state when draft is edited', async () => {
-    await openStaffClient()
-    const textarea = screen.getByPlaceholderText('Edit the public response...')
-    fireEvent.change(textarea, { target: { value: 'Updated draft text' } })
-    expect((textarea as HTMLTextAreaElement).value).toBe('Updated draft text')
   })
 
   it('calls sendAppealResolution when Send is clicked', async () => {
@@ -283,11 +273,11 @@ describe('AppealsClient — rendering and staff actions', () => {
     })
     await openStaffClient()
     const textarea = screen.getByPlaceholderText('Edit the public response...')
-    fireEvent.change(textarea, { target: { value: 'New draft' } })
+    const draft = { public_response: 'New draft' }
+    fireEvent.change(textarea, { target: { value: draft.public_response } })
     await clickApprove()
-    expect(h.mockUpdateAppealDraft).toHaveBeenCalledWith('appeal-1', {
-      public_response: 'New draft',
-    })
+    expect(textarea).toHaveValue(draft.public_response)
+    expect(h.mockUpdateAppealDraft).toHaveBeenCalledWith('appeal-1', draft)
     expect(textarea).toBeDisabled()
     expect(h.mockApproveAppeal).not.toHaveBeenCalled()
     await act(async () => save.resolve())
