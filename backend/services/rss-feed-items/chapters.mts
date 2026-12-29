@@ -4,7 +4,7 @@ import { isPublicHostname, normalizeUrlForUrlTable } from '@modules/utils/urls'
 import { safeFetch, UnsafeUrlError } from 'ssrf-guard/node'
 import { recordValue, stringValue } from './chapters-values.mts'
 import { normalizePodcastChapters, type PodcastChapter } from './chapters-normalize.mts'
-import { getRssFeedItemByIdCachedBatch } from './get-cached.mts'
+import { getCachedItemRows } from './get-cached.mts'
 import { ValkeyCache } from '@data-stores/valkey/cache'
 import { stableSerialize } from '@services/entity-cache/search-cache'
 import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
@@ -39,7 +39,7 @@ const readChapters = chapterCache.cacheGetByAny(downloadChapters)
 export async function getPodcastEpisodeChaptersById(
   rssFeedItemId: string,
 ): Promise<PodcastChapter[] | null> {
-  const [item] = await getRssFeedItemByIdCachedBatch([rssFeedItemId])
+  const [item] = await getCachedItemRows([rssFeedItemId])
   if (!item) return []
 
   const chaptersUrl = normalizedHttpsUrl(item.data.chapters_url)

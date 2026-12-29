@@ -7,15 +7,23 @@ import { refreshFeedReferences } from './feed-references.mts'
 import { getRssFeedById } from '@services/rss-feeds/get'
 import { getRssFeedsByIdBatch } from '@services/rss-feeds/get-batch'
 import { searchRssFeedRefs, type SearchRssFeedsOptions } from '@services/rss-feeds/search'
-import type { RssFeedSearchRow } from '@services/rss-feeds/types'
+import type { RssFeedSearchRow, ViewRssFeed } from '@services/rss-feeds/types'
 
 // Do not import search-caches.mts here. It eagerly loads the other search domains.
 // Import this prefix directly to avoid eagerly loading the other search domains.
 
-export async function getRssFeedByIdCachedBatch(ids: string[]) {
-  const hosts = new Map<string, ViewHostname>()
+export async function getRssFeedByIdCachedBatch(
+  ids: string[],
+  freshFeeds = new Map<string, ViewRssFeed>(),
+  hosts = new Map<string, ViewHostname>(),
+) {
   const getFeedRows = caches.rss_feeds.cacheGetByAnyBatch(
-    fillFromPrimary((misses: string[]) => getRssFeedsByIdBatch(misses, {}, { hosts })),
+    fillFromPrimary(async (misses: string[]) => {
+      const missing = misses.filter(id => !freshFeeds.has(id))
+      const loaded = await getRssFeedsByIdBatch(missing, {}, { hosts })
+      for (const feed of loaded) if (feed) freshFeeds.set(feed.id, feed)
+      return misses.map(id => freshFeeds.get(id) ?? null)
+    }),
   )
   return refreshFeedReferences(await getFeedRows(ids), hosts)
 }
