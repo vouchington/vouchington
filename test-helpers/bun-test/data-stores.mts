@@ -7,7 +7,7 @@ import { storeWorkerCount } from './data-store-batches.mts'
 import { runWebChild } from './web-child.mts'
 
 const root = resolve(import.meta.dirname, '../..')
-export async function runDataStores(args: string[]) {
+export async function runDataStores(args: string[], run = runWebChild) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
@@ -56,8 +56,7 @@ export async function runDataStores(args: string[]) {
   const reports = resolve(values.reports)
   mkdirSync(reports)
   console.warn('Diagnostic only. Each batch starts new workers with fresh leak history.')
-  Object.assign(process.env, test.env, { BUN_TEST_PROJECT_ALIASES: '[]' })
-  const result = await runWebChild(
+  const result = await run(
     process.execPath,
     [
       'test-helpers/bun-test/run-with-aws-emulator.mts',
@@ -71,6 +70,7 @@ export async function runDataStores(args: string[]) {
     {
       cwd: root,
       setup: async () => {
+        Object.assign(process.env, test.env, { BUN_TEST_PROJECT_ALIASES: '[]' })
         await import('./register-backend-aliases.mts')
         const stores = await import('../vitest.setup.data-stores.mts')
         try {
