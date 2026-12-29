@@ -13,17 +13,6 @@ export const nativeHostname = {
   topic_id: 'topic-1',
 }
 
-export const nativeModeratedHostname = {
-  ...nativeHostname,
-  is_blocked: false,
-  is_crawlable: true,
-  should_follow_link_rel: true,
-  should_skip_web_risk: false,
-  votes_count_down: 2,
-  votes_count_up: 12,
-  votes_score_net: 10,
-}
-
 export const nativeDomainTopic = {
   __entity_type: 'topic',
   id: 'topic-1',
@@ -61,7 +50,7 @@ export const nativePageInfo = { end_cursor: null, has_next_page: false, start_cu
 export const nativeTopUrl = {
   __entity_type: 'url',
   canonical_url_id: null,
-  hostname: nativeModeratedHostname,
+  hostname: nativeHostname,
   id: 'url-1',
   pathname: '/guides/native-clients',
   search_params: {},

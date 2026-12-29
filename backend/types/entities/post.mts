@@ -1,6 +1,7 @@
 import type { TopicRecommendationInputFields } from './topic-recommendation-input.mts'
 import type { PublicContentProvenance, StaffContentProvenance } from './content-provenance.mts'
 import type { BasicUser } from './user.mts'
+import type { Topic } from './topic.mts'
 import type { ExperienceSeriesPostFields } from './experience.mts'
 
 export type ClearanceStatus = 'pending' | 'approved' | 'rejected' | 'in_review'
@@ -107,16 +108,8 @@ export type Post = ExperienceSeriesPostFields & {
     topic_markdown: string | null
     aliases: string[]
     hostname_id: string | null
-    hostname: {
-      __entity_type: 'hostname'
-      id: string
-      hostname: string
-    } | null
-    hostnames: Array<{
-      __entity_type: 'hostname'
-      id: string
-      hostname: string
-    }>
+    hostname: NonNullable<Topic['hostname']> | null
+    hostnames: Array<NonNullable<Topic['hostname']>>
     topic_type: 'topic' | 'referral_program' | 'card'
     example_referral_link: string | null
     landing_page_urls: string[]

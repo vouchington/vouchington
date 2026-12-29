@@ -1,4 +1,4 @@
-import type { ViewHostname } from '@services/urls-hostnames/types'
+import type { PublicViewHostname, ViewHostname } from '@services/urls-hostnames/types'
 
 export type ViewUrl = {
   __entity_type: 'url'
@@ -9,3 +9,6 @@ export type ViewUrl = {
   pathname: string
   search_params: Record<string, string>
 }
+
+/** A URL embedded in another record, whose website carries only its public fields. */
+export type EmbeddedViewUrl = Omit<ViewUrl, 'hostname'> & { hostname: PublicViewHostname }

@@ -28,13 +28,6 @@ const completeHostname = (id: string) => ({
   id,
   hostname: `${id}.example.com`,
   topic_id: null,
-  is_blocked: false,
-  is_crawlable: true,
-  should_skip_web_risk: false,
-  should_follow_link_rel: true,
-  votes_score_net: 0,
-  votes_count_up: 0,
-  votes_count_down: 0,
 })
 
 const completeRssFeed = (id: string) => ({

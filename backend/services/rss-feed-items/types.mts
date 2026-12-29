@@ -1,4 +1,4 @@
-import type { ViewUrl } from '@services/urls/types'
+import type { EmbeddedViewUrl } from '@services/urls/types'
 import type { RssFeedRow, ViewRssFeed } from '@voucha/types/entities/rss-feed'
 import type { Topic } from '@services/topics/types'
 import type { RssFeedItemsResult } from '@voucha/types/entities/rss-feed-item-search'
@@ -10,7 +10,7 @@ export type ViewRssFeedItem = {
   published_at: Date
   media_type?: 'article' | 'audio' | 'video'
   data: RssFeedItemToUpsert
-  url: ViewUrl
+  url: EmbeddedViewUrl
   rss_feed: ViewRssFeed
   rss_feed_sources?: ViewRssFeed[]
   categories: Array<{

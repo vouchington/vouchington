@@ -45,3 +45,18 @@ export function toPublicViewHostname(hostname: ViewHostname): PublicViewHostname
   } = hostnameWithoutElection
   return publicHostname
 }
+
+/** The website record a reply carries: moderation settings for staff, public fields otherwise. */
+export function toViewerHostname(
+  hostname: ViewHostname,
+  canSeeModeration: boolean,
+): ViewHostnameWithoutElection | PublicViewHostname {
+  return canSeeModeration ? stripHostnameElectionFields(hostname) : toPublicViewHostname(hostname)
+}
+
+export function withViewerHostname<T extends { hostname: ViewHostname }>(
+  url: T,
+  canSeeModeration: boolean,
+) {
+  return { ...url, hostname: toViewerHostname(url.hostname, canSeeModeration) }
+}

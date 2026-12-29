@@ -12,6 +12,7 @@ import {
   currentUserCanViewHostname,
   stripHostnameElectionFields,
   toPublicViewHostname,
+  withViewerHostname,
   updateUrlHostname,
   searchBlockedHostnames,
 } from '@services/urls-hostnames'
@@ -106,7 +107,7 @@ app.route('/api/v1/hostnames/:id').get(async ctx => {
 
   const detail = {
     topic,
-    top_urls: topUrls,
+    top_urls: topUrls.map(url => withViewerHostname(url, canSeeModeration)),
     rss_feeds: rssFeeds,
     hostname_election: hostnameElection,
     election_vote: electionVote,

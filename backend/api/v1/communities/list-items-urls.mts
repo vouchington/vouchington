@@ -18,6 +18,10 @@ import {
   searchCommunityListItems,
 } from '@services/communities'
 import { getUrlsByIdCachedBatch } from '@services/entity-fetch'
+import {
+  currentUserCanFilterHostnameModeration,
+  withViewerHostname,
+} from '@services/urls-hostnames'
 import { indexById } from '@modules/utils'
 
 app
@@ -46,6 +50,7 @@ app
 
     setAnonymousPublicCacheHeaders(ctx, currentUser)
 
+    const canSeeModeration = currentUserCanFilterHostnameModeration(currentUser)
     const output: Record<string, unknown> = {
       results: result.results.map(item => ({
         __entity_type: 'community_list_item' as const,
@@ -55,7 +60,7 @@ app
       community_list_items: indexById(result.results),
       urls: getUrlsByIdCachedBatch(entityIds).then(urls =>
         urls.reduce<Record<string, unknown>>((acc, url) => {
-          if (url) acc[url.id] = url
+          if (url) acc[url.id] = withViewerHostname(url, canSeeModeration)
           return acc
         }, {}),
       ),
