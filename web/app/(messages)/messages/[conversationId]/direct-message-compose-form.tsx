@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -105,7 +106,7 @@ export function DirectMessageComposeForm({
         void handleSend()
       }}
     >
-      <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- left to the open message reply change, #10785
+      <Textarea
         ref={inputRef}
         aria-label={t('extracted.conversationid.conversationPageClient.directMessage_cd3e1605')}
         placeholder={t('extracted.conversationid.conversationPageClient.writeAMessage_dc9f3f9f')}
@@ -114,6 +115,7 @@ export function DirectMessageComposeForm({
         readOnly={sending}
         data-pw='dm-compose-input'
       />
+      <UnsavedChangesGuard dirty={text.trim() !== ''} />
       <Button
         type='submit'
         disabled={sending || !text.trim()}

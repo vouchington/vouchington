@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import {
   makeThread,
   mockGetModmailMessagesClient,
