@@ -67,6 +67,7 @@ export function PostFilters({
     : undefined
   return (
     <ListFilters
+      searchKind='posts'
       placeholder={t('extracted.posts.postFilters.searchByTextOrTopic_a76eda0f')}
       defaultSort={defaultSort}
       sortOptions={resolvedSortOptions}
@@ -98,7 +99,12 @@ export function PostFilters({
           }
         />
       )}
-      {showHackerNewsFilter ? <HackerNewsFilterToggle boundPostTimeRange={showTimeRange} /> : null}
+      {showHackerNewsFilter ? (
+        <HackerNewsFilterToggle
+          searchKind='posts'
+          boundPostTimeRange={showTimeRange}
+        />
+      ) : null}
     </ListFilters>
   )
 }

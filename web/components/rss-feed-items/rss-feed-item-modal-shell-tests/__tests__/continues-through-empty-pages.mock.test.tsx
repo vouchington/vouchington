@@ -68,7 +68,10 @@ describe('RSS modal continuation', () => {
     expect(mockNav.push).not.toHaveBeenCalled()
 
     rerender(modal(['item-3', 'item-4'], null))
-    expect(mockNav.push).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('rss_item=item-4'))
+    expect(mockNav.push).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('rss_item=item-4'),
+      'key',
+    )
   })
 
   it('pauses after the empty-page limit and resumes on the next press', () => {
@@ -87,7 +90,10 @@ describe('RSS modal continuation', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight' })
     expect(loadMore).toHaveBeenCalledTimes(MAX_CONSECUTIVE_EMPTY_PAGES + 1)
     rerender(modal(['item-3', 'item-4'], null))
-    expect(mockNav.push).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('rss_item=item-4'))
+    expect(mockNav.push).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('rss_item=item-4'),
+      'key',
+    )
   })
 
   it.each([{ nextIds: [] }, { nextIds: ['item-4'] }])(

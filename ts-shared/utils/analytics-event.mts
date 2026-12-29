@@ -17,6 +17,67 @@ export type AnalyticsEvent =
       utm_content?: string
     }
   | ({ type: 'click' } & ClickFields)
+  | InteractionEvent
+
+export const INTERACTION_TEXT_LIMIT = 500
+
+export type SearchKind =
+  | 'news'
+  | 'videos'
+  | 'podcast-episodes'
+  | 'posts'
+  | 'topics'
+  | 'sources'
+  | 'communities'
+  | 'topic-recommendations'
+  | 'users'
+  | 'urls'
+  | 'topic-aliases'
+  | 'web-search'
+  | 'domains'
+  | 'fediverse'
+  | 'top-hashtags'
+
+export type FilterKind =
+  | SearchKind
+  | 'rss-feed-categories'
+  | 'command'
+  | 'referral-links'
+  | 'bookmarks'
+
+export type InteractionEvent =
+  | {
+      type: 'open'
+      method?: 'click' | 'button' | 'key'
+      target_kind: 'rss_feed_item'
+      target_id: string
+    }
+  | {
+      type: 'close'
+      method: 'click' | 'button' | 'key'
+      target_kind: 'rss_feed_item'
+      target_id: string
+    }
+  | { type: 'play'; target_kind: 'rss_feed_item' | 'post'; target_id: string }
+  | { type: 'search'; search_kind: SearchKind; search_text: string }
+  | {
+      type: 'filter'
+      search_kind: FilterKind
+      filter_name:
+        | 'sort'
+        | 'hacker_news'
+        | 'time_range'
+        | 'publisher_type'
+        | 'status'
+        | 'mapping'
+        | 'blocked'
+        | 'crawlable'
+        | 'provider'
+        | 'tab'
+        | 'feed_type'
+        | 'media_type'
+      filter_value: string
+    }
 
 export type ClickFields =
   | {

@@ -2,6 +2,7 @@
 
 // Global search dialog with entity-type tabs and page shortcut autocomplete.
 
+import { recordFilter } from '@/lib/api/client/reader-interaction'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -117,20 +118,19 @@ export function CommandSearch({
       }
       event.preventDefault()
       event.stopPropagation()
-      setActiveTab(prev => {
-        const currentIndex = searchTabs.findIndex(tab => tab.value === prev)
-        const nextIndex =
-          event.key === 'ArrowRight'
-            ? (currentIndex + 1) % searchTabs.length
-            : (currentIndex - 1 + searchTabs.length) % searchTabs.length
-        return searchTabs[nextIndex]!.value
-      })
+      function adjacent(prev: SearchTab) {
+        const index = searchTabs.findIndex(tab => tab.value === prev)
+        const delta = event.key === 'ArrowRight' ? 1 : -1
+        return searchTabs[(index + delta + searchTabs.length) % searchTabs.length]!.value
+      }
+      setActiveTab(adjacent)
+      recordFilter('command', 'tab', adjacent(activeTab))
     }
 
     // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- arrow keys, and a letter only with Ctrl or Cmd
     document.addEventListener('keydown', onKeyDown, true)
     return () => document.removeEventListener('keydown', onKeyDown, true)
-  }, [inputRef, open, searchTabs])
+  }, [activeTab, inputRef, open, searchTabs])
 
   return (
     <CommandDialog

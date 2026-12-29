@@ -22,6 +22,7 @@ describe('ClientSearchForm', () => {
   it('submits searches through the Next router', () => {
     render(
       <ClientSearchForm
+        searchKind='topic-aliases'
         searchParamName='q'
         placeholder='Search aliases...'
         label='Search aliases'
@@ -39,6 +40,7 @@ describe('ClientSearchForm', () => {
 
     render(
       <ClientSearchForm
+        searchKind='urls'
         searchParamName='query'
         placeholder='Search URLs...'
         label='Search URLs'
@@ -58,6 +60,7 @@ describe('ClientSearchForm', () => {
 
     render(
       <ClientSearchForm
+        searchKind='topic-aliases'
         searchParamName='q'
         defaultValue='venmo'
         placeholder='Search aliases...'
@@ -76,6 +79,7 @@ describe('ClientSearchForm', () => {
   it('submits the search via Enter on the input through the Next router', () => {
     render(
       <ClientSearchForm
+        searchKind='topic-aliases'
         searchParamName='q'
         placeholder='Search aliases...'
         label='Search aliases'
@@ -94,6 +98,7 @@ describe('ClientSearchForm', () => {
   it('renders a visible mobile-safe submit button', () => {
     render(
       <ClientSearchForm
+        searchKind='topic-aliases'
         searchParamName='q'
         placeholder='Search aliases...'
         label='Search aliases'
@@ -107,6 +112,7 @@ describe('ClientSearchForm', () => {
   it('preserves input focus when defaultValue updates after submit', () => {
     const { rerender } = render(
       <ClientSearchForm
+        searchKind='topic-aliases'
         searchParamName='q'
         placeholder='Search aliases...'
         label='Search aliases'
@@ -121,6 +127,7 @@ describe('ClientSearchForm', () => {
     window.history.pushState({}, '', '/topics/aliases?q=venmo')
     rerender(
       <ClientSearchForm
+        searchKind='topic-aliases'
         searchParamName='q'
         defaultValue='venmo'
         placeholder='Search aliases...'
@@ -137,6 +144,7 @@ describe('ClientSearchForm', () => {
 
     render(
       <ClientSearchForm
+        searchKind='topic-aliases'
         searchParamName='q'
         defaultValue='venmo'
         placeholder='Search aliases...'

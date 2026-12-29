@@ -44,6 +44,7 @@ export default async function UsersPage({ searchParams }: PageProps) {
           description={t('extracted.users.page.searchForUserProfiles_3c7a5e91')}
         />
         <ClientSearchForm
+          searchKind='users'
           searchParamName='q'
           defaultValue={query}
           placeholder={

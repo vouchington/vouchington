@@ -1,5 +1,6 @@
 'use client'
 
+import { recordModal } from '@/lib/api/client/reader-interaction'
 import dynamic from 'next/dynamic'
 import { useSearchParams } from 'next/navigation'
 import { useMemo, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
@@ -53,8 +54,10 @@ export function RssItemNavigation({
     }
   }, [])
 
+  const currentId = (item?.response ?? initialResponse)?.rss_feed_item.id
+
   const push = useCallback(
-    (url: string) => {
+    (url: string, method: 'button' | 'key' = 'button') => {
       request.current?.abort()
       const id = new URL(url, window.location.href).searchParams.get(RSS_ITEM_PARAM)
       setError(undefined)
@@ -72,6 +75,11 @@ export function RssItemNavigation({
           const response = await fetchRssFeedItem(itemId, signal)
           signal.throwIfAborted()
           setItem({ response, url })
+          const nextId = response.rss_feed_item.id
+          if (currentId && currentId !== nextId) {
+            recordModal('close', currentId, method)
+            recordModal('open', nextId, method)
+          }
         } catch (err) {
           if (controller.signal.aborted) return
           setError(
@@ -85,7 +93,7 @@ export function RssItemNavigation({
       }
       void navigate(id)
     },
-    [t],
+    [t, currentId],
   )
 
   const value = useMemo(() => ({ push, error }), [push, error])

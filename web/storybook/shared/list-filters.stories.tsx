@@ -25,6 +25,7 @@ export const Default: Story = {
   render: () => (
     <Frame>
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={sortOptions}
@@ -37,6 +38,7 @@ export const WithChildren: Story = {
   render: () => (
     <Frame>
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={sortOptions}
@@ -58,6 +60,7 @@ export const SearchOnly: Story = {
   render: () => (
     <Frame>
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={sortOptions}
@@ -71,6 +74,7 @@ export const SortOnly: Story = {
   render: () => (
     <Frame>
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={sortOptions}

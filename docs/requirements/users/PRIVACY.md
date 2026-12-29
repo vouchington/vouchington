@@ -17,6 +17,12 @@ the raw destination URL with the click. The retention
 policy covers 30 days for these clicks and 365 days for landing-page item clicks.
 Production expiry requires Athena cleanup to be enabled.
 
+We store the text of submitted searches and changed filter values (up to 500 characters
+each) for 30 days with your session ID and, when signed in, your user ID. Search text
+can contain personal details. We do not record text as you type. The same IDs and
+30-day policy apply to article modal opens and closes and media playback starts.
+Production expiry requires Athena cleanup to be enabled.
+
 Only the originating signed-out session can read its [recently viewed lists](../../overview/architecture/reference-tier-3-backend-valkey-cache.md#recently-viewed).
 At sign-in, that history moves to the account. Global Privacy Control also prevents
 collection reads and the sign-in transfer. Shared HTML never includes a session’s lists.

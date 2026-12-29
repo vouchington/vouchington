@@ -105,7 +105,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
             }
           })}
         />
-        <NewsFilters />
+        <NewsFilters searchKind='news' />
       </div>
       {await renderStreamedSection(!!currentUser, request, t, newsData =>
         isListSearchErrorResult(newsData) ? (

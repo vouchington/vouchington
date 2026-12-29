@@ -53982,6 +53982,117 @@
                 {
                   "additionalProperties": false,
                   "properties": {
+                    "type": { "const": "open" },
+                    "method": { "type": "string", "enum": ["click", "button", "key"] },
+                    "target_kind": { "const": "rss_feed_item" },
+                    "target_id": { "type": "string", "format": "uuid" }
+                  },
+                  "required": ["type", "target_kind", "target_id"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": { "const": "close" },
+                    "method": { "type": "string", "enum": ["click", "button", "key"] },
+                    "target_kind": { "const": "rss_feed_item" },
+                    "target_id": { "type": "string", "format": "uuid" }
+                  },
+                  "required": ["type", "method", "target_kind", "target_id"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": { "const": "play" },
+                    "target_kind": { "type": "string", "enum": ["rss_feed_item", "post"] },
+                    "target_id": { "type": "string", "format": "uuid" }
+                  },
+                  "required": ["type", "target_kind", "target_id"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": { "const": "search" },
+                    "search_kind": {
+                      "type": "string",
+                      "enum": [
+                        "news",
+                        "videos",
+                        "podcast-episodes",
+                        "posts",
+                        "topics",
+                        "sources",
+                        "communities",
+                        "topic-recommendations",
+                        "users",
+                        "urls",
+                        "topic-aliases",
+                        "web-search",
+                        "domains",
+                        "fediverse",
+                        "top-hashtags"
+                      ]
+                    },
+                    "search_text": { "type": "string", "maxLength": 500, "minLength": 1 }
+                  },
+                  "required": ["type", "search_kind", "search_text"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": { "const": "filter" },
+                    "search_kind": {
+                      "type": "string",
+                      "enum": [
+                        "news",
+                        "videos",
+                        "podcast-episodes",
+                        "posts",
+                        "topics",
+                        "sources",
+                        "communities",
+                        "topic-recommendations",
+                        "users",
+                        "urls",
+                        "topic-aliases",
+                        "web-search",
+                        "domains",
+                        "fediverse",
+                        "top-hashtags",
+                        "rss-feed-categories",
+                        "command",
+                        "referral-links",
+                        "bookmarks"
+                      ]
+                    },
+                    "filter_name": {
+                      "type": "string",
+                      "enum": [
+                        "sort",
+                        "hacker_news",
+                        "time_range",
+                        "publisher_type",
+                        "status",
+                        "mapping",
+                        "blocked",
+                        "crawlable",
+                        "provider",
+                        "tab",
+                        "feed_type",
+                        "media_type"
+                      ]
+                    },
+                    "filter_value": { "type": "string", "maxLength": 500, "minLength": 1 }
+                  },
+                  "required": ["type", "search_kind", "filter_name", "filter_value"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
                     "page_id": {
                       "format": "uuid",
                       "type": "string"

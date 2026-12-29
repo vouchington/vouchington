@@ -15,10 +15,13 @@ import {
   DialogTriggerBase as DialogTrigger,
 } from '@/components/dialog-primitives'
 
-function DialogCloseButton() {
+function DialogCloseButton({ onClick }: { onClick?: () => void }) {
   const t = useTranslations()
   return (
-    <DialogClose className='absolute right-4 top-4 inline-flex h-6 w-6 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground'>
+    <DialogClose
+      onClick={onClick}
+      className='absolute right-4 top-4 inline-flex h-6 w-6 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground'
+    >
       <X className='h-4 w-4' />
       <span className='sr-only'>{t('extracted.ui.dialog.close_7d9eb7ac')}</span>
     </DialogClose>
@@ -28,16 +31,18 @@ function DialogCloseButton() {
 function DialogContent({
   children,
   hideCloseButton,
+  onCloseButtonClick,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   ref?: React.Ref<React.ComponentRef<typeof DialogPrimitive.Content>>
+  onCloseButtonClick?: () => void
   hideCloseButton?: boolean
   hideOverlay?: boolean
 }) {
   return (
     <DialogContentBase {...props}>
       {children}
-      {!hideCloseButton && <DialogCloseButton />}
+      {!hideCloseButton && <DialogCloseButton onClick={onCloseButtonClick} />}
     </DialogContentBase>
   )
 }

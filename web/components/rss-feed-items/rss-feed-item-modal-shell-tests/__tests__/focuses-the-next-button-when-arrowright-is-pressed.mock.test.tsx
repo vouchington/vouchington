@@ -154,7 +154,7 @@ describe('RssFeedItemModalShell', () => {
 
     window.dispatchEvent(new window.CustomEvent('rss-item-hidden', { detail: { id: 'item-1' } }))
 
-    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next')
+    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next', 'button')
   })
 
   it('navigates to closeUrl when rss-item-hidden fires for the current item with no next', () => {

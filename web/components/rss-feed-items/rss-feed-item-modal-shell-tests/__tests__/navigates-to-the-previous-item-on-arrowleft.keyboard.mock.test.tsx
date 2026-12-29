@@ -55,7 +55,7 @@ describe('RssFeedItemModalShell keyboard navigation', () => {
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
 
-    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=prev')
+    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=prev', 'key')
   })
 
   it('navigates to the next item on ArrowRight', () => {
@@ -71,7 +71,7 @@ describe('RssFeedItemModalShell keyboard navigation', () => {
 
     fireEvent.keyDown(window, { key: 'ArrowRight' })
 
-    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next')
+    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next', 'key')
   })
 
   it('focuses the Previous button when ArrowLeft is pressed', () => {

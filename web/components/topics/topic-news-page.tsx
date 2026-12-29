@@ -44,7 +44,7 @@ export async function renderTopicNewsPage({
     <div className='space-y-4'>
       <RecentlyViewedAside />
       <div className='min-h-11'>
-        <NewsFilters />
+        <NewsFilters searchKind='news' />
       </div>
       {await renderStreamedSection(!!stream && !!currentUser, request, t, dataResult =>
         isListSearchErrorResult(dataResult) ? (

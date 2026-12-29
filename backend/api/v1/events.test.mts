@@ -40,6 +40,41 @@ describe('POST /api/v1/events', () => {
     }
   })
 
+  it('stores interactions independently of malformed siblings', async () => {
+    const sid = v7()
+    const { id: uid } = await createTestUserDirect()
+    const request = await sessionRequest(sid, uid)
+    const target = { target_kind: 'rss_feed_item', target_id: v7() }
+    const search = { type: 'search', search_kind: 'news', search_text: '😀'.repeat(500) }
+    const filter = {
+      type: 'filter',
+      search_kind: 'news',
+      filter_name: 'hacker_news',
+      filter_value: '1',
+    }
+    const valid = [
+      { type: 'open', ...target },
+      { type: 'close', method: 'key', ...target },
+      { type: 'play', target_kind: 'post', target_id: v7() },
+      search,
+      filter,
+    ]
+    const events = [
+      valid[0],
+      { ...search, method: 'key' },
+      ...valid.slice(1),
+      { ...filter, filter_value: 'x'.repeat(501) },
+      { ...search, search_text: 'x'.repeat(501) },
+      { type: 'play', ...target, method: 'click' },
+      { type: 'close', ...target },
+    ]
+    await request.post('/api/v1/events').send({ events }).expect(200, { accepted: 5, rejected: 5 })
+    await flushTestAnalytics()
+    expect(await readAnalyticsRows('web_interaction', { session_id: sid })).toMatchObject(
+      valid.map(({ type, ...fields }) => ({ ...fields, interaction: type, user_id: uid })),
+    )
+  })
+
   it('accepts the All tab batch without a target ID and stores only the RSS item as identity of the link', async () => {
     const sid = v7()
     const request = await sessionRequest(sid)

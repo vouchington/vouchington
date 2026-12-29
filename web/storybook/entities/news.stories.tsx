@@ -70,7 +70,7 @@ export const ClusterListPageLoggedInNoStoryPost: Story = {
 export const ListForm: Story = {
   render: () => (
     <EntityStoryFrame title='News filters'>
-      <NewsFilters />
+      <NewsFilters searchKind='news' />
     </EntityStoryFrame>
   ),
 }

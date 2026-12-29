@@ -1,5 +1,6 @@
 'use client'
 
+import { recordFilter } from '@/lib/api/client/reader-interaction'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { ButtonGroup } from '@/components/ui/button-group'
@@ -34,6 +35,10 @@ export function RssBookmarkTypeFilter({ listType }: { listType: 'saved' | 'hidde
           >
             <Link
               href={href}
+              onNavigate={() => {
+                if (!isActive)
+                  recordFilter('bookmarks', 'media_type', tab.hrefBase.slice('/my/'.length))
+              }}
               prefetch={false}
             >
               {t(tab.labelKey)}

@@ -1,5 +1,6 @@
 'use client'
 
+import { recordFilter } from '@/lib/api/client/reader-interaction'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 import { ListFilters } from '@/components/shared/list-filters'
@@ -45,11 +46,13 @@ function TopicRecommendationFiltersContent() {
       params.set('status', value)
     }
     params.delete('after')
+    if (value !== currentStatus) recordFilter('topic-recommendations', 'status', value)
     push(`?${params.toString()}`, { scroll: false })
   }
 
   return (
     <ListFilters
+      searchKind='topic-recommendations'
       defaultSort=''
       sortOptions={[]}
       showSort={false}

@@ -12,6 +12,7 @@ type Story = StoryObj<typeof meta>
 
 const filters = (
   <ListFilters
+    searchKind='posts'
     placeholder='Search posts...'
     defaultSort='new'
     sortOptions={[{ label: 'New', value: 'new' }]}

@@ -1,4 +1,5 @@
-import { act, render } from '@testing-library/react'
+import * as events from '@/lib/api/client/events'
+import { act, render, fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/lib/auth/auth-provider'
 import { PodcastPlayerProvider } from './context'
@@ -110,7 +111,8 @@ describe('PodcastPlayerProvider', () => {
     expect(context!.currentEpisode).toBeNull()
   })
 
-  it('upgrades http enclosure URLs to https on the audio element', () => {
+  it('upgrades the enclosure to HTTPS and records only actual playback', () => {
+    using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
     let context: ReturnType<typeof usePodcastPlayer> | null = null
     const { container } = render(
       <TestWrapper>
@@ -125,6 +127,24 @@ describe('PodcastPlayerProvider', () => {
 
     const audio = container.querySelector('audio')
     expect(audio?.getAttribute('src')).toBe('https://example.com/audio/ep-http.mp3')
+    expect(queue).not.toHaveBeenCalled()
+    fireEvent.playing(audio!)
+    fireEvent.playing(audio!)
+    expect(queue).toHaveBeenCalledExactlyOnceWith({
+      type: 'play',
+      target_kind: 'rss_feed_item',
+      target_id: 'ep-http',
+    })
+    act(() => context!.playEpisode(makeEpisode('next', 'Next')))
+    const next = container.querySelector('audio')!
+    fireEvent.playing(next)
+    fireEvent.playing(next)
+    expect(queue).toHaveBeenCalledTimes(2)
+    expect(queue).toHaveBeenLastCalledWith({
+      type: 'play',
+      target_kind: 'rss_feed_item',
+      target_id: 'next',
+    })
   })
 
   it('throws when usePodcastPlayer is used outside PodcastPlayerProvider', () => {

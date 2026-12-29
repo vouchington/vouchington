@@ -1,5 +1,6 @@
 'use client'
 
+import { recordFilter } from '@/lib/api/client/reader-interaction'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 import {
@@ -37,6 +38,7 @@ function RssFeedCategoryStatusFilterContent() {
     if (value === 'pending') params.delete('status')
     else params.set('status', value)
     params.delete('after')
+    if (value !== status) recordFilter('rss-feed-categories', 'status', value)
     push(`/rss-feed-categories?${params.toString()}`)
   }
 
