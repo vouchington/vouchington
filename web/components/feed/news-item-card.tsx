@@ -20,7 +20,6 @@ interface NewsItemCardProps {
   item: Pick<
     RssFeedItem,
     | 'id'
-    | 'media_type'
     | 'published_at'
     | 'data'
     | 'url'

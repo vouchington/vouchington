@@ -1,4 +1,3 @@
-import { articleSource } from '@/lib/api/client/reader-click'
 import type { ReactNode } from 'react'
 import type { RssFeedItemResponseBody } from '@/types/api-responses'
 import type { useTranslations } from '@/lib/i18n/use-translations'
@@ -72,7 +71,6 @@ export function renderRssArticle({
       title={authoredTitle}
       titleFallback={t('extracted.rssFeedItems.rssFeedItemModal.untitledRssItem_c750dc33')}
       titleUrl={item.url.url}
-      source={articleSource(item)}
       actions={
         <NewsItemActions
           item={item}

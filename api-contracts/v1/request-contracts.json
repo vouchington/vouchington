@@ -53599,15 +53599,11 @@
                     "type": {
                       "const": "click"
                     },
-                    "target_id": {
-                      "format": "uuid",
-                      "type": "string"
-                    },
                     "target_kind": {
                       "const": "article_url"
                     }
                   },
-                  "required": ["page_id", "page_kind", "type", "target_id", "target_kind"],
+                  "required": ["page_id", "page_kind", "type", "target_kind"],
                   "type": "object"
                 },
                 {

@@ -1,7 +1,6 @@
 import type { MouseEvent } from 'react'
 import type { AnalyticsEvent } from '@ts-shared/utils/analytics-event'
 import type { UrlEmbed } from '@/types/api-responses'
-import type { RssFeedItem } from '@/types/rss-feed-items'
 import { isExternalHref } from '@/lib/url/utm'
 import { queueEvent } from './events'
 
@@ -10,26 +9,12 @@ type ReaderClick = Exclude<
   { page_kind: 'landing_page' }
 >
 
-export interface ArticleSource {
-  itemId: string
-  urlId: string
-}
-
-export function articleSource(
-  item: Pick<RssFeedItem, 'id' | 'url' | 'media_type'>,
-): ArticleSource | undefined {
-  if (item.media_type && item.media_type !== 'article') return
-  return { itemId: item.id, urlId: item.url.id }
-}
-
-export function articleLink(source: ArticleSource | undefined) {
-  if (!source) return
+export function articleLink(itemId: string) {
   return readerClick({
     type: 'click',
     page_kind: 'rss_feed_item',
-    page_id: source.itemId,
+    page_id: itemId,
     target_kind: 'article_url',
-    target_id: source.urlId,
   })
 }
 

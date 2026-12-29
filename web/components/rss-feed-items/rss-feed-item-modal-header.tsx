@@ -1,6 +1,6 @@
 'use client'
 
-import { articleLink, type ArticleSource } from '@/lib/api/client/reader-click'
+import { articleLink } from '@/lib/api/client/reader-click'
 import { ExternalLinkIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -12,7 +12,7 @@ interface RssFeedItemModalHeaderProps {
   titleFallback?: ReactNode
   detectedLanguage?: string | null
   titleUrl?: string
-  source?: ArticleSource
+  itemId: string
 }
 
 export function RssFeedItemModalHeader({
@@ -21,9 +21,9 @@ export function RssFeedItemModalHeader({
   titleFallback,
   detectedLanguage = null,
   titleUrl,
-  source,
+  itemId,
 }: RssFeedItemModalHeaderProps) {
-  const click = articleLink(source)
+  const click = articleLink(itemId)
   const isSafeUrl = (url: string) => url.startsWith('https://') || url.startsWith('http://')
   const titleText = (
     <RssFeedItemTitle

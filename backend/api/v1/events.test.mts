@@ -1,8 +1,10 @@
+import { allTabBatch } from '@ts-shared/utils/fixtures/article-click'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { flushTestAnalytics } from '@voucha/test-helpers/data-stores/analytics/flush'
 import {
+  readAnalyticsRows,
   queryTestAnalyticsWebClicks,
   queryTestAnalyticsWebPageViewsByKindAndPage,
 } from '@voucha/test-helpers/data-stores/analytics/queries'
@@ -38,6 +40,22 @@ describe('POST /api/v1/events', () => {
     }
   })
 
+  it('accepts the All tab batch without a target ID and stores only the RSS item as identity of the link', async () => {
+    const sid = v7()
+    const request = await sessionRequest(sid)
+    await request.post('/api/v1/events').send(allTabBatch).expect(200, { accepted: 1, rejected: 0 })
+    await flushTestAnalytics()
+    const rows = await readAnalyticsRows('web_click', { session_id: sid })
+    expect(rows).toMatchObject([
+      {
+        page_kind: 'rss_feed_item',
+        page_id: allTabBatch.events[0].page_id,
+        target_kind: 'article_url',
+      },
+    ])
+    expect(rows[0]).not.toHaveProperty('target_id')
+  })
+
   it('records every valid view past six and rejects only malformed siblings', async () => {
     const sid = v7()
     const user = await createTestUserDirect()
@@ -54,7 +72,6 @@ describe('POST /api/v1/events', () => {
       page_kind: 'rss_feed_item',
       page_id: v7(),
       target_kind: 'article_url',
-      target_id: v7(),
     }
     const hn = {
       ...article,
@@ -73,6 +90,10 @@ describe('POST /api/v1/events', () => {
     const events = [
       source,
       article,
+      { ...article, target_id: v7() },
+      { ...hn, target_id: undefined },
+      { ...source, target_id: undefined },
+      { ...click, target_id: undefined },
       { ...article, group_member_id: v7() },
       { ...article, page_kind: 'post' },
       { ...hn, target_id: 'invalid' },
@@ -86,16 +107,22 @@ describe('POST /api/v1/events', () => {
       landing,
       click,
     ]
-    await request.post('/api/v1/events').send({ events }).expect(200, { accepted: 12, rejected: 8 })
+    await request
+      .post('/api/v1/events')
+      .send({ events })
+      .expect(200, { accepted: 12, rejected: 12 })
     await flushTestAnalytics()
     const identity = { session_id: sid, user_id: user!.id }
     expect(
       await queryTestAnalyticsWebPageViewsByKindAndPage('landing_page', landing.page_id),
     ).toMatchObject([identity])
     for (const { type: _type, ...fields } of [article, hn, source]) {
-      expect(await queryTestAnalyticsWebClicks(fields.page_kind, fields.target_id)).toMatchObject([
-        { ...identity, ...fields },
-      ])
+      expect(
+        await readAnalyticsRows('web_click', {
+          page_id: fields.page_id,
+          target_kind: fields.target_kind,
+        }),
+      ).toMatchObject([{ ...identity, ...fields }])
     }
     expect(await queryTestAnalyticsWebClicks('landing_page', click.target_id)).toMatchObject([
       { ...identity, page_id: landing.page_id, target_kind: 'item' },

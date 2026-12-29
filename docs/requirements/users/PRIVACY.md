@@ -8,9 +8,12 @@ Global Privacy Control disables first-party analytics events and their recently 
 updates. These events otherwise run independently of cookie consent. Google Tag Manager
 waits for cookie consent.
 
-When you follow an RSS article’s source link or a Hacker News story or comment, we record
-the article or post ID, the kind and ID of the destination, your session ID and, when
-signed in, your user ID. These clicks contain no raw destination URL. The retention
+When you follow an external RSS title, including a podcast or video, we record the
+RSS item ID and link kind. We can use that ID to look up the URL and media type in
+analytics. For an RSS article linked from a post or a Hacker News story or comment,
+we record the item or post you clicked from and the destination kind and ID. Each
+click includes your session ID and, when signed in, your user ID. We do not send
+the raw destination URL with the click. The retention
 policy covers 30 days for these clicks and 365 days for landing-page item clicks.
 Production expiry requires Athena cleanup to be enabled.
 

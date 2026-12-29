@@ -34,14 +34,7 @@ export async function ingestEvents(
         break
       }
       case 'click':
-        recordWebClick({
-          ...viewer,
-          pageKind: event.page_kind,
-          pageId: event.page_id,
-          targetKind: event.target_kind,
-          targetId: event.target_id,
-          groupMemberId: event.page_kind === 'landing_page' ? event.group_member_id : undefined,
-        })
+        recordWebClick(event, viewer)
         break
     }
   }

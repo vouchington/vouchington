@@ -71,7 +71,6 @@ describe('RssFeedItemModalShell rendering', () => {
     render(
       <RssFeedItemModalShell
         {...DEFAULT_PROPS}
-        source={{ itemId: 'item-1', urlId: 'url-1' }}
         title='Article Title'
         titleUrl='https://example.com/article'
       >
@@ -87,7 +86,6 @@ describe('RssFeedItemModalShell rendering', () => {
       page_kind: 'rss_feed_item',
       page_id: 'item-1',
       target_kind: 'article_url',
-      target_id: 'url-1',
     })
     expect(titleLink.getAttribute('href')).toBe('https://example.com/article')
     expect(titleLink.getAttribute('target')).toBe('_blank')

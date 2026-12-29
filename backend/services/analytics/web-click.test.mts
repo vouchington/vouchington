@@ -24,13 +24,16 @@ describe('web-click', () => {
       const pageId = crypto.randomUUID()
       const targetId = crypto.randomUUID()
       const sessionId = crypto.randomUUID()
-      recordWebClick({
-        pageKind: 'landing_page',
-        pageId,
-        targetKind: 'item',
-        targetId,
-        sessionId,
-      })
+      recordWebClick(
+        {
+          type: 'click',
+          page_kind: 'landing_page',
+          page_id: pageId,
+          target_kind: 'item',
+          target_id: targetId,
+        },
+        { sessionId },
+      )
       await flush()
 
       const rows = await queryTestAnalyticsWebClicks('landing_page', targetId)
