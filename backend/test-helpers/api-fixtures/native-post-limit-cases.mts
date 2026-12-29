@@ -8,7 +8,7 @@ const request = {
   requestBody: {
     post_type: 'discussion',
     title: 'Travel plans',
-    markdown: 'Where should we go?',
+    markdown: 'Where should we go? #travel',
     is_anonymous: false,
   },
   auth: 'fixture-user',

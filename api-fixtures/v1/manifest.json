@@ -114693,7 +114693,7 @@
       "path": "/api/v1/posts",
       "requestBody": {
         "is_anonymous": false,
-        "markdown": "Where should we go?",
+        "markdown": "Where should we go? #travel",
         "post_type": "discussion",
         "title": "Travel plans"
       },
@@ -114723,7 +114723,7 @@
       "path": "/api/v1/posts",
       "requestBody": {
         "is_anonymous": false,
-        "markdown": "Where should we go?",
+        "markdown": "Where should we go? #travel",
         "post_type": "discussion",
         "title": "Travel plans"
       },
