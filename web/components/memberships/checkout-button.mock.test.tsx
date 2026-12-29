@@ -50,6 +50,9 @@ describe('CheckoutButton https guard', () => {
       expect(mockLocationAssign).toHaveBeenCalledWith('https://checkout.stripe.com/pay/cs_test_abc')
     })
     expect(screen.queryByText(/not secure/i)).toBeNull()
+    expect(screen.getByRole('button')).toBeDisabled()
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }))
+    expect(screen.getByRole('button')).toBeEnabled()
   })
 
   it('blocks redirect and shows error for http URL', async () => {
@@ -72,6 +75,7 @@ describe('CheckoutButton https guard', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toMatch(/not secure/i)
     })
+    expect(screen.getByRole('button')).toBeEnabled()
     expect(mockLocationAssign).not.toHaveBeenCalled()
   })
 

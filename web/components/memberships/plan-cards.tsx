@@ -39,6 +39,7 @@ export function PlanCards({
   const featureFlags = useFeatureFlags()
   const purchaseEnabled =
     featureFlags.memberships === true && featureFlags.membershipStripeBilling === true
+  const [checkingOut, setCheckingOut] = useState(false)
   const [billingInterval, setBillingInterval] = useState<'monthly' | 'yearly'>('monthly')
 
   function isCurrentPlan(planSlug: string): boolean {
@@ -68,7 +69,10 @@ export function PlanCards({
   const freeCurrent = isCurrentPlan('free')
 
   return (
-    <div>
+    <fieldset
+      disabled={checkingOut}
+      className='min-w-0'
+    >
       <div className='mb-8 rounded-lg border bg-muted/50 p-4 text-sm'>
         <p className='text-muted-foreground'>
           <strong className='text-foreground'>
@@ -121,6 +125,7 @@ export function PlanCards({
               isCurrent={isCurrent}
               membership={membership}
               onCheckout={onCheckout}
+              onCheckoutPending={setCheckingOut}
               planSlug={planSlug}
               purchaseEnabled={purchaseEnabled}
               savingsPct={savingsPct}
@@ -129,6 +134,6 @@ export function PlanCards({
           )
         })}
       </div>
-    </div>
+    </fieldset>
   )
 }
