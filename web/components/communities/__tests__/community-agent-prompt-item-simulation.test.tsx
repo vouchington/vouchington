@@ -62,8 +62,10 @@ describe('CommunityAgentPromptItem simulation', () => {
         limit: 25,
       })
     })
-    expect(document.querySelector('[data-pw="community-agent-prompt-test-results"]')).not.toBeNull()
-    expect(document.body.textContent).toContain('Matched post body')
+    await waitFor(() => {
+      const results = document.querySelector('[data-pw="community-agent-prompt-test-results"]')
+      expect(results?.textContent).toContain('Matched post body')
+    })
   })
 
   it('clears stale simulation results when the draft prompt changes', async () => {
