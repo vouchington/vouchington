@@ -99,8 +99,14 @@ jobs:
           # renovate: datasource=npm depName=bun
           bun-version: 1.5.0
           no-cache: true
+      - name: Choose executable temporary storage for tooling tests
+        id: tooling-temp
+        if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
+        timeout-minutes: 1
+        run: bash .github/workflows/tests-tooling-tmpdir.sh
       - name: Run tooling tests
         env:
+          TMPDIR: ${{ steps.tooling-temp.outputs.path || runner.temp }}
           VITEST_CI_REPORTERS: run
           VITEST_JUNIT_OUTPUT_FILE: tooling-test-report.junit.xml
           # The runner's 4-minute wall clock names unfinished files from this file before the step timeout.
@@ -126,6 +132,7 @@ jobs:
         if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
         shell: bash
         env:
+          TMPDIR: ${{ steps.tooling-temp.outputs.path || runner.temp }}
           COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/git-hooks' || '' }}
         run: |
           bun --no-env-file test-helpers/bun-test/run.mts git-hooks --junit git-hooks-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
@@ -134,6 +141,7 @@ jobs:
         if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
         shell: bash
         env:
+          TMPDIR: ${{ steps.tooling-temp.outputs.path || runner.temp }}
           COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/i18n-extract-codemod' || '' }}
         run: |
           bun --no-env-file test-helpers/bun-test/run.mts i18n-extract-codemod --junit i18n-extract-codemod-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
@@ -142,6 +150,7 @@ jobs:
         if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
         shell: bash
         env:
+          TMPDIR: ${{ steps.tooling-temp.outputs.path || runner.temp }}
           COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/static-analysis-tools' || '' }}
         run: |
           bun --no-env-file test-helpers/bun-test/run.mts static-analysis-tools --junit static-analysis-tools-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
@@ -150,6 +159,7 @@ jobs:
         if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
         shell: bash
         env:
+          TMPDIR: ${{ steps.tooling-temp.outputs.path || runner.temp }}
           COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/docker-deploy' || '' }}
         run: |
           bun --no-env-file test-helpers/bun-test/run.mts docker-deploy --junit docker-deploy-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
@@ -158,6 +168,7 @@ jobs:
         if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
         shell: bash
         env:
+          TMPDIR: ${{ steps.tooling-temp.outputs.path || runner.temp }}
           COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/playwright-helpers' || '' }}
         run: |
           bun --no-env-file test-helpers/bun-test/run.mts playwright-helpers --junit playwright-helpers-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
@@ -166,6 +177,7 @@ jobs:
         if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
         shell: bash
         env:
+          TMPDIR: ${{ steps.tooling-temp.outputs.path || runner.temp }}
           COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/github-actions' || '' }}
         run: |
           bun --no-env-file test-helpers/bun-test/run.mts github-actions --junit github-actions-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
@@ -174,6 +186,7 @@ jobs:
         if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
         shell: bash
         env:
+          TMPDIR: ${{ steps.tooling-temp.outputs.path || runner.temp }}
           COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/ci-tools' || '' }}
         run: |
           bun --no-env-file test-helpers/bun-test/run.mts ci-tools --junit ci-tools-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
@@ -182,6 +195,7 @@ jobs:
         if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
         shell: bash
         env:
+          TMPDIR: ${{ steps.tooling-temp.outputs.path || runner.temp }}
           COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/dev-tools' || '' }}
         run: |
           bun --no-env-file test-helpers/bun-test/run.mts dev-tools --junit dev-tools-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}

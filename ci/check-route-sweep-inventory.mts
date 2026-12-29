@@ -13,7 +13,22 @@ import {
 } from '../playwright/helpers/route-sweep/discover.mts'
 import { nestedLinksWithoutParent } from '../playwright/helpers/route-sweep/nested-links.mts'
 import { SEEDED_ROUTE_SWEEP_FIXTURES } from '../playwright/helpers/route-sweep/seeded-fixtures.mts'
+import { basename } from 'node:path'
+import { SWEEP_PARTS, sweepSpecName } from '../playwright/helpers/route-sweep/catalog.mts'
 import { trackedFiles } from './tracked-files.mts'
+
+export function checkSweepSpecs(names: readonly string[]): string[] {
+  const missing = new Set(SWEEP_PARTS.map(sweepSpecName))
+  const seen = new Set<string>()
+  const violations: string[] = []
+  for (const name of names) {
+    if (seen.has(name)) violations.push(`Duplicate route sweep spec: ${name}`)
+    else if (!missing.delete(name)) violations.push(`Unexpected route sweep spec: ${name}`)
+    seen.add(name)
+  }
+  for (const name of missing) violations.push(`Missing route sweep spec: ${name}`)
+  return violations
+}
 
 export function checkRouteSweepInventory(root: string): string[] {
   const appRoot = 'web/app/'
@@ -24,7 +39,8 @@ export function checkRouteSweepInventory(root: string): string[] {
     }
   }
   if (patterns.size <= 100) return ['Expected more than 100 tracked App Router page routes']
-  const violations: string[] = []
+  const specs = trackedFiles(root, [':(glob)playwright/tests/**/routes/route-sweep-*.spec.mts'])
+  const violations = checkSweepSpecs(specs.map(path => basename(path)))
   for (const pattern of patterns) {
     const route = classifyAppRoutePattern(pattern)
     if (route.kind !== 'sweep') continue
