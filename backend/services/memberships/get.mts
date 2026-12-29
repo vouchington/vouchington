@@ -37,7 +37,9 @@ export async function getUserActiveMembership(
         ELSE expires_at
       END AS expires_at
     FROM selected
-    JOIN view_memberships membership ON membership.id = selected.id
+    JOIN LATERAL (
+      SELECT * FROM view_memberships WHERE id = selected.id LIMIT 1
+    ) membership ON true
     WHERE status IN ('active', 'past_due')
     LIMIT 1
     `,
@@ -58,7 +60,9 @@ export async function getMembershipByUserId(
     )
     SELECT membership.*
     FROM selected
-    JOIN view_memberships membership ON membership.id = selected.id
+    JOIN LATERAL (
+      SELECT * FROM view_memberships WHERE id = selected.id LIMIT 1
+    ) membership ON true
     WHERE status IN ('active', 'past_due', 'paused')
     LIMIT 1
   `,

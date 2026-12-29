@@ -31,7 +31,9 @@ export async function reserveIdentityVerificationAttempt(
       )
       SELECT membership.plan
       FROM selected
-      JOIN view_memberships membership ON membership.id = selected.id
+      JOIN LATERAL (
+        SELECT plan, status FROM view_memberships WHERE id = selected.id LIMIT 1
+      ) membership ON true
       WHERE status IN ('active', 'past_due') AND plan IN ('plus', 'pro')
       LIMIT 1
     `)

@@ -17,7 +17,9 @@ async function readSlotLimit(query: QueryExecutor, userId: string) {
     /* readSlotInventory: entitlement */
     SELECT entitlement.plan
     FROM memberships m
-    JOIN view_memberships entitlement ON entitlement.id = m.id
+    JOIN LATERAL (
+      SELECT plan, status FROM view_memberships WHERE id = m.id LIMIT 1
+    ) entitlement ON true
     JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
     WHERE m.user_id = ${userId} AND m.projection_ended_at IS NULL
       AND entitlement.status IN ('active', 'past_due')
