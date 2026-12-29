@@ -255,7 +255,7 @@ describe('CopyrightStaffQueue in-place refresh', () => {
     expect(mockOnError).not.toHaveBeenCalled()
     expect(mockReload).not.toHaveBeenCalled()
     expect(screen.getByLabelText('Review rationale')).toHaveValue('')
-    const refreshAlert = screen.getByRole('alert')
+    const refreshAlert = screen.getByText('Failed to load more')
     expect(refreshAlert).toBeVisible()
 
     fireEvent.click(within(refreshAlert.parentElement!).getByRole('button', { name: /retry/i }))
