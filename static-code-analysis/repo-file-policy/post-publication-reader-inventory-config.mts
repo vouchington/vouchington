@@ -4,13 +4,13 @@ import type {
   ReaderSqlTemplateOptions,
 } from 'vouchington-tooling/post-publication-inventory'
 
+export const readerExecutors = ['read', 'write', 'query', 'readStream', 'explainAnalyze']
+
 export const SQL_TEMPLATE_OPTIONS: ReaderSqlTemplateOptions = {
   templateTag: 'sql',
   appendMethod: 'append',
   placeholderPrefix: 'reader_inventory_placeholder_',
-  executorImports: new Map([
-    ['@data-stores/psql', new Set(['read', 'write', 'query', 'readStream', 'explainAnalyze'])],
-  ]),
+  executorImports: new Map([['@data-stores/psql', new Set(readerExecutors)]]),
 }
 
 export const POST_RELATION_OPTIONS = {
