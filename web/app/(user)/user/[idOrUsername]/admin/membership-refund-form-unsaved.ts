@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { MembershipRefundFormState } from './membership-refund-form.types.ts'
 
 export const EMPTY_REFUND_FORM: MembershipRefundFormState = {
@@ -8,11 +9,18 @@ export const EMPTY_REFUND_FORM: MembershipRefundFormState = {
 }
 
 /** An amount or note that is neither blank nor the one saved with an unfinished refund. */
-export function hasUnsavedRefundText(
+export function useUnsavedRefundText(
   form: MembershipRefundFormState,
   saved: MembershipRefundFormState = EMPTY_REFUND_FORM,
+  onDirtyChange?: (dirty: boolean) => void,
 ) {
-  return (['amountStr', 'note'] as const).some(
+  const dirty = (['amountStr', 'note'] as const).some(
     field => form[field] !== '' && form[field] !== saved[field],
   )
+  useEffect(() => {
+    if (!dirty || !onDirtyChange) return
+    onDirtyChange(true)
+    return () => onDirtyChange(false)
+  }, [dirty, onDirtyChange])
+  return dirty
 }

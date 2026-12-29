@@ -78,3 +78,15 @@ export function createMembershipRefund(
   /* c8 ignore next -- trivial client API pass-through, covered by integration tests */
   return clientApi.post<MembershipRefundResponseBody>('/api/v1/memberships/refunds', body)
 }
+
+export type RefundClosureReason = 'refunded_outside_app' | 'lost_dispute' | 'paid_by_other_means'
+
+export function closeMembershipRefund(
+  operationId: string,
+  reason: RefundClosureReason,
+): Promise<void> {
+  return clientApi.post<void>(
+    `/api/v1/memberships/refund-operations/${encodeURIComponent(operationId)}/resolution`,
+    { reason },
+  )
+}

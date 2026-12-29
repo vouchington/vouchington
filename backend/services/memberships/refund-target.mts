@@ -17,6 +17,8 @@ export async function getValidatedRefundableCharge(
   stripeOperations: MembershipStripeOperations,
 ): Promise<{ match: RefundableCharge; stripeSubscriptionId: string }> {
   const stripeSubscriptionId = await getStripeSubscriptionIdByMembershipSourceId(membershipSourceId)
+  if (!stripeSubscriptionId && options.cancel)
+    throw createHttpError(409, 'Membership has no cancellable provider subscription')
   if (!stripeSubscriptionId) throw createHttpError(400, 'Not a Stripe subscription')
   const charges = await listRefundableChargesForSubscription(stripeSubscriptionId, stripeOperations)
   const match = charges.find(charge => matchesRefundRequest(charge, options))

@@ -1,7 +1,7 @@
 'use client'
 
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
-import { EMPTY_REFUND_FORM, hasUnsavedRefundText } from './membership-refund-form-unsaved.ts'
+import { EMPTY_REFUND_FORM, useUnsavedRefundText } from './membership-refund-form-unsaved.ts'
 import { useId, useRef, useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { MembershipRefundAmount } from './membership-refund-amount.tsx'
@@ -46,6 +46,8 @@ function MembershipRefundFormStateful({
   userId,
   charges,
   onReload,
+  closing = false,
+  onDirtyChange,
   restored,
 }: MembershipRefundFormProps & {
   restored: Exclude<ReturnType<typeof useMembershipRefundAttempt>, 'unreadable'>
@@ -61,6 +63,7 @@ function MembershipRefundFormStateful({
   const [formState, setFormState] = useState<MembershipRefundFormState>(
     restored?.formState ?? EMPTY_REFUND_FORM,
   )
+  const dirty = useUnsavedRefundText(formState, restored?.formState, onDirtyChange)
   const selectedCharge =
     charges.find(charge => chargeKey(charge) === selectedChargeKey) ?? charges.at(0)
   const updateForm = (patch: Partial<MembershipRefundFormState>) => {
@@ -153,7 +156,7 @@ function MembershipRefundFormStateful({
         ref={amountRef}
         value={formState.amountStr}
         currency={selectedCharge?.amount.currency}
-        disabled={intentLocked}
+        disabled={intentLocked || closing}
         amountInvalid={amountInvalid}
         onChange={amountStr => updateForm({ amountStr })}
       />
@@ -179,12 +182,12 @@ function MembershipRefundFormStateful({
           id={`${id}-note`}
           value={formState.note}
           onChange={e => updateForm({ note: e.target.value })}
-          disabled={intentLocked}
+          disabled={intentLocked || closing}
           placeholder={t('extracted.admin.membershipRefundForm.internalNoteForAuditLog_8c1a7068')}
           data-pw='membership-refund-note-textarea'
         />
       </div>
-      <UnsavedChangesGuard dirty={hasUnsavedRefundText(formState, restored?.formState)} />
+      <UnsavedChangesGuard dirty={dirty} />
       <MembershipRefundSubmitButton
         cancel={formState.cancel}
         pendingAttempt={pendingAttempt}

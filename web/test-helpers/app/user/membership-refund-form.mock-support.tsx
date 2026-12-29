@@ -30,6 +30,7 @@ vi.mock(
 
 vi.mock(import('@/lib/api/client/memberships'), () => ({
   createMembershipRefund: mockCreateMembershipRefund,
+  closeMembershipRefund: vi.fn<VitestLooseMock>(),
   fetchRefundableCharges: vi.fn<VitestLooseMock>(),
 }))
 

@@ -1,20 +1,33 @@
 'use client'
 
-import { useCallback, useEffect, useReducer } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { fetchRefundableCharges } from '@/lib/api/client/memberships'
-import type { RefundableCharge } from '@/types/api-responses'
+import { MembershipRefundResolution } from './membership-refund-resolution.tsx'
+import type { RefundableCharge, RefundableChargesResponseBody } from '@/types/api-responses'
 import { chargeKey } from './membership-refund-charge-key.ts'
 import { MembershipRefundForm } from './membership-refund-form.tsx'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 type ChargesState =
   | { status: 'loading'; userId: string; request: object | null }
-  | { status: 'loaded'; userId: string; request: object; charges: RefundableCharge[] }
+  | {
+      status: 'loaded'
+      userId: string
+      request: object
+      charges: RefundableCharge[]
+      operations: RefundableChargesResponseBody['operations']
+    }
 
 type ChargesAction =
   | { type: 'loading'; userId: string; request: object }
-  | { type: 'loaded'; userId: string; request: object; charges: RefundableCharge[] }
+  | {
+      type: 'loaded'
+      userId: string
+      request: object
+      charges: RefundableCharge[]
+      operations: RefundableChargesResponseBody['operations']
+    }
 
 function chargesReducer(state: ChargesState, action: ChargesAction): ChargesState {
   if (action.type === 'loading') return { status: 'loading', ...action }
@@ -28,6 +41,14 @@ interface MembershipRefundPanelProps {
 }
 
 export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundPanelProps) {
+  const [dirty, setDirty] = useState(false)
+  // Each close reloads the panel. Keep text fields locked until all pending closes finish.
+  const [closingCount, setClosingCount] = useState(0)
+  const trackClose = useCallback(() => {
+    setClosingCount(count => count + 1)
+    return () => setClosingCount(count => count - 1)
+  }, [])
+  const title = useRef<HTMLDivElement>(null)
   const t = useTranslations()
   const [state, dispatch] = useReducer(chargesReducer, {
     status: 'loading',
@@ -39,11 +60,11 @@ export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundP
     const request = {}
     dispatch({ type: 'loading', userId, request })
     try {
-      const { charges } = await fetchRefundableCharges(userId)
-      dispatch({ type: 'loaded', userId, request, charges })
+      const { charges, operations } = await fetchRefundableCharges(userId)
+      dispatch({ type: 'loaded', userId, request, charges, operations })
     } catch (err) {
       console.error('Failed to load refundable charges:', err)
-      dispatch({ type: 'loaded', userId, request, charges: [] })
+      dispatch({ type: 'loaded', userId, request, operations: [], charges: [] })
     }
   }, [userId])
 
@@ -56,7 +77,12 @@ export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundP
   return (
     <Card>
       <CardHeader>
-        <CardTitle data-pw='membership-refund-title'>
+        <CardTitle
+          ref={title}
+          data-user={userId}
+          tabIndex={-1}
+          data-pw='membership-refund-title'
+        >
           {t('extracted.admin.membershipRefundPanel.membershipRefunds_9b8009ac')}
         </CardTitle>
         <CardDescription>
@@ -69,15 +95,32 @@ export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundP
             {t('extracted.admin.membershipRefundPanel.loadingCharges_8c970572')}
           </p>
         ) : (
-          <MembershipRefundForm
-            key={`${actorUserId}:${userId}:${currentState.charges.map(chargeKey).toSorted().join(',')}`}
-            actorUserId={actorUserId}
-            userId={userId}
-            charges={currentState.charges}
-            onReload={() => {
-              void loadCharges()
-            }}
-          />
+          <>
+            {currentState.operations.map(operation => (
+              <MembershipRefundResolution
+                key={operation.id}
+                operation={operation}
+                dirty={dirty}
+                trackClose={trackClose}
+                onClosed={async () => {
+                  if (!title.current || title.current.dataset.user !== userId) return
+                  title.current.focus({ preventScroll: true })
+                  await loadCharges()
+                }}
+              />
+            ))}
+            <MembershipRefundForm
+              key={`${actorUserId}:${userId}:${currentState.charges.map(chargeKey).toSorted().join(',')}`}
+              actorUserId={actorUserId}
+              userId={userId}
+              charges={currentState.charges}
+              closing={closingCount > 0}
+              onDirtyChange={setDirty}
+              onReload={() => {
+                void loadCharges()
+              }}
+            />
+          </>
         )}
       </CardContent>
     </Card>

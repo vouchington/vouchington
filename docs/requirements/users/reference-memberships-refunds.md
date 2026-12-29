@@ -30,16 +30,27 @@ Stripe refunds follow the subscription binding at the time of the charge. Refund
 
 ### Refunds that keep failing
 
-A pending administrator refund is retried until it succeeds, and while it is pending the member's
-account cannot be purged. Once one operation has failed more often than
-`membershipWorkConfig.refund_reconciliation_alert_attempts`, each further failure emits the
-CloudWatch metric `Voucha/Memberships` `StuckAdministratorRefunds`, with the operation id. No alarm
-reads the metric yet.
+An open administrator refund blocks account purge. Normally reconciliation retries without a
+limit. After `membershipWorkConfig.refund_reconciliation_alert_attempts`, each further failure
+emits the CloudWatch metric `Voucha/Memberships` `StuckAdministratorRefunds` with the operation id.
 
-`GET /api/v1/memberships/me` shows the member the state of the whole refund, not of its last attempt.
-The refund is `pending` in `pending.financial_operations` until it completes, also after a failed
-attempt, because another one follows. It leaves the list once it succeeds or an administrator closes
-it. It never shows `failed`: retries have no limit, so no attempt is the last one.
+If Stripe rejects the amount with `amount_too_large` or `charge_already_refunded`, reconciliation
+stops immediately. The request and exact replays return `409` `MEMBERSHIP_REFUND_STOPPED` without
+a retry hint. An administrator must check the payment in Stripe, settle it and close the operation.
+Only a single confirmed dispatch with no earlier unknown outcome frees the issuance slot.
+
+The stop emits one immediate alert regardless of attempt count. A crash after commit and before
+log delivery can lose that metric. This is acceptable while no alarm consumes it. The durable stop
+still blocks purge and appears on the member’s admin page and on request replay. Before relying on
+this metric for paging, persist alert delivery work atomically with the stop.
+
+`GET /api/v1/memberships/me` reports the whole operation as `pending` in
+`pending.financial_operations` until success or closure, including while awaiting manual resolution.
+
+The member’s admin refund panel reads up to 50 open operations from `refundable-charges`, stopped
+ones first. Each shows the amount and request time. If a requested cancellation remains
+unconfirmed, the form warns that closing drops it and billing may continue. Cancel in Stripe first.
+The warning allows the administrator to proceed.
 
 When the money has been settled some other way, an administrator who can refund closes the
 operation with `POST /api/v1/memberships/refund-operations/:operationId/resolution` and a reason:
