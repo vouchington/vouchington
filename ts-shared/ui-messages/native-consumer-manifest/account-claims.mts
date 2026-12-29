@@ -1,6 +1,11 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const ACCOUNT_CLAIMS = [
+  {
+    key: 'extracted.api.landingPageMessages.slugTaken_f237ba04',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'extracted.my.audienceSelect.loggedInUsers_81dac12b', consumers: ['swift'] },
   {
     key: 'extracted.my.emailManager.invalidOrExpiredVerificationCode_9b5b98fe',
@@ -110,4 +115,5 @@ export const ACCOUNT_CLAIMS = [
   { key: 'native.language.french', consumers: ['dotnet', 'swift'] },
   { key: 'native.language.portuguese', consumers: ['dotnet', 'swift'] },
   { key: 'native.language.spanish', consumers: ['dotnet', 'swift'] },
+  { key: 'settings.profileLinks.invalidHandle', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]
