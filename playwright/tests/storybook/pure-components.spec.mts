@@ -120,37 +120,55 @@ test.describe('Storybook pure component stories', { tag: '@smoke' }, () => {
     await expect(page.getByTestId('dismissible-cta-aside')).toBeVisible()
   })
 
-  test('renders memoized primitive stories', async ({ page }) => {
+  test('renders a labeled textarea', async ({ page }) => {
     await requireCurrentStorybookBundle(page)
 
     await openStory(page, 'design-system-components-textarea--with-label')
 
     await expect(page.getByTestId('label')).toBeVisible()
     await expect(page.getByTestId('textarea')).toBeVisible()
+  })
 
+  test('renders a switch', async ({ page }) => {
+    await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-components-switch--default')
     await expect(page.getByTestId('switch').first()).toBeVisible()
+  })
 
+  test('renders tabs', async ({ page }) => {
+    await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-components-tabs--default')
     await expect(page.getByTestId('tabs-list')).toBeVisible()
     await expect(page.getByTestId('tabs-trigger').first()).toBeVisible()
     await expect(page.getByTestId('tabs-content').first()).toBeVisible()
+  })
 
+  test('renders a menubar', async ({ page }) => {
+    await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-components-menubar--default')
     await expect(page.getByTestId('menubar')).toBeVisible()
     await expect(page.getByTestId('menubar-trigger').first()).toBeVisible()
+  })
 
+  test('renders checkbox cards', async ({ page }) => {
+    await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-components-checkbox--card')
     // The card story sets a distinct data-pw on each card, so the component default is absent.
     await expect(page.getByTestId('checkbox-card')).toHaveCount(0)
     await expect(page.getByTestId('checkbox-card-notifications')).toBeVisible()
     await expect(page.getByTestId('checkbox-card-marketing')).toBeVisible()
     await expect(page.getByTestId('checkbox-card-disabled')).toBeVisible()
+  })
 
+  test('renders an avatar fallback', async ({ page }) => {
+    await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-components-avatar--fallback')
     await expect(page.getByTestId('avatar').first()).toBeVisible()
     await expect(page.getByTestId('avatar-fallback').first()).toBeVisible()
+  })
 
+  test('renders an avatar image', async ({ page }) => {
+    await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-components-avatar--with-image')
     await expect(page.getByTestId('avatar-image').first()).toBeVisible()
   })
