@@ -166,8 +166,8 @@ test.describe('Community Settings', () => {
         .getByTestId('community-ai-agent-toggle')
         .and(page.locator('[data-agent-slug="marketplace"]')),
     ).toBeVisible()
-    await expect(page.getByTestId('community-ai-agent-entitlement-reason')).toHaveCount(0)
     await expect(page.getByTestId('community-ai-agent-toggle')).toHaveCount(6)
+    await expect(page.getByTestId('community-ai-agent-entitlement-reason')).toHaveCount(0)
     await expect(page.getByTestId('community-ai-agent-always-on-badge')).toHaveCount(0)
   })
 
@@ -189,16 +189,16 @@ test.describe('Community Settings', () => {
 
   test('owner sees both Settings and Moderation tabs', async ({ page }) => {
     await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-    await expect(page.getByTestId('community-nav-settings')).toBeVisible()
     await expect(page.getByTestId('community-nav-moderation')).toBeVisible()
+    await expect(page.getByTestId('community-nav-settings')).toBeVisible()
   })
 
   test.describe('moderator nav', () => {
     test('Settings tab is not rendered for moderator', async ({ page }) => {
       await loginAsUser(page, MODERATOR_USER_ID)
       await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-      await expect(page.getByTestId('community-nav-settings')).not.toBeAttached()
       await expect(page.getByTestId('community-nav-moderation')).toBeVisible()
+      await expect(page.getByTestId('community-nav-settings')).not.toBeAttached()
     })
 
     test('direct nav to /settings redirects moderator to moderation page', async ({ page }) => {
