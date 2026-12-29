@@ -1,5 +1,6 @@
 // Run with the same Bun and AOT options as the backend smoke binaries.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,7 +9,16 @@ import { assertInstalledUndici } from './compile-undici.mts'
 
 async function compileFixture(dir: string, name: string, specifier: string) {
   const entry = join(dir, `${name}.mjs`)
-  writeFileSync(entry, `import { Agent } from '${specifier}'; console.log(new Agent())`)
+  writeFileSync(
+    entry,
+    `import assert from 'node:assert/strict'
+import { Agent } from '${specifier}'
+const agent = new Agent()
+assert.equal(typeof agent.compose, 'function', 'missing undici dispatcher composition')
+assert.equal(typeof agent.close, 'function', 'missing undici dispatcher cleanup')
+await agent.close()
+`,
+  )
   const { metafile } = await buildExecutable(entry, join(dir, name), [])
   assert(metafile, `missing Bun metafile for ${specifier}`)
   return metafile.inputs
@@ -34,6 +44,8 @@ try {
     'missing installed undici input',
   )
   assertInstalledUndici('installed', installed)
+  // The metafile checks resolution. Exercise the dispatcher in the actual AOT runtime too.
+  execFileSync(join(dir, 'installed'), { stdio: 'inherit' })
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }
