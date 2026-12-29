@@ -1,3 +1,4 @@
+import { runSignedOutRssText } from './run-scenarios/signed-out-search.mts'
 import { TOP_URL_RANKING_SCENARIO_IDS } from './top-url-ranking-scenario-ids.mts'
 import { runTopUrlRankingScenarios } from './run-scenarios/top-url-ranking.mts'
 import { runFeedAndMetricScenarios } from './run-scenarios/feed-and-metrics.mts'
@@ -13,6 +14,7 @@ import { runStoryByIdScenario } from './run-scenarios/story-by-id.mts'
 
 export const FEEDS_FOLLOWS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runFeedAndMetricScenarios,
+  runSignedOutRssText,
   runTopicTextSearchCapacityScenario,
   runSemanticTopicSearchScenario,
   runToolsSemanticTopicSearchScenario,
