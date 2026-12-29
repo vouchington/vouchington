@@ -5,6 +5,8 @@ import { pageHasContinuation } from '@vouchington/api-client'
 import { PaginatedListFooter } from './paginated-list-footer'
 import { useConsecutiveEmptyPages } from './use-consecutive-empty-pages'
 
+import { useInfiniteScrollRequest } from './use-infinite-scroll-request'
+
 interface InfiniteScrollProps {
   /** Count of visible rows after filtering and deduplication. */
   itemCount: number
@@ -42,58 +44,23 @@ export function InfiniteScroll({
   const isEmpty = itemCount === 0
   const { autoLoadPaused, restart } = useConsecutiveEmptyPages(itemCount, endCursor, resetKey)
   const observerRef = useRef<HTMLDivElement>(null)
-  const pendingRequest = useRef<{ cursor: string | null; generation: number } | null>(null)
-  const reobserveAfterLoad = useRef<(() => void) | null>(null)
-  const attemptedCursorRef = useRef<string | null>(null)
+  const { pendingRequest, start } = useInfiniteScrollRequest(resetKey, loadingMore)
   const requestLoadRef = useRef<(manual: boolean) => void>(() => undefined)
-  // Bumped whenever resetKey changes so a stale request's completion (see below) can tell
-  // it no longer belongs to the current query and must not re-stamp the guard.
-  const resetGenerationRef = useRef(0)
 
   function requestLoad(manual: boolean) {
     const retryingFailure = manual && fetchError !== null
     if (!canContinue && !retryingFailure) return
-    if (loadingMore || pendingRequest.current) return
-    if (attemptedCursorRef.current === endCursor && !retryingFailure) return
     // After MAX_CONSECUTIVE_EMPTY_PAGES empty pages only an explicit "Load more" continues.
     if (!manual && (autoLoadPaused || fetchError)) return
-    if (manual) restart()
-
-    // Only stamp the guard once onLoadMore confirms it actually started a request — an
-    // explicit `false` means it no-opped (e.g. a stale query token or an in-flight request
-    // already owns this cursor), and the next trigger for this cursor must get a real attempt.
-    const generationAtRequestStart = resetGenerationRef.current
-    pendingRequest.current = { cursor: endCursor, generation: generationAtRequestStart }
-    let loadStarted = true
-    void onLoadMore()
-      .then(started => {
-        loadStarted = started !== false
-      })
-      .catch(console.error)
-      .finally(() => {
-        // A resetKey change between request start and completion means this result belongs
-        // to a query that no longer exists — stamping now would resurrect the exact
-        // coincidental-cursor stall the reset effect below exists to clear.
-        if (loadStarted && resetGenerationRef.current === generationAtRequestStart) {
-          attemptedCursorRef.current = endCursor
-        }
-        pendingRequest.current = null
-        reobserveAfterLoad.current?.()
-        reobserveAfterLoad.current = null
-      })
+    start(endCursor, retryingFailure, () => {
+      if (manual) restart()
+      return onLoadMore()
+    })
   }
 
   useLayoutEffect(() => {
     requestLoadRef.current = requestLoad
   })
-
-  // Reset the loaded-cursor guard when the caller signals a full reset (e.g. filter change).
-  // Without this, a new initialData whose endCursor coincidentally matches the previously
-  // loaded cursor would be silently skipped by the intersection observer.
-  useLayoutEffect(() => {
-    resetGenerationRef.current += 1
-    attemptedCursorRef.current = null
-  }, [resetKey])
 
   // Tracks whether the user has scrolled at least once. Used as a gate to prevent
   // the IO from loading the next page on initial render when the sentinel happens
@@ -117,11 +84,8 @@ export function InfiniteScroll({
         // transition, and the sentinel never reports again while it stays in view.
         if (!active || !entries.at(-1)?.isIntersecting || !hasScrolledRef.current) return
         const pending = pendingRequest.current
-        if (
-          pending &&
-          (pending.cursor !== endCursor || pending.generation !== resetGenerationRef.current)
-        ) {
-          reobserveAfterLoad.current = reobserve
+        if (pending?.blocking && pending.cursor !== endCursor) {
+          pending.reobserve = reobserve
           return
         }
         requestLoadRef.current(false)
@@ -132,6 +96,7 @@ export function InfiniteScroll({
     // The sentinel can intersect for a new cursor before the previous load promise settles.
     // Ask the observer for a fresh measurement when that promise releases the request guard.
     function reobserve() {
+      if (!active) return
       observer.unobserve(element)
       observer.observe(element)
     }
@@ -163,14 +128,22 @@ export function InfiniteScroll({
 
     return () => {
       active = false
-      reobserveAfterLoad.current = null
       cancelAnimationFrame(rafId)
       window.removeEventListener('scroll', onScroll, true)
       observer.unobserve(element)
       observer.disconnect()
     }
     // A query reset needs a fresh intersection check even if it reuses the previous cursor.
-  }, [canContinue, endCursor, fetchError, resetKey, isEmpty, autoLoadPaused, loadingMore])
+  }, [
+    canContinue,
+    endCursor,
+    fetchError,
+    resetKey,
+    isEmpty,
+    autoLoadPaused,
+    loadingMore,
+    pendingRequest,
+  ])
 
   return (
     <>
