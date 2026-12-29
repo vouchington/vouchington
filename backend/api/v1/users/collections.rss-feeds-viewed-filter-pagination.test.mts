@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, insertTestRssFeedDirect, safeUsername } from '@voucha/test-helpers'
+import {
+  createTestTopic,
+  createTestUser,
+  insertTestRssFeedDirect,
+  safeUsername,
+} from '@voucha/test-helpers'
 import { upsertRecentlyViewed } from '@services/recently-viewed'
 
 async function viewFeed(
@@ -10,6 +15,21 @@ async function viewFeed(
   const feed = await insertTestRssFeedDirect({ feedType })
   await upsertRecentlyViewed('rss_feed', feed.id, null, userId)
   return feed.id
+}
+
+// Keep each feed on a distinct topic, but avoid creating an administrator per
+// topic. The batch write assigns recency in observation order.
+async function viewPageOfFeeds(userId: string, feedType: 'article' | 'podcast', count: number) {
+  const creator = await createTestUser({ administrator: true })
+  if (!creator) throw new Error('Failed to create topic creator')
+  const ids: string[] = []
+  for (let index = 0; index < count; index++) {
+    const topic = await createTestTopic({ user: creator })
+    const feed = await insertTestRssFeedDirect({ topicId: topic.id, feedType })
+    ids.push(feed.id)
+  }
+  await upsertRecentlyViewed('rss_feed', ids, null, userId)
+  return ids
 }
 
 describe('GET /api/v1/users/:idOrSlug/rss-feeds/viewed feed_type pagination', () => {
@@ -33,9 +53,7 @@ describe('GET /api/v1/users/:idOrSlug/rss-feeds/viewed feed_type pagination', ()
     const owner = await createTestUser({ username: safeUsername('rss-feeds-viewed-sparse-25') })
     if (!owner) throw new Error('Failed to create owner')
     const articleId = await viewFeed(owner.id, 'article')
-    for (let index = 0; index < 25; index++) {
-      await viewFeed(owner.id, 'podcast')
-    }
+    await viewPageOfFeeds(owner.id, 'podcast', 25)
 
     const request = createRequest()
     await request.authenticateAs(owner)
@@ -50,10 +68,7 @@ describe('GET /api/v1/users/:idOrSlug/rss-feeds/viewed feed_type pagination', ()
   it('paginates leftover feed_type matches past the default limit', async () => {
     const owner = await createTestUser({ username: safeUsername('rss-feeds-viewed-leftover') })
     if (!owner) throw new Error('Failed to create owner')
-    const articleIds: string[] = []
-    for (let index = 0; index < 26; index++) {
-      articleIds.push(await viewFeed(owner.id, 'article'))
-    }
+    const articleIds = await viewPageOfFeeds(owner.id, 'article', 26)
 
     const request = createRequest()
     await request.authenticateAs(owner)
