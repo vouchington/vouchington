@@ -2,14 +2,12 @@
 
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Label } from '@/components/ui/label'
+import { CopyrightNoticeTargetResults } from './copyright-notice-target-results'
 import { LabeledInput } from './copyright-form-fields'
 import { CopyrightDesignatedAgentHint } from './copyright-designated-agent-hint'
 import { CopyrightTargetLookupFailure } from './copyright-target-lookup-failure'
 import {
   resolveCopyrightNoticeTargets,
-  copyrightNoticeTargetKey,
   type CopyrightNoticeResolvedTarget,
 } from '@/lib/api/client/copyright-notice-targets'
 import {
@@ -23,6 +21,7 @@ import { copyrightStaffPostImageChoices } from './copyright-notice-target-picker
 export function CopyrightNoticeTargetPicker({
   targets,
   onChange,
+  onUrlDirtyChange,
   initialUrl = '',
   legend,
   hint,
@@ -33,6 +32,7 @@ export function CopyrightNoticeTargetPicker({
 }: {
   targets: CopyrightNoticeResolvedTarget[]
   onChange: (targets: CopyrightNoticeResolvedTarget[]) => void
+  onUrlDirtyChange?: (dirty: boolean) => void
   initialUrl?: string
   legend?: string
   hint?: ReactNode
@@ -42,7 +42,6 @@ export function CopyrightNoticeTargetPicker({
   /** The server's cap on selected images; undefined applies no client-side cap. */
   maxTargets?: number
 }) {
-  const atCap = (count: number) => maxTargets !== undefined && count >= maxTargets
   const instanceId = useId()
   const [targetUrl, setTargetUrl] = useState(initialUrl)
   const [resolvedTargets, setResolvedTargets] = useState<CopyrightNoticeResolvedTarget[]>([])
@@ -95,21 +94,11 @@ export function CopyrightNoticeTargetPicker({
   function updateUrl(value: string) {
     resolutionRequest.current++
     setTargetUrl(value)
+    onUrlDirtyChange?.(value !== initialUrl)
     setResolvedTargets([])
     setLookupFailure(null)
     setResolving(false)
     onChange([])
-  }
-
-  function toggle(target: CopyrightNoticeResolvedTarget, checked: boolean) {
-    if (checked && atCap(targets.length)) return
-    onChange(
-      checked
-        ? [...targets, target]
-        : targets.filter(
-            selected => copyrightNoticeTargetKey(selected) !== copyrightNoticeTargetKey(target),
-          ),
-    )
   }
 
   return (
@@ -154,47 +143,13 @@ export function CopyrightNoticeTargetPicker({
       )}
       {lookupFailure && <CopyrightTargetLookupFailure reason={lookupFailure} />}
       {hint === undefined ? <CopyrightDesignatedAgentHint /> : hint}
-      {resolvedTargets.length > 0 && (
-        <div
-          data-pw='copyright-target-results'
-          className='space-y-2'
-        >
-          {resolvedTargets.map((target, index) => {
-            const key = copyrightNoticeTargetKey(target)
-            const id = `${instanceId}-copyright-notice-target-${index}`
-            const label =
-              target.caption.trim() ||
-              t('extracted.actions.imageIndex_4107c019', { index: target.order_index + 1 })
-            return (
-              <Label
-                aria-label={t('extracted.actions.hostedImageIndexLabel_4cf64b26', {
-                  index: index + 1,
-                  label,
-                })}
-                className='flex items-center gap-2 text-sm'
-                htmlFor={id}
-                key={key}
-              >
-                <Checkbox
-                  id={id}
-                  checked={targets.some(selected => copyrightNoticeTargetKey(selected) === key)}
-                  disabled={
-                    !targets.some(selected => copyrightNoticeTargetKey(selected) === key) &&
-                    atCap(targets.length)
-                  }
-                  onCheckedChange={checked => toggle(target, checked === true)}
-                />
-                {label}
-              </Label>
-            )
-          })}
-        </div>
-      )}
-      {maxTargets !== undefined && resolvedTargets.length > maxTargets && (
-        <p className='text-sm text-muted-foreground'>
-          {t('extracted.actions.aNoticeCanIdentifyUpTo_671a75b8', { count: maxTargets })}
-        </p>
-      )}
+      <CopyrightNoticeTargetResults
+        instanceId={instanceId}
+        resolvedTargets={resolvedTargets}
+        targets={targets}
+        onChange={onChange}
+        maxTargets={maxTargets}
+      />
     </fieldset>
   )
 }
