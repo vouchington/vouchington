@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './topics/invalidate.mts'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { syncImageSurfacePlacement } from '../../services/media-delivery-safety/index.mts'
@@ -36,6 +37,7 @@ export async function setTestTopicSurfaceImages(
     WHERE id = ${topicId}
   `)
   await query.commit()
+  await invalidateTestTopics(topicId)
 }
 
 export async function setTestCommunitySurfaceImages(

@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { isCacheFillCommand } from '@voucha/test-helpers/cache-fill-command'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
 import * as cachePurgeRequest from '@services/entity-cache/purge'
 import { caches } from '@services/entity-cache/caches'
@@ -29,98 +28,24 @@ import { completeCopyrightMandatoryHumanReview, processCopyrightActionIntent } f
 
 type SurfaceFixture = Awaited<ReturnType<typeof createTestCopyrightImageFixture>>
 
-function ownerCache(fixture: SurfaceFixture) {
-  switch (fixture.ownerKind) {
-    case 'post':
-      return caches.posts
-    case 'user':
-      return caches.users_public
-    case 'topic':
-      return caches.topics
-    case 'community':
-      return null // Community pages use edge Cache-Tag purges, not a Valkey entity cache.
-  }
-}
-
-async function warmOwnerCache(fixture: SurfaceFixture): Promise<void> {
-  switch (fixture.ownerKind) {
-    case 'post':
-      await caches.posts.cacheGetByAny(getPostByAny)(fixture.ownerId)
-      break
-    case 'user':
-      await caches.users_public.cacheGetByAny(getPublicUserByAny)(fixture.ownerId)
-      break
-    case 'topic':
-      await caches.topics.cacheGetByAny(getTopicByAny)(fixture.ownerId)
-      break
-    case 'community':
-      break
-  }
-}
-
-async function waitForOwnerCacheWarm(fixture: SurfaceFixture): Promise<void> {
-  const cache = ownerCache(fixture)
-  if (!cache) return
-  if ((await cache.get(fixture.ownerId)) !== null) {
-    await warmOwnerCache(fixture)
-    return
-  }
-
-  const client = cache.getClient()
-  const invokeScript = client.invokeScript
-  const physicalKey = cache.getKey(fixture.ownerId)
-  const write = Promise.withResolvers<PromiseSettledResult<void>>()
-  const startedWrites: Promise<unknown>[] = []
-  const spy = vi.spyOn(client, 'invokeScript').mockImplementation((script, options) => {
-    const pending = invokeScript.call(client, script, options)
-    if (isCacheFillCommand(options, physicalKey)) {
-      startedWrites.push(pending)
-      void pending
-        .then(() => write.resolve({ status: 'fulfilled', value: undefined }))
-        .catch((err: unknown) => write.resolve({ status: 'rejected', reason: err }))
-    }
-    return pending
-  })
-  let warmCompletion: Promise<void> | undefined
-  let cleanupPromise: Promise<void> | undefined
-  const cleanup = (): Promise<void> => {
-    cleanupPromise ??= (async () => {
-      if (warmCompletion) await Promise.allSettled([warmCompletion])
-      spy.mockRestore()
-      write.resolve({ status: 'rejected', reason: new Error('Owner cache write was not observed') })
-      await Promise.allSettled(startedWrites)
-    })()
-    return cleanupPromise
-  }
-  onTestFinished(cleanup)
-  try {
-    warmCompletion = warmOwnerCache(fixture)
-    await warmCompletion
-    const result = await write.promise
-    if (result.status === 'rejected') throw result.reason
-  } finally {
-    await cleanup()
-  }
-}
-
 /**
  * Writes the owner entity straight into its cache entry. An invalidation leaves a marker that makes
  * `cacheGetByAny` skip its refill until the marker expires, so after the withhold a warm read never
  * repopulates the entry; the restore's invalidation is only observable if the entry exists first.
  */
-async function seedOwnerCache(fixture: SurfaceFixture): Promise<void> {
+async function seedOwnerCache(fixture: SurfaceFixture) {
   switch (fixture.ownerKind) {
     case 'post':
       await caches.posts.set(fixture.ownerId, await getPostByAny(fixture.ownerId))
-      break
+      return caches.posts
     case 'user':
       await caches.users_public.set(fixture.ownerId, await getPublicUserByAny(fixture.ownerId))
-      break
+      return caches.users_public
     case 'topic':
       await caches.topics.set(fixture.ownerId, await getTopicByAny(fixture.ownerId))
-      break
+      return caches.topics
     case 'community':
-      break
+      return null // Community pages use edge Cache-Tag purges, not a Valkey entity cache.
   }
 }
 
@@ -181,8 +106,7 @@ describe('copyright surface target lifecycle', () => {
       await completeTestMediaDeliveryRecord(mediaDeliveryRegistryRecordId)
       expect(await publicImageIsProjected(fixture)).toBe(true)
       const caseRecord = await createTestCopyrightRestrictionForImage(fixture)
-      const cache = ownerCache(fixture)
-      await waitForOwnerCacheWarm(fixture)
+      const cache = await seedOwnerCache(fixture)
       const warmedEntry = cache ? await cache.get(fixture.ownerId) : true
       expect(warmedEntry).not.toBeNull()
       expect(await getImagePlacementCopyrightOwner(fixture.placementId)).toEqual({

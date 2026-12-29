@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './entities/topics/invalidate.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
@@ -129,6 +130,7 @@ export async function insertLanguageDetectionTopicForTest(params: {
     await write(sql`/* deleteLanguageDetectionTopicForTest */
       UPDATE topics SET deleted_at = CURRENT_TIMESTAMP WHERE id = ${topicId}
     `)
+    await invalidateTestTopics(topicId)
   }
   return topicId
 }

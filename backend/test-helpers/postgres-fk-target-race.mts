@@ -1,3 +1,5 @@
+import { getTopicCacheKeys } from '../services/entity-cache/keys.mts'
+import { invalidateResolvedTopicKeysStrict } from '../services/entity-cache/invalidate-strict.mts'
 import { deleteForeignKeyTargetDuringInsertForTest } from './postgres-foreign-key-race.mts'
 
 export function deleteUserListDuringInsertForTest<Result>(
@@ -18,12 +20,13 @@ export function deleteUserListDuringInsertForTest<Result>(
   })
 }
 
-export function deleteCardTopicDuringInsertForTest<Result>(
+export async function deleteCardTopicDuringInsertForTest<Result>(
   queryMarker: string,
   topicId: string,
   operation: () => Promise<Result>,
 ) {
-  return deleteForeignKeyTargetDuringInsertForTest({
+  const previousKeys = await getTopicCacheKeys(topicId)
+  const outcome = await deleteForeignKeyTargetDuringInsertForTest({
     queryMarker,
     lockTarget: async query => {
       await query('/* lockTestCardTopic */ SELECT id FROM topics WHERE id = $1 FOR UPDATE', [
@@ -35,6 +38,8 @@ export function deleteCardTopicDuringInsertForTest<Result>(
     },
     operation,
   })
+  await invalidateResolvedTopicKeysStrict(previousKeys)
+  return outcome
 }
 
 export function deleteIndividualDuringInsertForTest<Result>(

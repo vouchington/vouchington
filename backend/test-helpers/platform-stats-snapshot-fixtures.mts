@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './entities/topics/invalidate.mts'
 import { read, write } from '@data-stores/psql'
 import { createTestPost, createTestTopic } from '@voucha/test-helpers/entities/create-test-entities'
 import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
@@ -109,4 +110,5 @@ export async function cleanupPlatformStatsSnapshotFixtures(
     for (const topicId of fixtures.topicIds) await softDeleteTopic(topicId, userId)
     await softDeleteUser(userId)
   }
+  await invalidateTestTopics(...fixtures.topicIds)
 }

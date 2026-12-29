@@ -88,7 +88,3 @@ export async function readClassifierRunCandidateOrdinalsForSchemaTest(runId: str
   `)
   return rows.map(row => ({ topicId: row.topic_id, ordinal: row.ordinal }))
 }
-
-export function deleteTopicForSchemaTest(topicId: string) {
-  return write(sql`/* deleteTopicForSchemaTest */ DELETE FROM topics WHERE id = ${topicId}`)
-}

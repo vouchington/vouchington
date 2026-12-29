@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './entities/topics/invalidate.mts'
 import { read, write, type TransactionQuery } from '@data-stores/psql'
 
 export async function listExistingTestPostIds(postIds: readonly string[]): Promise<string[]> {
@@ -41,13 +42,6 @@ export async function readTestPostPreimageForUpdate(
     [postId],
   )
   return rows[0] ?? null
-}
-
-export async function deleteTestTopicAlias(
-  query: TransactionQuery,
-  aliasId: string,
-): Promise<void> {
-  await query('/* deleteTestTopicAlias */ DELETE FROM topic_aliases WHERE id = $1::uuid', [aliasId])
 }
 
 export async function readTestRssCategoryAliasTopic(
@@ -130,4 +124,5 @@ export async function markTestTopicInactiveKeepingAliases(topicId: string): Prom
     UPDATE topics SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1::uuid`,
     [topicId],
   )
+  await invalidateTestTopics(topicId)
 }

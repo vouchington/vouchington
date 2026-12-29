@@ -1,11 +1,11 @@
 import { afterAll, onTestFinished, describe, expect, it } from 'vitest'
 import { createClassifierFixture } from '../../../test-helpers/data-stores/psql/classifiers.mts'
 import { createTestTopic } from '../../../test-helpers/entities/create-test-entities.mts'
+import { hardDeleteTestTopic } from '../../../test-helpers/entities/topics/deletion.mts'
 import { createClassifierRunSchemaFixture } from '../../../test-helpers/data-stores/psql/classifier-runs/schema-fixture.mts'
 import {
   deleteClassifierRunForSchemaTest,
   deletePostForSchemaTest,
-  deleteTopicForSchemaTest,
   insertClassifierRunCandidateForSchemaTest,
   insertClassifierRunRequestForSchemaTest,
   readClassifierRunCandidateOrdinalsForSchemaTest,
@@ -123,7 +123,7 @@ describe('classifier run request and candidate set schema', () => {
       { topicId: second!.id, ordinal: 1 },
     ])
 
-    await deleteTopicForSchemaTest(second!.id)
+    await hardDeleteTestTopic(second!.id)
     expect(await readClassifierRunCandidateOrdinalsForSchemaTest(fixture.id)).toEqual([
       { topicId: first!.id, ordinal: 0 },
     ])

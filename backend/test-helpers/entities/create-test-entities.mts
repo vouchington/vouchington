@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './topics/invalidate.mts'
 import { insertTestExperienceDetails } from './experiences.mts'
 import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 import type { PrivateUser } from '@voucha/types/entities/user'
@@ -53,6 +54,11 @@ export async function setTestTopicHostnameLink(topicId: string, hostnameId: stri
   await write(
     sql`/* setTestTopicHostnameLink */ UPDATE topics SET hostname_id = ${hostnameId}::uuid WHERE id = ${topicId}`,
   )
+  await setHostnameOwner(hostnameId, topicId)
+  await invalidateTestTopics(topicId)
+}
+
+async function setHostnameOwner(hostnameId: string, topicId: string) {
   await write(
     sql`/* setTestTopicHostnameLink */ UPDATE url_hostnames SET topic_id = ${topicId} WHERE id = ${hostnameId}::uuid`,
   )
@@ -72,19 +78,18 @@ export async function createTestTopic(options: CreateTestTopicOptions = {}) {
     createdById = admin.id
   }
 
+  // Insert the complete topic so a fresh fixture can populate its cache immediately.
+  const hostnameId =
+    options.hostname == null ? null : await insertTestUrlHostname({ hostname: options.hostname })
   const id = await insertTestTopic({
     name,
     slug,
     createdById,
+    hostnameId,
     topicType: options.topic_type,
     provenance: options.provenance,
   })
-  if (options.hostname !== undefined && options.hostname !== null) {
-    const hostnameId = await insertTestUrlHostname({
-      hostname: options.hostname,
-    })
-    await setTestTopicHostnameLink(id, hostnameId)
-  }
+  if (hostnameId) await setHostnameOwner(hostnameId, id)
   return { id, name, slug }
 }
 

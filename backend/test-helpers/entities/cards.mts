@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './topics/invalidate.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { insertTestTopic } from './topics.mts'
@@ -18,6 +19,7 @@ export async function assignReferralProgramToCard(
     WHERE id = ${cardTopicId}
   `,
   )
+  await invalidateTestTopics(cardTopicId)
 }
 
 /**
