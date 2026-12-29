@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { allTabBatch } from '@ts-shared/utils/fixtures/article-click'
+import { allTabBatch } from '@ts-shared/test-helpers/article-click.mts'
 import { Command, CommandList } from '@/components/ui/command'
 import { fetchCombinedSearch } from '@/lib/api/client/search'
 import { EMPTY_RESULTS } from '../../command-search-data'

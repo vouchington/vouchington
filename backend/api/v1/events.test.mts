@@ -1,4 +1,4 @@
-import { allTabBatch } from '@ts-shared/utils/fixtures/article-click'
+import { allTabBatch } from '@ts-shared/test-helpers/article-click.mts'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
