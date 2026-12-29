@@ -13,7 +13,10 @@ export function useRssItemFocus(currentItemId: string) {
       opposite.current?.focus()
       return undefined
     }
-    const id = requestAnimationFrame(() => target.current?.focus())
+    const id = requestAnimationFrame(() => {
+      // A newer navigation already focused its button and may still be loading.
+      if (pendingFocusDirectionRef.current === null) target.current?.focus()
+    })
     return () => cancelAnimationFrame(id)
   }, [currentItemId])
 

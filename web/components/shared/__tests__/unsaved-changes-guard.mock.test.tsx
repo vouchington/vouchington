@@ -1,6 +1,7 @@
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { askedBeforeLeaving, renderWithSiteLink } from '@/test-helpers/unsaved-changes'
 import { fireEvent, screen } from '@testing-library/react'
+import { useLayoutEffect, useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UnsavedChangesGuard } from '../unsaved-changes-guard'
 
@@ -9,6 +10,31 @@ const nav = createNavMock()
 
 describe('UnsavedChangesGuard', () => {
   beforeEach(() => nav.reset())
+
+  it('guards a restored draft before passive effects run', () => {
+    function Reply() {
+      const [draft, setDraft] = useState('')
+      // Parent layout effects run after the guard commits but before passive effects.
+      useLayoutEffect(() => {
+        if (draft) screen.getByText('Topics link').click()
+      }, [draft])
+      return (
+        <>
+          <button
+            type='button'
+            onClick={() => setDraft('Restored reply')}
+          >
+            Restore draft
+          </button>
+          <UnsavedChangesGuard dirty={draft !== ''} />
+        </>
+      )
+    }
+
+    renderWithSiteLink(<Reply />)
+    fireEvent.click(screen.getByText('Restore draft'))
+    expect(screen.getByRole('alertdialog', { name: 'Leave this page?' })).toBeVisible()
+  })
 
   it('stays on the page or leaves for the clicked link, as chosen', () => {
     renderWithSiteLink(<UnsavedChangesGuard dirty />)
