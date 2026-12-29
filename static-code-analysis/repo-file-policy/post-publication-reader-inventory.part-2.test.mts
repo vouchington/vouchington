@@ -15,7 +15,8 @@ const cases = [
   {
     title: 'rejects a public-view reader that only names the view in a comment',
     classification: 'public-view',
-    direct: '-- view_public_post_eligibility\nSELECT COUNT(*) FROM posts',
+    direct:
+      "import { read } from '@data-stores/psql'\nread(sql`-- view_public_post_eligibility\nSELECT COUNT(*) FROM posts`)",
     expected: view,
   },
   {
