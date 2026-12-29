@@ -74,21 +74,31 @@ Look at the last `git fetch` in the checkout log. If Git reports `Operation too 
 HTTP transfer fell below `GIT_HTTP_LOW_SPEED_LIMIT` (1 byte per second) for
 `GIT_HTTP_LOW_SPEED_TIME` (15 seconds). Git averages the speed, so a stall partway through
 a pack can take longer to detect. Checkout waits 10–20 seconds before retrying if the step
-still has time. Silence until the one-minute timeout is consistent with a connection or TLS
-hang. The fetch log alone cannot distinguish those two phases.
+still has time. Silence until the one-minute timeout does not identify a phase.
+In the first five readable stalls in [#10873](https://github.com/vouchington/vouchington/issues/10873),
+both attempts received response headers. The connection and TLS handshake had succeeded,
+but the headers alone cannot tell us whether the transfer finished.
 
 While #10873 is open, selected jobs show **Report checkout phases** after a failed
 first attempt, even if the retry recovered. In a local Git 2.53 loopback test, a full
 accept queue showed only `Trying`. Unanswered TLS added `GnuTLS priority`. A silent
-server after TLS showed `SSL connection using` and `Send header` without `Recv header`.
+server after TLS showed `SSL connection using` and a request without response headers.
 Markers vary by TLS backend. A missing marker is inconclusive.
 
 Each sampled attempt sets [Git tracing](https://git-scm.com/docs/git#Documentation/git.txt-GITTRACECURL)
 only during checkout. `GIT_TRACE_CURL` writes to runner temp, `GIT_TRACE_CURL_NO_DATA`
 omits bodies and `GIT_TRACE_REDACT` keeps redaction enabled. The report prints only
-fixed markers. Never print or upload the files, which can include URLs and headers.
+fixed labels and numbers. Never print or upload the files, which can include URLs and headers.
 
-Workflows that run checkout here set both variables, including both checkouts in Lint Links.
+[The reporter](../../ci/checkout-phases.awk) lists requests in order. Times are seconds
+from the first trace entry to the request (`sent`), first response header (`header`),
+last body size record (`data`) and final trace entry (`last`). Compare `last` with
+the step duration to spot silence. A value of -1 means unobserved. Git 2.56 suppresses
+body size records too, so `data`, `lines` and `bytes` remain unknown even on success.
+If checkout leaves no script, the step tries to read just the reporter at the run SHA
+through the GitHub API. If that fails too, the original checkout failure stands.
+
+Workflows that run checkout here set both low-speed variables, including both checkouts in Lint Links.
 Gitleaks and pnpm Dedupe still run checkout in reusable workflows that do not inherit
 these limits from the caller. Update `.github/tooling.yml` and both Lint Links refs
 alongside the tooling action and workflow pins when adopting a release.

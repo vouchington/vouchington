@@ -178,10 +178,18 @@ jobs:
         if: ${{ !cancelled() && steps.checkout-2.outcome == 'failure' }}
         timeout-minutes: 1
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for attempt in 1 2; do
-            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-2-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
-          done
+          script=ci/checkout-phases.awk
+          # Both attempts can fail before the workspace exists.
+          if [[ ! -f "$script" ]]; then
+            script="$RUNNER_TEMP/checkout-phases.awk"
+            curl -fs --max-time 10 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw+json' \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/ci/checkout-phases.awk?ref=$GITHUB_SHA" -o "$script" || exit 0
+          fi
+          unset GH_TOKEN
+          awk -v prefix="$RUNNER_TEMP/checkout-2-" -f "$script"
       - name: Configure Valkey
         uses: ./.github/actions/configure-valkey
         timeout-minutes: 1
