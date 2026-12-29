@@ -23,6 +23,23 @@ describe('DisputesClient — error handling, member tier, pagination, reducer', 
     )
   })
 
+  it('guards edits after approval until the response is sent', async () => {
+    const approved = makeDispute({ approved_at: 'x', sent_at: null })
+    h.mockApproveDispute.mockResolvedValueOnce({ dispute: approved })
+    h.mockSendDisputeResolution.mockResolvedValueOnce({ dispute: { ...approved, sent_at: 'y' } })
+    await renderStaff()
+    fireEvent.click(screen.getByRole('button', { name: /approve/i }))
+    const send = screen.getByRole('button', { name: /send/i })
+    await waitFor(() => expect(send).toBeEnabled())
+    const response = screen.getByPlaceholderText('Edit the public response...')
+    fireEvent.change(response, { target: { value: 'Annotation text' } })
+    const canLeave = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    expect(canLeave()).toBe(false)
+    fireEvent.click(send)
+    await waitFor(() => expect(response).toBeDisabled())
+    expect(canLeave()).toBe(true)
+  })
+
   it('routes errors through onError for send', async () => {
     const error = new Error('Send failed')
     h.mockSendDisputeResolution.mockRejectedValueOnce(error)

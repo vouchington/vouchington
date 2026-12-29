@@ -72,9 +72,15 @@ export function DisputesClient({
       data-pw='disputes-list'
     >
       <UnsavedChangesGuard
-        dirty={Object.entries(state.draftEdits).some(
-          ([id, text]) => text !== '' && text !== state.disputeOverrides[id]?.public_response,
-        )}
+        dirty={Object.entries(state.draftEdits).some(([id, text]) => {
+          const dispute = state.disputeOverrides[id]
+          return (
+            dispute?.status === 'pending' &&
+            !dispute.sent_at &&
+            text !== '' &&
+            text !== dispute.public_response
+          )
+        })}
       />
       <p className='text-sm text-muted-foreground'>
         {t('shared.countLabel.format', { count: disputes.length, unit: 'dispute' })}
