@@ -1,7 +1,7 @@
 import * as modelClients from '../modules/model-providers/clients.mts'
 import '../../test-helpers/vitest.setup.stored-secret-encryption-keys.mts'
 import { Responses } from 'openai/resources/responses/responses'
-import { ProxyAgent } from 'undici'
+import { ProxyAgent } from 'undici/index.js'
 import { MockAgent, withMockAgentDefaultFetchForTest } from './provider-http.mts'
 import { randomUUID } from 'node:crypto'
 import { workerQueueCommandClient } from '../data-stores/valkey-glide-mq/glide-mq-shared-client.mts'
