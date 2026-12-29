@@ -12,6 +12,7 @@
     "../ts-shared/cache",
     "../ts-shared/experiences",
     "../ts-shared/deploy-environment",
+    "../ts-shared/env-contract",
     "../ts-shared/feed-capabilities",
     "../ts-shared/languages",
     "../ts-shared/money",

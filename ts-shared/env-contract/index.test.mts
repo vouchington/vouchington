@@ -1,3 +1,4 @@
+import { classifyDeployedApiInput, REQUIRED_DEPLOYED_API_INPUTS } from './backend.mts'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -13,6 +14,33 @@ import {
 } from '../test-helpers/env-contract.mts'
 
 describe('environment contract', () => {
+  it.each(REQUIRED_DEPLOYED_API_INPUTS)('requires an ECS backend declaration for %s', name => {
+    expect(
+      ENV_VAR_CONTRACT.some(
+        entry =>
+          entry.name === name &&
+          entry.sourceOfTruth === 'vouchington-infra' &&
+          entry.surfaces.some(surface => surface.startsWith('ecs-backend-')),
+      ),
+    ).toBe(true)
+    expect(classifyDeployedApiInput({ name, runtimeSurfaces: [], readers: [] })).toBe('required')
+  })
+
+  it.each([
+    ['TMPDIR', [], [], 'platform'],
+    ['API_KEY_CHECKSUM_SECRET', ['ecs-worker-secret', 'ecs-backend-secret'], [], 'optional'],
+    ['DSA_TRANSPARENCY_DATABASE_URL', ['ecs-worker-environment'], [], 'worker'],
+    ['LOCAL', [], ['backend/scripts/local.mts'], undefined],
+    ['WORKER_QUEUE_CLASS', [], ['backend/modules/queues/config.mts'], 'worker'],
+    ['QUEUES', [], ['backend/entrypoints/worker-io/serve.mts'], 'worker'],
+    ['LOG_LEVEL', [], ['backend/entrypoints/api/serve.mts'], 'optional'],
+  ] as const)(
+    'classifies %s for deployed API startup',
+    (name, runtimeSurfaces, readers, expected) => {
+      expect(classifyDeployedApiInput({ name, runtimeSurfaces, readers })).toBe(expected)
+    },
+  )
+
   it('exposes a normalized entry for every surface assignment', () => {
     expect(ENV_VAR_CONTRACT).toContainEqual(
       expect.objectContaining({
