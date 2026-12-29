@@ -31,7 +31,7 @@ test.beforeAll(async () => {
 })
 
 test.describe('community raid mode', () => {
-  test('owner activates and lifts temporary restrictions', async ({ page }) => {
+  test('owner activates and lifts temporary restrictions', async ({ page, withMonitoredPage }) => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/communities/${communitySlug}/settings/moderation`)
 
@@ -49,12 +49,30 @@ test.describe('community raid mode', () => {
     await expect(page.getByTestId('community-raid-mode-active-row')).toHaveCount(2)
     await expect(page.getByTestId('community-raid-mode-lift-all')).toBeVisible()
 
+    await withMonitoredPage(async other => {
+      await loginAsUser(other, ownerUserId)
+      await navigateTo(other, `/communities/${communitySlug}/settings/moderation`)
+      await other.getByTestId('community-raid-mode-lift').first().click()
+      await expect(other.getByTestId('community-raid-mode-active-row')).toHaveCount(1)
+    })
+
+    // The first restriction was lifted in the other session. Refresh on the stale DELETE.
     const liftDone = page.waitForResponse(
       resp => resp.url().includes('/restrictions/') && resp.request().method() === 'DELETE',
     )
     await page.getByTestId('community-raid-mode-lift').first().click()
-    await liftDone
+    expect((await liftDone).status()).toBe(404)
+    await expect(page.getByText('This restriction was already lifted or expired.')).toBeVisible()
 
     await expect(page.getByTestId('community-raid-mode-active-row')).toHaveCount(1)
+    await page.getByRole('tab', { name: 'Past', exact: true }).click()
+    await expect(page.getByRole('tab', { name: 'Past', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await expect(page.getByTestId('community-raid-mode-lift-all')).not.toBeAttached()
+    await page.getByRole('tab', { name: 'Active', exact: true }).click()
+    await page.getByTestId('community-raid-mode-lift-all').click()
+    await expect(page.getByTestId('community-raid-mode-empty')).toBeVisible()
   })
 })

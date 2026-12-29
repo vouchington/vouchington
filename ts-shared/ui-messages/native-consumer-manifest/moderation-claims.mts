@@ -53,6 +53,7 @@ export const MODERATION_CLAIMS = [
     pending: true,
   },
   { key: 'moderation.restrictions.active', consumers: ['dotnet', 'swift'] },
+  { key: 'moderation.restrictions.alreadyInactive', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'moderation.restrictions.noPast', consumers: ['dotnet', 'swift'] },
   { key: 'moderation.restrictions.past', consumers: ['dotnet', 'swift'] },
   { key: 'native.dotnet.moderation.action', consumers: ['dotnet'] },

@@ -4582,6 +4582,7 @@
 {"id":"copy.moderation.rejectPost.authorSeesReason","value":"El autor verá este motivo en la publicación rechazada."},
 {"id":"copy.moderation.rejectPost.changedNotRejected","value":"Esta publicación cambió después de que la cargaste, así que no se rechazó. Revisa la nueva versión y vuelve a decidir."},
 {"id":"copy.moderation.restrictions.active","value":"Activas"},
+{"id":"copy.moderation.restrictions.alreadyInactive","value":"Esta restricción ya se levantó o venció."},
 {"id":"copy.moderation.restrictions.loadMore","value":"Cargar más"},
 {"id":"copy.moderation.restrictions.noPast","value":"No hay restricciones anteriores."},
 {"id":"copy.moderation.restrictions.past","value":"Anteriores"},
