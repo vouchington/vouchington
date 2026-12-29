@@ -1,9 +1,11 @@
 'use client'
 
 import { type SubmitEvent, useState } from 'react'
+import { useRemovalFocus } from '@vouchington/react-focus'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { Button } from '@/components/ui/button'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { fetchTopicAliases, createTopicAliases, deleteTopicAlias } from '@/lib/api/client/topics'
 import onError, { onSuccess } from '@/lib/on-error'
@@ -24,17 +26,7 @@ export function AliasesClient({
   const id = topic.id
   const mounted = useDidHydrate()
   const endpoint = `/api/v1/topics/${id}/aliases`
-  const {
-    pages,
-    hasNextPage,
-    endCursor,
-    loadMore,
-    loadingMore,
-    fetchError,
-    clearError,
-    resetToFirstPage,
-    resetKey,
-  } = usePaginatedList(
+  const pagination = usePaginatedList(
     initialData,
     endpoint,
     {},
@@ -42,16 +34,38 @@ export function AliasesClient({
       fetchPage: (_endpoint, options) => fetchTopicAliases(id, options),
     },
   )
+  const { loadMore: handleLoadMore } = pagination
   const [removedAliases, setRemovedAliases] = useState<ReadonlySet<string>>(() => new Set())
   const aliases = dedupeBy(
-    pages.flatMap(page => page.results),
+    pagination.pages.flatMap(page => page.results),
     alias => alias.id,
   ).filter(alias => !removedAliases.has(alias.id))
   const [adding, setAdding] = useState(false)
   const [deletingAlias, setDeletingAlias] = useState<string | null>(null)
+  const listFocus = useRemovalFocus<HTMLElement>(deletingAlias)
+  const [refreshing, setRefreshing] = useState(false)
+  const busy = adding || deletingAlias !== null || refreshing
+  const [refreshError, setRefreshError] = useState('')
+
+  async function refreshAliases() {
+    if (busy) return
+    setRefreshing(true)
+    try {
+      // An addition can change the alias order and pagination cursors.
+      const updated = await fetchTopicAliases(id)
+      pagination.resetToFirstPage(updated)
+      setRemovedAliases(new Set())
+      setRefreshError('')
+    } catch (err) {
+      setRefreshError(onError(err, { display: 'inline', fallback: t('shared.section.loadFailed') }))
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   const handleAddAliases = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (busy) return
     const form = e.currentTarget
     setAdding(true)
     try {
@@ -60,12 +74,9 @@ export function AliasesClient({
 
       await createTopicAliases(id, aliasesInput)
 
-      // Refresh from page 1 because a new alias can change ordering and cursors.
-      const updated = await fetchTopicAliases(id)
-      resetToFirstPage?.(updated)
-      setRemovedAliases(new Set())
       form.reset()
       onSuccess(t('extracted.aliases.aliasesClient.aliasesAdded_4d79744f'))
+      await refreshAliases()
     } catch (err) {
       onError(err, {
         fallback: t('extracted.aliases.aliasesClient.failedToAddAliases_a95c6117'),
@@ -77,6 +88,7 @@ export function AliasesClient({
   }
 
   const handleDeleteAlias = async (alias: { id: string; alias: string }) => {
+    if (busy) return
     setDeletingAlias(alias.id)
     try {
       await deleteTopicAlias(id, alias.id)
@@ -98,64 +110,87 @@ export function AliasesClient({
 
   return (
     <div className='space-y-8'>
-      {/* Current Aliases */}
-      <section className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'>
+      <section
+        ref={listFocus}
+        className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'
+      >
         <h2
           data-pw='current-aliases-heading'
+          tabIndex={-1}
+          data-focus-fallback
           className='mb-4 text-xl font-semibold text-foreground'
         >
           {t('extracted.aliases.aliasesClient.currentAliases_2906c3eb')}
         </h2>
-        <InfiniteScroll
-          hasNextPage={hasNextPage}
-          endCursor={endCursor}
-          onLoadMore={loadMore}
-          loadingMore={loadingMore}
-          fetchError={fetchError}
-          clearError={clearError}
-          resetKey={resetKey}
-          itemCount={aliases.length}
-          emptyState={
-            <p className='text-sm text-muted-foreground'>
-              {t('extracted.aliases.aliasesClient.noAliasesYet_a985d7c2')}
-            </p>
-          }
+        <ListContinuation
+          isShown={Boolean(refreshError)}
+          endLabel={t('extracted.aliases.aliasesClient.currentAliases_2906c3eb')}
         >
-          <ul className='divide-y divide-border'>
-            {aliases.map(alias => (
-              <li
-                key={alias.id}
-                // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
-                data-pw={`alias-row-${alias.alias}`}
-                className='flex items-center justify-between py-3'
-              >
-                <span className='text-sm text-foreground'>{alias.alias}</span>
-                {alias.alias === topic.slug ? null : (
-                  <Button
-                    type='button'
-                    variant='destructive'
-                    size='sm'
-                    // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
-                    data-pw={`alias-remove-${alias.alias}`}
-                    onClick={() => handleDeleteAlias(alias)}
-                    loading={deletingAlias === alias.id}
-                    disabled={deletingAlias === alias.id}
-                  >
-                    {deletingAlias === alias.id
-                      ? t('extracted.aliases.aliasesClient.removing_60d18e42')
-                      : t('extracted.aliases.aliasesClient.remove_c3812fc4')}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </InfiniteScroll>
+          <p role='alert'>{refreshError}</p>
+          <Button
+            type='button'
+            onClick={refreshAliases}
+            loading={refreshing}
+            disabled={busy}
+          >
+            {t('extracted.app.error.tryAgain_d8b8392e')}
+          </Button>
+        </ListContinuation>
+        {refreshError ? null : (
+          <InfiniteScroll
+            hasNextPage={pagination.hasNextPage}
+            endCursor={pagination.endCursor}
+            onLoadMore={handleLoadMore}
+            loadingMore={pagination.loadingMore}
+            fetchError={pagination.fetchError}
+            clearError={pagination.clearError}
+            resetKey={pagination.resetKey}
+            itemCount={aliases.length}
+            emptyState={
+              <p className='text-sm text-muted-foreground'>
+                {t('extracted.aliases.aliasesClient.noAliasesYet_a985d7c2')}
+              </p>
+            }
+          >
+            <ul className='divide-y divide-border'>
+              {aliases.map(alias => (
+                <li
+                  key={alias.id}
+                  data-focus-row={alias.id}
+                  data-focus-return
+                  tabIndex={-1}
+                  // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
+                  data-pw={`alias-row-${alias.alias}`}
+                  className='flex items-center justify-between py-3'
+                >
+                  <span className='text-sm text-foreground'>{alias.alias}</span>
+                  {alias.alias === topic.slug ? null : (
+                    <Button
+                      type='button'
+                      variant='destructive'
+                      size='sm'
+                      // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
+                      data-pw={`alias-remove-${alias.alias}`}
+                      onClick={() => handleDeleteAlias(alias)}
+                      loading={deletingAlias === alias.id}
+                      disabled={busy}
+                    >
+                      {deletingAlias === alias.id
+                        ? t('extracted.aliases.aliasesClient.removing_60d18e42')
+                        : t('extracted.aliases.aliasesClient.remove_c3812fc4')}
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </InfiniteScroll>
+        )}
       </section>
 
       <AddAliasesForm
         onSubmit={handleAddAliases}
         adding={adding}
-        mounted={mounted}
+        canSubmit={mounted && !busy}
       />
     </div>
   )

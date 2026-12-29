@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
 import { describe, expect, it, vi } from 'vitest'
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { asksThenStays, renderWithSiteLink, typeInto } from '@/test-helpers/unsaved-changes'
@@ -36,6 +37,36 @@ describe('adding topic aliases with unsent text', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add Aliases' }))
     await waitFor(() => expect(screen.getByLabelText(/Aliases \(/)).toHaveValue(''))
     expect(asksThenStays()).toBe(false)
+  })
+
+  it('clears the saved draft and directs the user to refresh when only the read fails', async () => {
+    vi.mocked(createTopicAliases).mockResolvedValueOnce(undefined as never)
+    vi.mocked(createTopicAliases).mockClear()
+    vi.mocked(fetchTopicAliases)
+      .mockRejectedValueOnce(new ApiError('offline', 500))
+      .mockResolvedValueOnce({
+        ...page,
+        results: [
+          { id: 'spring-id', alias: 'spring' },
+          { id: 'summer-id', alias: 'summer' },
+        ],
+      })
+    renderWithSiteLink(
+      <AliasesClient
+        topic={makeTopic()}
+        initialData={page}
+      />,
+    )
+    typeInto(/Aliases \(/, 'spring, summer')
+    fireEvent.click(screen.getByRole('button', { name: 'Add Aliases' }))
+    await screen.findByText('Could not load this section.')
+    expect(screen.getByLabelText(/Aliases \(/)).toHaveValue('')
+    expect(asksThenStays()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByText('spring')
+    expect(screen.getByText('summer')).toBeVisible()
+    expect(screen.queryByText('Could not load this section.')).not.toBeInTheDocument()
+    expect(createTopicAliases).toHaveBeenCalledTimes(1)
   })
 
   it('still asks while the fields are locked for a save, and after it fails', async () => {
