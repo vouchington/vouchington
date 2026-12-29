@@ -1,3 +1,5 @@
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
+import { updateRewardsProgramStatusAttributes } from '@services/topics/rewards-program-statuses'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { getTopicByAny, updateTopic } from '@services/topics'
@@ -44,6 +46,52 @@ async function setup() {
 }
 
 describe('status program changes', () => {
+  it.each(['source', 'target'] as const)(
+    'rejects a link when the %s moves after validation',
+    async end => {
+      const fixture = await setup()
+      const { admin, source, target, next, program, lifetime } = fixture
+      const owner = await getTopicByAny(source)
+      if (!owner) throw new Error('Missing status fixture')
+      await expect(
+        observeTestPostgresQueryPools(
+          'assertRewardsProgramStatusExists',
+          () =>
+            updateRewardsProgramStatusAttributes(admin, owner, {
+              lifetime_version_id: target,
+              order_index: 7,
+            }),
+          async () => {
+            await program(fixture[end], next)
+          },
+        ),
+      ).rejects.toMatchObject({
+        status: 422,
+        message: 'lifetime_version_id must reference a status from the same rewards program',
+      })
+      expect(await lifetime(source)).toBeNull()
+      expect((await getRewardsProgramStatusAttributesCached(owner))?.order_index).toBe(1)
+    },
+  )
+  it('preserves omitted fields when changing the order, clearing and restoring the link', async () => {
+    const { admin, source, target } = await setup()
+    const owner = await getTopicByAny(source)
+    if (!owner) throw new Error('Missing status fixture')
+    const update = (attributes: { order_index?: number; lifetime_version_id?: string | null }) =>
+      updateRewardsProgramStatusAttributes(admin, owner, attributes)
+    expect(await update({ order_index: 7 })).toMatchObject({
+      lifetime_version_id: target,
+      order_index: 7,
+    })
+    expect(await update({ lifetime_version_id: null })).toMatchObject({
+      lifetime_version_id: null,
+      order_index: 7,
+    })
+    expect(await update({ lifetime_version_id: target })).toMatchObject({
+      lifetime_version_id: target,
+      order_index: 7,
+    })
+  })
   it('clears its lifetime when the program changes', async () => {
     const { source, next, program, lifetime } = await setup()
     await program(source, next)
