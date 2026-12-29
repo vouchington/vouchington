@@ -89,10 +89,6 @@ jobs:
       artifacts: ${{ steps.reports.outputs.artifacts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           ref: ${{ github.sha }}
         id: checkout
@@ -100,22 +96,10 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           ref: ${{ github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - name: Report checkout phases
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          for attempt in 1 2; do
-            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
-          done
       - id: plan
         timeout-minutes: 1
         env:
@@ -140,10 +124,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           ref: ${{ inputs.checkout_ref || github.sha }}
         id: checkout
@@ -151,23 +131,11 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           ref: ${{ inputs.checkout_ref || github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - name: Report checkout phases
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          for attempt in 1 2; do
-            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
-          done
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@4d889aab6e3b3c4ea942fc4171961caba4a362a8
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         timeout-minutes: 2
         with:
           install-filters: 'web...'
@@ -212,7 +180,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.node_test_selection != '[]' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@4d889aab6e3b3c4ea942fc4171961caba4a362a8
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         with:
           suite: web-storybook
       - name: Upload full web-storybook LCOV to GitHub (attempt 2)
@@ -220,7 +188,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.node_test_selection != '[]' && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@4d889aab6e3b3c4ea942fc4171961caba4a362a8
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         with:
           suite: web-storybook
           name-suffix: -retry
@@ -251,10 +219,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           ref: ${{ inputs.checkout_ref || github.sha }}
         id: checkout
@@ -262,23 +226,11 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           ref: ${{ inputs.checkout_ref || github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - name: Report checkout phases
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          for attempt in 1 2; do
-            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
-          done
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@4d889aab6e3b3c4ea942fc4171961caba4a362a8
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         timeout-minutes: 2
         with:
           install-filters: 'web...'
@@ -354,10 +306,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           ref: ${{ github.sha }}
         id: checkout
@@ -365,22 +313,10 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           ref: ${{ github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - name: Report checkout phases
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          for attempt in 1 2; do
-            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
-          done
       - name: Require successful Storybook jobs
         timeout-minutes: 1
         if: ${{ failure() }}
@@ -430,7 +366,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.browser_test_selection != '[]' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@4d889aab6e3b3c4ea942fc4171961caba4a362a8
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         with:
           suite: web-storybook-browser
       - name: Upload full web-storybook-browser LCOV to GitHub (attempt 2)
@@ -438,7 +374,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.browser_test_selection != '[]' && steps.full-lcov-2.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@4d889aab6e3b3c4ea942fc4171961caba4a362a8
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         with:
           suite: web-storybook-browser
           name-suffix: -retry

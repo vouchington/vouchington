@@ -48,35 +48,19 @@ jobs:
       SHA_TAG: sha-${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         id: checkout
         continue-on-error: true
         timeout-minutes: 1
         with:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         id: checkout-retry
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
         with:
           persist-credentials: false
-      - name: Report checkout phases
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          for attempt in 1 2; do
-            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
-          done
 
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@4d889aab6e3b3c4ea942fc4171961caba4a362a8
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         timeout-minutes: 2
         with:
           install-filters: |-
@@ -96,7 +80,7 @@ jobs:
           sentry-source-map-upload: ${{ github.event_name == 'merge_group' && secrets.SENTRY_AUTH_TOKEN != '' && 'true' || 'false' }}
           sentry-release: ${{ github.event_name == 'merge_group' && github.sha || '' }}
 
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@4d889aab6e3b3c4ea942fc4171961caba4a362a8
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         timeout-minutes: 2
         with:
           role-arn: ${{ secrets.AWS_TEST_ROLE_ARN }}
@@ -150,33 +134,17 @@ jobs:
       SHA_TAG: sha-${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         id: checkout
         continue-on-error: true
         timeout-minutes: 1
         with:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         id: checkout-retry
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
         with:
           persist-credentials: false
-      - name: Report checkout phases
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          for attempt in 1 2; do
-            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
-          done
 
       - uses: ./.github/actions/download-artifact
         timeout-minutes: 3

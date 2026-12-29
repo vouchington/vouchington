@@ -57,7 +57,7 @@ runs:
       run: rm -f -- node_modules/.pnpm/lingua-rs@"${VERSION:?}"/node_modules/lingua-rs/lingua_rs.*.node
     - uses: ./.github/actions/restore-aws-emulator
       id: aws
-    - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@4d889aab6e3b3c4ea942fc4171961caba4a362a8
+    - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
       with:
         install-filters: ${{ inputs.install-filters }}
         deadline-seconds: ${{ inputs.deadline-seconds }}

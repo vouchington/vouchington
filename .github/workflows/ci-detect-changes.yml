@@ -144,7 +144,7 @@ jobs:
           for attempt in 1 2; do
             grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
           done
-      - uses: vouchington/vouchington-tooling/.github/actions/fetch-base-ref@4d889aab6e3b3c4ea942fc4171961caba4a362a8
+      - uses: vouchington/vouchington-tooling/.github/actions/fetch-base-ref@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         timeout-minutes: 2
         with:
           filter: blob:none

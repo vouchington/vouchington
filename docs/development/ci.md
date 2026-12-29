@@ -75,24 +75,23 @@ HTTP transfer fell below `GIT_HTTP_LOW_SPEED_LIMIT` (1 byte per second) for
 `GIT_HTTP_LOW_SPEED_TIME` (15 seconds). Git averages the speed, so a stall partway through
 a pack can take longer to detect. Checkout waits 10–20 seconds before retrying if the step
 still has time. Silence until the one-minute timeout is consistent with a connection or TLS
-hang.
+hang. The fetch log alone cannot distinguish those two phases.
 
-After a failed attempt, **Report checkout phases** shows the last twelve matching markers
-per attempt, even if the retry recovered. A local loopback test with Git 2.53 and GnuTLS
-showed `Trying` alone with a full accept queue, then `GnuTLS priority` when TCP opened but
-TLS hung. `SSL connection using` followed by `Send header` without `Recv header` meant the
-server accepted TLS and never answered the request. Markers vary by TLS backend and proxy.
-A missing marker cannot establish the cause.
+While #10873 is open, selected jobs show **Report checkout phases** after a failed
+first attempt, even if the retry recovered. In a local Git 2.53 loopback test, a full
+accept queue showed only `Trying`. Unanswered TLS added `GnuTLS priority`. A silent
+server after TLS showed `SSL connection using` and `Send header` without `Recv header`.
+Markers vary by TLS backend. A missing marker is inconclusive.
 
-Each checkout sets [Git tracing](https://git-scm.com/docs/git#Documentation/git.txt-GITTRACECURL)
-only for that step. `GIT_TRACE_CURL` points to a separate file per attempt in runner temp.
-`GIT_TRACE_CURL_NO_DATA` omits bodies and `GIT_TRACE_REDACT` keeps redaction enabled.
-Only fixed strings reach the log. Never print or upload the files, which can include
-URLs and headers. A successful first attempt skips reporting.
+Each sampled attempt sets [Git tracing](https://git-scm.com/docs/git#Documentation/git.txt-GITTRACECURL)
+only during checkout. `GIT_TRACE_CURL` writes to runner temp, `GIT_TRACE_CURL_NO_DATA`
+omits bodies and `GIT_TRACE_REDACT` keeps redaction enabled. The report prints only
+fixed markers. Never print or upload the files, which can include URLs and headers.
 
-Lint Links applies the limits to both repositories. Gitleaks and pnpm Dedupe set them
-in their reusable workflows. When updating tooling, update the commit in
-`.github/tooling.yml` and both Lint Links refs alongside the action and workflow pins.
+Workflows that run checkout here set both variables, including both checkouts in Lint Links.
+Gitleaks and pnpm Dedupe still run checkout in reusable workflows that do not inherit
+these limits from the caller. Update `.github/tooling.yml` and both Lint Links refs
+alongside the tooling action and workflow pins when adopting a release.
 The range fetches in `main-tests-compute-plans.sh` and
 `test-plan-prepare-range.sh` inherit the same limits without checkout's retry. If a slow
 fetch repeatedly fails, check for long pack preparation. Even five-byte keepalives every

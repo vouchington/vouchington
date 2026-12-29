@@ -43,10 +43,6 @@ jobs:
       base: ${{ steps.decide.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -55,23 +51,11 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           fetch-depth: 1
           persist-credentials: false
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - name: Report checkout phases
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          for attempt in 1 2; do
-            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
-          done
       - name: Check the tests gate and the last deployed commit
         id: decide
         timeout-minutes: 5
@@ -99,10 +83,6 @@ jobs:
       publish: ${{ needs.gate.outputs.base == '' && 'true' || steps.image-paths.outputs.runtime-build-web }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -112,24 +92,12 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           fetch-depth: 1
           persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - name: Report checkout phases
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          for attempt in 1 2; do
-            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
-          done
       - name: Fetch the last deployed commit
         id: fetch-base
         if: needs.gate.outputs.base != ''
@@ -175,10 +143,6 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -188,24 +152,12 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           fetch-depth: 1
           persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - name: Report checkout phases
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          for attempt in 1 2; do
-            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
-          done
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
         timeout-minutes: 2
@@ -244,10 +196,6 @@ jobs:
       missing_targets: ${{ steps.resolve.outputs.missing_targets }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -257,24 +205,12 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           fetch-depth: 1
           persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - name: Report checkout phases
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          for attempt in 1 2; do
-            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
-          done
       - name: Authenticate GHCR
         timeout-minutes: 1
         env:
@@ -307,10 +243,6 @@ jobs:
       # against the current baseline before recording intent. The script is the default branch
       # tip's; this job holds no secrets.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -319,23 +251,11 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
-          GIT_TRACE_CURL_NO_DATA: '1'
-          GIT_TRACE_REDACT: '1'
         with:
           fetch-depth: 1
           persist-credentials: false
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - name: Report checkout phases
-        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          for attempt in 1 2; do
-            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
-          done
       - uses: ./.github/actions/deploy-intent
         timeout-minutes: 4
         with:

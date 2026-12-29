@@ -71,7 +71,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@4d889aab6e3b3c4ea942fc4171961caba4a362a8
+      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         timeout-minutes: 1
         with:
           results: >-
