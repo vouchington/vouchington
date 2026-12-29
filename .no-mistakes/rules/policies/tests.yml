@@ -114,6 +114,23 @@
       - .stories.ts
       - .stories.tsx
 
+# Shared integration tests can span several modules. When a test has a matching
+# source, require it to exercise that module without imposing a naming scheme.
+- name: Shared TypeScript tests use their corresponding source
+  rule: test-correspondence
+  scope: repository
+  include: ['ts-shared/**']
+  # These tests exercise the public index re-exports (jongleberry/no-mistakes#10473).
+  exclude:
+    - 'ts-shared/session-jwt/__tests__/mint.test.mts'
+    - 'ts-shared/session-jwt/constants.test.mts'
+    - 'ts-shared/session-jwt/cookies.test.mts'
+  options:
+    language: typescript
+    direction: test-to-source
+    checks: [subject]
+    stemSuffixesToStrip: ['-bot-challenge', '.pending', '.swift-shorthand', '.part-2']
+
 - name: vitest test correspondence
   rule: vitest-test-correspondence
   scope: repository
