@@ -1,7 +1,6 @@
 'use client'
 
-import { ruleDraft, ruleInput } from './validation-rule-draft'
-import { changedFields } from '@/lib/changed-fields'
+import { ruleChanges, ruleDraft, ruleInput } from './validation-rule-draft'
 import { useState } from 'react'
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Button } from '@/components/ui/button'
@@ -53,11 +52,11 @@ export function ValidationRuleForm({
         result = await updateReferralLinkValidationRule(
           validationId,
           existing.id,
-          changedFields(ruleInput(saved), ruleInput(draft)),
+          ruleChanges(saved, draft),
         )
         const updated = ruleDraft(result.validation_rule)
         setSaved(updated)
-        setDraft(current => ({ ...updated, ...changedFields(draft, current) }))
+        setDraft(updated)
         onSuccess(t('extracted.referralLinkValidations.validationRuleForm.ruleUpdated_cb3de6df'))
       } else {
         result = await createReferralLinkValidationRule(validationId, ruleInput(draft))
@@ -81,72 +80,81 @@ export function ValidationRuleForm({
       onSubmit={handleSubmit}
       className='space-y-4'
     >
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+      <fieldset
+        disabled={saving}
+        className='min-w-0 space-y-4'
+      >
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+          <div className='space-y-2'>
+            <Label htmlFor='rule-hostname'>
+              {t('extracted.referralLinkValidations.validationRuleForm.hostname_2db53355')}
+            </Label>
+            <Input
+              id='rule-hostname'
+              type='text'
+              placeholder={t(
+                'extracted.referralLinkValidations.validationRuleForm.eGReferChaseCom_355017cb',
+              )}
+              value={hostname}
+              onChange={e => setDraft({ ...draft, hostname: e.target.value })}
+              required
+              data-pw='rule-form-hostname'
+            />
+          </div>
+          <div className='space-y-2'>
+            <Label htmlFor='rule-pathname'>
+              {t('extracted.referralLinkValidations.validationRuleForm.pathnameSqlLike_a234b007')}
+            </Label>
+            <Input
+              id='rule-pathname'
+              type='text'
+              placeholder={t(
+                'extracted.referralLinkValidations.validationRuleForm.eGRefer_46e0030b',
+              )}
+              value={pathname}
+              onChange={e => setDraft({ ...draft, pathname: e.target.value })}
+              required
+              data-pw='rule-form-pathname'
+            />
+          </div>
+        </div>
+        <RuleTypeSelect
+          value={ruleType}
+          onValueChange={value => setDraft({ ...draft, ruleType: value })}
+        />
         <div className='space-y-2'>
-          <Label htmlFor='rule-hostname'>
-            {t('extracted.referralLinkValidations.validationRuleForm.hostname_2db53355')}
+          <Label htmlFor='rule-user-error-text'>
+            {t('extracted.referralLinkValidations.validationRuleForm.userErrorText_08a2668f')}
           </Label>
           <Input
-            id='rule-hostname'
+            id='rule-user-error-text'
             type='text'
             placeholder={t(
-              'extracted.referralLinkValidations.validationRuleForm.eGReferChaseCom_355017cb',
+              'extracted.referralLinkValidations.validationRuleForm.shownWhenUrlFailsValidation_a110a593',
             )}
-            value={hostname}
-            onChange={e => setDraft({ ...draft, hostname: e.target.value })}
-            required
-            data-pw='rule-form-hostname'
+            value={userErrorText}
+            onChange={e => setDraft({ ...draft, userErrorText: e.target.value })}
+            data-pw='rule-form-user-error-text'
           />
         </div>
         <div className='space-y-2'>
-          <Label htmlFor='rule-pathname'>
-            {t('extracted.referralLinkValidations.validationRuleForm.pathnameSqlLike_a234b007')}
+          <Label htmlFor='rule-example-urls'>
+            {t(
+              'extracted.referralLinkValidations.validationRuleForm.exampleUrlsOnePerLine_2541faba',
+            )}
           </Label>
-          <Input
-            id='rule-pathname'
-            type='text'
-            placeholder={t('extracted.referralLinkValidations.validationRuleForm.eGRefer_46e0030b')}
-            value={pathname}
-            onChange={e => setDraft({ ...draft, pathname: e.target.value })}
-            required
-            data-pw='rule-form-pathname'
+          <Textarea
+            id='rule-example-urls'
+            placeholder={t(
+              'extracted.referralLinkValidations.validationRuleForm.httpsReferChaseComReferRef_f00f3e03',
+            )}
+            value={exampleUrlsText}
+            onChange={e => setDraft({ ...draft, exampleUrlsText: e.target.value })}
+            rows={3}
+            data-pw='rule-form-example-urls'
           />
         </div>
-      </div>
-      <RuleTypeSelect
-        value={ruleType}
-        onValueChange={value => setDraft({ ...draft, ruleType: value })}
-      />
-      <div className='space-y-2'>
-        <Label htmlFor='rule-user-error-text'>
-          {t('extracted.referralLinkValidations.validationRuleForm.userErrorText_08a2668f')}
-        </Label>
-        <Input
-          id='rule-user-error-text'
-          type='text'
-          placeholder={t(
-            'extracted.referralLinkValidations.validationRuleForm.shownWhenUrlFailsValidation_a110a593',
-          )}
-          value={userErrorText}
-          onChange={e => setDraft({ ...draft, userErrorText: e.target.value })}
-          data-pw='rule-form-user-error-text'
-        />
-      </div>
-      <div className='space-y-2'>
-        <Label htmlFor='rule-example-urls'>
-          {t('extracted.referralLinkValidations.validationRuleForm.exampleUrlsOnePerLine_2541faba')}
-        </Label>
-        <Textarea
-          id='rule-example-urls'
-          placeholder={t(
-            'extracted.referralLinkValidations.validationRuleForm.httpsReferChaseComReferRef_f00f3e03',
-          )}
-          value={exampleUrlsText}
-          onChange={e => setDraft({ ...draft, exampleUrlsText: e.target.value })}
-          rows={3}
-          data-pw='rule-form-example-urls'
-        />
-      </div>
+      </fieldset>
       <UnsavedChangesGuard dirty={dirty} />
       <div className='flex gap-2'>
         <Button
@@ -170,6 +178,7 @@ export function ValidationRuleForm({
           <Button
             type='button'
             variant='outline'
+            disabled={saving}
             onClick={onCancel}
             data-pw='rule-form-cancel'
           >

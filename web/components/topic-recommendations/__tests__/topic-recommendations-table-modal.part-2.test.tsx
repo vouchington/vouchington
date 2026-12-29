@@ -2,6 +2,7 @@ import {
   cloneRecommendationPost,
   makeRecommendationTableFixture,
   mockApprove,
+  mockReject,
   mockNav,
   mockOnError,
   mockUpdate,
@@ -40,6 +41,24 @@ describe('TopicRecommendationsTable — modal actions', () => {
       />,
     )
   }
+
+  it.each([
+    ['Save', mockUpdate],
+    ['Approve', mockApprove],
+    ['Reject', mockReject],
+  ] as const)('locks the dialog during %s', async (action, request) => {
+    const pending = Promise.withResolvers<never>()
+    request.mockReturnValueOnce(pending.promise)
+    renderTable({ isAdmin: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Proposed Topic' }))
+    const dialog = within(screen.getByRole('dialog'))
+    const title = dialog.getByLabelText('Topic title')
+    fireEvent.click(dialog.getByRole('button', { name: new RegExp(action) }))
+    await waitFor(() => expect(request).toHaveBeenCalled())
+    expect(title).toBeDisabled()
+    pending.reject(new Error('Save failed'))
+    await waitFor(() => expect(title).toBeEnabled())
+  })
 
   it('updates then approves from modal when editable state differs from post', async () => {
     mockUpdate.mockResolvedValue(makeTopicRecommendationMutationResponse())

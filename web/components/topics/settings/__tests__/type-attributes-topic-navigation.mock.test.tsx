@@ -70,7 +70,7 @@ function editor({
 }: {
   topicId: string
   typeAttributes: TypeAttributes
-  onSubmit: (data: Record<string, unknown>) => void
+  onSubmit: (data: TypeAttributes) => void
 }) {
   return (
     <TypeAttributesSection
@@ -85,6 +85,38 @@ function editor({
 }
 
 describe('TypeAttributesSection topic navigation', () => {
+  it('refreshes the fee from the saved card and sends only subsequent changes', async () => {
+    const onSubmit = vi.fn<VitestLooseMock>().mockResolvedValueOnce({
+      typeAttributes: {
+        bank_topic_id: 'selected-id-for-bank_topic_id',
+        annual_fee: { amount: 900, currency: 'jpy' },
+      },
+      typeAttributeNames: {},
+    })
+    render(
+      editor({
+        topicId: 'a',
+        typeAttributes: { bank_topic_id: 'bank-a', annual_fee: { amount: 100, currency: 'usd' } },
+        onSubmit,
+      }),
+    )
+    fireEvent.click(screen.getByTestId('select-bank_topic_id'))
+    const save = screen.getByRole('button', { name: /save type attributes/i })
+    fireEvent.click(save)
+    expect(await screen.findByDisplayValue('900')).toBeInTheDocument()
+    expect(onSubmit).toHaveBeenCalledWith({ bank_topic_id: 'selected-id-for-bank_topic_id' })
+    fireEvent.click(save)
+    expect(onSubmit).toHaveBeenLastCalledWith({})
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'usd' } })
+    fireEvent.click(save)
+    expect(onSubmit).toHaveBeenLastCalledWith({ annual_fee: { amount: 90000, currency: 'usd' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /annual fee/i }), {
+      target: { value: '' },
+    })
+    fireEvent.click(save)
+    expect(onSubmit).toHaveBeenLastCalledWith({ annual_fee: null })
+  })
+
   it('shows invalid annual fee drafts without submitting', () => {
     const onSubmit = vi.fn<VitestLooseMock>()
     render(
@@ -169,10 +201,7 @@ describe('TypeAttributesSection topic navigation', () => {
     expect(screen.getByRole('textbox', { name: 'bank_topic_id value' })).toHaveValue('bank-b')
 
     fireEvent.click(screen.getByRole('button', { name: /save type attributes/i }))
-    expect(onSubmit).toHaveBeenLastCalledWith({
-      annual_fee: { amount: 550, currency: 'jpy' },
-      bank_topic_id: 'bank-b',
-    })
+    expect(onSubmit).toHaveBeenLastCalledWith({})
 
     onSubmit.mockClear()
     view.rerender(
@@ -190,6 +219,6 @@ describe('TypeAttributesSection topic navigation', () => {
     expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveValue('usd')
 
     fireEvent.click(screen.getByRole('button', { name: /save type attributes/i }))
-    expect(onSubmit).toHaveBeenCalledWith({ bank_topic_id: 'bank-c' })
+    expect(onSubmit).toHaveBeenCalledWith({})
   })
 })

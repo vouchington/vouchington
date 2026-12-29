@@ -7,13 +7,13 @@ export type SpendingCategoryAttributes = {
 }
 
 export interface TypeAttributes {
-  bank_topic_id?: string
-  brand_topic_id?: string
-  rewards_program_id?: string
-  referral_program_id?: string
+  bank_topic_id?: string | null
+  brand_topic_id?: string | null
+  rewards_program_id?: string | null
+  referral_program_id?: string | null
   annual_fee?: Money | null
-  company_topic_id?: string
-  lifetime_version_id?: string
+  company_topic_id?: string | null
+  lifetime_version_id?: string | null
   order_index?: number
 }
 
@@ -74,6 +74,21 @@ export async function resolveTypeAttributeNames(
     if (name) names[field] = name
   }
   return names
+}
+
+export function programReferences(
+  topic: Pick<Topic, 'rewards_program_id' | 'referral_program_id'>,
+) {
+  return {
+    rewards_program_id: topic.rewards_program_id,
+    referral_program_id: topic.referral_program_id,
+  }
+}
+
+export type SavedAttributes = {
+  typeAttributes: TypeAttributes
+  typeAttributeNames: TypeAttributeNames
+  programsOnly?: boolean
 }
 
 export interface TopicEditState {

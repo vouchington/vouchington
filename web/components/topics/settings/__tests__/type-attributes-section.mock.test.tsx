@@ -172,7 +172,7 @@ describe('TypeAttributesSection', () => {
     expect(screen.getByTestId('label-brand_topic_id').textContent).toBe('Sapphire')
   })
 
-  it('includes existing typeAttributes id in submit payload when no new selection is made', () => {
+  it('omits existing typeAttributes id in submit payload when no new selection is made', () => {
     const handleSubmit = vi.fn<VitestLooseMock>()
     render(
       <TypeAttributesSection
@@ -184,14 +184,12 @@ describe('TypeAttributesSection', () => {
         typeAttrSaving={false}
       />,
     )
-    // Submit without making any new selection — should include the existing id
+
     fireEvent.click(screen.getByRole('button', { name: 'Save Type Attributes' }))
-    expect(handleSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ company_topic_id: 'existing-company-id' }),
-    )
+    expect(handleSubmit).toHaveBeenCalledWith({})
   })
 
-  it('omits a field whose id was cleared by editing search text (no stale write)', () => {
+  it('sends null when a saved company is cleared', () => {
     const handleSubmit = vi.fn<VitestLooseMock>()
     render(
       <TypeAttributesSection
@@ -206,9 +204,7 @@ describe('TypeAttributesSection', () => {
     // Editing the search text clears the stored id (onChange(''))
     fireEvent.click(screen.getByTestId('edit-company_topic_id'))
     fireEvent.click(screen.getByRole('button', { name: 'Save Type Attributes' }))
-    expect(handleSubmit).toHaveBeenCalledWith(
-      expect.not.objectContaining({ company_topic_id: expect.anything() }),
-    )
+    expect(handleSubmit).toHaveBeenCalledWith({ company_topic_id: null })
   })
 
   it('passes selected topic id to onTypeAttrSubmit on form submit', () => {

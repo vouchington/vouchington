@@ -10,6 +10,7 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
 import {
+  programReferences,
   resolveTypeAttributeNames,
   typesWithAttributes,
   type SpendingCategoryAttributes,
@@ -46,11 +47,15 @@ async function loadSettingsData(id: string, slug: string) {
 
   const currentType = topic.topic_type
   const typeSlug = currentType ? getTopicTypeSlug(currentType) : null
-  const typeAttributes =
+  const attributes =
     currentType && typesWithAttributes.has(currentType) && typeSlug
       ? await getTopicTypeAttributesServer<TypeAttributes>(id, typeSlug).catch(() => null)
       : null
 
+  const typeAttributes =
+    currentType && typesWithAttributes.has(currentType)
+      ? { ...attributes, ...programReferences(topic) }
+      : null
   const typeAttributeNames = await resolveTypeAttributeNames(
     typeAttributes,
     async topicId => (await getTopic(topicId))?.topic.name,

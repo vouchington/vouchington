@@ -8,6 +8,7 @@ import {
   type TopicIdField,
   type TypeAttributeNames,
   type TypeAttributes,
+  type SavedAttributes,
 } from './topic-edit-model'
 import { AttributeFields } from './type-attributes-section-fields'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -32,14 +33,14 @@ export function TypeAttributesSection({
 }: {
   topicId: string
   currentTopicType?: string | null
-  onTypeAttrSubmit: (data: Record<string, unknown>) => void
+  onTypeAttrSubmit: (data: TypeAttributes) => Promise<SavedAttributes | undefined> | void
   typeAttributes: TypeAttributes | null
   typeAttributeNames: TypeAttributeNames
   typeAttrSaving: boolean
 }) {
   return (
     <TypeAttributesSectionForTopic
-      key={topicId}
+      key={JSON.stringify([topicId, props.currentTopicType])}
       {...props}
     />
   )
@@ -48,18 +49,24 @@ export function TypeAttributesSection({
 function TypeAttributesSectionForTopic({
   currentTopicType,
   onTypeAttrSubmit,
-  typeAttributes,
-  typeAttributeNames,
+  typeAttributes: initialAttributes,
+  typeAttributeNames: initialNames,
   typeAttrSaving,
 }: {
   currentTopicType?: string | null
-  onTypeAttrSubmit: (data: Record<string, unknown>) => void
+  onTypeAttrSubmit: (data: TypeAttributes) => Promise<SavedAttributes | undefined> | void
   typeAttributes: TypeAttributes | null
   typeAttributeNames: TypeAttributeNames
   typeAttrSaving: boolean
 }) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
+  const [saved, setSaved] = useState({
+    typeAttributes: initialAttributes,
+    typeAttributeNames: initialNames,
+    revision: 0,
+  })
+  const { typeAttributes, typeAttributeNames, revision } = saved
   const [overrides, setOverrides] = useState<IdOverrides>({})
   const [annualFeeError, setAnnualFeeError] = useState<string | null>(null)
 
@@ -72,13 +79,13 @@ function TypeAttributesSectionForTopic({
     setOverrides(prev => ({ ...prev, [field]: id }))
   }
 
-  const handleFormSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleFormSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
-    const data: Record<string, unknown> = {}
-    for (const [key, value] of formData.entries()) {
-      if (key === 'annual_fee_amount' || key === 'annual_fee_currency') continue
-      if (value !== '') data[key] = Number(value)
+    const data: TypeAttributes = {}
+    const order = formData.get('order_index')
+    if (order !== null && order !== '' && Number(order) !== typeAttributes?.order_index) {
+      data.order_index = Number(order)
     }
     const annualFeeAmount = formData.get('annual_fee_amount')
     const annualFeeCurrency = formData.get('annual_fee_currency')
@@ -96,14 +103,32 @@ function TypeAttributesSectionForTopic({
         )
         return
       }
-      data.annual_fee = parsedAnnualFee.money
+      const fee = parsedAnnualFee.money
+      if (
+        fee.amount !== typeAttributes?.annual_fee?.amount ||
+        fee.currency !== typeAttributes.annual_fee.currency
+      ) {
+        data.annual_fee = fee
+      }
+    } else if (annualFeeAmount === '' && typeAttributes?.annual_fee) {
+      data.annual_fee = null
     }
     setAnnualFeeError(null)
     for (const field of topicIdFields) {
-      const value = getValue(field)
-      if (value !== null && value !== '') data[field] = value
+      const value = getValue(field) || null
+      if (value !== (typeAttributes?.[field] ?? null)) data[field] = value
     }
-    onTypeAttrSubmit(data)
+    const result = await onTypeAttrSubmit(data)
+    if (!result) return
+    if (result.programsOnly) {
+      // The topic PATCH succeeded but the subtype failed. Keep its draft for retry.
+      const { rewards_program_id, referral_program_id, ...remaining } = overrides
+      setOverrides(remaining)
+      setSaved({ ...result, revision })
+      return
+    }
+    setSaved({ ...result, revision: revision + 1 })
+    setOverrides({})
   }
 
   return (
@@ -116,6 +141,7 @@ function TypeAttributesSectionForTopic({
         className='space-y-4'
       >
         <AttributeFields
+          key={revision}
           currentTopicType={currentTopicType}
           typeAttributes={typeAttributes}
           getValue={getValue}

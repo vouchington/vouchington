@@ -44,6 +44,22 @@ describe('ValidationForm', () => {
     vi.clearAllMocks()
   })
 
+  it('locks fields until the update finishes', async () => {
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof mockUpdate>>>()
+    mockUpdate.mockReturnValueOnce(pending.promise)
+    render(
+      <ValidationForm
+        programSlug='test-rp'
+        existing={fakeValidation}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /update/i }))
+    const field = screen.getByLabelText('Slug')
+    expect(field).toBeDisabled()
+    pending.resolve({ validation: fakeValidation })
+    await waitFor(() => expect(field).toBeEnabled())
+  })
+
   describe('create mode (no existing prop)', () => {
     it('submit button is disabled when slug is empty', () => {
       render(<ValidationForm programSlug='test-rp' />)

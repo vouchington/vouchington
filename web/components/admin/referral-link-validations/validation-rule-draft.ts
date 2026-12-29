@@ -1,3 +1,4 @@
+import { changedFields } from '@/lib/changed-fields'
 import type { ReferralLinkValidationRule } from '@/lib/api/client/referral-link-validations'
 import type { RuleType } from './rule-type-select'
 
@@ -35,4 +36,18 @@ export function ruleInput({
     user_error_text: userErrorText.trim() || null,
     example_urls: urls.length ? urls : null,
   }
+}
+
+export function ruleChanges(
+  saved: ReturnType<typeof ruleDraft>,
+  draft: ReturnType<typeof ruleDraft>,
+) {
+  const input = ruleInput(draft)
+  const changes = changedFields(ruleInput(saved), input)
+  // Both flags encode one choice, even when only one bit changed locally.
+  if (draft.ruleType !== saved.ruleType) {
+    changes.is_referral_link_url = input.is_referral_link_url
+    changes.is_invalid_referral_link_url = input.is_invalid_referral_link_url
+  }
+  return changes
 }

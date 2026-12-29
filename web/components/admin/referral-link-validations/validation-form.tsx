@@ -58,10 +58,8 @@ export function ValidationForm({
             slug: result.validation.slug,
             user_help_text: result.validation.user_help_text,
           })
-          setSlug(current => (current === slug ? result.validation.slug : current))
-          setUserHelpText(current =>
-            current === userHelpText ? result.validation.user_help_text : current,
-          )
+          setSlug(result.validation.slug)
+          setUserHelpText(result.validation.user_help_text)
           onSuccess(
             t('extracted.referralLinkValidations.validationForm.validationUpdated_81a195cb'),
           )
@@ -104,41 +102,46 @@ export function ValidationForm({
       onSubmit={handleSubmit}
       className='space-y-4'
     >
-      <div className='space-y-2'>
-        <Label htmlFor='validation-slug'>
-          {t('extracted.referralLinkValidations.validationForm.slug_d15387ec')}
-        </Label>
-        <Input
-          id='validation-slug'
-          type='text'
-          placeholder={t(
-            'extracted.referralLinkValidations.validationForm.eGChaseSapphire_1063fe9a',
-          )}
-          value={slug}
-          onChange={e => {
-            setSlug(e.target.value)
-          }}
-          required
-          data-pw='validation-form-slug'
-        />
-      </div>
-      <div className='space-y-2'>
-        <Label htmlFor='validation-user-help-text'>
-          {t('extracted.referralLinkValidations.validationForm.userHelpText_f4348908')}
-        </Label>
-        <Textarea
-          id='validation-user-help-text'
-          placeholder={t(
-            'extracted.referralLinkValidations.validationForm.describeWhereTheUserCanFind_b0d03585',
-          )}
-          value={userHelpText}
-          onChange={e => {
-            setUserHelpText(e.target.value)
-          }}
-          rows={3}
-          data-pw='validation-form-user-help-text'
-        />
-      </div>
+      <fieldset
+        disabled={isPending}
+        className='min-w-0 space-y-4'
+      >
+        <div className='space-y-2'>
+          <Label htmlFor='validation-slug'>
+            {t('extracted.referralLinkValidations.validationForm.slug_d15387ec')}
+          </Label>
+          <Input
+            id='validation-slug'
+            type='text'
+            placeholder={t(
+              'extracted.referralLinkValidations.validationForm.eGChaseSapphire_1063fe9a',
+            )}
+            value={slug}
+            onChange={e => {
+              setSlug(e.target.value)
+            }}
+            required
+            data-pw='validation-form-slug'
+          />
+        </div>
+        <div className='space-y-2'>
+          <Label htmlFor='validation-user-help-text'>
+            {t('extracted.referralLinkValidations.validationForm.userHelpText_f4348908')}
+          </Label>
+          <Textarea
+            id='validation-user-help-text'
+            placeholder={t(
+              'extracted.referralLinkValidations.validationForm.describeWhereTheUserCanFind_b0d03585',
+            )}
+            value={userHelpText}
+            onChange={e => {
+              setUserHelpText(e.target.value)
+            }}
+            rows={3}
+            data-pw='validation-form-user-help-text'
+          />
+        </div>
+      </fieldset>
       <UnsavedChangesGuard dirty={slug !== saved.slug || userHelpText !== saved.user_help_text} />
       <Button
         type='submit'
