@@ -13,6 +13,7 @@ import {
   createDynamicConfigTestBaseline,
   deleteDynamicConfigFieldsForTest,
   overrideDynamicConfigFieldsForTest,
+  persistDynamicConfigTestBaseline,
   pinDynamicConfigFields,
   resetDynamicConfigToTestBaseline,
   snapshotDynamicConfigFieldsForTest,
@@ -96,6 +97,21 @@ describe('DynamicConfig test isolation helpers', () => {
       expect(createDynamicConfigTestBaseline(makeConfig(key, defaults))).toEqual(expected)
     },
   )
+
+  it('keeps relaxed contribution limits local to the test worker', async () => {
+    const config = makeConfig('contribution-rate-limits', { comment_plus_short_limit: 1 })
+    const stored = { ...config.defaultFields }
+    await persistDynamicConfigTestBaseline({
+      ...config,
+      async setFields(fields) {
+        Object.assign(stored, fields)
+      },
+    })
+    resetDynamicConfigToTestBaseline(config)
+
+    expect(config.fields.get('comment_plus_short_limit')).toBe(99_999)
+    expect(stored).toEqual({ comment_plus_short_limit: 1 })
+  })
 
   it('validates every override before mutating local fields', () => {
     const config = makeConfig('example', { enabled: false, limit: 5, label: 'original' })
