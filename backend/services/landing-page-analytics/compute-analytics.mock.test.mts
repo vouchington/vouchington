@@ -101,7 +101,9 @@ describe('computeLandingPageAnalytics', () => {
     await computeLandingPageAnalytics(landingPageId)
 
     expect(aws.start).toHaveBeenCalledWith(
-      expect.objectContaining({ QueryString: expect.stringMatching(/\bLIMIT 7\b/) }),
+      expect.objectContaining({
+        QueryString: expect.stringContaining("kind = 'utm' AND position_in_kind <= 7"),
+      }),
     )
   })
 

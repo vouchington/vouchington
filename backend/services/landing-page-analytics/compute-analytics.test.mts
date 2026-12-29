@@ -15,15 +15,20 @@ describe('buildLandingPageAnalyticsSql', () => {
     expect(sql).toContain("INTERVAL '365' DAY")
     expect(sql).toContain("INTERVAL '30' DAY")
     expect(sql).not.toContain(' days')
-    expect(sql).toContain('LIMIT 20')
+  })
+
+  it('groups the event stream once and caps each ranked breakdown in SQL', () => {
+    expect(sql).toContain('GROUP BY GROUPING SETS')
+    expect(sql).toContain("kind = 'utm' AND position_in_kind <= 20")
+    expect(sql).toContain("kind = 'item' AND position_in_kind <= 1000")
   })
 
   it('bounds every table read on the event_date partition column', () => {
-    const reads = sql.split(/\bFROM (?:web_page_view|web_click)\b/).slice(1)
-    expect(reads).toHaveLength(2)
-    for (const afterFrom of reads) {
-      const where = afterFrom.slice(0, afterFrom.indexOf(')'))
-      expect(where).toContain('event_date >= current_date - INTERVAL')
+    for (const table of ['web_page_view', 'web_click']) {
+      expect(sql).toContain(`FROM ${table}
+  WHERE page_kind = 'landing_page'
+    AND page_id = ?
+    AND event_date >= current_date - INTERVAL '365' DAY`)
     }
   })
 
