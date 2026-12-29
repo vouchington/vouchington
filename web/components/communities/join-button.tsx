@@ -33,6 +33,7 @@ export default function JoinButton({
   hasActiveBan,
 }: JoinButtonProps) {
   const t = useTranslations()
+  const joinLabel = t('extracted.communities.joinButton.join_fd30fe68')
   const didHydrate = useDidHydrate()
   const { refresh } = useRouter()
   const pathname = usePathname()
@@ -60,7 +61,7 @@ export default function JoinButton({
           href={loginHref}
           prefetch={false}
         >
-          {t('extracted.communities.joinButton.join_fd30fe68')}
+          {joinLabel}
         </Link>
       </Button>
     )
@@ -193,9 +194,7 @@ export default function JoinButton({
       ref={joinFocus?.replacement}
       data-pw='community-join-button'
     >
-      {loading
-        ? t('shared.membership.joining')
-        : t('extracted.communities.joinButton.join_fd30fe68')}
+      {loading ? t('shared.membership.joining') : joinLabel}
     </Button>
   )
 }
