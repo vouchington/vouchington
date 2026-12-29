@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
@@ -20,6 +21,27 @@ import {
   hashOAuthCompletionToken,
 } from './authorization-secrets.mts'
 
+const findAuthorizationCallbackSql = readFileSync(
+  new URL('./find-authorization-callback.sql', import.meta.url),
+  'utf8',
+)
+const acceptAuthorizationCallbackErrorSql = readFileSync(
+  new URL('./accept-authorization-callback-error.sql', import.meta.url),
+  'utf8',
+)
+const acceptAuthorizationCallbackCodeSql = readFileSync(
+  new URL('./accept-authorization-callback-code.sql', import.meta.url),
+  'utf8',
+)
+const readAuthorizationCallbackSql = readFileSync(
+  new URL('./read-authorization-callback.sql', import.meta.url),
+  'utf8',
+)
+const expireAuthorizationCallbackSql = readFileSync(
+  new URL('./expire-authorization-callback.sql', import.meta.url),
+  'utf8',
+)
+
 export type { ReceiveOAuthAuthorizationCallbackResult } from './authorization-callback-handoff.mts'
 
 type ReceiveOAuthAuthorizationCallbackTransactionResult =
@@ -39,11 +61,10 @@ export async function receiveOAuthAuthorizationCallback(options: {
     throw createHttpError(400, 'OAuth callback is invalid')
 
   await using query = await beginTransaction()
-  const { rows: matches } = await query<{ id: string }>(
-    `/* receiveOAuthAuthorizationCallback:find */ SELECT id
-     FROM oauth_authorizations WHERE state_hash = $1 AND provider = $2`,
-    [hashOAuthAuthorizationState(options.state), options.provider],
-  )
+  const { rows: matches } = await query<{ id: string }>(findAuthorizationCallbackSql, [
+    hashOAuthAuthorizationState(options.state),
+    options.provider,
+  ])
   const match = matches[0]
   if (!match) throw createHttpError(400, 'OAuth callback is invalid')
   const result = await receiveCallbackInTransaction(match.id)
@@ -66,44 +87,25 @@ export async function receiveOAuthAuthorizationCallback(options: {
       return resolveExisting(authorization)
     const completionToken = randomBytes(32).toString('base64url')
     if (options.error) {
-      const { rows } = await query<{ expires_at: Date }>(
-        `/* receiveOAuthAuthorizationCallback:accept */ UPDATE oauth_authorizations
-         SET rejected_at = COALESCE(rejected_at, clock_timestamp()),
-             callback_error = $2,
-             callback_error_hash = $3,
-             completion_token_hash = $4,
-             completion_token_ciphertext = $5,
-             callback_received_at = CURRENT_TIMESTAMP
-         WHERE id = $1 AND status = 'pending' AND expires_at > $6 RETURNING expires_at`,
-        [
-          authorization.id,
-          normalizeCallbackError(options.error),
-          hashOAuthCallbackError(authorization.id, options.error),
-          hashOAuthCompletionToken(authorization.id, completionToken),
-          encryptSecret(completionToken, getCompletionTokenPurpose(authorization.id)),
-          decisionAt,
-        ],
-      )
-      return resolveReceipt(authorization, rows[0], completionToken, false)
-    }
-
-    const { rows } = await query<{ expires_at: Date }>(
-      `/* receiveOAuthAuthorizationCallback:accept */ UPDATE oauth_authorizations
-       SET callback_code_ciphertext = $2,
-           callback_code_hash = $3,
-           completion_token_hash = $4,
-           completion_token_ciphertext = $5,
-           callback_received_at = CURRENT_TIMESTAMP
-       WHERE id = $1 AND status = 'pending' AND expires_at > $6 RETURNING expires_at`,
-      [
+      const { rows } = await query<{ expires_at: Date }>(acceptAuthorizationCallbackErrorSql, [
         authorization.id,
-        encryptSecret(options.code!, getCallbackCodePurpose(authorization.id)),
-        hashOAuthCallbackCode(authorization.id, options.code!),
+        normalizeCallbackError(options.error),
+        hashOAuthCallbackError(authorization.id, options.error),
         hashOAuthCompletionToken(authorization.id, completionToken),
         encryptSecret(completionToken, getCompletionTokenPurpose(authorization.id)),
         decisionAt,
-      ],
-    )
+      ])
+      return resolveReceipt(authorization, rows[0], completionToken, false)
+    }
+
+    const { rows } = await query<{ expires_at: Date }>(acceptAuthorizationCallbackCodeSql, [
+      authorization.id,
+      encryptSecret(options.code!, getCallbackCodePurpose(authorization.id)),
+      hashOAuthCallbackCode(authorization.id, options.code!),
+      hashOAuthCompletionToken(authorization.id, completionToken),
+      encryptSecret(completionToken, getCompletionTokenPurpose(authorization.id)),
+      decisionAt,
+    ])
     return resolveReceipt(authorization, rows[0], completionToken, true)
   }
 
@@ -133,11 +135,7 @@ export async function receiveOAuthAuthorizationCallback(options: {
   }
 
   async function readAuthorization(authorizationId: string): Promise<OAuthAuthorizationRow> {
-    const { rows } = await query(
-      `/* receiveOAuthAuthorizationCallback:read */ SELECT *
-       FROM view_oauth_authorization_current_records WHERE id = $1`,
-      [authorizationId],
-    )
+    const { rows } = await query(readAuthorizationCallbackSql, [authorizationId])
     const authorization = rows[0] as OAuthAuthorizationRow | undefined
     if (!authorization) throw createHttpError(400, 'OAuth callback is invalid')
     return authorization
@@ -145,14 +143,7 @@ export async function receiveOAuthAuthorizationCallback(options: {
 }
 
 async function expireAuthorization(query: QueryExecutor, authorizationId: string): Promise<void> {
-  await query(
-    `/* expireOAuthAuthorizationCallback */ UPDATE oauth_authorizations
-     SET expired_at = CASE WHEN rejected_at IS NULL THEN COALESCE(expired_at, clock_timestamp()) ELSE expired_at END,
-         callback_code_ciphertext = NULL,
-         completion_token_ciphertext = NULL
-     WHERE id = $1 AND expires_at <= $2 AND status <> 'completed'`,
-    [authorizationId, new Date()],
-  )
+  await query(expireAuthorizationCallbackSql, [authorizationId, new Date()])
 }
 
 export function decryptOAuthAuthorizationCode(flowId: string, ciphertext: string): string {

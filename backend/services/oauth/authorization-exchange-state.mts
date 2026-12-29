@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import {
   prepareOAuthAuthorizationClaim,
   settleOAuthAuthorizationExpiry,
@@ -5,6 +6,31 @@ import {
 import { beginTransaction, write, type OwnedTransaction } from '@data-stores/psql'
 import { v7 as uuidv7 } from 'uuid'
 import type { BrokerOAuthProvider, BrokerPurpose } from './broker-config.mts'
+
+const claimAuthorizationExchangeSql = readFileSync(
+  new URL('./claim-authorization-exchange.sql', import.meta.url),
+  'utf8',
+)
+const unclaimedAuthorizationSql = readFileSync(
+  new URL('./unclaimed-authorization.sql', import.meta.url),
+  'utf8',
+)
+const validateExchangeClaimSql = readFileSync(
+  new URL('./validate-exchange-claim.sql', import.meta.url),
+  'utf8',
+)
+const rejectExhaustedExchangeSql = readFileSync(
+  new URL('./reject-exhausted-exchange.sql', import.meta.url),
+  'utf8',
+)
+const releaseExchangeClaimSql = readFileSync(
+  new URL('./release-exchange-claim.sql', import.meta.url),
+  'utf8',
+)
+const lockAuthorizationSql = readFileSync(
+  new URL('./lock-authorization.sql', import.meta.url),
+  'utf8',
+)
 
 export const STALE_EXCHANGE_CLAIM_SECONDS = 60
 export const X_MAX_QUEUE_DELAY_SECONDS = 10
@@ -34,26 +60,12 @@ export async function claimOAuthAuthorizationExchange(
       STALE_EXCHANGE_CLAIM_SECONDS,
       X_MAX_QUEUE_DELAY_SECONDS,
     )
-    const { rows } = await transaction(
-      `/* claimOAuthAuthorizationExchange */ WITH candidate AS (
-       SELECT id, exchange_claim_id, updated_at
-       FROM view_oauth_authorization_current_records
-       WHERE id = $1 AND expires_at > clock_timestamp() AND exchange_attempts < $3
-         AND (provider <> 'x' OR callback_received_at > clock_timestamp() - make_interval(secs => $4))
-         AND status = 'callback_received'
-     )
-     UPDATE oauth_authorizations flow
-     SET exchange_claim_id = $2,
-         exchange_started_at = COALESCE(flow.exchange_started_at, clock_timestamp())
-     FROM candidate
-     WHERE flow.id = candidate.id AND flow.status = 'callback_received'
-       AND flow.updated_at = candidate.updated_at
-       AND flow.exchange_claim_id IS NOT DISTINCT FROM candidate.exchange_claim_id
-     RETURNING flow.id, flow.provider, flow.purpose, flow.initiating_user_id,
-       flow.initiating_device_id, flow.initiating_session_id, flow.redirect_uri,
-       flow.callback_code_ciphertext, flow.pkce_verifier_ciphertext, flow.exchange_claim_id`,
-      [flowId, claimId, MAX_EXCHANGE_ATTEMPTS, X_MAX_QUEUE_DELAY_SECONDS],
-    )
+    const { rows } = await transaction(claimAuthorizationExchangeSql, [
+      flowId,
+      claimId,
+      MAX_EXCHANGE_ATTEMPTS,
+      X_MAX_QUEUE_DELAY_SECONDS,
+    ])
     const authorization = rows[0] as ClaimedOAuthAuthorization | undefined
     if (!authorization) {
       // Expiry must settle even a claim whose queue ownership write never succeeded.
@@ -63,10 +75,9 @@ export async function claimOAuthAuthorizationExchange(
         X_MAX_QUEUE_DELAY_SECONDS,
         STALE_EXCHANGE_CLAIM_SECONDS,
       )
-      const { rows: current } = await transaction<{ status: string }>(
-        '/* claimOAuthAuthorizationExchange:unclaimed */ SELECT status FROM view_oauth_authorization_current_records WHERE id = $1',
-        [flowId],
-      )
+      const { rows: current } = await transaction<{ status: string }>(unclaimedAuthorizationSql, [
+        flowId,
+      ])
       if (current[0]?.status === 'exchanging') {
         throw new Error('OAuth authorization has an unresolved exchange claim')
       }
@@ -93,15 +104,12 @@ export async function validateOAuthAuthorizationExchangeClaim(
       X_MAX_QUEUE_DELAY_SECONDS,
       STALE_EXCHANGE_CLAIM_SECONDS,
     )
-    const { rows } = await transaction<{ id: string }>(
-      `/* validateOAuthAuthorizationExchangeClaim */ SELECT id
-       FROM view_oauth_authorization_current_records
-       WHERE id = $1 AND status = 'exchanging' AND exchange_claim_id = $2
-         AND expires_at > clock_timestamp()
-         AND exchange_started_at >= clock_timestamp() - make_interval(secs => $3)
-         AND (provider <> 'x' OR callback_received_at > clock_timestamp() - make_interval(secs => $4))`,
-      [flowId, claimId, STALE_EXCHANGE_CLAIM_SECONDS, X_MAX_QUEUE_DELAY_SECONDS],
-    )
+    const { rows } = await transaction<{ id: string }>(validateExchangeClaimSql, [
+      flowId,
+      claimId,
+      STALE_EXCHANGE_CLAIM_SECONDS,
+      X_MAX_QUEUE_DELAY_SECONDS,
+    ])
     return rows.length === 1
   }
 }
@@ -110,19 +118,11 @@ export async function rejectExhaustedOAuthAuthorizationExchange(
   flowId: string,
   claimId: string,
 ): Promise<boolean> {
-  const { rowCount } = await write(
-    `/* rejectExhaustedOAuthAuthorizationExchange */ UPDATE oauth_authorizations
-     SET rejected_at = COALESCE(rejected_at, clock_timestamp()),
-         callback_error = 'provider_exchange_failed',
-         callback_code_ciphertext = NULL,
-         exchange_claim_id = NULL
-     WHERE id = $1
-       AND status = 'callback_received'
-       AND exchange_claim_id = $2
-       AND (SELECT MAX(attempt_number) FROM oauth_authorization_exchange_attempts
-         WHERE oauth_authorization_id = oauth_authorizations.id) >= $3`,
-    [flowId, claimId, MAX_EXCHANGE_ATTEMPTS],
-  )
+  const { rowCount } = await write(rejectExhaustedExchangeSql, [
+    flowId,
+    claimId,
+    MAX_EXCHANGE_ATTEMPTS,
+  ])
   return rowCount === 1
 }
 
@@ -130,14 +130,7 @@ export async function releaseOAuthAuthorizationExchangeClaim(
   flowId: string,
   claimId: string,
 ): Promise<void> {
-  await write(
-    `/* releaseOAuthAuthorizationExchangeClaim */ UPDATE oauth_authorizations
-     SET exchange_claim_id = NULL
-     WHERE id = $1
-       AND status = 'callback_received'
-       AND exchange_claim_id = $2`,
-    [flowId, claimId],
-  )
+  await write(releaseExchangeClaimSql, [flowId, claimId])
 }
 
 /** Own row identity before reading projected attempt history; never borrow a caller executor. */
@@ -159,8 +152,5 @@ async function lockOAuthAuthorizationForMutation(
   flowId: string,
 ): Promise<void> {
   // lock-reason: prevents: two exchanges issuing downstream tokens for one flow; writer: OAuth authorization exchange.
-  await transaction(
-    '/* withLockedOAuthAuthorization:lock */ SELECT id FROM oauth_authorizations WHERE id = $1 FOR UPDATE NOWAIT',
-    [flowId],
-  )
+  await transaction(lockAuthorizationSql, [flowId])
 }
