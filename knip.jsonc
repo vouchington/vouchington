@@ -16,6 +16,8 @@
         "dev/hooks/post-edit-checks.mts",
         "dev/agent-issue-labels/**/*.mts",
         "dev/fake-vertex-register.mts",
+        "dev/local-s3-register.mts",
+        "dev/local-s3-control.mts",
         "dev/launch-services.mts",
         // test-helpers/bun-test/run.mts passes this to `bun test` by path.
         "test-helpers/bun-test/preload.mts",

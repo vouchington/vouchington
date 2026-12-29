@@ -48,6 +48,7 @@
       "dev/localization/local-smoke.mts",
       "dev/native-addon-readiness.mts",
       "dev/otel-register/register.mts",
+      "dev/local-s3-register.mts",
       "static-code-analysis/repo-file-policy-worker.mts",
       "web/generate-membership-benefit-catalog.ts",
       "web/storybook/mocks/contribute-cta-aside.tsx",

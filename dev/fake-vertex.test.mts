@@ -244,10 +244,10 @@ catch (err) { console.log('err:' + err.message) }`
     expect(deployedOut.stdout.trim()).toMatch(/^err:VERTEX_LOCATION is required/)
     expect(optedInOut.stdout.trim()).toMatch(/^err:VERTEX_LOCATION is required/)
     expect(serviceWindow).toContain(
-      'exec node --watch --import "$REPO_ROOT/dev/fake-vertex-register.mts" "$REPO_ROOT/backend/entrypoints/worker-cpu/serve.mts"',
+      'exec node --watch "${s3_args[@]+"${s3_args[@]}"}" --import "$REPO_ROOT/dev/fake-vertex-register.mts" "$REPO_ROOT/backend/entrypoints/worker-cpu/serve.mts"',
     )
     expect(serviceWindow).toContain(
-      'exec node --watch --import "$REPO_ROOT/dev/fake-vertex-register.mts" "$REPO_ROOT/backend/entrypoints/api/serve.mts"',
+      'exec node --watch "${s3_args[@]+"${s3_args[@]}"}" --import "$REPO_ROOT/dev/fake-vertex-register.mts" "$REPO_ROOT/backend/entrypoints/api/serve.mts"',
     )
   })
 })
