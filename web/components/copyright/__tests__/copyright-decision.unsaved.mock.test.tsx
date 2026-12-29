@@ -49,6 +49,31 @@ const complaint = {
   decision: null,
 }
 
+function DecisionReview() {
+  const [submitted, setSubmitted] = useState(false)
+  const decision = submitted
+    ? {
+        id: 'decision-1',
+        outcome: 'no_action' as const,
+        decided_at: '2026-09-02T10:00:00Z',
+        rationale: 'Reviewed',
+        public_explanation: 'Permitted',
+      }
+    : null
+  return (
+    <CopyrightStaffTerritorialDecision
+      item={{ ...item, territorial: { ...item.territorial!, decision } }}
+      pending={false}
+      onReview={() => setSubmitted(true)}
+    />
+  )
+}
+
+function renderRestriction() {
+  renderWithSiteLink(<DecisionReview />)
+  fireEvent.click(screen.getByRole('radio', { name: 'Restrict' }))
+}
+
 async function selectImage() {
   vi.mocked(resolveCopyrightNoticeTargets).mockResolvedValueOnce([
     {
@@ -60,14 +85,6 @@ async function selectImage() {
       caption: 'Photograph',
     },
   ])
-  renderWithSiteLink(
-    <CopyrightStaffTerritorialDecision
-      item={item}
-      pending={false}
-      onReview={() => undefined}
-    />,
-  )
-  fireEvent.click(screen.getByRole('radio', { name: 'Restrict' }))
   fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
   const image = await screen.findByLabelText('Hosted image 1: Photograph')
   fireEvent.click(image)
@@ -76,13 +93,15 @@ async function selectImage() {
 
 describe('copyright decisions', () => {
   it('asks about an image selected from the prefilled link until it is deselected', async () => {
+    renderRestriction()
     const image = await selectImage()
     expect(asksThenStays()).toBe(true)
     fireEvent.click(image)
     expect(asksThenStays()).toBe(false)
   })
 
-  it('asks about retained images only when the decision would send them', async () => {
+  it('requires a fresh image selection after switching to No action and back', async () => {
+    renderRestriction()
     await selectImage()
     fireEvent.click(screen.getByRole('radio', { name: 'No action' }))
     expect(asksThenStays()).toBe(false)
@@ -90,18 +109,18 @@ describe('copyright decisions', () => {
     expect(asksThenStays()).toBe(true)
     typeInto('Internal rationale', '')
     fireEvent.click(screen.getByRole('radio', { name: 'Restrict' }))
-    expect(asksThenStays()).toBe(true)
+    expect(screen.queryByLabelText('Hosted image 1: Photograph')).not.toBeInTheDocument()
+    expect(asksThenStays()).toBe(false)
+    typeInto('Internal rationale', 'Reviewed')
+    typeInto(/Why we decided this/, 'Permitted')
+    const submit = screen.getByRole('button', { name: 'Record decision' })
+    expect(submit).toBeDisabled()
+    await selectImage()
+    expect(submit).toBeEnabled()
   })
 
   it('asks only while the prefilled hosted use URL is edited', () => {
-    renderWithSiteLink(
-      <CopyrightStaffTerritorialDecision
-        item={item}
-        pending={false}
-        onReview={() => undefined}
-      />,
-    )
-    fireEvent.click(screen.getByRole('radio', { name: 'Restrict' }))
+    renderRestriction()
     expect(asksThenStays()).toBe(false)
     typeInto('Hosted use URL', 'https://voucha.ai/discussion/post-2')
     expect(asksThenStays()).toBe(true)
@@ -116,25 +135,6 @@ describe('copyright decisions', () => {
   })
 
   it('asks about a territorial decision until the case no longer needs one', () => {
-    function DecisionReview() {
-      const [submitted, setSubmitted] = useState(false)
-      const decision = submitted
-        ? {
-            id: 'decision-1',
-            outcome: 'no_action' as const,
-            decided_at: '2026-09-02T10:00:00Z',
-            rationale: 'Reviewed',
-            public_explanation: 'Permitted',
-          }
-        : null
-      return (
-        <CopyrightStaffTerritorialDecision
-          item={{ ...item, territorial: { ...item.territorial!, decision } }}
-          pending={false}
-          onReview={() => setSubmitted(true)}
-        />
-      )
-    }
     renderWithSiteLink(<DecisionReview />)
     typeInto('Internal rationale', 'Reviewed')
     expect(asksThenStays()).toBe(true)

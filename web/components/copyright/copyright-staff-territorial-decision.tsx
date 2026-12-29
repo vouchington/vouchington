@@ -96,7 +96,10 @@ export function CopyrightStaffTerritorialDecision({
           onValueChange={value => {
             if (value === 'restrict' || (!reopened && value === 'no_action')) {
               setOutcome(value)
-              if (value === 'no_action') setUrlDirty(false)
+              if (value === 'no_action') {
+                setUrlDirty(false)
+                setTargets([])
+              }
             }
           }}
           value={outcome}
