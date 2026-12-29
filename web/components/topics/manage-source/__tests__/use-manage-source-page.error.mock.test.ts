@@ -184,7 +184,7 @@ describe('useManageSourcePage error handling', () => {
     async firstFinishesLast => {
       const domain = (name: string) => ({
         hostname_id: name,
-        hostname: name + '.example.com',
+        hostname: `${name}.example.com`,
         topic_id: 'topic-1',
         created_at: '2026-01-01T00:00:00.000Z',
       })
