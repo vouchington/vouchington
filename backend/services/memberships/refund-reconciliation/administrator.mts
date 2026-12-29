@@ -42,7 +42,8 @@ export async function startAdministratorRefundReconciliation(
     }
     return reconcileAdministratorRefundOperation(existingRequest.id)
   }
-  const membership = await getLatestMembershipByUserId(request.targetUserId)
+  // Replica lag could reject a refund immediately after purchase as a missing membership.
+  const membership = await getLatestMembershipByUserId(request.targetUserId, { readOnly: false })
   if (!membership) throw createHttpError(404, 'Membership not found')
   const membershipSourceId = await requireMembershipSourceId(membership.id)
   const target = await getValidatedRefundableCharge(

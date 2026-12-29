@@ -1,11 +1,16 @@
-import { seedRefundableMembership } from '@voucha/test-helpers/entities/refundable-membership'
+import { measureRequest } from '@voucha/test-helpers/api/request-query-profile'
+import {
+  seedRefundableMembership,
+  fakeStripeRefund,
+  mockInvoiceList,
+  refundRequest,
+} from '@voucha/test-helpers/entities/refundable-membership'
 import { createTestStripeRefundRejection } from '@voucha/test-helpers/stripe-refund-rejection'
 import { randomUUID } from 'node:crypto'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STRIPE_PROVIDER_ENVIRONMENT } from '@voucha/config'
 import { createTestMembership, createTestUser } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import * as stripeInvoices from '@modules/stripe/invoices'
 import * as stripeRefunds from '@modules/stripe/refunds'
 import { getTestMembershipRefunds } from '@voucha/test-helpers/entities/membership-refund-event-state'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -19,7 +24,7 @@ import {
 import { makeRefundOperationDueForTest } from '../../../test-helpers/entities/membership-refund-reconciliation-state.mts'
 import type { PrivateUser } from '@services/users/types'
 
-describe('POST /api/v1/memberships/refunds', () => {
+describe('Membership refund requests', () => {
   let admin: PrivateUser
 
   beforeAll(async () => {
@@ -28,6 +33,40 @@ describe('POST /api/v1/memberships/refunds', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it.each(['GET', 'POST'])('reads %s refund inputs from the primary', async method => {
+    const fixture = await seedRefundableMembership()
+    mockInvoiceList(fixture)
+    vi.spyOn(stripeRefunds, 'createStripeRefund').mockResolvedValue(
+      fakeStripeRefund(fixture, 'succeeded'),
+    )
+    const request = createRequest()
+    await request.authenticateAs(admin)
+    const profile = await measureRequest(async id => {
+      if (method === 'GET') {
+        await request
+          .get(`/api/v1/memberships/refundable-charges?user_id=${fixture.target.id}`)
+          .set('x-test-profile', id)
+          .expect(200)
+      } else {
+        await request
+          .post('/api/v1/memberships/refunds')
+          .set('x-test-profile', id)
+          .send(refundRequest(fixture))
+          .expect(201)
+      }
+    }, true)
+    expect(profile.annotations).toEqual(
+      expect.arrayContaining([
+        'getStripeSubscriptionIdByMembershipSourceId',
+        'getAlreadyRefundedMinorUnits',
+        ...(method === 'POST'
+          ? ['getMembershipSourceIdByMembershipId', 'getLatestMembershipByUserId']
+          : ['getRefundPanelMembership']),
+      ]),
+    )
+    expect(profile.replica).toBe(0)
   })
 
   it('returns the completed union after persisting the durable refund receipt', async () => {
@@ -244,49 +283,3 @@ describe('POST /api/v1/memberships/refunds', () => {
     },
   )
 })
-
-type RefundFixture = Awaited<ReturnType<typeof seedRefundableMembership>>
-
-function refundRequest(fixture: RefundFixture) {
-  return {
-    user_id: fixture.target.id,
-    charge_id: fixture.chargeId,
-    invoice_id: fixture.invoiceId,
-    reason: 'requested',
-    idempotency_key: fixture.idempotencyKey,
-  }
-}
-
-function mockInvoiceList(fixture: RefundFixture) {
-  return vi.spyOn(stripeInvoices, 'listStripeSubscriptionInvoices').mockResolvedValue({
-    data: [
-      {
-        status: 'paid',
-        id: fixture.invoiceId,
-        amount_paid: 1000,
-        currency: 'usd',
-        created: 1_700_000_000,
-        description: null,
-        payments: {
-          data: [
-            {
-              amount_paid: 1000,
-              payment: { type: 'charge', charge: fixture.chargeId },
-            },
-          ],
-        },
-      },
-    ],
-  } as never)
-}
-
-function fakeStripeRefund(fixture: RefundFixture, status: 'pending' | 'succeeded') {
-  return {
-    id: fixture.refundId,
-    charge: fixture.chargeId,
-    payment_intent: null,
-    amount: 1000,
-    currency: 'usd',
-    status,
-  } as never
-}

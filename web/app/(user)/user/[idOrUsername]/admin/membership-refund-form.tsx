@@ -34,7 +34,7 @@ export function MembershipRefundForm(props: MembershipRefundFormProps) {
   }
   return (
     <MembershipRefundFormStateful
-      key={`${actorUserId}:${userId}:${restored?.attempt.requestFingerprint ?? 'new'}:${restored?.reconciliationRetryAt ?? 'ready'}`}
+      key={`${actorUserId}:${userId}:${restored?.attempt.requestFingerprint ?? charges.map(chargeKey).toSorted().join(',')}:${restored?.reconciliationRetryAt ?? 'ready'}`}
       {...props}
       restored={restored}
     />
