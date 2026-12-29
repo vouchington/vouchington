@@ -6,7 +6,7 @@ import { safeFeatureFlagCookiePart } from '@/lib/feature-flags/shared'
 import { recordProxyReferralAttribution, getProxyClientHeaders } from '@/lib/api/server/proxy'
 import { tagPostDetailCacheFill } from '@/lib/api/server/post-detail-cache-tags'
 import { LANDING_PAGE_HANDLE_RE } from '@/lib/utils/path'
-import { isPublicDocumentFill } from '@/lib/api/server/public-document'
+import { publicDocumentFillMarker } from '@/lib/api/server/public-document'
 import { hasGlobalPrivacyControlHeader } from '@/lib/privacy/global-privacy-control'
 import { VOUCHA_BOT_SCORE_HEADER } from '@ts-shared/utils/bot-challenge'
 
@@ -123,12 +123,9 @@ async function proxy(request: NextRequest) {
 
   await tagPostDetailCacheFill(response, request, backendUrl, getProxyClientHeaders(request))
 
-  if (isPublicDocumentFill(request) && response.headers.get('Vary') !== '*') {
-    // A Worker that understands only the opening tag must reject home during rollout.
-    response.headers.set(
-      'x-voucha-public-document',
-      request.nextUrl.pathname === '/' ? 'home' : '1',
-    )
+  const marker = publicDocumentFillMarker(request)
+  if (marker && response.headers.get('Vary') !== '*') {
+    response.headers.set('x-voucha-public-document', marker)
   }
 
   return response
