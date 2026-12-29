@@ -19,7 +19,7 @@ import {
   decisionResponseBody,
   readAskedQuestions,
 } from '@voucha/test-helpers/structured-decision-dialect'
-import { createPostClassifierRegistration } from './classifier-run-post-classifier.mts'
+import { createPostClassifierRegistration } from '../classifier-run-post-classifier.mts'
 
 vi.mock<typeof import('@modules/structured-decisions/transport')>(
   import('@modules/structured-decisions/transport'),
