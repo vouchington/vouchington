@@ -99,7 +99,9 @@ async function updateExistingPost(
   const post = input.post!
   const categories = serializeDiscussionCategories(input.discussionCategories)
   const { post: saved } = await updatePost(post.id, {
-    ...(input.contentLocked ? {} : { title: input.title, markdown: input.markdown }),
+    ...(!input.contentLocked && input.title !== (post.title ?? '') && { title: input.title }),
+    ...(!input.contentLocked &&
+      input.markdown !== (post.markdown ?? '') && { markdown: input.markdown }),
     ...(input.postType !== 'comment' &&
       input.audienceEdited && {
         broadcast: input.broadcast,
@@ -181,12 +183,11 @@ async function createNewPost(
   return { post: response.post, communityPostReview: response.community_post_review }
 }
 
+type CategoryInput = { type: 'topic'; topic_id: string } | { type: 'hashtag'; hashtag: string }
 function serializeDiscussionCategories(
   categories: SubmitPostInput['discussionCategories'],
-): Array<{ type: 'topic'; topic_id: string } | { type: 'hashtag'; hashtag: string }> {
-  const serialized: Array<
-    { type: 'topic'; topic_id: string } | { type: 'hashtag'; hashtag: string }
-  > = []
+): CategoryInput[] {
+  const serialized: CategoryInput[] = []
   for (const category of categories) {
     if (category.topicId) {
       serialized.push({ type: 'topic', topic_id: category.topicId })
