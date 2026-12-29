@@ -22,7 +22,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.repository == 'vouchington/vouchington'
     environment: staging
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 6
     permissions:
       contents: read
       issues: write
@@ -52,10 +52,9 @@ jobs:
         env:
           STAGING_PROBE_BASIC_AUTH_CREDENTIALS: ${{ secrets.STAGING_PROBE_BASIC_AUTH_CREDENTIALS }}
         run: node ci/public-cache.mts staging
-      - &report
-        name: Reconcile the cache tracking issue
+      - name: Reconcile the staging cache tracking issue
         timeout-minutes: 2
-        env:
+        env: &report-env
           GH_TOKEN: ${{ github.token }}
           RESULT: ${{ steps.sample.outputs.result }}
           SAMPLES: ${{ steps.sample.outputs.samples }}
@@ -64,7 +63,7 @@ jobs:
   production:
     if: github.event_name == 'schedule' && github.repository == 'vouchington/vouchington'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 6
     permissions:
       contents: read
       issues: write
@@ -76,4 +75,7 @@ jobs:
         id: sample
         timeout-minutes: 2
         run: node ci/public-cache.mts production
-      - *report
+      - name: Reconcile the production cache tracking issue
+        timeout-minutes: 2
+        env: *report-env
+        run: bash .github/workflows/public-cache-report.sh
