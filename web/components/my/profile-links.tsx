@@ -1,6 +1,8 @@
 'use client'
 
 import { changedFields } from '@/lib/changed-fields'
+import { ApiError } from '@vouchington/api-client'
+import { useRowDrafts } from '@/hooks/use-row-drafts'
 import { useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { reportMissingEntry } from './report-missing-entry'
@@ -23,11 +25,10 @@ export function ProfileLinks({ initialLinks }: Props) {
   const t = useTranslations()
   const [links, setLinks] = useState(initialLinks)
   const [showAddForm, setShowAddForm] = useState(false)
-  const [editing, setEditing] = useState<ProfileLink | null>(null)
-  const editingId = editing?.id ?? null
+  const edits = useRowDrafts({ url: '', name: '', handle: '' })
   const [loading, setLoading] = useState(false)
   const [acting, setActing] = useState<RowTarget | null>(null)
-  const rowFocus = useRowFocus({ editingId, confirmingId: null, acting })
+  const rowFocus = useRowFocus({ editingId: edits.editingId, confirmingId: null, acting })
   const displayMessageByCode = {
     PROFILE_LINK_HANDLE_INVALID: t('settings.profileLinks.invalidHandle'),
   }
@@ -62,7 +63,7 @@ export function ProfileLinks({ initialLinks }: Props) {
         changedFields({ ...original, url: original.url ?? undefined }, data),
       )
       setLinks(prev => prev.map(l => (l.id === linkId ? updated : l)))
-      setEditing(null)
+      edits.discard(linkId)
       onSuccess(t('extracted.my.profileLinks.profileLinkUpdated_77ed45b7'))
     } catch (err) {
       if (reportMissingEntry(err, t)) return
@@ -80,17 +81,21 @@ export function ProfileLinks({ initialLinks }: Props) {
     setActing({ rowId: linkId, selector: 'button:not(:disabled)' })
     try {
       await deleteMyProfileLink(linkId)
-      setLinks(prev => prev.filter(l => l.id !== linkId))
-      onSuccess(t('extracted.my.profileLinks.profileLinkRemoved_ee75df75'))
     } catch (err) {
-      onError(err, {
-        fallback: t('extracted.my.profileLinks.failedToRemoveLink_dadf1223'),
-        tags: { form: 'my-profile-links' },
-      })
+      if (!(err instanceof ApiError && err.status === 404)) {
+        onError(err, {
+          fallback: t('extracted.my.profileLinks.failedToRemoveLink_dadf1223'),
+          tags: { form: 'my-profile-links' },
+        })
+        return
+      }
     } finally {
       setLoading(false)
       setActing(null)
     }
+    edits.discard(linkId)
+    setLinks(prev => prev.filter(l => l.id !== linkId))
+    onSuccess(t('extracted.my.profileLinks.profileLinkRemoved_ee75df75'))
   }
   async function handleMove(index: number, direction: 'up' | 'down') {
     const target = direction === 'up' ? index - 1 : index + 1
@@ -140,11 +145,12 @@ export function ProfileLinks({ initialLinks }: Props) {
             key={link.id}
             data-focus-row={link.id}
           >
-            {editing?.id === link.id ? (
+            {edits.editingId === link.id ? (
               <ProfileLinkForm
-                link={editing}
-                onSubmit={data => handleUpdate(editing, data)}
-                onCancel={() => setEditing(null)}
+                link={link}
+                edit={edits}
+                onSubmit={data => handleUpdate(link, data)}
+                onCancel={() => edits.discard(link.id)}
                 loading={loading}
               />
             ) : (
@@ -155,7 +161,13 @@ export function ProfileLinks({ initialLinks }: Props) {
                 canMoveDown={index < links.length - 1}
                 onMoveUp={() => handleMove(index, 'up')}
                 onMoveDown={() => handleMove(index, 'down')}
-                onEdit={() => setEditing(link)}
+                onEdit={() =>
+                  edits.open(link.id, {
+                    url: link.url ?? '',
+                    handle: link.handle ?? '',
+                    name: link.name ?? '',
+                  })
+                }
                 onDelete={() => handleDelete(link.id)}
               />
             )}
