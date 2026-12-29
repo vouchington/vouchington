@@ -32,6 +32,21 @@ describe('Bloom invalidation retry', () => {
     return entry
   }
 
+  // Advancing the shared fake clock can leave unrelated timers pending. Every
+  // Bloom retry is due within the cap, so watch the owned callbacks for a full
+  // extra window after checking the original deadline.
+  async function expectNoMoreRetries() {
+    const calls = () =>
+      owned.map(({ makeUnready, enqueue, onError }) => [
+        makeUnready.mock.calls.length,
+        enqueue.mock.calls.length,
+        onError.mock.calls.length,
+      ])
+    const before = calls()
+    await vi.advanceTimersByTimeAsync(MAX_DELAY_MS)
+    expect(calls()).toEqual(before)
+  }
+
   beforeEach(async () => {
     owned = []
     await retryPendingBloomInvalidationsNow()
@@ -51,8 +66,9 @@ describe('Bloom invalidation retry', () => {
   it('keeps one retry for repeated failures on a key and reports the first', async () => {
     const { task, makeUnready, enqueue, onError } = singleTask()
     makeUnready.mockRejectedValue(new Error('unreachable'))
+    const initialTimers = vi.getTimerCount()
     for (let failure = 0; failure < 3; failure++) await invalidateThenRebuildBloom(task)
-    expect(vi.getTimerCount()).toBe(1)
+    expect(vi.getTimerCount()).toBe(initialTimers + 1)
     expect(onError).toHaveBeenCalledOnce()
 
     makeUnready.mockClear().mockResolvedValue(true)
@@ -60,7 +76,7 @@ describe('Bloom invalidation retry', () => {
 
     expect(makeUnready).toHaveBeenCalledOnce()
     expect(enqueue).toHaveBeenCalledOnce()
-    expect(vi.getTimerCount()).toBe(0)
+    await expectNoMoreRetries()
   })
 
   it('tries one key at a time while Valkey is down, however many are pending', async () => {
@@ -100,7 +116,7 @@ describe('Bloom invalidation retry', () => {
     expect(makeUnready).toHaveBeenCalledOnce()
     expect(enqueue).toHaveBeenCalledTimes(2)
     expect(onError).toHaveBeenCalledOnce()
-    expect(vi.getTimerCount()).toBe(0)
+    await expectNoMoreRetries()
   })
 
   it('invalidates again for a failure that arrives while the rebuild is being queued', async () => {
@@ -118,7 +134,7 @@ describe('Bloom invalidation retry', () => {
     // Two failed adds, and one successful retry for each.
     expect(makeUnready).toHaveBeenCalledTimes(4)
     expect(enqueue).toHaveBeenCalledTimes(2)
-    expect(vi.getTimerCount()).toBe(0)
+    await expectNoMoreRetries()
   })
 
   it('starts the next outage at the shortest delay', async () => {
@@ -138,6 +154,6 @@ describe('Bloom invalidation retry', () => {
     await invalidateThenRebuildBloom(task)
 
     expect(enqueue).not.toHaveBeenCalled()
-    expect(vi.getTimerCount()).toBe(0)
+    await expectNoMoreRetries()
   })
 })

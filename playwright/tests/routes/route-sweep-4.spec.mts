@@ -6,7 +6,7 @@ test.beforeAll(async () => {
   await seedSweep()
 })
 
-for (const { title, persona, batch } of sweepBatches(4)) {
+for (const { title, persona, batch } of sweepBatches(import.meta.filename)) {
   test(title, async ({ page }) => {
     await assertPersonaBatch(page, persona, batch)
   })

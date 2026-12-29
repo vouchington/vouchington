@@ -50,7 +50,10 @@ import {
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { listAiUsageRecordsForClassifierRun } from '@voucha/test-helpers/entities/ai-usage'
-import { withCurrentClassifierUsage } from '@voucha/test-helpers/classifier-current-usage'
+import {
+  releaseCurrentClassifierUsage,
+  withCurrentClassifierUsage,
+} from '@voucha/test-helpers/classifier-current-usage'
 import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/transport'
 import { getClassifierRunHandler } from './classifier-run-registry.mts'
 
@@ -69,6 +72,7 @@ describe('C8 community moderation content and rule versions (real PG, determinis
     vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
   })
   afterEach(() => {
+    releaseCurrentClassifierUsage()
     vi.unstubAllEnvs()
     vi.mocked(fetchStructuredDecisionProvider).mockReset()
   })

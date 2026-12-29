@@ -1,3 +1,5 @@
+import { basename } from 'node:path'
+import { SWEEP_PARTS, sweepSpecName } from './catalog.mts'
 import type { Page } from '../test.mts'
 import { createSiteModeratorUser, loginAsUser } from '../auth.mts'
 import { randomSuffix, requireTestValue } from '@vouchington/playwright'
@@ -163,10 +165,10 @@ export async function seedSweep(): Promise<void> {
   }
 }
 
-const SWEEP_PARTS = [1, 2, 3, 4] as const
-
 // Register in the spec itself so Playwright attributes timing reports to the shardable file.
-export function* sweepBatches(part: (typeof SWEEP_PARTS)[number]) {
+export function* sweepBatches(filename: string) {
+  const part = SWEEP_PARTS.find(candidate => sweepSpecName(candidate) === basename(filename))
+  if (part === undefined) throw new Error(`Unexpected route sweep spec: ${filename}`)
   for (const persona of ROUTE_SWEEP_PERSONAS) {
     const batches = chunkItems(sweepPlan[persona], ROUTES_PER_TEST_BATCH)
     for (const [batchIndex, batch] of batches.entries()) {

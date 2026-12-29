@@ -1,3 +1,4 @@
+import { findPrimaryNewsCard } from '../../helpers/search-news.mts'
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 
@@ -31,43 +32,31 @@ test.describe('Save button on /news cards — toggle persistence', () => {
     const viewer = await withCleanUser(page)
     await followRssFeed(viewer, SEEDED_RSS_FEED_ID)
     await navigateTo(page, '/news')
-
-    // Fresh user has no saved items — go straight to an unsaved card
-    const unsavedBtn = page
-      .getByTestId('save-button')
-      .and(page.locator('[aria-pressed="false"]'))
-      .first()
-    await expect(unsavedBtn).toBeVisible()
-    await expect(unsavedBtn).toHaveAttribute('aria-pressed', 'false')
+    const card = await findPrimaryNewsCard(page)
+    const saveButton = card.getByTestId('save-button')
+    await expect(saveButton).toBeVisible()
+    await expect(saveButton).toHaveAttribute('aria-pressed', 'false')
 
     const savePromise = page.waitForResponse(response =>
       /\/api\/v1\/bookmarks\/rss_feed_item\/[^/]+\/save/.test(response.url()),
     )
-    await unsavedBtn.click()
+    await saveButton.click()
     expect((await savePromise).ok()).toBe(true)
 
     // Optimistic: aria-pressed flips to true
-    await expect(
-      page.getByTestId('save-button').and(page.locator('[aria-pressed="true"]')).first(),
-    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(saveButton).toHaveAttribute('aria-pressed', 'true')
 
     // Persist: reload and verify state is still saved
     await reloadPage(page)
     await waitForBelowFoldHydration(page)
-    const savedAfterReload = page
-      .getByTestId('save-button')
-      .and(page.locator('[aria-pressed="true"]'))
-      .first()
-    await expect(savedAfterReload).toHaveAttribute('aria-pressed', 'true')
+    await expect(saveButton).toHaveAttribute('aria-pressed', 'true')
 
     const unsavePromise = page.waitForResponse(response =>
       /\/api\/v1\/bookmarks\/rss_feed_item\/[^/]+\/save/.test(response.url()),
     )
-    await savedAfterReload.click()
+    await saveButton.click()
     expect((await unsavePromise).ok()).toBe(true)
 
-    await expect(
-      page.getByTestId('save-button').and(page.locator('[aria-pressed="false"]')).first(),
-    ).toHaveAttribute('aria-pressed', 'false')
+    await expect(saveButton).toHaveAttribute('aria-pressed', 'false')
   })
 })

@@ -1,3 +1,4 @@
+import { activeBanColumn } from '../viewer-columns.mts'
 import sql from 'sql-template-strings'
 import { communityColumns } from '../columns.mts'
 import type { CommunitySortMode } from '../search-types.mts'
@@ -28,11 +29,13 @@ export function selectCommunityPage(
   projection: 'full' | 'references',
   sort: CommunitySortMode,
   ranked: boolean,
+  viewerId?: string,
 ) {
   const { columns, joins } = communityProjection(projection, sort)
   const query = sql` SELECT `
   if (ranked) query.append(sql`selected.tier, `)
   query.append(columns)
+  if (projection === 'full' && viewerId) query.append(activeBanColumn(viewerId))
   if (sort === 'trending') query.append(sql`, selected.trending_score`)
   query.append(sql`,
       COALESCE(selected.member_count, 0) AS member_count,

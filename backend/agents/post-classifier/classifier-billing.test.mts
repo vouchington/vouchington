@@ -1,10 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { Response } from 'undici'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { findAiUsageRecordForPost, listAiUsageRecordsForClassifierRun } from '@voucha/test-helpers'
 import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
-import { withCurrentClassifierUsage } from '@voucha/test-helpers/classifier-current-usage'
-import { SpendCapBreachError } from '@services/ai-usage'
+import {
+  releaseCurrentClassifierUsage,
+  withCurrentClassifierUsage,
+  withSeededClassifierUsage,
+} from '@voucha/test-helpers/classifier-current-usage'
+import { getSpendCapFields, SpendCapBreachError } from '@services/ai-usage'
 import { claimClassifierRun } from '@services/classifier-runs'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import {
@@ -60,6 +64,7 @@ describe('post classifier billing', () => {
     release = await initializePostClassifierExecutionTests()
   })
 
+  afterEach(releaseCurrentClassifierUsage)
   afterAll(async () => release?.())
 
   it('releases a spend-denied admission without dispatching or consuming an attempt', async () => {
@@ -245,6 +250,38 @@ describe('post classifier billing', () => {
           createBillingDependencies(input, async () => new Response('', { status: 503 })),
         ),
       ).rejects.toMatchObject({ code: 'provider-error' })
+    })
+  })
+})
+
+describe('classifier usage fixture', () => {
+  afterEach(releaseCurrentClassifierUsage)
+
+  it('preserves the next classifier clock and spend cap when an interrupted seed resumes', async () => {
+    const started = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    const interrupted = withSeededClassifierUsage(
+      () => {
+        started.resolve()
+        return resume.promise
+      },
+      async () => {
+        throw new Error('An interrupted seed must not reach the run callback')
+      },
+    )
+    await started.promise
+    releaseCurrentClassifierUsage()
+
+    await withCurrentClassifierUsage(async () => {
+      const now = Date.UTC(2030, 0, 1)
+      vi.setSystemTime(now)
+      const cap = getSpendCapFields()
+      expect(cap.enabled).toBe(false)
+
+      resume.resolve()
+      await expect(interrupted).rejects.toMatchObject({ name: 'AbortError' })
+      expect(Date.now()).toBe(now)
+      expect(getSpendCapFields()).toEqual(cap)
     })
   })
 })

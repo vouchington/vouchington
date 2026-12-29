@@ -39,6 +39,7 @@ export function CommunityList({
   })
   const allMetrics = mergeRecords(pages, page => page.community_metrics ?? {})
   const allMemberships = mergeRecords(pages, page => page.community_memberships ?? {})
+  const bannedIds = new Set(pages.flatMap(page => page.active_ban_community_ids ?? []))
   const allPendingIds = new Set(pages.flatMap(page => page.pending_application_community_ids ?? []))
 
   const canLoadMore = hasNextPage && !!nextPageEndpoint
@@ -71,6 +72,7 @@ export function CommunityList({
             metrics={allMetrics[community.id]}
             membership={allMemberships[community.id]}
             hasPendingApplication={allPendingIds.has(community.id)}
+            hasActiveBan={bannedIds.has(community.id)}
           />
         ))}
       </div>
