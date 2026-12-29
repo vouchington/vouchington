@@ -61,8 +61,10 @@ For a `public-view` reader, the inventory checks that each live `posts` or
 `id`. A join on `true` cannot prove that the returned post is public.
 The inventory checks both source templates and SQL recovered at execution
 sites. An unresolved appended fragment fails the check. The landing-page
-lookup has two variants at the same call. Only its private owner lookup can
-read one `posts` alias without public eligibility.
+lookup has two variants at the same call. The check allows one unfiltered
+`posts` alias across both variants. It cannot verify which branch is the
+owner lookup. When changing this reader, verify that the public branch
+always applies the eligibility filter.
 Use an inner join or a mandatory equality in the same query. The landing-page
 reader also uses a correlated `EXISTS`. Only its complete `SELECT 1` predicate
 is accepted, ignoring indentation, because an aggregate can produce a row for

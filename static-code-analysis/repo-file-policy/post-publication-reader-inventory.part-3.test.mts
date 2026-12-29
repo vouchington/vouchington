@@ -37,7 +37,7 @@ read(query)`
     expect(errors).toEqual([])
   })
 
-  it('checks both forms of the landing-page reader and confines private access to its owner call', async () => {
+  it('allows one unfiltered posts alias across both variants of the landing-page lookup', async () => {
     const path = 'backend/services/my/landing-pages/item-lookups.mts'
     const source = `import sql from 'sql-template-strings'
 import { read } from '@data-stores/psql'

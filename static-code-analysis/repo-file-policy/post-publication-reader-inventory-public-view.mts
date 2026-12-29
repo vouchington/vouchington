@@ -41,9 +41,9 @@ export async function publicViewError(
     inputs.push({ sql: call.sqlText })
   }
   // getReviewsByIds has one owner-only branch and one public branch at the same call.
-  // Validate both. Only the owner branch may have a single unfiltered posts alias.
+  // Allow one unfiltered posts alias across both variants. SQL alone cannot identify the owner branch.
   const reviews = calls.filter(call => call.annotation === 'getReviewsByIds')
-  let ownerReadAvailable =
+  let unfilteredReadAvailable =
     fileName === 'backend/services/my/landing-pages/item-lookups.mts' &&
     reviews.length === 2 &&
     reviews[0]!.line === reviews[1]!.line
@@ -68,9 +68,13 @@ export async function publicViewError(
         if (name !== 'posts' && name !== 'view_posts') continue
         if (!protectedReader(query, relation, sql)) {
           const call = calls[index - sourceCount]
-          if (!ownerReadAvailable || name !== 'posts' || call?.annotation !== 'getReviewsByIds')
+          if (
+            !unfilteredReadAvailable ||
+            name !== 'posts' ||
+            call?.annotation !== 'getReviewsByIds'
+          )
             return missingEligibility
-          ownerReadAvailable = false
+          unfilteredReadAvailable = false
           continue
         }
         found = true
