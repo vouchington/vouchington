@@ -2,12 +2,15 @@ import { describe, expect, it, beforeAll } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { createPostModerationContent } from '@services/posts/content'
 import { getPostByAny } from '@services/posts/get'
+import { getPostModerationInput } from '@services/posts/moderation-input'
 import type { Post } from '@services/posts/types'
 import {
   createTestUser,
   createSystemUser,
   getPostSpamDetectionState,
+  insertTestImage,
   insertTestPost,
+  insertTestPostImage,
   safeUsername,
   setPostLLMModerationContentSha256,
 } from '@voucha/test-helpers'
@@ -112,5 +115,28 @@ describe('processSpamDetection', () => {
     await expect(getPostSpamDetectionState(postId)).resolves.toMatchObject({
       spam_detection_flagged: false,
     })
+  })
+
+  it('applies results for a post with an attached image that is not published yet', async () => {
+    const suffix = randomUUID().slice(0, 8)
+    const postId = await insertTestPost({
+      createdById: user.id,
+      markdown: `A normal discussion about rewards ${suffix}`,
+      slug: `spam-processor-unpublished-image-${suffix}`,
+      title: `Spam processor image ${suffix}`,
+    })
+    const imageId = await insertTestImage(user.id)
+    await insertTestPostImage({ postId, imageId, caption: 'Receipt screenshot' })
+    const post = await getPostModerationInput(postId, { readOnly: false })
+    expect(post).not.toBeNull()
+    const { content_sha256 } = createPostModerationContent(post!)
+    await setPostLLMModerationContentSha256(postId, content_sha256)
+    const attempt = await beginPostModerationAttempt(postId, 'spam_detection')
+
+    await expect(processSpamDetection(attempt!.version_id)).resolves.toBe(true)
+
+    const state = await getPostSpamDetectionState(postId)
+    expect(state?.spam_detection_created_at).toBeInstanceOf(Date)
+    expect(state?.spam_detection_flagged).toBe(false)
   })
 })

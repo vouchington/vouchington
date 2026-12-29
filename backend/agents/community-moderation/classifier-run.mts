@@ -11,7 +11,7 @@ import type {
   CommunityModerationRunConfiguration,
 } from '@services/community-agent-prompts'
 import { createPostModerationContent } from '@services/posts/content'
-import { getPostByAny } from '@services/posts/get'
+import { getPostModerationInput } from '@services/posts/moderation-input'
 import { buildCommunityModerationRunInput } from './classifier-run-input.mts'
 import { buildCommunityModerationState } from './classifier-run-state.mts'
 
@@ -21,7 +21,7 @@ type Lease = ClassifierRunLease<CommunityModerationRunConfiguration>
 async function loadSubjectState(lease: Lease): Promise<(() => Promise<ClassifierSafeText>) | null> {
   const { postId } = lease.subject
   if (postId === null) throw new Error('community moderation run subject must be a post')
-  const post = await getPostByAny(postId, { readOnly: false })
+  const post = await getPostModerationInput(postId, { readOnly: false })
   if (!post) return null
   if (!createPostModerationContent(post).content_sha256.equals(lease.inputSha256)) return null
   return () => buildCommunityModerationState(post)

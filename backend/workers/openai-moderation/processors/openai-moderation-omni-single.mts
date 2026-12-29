@@ -16,7 +16,7 @@ import {
   type BackfillIdPage,
   reconcilePendingImageQuarantines,
 } from '@services/openai-moderation'
-import { getPostByAny } from '@services/posts/get'
+import { getPostModerationInput } from '@services/posts/moderation-input'
 import type { Job } from 'glide-mq'
 import { handleOpenAIRateLimit } from '@modules/openai-utils/rate-limit'
 import {
@@ -100,7 +100,7 @@ async function moderatePostVersion(versionId: string | undefined): Promise<unkno
   if (!versionId) throw new Error('Post job requires versionId in job.data')
   const attempt = await readCurrentAutomatedPostModerationAttempt(versionId, 'openai_omni')
   if (!attempt) return { success: true, applied: false }
-  const post = await getPostByAny(attempt.post_id, { readOnly: false })
+  const post = await getPostModerationInput(attempt.post_id, { readOnly: false })
   if (!post) return { success: true, applied: false }
   const result = await upsertPostOpenAIModeration(post, { readOnly: false, attempt })
   if (result.skipped && result.reason === 'content_changed') {

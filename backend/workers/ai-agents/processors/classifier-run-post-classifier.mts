@@ -6,7 +6,7 @@ import {
   type PostClassifierConfiguration,
   type PostClassifierEffects,
 } from '@services/post-classifier'
-import { getPostByAny } from '@services/posts/get'
+import { getPostModerationInput } from '@services/posts/moderation-input'
 import type { ClassifierRunRegistration } from './classifier-run-handler.mts'
 
 /**
@@ -23,7 +23,7 @@ export function createPostClassifierRegistration(): ClassifierRunRegistration<
     adapter,
     async execute(lease, { maxAttempts, signal }) {
       const post = lease.subject.postId
-        ? await getPostByAny(lease.subject.postId, { readOnly: false })
+        ? await getPostModerationInput(lease.subject.postId, { readOnly: false })
         : null
       if (!post) return 'stale'
       const remote = lease.resolved.configuration.remote
