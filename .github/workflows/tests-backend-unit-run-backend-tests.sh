@@ -158,7 +158,7 @@ vitest_status=0
         coverage_args=(--coverage-dir "coverage-bun/$project")
       fi
       "$@" --junit "${project//\//-}.junit.xml" "${coverage_args[@]}" "${files[@]}" || status=$?
-      python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" "$mixed" "$project" || return 1
+      python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" "$mixed" "$project" "${files[@]}" || return 1
       mixed=1
       return "$status"
     }

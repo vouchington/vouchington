@@ -179,6 +179,13 @@ vitest:
           - backend/data-stores/analytics
           - backend/services/analytics
           - backend/analytics-integration
+      # The shell passes the assignment to Python across a process boundary.
+      - name: backend-bun-reports
+        paths:
+          - .github/workflows/backend-unit/merge.py
+          - .github/workflows/tests-backend-unit-run-backend-tests.sh
+        targets:
+          - github-actions
       - name: backend-bun-shard
         paths:
           - ci/vitest/backend-bun.mts
