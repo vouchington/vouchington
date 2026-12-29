@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth/context'
 import { COMMUNITY_MEMBERSHIP_CHANGED_EVENT } from '@/lib/communities/membership-event'
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import type { CommunityMember, CommunityVisibility } from '@/types/api-responses'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { showMembershipRejection, type useRejectedJoinFocus } from './join-rejection'
 
@@ -32,6 +33,7 @@ export default function JoinButton({
   hasActiveBan,
 }: JoinButtonProps) {
   const t = useTranslations()
+  const didHydrate = useDidHydrate()
   const { refresh } = useRouter()
   const pathname = usePathname()
   const { currentUser } = useAuth()
@@ -174,19 +176,18 @@ export default function JoinButton({
         variant='outline'
         size='touchSm'
         loading={loading}
-        disabled={loading}
+        disabled={!didHydrate || loading}
         onClick={() => changeMembership(false)}
       >
         {loading ? t('shared.membership.leaving') : t('shared.membership.leave')}
       </Button>
     )
   }
-
   return (
     <Button
       size='touchSm'
       loading={loading}
-      disabled={loading}
+      disabled={!didHydrate || loading}
       onClick={() => changeMembership(true)}
       ref={joinFocus?.replacement}
       data-pw='community-join-button'
