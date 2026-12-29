@@ -14,6 +14,7 @@ expected_names="${ARTIFACT_EXPECTED_NAMES:-}"
 wait_timeout="${ARTIFACT_WAIT_TIMEOUT_SECONDS:-120}"
 poll_interval="${ARTIFACT_POLL_INTERVAL_SECONDS:-5}"
 speed_limit="${ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND:-1048576}"
+stall_seconds="${ARTIFACT_STALL_SECONDS:-20}"
 resume="${ARTIFACT_RESUME:-false}"
 archive_attempts="${CI_DOWNLOAD_ATTEMPTS:-5}"
 archive_timeout="${ARTIFACT_ARCHIVE_TIMEOUT_SECONDS:-120}"
@@ -26,6 +27,11 @@ fi
 
 if ! [[ "$speed_limit" =~ ^[1-9][0-9]*$ ]]; then
   echo "::error::minimum-speed-bytes-per-second must be a positive integer." >&2
+  exit 1
+fi
+
+if ! [[ "$stall_seconds" =~ ^[1-9][0-9]*$ ]]; then
+  echo "::error::ARTIFACT_STALL_SECONDS must be a positive integer." >&2
   exit 1
 fi
 
@@ -107,11 +113,11 @@ while IFS= read -r artifact; do
   archive="$scratch/${id}.zip"
   # The default five attempts cover transient GitHub 503s (#7377). Resume mode spends its budget
   # on three longer requests and keeps the partial bytes between transient failures.
-  # Apply the caller's low-speed threshold for 20 seconds. The request deadline also bounds
-  # transfers that continue to make progress.
+  # Cut off a request below the caller's speed floor for the stall window (default 20 seconds).
+  # The request deadline also bounds transfers that continue to make progress.
   CI_DOWNLOAD_RESUME="$resume" CI_DOWNLOAD_ATTEMPTS="$archive_attempts" \
     CI_DOWNLOAD_EXPECTED_SHA256="${expected#sha256:}" ci_download_to \
-    "${api}/actions/artifacts/${id}/zip" "$archive" --max-time "$archive_timeout" --speed-limit "$speed_limit" --speed-time 20 \
+    "${api}/actions/artifacts/${id}/zip" "$archive" --max-time "$archive_timeout" --speed-limit "$speed_limit" --speed-time "$stall_seconds" \
     --header "Authorization: Bearer ${GH_TOKEN}" \
     --header 'Accept: application/vnd.github+json' \
     --header 'X-GitHub-Api-Version: 2022-11-28' || {
