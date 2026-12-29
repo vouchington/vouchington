@@ -83,6 +83,7 @@ describe('native consumer usage of Swift shorthand identifiers', () => {
       validateNativeConsumerUsage(
         [
           entry('native.feature.title', ['swift']),
+          entry('moderation.modNotes.alreadyDeleted', ['swift']),
           entry('moderation.modlog.title', ['swift']),
           entry('moderation.notices.title', ['swift']),
           entry('moderation.penaltyReviews.title', ['swift']),
@@ -98,7 +99,7 @@ describe('native consumer usage of Swift shorthand identifiers', () => {
               'let row = Row(title: .nativeFeatureTitle)',
               'let title: UiMessageKey = .nativeFeatureTitle',
               'render(.notificationsKindFollowByUser, .moderationPenaltyReviewsTitle, .moderationModlogTitle, .moderationNoticesTitle, .moderationReinstateOpenQueue)',
-              'render(.moderationRejectPostAuthorSeesReason, .moderationRestrictionsActive)',
+              'render(.moderationModNotesAlreadyDeleted, .moderationRejectPostAuthorSeesReason, .moderationRestrictionsActive)',
             ].join('\n'),
           ),
         ],
