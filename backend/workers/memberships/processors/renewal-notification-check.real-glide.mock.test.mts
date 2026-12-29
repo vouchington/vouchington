@@ -1,3 +1,4 @@
+import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import {
@@ -12,7 +13,6 @@ import { memberships } from '@queues/memberships/queues'
 import { processRenewalNotificationCheckDispatcher } from './renewal-notification-check.mts'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
-const STATES = ['waiting', 'active', 'completed', 'failed', 'delayed'] as const
 
 describe('renewal dispatcher work budget', () => {
   afterAll(() => memberships.close())
@@ -58,7 +58,7 @@ describe('renewal dispatcher work budget', () => {
     await expect(processRenewalNotificationCheckDispatcher({ afterId: ids[0] })).resolves.toEqual({
       hasMore: true,
     })
-    const jobs = (await Promise.all(STATES.map(state => memberships.getJobs(state, 0, -1)))).flat()
+    const jobs = await readAllQueueJobs(memberships)
     const continuation = jobs.find(
       job =>
         job.name === 'processRenewalNotificationCheck' &&
@@ -68,9 +68,7 @@ describe('renewal dispatcher work budget', () => {
     await expect(
       processRenewalNotificationCheckDispatcher(continuation!.data as { afterId?: string }),
     ).resolves.toEqual({ hasMore: true })
-    const tailJobs = (
-      await Promise.all(STATES.map(state => memberships.getJobs(state, 0, -1)))
-    ).flat()
+    const tailJobs = await readAllQueueJobs(memberships)
     expect(
       tailJobs.some(
         job =>

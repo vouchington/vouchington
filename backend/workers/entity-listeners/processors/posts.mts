@@ -2,7 +2,7 @@ import { repairEntityBloomKeys } from '@services/entity-cache/repair-entity-keys
 import { enqueueCreatePostEmbedding } from '@queues/gemini-embeddings/enqueues'
 import { enqueuePostMentions } from '@queues/post-mentions/enqueues'
 import { enqueueClassifierRunDispatcher } from '@queues/ai-agents/enqueues/classifier-run'
-import { requestApprovedPostClassifierRuns } from '@services/classifier-runs'
+import { requestApprovedPostClassifierRuns } from '@services/classifier-runs/run-subjects'
 import { TAGGING_CLASSIFIER_SLUG } from '@voucha/types/entities/tagging-classifier'
 import { upsertPostElectionVotes } from '@services/elections-votes/post'
 import { getDeletedPostByAny, getPostByAny } from '@services/posts/get'
@@ -11,7 +11,7 @@ import { getPostModerationInput } from '@services/posts/moderation-input'
 import { isPlatformAccount } from '@services/users/authorization'
 import { getPrivateUserByAny } from '@services/users/get'
 import { enqueueDetectBanEvasion } from '@queues/moderation-signals/enqueues'
-import { isFirstCommunityPost } from '@services/communities/ban-evasion'
+import { isFirstCommunityPost } from '@services/communities/ban-evasion/get'
 import { requestCommunityModerationRunForPost } from '@services/communities/publications/moderation-run'
 import onError from '@modules/on-error'
 import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
@@ -19,9 +19,9 @@ import { enqueueLanguageDetection } from '@queues/content-analysis/enqueues'
 import {
   admitAutomatedPostModeration,
   beginPostModerationAttempt,
-  isPostModerationContentCurrent,
-  projectPostClearance,
-} from '@services/post-clearance'
+} from '@services/post-clearance/moderation-ledger-attempts'
+import { isPostModerationContentCurrent } from '@services/post-clearance/is-moderation-content-current'
+import { projectPostClearance } from '@services/post-clearance/check-clearance'
 import { autoSubscribePostCreator } from './auto-subscribe-post-creator.mts'
 import { handlePostCommentAction } from './comment-actions.mts'
 import { recoverPostCreatedEffects } from './post-created-recovery.mts'

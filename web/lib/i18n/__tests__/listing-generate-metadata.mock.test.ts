@@ -20,6 +20,9 @@ vi.mock(import('@/components/sources/browse-feed-page'), () => ({
   BrowseFeedPage: mockBrowseFeedPage,
 }))
 
+vi.mock(import('@/components/rss-feed-items/rss-feed-item-modal'), () => ({
+  RssFeedItemModal: async () => null,
+}))
 vi.mock(import('@/components/shared/follower-share-actions'), () => ({
   FollowerShareActions: () => createElement('span', { hidden: true }),
 }))

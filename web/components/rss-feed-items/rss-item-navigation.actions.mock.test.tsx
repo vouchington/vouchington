@@ -16,8 +16,8 @@ const load = vi.hoisted(() =>
   vi.fn<typeof import('@/lib/api/client/rss-feed-items').fetchRssFeedItem>(),
 )
 vi.mock(import('@/lib/api/client/rss-feed-items'), () => ({ fetchRssFeedItem: load }))
-vi.mock(import('./render-rss-article'), () => ({
-  renderRssArticle: ({ response, closeUrl }) => {
+vi.mock(import('./stepped-rss-article'), () => ({
+  RssArticle: ({ response, closeUrl }) => {
     const { id } = response.rss_feed_item
     return (
       <RssFeedItemModalShell
@@ -67,6 +67,7 @@ describe('RSS dialog input at the URL change', () => {
         </RssItemNavContext>,
       )
     })
+    await screen.findByText('Article b')
     const replace = vi.spyOn(window.history, 'replaceState').mockImplementationOnce((...args) => {
       replace.mockRestore()
       window.history.replaceState(...args)

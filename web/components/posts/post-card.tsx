@@ -157,6 +157,7 @@ export function PostCard({
           ) : null}
           {showLinkMedia && (!isLinkArticle || view !== 'compact') ? (
             <LinkPostMedia
+              postId={post.id}
               embed={linkEmbed}
               view='card'
             />

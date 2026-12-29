@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getStripeSubscriptionIdByMembershipSourceId } from './get.mts'
 import type {
@@ -22,7 +22,8 @@ export type MembershipStripeOperations = {
 
 export async function getRefundPanelMembership(userId: string) {
   // Keep a past membership eligible for resolution even after its projection ends.
-  const { rows } = await read<{ sourceId: string | null }>(sql`/* getRefundPanelMembership */
+  // A lagging replica could hide open refunds for a new membership.
+  const { rows } = await write<{ sourceId: string | null }>(sql`/* getRefundPanelMembership */
     SELECT CASE WHEN projection_ended_at IS NULL THEN membership_source_id END AS "sourceId"
     FROM memberships WHERE user_id = ${userId}
     ORDER BY (projection_ended_at IS NULL) DESC, id DESC LIMIT 1

@@ -11,6 +11,7 @@ export const RECOVERY_SCENARIO_IDS: readonly string[] = [
   'membership-verification-recovery-page',
   'membership-google-active-source-recovery',
   'membership-microsoft-source-recovery',
+  'membership-microsoft-source-recovery-later',
   'membership-google-acknowledgement-recovery',
   'post-communities-batch-at-cap',
   ...VOTE_WEIGHT_DISPATCH_SCENARIO_IDS,

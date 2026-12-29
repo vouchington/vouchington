@@ -1,5 +1,6 @@
 'use client'
 
+import { articleLink } from '@/lib/api/client/reader-click'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
@@ -56,6 +57,7 @@ export function NewsItemCardHeader({
         {badge}
         <Link
           href={outboundUrl}
+          {...articleLink(item.id)}
           target='_blank'
           rel='nofollow noopener noreferrer'
           prefetch={false}

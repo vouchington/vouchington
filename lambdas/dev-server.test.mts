@@ -125,7 +125,8 @@ describe('listen', () => {
     const { port } = blocker.address() as AddressInfo
     try {
       await expect(
-        execFile(process.execPath, [fileURLToPath(new URL('dev-server.mts', import.meta.url))], {
+        // The smoke script launches Node even when Bun runs this test.
+        execFile('node', [fileURLToPath(new URL('dev-server.mts', import.meta.url))], {
           env: { ...process.env, IMAGE_LAMBDA_PORT: String(port) },
           timeout: 4_000,
         }),

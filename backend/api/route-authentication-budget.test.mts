@@ -6,6 +6,7 @@ import { measureRequest } from '@voucha/test-helpers/api/request-query-profile'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   assertSerialBudget,
+  checkBudget,
   clearInvalidationMarkers,
 } from '@voucha/test-helpers/api/statement-actor'
 import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
@@ -44,8 +45,21 @@ describe.each([
         expect(response.body.is_verified_badge_visible).toBe(isVerifiedBadgeVisible)
       })
     }
-    return { user, measure }
+    return { user, agent, measure }
   }
+
+  it.each([0, 5])(
+    'preserves cold and warm budgets with %i seconds left on the cached session',
+    async seconds => {
+      const { user, agent } = await signInWarm()
+      const key = getValidSessionKey(agent.sid)
+      expect(await sessionValkeyClient.expire(key, seconds)).toBe(true)
+      await checkBudget({ id: user.id, agent }, route, { cold: 1, warm: 0 }, async id =>
+        agent.get(path).set('x-test-profile', id).expect(200),
+      )
+      expect(await sessionValkeyClient.ttl(key)).toBeGreaterThan(5)
+    },
+  )
 
   it('runs no statement on a warm request', async () => {
     const { measure } = await signInWarm()

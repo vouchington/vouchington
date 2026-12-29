@@ -94,26 +94,27 @@ describe('MembershipRefundPanel reconciliation', () => {
     vi.useRealTimers()
   })
 
-  it.each(['empty', 'failed'])(
-    'shows the empty state with no saved attempt and a %s list',
-    async status => {
-      if (status === 'failed') {
-        vi.spyOn(console, 'error').mockImplementation(() => {})
-        mockFetchCharges.mockRejectedValueOnce(new Error('Unavailable'))
-      } else mockFetchCharges.mockResolvedValueOnce({ operations: [], charges: [] })
-      await act(async () => {
-        render(
-          <MembershipRefundPanel
-            actorUserId='admin-1'
-            userId='user-1'
-          />,
-        )
-      })
-      expect(screen.getByText(/No refundable charges/)).toBeVisible()
-      expect(screen.queryByRole('button')).toBeNull()
-      expect(mockCreateMembershipRefund).not.toHaveBeenCalled()
-    },
-  )
+  it('shows an empty list only after a successful retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockFetchCharges.mockRejectedValueOnce(new Error('Unavailable'))
+    await act(async () => {
+      render(
+        <MembershipRefundPanel
+          actorUserId='admin-1'
+          userId='user-1'
+        />,
+      )
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load refundable charges')
+    expect(screen.queryByText(/No refundable charges/)).toBeNull()
+    mockFetchCharges.mockResolvedValueOnce(panelData('empty'))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    })
+    expect(screen.getByText(/No refundable charges/)).toBeVisible()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(mockCreateMembershipRefund).not.toHaveBeenCalled()
+  })
 
   it('keeps a committed refund locked through a limit error and failed retry saves', async () => {
     const limit = new ApiError('Limit', 409, { code: 'MEMBERSHIP_REFUND_PENDING_LIMIT_REACHED' })

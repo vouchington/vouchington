@@ -25,6 +25,7 @@ import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
 import { beforeEach, beforeAll, onTestFinished, describe, it, expect, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
+import { contentPaths } from '@voucha/test-helpers/api/statement-content'
 import { requestPaths } from '@voucha/test-helpers/api/statement-requests'
 import { memberPaths } from '@voucha/test-helpers/api/statement-member'
 import {
@@ -69,6 +70,10 @@ function expectModlog(body: unknown, { id, actorId }: ModlogFixture) {
 
 vi.hoisted(() => vi.resetModules())
 
+// Both personas read the same public content. Keep the users, follows, moderation
+// state and authentication separate, and measure cold and warm requests for each.
+let sharedContent: ReturnType<typeof contentPaths> | undefined
+
 describe.each([
   { persona: 'moderator, developer and investor', admin: false, inventory: staff },
   { persona: 'administrator with MFA', admin: true, inventory: administrator },
@@ -84,13 +89,18 @@ describe.each([
   let user: Awaited<ReturnType<typeof createTestUser>>
   let fixtures: Awaited<ReturnType<typeof requestPaths>>
   let paths: Record<string, string>
+  let content: Awaited<ReturnType<typeof contentPaths>>
+  beforeAll(async () => {
+    sharedContent ??= contentPaths()
+    content = await sharedContent
+  })
   beforeAll(async () => {
     user = await createTestUser({
       administrator: admin,
       extraRoles: ['moderator', 'developer', 'investor'],
     })
     actorId = user.id
-    fixtures = await requestPaths(user)
+    fixtures = await requestPaths(user, content)
     paths = fixtures.paths
   })
   beforeAll(async () => {
@@ -189,6 +199,6 @@ describe.each([
         close?.()
       }
     }
-    await checkBudget(actorId, route, budget, get)
+    await checkBudget({ id: actorId, agent }, route, budget, get)
   })
 })

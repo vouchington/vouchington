@@ -112,6 +112,25 @@ describe('promoteDelayedJobs', () => {
 })
 
 describe('readAllQueueJobs', () => {
+  it('counts a prioritized job once across promotion even when state reads miss it', async () => {
+    const queue = new Queue(`promotion-${crypto.randomUUID()}`, {})
+    try {
+      const job = await queue.add('urgent', {}, { priority: 5, delay: 60_000 })
+      const waiting = await queue.getJobs('waiting')
+      expect((await readAllQueueJobs(queue)).map(row => row.id)).toEqual([job!.id])
+
+      await job!.promote()
+      const delayed = await queue.getJobs('delayed')
+
+      expect([...waiting, ...delayed]).toHaveLength(0)
+      expect((await queue.getJobs('waiting')).map(row => row.id)).toEqual([job!.id])
+      expect((await readAllQueueJobs(queue)).map(row => row.id)).toEqual([job!.id])
+    } finally {
+      await queue.obliterate({ force: true })
+      await queue.close()
+    }
+  })
+
   it('orders jobs added in one millisecond by their numeric counter id, not as strings', async () => {
     const jobs = await readAllQueueJobs({
       searchJobs: async () => [

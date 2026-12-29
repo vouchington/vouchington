@@ -12,6 +12,7 @@ export interface MembershipRefundFormProps {
   userId: string
   charges: RefundableCharge[]
   onDirtyChange?: (dirty: boolean) => void
+  chargesUnavailable?: boolean
   closing?: boolean
   onReload: () => void
 }

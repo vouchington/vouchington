@@ -59,7 +59,7 @@ export function buildWorkerOriginRequest({
     ? new Request(canonicalSitemapUrl.toString(), request)
     : request
 
-  if (edgeSession.kind === 'anon-minted') {
+  if (edgeSession.kind === 'anon-minted' || edgeSession.kind === 'anon-origin-only') {
     const updatedCookieHeader = replaceSessionCookies(originRequestSource.headers.get('cookie'), {
       dt: edgeSession.dt,
       st: edgeSession.st,

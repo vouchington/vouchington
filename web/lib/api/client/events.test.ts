@@ -50,6 +50,18 @@ describe('analytics batches', () => {
     })
   })
 
+  it('flushes on middle click and ignores the context menu', () => {
+    trackRssFeedItemView('article')
+    document.dispatchEvent(new MouseEvent('auxclick', { button: 2 }))
+    expect(send).not.toHaveBeenCalled()
+    document.dispatchEvent(new MouseEvent('auxclick', { button: 1 }))
+    expect(send.mock.calls[0]?.[1]?.body).toBe(
+      JSON.stringify({
+        events: [{ type: 'page_view', page_kind: 'rss_feed_item', page_id: 'article' }],
+      }),
+    )
+  })
+
   it('keeps the next batch independent after an offline send', async () => {
     send.mockRejectedValueOnce(new TypeError('Offline'))
     trackRssFeedView('offline')

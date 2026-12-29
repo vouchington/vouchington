@@ -60,6 +60,7 @@ backend:
   - 'backend/scripts/{generate-mcp-catalog,mcp-catalog-generation,mcp-result-fixtures}{,.test}.mts'
   - 'backend/scripts/bun-compiler/**'
   - 'backend/scripts/explain-analyze/**'
+  - 'backend/scripts/login-as/**'
   - 'backend/scripts/prepare-husky*.mts'
   - 'backend/scripts/package.json'
   - 'backend/scripts/seed/**'
@@ -84,6 +85,7 @@ backend:
   - 'test-helpers/**'
   - 'ts-shared/**'
 backend-credentialed:
+  - 'test-helpers/bun-test/**'
   - '.github/workflows/backend-web.yml'
   - '.github/workflows/tests-backend-credentialed.yml'
   - '.github/workflows/tests-backend-credentialed-*.sh'
@@ -503,6 +505,11 @@ shell-scripts:
   - '**/*.sh'
 portability:
   - '.github/ci-path-filters.yml'
+  - '.github/workflows/tests-portability.yml'
+  - 'ci/run-bun-portability.mts'
+  - 'ci/filter-bun-coverage.mts'
+  - 'test-helpers/bun-test/**'
+  - 'test-helpers/vitest.setup.fake-timer-guard.mts'
   - 'ci/run-vitest-project-group.mts'
   - 'cloudflare-worker/scripts/wrangler/runtime.mts'
   - 'cloudflare-worker/scripts/wrangler/runtime.test.mts'

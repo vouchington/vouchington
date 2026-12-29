@@ -21,6 +21,8 @@
         "test-helpers/bun-test/preload.mts",
         // The Bun runner launches this Node entry point for AWS-backed suites.
         "test-helpers/bun-test/run-with-aws-emulator.mts",
+        // The S3 presigner launches this Node entry point by path without an emulator.
+        "test-helpers/bun-test/run-with-stores.mts",
         // bun-fetch-policy.test.mts runs this expected failure in a child process.
         "test-helpers/bun-test/fixtures/network.mts",
         // The integration suite runs outside the root project globs and imports this listener.

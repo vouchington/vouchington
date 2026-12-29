@@ -1,5 +1,6 @@
 'use client'
 
+import { postArticleLink } from '@/lib/api/client/reader-click'
 import { VideoEmbed } from '@/components/feed/video-embed'
 import { EmbedPreviewCard } from '@/components/shared/embed-preview-card'
 import { selectEmbedPreview } from '@/lib/embeds/embed-preview'
@@ -9,6 +10,7 @@ import type { UrlEmbed } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface LinkPostMediaProps {
+  postId?: string
   embed: UrlEmbed
   // view only affects the article fallback: card → compact thumbnail, detail → full-width hero.
   // Video and audio embeds render at full size in both contexts.
@@ -19,7 +21,7 @@ function isHttpsUrl(url: string | null): url is string {
   return url != null && /^https:\/\//i.test(url)
 }
 
-export function LinkPostMedia({ embed, view }: LinkPostMediaProps) {
+export function LinkPostMedia({ postId, embed, view }: LinkPostMediaProps) {
   const t = useTranslations()
   const { media_type, enclosure_url, show_id, source_url } = embed
   const preview = selectEmbedPreview(embed)
@@ -98,12 +100,15 @@ export function LinkPostMedia({ embed, view }: LinkPostMediaProps) {
     )
   }
 
+  const sourceClick = postArticleLink(postId, embed)
   // Article / source-only fallback
   if (!hasRichPreview) {
     if (!isHttpsUrl(source_url)) return null
     return (
       <a
         href={source_url}
+        onClickCapture={sourceClick?.onClickCapture}
+        onAuxClickCapture={sourceClick?.onAuxClickCapture}
         target='_blank'
         rel='nofollow ugc noopener noreferrer'
         className='block text-sm text-muted-foreground underline break-all'
@@ -119,6 +124,7 @@ export function LinkPostMedia({ embed, view }: LinkPostMediaProps) {
       <div data-pw='link-post-article-embed-card'>
         <EmbedPreviewCard
           preview={preview}
+          sourceClick={sourceClick}
           lang={null}
         />
       </div>
@@ -133,6 +139,7 @@ export function LinkPostMedia({ embed, view }: LinkPostMediaProps) {
     >
       <EmbedPreviewCard
         preview={preview}
+        sourceClick={sourceClick}
         layout='hero'
         lang={null}
       />

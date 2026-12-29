@@ -76,6 +76,7 @@ export async function seedActiveProviderSourceRows(
   lineageTag: string,
   sourceTag: string,
   userOffset: number,
+  count = 100,
 ): Promise<void> {
   const lineagePrefix = `019e0000-${lineageTag}00-7000-8000-`
   const sourcePrefix = `019e0000-${sourceTag}00-7000-8000-`
@@ -85,8 +86,8 @@ export async function seedActiveProviderSourceRows(
        (id, membership_provider_context_id, provider_lineage_id)
      SELECT ($1::text || lpad(n::text, 12, '0'))::uuid,
        $2::uuid, 'explain-recovery-' || $3::text || '-' || n
-     FROM generate_series(0, 99) AS n ON CONFLICT DO NOTHING`,
-    [lineagePrefix, contextId, lineageTag],
+     FROM generate_series(0, $4::integer - 1) AS n ON CONFLICT DO NOTHING`,
+    [lineagePrefix, contextId, lineageTag, count],
   )
   await write(
     `/* seedExplainProviderRecovery:sources */
@@ -96,8 +97,8 @@ export async function seedActiveProviderSourceRows(
        format('019e0000-0100-7000-8000-%s',
          lpad(to_hex(($3::integer + n)), 12, '0'))::uuid,
        'direct', ($2::text || lpad(n::text, 12, '0'))::uuid
-     FROM generate_series(0, 99) AS n ON CONFLICT DO NOTHING`,
-    [sourcePrefix, lineagePrefix, userOffset],
+     FROM generate_series(0, $4::integer - 1) AS n ON CONFLICT DO NOTHING`,
+    [sourcePrefix, lineagePrefix, userOffset, count],
   )
   await write(
     `/* seedExplainProviderRecovery:states */
@@ -107,8 +108,8 @@ export async function seedActiveProviderSourceRows(
      SELECT ($1::text || lpad(n::text, 12, '0'))::uuid,
        'direct', ($2::text || lpad(n::text, 12, '0'))::uuid,
        $3::uuid, NOW() - INTERVAL '1 day'
-     FROM generate_series(0, 99) AS n ON CONFLICT DO NOTHING`,
-    [sourcePrefix, lineagePrefix, productId],
+     FROM generate_series(0, $4::integer - 1) AS n ON CONFLICT DO NOTHING`,
+    [sourcePrefix, lineagePrefix, productId, count],
   )
 }
 
@@ -166,7 +167,14 @@ export async function seedGoogleAcknowledgmentRecovery(googleId: string): Promis
   )
 }
 
-export async function seedMicrosoftRecoveryCredentials(microsoftId: string): Promise<void> {
+export async function seedMicrosoftRecoveryCredentials(productId: string): Promise<void> {
+  const { rows: microsoftContexts } = await write<{ id: string }>(
+    `/* seedExplainProviderRecovery:microsoftContext */ SELECT
+       fn_upsert_membership_provider_context_id('microsoft_store', 'production',
+         'explain-microsoft-recovery') AS id`,
+  )
+  const microsoftId = microsoftContexts[0]!.id
+  await seedActiveProviderSourceRows(microsoftId, productId, 'b3', 'b5', 13_000, 5_000)
   await write(
     `/* seedExplainProviderRecovery:microsoftCredentials */
      INSERT INTO membership_microsoft_store_credentials
@@ -179,11 +187,11 @@ export async function seedMicrosoftRecoveryCredentials(microsoftId: string): Pro
        user_id, $1::uuid, user_id::text,
        encode(sha256(('explain-ms-collections-' || n)::bytea), 'hex'), '\\x01'::bytea,
        encode(sha256(('explain-ms-purchase-' || n)::bytea), 'hex'), '\\x01'::bytea,
-       NOW() - INTERVAL '1 day', NOW() + INTERVAL '1 day',
+       NOW() - INTERVAL '2 days', NOW() + CASE WHEN n IN (45, 75, 4075) THEN INTERVAL '1 day' ELSE INTERVAL '-1 day' END,
        NOW() - INTERVAL '1 day', NOW() + INTERVAL '1 day'
      FROM (SELECT n, format('019e0000-0100-7000-8000-%s',
        lpad(to_hex(13000 + n), 12, '0'))::uuid AS user_id
-       FROM generate_series(0, 99) AS n) users
+       FROM generate_series(0, 4999) AS n) users
      ON CONFLICT DO NOTHING`,
     [microsoftId],
   )

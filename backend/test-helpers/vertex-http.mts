@@ -1,4 +1,5 @@
 import { inject, onTestFinished, vi, type Mock } from 'vitest'
+import { getGcsEmulatorEndpoint } from './gcs-emulator-endpoint.mts'
 import {
   installMockAgentDefaultFetchForTest,
   MockAgent,
@@ -20,10 +21,10 @@ export function createVertexHttpFixture(
   network: { gcsEmulator?: boolean; authenticationResponses?: boolean } = {},
 ): VertexHttpFixture {
   const emulator = inject('awsEmulator')
-  const gcs = network.gcsEmulator ? inject('gcsEmulator') : undefined
+  const gcs = network.gcsEmulator ? getGcsEmulatorEndpoint() : undefined
   const passthroughOrigins = [
     ...(emulator ? [new URL(emulator.endpoint).origin] : []),
-    ...(gcs ? [new URL(gcs.endpoint).origin] : []),
+    ...(gcs ? [new URL(gcs).origin] : []),
   ]
   vi.stubEnv('AWS_PROFILE', undefined)
   vi.stubEnv('AWS_DEFAULT_PROFILE', undefined)

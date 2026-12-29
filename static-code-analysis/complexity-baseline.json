@@ -97,11 +97,6 @@
       "max": 35
     },
     {
-      "file": "ci/vitest-project-command-policy.mts",
-      "symbol": "vitestProjectCommandPolicyViolations",
-      "max": 31
-    },
-    {
       "file": "ci/vitest-reporter-policy.mts",
       "symbol": "vitestReporterPolicyViolations",
       "max": 48

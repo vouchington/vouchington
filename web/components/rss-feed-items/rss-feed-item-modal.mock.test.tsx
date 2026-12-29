@@ -10,6 +10,7 @@ import {
   NewsHistorySlot,
   PublishNewsHistory,
 } from '@/components/news/news-history-slot'
+import { RssArticle } from './stepped-rss-article'
 import { RssFeedItemModal } from './rss-feed-item-modal'
 import { ITEM_ID, rssFeedItem, videoEmbed } from '@/test-helpers/rss-feed-item-modal'
 import type { RssFeedItemResponseBody } from '@/types/api-responses'
@@ -68,6 +69,18 @@ vi.mock(import('@/components/feed/podcast-episode-player'), () => ({
       data-cover-art-url={episode.coverArtUrl}
     />
   ),
+}))
+
+vi.mock(import('./rss-item-navigation'), () => ({
+  RssItemRoute: ({ children }) => children,
+  RssItemNavigation: ({ initialResponse, children, ...props }) =>
+    initialResponse ? (
+      <RssArticle
+        {...props}
+        response={initialResponse}
+        initialFollowContext={children}
+      />
+    ) : null,
 }))
 
 describe('RssFeedItemModal', () => {
