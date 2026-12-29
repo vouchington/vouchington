@@ -106,11 +106,12 @@ describe('CommunityModerationAnalyticsPage', () => {
     },
   )
 
-  it('returns not found when the community disappears before supplementary transparency loads', async () => {
+  it('keeps the moderator dashboard when transparency returns 404', async () => {
     getCommunityModerationTransparencyMock.mockRejectedValueOnce(new ApiError('Not found', 404))
 
-    await expect(renderModerationAnalyticsPage()).rejects.toThrow('NOT_FOUND')
-    expect(notFoundMock).toHaveBeenCalled()
+    render(await renderModerationAnalyticsPage())
+    expect(screen.getByTestId('dashboard')).toBeInTheDocument()
+    expect(transparencyPanelMock).not.toHaveBeenCalled()
   })
 
   it('redirects a paid member when the transparency session expires', async () => {

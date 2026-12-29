@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fetchViewedNews } from './rss-feed-items'
+import { fetchRssFeedItem, fetchRssFeedItemFollowContext, fetchViewedNews } from './rss-feed-items'
 
 const { get } = vi.hoisted(() => ({ get: vi.fn<VitestLooseMock>() }))
 vi.mock(
@@ -15,5 +15,21 @@ describe('fetchViewedNews', () => {
       searchParams: { limit: 5, media_type: 'article' },
       signal,
     })
+  })
+})
+
+describe('RSS dialog reads', () => {
+  it.each([
+    ['article', fetchRssFeedItem, '/api/v1/rss-feed-items/a%2Fb'],
+    [
+      'follow context',
+      fetchRssFeedItemFollowContext,
+      '/api/v1/rss-feed-items/a%2Fb/follow-context',
+    ],
+  ] as const)('encodes the item ID and forwards cancellation for %s', async (_, read, path) => {
+    get.mockClear()
+    const signal = new AbortController().signal
+    await read('a/b', signal)
+    expect(get).toHaveBeenCalledExactlyOnceWith(path, { signal })
   })
 })
