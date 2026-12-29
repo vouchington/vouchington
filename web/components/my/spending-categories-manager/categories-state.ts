@@ -1,3 +1,6 @@
+import type { SomeDraft } from '@/hooks/use-row-drafts'
+import { majorUnitsInputValue } from '@/lib/money'
+import type { EditForm } from './category-list'
 import type { ListResponse } from '@/types/api-responses'
 import type { SpendingCategory, SpendingFrequency, UpdateMySpendingCategoryBody } from '@/types/my'
 import type { Money } from '@ts-shared/money'
@@ -22,6 +25,20 @@ export function mergeSpendingCategoryPages(
   for (const [id, category] of overlay.upserts) categoriesById.set(id, category)
   for (const deletedId of overlay.deletedIds) categoriesById.delete(deletedId)
   return [...categoriesById.values()]
+}
+
+/** Whether a kept draft holds typed text that its category does not. */
+export function hasTypedCategoryDraft(
+  some: SomeDraft<EditForm>,
+  categories: SpendingCategory[],
+  locale: string,
+) {
+  return some((id, draft) => {
+    const category = categories.find(item => item.id === id)
+    if (!category) return false
+    const amount = majorUnitsInputValue(category.amount, locale)
+    return draft.note !== (category.note ?? '') || draft.amount !== amount
+  })
 }
 
 export function buildSpendingCategoryUpdatePayload(

@@ -64,7 +64,7 @@ export function ReportDialogForm({
             {t('extracted.shared.reportDialog.optional_0059798b')}
           </span>
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- ReportDialog shows it in a dialog
           disabled={submitting}
           id='report-note'
           value={note}

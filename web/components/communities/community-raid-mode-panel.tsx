@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo, useReducer, useTransition } from 'react'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { useMemo, useReducer, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ShieldOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -37,6 +38,8 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
   const router = useRouter()
   const [state, dispatch] = useReducer(raidModeReducer, initialRaidModeState)
   const [isNavigating, startNavigation] = useTransition()
+  // The reason stays in the field after raid mode starts.
+  const [sentReason, setSentReason] = useState('')
   const restrictionPages = useCommunityRestrictionPages(community.slug, initialData)
   const activeRestrictions = useMemo(() => getActiveRestrictions(initialData), [initialData])
   const isBusy = state.isSaving || isNavigating
@@ -52,6 +55,7 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
         expiresAt: getExpiresAt(state.duration),
         reason: state.reason.trim() || undefined,
       })
+      setSentReason(state.reason)
       onSuccess(t('extracted.communities.communityRaidModePanel.raidModeActivated_acf3cc24'))
       restrictionPages.resetRestrictions()
       startNavigation(() => router.refresh())
@@ -148,6 +152,7 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
           isBusy={isBusy}
           onLift={handleLift}
         />
+        <UnsavedChangesGuard dirty={state.reason !== '' && state.reason !== sentReason} />
         <CommunityRaidModeForm
           state={state}
           isBusy={isBusy}

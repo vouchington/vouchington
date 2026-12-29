@@ -2,7 +2,8 @@ import type { NewsCommunityDiscussionTarget } from '@/components/news/community-
 import { parseRssItemId, RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
 import { SessionSuspense } from '@/components/shared/session-suspense'
 import { RssItemNavigation, RssItemRoute } from './rss-item-navigation'
-import { renderItem } from './render-rss-item'
+import { getRssFeedItem } from '@/lib/api/server'
+import RssFeedItemFollowContext from './rss-feed-item-follow-context'
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -38,21 +39,20 @@ export async function RssFeedItemModal({
   const initial = parseRssItemId(getStringValue(searchParams[RSS_ITEM_PARAM]))
   if (!initial) return null
   const closeUrl = buildModalUrl(pathname, searchParams)
-  async function loadItemAction(id: string) {
-    'use server'
-    if (typeof id !== 'string') return null
-    return renderItem(id, closeUrl, communityDiscussionTarget)
-  }
-  const content = await renderItem(initial.id, closeUrl, communityDiscussionTarget)
-  if (!content) return null
+  const response = await getRssFeedItem(initial.id)
+  if (!response) return null
   return (
     <SessionSuspense>
       <RssItemRoute>
         <RssItemNavigation
           key={initial.id}
-          loadItemAction={loadItemAction}
+          initialResponse={response}
+          closeUrl={closeUrl}
+          communityDiscussionTarget={communityDiscussionTarget}
         >
-          {content}
+          <SessionSuspense>
+            <RssFeedItemFollowContext id={initial.id} />
+          </SessionSuspense>
         </RssItemNavigation>
       </RssItemRoute>
     </SessionSuspense>

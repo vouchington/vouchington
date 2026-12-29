@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -80,6 +81,7 @@ export function CopyrightAppealForm({
           onChange={setSelectedTargetIds}
         />
       </fieldset>
+      <UnsavedChangesGuard dirty={reason !== ''} />
       <TurnstileField turnstile={turnstile} />
       <Button
         data-pw='copyright-appeal-form-submit'

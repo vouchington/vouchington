@@ -1,4 +1,6 @@
 'use client'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { hasEditedText } from '@/lib/forms/has-edited-text'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -23,6 +25,7 @@ export function CustomEvalSuite({
 }) {
   const t = useTranslations()
   const [automodAction, setAutomodAction] = useState<CommunityAutomodActionSetting>('record_only')
+  const [dirty, setDirty] = useState(false)
   return (
     <div className='space-y-2'>
       {/* Outside the form: a form reset would return the radio group to its first value. */}
@@ -33,6 +36,9 @@ export function CustomEvalSuite({
       />
       <form
         className='space-y-2'
+        onChange={event => setDirty(hasEditedText(event.currentTarget))}
+        // The page resets the form once the case is saved.
+        onReset={() => setDirty(false)}
         onSubmit={event => {
           event.preventDefault()
           const data = new FormData(event.currentTarget)
@@ -68,6 +74,7 @@ export function CustomEvalSuite({
           />
           {t('extracted.communities.personalEvals.matches')}
         </Label>
+        <UnsavedChangesGuard dirty={dirty} />
         <Button
           type='submit'
           disabled={busy}

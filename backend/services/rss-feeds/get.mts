@@ -1,17 +1,28 @@
+import type { ViewHostname } from '@services/urls-hostnames/types'
 import { withFeedTitle } from '@ts-shared/utils/source-topic-name'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { RssFeedRow } from './types.mts'
 
-export const getRssFeedById = async (id: string) => {
+export const getRssFeedById = async (id: string, hosts?: Map<string, ViewHostname>) => {
   const { rows } = await read<
-    RssFeedRow & { canonical_rss_feed_id: string | null }
+    RssFeedRow & {
+      feed_host: ViewHostname
+      site_host: ViewHostname | null
+      canonical_rss_feed_id: string | null
+    }
   >(sql`/* getRssFeedById */
-    SELECT *
-    FROM view_rss_feeds
-    WHERE view_rss_feeds.id = ${id}
+    SELECT feed.*, row_to_json(h) AS feed_host, row_to_json(site) AS site_host
+    FROM view_rss_feeds feed
+    JOIN view_url_hostnames h ON h.id = (feed.rss_feed_url->'hostname'->>'id')::uuid
+    LEFT JOIN view_url_hostnames site ON site.id = (feed.hostname->>'id')::uuid
+    WHERE feed.id = ${id}
   `)
-  return rows[0] ? withFeedTitle(rows[0]) : null
+  if (!rows[0]) return null
+  const { feed_host, site_host, ...feed } = rows[0]
+  hosts?.set(feed_host.id, feed_host)
+  if (site_host) hosts?.set(site_host.id, site_host)
+  return withFeedTitle(feed)
 }
 
 export async function getRssFeedByTopicId(

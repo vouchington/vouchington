@@ -220,6 +220,46 @@ test.describe('Community mod queue', () => {
     await expect(page.getByTestId('mod-queue-empty')).toBeVisible()
   })
 
+  test('a bulk action that empties the queue still reports its result', async ({ page }) => {
+    // Its own community: dismissing the only report empties this queue.
+    const suffix = randomSuffix()
+    const community = await insertTestCommunity({
+      createdById: ownerUserId,
+      slug: `mod-queue-bulk-${suffix}`,
+      name: `Mod Queue Bulk ${suffix}`,
+    })
+    await insertTestCommunityMember({
+      communityId: community.id,
+      userId: ownerUserId,
+      role: 'owner',
+    })
+    const postId = await insertTestPost({
+      title: `Bulk dismiss post ${suffix}`,
+      slug: `mod-queue-bulk-post-${suffix}`,
+      createdById: memberUserId,
+      markdown: 'Post with the only report in its queue.',
+      communityId: community.id,
+    })
+    await insertTestModerationReport({
+      reporterUserId: memberUserId,
+      entityType: 'post',
+      entityId: postId,
+      reason: 'spam',
+    })
+    await loginAsUser(page, ownerUserId)
+    await navigateTo(page, `/communities/mod-queue-bulk-${suffix}/settings/moderation`)
+
+    const checkbox = page.getByTestId('mod-queue-report-card').getByRole('checkbox')
+    await expect(checkbox).toBeVisible()
+    await waitForBelowFoldHydration(page)
+    await checkbox.click()
+    await page.getByTestId('bulk-dismiss-button').click()
+    await page.getByTestId('bulk-action-toolbar-confirm').click()
+
+    await expect(page.getByTestId('mod-queue-empty')).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: '1 succeeded' })).toBeVisible()
+  })
+
   test('owner sees pending reports in mod queue', async ({ page }) => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/communities/${communitySlug}/settings/moderation`)

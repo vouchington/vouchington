@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -74,6 +75,9 @@ export function EditOAuthAppForm({ app, onCancel, onSave }: EditOAuthAppFormProp
           {t('extracted.oauthAppsManager.editOauthAppForm.changingTheNameOrRedirectUris_8e804a88')}
         </p>
       )}
+      <UnsavedChangesGuard
+        dirty={name !== app.client_name || redirectUris !== app.redirect_uris.join('\n')}
+      />
       <div className='flex gap-2'>
         <Button
           type='submit'

@@ -1,0 +1,88 @@
+id: web-textarea-form-needs-unsaved-guard
+language: Tsx
+severity: error
+# Reads one file at a time, so a text box whose guard or dialog is in another component needs an
+# ignore that names that component.
+message: 'Ask before the reader leaves with typed text. Render UnsavedChangesGuard from @/components/shared/unsaved-changes-guard in the component that renders this box. A box whose guard or dialog is in another component needs an ignore that names it.'
+files:
+  - 'web/app/**/*.tsx'
+  - 'web/components/**/*.tsx'
+ignores:
+  - 'web/**/*.test.tsx'
+rule:
+  any:
+    - kind: jsx_self_closing_element
+    - kind: jsx_opening_element
+  all:
+    # LabeledTextarea is the copyright forms' Textarea with its label.
+    - has:
+        field: name
+        regex: '^(Textarea|LabeledTextarea)$'
+    # A dialog covers only the boxes inside it.
+    - not:
+        inside:
+          stopBy: end
+          kind: jsx_element
+          has:
+            field: open_tag
+            has:
+              field: name
+              regex: '^(DialogContent|SheetContent)$'
+    # A guard covers only the boxes of the top-level component that renders it.
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: function_declaration
+            - kind: lexical_declaration
+          inside:
+            any:
+              - kind: program
+              - kind: export_statement
+          has:
+            stopBy: end
+            any:
+              - kind: jsx_opening_element
+              - kind: jsx_self_closing_element
+            has:
+              field: name
+              regex: '^UnsavedChangesGuard$'
+examples:
+  - code: |
+      export function Note() { return <form><Textarea /></form> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      export function Note() { return <form><LabeledTextarea label='Work' /></form> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  # A dialog that only confirms something else does not cover the box.
+  - code: |
+      export function Note() { return <><Textarea /><AlertDialogContent /></> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      export function Note() { return <><Textarea /><Dialog><DialogContent>Sure?</DialogContent></Dialog></> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      export function Note() { return <form><Textarea /><UnsavedChangesGuard dirty={dirty} /></form> }
+      export function Reply() { return <form><Textarea /></form> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      export function Note() { return <form><Textarea /><UnsavedChangesGuard dirty={dirty} /></form> }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      export const Notes = () => <form>{rows.map(row => <Textarea key={row} />)}<UnsavedChangesGuard dirty={dirty} /></form>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      export function Note() { return <Dialog><DialogContent><div><Textarea /></div></DialogContent></Dialog> }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      export function Search() { return <Input type='search' /> }
+    isValid: true
+    file: 'web/components/a.tsx'

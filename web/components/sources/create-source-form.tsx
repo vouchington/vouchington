@@ -127,7 +127,7 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
         <Label htmlFor='rss_feed_urls'>
           {t('extracted.sources.createSourceForm.rssFeedUrls_b14b2c75')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- SubmitSourceDialog shows it in a dialog
           id='rss_feed_urls'
           ref={urlsRef}
           value={urls}

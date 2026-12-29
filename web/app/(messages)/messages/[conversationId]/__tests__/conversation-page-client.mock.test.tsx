@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { mockOnError } from '@/test-helpers/app/messages/message-clients.mock-support'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'

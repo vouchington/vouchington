@@ -12,9 +12,6 @@ files:
   - 'web/components/**/*.tsx'
 ignores:
   - 'web/**/*.test.tsx'
-  # Left unchanged while #10781 and #10786 edit them. Announce each error and drop its line.
-  - 'web/components/communities/application-review.tsx'
-  - 'web/components/communities/community-bans-panel.tsx'
 rule:
   kind: jsx_element
   all:

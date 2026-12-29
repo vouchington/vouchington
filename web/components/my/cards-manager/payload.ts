@@ -1,3 +1,4 @@
+import type { SomeDraft } from '@/hooks/use-row-drafts'
 import type { IndividualCard, UpdateMyCardBody } from '@/types/my'
 import type { CardEditForm } from './types'
 import { majorUnitsInputValue } from '@/lib/money'
@@ -26,6 +27,20 @@ export function cardToEditForm(card: IndividualCard, locale: string): CardEditFo
     authorized_user_of_card_id: card.authorized_user_of_card_id ?? '',
     note: card.note ?? '',
   }
+}
+
+/** Whether a kept draft holds typed text that its card does not. */
+export function hasTypedCardDraft(
+  some: SomeDraft<CardEditForm>,
+  cards: IndividualCard[],
+  locale: string,
+) {
+  return some((id, draft) => {
+    const card = cards.find(item => item.id === id)
+    if (!card) return false
+    const saved = cardToEditForm(card, locale)
+    return draft.note !== saved.note || draft.credit_limit !== saved.credit_limit
+  })
 }
 
 export function buildCardUpdatePayload(

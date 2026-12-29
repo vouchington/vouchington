@@ -119,7 +119,7 @@ export function CommunityAutomodReviewAction({
             </Button>
           ))}
         </div>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunityAutomodReviewPanel holds the guard
           className='min-h-16'
           maxLength={1000}
           placeholder={t(

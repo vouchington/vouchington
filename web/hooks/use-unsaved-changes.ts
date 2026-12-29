@@ -37,6 +37,8 @@ export function useUnsavedChanges(dirty: boolean) {
       if (
         !(link instanceof HTMLAnchorElement) ||
         link.hasAttribute('download') ||
+        // A form's own Cancel link: leaving without the text is what the reader asked for.
+        link.hasAttribute('data-discards-changes') ||
         (link.target && link.target !== '_self')
       )
         return

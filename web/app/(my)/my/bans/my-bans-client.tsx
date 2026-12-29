@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useRemovalFocus } from '@vouchington/react-focus'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -35,6 +36,7 @@ export function MyBansClient({ initialData }: MyBansClientProps) {
       ref={noticeFocus}
       className='space-y-6'
     >
+      <UnsavedChangesGuard dirty={Object.values(unavailable).some(Boolean)} />
       {Object.entries(unavailable).map(
         ([id, statement]) =>
           statement && (

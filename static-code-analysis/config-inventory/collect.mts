@@ -6,6 +6,7 @@ import {
   collectConfigInventory as collectPublishedConfigInventory,
   type ConfigSourceRules,
 } from 'vouchington-tooling/config-inventory'
+import { classifyDeployedApiInput } from '../../ts-shared/env-contract/backend.mts'
 import { classifyEnvVar } from './classify.mts'
 import { collectDynamicConfigReferences } from './dynamic-configs.mts'
 import { bucketsForFile, isEnvInventoryDoc, isGithubYaml } from './env-source-buckets.mts'
@@ -77,6 +78,7 @@ export async function collectConfigInventory(ctx: SharedContext): Promise<Config
     envVars: inventory.envVars.flatMap(row => {
       const localRow: EnvVarInventoryRow = {
         ...row,
+        deployedApi: classifyDeployedApiInput(row),
         classifications: classifyEnvVar(row.name, row),
       }
       return keepInventoryRow(localRow) ? [localRow] : []

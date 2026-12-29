@@ -85,7 +85,14 @@ export function CommunityBansPanel({ community, initialData }: Props) {
         </CardDescription>
       </CardHeader>
       <CardContent className='space-y-3'>
-        {liftError && <p className='text-sm text-destructive'>{liftError}</p>}
+        {liftError && (
+          <p
+            role='alert'
+            className='text-sm text-destructive'
+          >
+            {liftError}
+          </p>
+        )}
         <InfiniteScroll
           hasNextPage={hasNextPage}
           endCursor={endCursor}

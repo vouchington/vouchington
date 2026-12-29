@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createCrawlChunks } from '@services/crawl-chunks/create'
 import { createCrawlChunkEmbeddingContent } from '@services/crawl-chunks/content'
-import { createEmbeddingTextRecordLine } from '@services/embeddings/batch/input-size-limits'
+import { createEmbeddingTextRecordLine } from '@services/embeddings/batch/record-lines'
 import { lookupExistingEmbeddings } from '@services/embeddings/lookup'
 import {
   createTestUrlWithHostname,

@@ -1,3 +1,4 @@
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useId, useState } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -101,6 +102,7 @@ export function CopyrightEmailLegalProcessAction({
           >
             {`${length.toLocaleString('en-US')} / ${maxLength.toLocaleString('en-US')}`}
           </p>
+          <UnsavedChangesGuard dirty={reason !== ''} />
           <div className='flex flex-wrap gap-2'>
             <Button
               data-pw='copyright-email-legal-process-action-confirm'

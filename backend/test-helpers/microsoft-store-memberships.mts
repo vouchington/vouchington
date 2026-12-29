@@ -97,3 +97,12 @@ export async function setTestMicrosoftStoreRecoveryCursor(
     ON CONFLICT (is_singleton) DO UPDATE SET cursor_source_id = EXCLUDED.cursor_source_id,
       sweep_upper_bound_source_id = EXCLUDED.sweep_upper_bound_source_id`)
 }
+
+export async function setMicrosoftSourcePaidThrough(sourceId: string, end: Date | null) {
+  await write(sql`/* setMicrosoftSourcePaidThrough */
+    UPDATE membership_source_states
+    SET effective_at = CURRENT_TIMESTAMP - INTERVAL '400 days',
+        expires_at = ${end}::TIMESTAMPTZ,
+        expired_at = CASE WHEN ${end}::TIMESTAMPTZ <= CURRENT_TIMESTAMP THEN ${end}::TIMESTAMPTZ END
+    WHERE membership_source_id = ${sourceId}`)
+}

@@ -1,10 +1,10 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { get, post, put, remove } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import ModeratorEvalsPage, {
   generateMetadata,
 } from '@/app/(communities)/communities/[slug]/settings/moderation/evals/page'
-
 const { user, community, mockOnError, mockOnSuccess } = vi.hoisted(() => ({
   user: vi.fn<VitestLooseMock>(),
   community: vi.fn<VitestLooseMock>(),

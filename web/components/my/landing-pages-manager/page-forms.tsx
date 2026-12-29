@@ -152,7 +152,7 @@ export function PageDetailsForm({
         <Label htmlFor='landing-page-subtitle'>
           {t('extracted.landingPagesManager.pageForms.subtitle_383cd6c0')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- LandingPageEditor holds the guard
           id='landing-page-subtitle'
           maxLength={LANDING_PAGE_SUBTITLE_MAX_LENGTH}
           value={subtitle}

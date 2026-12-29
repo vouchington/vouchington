@@ -48,6 +48,8 @@ test.describe('Copyright notice authentication', () => {
     await expect(page.getByTestId('copyright-notice-form-submit')).toBeDisabled()
 
     await designatedAgentHint.getByRole('link').click()
+    // The notice is typed and unsent, so the form asks before the reader leaves it.
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Leave', exact: true }).click()
     await expect(page).toHaveURL(/\/copyright\/designated-agent$/)
     await expect(page.getByRole('heading', { name: 'Designated agent status' })).toBeVisible()
   })

@@ -180,12 +180,38 @@ describe('queue assertion policy', () => {
         expect(() => enqueueAppealResolution('id', 'run')).not.toThrow()
       `,
       )
-      return [invalid, valid]
+      const sibling = 'backend/queues/ai-agents/enqueues'
+      mkdirSync(join(root, sibling), { recursive: true })
+      const siblingInvalid = join(sibling, 'invalid.test.mts')
+      const siblingValid = join(sibling, 'valid.test.mts')
+      const siblingImports = `import { expect } from 'vitest'
+        import { enqueueStoryPostAgent as submit } from './story-post.mts'
+        import * as appeal from './appeal-resolution.mts'
+      `
+      writeFileSync(
+        join(root, siblingInvalid),
+        `${siblingImports}
+        import { enqueueReportJudgement } from '@queues/ai-agents/enqueues/report-judgement'
+        expect(() => enqueueReportJudgement('id')).toThrow()
+        expect(() => submit('id')).toThrow()
+        expect(() => appeal.enqueueAppealResolutionQueued('id', 'run')).not.toThrow()
+      `,
+      )
+      writeFileSync(
+        join(root, siblingValid),
+        `${siblingImports}
+        import { enqueueBulkUpdateEntityRelationElectionVoteStats } from './elections.mts'
+        expect(() => enqueueBulkUpdateEntityRelationElectionVoteStats([])).toThrow()
+        await expect(submit('id')).rejects.toThrow()
+        expect(() => appeal.enqueueAppealResolution('id', 'run')).not.toThrow()
+      `,
+      )
+      return [invalid, valid, siblingInvalid, siblingValid]
     })
     const findings = report.diagnostics.filter(
       item => item.code === 'no-mistakes(test-no-async-to-throw)',
     )
-    expect(findings).toHaveLength(5)
+    expect(findings).toHaveLength(8)
     for (const finding of findings) expect(finding.filename).toMatch(/\/invalid\.test\.mts$/u)
   })
 })

@@ -1,6 +1,6 @@
 import { noActiveCommunityViewerBanSql } from '@modules/feed-query-builders/community-contribution'
 import type { PrivateUser } from '@services/users/types'
-import { isModerationStaff } from '@services/users'
+import { isModerationStaff } from '@services/users/authorization'
 import { createCodedError } from '@vouchington/sentry'
 import { IDENTITY_REQUIRED } from '@modules/on-error/error-codes'
 import type { Community, CommunityMember } from './types.mts'

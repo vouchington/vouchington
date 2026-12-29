@@ -31,7 +31,7 @@ export function CopyrightEmailApprovalFields({
         placeholder='Claimant name'
         value={draft.claimant_display_name}
       />
-      <Textarea
+      <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CopyrightEmailReviewDetail holds the guard
         aria-label='Claimant contact information'
         onChange={event => set('claimant_contact', event.target.value)}
         placeholder='Claimant contact information'
@@ -44,7 +44,7 @@ export function CopyrightEmailApprovalFields({
         type='email'
         value={draft.claimant_email}
       />
-      <Textarea
+      <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CopyrightEmailReviewDetail holds the guard
         aria-label='Copyrighted work description'
         onChange={event => set('work_description', event.target.value)}
         placeholder='Copyrighted work description'

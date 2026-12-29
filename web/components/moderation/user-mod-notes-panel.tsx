@@ -156,7 +156,7 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
             onSubmit={handleSubmit}
             className='space-y-2'
           >
-            <Textarea
+            <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- UserModNotesControl shows it in a popover, which closes on a click outside before a guard could ask
               data-pw='mod-note-body'
               value={body}
               onChange={e => setBody(e.target.value)}

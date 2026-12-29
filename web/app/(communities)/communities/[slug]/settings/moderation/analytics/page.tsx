@@ -141,10 +141,6 @@ export default async function CommunityModerationAnalyticsPage({
 
   if (analytics.kind === 'access-denied') notFound()
 
-  if (transparency.kind === 'community-unavailable') {
-    notFound()
-  }
-
   if (transparency.kind === 'entitlement-denied' && !isSiteModerationStaff) {
     notFound()
   }
@@ -164,7 +160,8 @@ export default async function CommunityModerationAnalyticsPage({
         })}
         headingLevel='h2'
       />
-      {transparency.kind === 'unavailable' ? null : (
+      {transparency.kind === 'unavailable' ||
+      transparency.kind === 'community-unavailable' ? null : (
         <ModerationTransparencyPanel
           transparency={transparency.kind === 'available' ? transparency.transparency : null}
           scope={{ communitySlug: slug }}

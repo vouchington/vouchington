@@ -1,5 +1,7 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { EMPTY_REFUND_FORM, hasUnsavedRefundText } from './membership-refund-form-unsaved.ts'
 import { useId, useRef, useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { MembershipRefundAmount } from './membership-refund-amount.tsx'
@@ -57,7 +59,7 @@ function MembershipRefundFormStateful({
   const [pendingAttempt, setPendingAttempt] = useState(restored?.attempt ?? null)
   const reconciliationRetryAt = pendingAttempt?.reconciliationRetryAt ?? null
   const [formState, setFormState] = useState<MembershipRefundFormState>(
-    restored?.formState ?? { reason: 'goodwill', cancel: false, amountStr: '', note: '' },
+    restored?.formState ?? EMPTY_REFUND_FORM,
   )
   const selectedCharge =
     charges.find(charge => chargeKey(charge) === selectedChargeKey) ?? charges.at(0)
@@ -79,7 +81,7 @@ function MembershipRefundFormStateful({
     },
     resetForm: () => {
       setSelectedChargeKey(null)
-      setFormState({ reason: 'goodwill', cancel: false, amountStr: '', note: '' })
+      setFormState(EMPTY_REFUND_FORM)
     },
     onReload,
   })
@@ -182,6 +184,7 @@ function MembershipRefundFormStateful({
           data-pw='membership-refund-note-textarea'
         />
       </div>
+      <UnsavedChangesGuard dirty={hasUnsavedRefundText(formState, restored?.formState)} />
       <MembershipRefundSubmitButton
         cancel={formState.cancel}
         pendingAttempt={pendingAttempt}

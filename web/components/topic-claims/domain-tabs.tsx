@@ -127,7 +127,7 @@ export function DomainTabs({
                 )
               : t('extracted.topicClaims.domainTabs.thisTopicHasNoDomainSubmit_83d30597')}
           </p>
-          <Textarea
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- DomainVerificationPanel holds the guard
             value={evidence}
             onChange={e => onEvidenceChange(e.target.value)}
             placeholder={t(

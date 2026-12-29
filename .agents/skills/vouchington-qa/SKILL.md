@@ -233,12 +233,20 @@ inbox (the "Staging QA operator" section of the first-deploy checklist in privat
 required; pass as `<operator-email>`). The local CAPTCHA exemption does not apply; the login link still needs a
 deliberate **Log in** click. Prefer the `/login?emailAddress=…&otp=…` deep link.
 
-**Turnstile in MCP Chrome.** A real site key (`0x4…`) with a loaded widget means wiring is fine; MCP Chrome still
-reads as automation (`600010`, "Verification failed"). Prefer origin-scoped Basic Auth; otherwise a staging
-administrator may enable DynamicConfig `turnstile-config.always_approve` (never honored in production), then
-disable it when the session ends. Never change Turnstile keys. Complete Turnstile and "Continue with email" in
-everyday Chrome when the knob is off; use the MCP Gmail tab only to read the OTP or link. See
-[staging Turnstile always-approve](../../../docs/operations/staging-turnstile-always-approve.md).
+**Staging administrator.** Canonical migrations enroll the official operator’s “Staging QA”
+authenticator when the staging migration task receives `QA_ADMIN_TOTP_SECRET`. Keep the same
+32-character uppercase Base32 value in the protected local `~/voucha.env`. A missing value
+leaves existing factors intact. Keep secrets and codes out of logs, screenshots and reports.
+
+1. Check the staging origin and Basic Auth above. Turnstile defaults to approval on staging after
+   a Valkey flush. A stored false still requires a real challenge in everyday Chrome. See the
+   [Turnstile runbook](../../../docs/operations/staging-turnstile-always-approve.md).
+2. Complete email verification with the seeded operator’s inbox. Stop if authorized mailbox access
+   is unavailable. The authenticator cannot replace the email code.
+3. At the authenticator prompt, capture the output of
+   `pnpm --silent run staging-admin-code` privately and enter
+   it immediately. Never pass the secret as an argument. A used code cannot be replayed.
+4. Confirm the new session can open `/admin`. Enrollment alone does not upgrade an existing session.
 
 **Stripe (test mode).** Check `/my/membership`; skip checkout if already Plus or Pro. Otherwise `/plans`, Plus
 monthly, card `4242424242424242`, any future expiry, CVC, ZIP. Activation is `invoice.paid`, not

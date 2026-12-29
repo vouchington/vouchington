@@ -14,6 +14,7 @@ import {
 import { TurnstileField } from '@/components/shared/turnstile-field'
 import type { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import { REVIEW_DISPUTE_REASONS } from '@ts-shared/utils/moderation-catalogs'
 import { DISPUTE_REASON_LABEL_KEYS } from './dispute-reasons'
 
@@ -49,7 +50,11 @@ export function DisputeForm({
         className='space-y-3'
         data-pw='dispute-submitted'
       >
-        <p className='text-sm text-green-700 dark:text-green-400'>
+        <p
+          ref={focusIfLost}
+          tabIndex={-1}
+          className='text-sm text-green-700 dark:text-green-400'
+        >
           {t('extracted.disputes.disputeForm.yourDisputeHasBeenSubmittedAnd_33859595')}{' '}
           <Link
             href='/my/disputes'
@@ -104,7 +109,7 @@ export function DisputeForm({
       </div>
       <div className='space-y-1'>
         <Label htmlFor='claim-text'>{t('extracted.disputes.disputeForm.yourClaim_d9122523')}</Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- DisputeReviewDialog shows it in a dialog
           id='claim-text'
           value={claimText}
           onChange={e => onClaimTextChange(e.target.value)}

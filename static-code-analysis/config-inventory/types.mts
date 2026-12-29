@@ -1,3 +1,4 @@
+import type { classifyDeployedApiInput } from '../../ts-shared/env-contract/backend.mts'
 import type {
   DynamicConfigInventoryRow,
   EnvVarInventoryRow as PublishedEnvVarInventoryRow,
@@ -22,6 +23,7 @@ export type EnvClassification =
   | 'review-required'
 
 export interface EnvVarInventoryRow extends Omit<PublishedEnvVarInventoryRow, 'classifications'> {
+  deployedApi?: ReturnType<typeof classifyDeployedApiInput>
   classifications: EnvClassification[]
 }
 

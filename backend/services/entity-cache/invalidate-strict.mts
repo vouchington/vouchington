@@ -1,3 +1,4 @@
+import { topicCacheGroups } from './topic-feed-keys.mts'
 import {
   getPostCacheKeysWithOptions,
   getTopicCacheKeys,
@@ -44,19 +45,13 @@ export async function invalidateCommunityStrict(...keys: unknown[]): Promise<voi
 
 export async function invalidateTopicStrict(...keys: unknown[]): Promise<void> {
   const topicKeys = await getTopicCacheKeys(...keys)
-  await deleteFromCachesInChunks([
-    { cache: caches.topics, keys: topicKeys },
-    { cache: caches.topic_provenance, keys: topicKeys },
-    { cache: caches.topics_with_redirect, keys: topicKeys },
-  ])
+  await deleteFromCachesInChunks(await topicCacheGroups(topicKeys))
 }
 
 /** The caller has already enumerated a bounded page of canonical IDs/slugs/aliases. */
 export async function invalidateResolvedTopicKeysStrict(topicKeys: string[]): Promise<void> {
   await deleteFromCachesInChunks([
-    { cache: caches.topics, keys: topicKeys },
-    { cache: caches.topic_provenance, keys: topicKeys },
-    { cache: caches.topics_with_redirect, keys: topicKeys },
+    ...(await topicCacheGroups(topicKeys)),
     { cache: caches.topic_metrics, keys: topicKeys },
     { cache: caches.topic_elections, keys: topicKeys },
   ])

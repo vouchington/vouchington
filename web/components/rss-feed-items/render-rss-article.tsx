@@ -1,26 +1,24 @@
+import type { ReactNode } from 'react'
+import type { RssFeedItemResponseBody } from '@/types/api-responses'
+import type { useTranslations } from '@/lib/i18n/use-translations'
+import type { NumberFormatLocale } from '@ts-shared/utils/format'
 import { OpenedNewsArticle } from '@/components/news/opened-news-article'
-import { SessionSuspense } from '@/components/shared/session-suspense'
 import { Card, CardContent } from '@/components/ui/card'
 import { RssFeedItemModalShell } from './rss-feed-item-modal-shell'
 import { MARKDOWN_CONTENT_FEATURES_RICH } from '@/components/shared/markdown-content-features'
 import { MarkdownContent } from '@/components/shared/markdown-content'
-import { getRssFeedItem } from '@/lib/api/server'
-import { parseRssItemId } from '@/lib/rss-item-modal'
 import { PodcastEpisodePlayer } from '@/components/feed/podcast-episode-player'
 import { VideoEmbed } from '@/components/feed/video-embed'
 import { decodeHtmlEntities } from '@ts-shared/utils/html'
-import RssFeedItemFollowContext from './rss-feed-item-follow-context'
 import { RssFeedItemViewTracker } from './rss-feed-item-view-tracker'
 
 import { projectNewsArticle } from '@/components/news/news-history'
 import { NewsItemActions } from '@/components/news/news-item-actions'
 import { NewsItemHeader } from '@/components/news/news-item-header'
 import { YoutubeRssMetadataRow } from '@/components/news/youtube-rss-metadata-row'
-import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import type { Post } from '@/types/posts'
 import type { NewsCommunityDiscussionTarget } from '@/components/news/community-discussion-types'
 import { topicHref } from '@/lib/links/entity-href'
-import { getTranslations } from '@/lib/i18n/get-translations'
 import { HackerNewsReferencesMenu } from '@/components/hacker-news/hacker-news-references-menu'
 import {
   getContentLanguageDir,
@@ -32,16 +30,21 @@ import {
   selectEmbedPreview,
 } from '@/lib/embeds/embed-preview'
 const EMPTY_RELATED_POSTS: Post[] = []
-export async function renderItem(
-  id: string,
-  closeUrl: string,
-  communityDiscussionTarget?: NewsCommunityDiscussionTarget,
-) {
-  const parsedItem = parseRssItemId(id)
-  if (!parsedItem) return null
-  const [t, response] = await Promise.all([getTranslations(), getRssFeedItem(parsedItem.id)])
-  if (!response) return null
-  const uiLocale = await getResolvedUiLocale()
+export function renderRssArticle({
+  response,
+  closeUrl,
+  communityDiscussionTarget,
+  t,
+  uiLocale,
+  followContext,
+}: {
+  response: RssFeedItemResponseBody
+  closeUrl: string
+  communityDiscussionTarget?: NewsCommunityDiscussionTarget
+  t: ReturnType<typeof useTranslations>
+  uiLocale: NumberFormatLocale
+  followContext: ReactNode
+}) {
   const item = response.rss_feed_item
   const embed = response.rss_feed_item_embeds?.[item.id]
   const preview = selectEmbedPreview(embed, {
@@ -145,9 +148,7 @@ export async function renderItem(
             />
           </CardContent>
         </Card>
-        <SessionSuspense>
-          <RssFeedItemFollowContext id={item.id} />
-        </SessionSuspense>
+        {followContext}
       </div>
       {item.media_type === 'article' && <OpenedNewsArticle article={projectNewsArticle(item)} />}
       <RssFeedItemViewTracker

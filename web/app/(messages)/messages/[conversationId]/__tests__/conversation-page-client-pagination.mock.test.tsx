@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { render } from '@testing-library/react'
 import { describe, vi } from 'vitest'
 import type { DirectMessage } from '@/types/messages'

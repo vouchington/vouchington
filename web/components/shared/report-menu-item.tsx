@@ -13,6 +13,7 @@ import type { ReportableEntityType } from '@/lib/api/client/reports'
 import { EntityActionIcons } from './entity-action-icons'
 import { ReportDialog } from './report-dialog'
 import { useAvailableReportReasons } from './report-state'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface ItemProps {
@@ -76,6 +77,7 @@ function ReportInlineButtonContent({
   label,
 }: Omit<InlineProps, 'isAuthenticated'>) {
   const t = useTranslations()
+  const didHydrate = useDidHydrate()
   const [open, setOpen] = useState(false)
   const { canFlagForProof, canReportOrdinary } = useAvailableReportReasons(entityType, entityId)
   const reported = !canFlagForProof && !canReportOrdinary
@@ -91,7 +93,7 @@ function ReportInlineButtonContent({
         variant='outline'
         size='touchSm'
         onClick={() => setOpen(true)}
-        disabled={reported}
+        disabled={!didHydrate || reported}
         aria-label={reported ? reportedLabel : resolvedLabel}
         data-pw='report-inline-button'
       >

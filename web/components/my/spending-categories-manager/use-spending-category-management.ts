@@ -187,6 +187,7 @@ export function useSpendingCategoryManagement({
     newNote,
     setConfirmingDeleteId,
     setEditForm: edits.setDraft,
+    someDraft: edits.some,
     setNewAmount,
     setNewCurrency,
     setNewCategoryId,

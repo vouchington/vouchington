@@ -33,6 +33,7 @@ app.route('/md/topics').get(async (ctx: Context) => {
   const { shouldReturnEmpty, searchOptions } = await parseTopicsSearchParams(
     toSignedOutSearchQuery(ctx.query),
     getPaginationLimits(25),
+    { anonymous: true },
   )
   searchOptions.limit = clampAnonLimit(searchOptions.limit)
   searchOptions.omitLimit = false

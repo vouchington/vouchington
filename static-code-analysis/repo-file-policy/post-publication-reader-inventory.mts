@@ -3,7 +3,7 @@ import {
   discoverPublicPostReaders,
   sourceImportsAndComposesAny,
 } from './post-publication-reader-inventory-source.mts'
-import { composesPublicEligibilityView } from './post-publication-reader-inventory-public-view.mts'
+import { publicViewError } from './post-publication-reader-inventory-public-view.mts'
 import { isInventory, validateRows } from './post-publication-reader-inventory-validation.mts'
 import {
   CANONICAL_BUILDER,
@@ -128,12 +128,8 @@ async function validateImplementedComposition(
     'viewer-discovery-sql': ['buildViewerPostDiscoveryEligibilityFilter'],
   }[row.classification]
   if (row.classification === 'public-view') {
-    const composesEligibilityByPostId = await composesPublicEligibilityView(content)
-    if (!composesEligibilityByPostId) {
-      errors.push(
-        `${INVENTORY_PATH}: implemented ${row.path} must compose view_public_post_eligibility`,
-      )
-    }
+    const error = await publicViewError(content)
+    if (error) errors.push(`${INVENTORY_PATH}: implemented ${row.path} ${error}`)
     return errors
   }
   const composesRequiredSymbols =

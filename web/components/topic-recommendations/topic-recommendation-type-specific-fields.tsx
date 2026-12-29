@@ -47,7 +47,7 @@ export function TopicRecommendationTypeSpecificFields({
               'extracted.topicRecommendations.topicRecommendationFormFields.landingPageUrls_1c16bb4a',
             )}
           </Label>
-          <Textarea
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationForm holds the guard
             id='landing_page_urls'
             name='landing_page_urls'
             rows={4}

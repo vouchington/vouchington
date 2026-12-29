@@ -5,37 +5,41 @@ import {
   protectedReader,
 } from './post-publication-reader-inventory-eligibility.mts'
 
-export async function composesPublicEligibilityView(content: string): Promise<boolean> {
+const missingEligibility = 'must compose view_public_post_eligibility'
+const unreadableSql = 'has SQL that could not be analyzed for public post eligibility'
+
+export async function publicViewError(content: string): Promise<string | undefined> {
   let inputs
   try {
     inputs = extractStaticSqlTemplateQuasis(content).map(sql => ({ sql }))
   } catch {
-    return false
+    return unreadableSql
   }
-  if (!inputs.length) return false
+  if (!inputs.length) return missingEligibility
 
   const reports = await parsePostgresSql(inputs)
   let found = false
   for (const [index, report] of reports.entries()) {
     const sql = Buffer.from(inputs[index]!.sql)
-    if (report.diagnostics.length) return false
+    if (report.diagnostics.length) return unreadableSql
     for (const statement of report.statements) {
-      if (statement.kind !== 'select') return false
+      if (statement.kind !== 'select')
+        return 'must use only SELECT statements at the top level of a public-view reader'
       const query = statement.query
-      if (!query.complete || query.ctes.some(cte => cte.cyclic)) return false
+      if (!query.complete || query.ctes.some(cte => cte.cyclic)) return unreadableSql
       const scopes = new Map(query.scopes.map(scope => [scope.id, scope]))
       for (const relation of query.relations) {
         if (relation.kind !== 'table') continue
         if (!isReader(query, relation, scopes)) continue
         const name = relation.name?.parts.at(-1)?.identity
         if (name === eligibilityView) found = true
-        if (name !== 'posts') continue
-        if (!protectedReader(query, relation, sql)) return false
+        if (name !== 'posts' && name !== 'view_posts') continue
+        if (!protectedReader(query, relation, sql)) return missingEligibility
         found = true
       }
     }
   }
-  return found
+  return found ? undefined : missingEligibility
 }
 
 function isReader(

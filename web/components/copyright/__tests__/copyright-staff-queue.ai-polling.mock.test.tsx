@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { usePendingAiRefresh } from '@/hooks/use-pending-ai-refresh'

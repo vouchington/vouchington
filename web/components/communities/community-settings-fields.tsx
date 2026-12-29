@@ -79,7 +79,7 @@ export function CommunitySettingsFields(props: CommunitySettingsFieldsProps) {
         <Label htmlFor='markdown'>
           {t('extracted.communities.communitySettingsFields.description_526e0087')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunitySettingsForm holds the guard
           id='markdown'
           value={props.markdown}
           onChange={e => props.setMarkdown(e.target.value)}

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { openModmailThread } from '@/lib/api/client/modmail'
 import { modmailThreadHref } from '@/lib/links/entity-href'
 import onError from '@/lib/on-error'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
 
 export default function MessageModsButton({ communitySlug, onOpened }: Props) {
   const t = useTranslations()
+  const didHydrate = useDidHydrate()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
 
@@ -43,7 +45,7 @@ export default function MessageModsButton({ communitySlug, onOpened }: Props) {
       size='touchSm'
       variant='outline'
       loading={loading}
-      disabled={loading}
+      disabled={!didHydrate || loading}
       onClick={handleMessageMods}
       data-pw='message-mods-button'
     >

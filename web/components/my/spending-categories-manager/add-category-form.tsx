@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -136,6 +137,7 @@ export function AddCategoryForm({
           />
         </div>
       </fieldset>
+      <UnsavedChangesGuard dirty={newNote !== '' || newAmount !== ''} />
       <div className='flex gap-2'>
         <Button
           data-pw='add-category-form-add'

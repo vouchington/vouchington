@@ -13,7 +13,7 @@ export function CrawlerRemovalFields({ crawler }: { crawler: CrawlerResponse }) 
         <Label htmlFor='css_selectors_to_remove'>
           {t('extracted.edit.crawlerRemovalFields.cssSelectorsToRemoveOnePer_46e20d4b')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CrawlerEditForm holds the guard
           id='css_selectors_to_remove'
           name='css_selectors_to_remove'
           data-pw='crawler-css-selectors-to-remove-input'
@@ -27,7 +27,7 @@ export function CrawlerRemovalFields({ crawler }: { crawler: CrawlerResponse }) 
         <Label htmlFor='link_text_content_to_remove'>
           {t('extracted.edit.crawlerRemovalFields.linkTextContentToRemoveOne_a8525d64')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CrawlerEditForm holds the guard
           id='link_text_content_to_remove'
           name='link_text_content_to_remove'
           data-pw='crawler-link-text-content-to-remove-input'
@@ -41,7 +41,7 @@ export function CrawlerRemovalFields({ crawler }: { crawler: CrawlerResponse }) 
         <Label htmlFor='link_hrefs_to_remove'>
           {t('extracted.edit.crawlerRemovalFields.linkHrefsToRemoveOnePer_d15f0816')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CrawlerEditForm holds the guard
           id='link_hrefs_to_remove'
           name='link_hrefs_to_remove'
           data-pw='crawler-link-hrefs-to-remove-input'

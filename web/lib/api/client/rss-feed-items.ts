@@ -5,7 +5,11 @@
  */
 
 import { clientApi } from './instance'
-import type { RssFeedItemsListResponseBody } from '@/types/api-responses'
+import type {
+  EntityFollowContextResponseBody,
+  RssFeedItemResponseBody,
+  RssFeedItemsListResponseBody,
+} from '@/types/api-responses'
 import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
 
 interface FetchRssFeedItemsOptions {
@@ -40,4 +44,18 @@ export function fetchViewedNews(limit: number, signal: AbortSignal) {
     searchParams: { limit, media_type: 'article' },
     signal,
   })
+}
+
+export function fetchRssFeedItem(id: string, signal: AbortSignal) {
+  return clientApi.get<RssFeedItemResponseBody>(
+    `/api/v1/rss-feed-items/${encodeURIComponent(id)}`,
+    { signal },
+  )
+}
+
+export function fetchRssFeedItemFollowContext(id: string, signal: AbortSignal) {
+  return clientApi.get<EntityFollowContextResponseBody>(
+    `/api/v1/rss-feed-items/${encodeURIComponent(id)}/follow-context`,
+    { signal },
+  )
 }

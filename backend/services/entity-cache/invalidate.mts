@@ -1,3 +1,4 @@
+import { getTopicFeedIds, topicCacheGroups } from './topic-feed-keys.mts'
 import { deleteFromCachesInChunks, wrap } from './cache-deletion.mts'
 import {
   getUserCacheKeys,
@@ -141,6 +142,10 @@ export const invalidate = {
     const rssFeedItemKeys = await getRssFeedItemCacheKeys(...keys)
     await caches.rss_feed_item_elections.invalidateCacheGetByAny(...rssFeedItemKeys)
   }),
+  rssFeedsByTopic: wrap(async (topicIds: readonly string[]) => {
+    const keys = await getTopicFeedIds(topicIds)
+    await deleteFromCachesInChunks([{ cache: caches.rss_feeds, keys }])
+  }),
   rss_feeds: wrap(async (...keys: unknown[]): Promise<void> => {
     const rssFeedKeys = await getRssFeedCacheKeys(...keys)
     await deleteFromCachesInChunks([
@@ -183,10 +188,8 @@ async function invalidateUserCaches(keys: unknown[], includeMetrics: boolean): P
 async function invalidateTopicCaches(keys: unknown[], includeMetrics: boolean): Promise<void> {
   // Resolve aliases and merged source identities after the mutation, once for all affected caches.
   const topicKeys = await getTopicCacheKeys(...keys)
-  const invalidation = deleteFromCachesInChunks([
-    { cache: caches.topics, keys: topicKeys },
-    { cache: caches.topic_provenance, keys: topicKeys },
-    { cache: caches.topics_with_redirect, keys: topicKeys },
+  return deleteFromCachesInChunks([
+    ...(await topicCacheGroups(topicKeys)),
     ...(includeMetrics
       ? [
           { cache: caches.topic_metrics, keys: topicKeys },
@@ -194,5 +197,4 @@ async function invalidateTopicCaches(keys: unknown[], includeMetrics: boolean): 
         ]
       : []),
   ])
-  await invalidation
 }

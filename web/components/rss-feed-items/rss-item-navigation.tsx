@@ -6,6 +6,10 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
 import { RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
 
+import { fetchRssFeedItem } from '@/lib/api/client/rss-feed-items'
+import type { NewsCommunityDiscussionTarget } from '@/components/news/community-discussion-types'
+import type { RssFeedItemResponseBody } from '@/types/api-responses'
+import { RssArticle } from './stepped-rss-article'
 import { Navigation } from './rss-item-navigation-context'
 // Removing rss_item must unmount the local navigation state, even when Next
 // reuses the cached route tree for a subsequent click on the same article.
@@ -16,26 +20,29 @@ export function RssItemRoute({ children }: { children: ReactNode }) {
 
 export function RssItemNavigation({
   children,
-  loadItemAction,
+  initialResponse,
+  closeUrl,
+  communityDiscussionTarget,
 }: {
   children: ReactNode
-  loadItemAction: (id: string) => Promise<ReactNode>
+  initialResponse?: RssFeedItemResponseBody
+  closeUrl: string
+  communityDiscussionTarget?: NewsCommunityDiscussionTarget
 }) {
   const t = useTranslations()
-  const [item, setItem] = useState<ReactNode>()
+  const [item, setItem] = useState<RssFeedItemResponseBody>()
   const [error, setError] = useState<string>()
   const [closed, setClosed] = useState(false)
-  const request = useRef({ sequence: 0 })
+  const request = useRef<AbortController | null>(null)
   useEffect(() => {
-    const pending = request.current
     return () => {
-      pending.sequence++
+      request.current?.abort()
     }
   }, [])
 
   const push = useCallback(
     (url: string) => {
-      const current = ++request.current.sequence
+      request.current?.abort()
       const id = new URL(url, window.location.href).searchParams.get(RSS_ITEM_PARAM)
       setError(undefined)
       if (!id) {
@@ -44,17 +51,21 @@ export function RssItemNavigation({
         return
       }
 
+      const controller = new AbortController()
+      request.current = controller
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)])
       async function navigate(itemId: string) {
         try {
-          const next = await loadItemAction(itemId)
-          if (current !== request.current.sequence) return
-          if (!next) throw new Error('RSS item unavailable')
+          const response = await fetchRssFeedItem(itemId, signal)
+          signal.throwIfAborted()
           window.history.replaceState(null, '', url)
-          setItem(next)
+          setItem(response)
         } catch (err) {
-          if (current !== request.current.sequence) return
+          if (controller.signal.aborted) return
           setError(
             onError(err, {
+              display: 'inline',
+              useServerMessage: false,
               fallback: t('extracted.api.errorHelpers.anErrorOccurredPleaseTryAgain_9c170dda'),
             }),
           )
@@ -62,10 +73,24 @@ export function RssItemNavigation({
       }
       void navigate(id)
     },
-    [loadItemAction, t],
+    [t],
   )
 
   const value = useMemo(() => ({ push, error }), [push, error])
   if (closed) return null
-  return <Navigation value={value}>{item ?? children}</Navigation>
+  const response = item ?? initialResponse
+  return (
+    <Navigation value={value}>
+      {response ? (
+        <RssArticle
+          response={response}
+          closeUrl={closeUrl}
+          communityDiscussionTarget={communityDiscussionTarget}
+          initialFollowContext={item ? undefined : children}
+        />
+      ) : (
+        children
+      )}
+    </Navigation>
+  )
 }

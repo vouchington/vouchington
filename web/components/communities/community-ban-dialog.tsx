@@ -92,7 +92,7 @@ export function BanDialog({ banLoading, community, member, state, username }: Pr
                 'extracted.communities.communityBanDialog.enterAReasonVisibleToModerators_12946daf',
               )}
             </p>
-            <Textarea
+            <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunityBanDialog is an AlertDialog
               id={`ban-reason-${member.user_id}`}
               aria-describedby={`ban-reason-audience-${member.user_id}`}
               value={reason}

@@ -21,6 +21,10 @@ concurrency:
 
 permissions: {}
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '15'
+
 jobs:
   # Trust, tests gate and ancestry guard. Checks out the default branch tip (the script is trusted
   # code from main) and builds nothing; the tested commit is built only by the jobs after it.

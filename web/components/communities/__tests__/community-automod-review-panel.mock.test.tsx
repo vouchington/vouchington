@@ -106,9 +106,9 @@ describe('CommunityAutomodReviewPanel', () => {
         },
       )
     })
+    await waitFor(() => expect(document.body.textContent).not.toContain('Review this post'))
     expect(mocks.onSuccess).toHaveBeenCalledWith('Post reinstated')
     expect(mockNav.refresh).toHaveBeenCalled()
-    expect(document.body.textContent).not.toContain('Review this post')
   })
 
   it('warns that the post was not reinstated when the action did not apply', async () => {

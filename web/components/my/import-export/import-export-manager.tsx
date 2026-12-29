@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState, useReducer } from 'react'
 import { Download, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -156,6 +157,7 @@ export function ImportExportManager({ feedType }: Props) {
             onChange={e => dispatch({ rssFeedUrls: e.target.value })}
             rows={5}
           />
+          <UnsavedChangesGuard dirty={state.rssFeedUrls !== ''} />
           <div className='flex flex-wrap gap-3'>
             <Button
               onClick={handleImport}

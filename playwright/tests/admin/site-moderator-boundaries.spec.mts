@@ -175,7 +175,9 @@ test.describe('admin positive controls', () => {
     await expect(page.getByTestId('reports-heading')).toBeVisible()
   })
 
-  test('admin: Remove button is enabled after selecting a row', async ({ page }) => {
+  test('admin: bulk actions are enabled for a selected row and report their result', async ({
+    page,
+  }) => {
     await using cleanup = new AsyncDisposableStack()
     const reportedPostTitle = await seedReportedPost(cleanup)
     await navigateTo(page, flatReportsUrl)
@@ -201,6 +203,14 @@ test.describe('admin positive controls', () => {
     await expect(page.getByTestId('bulk-action-toolbar-cancel')).toBeVisible()
     await page.getByTestId('bulk-action-toolbar-cancel').click()
     await page.getByTestId('bulk-action-toolbar-clear').click()
+    await expect(page.getByTestId('moderation-selected-count')).toBeHidden()
+
+    await reportCheckbox.click()
+    await page.getByTestId('bulk-dismiss-button').click()
+    await page.getByTestId('bulk-action-toolbar-confirm').click()
+
+    // Every selected report succeeded, so nothing is left selected to hold the result.
+    await expect(page.getByRole('status').filter({ hasText: '1 succeeded' })).toBeVisible()
     await expect(page.getByTestId('moderation-selected-count')).toBeHidden()
   })
 

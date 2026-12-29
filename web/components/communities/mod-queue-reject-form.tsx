@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -78,6 +79,7 @@ export function ModQueueRejectForm({
           {t('moderation.rejectPost.authorSeesReason')}
         </p>
       ) : null}
+      <UnsavedChangesGuard dirty={reason !== ''} />
       <div className='flex gap-2'>
         <Button
           size='sm'

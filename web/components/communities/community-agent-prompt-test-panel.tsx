@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import {
@@ -119,6 +120,7 @@ export function CommunityAgentPromptTestPanel({ prompt, communitySlug }: Props) 
           aria-invalid={validationError ? 'true' : undefined}
           aria-describedby={validationError ? validationErrorId : undefined}
         />
+        <UnsavedChangesGuard dirty={promptText !== prompt.prompt} />
         <div className='flex flex-wrap items-end gap-2'>
           <div className='w-40 space-y-1'>
             <Label

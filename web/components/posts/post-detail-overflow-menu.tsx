@@ -24,6 +24,7 @@ import type { PostDetailOverflowMenuProps } from './post-detail-overflow-types'
 import { ShareOnBlueskyMenuItem } from './share-on-bluesky-menu-item'
 import { PostManagementMenuItems } from './post-management-menu-items'
 import { FollowerShareMenuItems } from './follower-share-menu-items'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function PostDetailOverflowMenu({
@@ -36,6 +37,7 @@ export function PostDetailOverflowMenu({
   className,
 }: PostDetailOverflowMenuProps) {
   const t = useTranslations()
+  const didHydrate = useDidHydrate()
   const auth = useAuth()
   const featureFlags = useFeatureFlags()
   const currentUserId = auth.currentUser?.id ?? null
@@ -76,6 +78,7 @@ export function PostDetailOverflowMenu({
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button
+            disabled={!didHydrate}
             type='button'
             variant='ghost'
             size='sm'

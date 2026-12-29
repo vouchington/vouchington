@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import {

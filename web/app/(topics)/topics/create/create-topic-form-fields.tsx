@@ -18,6 +18,8 @@ interface CreateTopicFormFieldsProps {
   onTopicTypeChange: (value: TopicTypes) => void
   markdown: string
   onMarkdownChange: (value: string) => void
+  hostname: string
+  onHostnameChange: (value: string) => void
 }
 
 export function CreateTopicFormFields({
@@ -25,6 +27,8 @@ export function CreateTopicFormFields({
   onTopicTypeChange,
   markdown,
   onMarkdownChange,
+  hostname,
+  onHostnameChange,
 }: CreateTopicFormFieldsProps) {
   const t = useTranslations()
 
@@ -67,6 +71,8 @@ export function CreateTopicFormFields({
           type='text'
           id='hostname'
           name='hostname'
+          value={hostname}
+          onChange={event => onHostnameChange(event.target.value)}
           data-pw='create-topic-hostname-input'
           placeholder={t('extracted.create.createTopicClient.eGThepointsguyCom_26337ab3')}
           className='mt-1'
@@ -77,7 +83,7 @@ export function CreateTopicFormFields({
         <Label htmlFor='markdown'>
           {t('extracted.create.createTopicClient.descriptionMarkdown_9a318581')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CreateTopicPageContent holds the guard
           id='markdown'
           name='markdown'
           data-pw='create-topic-markdown-input'
