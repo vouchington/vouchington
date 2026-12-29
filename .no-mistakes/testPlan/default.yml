@@ -91,6 +91,7 @@ vitest:
         paths:
           - test-helpers/bun-test/run.mts
           - test-helpers/bun-test/suites.mts
+          - test-helpers/bun-test/junit.mts
           - test-helpers/bun-test/preload.mts
         targets:
           - backend-no-data-mocks

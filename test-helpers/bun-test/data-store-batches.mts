@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { backendDataStoreTestDefaults } from '../vitest-config/backend-data-projects.mts'
+import { checkBunSkips } from './junit.mts'
 import { runWebChild } from './web-child.mts'
 
 export function storeWorkerCount(value = '2'): 2 | 3 {
@@ -59,6 +60,7 @@ export async function runStoreBatches(
     for (const path of [junit, join(directory, 'lcov.info')]) {
       if (!statSync(path).size) throw new Error(`Empty batch report: ${path}`)
     }
+    checkBunSkips(junit)
   }
   return 0
 }
