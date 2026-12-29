@@ -1,9 +1,22 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 const { mockCreateReviewDispute } = vi.hoisted(() => ({
   mockCreateReviewDispute: vi.fn<VitestLooseMock>(),
 }))
+
+// Control the close and reopen lifecycle independently of the portal animation.
+vi.mock(import('@/components/ui/dialog'), () => {
+  const content = ({ children }: { children: React.ReactNode }) => children
+  return {
+    Dialog: ({ open, children }: { open?: boolean; children?: React.ReactNode }) =>
+      open ? children : null,
+    DialogContent: content,
+    DialogHeader: content,
+    DialogTitle: content,
+    DialogDescription: content,
+  } as unknown as typeof import('@/components/ui/dialog')
+})
 
 vi.mock(import('@/lib/api/client/disputes'), () => ({
   createReviewDispute: mockCreateReviewDispute,
@@ -62,6 +75,50 @@ vi.mock(
 import { DisputeReviewDialog } from '../dispute-review-dialog'
 
 describe('DisputeReviewDialog while a dispute is sending', () => {
+  it.each(['success', 'failure'])(
+    'reopens the same pending submission through %s',
+    async outcome => {
+      const send = Promise.withResolvers<void>()
+      mockCreateReviewDispute.mockReturnValueOnce(send.promise)
+      const dialog = (open: boolean) => (
+        <DisputeReviewDialog
+          open={open}
+          onOpenChange={vi.fn<() => void>()}
+          postId='post-1'
+          topicId='topic-1'
+        />
+      )
+      const { rerender } = render(dialog(true))
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'defamatory' } })
+      fireEvent.change(screen.getByLabelText(/your claim/i), {
+        target: { value: 'Incorrect dates' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: /submit dispute/i }))
+      await waitFor(() => expect(screen.getByLabelText(/your claim/i)).toBeDisabled())
+      vi.useFakeTimers()
+      try {
+        rerender(dialog(false))
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(500)
+        })
+        rerender(dialog(true))
+      } finally {
+        vi.useRealTimers()
+      }
+      const claim = screen.getByLabelText(/your claim/i)
+      expect(claim).toHaveValue('Incorrect dates')
+      expect(claim).toBeDisabled()
+      if (outcome === 'success') {
+        send.resolve()
+        expect(await screen.findByRole('link')).toHaveAttribute('href', '/my/disputes')
+      } else {
+        send.reject(new Error('Send failed'))
+        await waitFor(() => expect(screen.getByLabelText(/your claim/i)).toBeEnabled())
+        expect(claim).toHaveValue('Incorrect dates')
+      }
+    },
+  )
+
   it('locks the fields and keeps the claim after a failure', async () => {
     const send = Promise.withResolvers<never>()
     mockCreateReviewDispute.mockReturnValueOnce(send.promise)
@@ -83,7 +140,7 @@ describe('DisputeReviewDialog while a dispute is sending', () => {
     expect(claim).toBeDisabled()
 
     send.reject(new Error('Send failed'))
-    await waitFor(() => expect(claim).toBeEnabled())
+    await waitFor(() => expect(screen.getByLabelText(/your claim/i)).toBeEnabled())
     expect(reason).toBeEnabled()
     expect(reason).toHaveValue('defamatory')
     expect(claim).toHaveValue('Typed before sending')
