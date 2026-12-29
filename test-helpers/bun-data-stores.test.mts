@@ -144,28 +144,27 @@ describe('Bun data-store diagnostic', () => {
   it('waits for both shared processes on failure and stops before the next wave', async () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'shared-stores-'))
     const batches: string[][] = []
-    let finished = false
-    const result = await runStoreBatches(
+    const sibling = Promise.withResolvers<{ status: number }>()
+    const result = runStoreBatches(
       root.path,
       selected,
       async (_, args, options) => {
         expect(args).toContain('--no-isolate')
         expect(args).toContain('--parallel=1')
-        expect(args).toContain('./test-helpers/bun-test/shared-store-guard.mts')
+        expect(args).toContain(
+          fileURLToPath(import.meta.resolve('./bun-test/shared-store-guard.mts')),
+        )
         expect(options.env?.BUN_TEST_SHARED_STORES).toBe('1')
         batches.push(args.filter(arg => arg.endsWith('.test.mts')))
         if (batches.length === 1) return { status: 7 }
-        await new Promise<void>(resolve => {
-          setImmediate(resolve)
-        })
-        finished = true
-        return { status: 1 }
+        return sibling.promise
       },
       2,
       true,
     )
-    expect(result).toBe(7)
-    expect(finished).toBe(true)
+    expect(batches).toHaveLength(2)
+    sibling.resolve({ status: 1 })
+    expect(await result).toBe(7)
     expect(batches.map(batch => batch.length)).toEqual([8, 8])
     expect(batches.flat()).toEqual(selected.slice(0, 16).map(file => `./${file}`))
   })

@@ -50,7 +50,7 @@ export async function runStoreBatches(
         ...setup.flatMap(file => ['--preload', file]),
         '--preload',
         shared
-          ? './test-helpers/bun-test/shared-store-guard.mts'
+          ? fileURLToPath(import.meta.resolve('./shared-store-guard.mts'))
           : './test-helpers/bun-test/worker-attachment-guard.mts',
         '--reporter=junit',
         `--reporter-outfile=${junit}`,
