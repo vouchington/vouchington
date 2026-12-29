@@ -8,6 +8,7 @@ backend:
   - 'ci/vitest/shard-total.mts'
   - '.github/workflows/backend-unit/merge.py'
   - 'ci/shard-sample.py'
+  - '.github/workflows/backend-unit/assignment.txt'
   - '.github/workflows/tests-backend-unit-run-backend-tests.sh'
   - 'ci/timeout-headroom.mts'
   - 'ci/check-live-mcp-catalog.mjs'

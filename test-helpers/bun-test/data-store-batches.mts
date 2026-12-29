@@ -26,7 +26,7 @@ export async function runStoreBatches(reports: string, files: string[], run = ru
         '--no-env-file',
         'test',
         '--isolate',
-        '--parallel=2',
+        process.env.MEASUREMENT === 'bun3' ? '--parallel=3' : '--parallel=2',
         '--timeout=5000',
         '--preload',
         './test-helpers/bun-test/resettable-workers.mts',

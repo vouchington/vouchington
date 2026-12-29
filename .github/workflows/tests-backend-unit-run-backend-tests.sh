@@ -93,7 +93,9 @@ stop_samplers() {
 trap stop_samplers EXIT
 start_deadline_dump
 if [[ ${MEASUREMENT:-normal} != normal ]]; then
-  [[ -n ${CI_SHARD_FILES:-} ]] || { echo 'Missing timing assignment'; exit 1; }
+  CI_SHARD_FILES=$(paste -sd' ' .github/workflows/backend-unit/assignment.txt) || exit 1
+  export CI_SHARD_FILES CI_SHARD=2/12 CI_BUDGET_SHARD=1
+  [[ $(echo "$CI_SHARD_FILES" | sha256sum) == 'e188ef04759bc49fa01b7030e973a9dc605a6fc421d46734add16193c4e300f3  -' ]] || exit 1
   echo "Measuring $MEASUREMENT $CI_SHARD"
   echo "$CI_SHARD_FILES" | sha256sum
   python3 ci/shard-sample.py "$$" &
@@ -157,7 +159,7 @@ vitest_status=0
         echo "Measuring ${#store_files[@]} store files + $native_count native"
         (( ${#store_files[@]} + native_count == ${#shard_args[@]} )) || exit 1
       fi
-      if [[ ${MEASUREMENT:-normal} == bun ]]; then
+      if [[ ${MEASUREMENT:-normal} == bun* ]]; then
         node test-helpers/bun-test/data-stores.mts --reports store-results "${store_files[@]}" || exit $?
         for directory in store-results/*; do
           project="batch-${directory##*/}"
