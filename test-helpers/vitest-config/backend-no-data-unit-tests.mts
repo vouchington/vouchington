@@ -1,9 +1,19 @@
 // These service contracts need no stores, emulator or shared-worker setup.
 // Include them in backend-modules and exclude the same paths from backend-data-stores.
 export const backendModuleServiceTests = [
+  'backend/services/activitypub-delivery/build-activity.test.mts',
+  'backend/services/activitypub-delivery/note-html.test.mts',
   'backend/services/ap-inbox-activities/parse-activity.test.mts',
+  'backend/services/api-keys/format.test.mts',
   'backend/services/copyright-notices/submission-guidance-parsers.test.mts',
+  'backend/services/honeypot/validate.test.mts',
+  'backend/services/moderation-analytics/sanitize-moderation-transparency.test.mts',
+  'backend/services/oauth/__tests__/assert-valid-redirect-uri.test.mts',
   'backend/services/review-disputes/parse.test.mts',
+  'backend/services/sitemaps/generated-paths.test.mts',
+  'backend/services/sitemaps/gzip.test.mts',
+  'backend/services/sitemaps/url-builder.test.mts',
+  'backend/services/sitemaps/xml-builder.test.mts',
   'backend/services/topic-claims/parse.test.mts',
   'backend/services/users/mail-links.test.mts',
 ]
