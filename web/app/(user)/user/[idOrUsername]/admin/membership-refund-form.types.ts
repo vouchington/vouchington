@@ -11,5 +11,7 @@ export interface MembershipRefundFormProps {
   actorUserId: string
   userId: string
   charges: RefundableCharge[]
+  onDirtyChange?: (dirty: boolean) => void
+  closing?: boolean
   onReload: () => void
 }

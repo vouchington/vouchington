@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { fetchRefundableCharges } from '@/lib/api/client/memberships'
 import { MembershipRefundResolution } from './membership-refund-resolution.tsx'
@@ -41,6 +41,13 @@ interface MembershipRefundPanelProps {
 }
 
 export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundPanelProps) {
+  const [dirty, setDirty] = useState(false)
+  // Each close reloads the panel. Keep text fields locked until all pending closes finish.
+  const [closingCount, setClosingCount] = useState(0)
+  const trackClose = useCallback(() => {
+    setClosingCount(count => count + 1)
+    return () => setClosingCount(count => count - 1)
+  }, [])
   const title = useRef<HTMLDivElement>(null)
   const t = useTranslations()
   const [state, dispatch] = useReducer(chargesReducer, {
@@ -93,6 +100,8 @@ export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundP
               <MembershipRefundResolution
                 key={operation.id}
                 operation={operation}
+                dirty={dirty}
+                trackClose={trackClose}
                 onClosed={async () => {
                   if (!title.current || title.current.dataset.user !== userId) return
                   title.current.focus({ preventScroll: true })
@@ -105,6 +114,8 @@ export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundP
               actorUserId={actorUserId}
               userId={userId}
               charges={currentState.charges}
+              closing={closingCount > 0}
+              onDirtyChange={setDirty}
               onReload={() => {
                 void loadCharges()
               }}

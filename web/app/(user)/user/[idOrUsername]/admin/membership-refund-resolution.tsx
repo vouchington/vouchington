@@ -19,9 +19,13 @@ import type { RefundableChargesResponseBody } from '@/types/api-responses'
 
 export function MembershipRefundResolution({
   operation,
+  dirty,
+  trackClose,
   onClosed,
 }: {
   operation: RefundableChargesResponseBody['operations'][number]
+  dirty: boolean
+  trackClose: () => () => void
   onClosed: () => Promise<void>
 }) {
   const t = useTranslations()
@@ -32,6 +36,7 @@ export function MembershipRefundResolution({
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (
+      dirty ||
       busy ||
       (reason !== 'refunded_outside_app' &&
         reason !== 'lost_dispute' &&
@@ -39,6 +44,7 @@ export function MembershipRefundResolution({
     )
       return
     setBusy(true)
+    const finishClose = trackClose()
     setError('')
     try {
       await closeMembershipRefund(operation.id, reason)
@@ -53,6 +59,8 @@ export function MembershipRefundResolution({
       )
       setBusy(false)
       return
+    } finally {
+      finishClose()
     }
     await onClosed()
   }
@@ -103,7 +111,7 @@ export function MembershipRefundResolution({
         {error && <p role='alert'>{error}</p>}
         <Button
           type='submit'
-          disabled={!reason || busy}
+          disabled={!reason || busy || dirty}
           variant='destructive'
           className='justify-self-start'
         >
