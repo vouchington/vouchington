@@ -105,13 +105,13 @@ const ownerGated: readonly Case[] = [
     'landing page items that are not a list',
     'put',
     '/api/v1/my/landing-pages/:id/items',
-    { items: 'x' },
+    { expected_item_ids: [], items: 'x' },
   ],
   [
     'landing page item with an unknown type',
     'put',
     '/api/v1/my/landing-pages/:id/items',
-    { items: [{ type: 'video', url: 'https://example.com' }] },
+    { expected_item_ids: [], items: [{ type: 'video', url: 'https://example.com' }] },
   ],
 ]
 

@@ -40,7 +40,10 @@ type LandingPageItemRequest =
   | { type: 'topic_group'; topic_id: ApiUuidContract; entries: LandingPageTopicEntryRequest[] }
   | { type: 'link'; label: string; url: string }
 
-type ReplaceLandingPageItemsRequest = { items: LandingPageItemRequest[] }
+type ReplaceLandingPageItemsRequest = {
+  expected_item_ids: ApiUuidContract[]
+  items: LandingPageItemRequest[]
+}
 
 const candidatePagination = createPaginationParser({
   cursor: { type: 'tier' },
@@ -95,6 +98,7 @@ async function handleReplaceMyLandingPageItems(ctx: Context) {
   const landingPage = await replaceMyLandingPageItems(
     currentUser.id,
     ctx.params.pageId!,
+    body.expected_item_ids,
     body.items,
     page,
   )

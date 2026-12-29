@@ -53,9 +53,12 @@ describe('landing page submitted selections', () => {
       title: 'Old selection',
       slug: 'old-selection',
     })
-    const saved = await replaceMyLandingPageItems(user.id, page.id, [
-      { type: 'review', review_post_id: older },
-    ])
+    const saved = await replaceMyLandingPageItems(
+      user.id,
+      page.id,
+      [],
+      [{ type: 'review', review_post_id: older }],
+    )
     expect(saved.items).toEqual([
       expect.objectContaining({ type: 'review', review: expect.objectContaining({ id: older }) }),
     ])
@@ -91,46 +94,74 @@ describe('landing page submitted selections', () => {
       url: 'https://example.com/selected',
     })
     const page = await createMyLandingPage(user.id, { title: 'Selected', slug: 'selected' })
-    await replaceMyLandingPageItems(user.id, page.id, [
-      {
-        type: 'topic_group',
-        topic_id: topicId,
-        entries: [{ type: 'review', review_post_id: review }],
-      },
-    ])
-    await expect(
-      replaceMyLandingPageItems(user.id, page.id, [
+    const saved = await replaceMyLandingPageItems(
+      user.id,
+      page.id,
+      [],
+      [
         {
           type: 'topic_group',
           topic_id: topicId,
-          entries: [
-            { type: 'review', review_post_id: review },
-            { type: 'referral_link', referral_link_id: referral },
-          ],
+          entries: [{ type: 'review', review_post_id: review }],
         },
-      ]),
+      ],
+    )
+    await expect(
+      replaceMyLandingPageItems(
+        user.id,
+        page.id,
+        saved.items.map(item => item.id),
+        [
+          {
+            type: 'topic_group',
+            topic_id: topicId,
+            entries: [
+              { type: 'review', review_post_id: review },
+              { type: 'referral_link', referral_link_id: referral },
+            ],
+          },
+        ],
+      ),
     ).rejects.toMatchObject({ status: 409, code: LANDING_PAGE_ITEM_LIMIT_REACHED })
     await expect(
-      replaceMyLandingPageItems(user.id, page.id, [{ type: 'review', review_post_id: foreign }]),
+      replaceMyLandingPageItems(
+        user.id,
+        page.id,
+        saved.items.map(item => item.id),
+        [{ type: 'review', review_post_id: foreign }],
+      ),
     ).rejects.toMatchObject({ status: 400 })
     await expect(
-      replaceMyLandingPageItems(user.id, page.id, [
-        {
-          type: 'topic_group',
-          topic_id: topicId,
-          entries: [{ type: 'review', review_post_id: unrelated }],
-        },
-      ]),
+      replaceMyLandingPageItems(
+        user.id,
+        page.id,
+        saved.items.map(item => item.id),
+        [
+          {
+            type: 'topic_group',
+            topic_id: topicId,
+            entries: [{ type: 'review', review_post_id: unrelated }],
+          },
+        ],
+      ),
     ).rejects.toMatchObject({ status: 400 })
     await setTestPostClearanceStatus(unrelated, 'pending', user.id)
     await expect(
-      replaceMyLandingPageItems(user.id, page.id, [{ type: 'review', review_post_id: unrelated }]),
+      replaceMyLandingPageItems(
+        user.id,
+        page.id,
+        saved.items.map(item => item.id),
+        [{ type: 'review', review_post_id: unrelated }],
+      ),
     ).rejects.toMatchObject({ status: 400 })
     await deactivateUserReferralLink(user, referral)
     await expect(
-      replaceMyLandingPageItems(user.id, page.id, [
-        { type: 'referral_link', referral_link_id: referral },
-      ]),
+      replaceMyLandingPageItems(
+        user.id,
+        page.id,
+        saved.items.map(item => item.id),
+        [{ type: 'referral_link', referral_link_id: referral }],
+      ),
     ).rejects.toMatchObject({ status: 400 })
     expect((await getMyLandingPage(user.id, page.id)).items).toEqual([
       expect.objectContaining({

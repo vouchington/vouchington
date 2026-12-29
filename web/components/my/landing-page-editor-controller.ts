@@ -107,7 +107,7 @@ export function useLandingPageEditorController(
     setLoading(true)
     await persistLandingPageItems({
       t,
-      pageId: page.id,
+      page,
       draftItems,
       setPage,
       setDraftItems,

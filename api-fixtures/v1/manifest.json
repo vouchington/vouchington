@@ -123403,6 +123403,7 @@
       "migratedFrom": ["web/lib/api/client/my.ts"],
       "path": "/api/v1/my/landing-pages/landing-page-1/items",
       "requestBody": {
+        "expected_item_ids": [],
         "items": [
           {
             "profile_link_id": "profile-link-1",

@@ -1,16 +1,21 @@
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { normalizeUrlForUrlTable } from '@modules/utils/urls'
-import { addUrls } from '@services/urls/upsert'
+import { assessUrls } from '@services/urls/upsert'
+import { persistAssessedUrls } from '@services/urls/upsert-persist'
 import assert from 'http-assert'
 import type { LandingPageItemInput } from './types.mts'
 
+export async function assessLandingPageLinks(items: LandingPageItemInput[]) {
+  const inputs = items.flatMap(item => (item.type === 'link' ? [item.url.trim()] : []))
+  return { inputs, assessed: await assessUrls(inputs) }
+}
+
 export async function registerLandingPageLinkUrls(
   userId: string,
-  items: LandingPageItemInput[],
+  { inputs, assessed }: Awaited<ReturnType<typeof assessLandingPageLinks>>,
   query: TransactionQuery,
 ) {
-  const inputs = items.flatMap(item => (item.type === 'link' ? [item.url.trim()] : []))
-  const records = await addUrls(userId, inputs, { query, client: query.client })
+  const records = await persistAssessedUrls(userId, assessed, { query, client: query.client })
   const idsByUrl = new Map(records.map(url => [url.url, url.id]))
   const idsByInput = new Map<string, string>()
   for (const input of inputs) {

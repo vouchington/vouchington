@@ -7308,6 +7308,7 @@
 {"descriptor":null,"id":"copy.settings.connections.connecting"},
 {"descriptor":null,"id":"copy.settings.connections.disconnect"},
 {"descriptor":null,"id":"copy.settings.connections.disconnecting"},
+{"descriptor":null,"id":"copy.settings.contentChanged"},
 {"descriptor":null,"id":"copy.settings.deleteAccount.reauthDescription"},
 {"descriptor":null,"id":"copy.settings.emailLimit"},
 {"descriptor":null,"id":"copy.settings.entryUnavailable"},

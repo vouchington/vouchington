@@ -136,6 +136,7 @@ export const nativeLandingPageApiFixtureCases: ApiFixtureCase[] = [
     method: 'PUT',
     path: '/api/v1/my/landing-pages/landing-page-1/items',
     requestBody: {
+      expected_item_ids: [],
       items: [
         { type: 'profile_link', profile_link_id: 'profile-link-1' },
         { type: 'review', review_post_id: 'review-1' },

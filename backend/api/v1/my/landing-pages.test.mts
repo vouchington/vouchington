@@ -67,6 +67,7 @@ describe('Landing pages API', () => {
     const saved = await request
       .put(`/api/v1/my/landing-pages/${pageId}/items`)
       .send({
+        expected_item_ids: [],
         items: [
           { type: 'profile_link', profile_link_id: profileLinkId },
           {
@@ -91,6 +92,41 @@ describe('Landing pages API', () => {
 
     expect(updated.body.landing_page.title).toBe('Updated links')
     expect(updated.body.landing_page.slug).toBe('updated-links')
+  })
+
+  it('refuses to republish a removed link from an older editor and accepts a deliberate re-add', async () => {
+    const owner = await createTestUser()
+    const request = createRequest()
+    await request.authenticateAs(owner)
+    const created = await request
+      .post('/api/v1/my/landing-pages')
+      .send({ title: 'Trip', slug: 'trip' })
+      .expect(201)
+    const path = `/api/v1/my/landing-pages/${created.body.landing_page.id}`
+    const flight = { type: 'link', label: 'Old flight', url: 'https://example.com/flight' }
+    const hotel = { type: 'link', label: 'New hotel', url: 'https://example.com/hotel' }
+    await request
+      .put(`${path}/items`)
+      .send({ items: [flight] })
+      .expect(422)
+    const saved = await request
+      .put(`${path}/items`)
+      .send({ expected_item_ids: [], items: [flight] })
+      .expect(200)
+    const expected_item_ids = [saved.body.landing_page.items[0].id]
+    await request.put(`${path}/items`).send({ expected_item_ids, items: [] }).expect(200)
+    const stale = await request
+      .put(`${path}/items`)
+      .send({ expected_item_ids, items: [flight, hotel] })
+      .expect(409)
+    expect(stale.body.code).toBe('LANDING_PAGE_ITEMS_CHANGED')
+    const fresh = await request.get(path).expect(200)
+    expect(fresh.body.landing_page.items).toEqual([])
+    const restored = await request
+      .put(`${path}/items`)
+      .send({ expected_item_ids: [], items: [flight] })
+      .expect(200)
+    expect(restored.body.landing_page.items).toMatchObject([flight])
   })
 
   it('lists landing pages for the current user without page_info', async () => {

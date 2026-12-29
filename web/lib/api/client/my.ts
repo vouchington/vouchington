@@ -13,6 +13,7 @@ import type {
   RewardsProgramStatusResponseBody,
   PointValuationResponseBody,
 } from '@/types/api-responses'
+import type { LandingPageItemInput } from '@/types/landing-pages'
 import type { EmailAddress } from '@/types/user'
 export { createMyCard, deleteMyCard, updateMyCard } from './my-cards'
 export {
@@ -75,7 +76,7 @@ export function setDefaultMyLandingPage(pageId: string): Promise<LandingPageResp
 }
 export function replaceMyLandingPageItems(
   pageId: string,
-  body: unknown,
+  body: { expected_item_ids: string[]; items: LandingPageItemInput[] },
 ): Promise<LandingPageDetailResponseBody> {
   const safeId = assertEncodablePathSegmentIdentifier(pageId)
   return clientApi.put<LandingPageDetailResponseBody>(

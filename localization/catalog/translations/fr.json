@@ -7302,6 +7302,7 @@
 {"id":"copy.settings.connections.connecting","value":"Connexion en cours..."},
 {"id":"copy.settings.connections.disconnect","value":"Déconnecter"},
 {"id":"copy.settings.connections.disconnecting","value":"Déconnexion en cours..."},
+{"id":"copy.settings.contentChanged","value":"Cette page a été modifiée ailleurs. Copiez vos modifications et rechargez la page avant de réessayer."},
 {"id":"copy.settings.deleteAccount.reauthDescription","value":"Pour votre sécurité, confirmez qu'il s'agit bien de vous avant de supprimer votre compte."},
 {"id":"copy.settings.emailLimit","value":"Vous avez atteint la limite d’adresses e-mail. Supprimez-en une avant d’en ajouter une autre."},
 {"id":"copy.settings.entryUnavailable","value":"Cette entrée n’est plus disponible. Copiez vos modifications avant de recharger la page."},

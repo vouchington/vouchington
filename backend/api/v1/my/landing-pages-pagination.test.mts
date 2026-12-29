@@ -108,12 +108,15 @@ describe('landing page candidates pagination', () => {
     const existing = { type: 'profile_link', profile_link_id: profile.id }
     const saved = await request
       .put(`/api/v1/my/landing-pages/${page.id}/items`)
-      .send({ items: [existing] })
+      .send({ expected_item_ids: [], items: [existing] })
       .expect(200)
     expect(saved.body.item_limit).toBe(1)
     const rejected = await request
       .put(`/api/v1/my/landing-pages/${page.id}/items`)
-      .send({ items: [existing, existing] })
+      .send({
+        expected_item_ids: [saved.body.landing_page.items[0].id],
+        items: [existing, existing],
+      })
       .expect(409)
     expect(rejected.body.code).toBe(LANDING_PAGE_ITEM_LIMIT_REACHED)
     const fetched = await request.get(`/api/v1/my/landing-pages/${page.id}`).expect(200)
@@ -127,7 +130,7 @@ describe('landing page candidates pagination', () => {
     await request.authenticateAs(other)
     await request
       .put(`/api/v1/my/landing-pages/${page.id}/items`)
-      .send({ items: [existing, existing] })
+      .send({ expected_item_ids: [], items: [existing, existing] })
       .expect(404)
   })
 })

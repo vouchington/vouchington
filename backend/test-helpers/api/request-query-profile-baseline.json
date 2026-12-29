@@ -187,7 +187,8 @@
       "POST /api/v1/my/profile/links",
       "POST /api/v1/referral-links",
       "POST /api/v1/referral-programs/:id/official-referral-links",
-      "POST /api/v1/posts/:idOrSlug/approvals"
+      "POST /api/v1/posts/:idOrSlug/approvals",
+      "PUT /api/v1/my/landing-pages/:pageId/items"
     ]
   },
   {
@@ -216,13 +217,18 @@
   {
     "annotation": "getLandingPageRowForUser",
     "maxCount": null,
-    "reason": "Default and item writes recheck the owned page inside their transaction; the keyed read returns the stored is_default flag without an advisory fence.",
+    "reason": "Default writes recheck the owned page inside their transaction to return the stored is_default flag.",
     "permanent": true,
     "code": "backend/services/my/landing-pages/reads.mts:14",
-    "routes": [
-      "PATCH /api/v1/my/landing-pages/:pageId",
-      "PUT /api/v1/my/landing-pages/:pageId/items"
-    ]
+    "routes": ["PATCH /api/v1/my/landing-pages/:pageId"]
+  },
+  {
+    "annotation": "getLandingPageItemRows",
+    "maxCount": 2,
+    "reason": "When unavailable items are hidden, compare the owner projection before replacing it. The second read hydrates the newly assigned IDs after replacement.",
+    "permanent": true,
+    "code": "backend/services/my/landing-pages/replace-items.mts:152",
+    "routes": ["PUT /api/v1/my/landing-pages/:pageId/items"]
   },
   {
     "annotation": "getConflictingPurchaseIntent",
@@ -754,7 +760,8 @@
       "POST /api/v1/referral-links",
       "POST /api/v1/referral-programs/:id/official-referral-links",
       "POST /api/v1/posts/:idOrSlug/approvals",
-      "POST /api/v1/topics/:idOrSlug/additional-hostnames"
+      "POST /api/v1/topics/:idOrSlug/additional-hostnames",
+      "PUT /api/v1/my/landing-pages/:pageId/items"
     ]
   },
   {

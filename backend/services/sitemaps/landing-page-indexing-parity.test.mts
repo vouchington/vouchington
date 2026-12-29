@@ -30,9 +30,12 @@ async function addProfileLink(
   link: Parameters<typeof createProfileLink>[1],
 ) {
   const { id } = await createProfileLink(user.id, link)
-  await replaceMyLandingPageItems(user.id, landingPageId, [
-    { type: 'profile_link', profile_link_id: id },
-  ])
+  await replaceMyLandingPageItems(
+    user.id,
+    landingPageId,
+    [],
+    [{ type: 'profile_link', profile_link_id: id }],
+  )
 }
 
 async function createReferralLink(user: TestUser) {
@@ -48,9 +51,12 @@ async function createReferralLink(user: TestUser) {
 
 async function addReferralLink(user: TestUser, landingPageId: string) {
   const { programId, linkId } = await createReferralLink(user)
-  await replaceMyLandingPageItems(user.id, landingPageId, [
-    { type: 'referral_link', referral_link_id: linkId },
-  ])
+  await replaceMyLandingPageItems(
+    user.id,
+    landingPageId,
+    [],
+    [{ type: 'referral_link', referral_link_id: linkId }],
+  )
   return programId
 }
 
