@@ -6,12 +6,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { fetchRefundableCharges } from '@/lib/api/client/memberships'
 import { MembershipRefundResolution } from './membership-refund-resolution.tsx'
 import type { RefundableChargesResponseBody } from '@/types/api-responses'
-import { chargeKey } from './membership-refund-charge-key.ts'
 import { MembershipRefundForm } from './membership-refund-form.tsx'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 type ChargesState = RefundableChargesResponseBody & {
-  status: 'loading' | 'loaded'
+  status: 'loading' | 'reloading' | 'loaded'
   userId: string
   request: object | null
 }
@@ -29,7 +28,8 @@ function chargesReducer(state: ChargesState, action: ChargesAction): ChargesStat
       state.userId === userId
         ? state.operations.filter(operation => operation.id !== action.closedId)
         : []
-    return { status: 'loading', userId, request, charges: [], operations }
+    const status = state.userId === userId && state.status !== 'loading' ? 'reloading' : 'loading'
+    return { status, userId, request, charges: [], operations }
   }
   if (state.userId !== userId || state.request !== request) return state
   if (action.type === 'failed') {
@@ -98,7 +98,7 @@ export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundP
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {currentState.status === 'loading' ? (
+        {currentState.status !== 'loaded' ? (
           <p className='text-sm text-muted-foreground'>
             {t('extracted.admin.membershipRefundPanel.loadingCharges_8c970572')}
           </p>
@@ -132,19 +132,21 @@ export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundP
                 </Button>
               </div>
             )}
-            <MembershipRefundForm
-              chargesUnavailable={!!currentState.charges_error_code}
-              key={`${actorUserId}:${userId}:${currentState.charges.map(chargeKey).toSorted().join(',')}`}
-              actorUserId={actorUserId}
-              userId={userId}
-              charges={currentState.charges}
-              closing={closingCount > 0}
-              onDirtyChange={setDirty}
-              onReload={() => {
-                void loadCharges()
-              }}
-            />
           </>
+        )}
+        {currentState.status !== 'loading' && (
+          <MembershipRefundForm
+            chargeStatus={currentState.charges_error_code ? 'unavailable' : currentState.status}
+            key={`${actorUserId}:${userId}`}
+            actorUserId={actorUserId}
+            userId={userId}
+            charges={currentState.charges}
+            closing={closingCount > 0}
+            onDirtyChange={setDirty}
+            onReload={() => {
+              void loadCharges()
+            }}
+          />
         )}
       </CardContent>
     </Card>

@@ -1,14 +1,15 @@
-import { read, type QueryExecutor, write } from '@data-stores/psql'
+import { type QueryExecutor, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import {
   DEFAULT_STRIPE_MEMBERSHIP_APPLICATION_CONTEXT,
   type StripeMembershipApplicationContext,
 } from '../create-types.mts'
 
+// Replica lag could make a newly purchased membership appear to have no source.
 export async function getMembershipSourceIdByMembershipId(
   membershipId: string,
 ): Promise<string | null> {
-  const { rows } = await read(sql`/* getMembershipSourceIdByMembershipId */
+  const { rows } = await write(sql`/* getMembershipSourceIdByMembershipId */
     SELECT membership_source_id
     FROM memberships
     WHERE id = ${membershipId}
@@ -17,10 +18,11 @@ export async function getMembershipSourceIdByMembershipId(
   return row?.membership_source_id ?? null
 }
 
+// Replica lag could hide a new subscription from both the panel and refund validation.
 export async function getStripeSubscriptionIdByMembershipSourceId(
   membershipSourceId: string,
 ): Promise<string | null> {
-  const { rows } = await read(sql`/* getStripeSubscriptionIdByMembershipSourceId */
+  const { rows } = await write(sql`/* getStripeSubscriptionIdByMembershipSourceId */
     SELECT lineage.provider_lineage_id AS stripe_subscription_id
     FROM membership_sources source
     INNER JOIN membership_provider_lineages lineage
@@ -48,12 +50,13 @@ export async function getMembershipSourceCancelledAt(
   return row?.cancelled_at ?? null
 }
 
+// A lagging replica could make charge.refunded skip the membership binding.
 export async function getMembershipRefundTargetByStripeSubscriptionId(
   subscriptionId: string,
   providerEnvironment: 'test' | 'production',
   originatedAt: Date,
   applicationContext: StripeMembershipApplicationContext = DEFAULT_STRIPE_MEMBERSHIP_APPLICATION_CONTEXT,
-  query: QueryExecutor = read,
+  query: QueryExecutor = write,
 ): Promise<{ membershipId: string; userId: string; membershipSourceId: string } | null> {
   const { rows } = await query(sql`/* getMembershipRefundTargetByStripeSubscriptionId */
     WITH refund_source AS (

@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getStripeSubscriptionIdByMembershipSourceId } from './get.mts'
 import type {
@@ -130,7 +130,8 @@ async function getAlreadyRefundedMinorUnits(
 
   const lookupTypes = [...lookups.values()].map(lookup => lookup.type)
   const lookupIds = [...lookups.values()].map(lookup => lookup.id)
-  const { rows } = await read<{ lookup_key: string; total: string }>(
+  // Replica lag could overstate the refundable balance after a recent refund.
+  const { rows } = await write<{ lookup_key: string; total: string }>(
     buildAlreadyRefundedMinorUnitsQuery(lookupTypes, lookupIds),
   )
   return new Map(rows.map(row => [row.lookup_key, parsePostgresMoneyAmount(row.total)]))
