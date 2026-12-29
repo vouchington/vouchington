@@ -4,8 +4,10 @@ import { writeFileSync, rmSync, existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { request } from 'node:https'
 import { pipeline } from 'node:stream/promises'
-import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3'
-import { startVouchaAwsEmulator } from './aws-emulator.mts'
+import {
+  startVouchaAwsEmulator,
+  provisionS3Buckets,
+} from '../backend/test-helpers/aws-emulator.mts'
 import {
   assertLocal,
   buckets,
@@ -14,7 +16,7 @@ import {
   containerPrefix,
   runtimeDir,
   relayPath,
-} from '../../dev/local-s3.mts'
+} from './local-s3.mts'
 
 assertLocal(process.env)
 const shutdown = new AbortController()
@@ -77,16 +79,7 @@ const server = createServer((req, res) => {
 })
 let heartbeat: NodeJS.Timeout | undefined
 try {
-  const client = new S3Client(options)
-  try {
-    await Promise.all(
-      Object.values(buckets).map(Bucket =>
-        client.send(new CreateBucketCommand({ Bucket }), { abortSignal: shutdown.signal }),
-      ),
-    )
-  } finally {
-    client.destroy()
-  }
+  await provisionS3Buckets(options, Object.values(buckets), shutdown.signal)
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const address = server.address()

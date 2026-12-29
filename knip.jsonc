@@ -18,6 +18,7 @@
         "dev/fake-vertex-register.mts",
         "dev/local-s3-register.mts",
         "dev/local-s3-control.mts",
+        "dev/local-s3-owner.mts",
         "dev/launch-services.mts",
         // test-helpers/bun-test/run.mts passes this to `bun test` by path.
         "test-helpers/bun-test/preload.mts",

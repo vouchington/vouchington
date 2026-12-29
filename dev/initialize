@@ -1837,9 +1837,17 @@ main() {
 
         if [ "$MODE" = web ]; then
             case "${LOCAL_S3:-emulator}" in
-                real) validate_s3_credentials ;;
-                emulator) LOCAL_S3=emulator; S3_BUCKET_IMAGE_UPLOADS=local-image-uploads ;;
-                *) echo "LOCAL_S3 must be emulator or real" >&2; exit 1 ;;
+                real)
+                    validate_s3_credentials
+                    ;;
+                emulator)
+                    LOCAL_S3=emulator
+                    S3_BUCKET_IMAGE_UPLOADS=local-image-uploads
+                    ;;
+                *)
+                    echo "LOCAL_S3 must be emulator or real" >&2
+                    exit 1
+                    ;;
             esac
             configure_turnstile_keys
         fi

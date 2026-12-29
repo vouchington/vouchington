@@ -1,3 +1,4 @@
+import { CreateBucketCommand, S3Client, type S3ClientConfig } from '@aws-sdk/client-s3'
 import { join, resolve } from 'node:path'
 import undici from 'undici'
 import {
@@ -95,5 +96,23 @@ export async function startVouchaAwsEmulator(
   } finally {
     // close() waits for a stalled request to finish; destroy() ends it now.
     await dispatcher.destroy()
+  }
+}
+
+/** Create buckets on a fresh, private emulator before exposing it to clients. */
+export async function provisionS3Buckets(
+  options: S3ClientConfig,
+  names: string[],
+  signal: AbortSignal,
+) {
+  const client = new S3Client(options)
+  try {
+    await Promise.all(
+      names.map(Bucket =>
+        client.send(new CreateBucketCommand({ Bucket }), { abortSignal: signal }),
+      ),
+    )
+  } finally {
+    client.destroy()
   }
 }

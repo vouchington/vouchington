@@ -38,21 +38,17 @@ switch (process.argv[2]) {
     if (running()) throw new Error('Local S3 already running')
     rmSync(connectionFile, { force: true })
     // The child also cleans up on IPC disconnect if the terminal dies abruptly.
-    const child = fork(
-      join(import.meta.dirname, '../backend/test-helpers/local-s3-owner.mts'),
-      [],
-      {
-        detached: true,
-        stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
-        env: {
-          PATH: process.env.PATH,
-          HOME: process.env.HOME,
-          TMPDIR: process.env.TMPDIR,
-          DOCKER_HOST: process.env.DOCKER_HOST,
-          HTTPS_PROXY: process.env.HTTPS_PROXY,
-        },
+    const child = fork(join(import.meta.dirname, 'local-s3-owner.mts'), [], {
+      detached: true,
+      stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        TMPDIR: process.env.TMPDIR,
+        DOCKER_HOST: process.env.DOCKER_HOST,
+        HTTPS_PROXY: process.env.HTTPS_PROXY,
       },
-    )
+    })
     for (const event of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const)
       process.once(event, () => child.kill())
     writeFileSync(pidFile, String(child.pid))
