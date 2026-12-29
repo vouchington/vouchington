@@ -1,5 +1,6 @@
 'use client'
 
+import { recordPlay } from '@/lib/api/client/reader-interaction'
 import { authorizedPlayerUrl } from '@ts-shared/utils/video-player'
 import { approvedMp4, nativeVideoPath } from '@ts-shared/utils/native-video'
 import { useState } from 'react'
@@ -11,6 +12,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { ExternalLink } from '@/components/ui/external-link'
 
 interface VideoEmbedProps {
+  target?: { kind: 'rss_feed_item' | 'post'; id: string }
   /** Normalized platform slug; absent when the crawler could not identify one. */
   platform?: string | null
   mp4Url?: string
@@ -35,6 +37,7 @@ function externalHostLabel(url: string | undefined): string | undefined {
 }
 
 export function VideoEmbed({
+  target,
   mp4Url,
   platform,
   playerUrl,
@@ -99,6 +102,7 @@ export function VideoEmbed({
             return
           }
           video.onerror = () => setFailed(source)
+          if (target) video.onplaying = () => recordPlay(target.kind, target.id)
           video.src = source
           void video.play().catch(() => {
             // Autoplay restrictions leave the controls available for manual play.

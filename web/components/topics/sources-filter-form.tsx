@@ -1,5 +1,6 @@
 'use client'
 
+import { recordFilter } from '@/lib/api/client/reader-interaction'
 import { useRouter } from 'next/navigation'
 import { ListFilters } from '@/components/shared/list-filters'
 import {
@@ -25,18 +26,19 @@ export function SourcesFilterForm({ defaultPublisherType }: SourcesFilterFormPro
     { label: t('extracted.topics.sourcesFilterForm.new_18fdd549'), value: 'new' },
   ]
 
+  const currentPublisherType = defaultPublisherType || ALL_PUBLISHER_TYPES
   function handlePublisherTypeChange(value: string) {
     const params = new URLSearchParams(window.location.search)
     if (value && value !== ALL_PUBLISHER_TYPES) params.set('publisher_type', value)
     else params.delete('publisher_type')
     params.delete('after')
+    if (value !== currentPublisherType) recordFilter('sources', 'publisher_type', value)
     push(`?${params.toString()}`, { scroll: false })
   }
 
-  const currentPublisherType = defaultPublisherType || ALL_PUBLISHER_TYPES
-
   return (
     <ListFilters
+      searchKind='sources'
       placeholder={t('extracted.topics.sourcesFilterForm.searchByTextOrTopic_a76eda0f')}
       searchLabel={t('extracted.topics.sourcesFilterForm.searchSources_cad97f05')}
       defaultSort='new'

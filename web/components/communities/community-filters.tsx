@@ -12,6 +12,7 @@ export function CommunityFilters() {
   ]
   return (
     <ListFilters
+      searchKind='communities'
       placeholder={t('extracted.communities.communityFilters.searchByTextOrTopic_a76eda0f')}
       defaultSort='discovery'
       sortOptions={sortOptions}

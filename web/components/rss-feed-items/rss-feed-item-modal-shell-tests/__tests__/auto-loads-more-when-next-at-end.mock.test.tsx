@@ -116,7 +116,7 @@ describe('RssFeedItemModalShell auto-load-more on Next', () => {
       )
     })
 
-    expect(mockNav.push).toHaveBeenCalledWith(expect.stringContaining('rss_item=item-4'))
+    expect(mockNav.push).toHaveBeenCalledWith(expect.stringContaining('rss_item=item-4'), 'key')
   })
 
   it('does not call loadMore again while hasNextPage remains true (pendingAdvance held)', async () => {

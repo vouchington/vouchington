@@ -77,7 +77,12 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
         <FeedTopSection
           category={config.category}
           activeFilterPath={config.path}
-          filters={<NewsFilters showHackerNewsFilter />}
+          filters={
+            <NewsFilters
+              searchKind={config.category === 'podcasts' ? 'podcast-episodes' : config.category}
+              showHackerNewsFilter
+            />
+          }
           viewToggle={<FeedViewToggle />}
           action={action}
         />

@@ -1,5 +1,6 @@
 'use client'
 
+import { recordFilter, recordSearch } from '@/lib/api/client/reader-interaction'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -61,6 +62,11 @@ export function DomainsSearchForm({
           params.delete('crawlable')
         }
         params.delete('after')
+        recordSearch('domains', query)
+        if (isAdmin && blocked !== (defaultBlocked ?? 'all'))
+          recordFilter('domains', 'blocked', blocked)
+        if (isAdmin && crawlable !== (defaultCrawlable ?? 'all'))
+          recordFilter('domains', 'crawlable', crawlable)
         router.push(`${window.location.pathname}?${params.toString()}`)
       }}
       className='flex flex-wrap gap-3'

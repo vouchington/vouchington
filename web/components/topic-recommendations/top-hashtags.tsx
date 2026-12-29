@@ -1,5 +1,6 @@
 'use client'
 
+import { recordFilter, recordSearch } from '@/lib/api/client/reader-interaction'
 import { ListContinuation } from '@/components/shared/list-continuation'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -146,7 +147,10 @@ export function TopHashtags({
         mapping={mapping}
         onQueryChange={updateQuery}
         onSearch={nextMapping => {
-          if (nextMapping) setMapping(nextMapping)
+          if (nextMapping) {
+            if (nextMapping !== mapping) recordFilter('top-hashtags', 'mapping', nextMapping)
+            setMapping(nextMapping)
+          } else recordSearch('top-hashtags', q)
           runSearch(nextMapping ? { mapping: nextMapping } : undefined)
         }}
         query={q}

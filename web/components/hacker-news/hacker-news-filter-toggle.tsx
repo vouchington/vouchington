@@ -1,5 +1,6 @@
 'use client'
 
+import { recordFilter } from '@/lib/api/client/reader-interaction'
 import { useId } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -10,8 +11,10 @@ import { HACKER_NEWS_FILTER_PARAM } from './hacker-news-filter-param'
 
 /** List filter for "seen or mentioned on Hacker News"; the page maps it to the API filter. */
 export function HackerNewsFilterToggle({
+  searchKind = 'news',
   boundPostTimeRange = false,
 }: {
+  searchKind?: 'news' | 'videos' | 'podcast-episodes' | 'posts'
   boundPostTimeRange?: boolean
 }) {
   const t = useTranslations()
@@ -41,6 +44,8 @@ export function HackerNewsFilterToggle({
               if (boundPostTimeRange) params.set('time_range', config.post_time_range_cap)
             } else params.delete(HACKER_NEWS_FILTER_PARAM)
             params.delete('after')
+            if ((next === true) !== checked)
+              recordFilter(searchKind, HACKER_NEWS_FILTER_PARAM, next === true ? '1' : '0')
             push(`?${params.toString()}`, { scroll: false })
           }}
           data-pw='hacker-news-filter'

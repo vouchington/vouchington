@@ -1,4 +1,4 @@
-import { recordWebClick, recordPageView } from '@services/analytics'
+import { recordWebClick, recordWebInteraction, recordPageView } from '@services/analytics'
 import { resolveUtmSource } from '@ts-shared/utm'
 import type { AnalyticsEvent } from '@ts-shared/utils/analytics-event'
 import { addRecentlyViewed } from './add.mts'
@@ -35,6 +35,13 @@ export async function ingestEvents(
       }
       case 'click':
         recordWebClick(event, viewer)
+        break
+      case 'open':
+      case 'close':
+      case 'play':
+      case 'search':
+      case 'filter':
+        recordWebInteraction(event, viewer)
         break
     }
   }

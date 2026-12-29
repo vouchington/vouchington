@@ -1,5 +1,6 @@
 'use client'
 
+import { recordPlay } from '@/lib/api/client/reader-interaction'
 import { useCallback, useState } from 'react'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { Button } from '@/components/ui/button'
@@ -111,6 +112,7 @@ export function PodcastMiniPlayer({
         </div>
         {/* oxlint-disable-next-line jsx-a11y/media-has-caption */}
         <audio
+          onPlaying={() => recordPlay('rss_feed_item', episode.episodeId)}
           ref={audioRef}
           src={episode.enclosureUrl.replace(/^http:\/\//, 'https://')}
           autoPlay

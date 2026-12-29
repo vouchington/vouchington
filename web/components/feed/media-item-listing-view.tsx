@@ -53,7 +53,10 @@ export function MediaItemListingView({
         {headerActions}
       </div>
       <FilterBar viewToggle={<FeedViewToggle />}>
-        <NewsFilters showHackerNewsFilter />
+        <NewsFilters
+          searchKind={routeKey}
+          showHackerNewsFilter
+        />
       </FilterBar>
       {feed}
     </>

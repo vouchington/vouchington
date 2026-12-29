@@ -12,6 +12,7 @@ import type {
   AICallRecord,
   WebPageViewRecord,
   WebClickRecord,
+  WebInteractionRecord,
   AuthSessionRecord,
   ContributionAdmissionRecord,
   ApiUsageRecord,
@@ -37,6 +38,7 @@ export interface AnalyticsTableRegistry {
   ai_calls: AICallRecord
   web_page_view: WebPageViewRecord
   web_click: WebClickRecord
+  web_interaction: WebInteractionRecord
   auth_sessions: AuthSessionRecord
   contribution_admission: ContributionAdmissionRecord
   api_usage: ApiUsageRecord
@@ -57,6 +59,7 @@ export const ANALYTICS_TABLES: AnalyticsTableName[] = [
   'ai_calls',
   'web_page_view',
   'web_click',
+  'web_interaction',
   'auth_sessions',
   'contribution_admission',
   'api_usage',

@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 export const Navigation = createContext<{
-  push: (url: string) => void
+  push: (url: string, method?: 'key' | 'button') => void
   error?: string
 } | null>(null)
 

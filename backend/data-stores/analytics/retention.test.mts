@@ -31,6 +31,18 @@ describe('analytics retention', () => {
     await expectFileExists('queue_jobs', '2026-01-02')
   })
 
+  it('keeps interactions through the 30-day UTC cutoff', async () => {
+    await writeJsonl('web_interaction', '2026-03-02', [{ interaction: 'search' }])
+    await writeJsonl('web_interaction', '2026-03-03', [{ interaction: 'play' }])
+    const result = await cleanupLocalAnalyticsRetention({
+      localDir: testDir,
+      now: new Date('2026-04-02T23:59:59Z'),
+    })
+    expect(result.deletedFiles).toBe(1)
+    await expectFileMissing('web_interaction', '2026-03-02')
+    await expectFileExists('web_interaction', '2026-03-03')
+  })
+
   it('keeps api usage files for 90 days', async () => {
     await writeJsonl('api_usage', '2026-01-01', [{ status_code: 200 }])
     await writeJsonl('api_usage', '2026-01-02', [{ status_code: 200 }])

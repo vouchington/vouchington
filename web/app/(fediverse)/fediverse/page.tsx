@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { FediverseForm, ProviderFilterLink } from './search-controls'
 import { notFound } from 'next/navigation'
 import { getFediverseSearch } from '@/lib/api/server/fediverse'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -61,7 +61,7 @@ export default async function FediversePage({ searchParams }: PageProps) {
             Search PeerTube, Mastodon, Lemmy, and Bluesky.
           </p>
         </header>
-        <form
+        <FediverseForm
           action='/fediverse'
           className='flex flex-col gap-2 sm:flex-row'
         >
@@ -86,7 +86,7 @@ export default async function FediversePage({ searchParams }: PageProps) {
           >
             Search
           </Button>
-        </form>
+        </FediverseForm>
         <nav
           className='flex flex-wrap gap-2'
           aria-label='Fediverse providers'
@@ -147,12 +147,13 @@ function ProviderLink({
       variant={active ? 'default' : 'outline'}
       size='sm'
     >
-      <Link
+      <ProviderFilterLink
+        provider={provider ?? 'all'}
         data-pw='fediverse-filter-link'
         href={href}
       >
         {label}
-      </Link>
+      </ProviderFilterLink>
     </Button>
   )
 }

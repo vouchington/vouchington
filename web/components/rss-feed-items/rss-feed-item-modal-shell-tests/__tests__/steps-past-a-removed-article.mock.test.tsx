@@ -50,9 +50,9 @@ describe('RssFeedItemModalShell after the shown article leaves the list', () => 
     rerender(shell())
 
     fireEvent.keyDown(window, { key: 'ArrowRight' })
-    expect(mockNav.push).toHaveBeenLastCalledWith('/news?rss_item=item-5')
+    expect(mockNav.push).toHaveBeenLastCalledWith('/news?rss_item=item-5', 'key')
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
-    expect(mockNav.push).toHaveBeenLastCalledWith('/news?rss_item=item-1')
+    expect(mockNav.push).toHaveBeenLastCalledWith('/news?rss_item=item-1', 'key')
   })
 
   it('still steps to both neighbors from a replacement that left with it', () => {
@@ -75,9 +75,9 @@ describe('RssFeedItemModalShell after the shown article leaves the list', () => 
     rerender(shell('item-4'))
 
     fireEvent.keyDown(window, { key: 'ArrowRight' })
-    expect(mockNav.push).toHaveBeenLastCalledWith('/news?rss_item=item-5')
+    expect(mockNav.push).toHaveBeenLastCalledWith('/news?rss_item=item-5', 'key')
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
-    expect(mockNav.push).toHaveBeenLastCalledWith('/news?rss_item=item-1')
+    expect(mockNav.push).toHaveBeenLastCalledWith('/news?rss_item=item-1', 'key')
   })
 
   it('loads the next page when the removed articles were the last ones', () => {

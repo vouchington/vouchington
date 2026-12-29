@@ -1,3 +1,4 @@
+import * as events from '@/lib/api/client/events'
 import { fireEvent, render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { VideoEmbed } from '../video-embed'
@@ -168,10 +169,12 @@ describe('PeerTube', () => {
 
 describe('native MP4', () => {
   it('starts playback on document load and restores the link on media error', () => {
+    using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
     const mp4Url = 'https://cdn.twit.tv/a.mp4'
     const { getByRole, getByTitle } = render(
       <VideoEmbed
         title='Clip'
+        target={{ kind: 'post', id: 'post-id' }}
         mp4Url={mp4Url}
         itemUrl='https://twit.tv/'
       />,
@@ -186,6 +189,13 @@ describe('native MP4', () => {
     fireEvent.load(frame)
     expect(video.src).toBe(mp4Url)
     expect(play).toHaveBeenCalledOnce()
+    expect(queue).not.toHaveBeenCalled()
+    fireEvent(video, new Event('playing'))
+    expect(queue).toHaveBeenCalledExactlyOnceWith({
+      type: 'play',
+      target_kind: 'post',
+      target_id: 'post-id',
+    })
     fireEvent(video, new Event('error'))
     expect(getByRole('link')).toHaveAttribute('href', 'https://twit.tv/')
   })

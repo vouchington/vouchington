@@ -1,5 +1,6 @@
 'use client'
 
+import { recordFilter } from '@/lib/api/client/reader-interaction'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { SearchTab, SearchTabOption } from '../command-search-data'
@@ -31,7 +32,10 @@ export function SearchTabs({ activeTab, onTabChange, onKeyDown, tabsRef, tabs }:
           size='sm'
           // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
           data-pw={`search-tab-${tab.value}`}
-          onClick={() => onTabChange(tab.value)}
+          onClick={() => {
+            onTabChange(tab.value)
+            if (tab.value !== activeTab) recordFilter('command', 'tab', tab.value)
+          }}
           onKeyDown={onKeyDown}
           aria-pressed={activeTab === tab.value}
           className={cn(

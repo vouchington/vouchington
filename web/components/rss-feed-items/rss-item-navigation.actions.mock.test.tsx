@@ -1,3 +1,4 @@
+import * as events from '@/lib/api/client/events'
 import { act, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
@@ -108,6 +109,23 @@ describe('RSS dialog input at the URL change', () => {
     await step(['b', 'c', 'd'], () => screen.getByRole('button', { name }).click())
     expect(load).toHaveBeenNthCalledWith(2, expected, expect.any(AbortSignal))
     expect(screen.getByText(`Article ${expected}`)).toBeVisible()
+  })
+
+  it('pairs successful key and button steps and observes the final dismissal', async () => {
+    using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
+    await step(['b', 'c', 'd'], () => screen.getByRole('button', { name: 'Next' }).click())
+    screen.getByRole('button', { name: 'Close' }).click()
+    const modal = (type: string, target_id: string, method: string) => [
+      { type, target_kind: 'rss_feed_item', target_id, method },
+    ]
+    expect(queue.mock.calls).toEqual([
+      modal('open', 'b', 'click'),
+      modal('close', 'b', 'key'),
+      modal('open', 'c', 'key'),
+      modal('close', 'c', 'button'),
+      modal('open', 'd', 'button'),
+      modal('close', 'd', 'button'),
+    ])
   })
 
   it('advances when the newly addressed article is hidden', async () => {

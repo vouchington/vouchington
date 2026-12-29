@@ -45,6 +45,7 @@ export default async function UrlsPage({
         <PageHeader title={t('extracted.urls.page.urls_1240054e')} />
 
         <ClientSearchForm
+          searchKind='urls'
           searchParamName='query'
           defaultValue={params.query}
           placeholder={t('extracted.urls.page.searchUrls_dfd3d0bb')}

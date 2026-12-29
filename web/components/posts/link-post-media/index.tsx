@@ -1,5 +1,6 @@
 'use client'
 
+import { recordPlay } from '@/lib/api/client/reader-interaction'
 import { postArticleLink } from '@/lib/api/client/reader-click'
 import { VideoEmbed } from '@/components/feed/video-embed'
 import { EmbedPreviewCard } from '@/components/shared/embed-preview-card'
@@ -41,6 +42,7 @@ export function LinkPostMedia({ postId, embed, view }: LinkPostMediaProps) {
     return (
       <div data-pw='link-post-video-embed'>
         <VideoEmbed
+          target={postId ? { kind: 'post', id: postId } : undefined}
           mp4Url={embed.mp4_url}
           platform={preview.platform}
           playerUrl={preview.playerUrl}
@@ -88,6 +90,10 @@ export function LinkPostMedia({ postId, embed, view }: LinkPostMediaProps) {
       >
         {embed.title && <p className='mb-2 text-sm font-medium'>{embed.title}</p>}
         <audio
+          onPlaying={() => {
+            if (embed.rss_feed_item_id) recordPlay('rss_feed_item', embed.rss_feed_item_id)
+            else if (postId) recordPlay('post', postId)
+          }}
           controls
           src={audioSrc}
           className='w-full'

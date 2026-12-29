@@ -5,6 +5,7 @@
  * survives reloads and sharing; the default range leaves the param out.
  */
 
+import { recordFilter } from '@/lib/api/client/reader-interaction'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Select,
@@ -59,6 +60,7 @@ export function PostTimeRangeSelect({
     if (range === 'default') params.delete('time_range')
     else params.set('time_range', range)
     params.delete('after')
+    if (range !== selected) recordFilter('posts', 'time_range', range)
     push(`?${params.toString()}`, { scroll: false })
   }
 

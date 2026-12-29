@@ -1,5 +1,7 @@
 'use client'
 
+import type { SearchKind } from '@ts-shared/utils/analytics-event'
+import { recordSearch, recordFilter } from '@/lib/api/client/reader-interaction'
 import { useId, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Search } from 'lucide-react'
@@ -17,6 +19,7 @@ interface SortOption<T extends string = string> {
 }
 
 interface ListFiltersProps<T extends string = string, U extends string = T> {
+  searchKind?: SearchKind
   placeholder?: string
   defaultSort: T
   sortOptions: SortOption<T>[]
@@ -30,6 +33,7 @@ interface ListFiltersProps<T extends string = string, U extends string = T> {
 }
 
 export function ListFilters<T extends string = string, U extends string = T>({
+  searchKind = 'news',
   placeholder,
   defaultSort,
   sortOptions,
@@ -102,12 +106,16 @@ export function ListFilters<T extends string = string, U extends string = T>({
       updates.sort = undefined
     }
     updateFilters(updates)
+    recordSearch(searchKind, query)
   }
   const sortSelect = showSort && (
     <ListFiltersSortSelect
       value={currentSort}
       options={allSortOptions}
-      onValueChange={value => updateFilters({ sort: value })}
+      onValueChange={value => {
+        updateFilters({ sort: value })
+        if (value !== currentSort) recordFilter(searchKind, 'sort', value)
+      }}
     />
   )
   if (!showSearch) {

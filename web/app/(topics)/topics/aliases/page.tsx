@@ -56,6 +56,7 @@ export default async function TopicAliasesPage({
 
       <div className='my-6'>
         <ClientSearchForm
+          searchKind='topic-aliases'
           searchParamName='q'
           defaultValue={params.q}
           placeholder={t('extracted.aliases.page.searchAliases_bc0098f3')}

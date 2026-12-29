@@ -28,6 +28,7 @@ export function TopicFilters({
   ]
   return (
     <ListFilters
+      searchKind='topics'
       placeholder={t('extracted.topics.topicFilters.searchTopics_c9b252c2')}
       defaultSort='new'
       sortOptions={topicSortOptions}

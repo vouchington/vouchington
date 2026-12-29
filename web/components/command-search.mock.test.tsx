@@ -1,3 +1,4 @@
+import * as events from '@/lib/api/client/events'
 import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
@@ -125,7 +126,8 @@ describe('CommandSearch', () => {
       vi.useRealTimers()
     })
 
-    it('uses fetchCombinedSearch on the all tab', async () => {
+    it('does not queue search text when typing triggers a combined request', async () => {
+      using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
       renderSearch()
 
       const input = screen.getByRole('combobox')
@@ -137,6 +139,7 @@ describe('CommandSearch', () => {
       })
 
       expect(mockFetchCombinedSearch).toHaveBeenCalled()
+      expect(queue).not.toHaveBeenCalled()
     })
 
     it('adds Fediverse results to combined search when fediverse flag is on', async () => {
@@ -174,6 +177,7 @@ describe('CommandSearch', () => {
       })
       renderSearch()
 
+      using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
       // Switch to Topics tab
       fireEvent.click(screen.getByRole('button', { name: 'Topics' }))
       const input = screen.getByRole('combobox')
@@ -186,6 +190,12 @@ describe('CommandSearch', () => {
 
       expect(mockFetchCombinedSearch).not.toHaveBeenCalled()
       expect(mockSearchByTab).toHaveBeenCalledWith('hello', 'topics', expect.any(AbortSignal))
+      expect(queue).toHaveBeenCalledExactlyOnceWith({
+        type: 'filter',
+        search_kind: 'command',
+        filter_name: 'tab',
+        filter_value: 'topics',
+      })
     })
 
     it('says that a tab search failed, not that nothing matched', async () => {

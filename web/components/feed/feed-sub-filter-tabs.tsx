@@ -1,5 +1,6 @@
 'use client'
 
+import { recordFilter } from '@/lib/api/client/reader-interaction'
 import Link from 'next/link'
 import { entityMenubarTriggerClassName } from '@/components/shared/entity-menubar-classes'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -29,6 +30,14 @@ export function FeedSubFilterTabs({
           <Link
             key={config.path}
             href={config.path}
+            onNavigate={() => {
+              if (!active)
+                recordFilter(
+                  category === 'podcasts' ? 'podcast-episodes' : category,
+                  'feed_type',
+                  config.feedType,
+                )
+            }}
             prefetch={false}
             aria-current={active ? 'page' : undefined}
             data-active={active ? 'true' : 'false'}

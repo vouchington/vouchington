@@ -74,6 +74,7 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
           description={t('extracted.webSearch.page.searchIndexedPagesAndUrls_2f8e51ac')}
         />
         <ClientSearchForm
+          searchKind='web-search'
           searchParamName='query'
           defaultValue={query}
           placeholder={t('extracted.webSearch.page.searchTheWeb_e5e6bff7')}

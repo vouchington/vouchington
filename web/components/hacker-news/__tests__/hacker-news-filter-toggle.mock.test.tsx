@@ -1,3 +1,4 @@
+import * as events from '@/lib/api/client/events'
 import '@/test-helpers/i18n/mock-json-messages'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -36,11 +37,18 @@ describe('HackerNewsFilterToggle', () => {
   })
 
   it('removes the filter when unchecked', () => {
+    using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
     nav.setSearchParams('hacker_news=1&q=rust')
     render(<HackerNewsFilterToggle />)
 
     fireEvent.click(screen.getByRole('checkbox', { name: LABEL }))
 
+    expect(queue).toHaveBeenCalledExactlyOnceWith({
+      type: 'filter',
+      search_kind: 'news',
+      filter_name: 'hacker_news',
+      filter_value: '0',
+    })
     expect(nav.push).toHaveBeenCalledWith('?q=rust', { scroll: false })
   })
 })

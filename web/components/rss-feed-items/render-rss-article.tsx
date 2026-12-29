@@ -112,6 +112,7 @@ export function renderRssArticle({
         )}
         {audio.mediaType === 'video' && (
           <VideoEmbed
+            target={{ kind: 'rss_feed_item', id: item.id }}
             mp4Url={embed?.mp4_url}
             platform={preview.platform ?? embed?.video_platform}
             playerUrl={selectAuthorizedPlayerUrl(embed, item.data.player_url)}

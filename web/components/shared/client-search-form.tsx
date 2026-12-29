@@ -1,5 +1,7 @@
 'use client'
 
+import type { SearchKind } from '@ts-shared/utils/analytics-event'
+import { recordSearch } from '@/lib/api/client/reader-interaction'
 import { useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -11,6 +13,7 @@ import { FILTER_CONTROL_HEIGHT } from './filter-control-height'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface ClientSearchFormProps {
+  searchKind?: SearchKind
   searchParamName: string
   defaultValue?: string
   placeholder: string
@@ -21,6 +24,7 @@ interface ClientSearchFormProps {
 }
 
 export function ClientSearchForm({
+  searchKind = 'users',
   searchParamName,
   defaultValue,
   placeholder,
@@ -47,6 +51,7 @@ export function ClientSearchForm({
         event.preventDefault()
         const formData = new FormData(event.currentTarget)
         const query = (getFormText(formData, searchParamName) ?? '').trim()
+        recordSearch(searchKind, query)
         const params = new URLSearchParams(window.location.search)
         if (query) {
           params.set(searchParamName, query)

@@ -1,3 +1,4 @@
+import * as events from '@/lib/api/client/events'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
@@ -28,6 +29,23 @@ describe('NewsFilters — keyboard submit', () => {
     void expectInputEnterSubmits({ input, onSubmit: mockNav.push })
     expect(mockNav.push).toHaveBeenCalledWith('?q=inflation', { scroll: false })
     expect(document.activeElement).toBe(input)
+  })
+
+  it('queues only submitted text and keeps the full query for navigation', () => {
+    using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
+    render(<NewsFilters />)
+    const input = screen.getByLabelText('Search news')
+    const prefix = `${'a'.repeat(499)}😀`
+    const query = `${prefix}more`
+    fireEvent.change(input, { target: { value: query } })
+    expect(queue).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(queue).toHaveBeenCalledExactlyOnceWith({
+      type: 'search',
+      search_kind: 'news',
+      search_text: prefix,
+    })
+    expect(mockNav.push).toHaveBeenCalledWith(`?q=${encodeURIComponent(query)}`, { scroll: false })
   })
 
   it('renders a visible search submit button', () => {

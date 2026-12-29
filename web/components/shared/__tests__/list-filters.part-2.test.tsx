@@ -5,7 +5,8 @@ import {
 } from '@/test-helpers/components/shared/list-filters.mock-support'
 
 import { fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import * as events from '@/lib/api/client/events'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ListFilters } from '../list-filters'
 
@@ -16,6 +17,32 @@ describe('ListFilters', () => {
 
   afterEach(() => {
     restoreListFiltersNav()
+  })
+
+  it('cuts only the reported filter value at a Unicode boundary', () => {
+    using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
+    const prefix = '😀'.repeat(500)
+    const value = `${prefix}x`
+    render(
+      <ListFilters
+        searchKind='topics'
+        defaultSort='new'
+        sortOptions={[
+          { label: 'New', value: 'new' },
+          { label: 'Other', value },
+        ]}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('Sort list'), { target: { value } })
+    expect(queue).toHaveBeenCalledExactlyOnceWith({
+      type: 'filter',
+      search_kind: 'topics',
+      filter_name: 'sort',
+      filter_value: prefix,
+    })
+    expect(listFiltersNav.push).toHaveBeenCalledWith(`?sort=${encodeURIComponent(value)}`, {
+      scroll: false,
+    })
   })
 
   it('updates URL when sort dropdown changes', () => {
