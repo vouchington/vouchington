@@ -136,11 +136,12 @@ vitest_status=0
     # or Bun for an empty subset (it would run the whole project).
     declare -A native_files=()
     native_count=0
-    for project in backend-real-glide-mq backend/analytics-integration backend-mocks backend-migration-initializers; do
-      native_files[$project]=$(node "$GITHUB_WORKSPACE/ci/vitest/backend-bun.mts" "$project" "${shard_args[@]}") || exit 1
-      read -r -a assigned <<<"${native_files[$project]}"
+    native_plan=$(node "$GITHUB_WORKSPACE/ci/vitest/backend-bun.mts" "${shard_args[@]}") || exit 1
+    while read -r project files; do
+      native_files[$project]=$files
+      read -r -a assigned <<<"$files"
       native_count=$((native_count + ${#assigned[@]}))
-    done
+    done <<<"$native_plan"
     mixed=0
     if [ -z "${CI_SHARD_FILES:-}" ] || [ "${#shard_args[@]}" -gt "$native_count" ]; then
       pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-data-stores "${shard_args[@]}" || exit $?
@@ -151,7 +152,7 @@ vitest_status=0
       # The last argument of each literal runner command is the project name.
       local project=${!#} status=0
       local -a files coverage_args=()
-      read -r -a files <<<"${native_files[$project]}"
+      read -r -a files <<<"${native_files[$project]?Missing backend Bun project assignment}"
       if [ "${#files[@]}" -eq 0 ]; then return 0; fi
       if [ "$VITEST_COVERAGE_ENABLED" = true ]; then
         coverage_args=(--coverage-dir "coverage-bun/$project")

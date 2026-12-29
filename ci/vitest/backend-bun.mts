@@ -38,4 +38,15 @@ export function backendBunFiles(project: string, args: string[], cwd = process.c
   return files.toSorted().filter((_, i) => i % total === index - 1)
 }
 
-if (import.meta.main) console.log(backendBunFiles(process.argv[2], process.argv.slice(3)).join(' '))
+// A project name on each line preserves empty assignments across shell command substitution.
+export function backendBunAssignments(args: string[], cwd = process.cwd()) {
+  const projects = [
+    'backend-real-glide-mq',
+    'backend/analytics-integration',
+    'backend-mocks',
+    'backend-migration-initializers',
+  ]
+  return projects.map(project => [project, ...backendBunFiles(project, args, cwd)].join(' '))
+}
+
+if (import.meta.main) console.log(backendBunAssignments(process.argv.slice(2)).join('\n'))
