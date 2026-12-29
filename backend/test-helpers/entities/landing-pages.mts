@@ -12,13 +12,14 @@ export async function raceLandingPageReplacements<T>(
 ) {
   await using holder = await beginTransaction()
   await holder(sql`/* raceLandingPageReplacements */
-    SELECT id FROM user_landing_pages WHERE id = ${pageId} FOR NO KEY UPDATE
+    UPDATE user_landing_pages SET title = 'Concurrent title edit' WHERE id = ${pageId}
   `)
   const results = Promise.allSettled([first(), second()])
   try {
     await waitForBlockedTestWriters(holder, 'recordLandingPageContentEdit', 2)
   } finally {
     await holder.commit()
+    await results
   }
   return await results
 }

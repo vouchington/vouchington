@@ -103,7 +103,12 @@ describe('Landing pages API', () => {
     const page = await createMyLandingPage(owner.id, { title: 'Resources', slug: 'resources' })
     const hostname = `blocked-${randomUUID()}.example.com`
     await insertTestUrlHostname({ hostname, is_blocked: true })
-    await createTestLandingPageLinkItem(page.id, 'Unavailable', `https://${hostname}/page`)
+    const blocked = { type: 'link', label: 'Unavailable', url: `https://${hostname}/page` }
+    const { landingPageItemId } = await createTestLandingPageLinkItem(
+      page.id,
+      blocked.label,
+      blocked.url,
+    )
 
     const request = createRequest()
     await request.authenticateAs(owner)
@@ -117,6 +122,13 @@ describe('Landing pages API', () => {
       .send({ expected_item_ids: [], items: [current] })
       .expect(200)
     expect(saved.body.landing_page.items).toMatchObject([{ ...current, id: expect.any(String) }])
+
+    // A tab opened before the block still submits the removed item.
+    const stale = await request
+      .put(`${path}/items`)
+      .send({ expected_item_ids: [landingPageItemId], items: [blocked] })
+      .expect(409)
+    expect(stale.body.code).toBe('LANDING_PAGE_ITEMS_CHANGED')
   })
 
   it('refuses to republish a removed link from an older editor and accepts a deliberate re-add', async () => {

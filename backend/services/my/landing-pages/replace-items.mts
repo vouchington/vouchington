@@ -83,7 +83,11 @@ export async function replaceMyLandingPageItems(
     validateLinkLabel(item.label)
     validateLinkUrl(item.url)
   }
-  const links = await assessLandingPageLinks(items)
+  // Keep network checks outside the transaction, but report an outdated draft first.
+  const links = await assessLandingPageLinks(items).catch((err: unknown) => {
+    if (err instanceof Error && 'status' in err && err.status === 400) return { error: err }
+    throw err
+  })
   await using query = await beginTransaction()
   // Take the version and the ordered IDs from one snapshot. The IDs catch stale
   // editors, including items removed by a cascade outside this service.
@@ -113,6 +117,7 @@ export async function replaceMyLandingPageItems(
     current.some((id, i) => id !== expectedItemIds[i]?.toLowerCase())
   )
     throw changedItemsError()
+  if ('error' in links) throw links.error
   // A cascade must report a stale list first. A missing group member or
   // soft-deleted source can leave the list IDs intact, so report those separately.
   const seenSelections = new Set<string>()
