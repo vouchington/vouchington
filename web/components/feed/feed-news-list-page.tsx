@@ -97,6 +97,7 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
 
             return data ? (
               <NewsItemClusterList
+                impressions={{ list_kind: 'feed_news' }}
                 data={projectMediaListing(data)}
                 nextPageEndpoint={endpoint}
                 nextPageParams={queryParams}

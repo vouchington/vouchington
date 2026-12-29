@@ -1,5 +1,7 @@
 'use client'
 
+import { useReaderImpressions, type ReadingList } from '@/lib/api/client/reader-impression'
+
 /**
  * News item list with infinite scroll
  * Accumulates pages client-side to avoid replacing content on navigation
@@ -20,6 +22,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
 
 interface NewsItemListProps {
+  impressions?: ReadingList
   data: MediaListing
   nextPageEndpoint?: string
   nextPageParams?: PaginatedListParams
@@ -30,6 +33,7 @@ interface NewsItemListProps {
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
 
 export function NewsItemList({
+  impressions,
   data,
   nextPageEndpoint = '',
   nextPageParams = EMPTY_PAGE_PARAMS,
@@ -73,6 +77,7 @@ export function NewsItemList({
   })
   const orderedItemIds = [...new Set(visibleRows.map(({ item }) => item.id))]
 
+  const observeList = useReaderImpressions(impressions, 'rss_feed_item', resetKey, orderedItemIds)
   const canLoadMore = hasNextPage && !!nextPageEndpoint
 
   return (
@@ -102,7 +107,10 @@ export function NewsItemList({
         }
       >
         <HackerNewsReferencesProvider references={allHackerNewsReferences}>
-          <div className='space-y-4'>
+          <div
+            ref={observeList}
+            className='space-y-4'
+          >
             {visibleRows.map(({ result, item }) => {
               const relatedPostIds = allRelatedPostsByUrlId[item.url.id] ?? []
               const relatedPosts = relatedPostIds.flatMap(id =>

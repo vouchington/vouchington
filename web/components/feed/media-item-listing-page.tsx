@@ -153,6 +153,7 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
           const data = hasSearchError ? null : dataResult
           return data ? (
             <NewsItemClusterList
+              impressions={{ list_kind: 'news' }}
               data={projectMediaListing(data)}
               nextPageEndpoint={NEXT_PAGE_ENDPOINT}
               nextPageParams={{

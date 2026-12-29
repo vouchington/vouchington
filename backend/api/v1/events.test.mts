@@ -40,6 +40,33 @@ describe('POST /api/v1/events', () => {
     }
   })
 
+  it('stores impressions with and without a list ID around an invalid position', async () => {
+    const sid = v7()
+    const { id: uid } = await createTestUserDirect()
+    const request = await sessionRequest(sid, uid)
+    const news = { list_kind: 'news', item_kind: 'rss_feed_item', item_id: v7(), position: 0 }
+    const post = {
+      list_kind: 'community_posts',
+      list_id: v7(),
+      item_kind: 'post',
+      item_id: v7(),
+      position: 25,
+    }
+    const events = [
+      { type: 'impression', ...news },
+      { type: 'impression', ...news, position: -1 },
+      { type: 'impression', ...post },
+    ]
+    await request.post('/api/v1/events').send({ events }).expect(200, { accepted: 2, rejected: 1 })
+    await flushTestAnalytics()
+    const rows = await readAnalyticsRows('web_impression', { session_id: sid })
+    expect(rows).toMatchObject([
+      { ...news, user_id: uid },
+      { ...post, user_id: uid },
+    ])
+    expect(rows[0]).not.toHaveProperty('list_id')
+  })
+
   it('stores interactions independently of malformed siblings', async () => {
     const sid = v7()
     const { id: uid } = await createTestUserDirect()

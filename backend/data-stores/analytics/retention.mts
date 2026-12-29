@@ -19,6 +19,7 @@ export const WHOLE_FILE_RETENTION_DAYS = {
   web_page_view: { landing: 365, other: 30 },
   web_click: { landing: 365, other: 30 },
   web_interaction: 30,
+  web_impression: 30,
   auth_sessions: 365,
   contribution_admission: 90,
   api_usage: 90,

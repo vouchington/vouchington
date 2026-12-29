@@ -1,5 +1,7 @@
 'use client'
 
+import { useReaderImpressions, type ReadingList } from '@/lib/api/client/reader-impression'
+
 /**
  * Post list component with infinite scroll
  * Displays a list of post cards, accumulating pages client-side
@@ -12,7 +14,9 @@ import { useListStyle } from '@/lib/preferences/use-list-style'
 import { usePostListReturn } from './use-post-list-return'
 import type { PaginatedListParams } from '@/hooks/use-paginated-list'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
-import { useState } from 'react'
+import { useComposedRefs } from '@radix-ui/react-compose-refs'
+import { useContext, useState } from 'react'
+import { ProfileBlockContext } from '@/components/users/profile-block-context'
 // ast-grep-ignore: web-no-raw-api-response-client-boundary -- PostList owns browser pagination and merges every response sidecar across server and client-fetched pages.
 import type { PostsResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -21,6 +25,7 @@ import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-ne
 const AGENT_EXCLUDED_POST_TYPES = new Set(['article', 'blog_post'])
 
 interface PostListProps {
+  impressions?: ReadingList
   data: PostsResponseBody
   /** API endpoint for fetching subsequent pages, e.g. '/api/v1/posts' */
   nextPageEndpoint?: string
@@ -36,6 +41,7 @@ interface PostListProps {
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
 
 export function PostList({
+  impressions,
   data,
   nextPageEndpoint = '',
   nextPageParams = EMPTY_PAGE_PARAMS,
@@ -78,6 +84,16 @@ export function PostList({
       return []
     return [{ result, post, priority: index === 0 }]
   })
+  const profile = useContext(ProfileBlockContext)
+  const observeList = useReaderImpressions(
+    impressions?.list_kind === 'profile_posts'
+      ? { ...impressions, list_id: profile?.userId }
+      : impressions,
+    'post',
+    resetKey,
+    visibleRows.map(({ post }) => post.id),
+  )
+  const listRef = useComposedRefs<HTMLDivElement>(list, observeList)
   const canLoadMore = hasNextPage && !!nextPageEndpoint && !!endCursor
   return (
     <InfiniteScroll
@@ -103,7 +119,7 @@ export function PostList({
         {
           /* ast-grep-ignore: web-clickable-needs-pointer -- Only descendant links act on clicks (vouchington-tooling#1085). */
           <div
-            ref={list}
+            ref={listRef}
             onClickCapture={remember}
             className='space-y-4'
           >

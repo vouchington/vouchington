@@ -18,6 +18,27 @@ export type AnalyticsEvent =
     }
   | ({ type: 'click' } & ClickFields)
   | InteractionEvent
+  | ({ type: 'impression' } & ImpressionFields)
+
+export interface ImpressionFields {
+  list_kind:
+    | 'news'
+    | 'feed_news'
+    | 'topic_news'
+    | 'community_news'
+    | 'posts'
+    | 'feed_posts'
+    | 'community_posts'
+    | 'topic_posts'
+    | 'profile_posts'
+    | 'topics'
+    | 'sources'
+    | 'communities'
+  list_id?: string
+  item_kind: 'rss_feed_item' | 'post' | 'topic' | 'rss_feed' | 'community'
+  item_id: string
+  position: number
+}
 
 export const INTERACTION_TEXT_LIMIT = 500
 

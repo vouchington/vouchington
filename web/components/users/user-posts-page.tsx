@@ -35,6 +35,7 @@ export async function renderUserPostsPage({
   const list = await renderStreamedSection(!!currentUser, request, t, data => (
     <ProfilePostsVisibility>
       <PostList
+        impressions={{ list_kind: 'profile_posts' }}
         data={data}
         nextPageEndpoint='/api/v1/posts'
         nextPageParams={queryParams}
