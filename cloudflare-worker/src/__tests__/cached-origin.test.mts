@@ -228,7 +228,7 @@ describe('CachedOrigin.fetch', () => {
     )
     const taggedResponse = await origin.fetch(new Request('https://voucha.ai/user/alice'))
     expect(taggedResponse.headers.get('Cache-Tag')).toBe('user:alice,legal-removal')
-    const fallbackResponse = await origin.fetch(new Request('https://voucha.ai/'))
+    const fallbackResponse = await origin.fetch(new Request('https://voucha.ai/about'))
     expect(fallbackResponse.headers.get('Cache-Tag')).toBe('html,legal-removal')
   })
 

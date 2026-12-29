@@ -29,8 +29,8 @@ For protected staging, the private runner calls `checkPublicCache(origin, send)`
 approved staging gate transport. Do not supply session cookies or overrides. This monitor requests
 `/explore` and `/api/v1/countries` twice each, draining the first response before the next request.
 Enable the check only when the web origin permits shared caching of the Explore index.
-The homepage stays private.
-It has no fault controls. The [staging canary](../../../operations/cloudflare-worker-staging-auth.md)
+Home has a separate [completion check](../../architecture/anon-html-edge-caching-csp.md#home-misses).
+The monitor has no fault controls. The [staging canary](../../../operations/cloudflare-worker-staging-auth.md)
 remains the place to exercise faults.
 
 On those two anonymous paths the gateway sends a fresh random probe to the cache entrypoint.

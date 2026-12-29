@@ -189,3 +189,18 @@ describe('topic sources outside a streaming route', () => {
     },
   )
 })
+
+describe('home sidebar', () => {
+  it('acknowledges an empty home aside but never a missing topic', async () => {
+    const read = vi.mocked(getTrendingTopics, { partial: true })
+    read.mockResolvedValueOnce({ results: [], topics: {} })
+    const empty = await TrendingTopicsAside({ home: true })
+    expect(renderToStaticMarkup(empty)).toContain('data-voucha-home-aside="ready"')
+    read.mockResolvedValueOnce({
+      results: [{ id: 'missing', trending_score: 1, post_tag_count: 1, rss_item_tag_count: 0 }],
+      topics: {},
+    })
+    const incomplete = await TrendingTopicsAside({ home: true })
+    expect(renderToStaticMarkup(incomplete)).not.toContain('data-voucha-home-aside')
+  })
+})

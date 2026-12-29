@@ -43,6 +43,11 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
+// A missing sidecar can drop a row during projection without rejecting the read.
+function preview<T>(results: readonly unknown[], rows: T[] | null) {
+  return { rows, complete: rows?.length === results.length }
+}
+
 export default async function Home() {
   const currentUser = await getCurrentUser()
   if (currentUser !== null) {
@@ -55,13 +60,13 @@ export default async function Home() {
   const platformStatsPromise = getPlatformStats().then(projectPlatformStats)
   const trendingTopicsPromise = getTrendingTopics({
     searchParams: { limit: 6, time_range: 'week' },
-  }).then(projectTrendingTopics)
+  }).then(data => preview(data.results, projectTrendingTopics(data)))
   const trendingCommunitiesPromise = getTrendingCommunities({
     searchParams: { limit: 5, sort: 'discovery' },
-  }).then(projectTopCommunities)
+  }).then(data => preview(data.results, projectTopCommunities(data)))
   const trendingReferralProgramsPromise = getTrendingReferralPrograms({
     searchParams: { limit: 5 },
-  }).then(projectTopReferralPrograms)
+  }).then(data => preview(data.results, projectTopReferralPrograms(data)))
   const [t, uiLocale, trendingFeeds, stats, topics, communities, programs] = await Promise.all([
     getTranslations(),
     getResolvedUiLocale(),
@@ -75,12 +80,17 @@ export default async function Home() {
 
   return (
     <PageWithAside
-      aside={DiscoveryAsides}
+      aside={<DiscoveryAsides home />}
       showFooter={false}
     >
       <div
         className='space-y-8 py-8'
         data-pw='localization-smoke-home-page'
+        data-voucha-home={
+          feeds && stats && topics?.complete && communities?.complete && programs?.complete
+            ? 'ready'
+            : undefined
+        }
       >
         <AnonymousStructuredDataScript data={createOrganizationSchema()} />
         <AnonymousStructuredDataScript data={createWebSiteSchema()} />
@@ -121,7 +131,7 @@ export default async function Home() {
           </p>
           <div className='mt-4'>
             <TrendingTopicsPreview
-              data={topics}
+              data={topics?.rows ?? null}
               t={t}
               uiLocale={uiLocale}
             />
@@ -152,7 +162,7 @@ export default async function Home() {
           </p>
           <div className='mt-4'>
             <TopCommunities
-              data={communities}
+              data={communities?.rows ?? null}
               t={t}
             />
           </div>
@@ -166,7 +176,7 @@ export default async function Home() {
           </p>
           <div className='mt-4'>
             <TopReferralPrograms
-              data={programs}
+              data={programs?.rows ?? null}
               t={t}
             />
           </div>

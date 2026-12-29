@@ -6,6 +6,7 @@ import {
 import { isValidCacheTag } from '@vouchington/utils/cache-tags'
 import {
   edgeErrorResponse,
+  parseSafeCacheVary,
   finalizeCachedOriginResponse as finalizeEdgeCachedOriginResponse,
 } from '@vouchington/edge'
 import { getCacheTtlSecondsForAudience, type CacheAudience } from './cache-policy.mts'
@@ -17,6 +18,7 @@ import { WORKER_REQUEST_CONFIG } from './request-config.mts'
 import { RSS_ROUTE_RE, type RouteTarget } from './routing.mts'
 import type { Env } from './types.mts'
 import { isHtmlResponse, isInvalidWebDocumentResponse } from './web-document-response.mts'
+import { holdHomeDocument } from './home-document.mts'
 import { isCachePlaceholderNonceValid } from './env-validation.mts'
 
 // The proxy can check credentials and route before rendering, but only the renderer
@@ -53,23 +55,40 @@ async function hasReadyRoot(response: Response): Promise<boolean> {
 // Only an explicitly acknowledged, credential-free document fill can replace Next's
 // dynamic rendering default. Other private directives and the edge package's checks
 // for Set-Cookie and unsupported Vary dimensions still apply.
-async function prepareDocument(response: Response, env: Env): Promise<Response> {
-  if (!response.headers.has('x-voucha-public-document')) return response
+async function prepareDocument(
+  response: Response,
+  env: Env,
+  pathname: string,
+  signal?: AbortSignal,
+): Promise<Response> {
+  if (pathname !== '/' && !response.headers.has('x-voucha-public-document')) return response
   const headers = new Headers(response.headers)
+  let body: BodyInit | null | undefined
+  let ready = false
   if (
-    headers.get('x-voucha-public-document') === '1' &&
+    headers.get('x-voucha-public-document') === (pathname === '/' ? 'home' : '1') &&
     response.status === 200 &&
     isHtmlResponse(response) &&
     isCachePlaceholderNonceValid(env.CACHE_PLACEHOLDER_NONCE) &&
     headers.get('cache-control') === 'private, no-cache, no-store, max-age=0, must-revalidate' &&
-    (await hasReadyRoot(response))
+    !headers.has('set-cookie') &&
+    parseSafeCacheVary(headers.get('vary'), VOUCHA_SAFE_SHARED_CACHE_VARY_TOKENS) !== null
   ) {
+    if (pathname === '/') {
+      const held = await holdHomeDocument(response, signal)
+      body = held.body
+      ready = held.ready && !signal?.aborted
+    } else if (pathname === '/explore' || pathname === '/plans') {
+      ready = await hasReadyRoot(response)
+    }
+  }
+  if (ready) {
     headers.delete('cache-control')
   } else {
     headers.set('cache-control', 'private, no-store')
   }
   headers.delete('x-voucha-public-document')
-  return new Response(response.body, {
+  return new Response(body ?? response.body, {
     status: response.status,
     statusText: response.statusText,
     headers,
@@ -83,6 +102,7 @@ export const finalizeCachedOriginResponse = async (
     cacheTagOverride?: string
     env: Env
     pathname: string
+    signal?: AbortSignal
     target: RouteTarget
   },
 ): Promise<Response> => {
@@ -103,7 +123,9 @@ export const finalizeCachedOriginResponse = async (
     ? [input.cacheTagOverride]
     : [...deriveCacheTags(input.pathname, tagContext), LEGAL_REMOVAL_TAG]
   const response =
-    input.target === 'web' ? await prepareDocument(originResponse, input.env) : originResponse
+    input.target === 'web'
+      ? await prepareDocument(originResponse, input.env, input.pathname, input.signal)
+      : originResponse
   return finalizeEdgeCachedOriginResponse(response, {
     ttlSeconds,
     tags,

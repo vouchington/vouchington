@@ -76,6 +76,7 @@ type CacheDispatchInput = {
   isRsc: boolean
   /** UI locale for anonymous requests and agent-facing `/md/explore` Markdown. Omitted at the default. */
   lang?: UiLocale
+  signal?: AbortSignal
   method: string
   /** Gateway's own request ID (the one echoed to the client as x-request-id).
    * Always relayed as a header so any backend fan-out CachedOrigin's origin fetch
@@ -122,6 +123,7 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
   if (input.canaryFault) dispatchHeaders.set(INTERNAL_CANARY_FAULT_HEADER, input.canaryFault)
   const dispatchRequest = new Request(input.dispatchUrl.toString(), {
     method: input.method,
+    signal: input.signal,
     headers: dispatchHeaders,
     // Fetcher.fetch() (the RPC call below) follows redirects like a normal
     // fetch() by default. Without this, a 3xx CachedOrigin returns (e.g. a

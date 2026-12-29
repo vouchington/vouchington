@@ -48,7 +48,7 @@ export async function loadRootLayoutData() {
       const pathname = list.get('x-pathname')
       // React.cache shares this exact no-argument read with PlansPage, including its rejection.
       if (pathname === '/plans') return !!(await getPlans().catch(() => null))
-      return pathname === '/explore'
+      return pathname === '/' || pathname === '/explore'
     }),
   ])
   return {

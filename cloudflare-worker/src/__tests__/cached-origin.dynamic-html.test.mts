@@ -103,3 +103,135 @@ describe('anonymous dynamic HTML admission', () => {
     expect(backend.headers.get('cache-control')).toBe('private, no-store')
   })
 })
+
+function homeResponse(extra: Record<string, string>, body: BodyInit) {
+  return documentResponse({ [marker]: 'home', ...extra }, body)
+}
+
+const home = { ...input, pathname: '/' }
+const boundary = '<!--$--><!--/$-->'
+const complete = `${
+  ready
+}<body><div data-voucha-home="ready"></div><span hidden="" data-voucha-home-aside="ready"></span>${boundary.repeat(
+  2,
+)}</body></html>`
+const encode = (value: string) => new TextEncoder().encode(value)
+describe('complete home documents', () => {
+  it.each(['anon', 'bot'] as const)(
+    'holds the entire %s fill and preserves tags',
+    async audience => {
+      const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+      const writer = writable.getWriter()
+      const pending = finalizeCachedOriginResponse(homeResponse({}, readable), {
+        ...home,
+        audience,
+      })
+      await writer.write(encode(complete.slice(0, -1)))
+      await writer.write(encode('>'))
+      await writer.close()
+      const response = await pending
+      expect(response.headers.get('cache-control')).toContain(
+        `public, max-age=${audience === 'anon' ? 30 : 86400},`,
+      )
+      expect(response.headers.get('cache-tag')).toBe('html,legal-removal')
+      expect(await response.text()).toBe(complete)
+    },
+  )
+  it.each([
+    complete.slice(0, -1),
+    complete.replace('data-voucha-home=', 'missing='),
+    complete.replace('data-voucha-home-aside=', 'missing='),
+    complete.replace('data-voucha-public-document', 'missing'),
+    complete.replace('<!--$-->', '<!--$!-->'),
+    complete.replace('<!--$-->', '<!--$?-->'),
+    complete.replace(boundary, boundary.repeat(2)),
+    complete.replace(boundary, ''),
+  ])('serves incomplete HTML privately (%#)', async body => {
+    const response = await finalizeCachedOriginResponse(homeResponse({}, body), home)
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(response.headers.has('cache-tag')).toBe(false)
+    expect(await response.text()).toBe(body)
+  })
+  it('switches to private passthrough without losing the prefix or waiting for EOF', async () => {
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+    const writer = writable.getWriter()
+    const pending = finalizeCachedOriginResponse(homeResponse({}, readable), home)
+    await writer.write(encode(complete))
+    await writer.write(new Uint8Array(1024 * 1024))
+    const response = await pending
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    const text = response.text()
+    await writer.write(encode('tail'))
+    await writer.close()
+    expect(await text).toBe(`${complete + '\0'.repeat(1024 * 1024)}tail`)
+  })
+  it('cancels the pending read even when a complete-looking document has arrived', async () => {
+    const abort = new AbortController()
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+    const writer = writable.getWriter()
+    const pending = finalizeCachedOriginResponse(homeResponse({}, readable), {
+      ...home,
+      signal: abort.signal,
+    })
+    await writer.write(encode(complete))
+    abort.abort()
+    expect((await pending).headers.get('cache-control')).toBe('private, no-store')
+  })
+  it('does not convert a broken connection into a cacheable EOF', async () => {
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+    const writer = writable.getWriter()
+    const pending = finalizeCachedOriginResponse(homeResponse({}, readable), home)
+    await writer.write(encode(complete))
+    await writer.abort(new TypeError('disconnected'))
+    const response = await pending
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    await expect(response.text()).rejects.toBeInstanceOf(TypeError)
+  })
+
+  it('requires positive acknowledgement even on an otherwise public home response', async () => {
+    const origin = homeResponse({ 'cache-control': 'public' }, complete)
+    origin.headers.delete(marker)
+    const response = await finalizeCachedOriginResponse(origin, home)
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(await response.text()).toBe(complete)
+  })
+
+  it('rejects a declared length mismatch even at an apparently clean EOF', async () => {
+    const response = await finalizeCachedOriginResponse(
+      homeResponse({ 'content-length': String(complete.length + 1) }, complete),
+      home,
+    )
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(await response.text()).toBe(complete)
+  })
+
+  it.each([
+    ['content-length', '1048577'],
+    ['set-cookie', 'example=value'],
+  ])('does not wait for a disqualifying %s', async (name, value) => {
+    const headers = { [name]: value }
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+    const response = await finalizeCachedOriginResponse(homeResponse(headers, readable), home)
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    const text = response.text()
+    const writer = writable.getWriter()
+    await writer.write(encode(complete))
+    await writer.close()
+    expect(await text).toBe(complete)
+  })
+
+  it('rejects the prefix-only acknowledgement on home', async () => {
+    const result = await finalizeCachedOriginResponse(documentResponse({}, complete), home)
+    expect(result.headers.get('cache-control')).toBe('private, no-store')
+  })
+
+  it('forwards downstream cancellation after crossing the cap', async () => {
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+    const writer = writable.getWriter()
+    const pending = finalizeCachedOriginResponse(homeResponse({}, readable), home)
+    await writer.write(new Uint8Array(1024 * 1024 + 1))
+    const response = await pending
+    await response.body?.cancel('visitor left')
+    await expect(writer.closed).rejects.toBe('visitor left')
+  })
+})

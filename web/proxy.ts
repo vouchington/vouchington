@@ -124,7 +124,11 @@ async function proxy(request: NextRequest) {
   await tagPostDetailCacheFill(response, request, backendUrl, getProxyClientHeaders(request))
 
   if (isPublicDocumentFill(request) && response.headers.get('Vary') !== '*') {
-    response.headers.set('x-voucha-public-document', '1')
+    // A Worker that understands only the opening tag must reject home during rollout.
+    response.headers.set(
+      'x-voucha-public-document',
+      request.nextUrl.pathname === '/' ? 'home' : '1',
+    )
   }
 
   return response

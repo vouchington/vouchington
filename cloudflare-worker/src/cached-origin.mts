@@ -136,6 +136,7 @@ export class CachedOrigin extends WorkerEntrypoint<Env, CachedOriginProps> {
 
     const finalized = await finalizeCachedOriginResponse(originResponse, {
       audience,
+      signal: request.signal,
       env,
       pathname: url.pathname,
       target,

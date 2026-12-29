@@ -6,12 +6,12 @@ import { UpgradeMembershipAside } from '@/components/asides/upgrade-membership-a
 import { AboutVouchaAside } from '@/components/asides/about-voucha-aside'
 import { SequentialAsideSuspense } from '@/components/asides/sequential-aside-suspense'
 
-export function DiscoveryAsides() {
+export function DiscoveryAsides({ home = false }: { home?: boolean }) {
   return (
     <>
       <AboutVouchaAside />
       <SequentialAsideSuspense>
-        <TrendingTopicsAside />
+        <TrendingTopicsAside home={home} />
         <ContributeCtaAside />
         <CreateFirstPostAside />
         <CreateLandingPageAside />

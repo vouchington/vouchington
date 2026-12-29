@@ -50,11 +50,11 @@ vi.mock(import('@/lib/api/server/trending-topics'), () => ({
 }))
 
 vi.mock(import('@/lib/api/server/trending-communities'), () => ({
-  getTrendingCommunities: vi.fn<VitestLooseMock>().mockResolvedValue(null),
+  getTrendingCommunities: vi.fn<VitestLooseMock>().mockResolvedValue({ results: [] }),
 }))
 
 vi.mock(import('@/lib/api/server/trending-referral-programs'), () => ({
-  getTrendingReferralPrograms: vi.fn<VitestLooseMock>().mockResolvedValue(null),
+  getTrendingReferralPrograms: vi.fn<VitestLooseMock>().mockResolvedValue({ results: [] }),
 }))
 
 vi.mock(import('@/components/home/social-mechanics'), () => ({
@@ -116,8 +116,24 @@ describe('Home', () => {
     expect(getRssFeeds).not.toHaveBeenCalled()
   })
 
-  it('renders a primary heading', async () => {
+  it.each([
+    getRssFeeds,
+    getPlatformStats,
+    getTrendingTopics,
+    getTrendingCommunities,
+    getTrendingReferralPrograms,
+  ])('withholds home admission on failed read %#', async read => {
+    vi.mocked(read).mockRejectedValueOnce(new DOMException('Cancelled', 'AbortError'))
     await renderHome()
+    expect(screen.getByRole('heading', { level: 1 }).closest('[data-voucha-home]')).toBeNull()
+  })
+
+  it('acknowledges healthy previews including empty results', async () => {
+    await renderHome()
+    expect(screen.getByRole('heading', { level: 1 }).closest('[data-voucha-home]')).toHaveAttribute(
+      'data-voucha-home',
+      'ready',
+    )
     expect(
       screen.getByRole('heading', {
         level: 1,

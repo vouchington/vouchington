@@ -11,7 +11,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65_535) {
 
 // The Explore index only needs root layout config and localization. Leave the
 // plans catalog unavailable to exercise a real fallback render in the same build.
-const layoutConfig = new Map<string, object>([
+const responses = new Map<string, object>([
   [
     '/api/v1/content-limits',
     {
@@ -24,6 +24,21 @@ const layoutConfig = new Map<string, object>([
   ],
   ['/api/v1/feature-flags', { flags: {}, overrides: {} }],
   ['/api/v1/captcha-config', { always_approve: false }],
+  [
+    '/api/v1/platform-stats',
+    { experience_count: 22, topic_count: 23, review_count: 24, hostname_count: 25 },
+  ],
+  ['/api/v1/rss-feeds', { results: [] }],
+  [
+    '/api/v1/trending-topics',
+    {
+      results: [{ id: 'a' }],
+      topics: { a: { id: 'a', name: 'Smoke topic', topic_type: 'topic', slug: 'smoke' } },
+      topics_metrics: {},
+    },
+  ],
+  ['/api/v1/communities', { results: [] }],
+  ['/api/v1/topics', { results: [] }],
 ])
 
 const server = createServer((request, response) => {
@@ -36,9 +51,9 @@ const server = createServer((request, response) => {
     response.writeHead(200).end('ready')
     return
   }
-  const layout = layoutConfig.get(url.pathname)
-  if (layout) {
-    response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(layout))
+  const data = responses.get(url.pathname)
+  if (data) {
+    response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(data))
     return
   }
   if (url.pathname === '/api/v1/hacker-news-config') {

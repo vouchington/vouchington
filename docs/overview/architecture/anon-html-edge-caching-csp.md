@@ -60,21 +60,48 @@ Only a deployed repeat request can prove a platform hit. Local Wrangler calls th
 on every dispatch.
 
 The gateway strips client request-kind headers and supplies `cache-fill` only on the shared path.
-The [web proxy](../../../web/proxy.ts) sets `x-voucha-public-document: 1` on credential-free
-GET fills of [two routes](../../../web/lib/api/server/public-document.ts). The Explore index
+The [web proxy](../../../web/proxy.ts) sets `x-voucha-public-document` on credential-free
+GET fills of [three routes](../../../web/lib/api/server/public-document.ts). The Explore index
 uses only the root layout's data. Plans also reads the membership catalog. React's request
 cache shares that exact read and its failure with the page.
 
 The [root layout](../../../web/app/root-layout-data.ts) marks the opening HTML tag only
-after config, translations and page data load without a fallback. The Worker checks the exact
+after config, translations and any Plans catalog read succeed. The Worker checks the exact
 opening bytes and consumes the header before storage. Later markup cannot opt in a page.
 A missing or changed prefix leaves the response private. Only a 200 HTML response with a
 configured placeholder and the exact Next.js policy above can shed that policy. A different
 directive, new cookie or unsupported Vary still prevents storage. Browser HTML remains no-store.
 
-Home, post lists, detail pages, topic tabs, search and landing pages can have independently
-streamed reads. A failure can still produce a 200 page with empty sections. Keep those routes
-private for both people and bots until [the renderer can confirm completion](https://github.com/vouchington/vouchington/issues/10825).
+### Home misses
+
+On a credential-free HTML fill of `/`, the [Worker](../../../cloudflare-worker/src/home-document.mts)
+waits for the complete page before sending the first byte. That costs the first visitor the
+remaining render and transfer time. A hit still skips the entrypoint. Explore and Plans still
+stream after the prefix check, and bypasses stream directly.
+
+The proxy sends `home` for this route. Workers that only understand the `1` signal used by
+Explore and Plans will reject it during rollout. The home preview marker requires RSS, stats,
+trending topics, communities and referral programs.
+The sidebar marks its separate five-topic read, including a successful empty result. Missing
+entities during projection prevent admission. Both markers must appear in the rendered HTML.
+The Worker also requires clean EOF, the closing document tags, a matching declared length when
+present, and exactly the two completed Suspense boundaries observed in the production smoke build.
+A pending boundary or client-rendered fallback vetoes the fill even if the data markers arrived.
+If the renderer changes its envelope or a section adds Suspense, inspect the production response
+and its failure cases before revising the check. Include new optional reads in the success markers.
+
+The hold is capped at 1 MiB of origin bytes. Larger responses stream privately with any held
+prefix replayed first. Cancellation or a read error prevents storage. A complete fallback still
+reaches its visitor. Only the existing CachedOrigin cache stores the placeholder document,
+with the same audience and locale keys and legal-removal purges.
+
+Keep fills tied to the request lifetime. The gateway passes the request signal to CachedOrigin.
+On the February 2026 compatibility date, set
+[`enable_request_signal`](https://developers.cloudflare.com/workers/configuration/compatibility-flags/)
+in the deployment as in local Wrangler so disconnects also trigger explicit reader cancellation.
+
+Post lists, detail pages, topic tabs, search and landing pages remain private pending
+[separate completion checks](https://github.com/vouchington/vouchington/issues/10825).
 
 ## Exclusions
 

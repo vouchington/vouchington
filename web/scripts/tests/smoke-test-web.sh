@@ -159,7 +159,7 @@ echo "✓ Homepage working correctly"
 
 # Use the real standalone response, including any headers added by the Next runtime.
 node "$REPO_ROOT/cloudflare-worker/scripts/check-html-cache-fill.mts" "$WEB_PORT"
-echo "Verified shared Explore and private degraded Plans HTML."
+echo "Verified shared home and Explore and private degraded Plans HTML."
 
 # Send SIGTERM for graceful shutdown (Next.js standalone server handles SIGTERM)
 echo "Shutting down server..."

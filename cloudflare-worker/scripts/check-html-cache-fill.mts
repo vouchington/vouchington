@@ -36,6 +36,18 @@ export async function checkHtmlCacheFill(port: number, send: typeof fetch = fetc
     'Expected placeholder in HTML',
   )
 
+  // Fail closed on a new Suspense boundary or a changed production envelope.
+  const home = await send(new URL('/', origin), options)
+  assert.equal(home.status, 200)
+  const complete = await finalizeCachedOriginResponse(home, {
+    audience: 'anon',
+    env: { CACHE_PLACEHOLDER_NONCE: placeholder },
+    pathname: '/',
+    target: 'web',
+  })
+  assert.match(complete.headers.get('cache-control') ?? '', /^public, max-age=[1-9]/)
+  assert.ok((await complete.text()).includes('trending-topics-aside-heading'))
+
   // The smoke backend deliberately returns 404 for the plans catalog.
   const fallback = await send(new URL('/plans', origin), options)
   assert.equal(fallback.status, 200)

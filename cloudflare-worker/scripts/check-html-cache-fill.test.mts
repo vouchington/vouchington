@@ -13,6 +13,18 @@ describe('standalone document cache smoke check', () => {
           },
         })
       }
+      if (url instanceof URL && url.pathname === '/') {
+        return new Response(
+          '<!DOCTYPE html><html data-voucha-public-document="1" lang="en"><body><div data-voucha-home="ready"><span data-voucha-home-aside="ready">trending-topics-aside-heading</span></div><!--$--><!--/$--><!--$--><!--/$--></body></html>',
+          {
+            headers: {
+              'content-type': 'text/html',
+              'x-voucha-public-document': 'home',
+              'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate',
+            },
+          },
+        )
+      }
       expect(url instanceof URL && url.href).toBe('http://127.0.0.1:3000/explore')
       const headers = new Headers(init?.headers)
       expect(headers.get('x-voucha-request-kind')).toBe('cache-fill')

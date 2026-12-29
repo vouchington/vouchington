@@ -53,6 +53,7 @@ export function decideCacheDispatch(input: {
     canUseCachedOriginForWeb &&
     !isNextImageOptimizerPath(pathname) &&
     !(target === 'backend' && isPrivateBackendRequest(request.headers)) &&
+    !(target === 'web' && pathname === '/' && request.headers.has('authorization')) &&
     !isRsc &&
     cachePolicy.audience !== null &&
     canUseCache(request, cachePolicy.mode) &&

@@ -35,3 +35,26 @@ describe('signed-out API cache dispatch', () => {
     },
   )
 })
+
+describe('signed-out home fills', () => {
+  it.each([
+    [{}, true],
+    [{ authorization: 'Bearer private' }, false],
+    [{ rsc: '1' }, false],
+    [{ accept: 'text/x-component' }, false],
+  ] as const)('checks home credentials and representation (%#)', (headers, eligible) => {
+    const url = new URL('https://voucha.ai/')
+    const decision = decideCacheDispatch({
+      request: new Request(url, { headers }),
+      url,
+      target: 'web',
+      env: { CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars' },
+      botTier: null,
+      deviceToken: null,
+      sessionToken: null,
+      isAuthenticated: false,
+      hasFeatureFlagOverrideCookie: false,
+    })
+    expect(decision.canDispatchToCache).toBe(eligible)
+  })
+})
