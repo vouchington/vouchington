@@ -63,15 +63,20 @@ export function AdditionalDomains({
         onSubmit={onAddHostname}
         className='flex items-end gap-2'
       >
-        <HostnameInput
-          dataPw='additional-domain-input'
-          id='new_hostname'
-          label={t('extracted.manageSource.additionalDomainsSection.additionalDomain_3585853b')}
-          name='new_hostname'
-          placeholder={t(
-            'extracted.manageSource.additionalDomainsSection.eGAlternateDomainCom_409f4680',
-          )}
-        />
+        <fieldset
+          disabled={addingHostname}
+          className='min-w-0 flex-1'
+        >
+          <HostnameInput
+            dataPw='additional-domain-input'
+            id='new_hostname'
+            label={t('extracted.manageSource.additionalDomainsSection.additionalDomain_3585853b')}
+            name='new_hostname'
+            placeholder={t(
+              'extracted.manageSource.additionalDomainsSection.eGAlternateDomainCom_409f4680',
+            )}
+          />
+        </fieldset>
         <Button
           type='submit'
           variant='secondary'

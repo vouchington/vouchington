@@ -78,72 +78,77 @@ export function CopyrightStaffTerritorialReferralFields({
       }}
     >
       <h4 className='font-medium'>Record a referral</h4>
-      <div className='space-y-1'>
-        <Label htmlFor={`dispute-body-${item.id}`}>Dispute settlement body</Label>
-        <Input
-          id={`dispute-body-${item.id}`}
-          maxLength={200}
-          onChange={event => setBodyName(event.target.value)}
-          value={bodyName}
-        />
-      </div>
-      <div className='space-y-1'>
-        <Label htmlFor={`dispute-referred-at-${item.id}`}>Referral date</Label>
-        <Input
-          id={`dispute-referred-at-${item.id}`}
-          onChange={event => setReferredAt(event.target.value)}
-          type='datetime-local'
-          value={referredAt}
-        />
-      </div>
-      <div className='space-y-1'>
-        <Label
-          htmlFor={`dispute-party-${item.id}`}
-          id={`dispute-party-${item.id}-label`}
-        >
-          Party that referred the dispute
-        </Label>
-        <Select
-          onValueChange={value => setParty(value as 'poster' | 'notifier')}
-          value={party}
-        >
-          <SelectTrigger id={`dispute-party-${item.id}`}>
-            <SelectValue placeholder='Choose a party' />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='notifier'>Notifier</SelectItem>
-            {posterOptions.length > 0 && <SelectItem value='poster'>Poster</SelectItem>}
-          </SelectContent>
-        </Select>
-      </div>
-      {party === 'poster' && posterOptions.length > 1 && (
+      <fieldset
+        disabled={pending}
+        className='min-w-0 space-y-3'
+      >
+        <div className='space-y-1'>
+          <Label htmlFor={`dispute-body-${item.id}`}>Dispute settlement body</Label>
+          <Input
+            id={`dispute-body-${item.id}`}
+            maxLength={200}
+            onChange={event => setBodyName(event.target.value)}
+            value={bodyName}
+          />
+        </div>
+        <div className='space-y-1'>
+          <Label htmlFor={`dispute-referred-at-${item.id}`}>Referral date</Label>
+          <Input
+            id={`dispute-referred-at-${item.id}`}
+            onChange={event => setReferredAt(event.target.value)}
+            type='datetime-local'
+            value={referredAt}
+          />
+        </div>
         <div className='space-y-1'>
           <Label
-            htmlFor={`dispute-poster-${item.id}`}
-            id={`dispute-poster-${item.id}-label`}
+            htmlFor={`dispute-party-${item.id}`}
+            id={`dispute-party-${item.id}-label`}
           >
-            Poster
+            Party that referred the dispute
           </Label>
           <Select
-            onValueChange={setPosterId}
-            value={posterId}
+            onValueChange={value => setParty(value as 'poster' | 'notifier')}
+            value={party}
           >
-            <SelectTrigger id={`dispute-poster-${item.id}`}>
-              <SelectValue />
+            <SelectTrigger id={`dispute-party-${item.id}`}>
+              <SelectValue placeholder='Choose a party' />
             </SelectTrigger>
             <SelectContent>
-              {posterOptions.map(poster => (
-                <SelectItem
-                  key={poster.id}
-                  value={poster.id}
-                >
-                  {poster.label}
-                </SelectItem>
-              ))}
+              <SelectItem value='notifier'>Notifier</SelectItem>
+              {posterOptions.length > 0 && <SelectItem value='poster'>Poster</SelectItem>}
             </SelectContent>
           </Select>
         </div>
-      )}
+        {party === 'poster' && posterOptions.length > 1 && (
+          <div className='space-y-1'>
+            <Label
+              htmlFor={`dispute-poster-${item.id}`}
+              id={`dispute-poster-${item.id}-label`}
+            >
+              Poster
+            </Label>
+            <Select
+              onValueChange={setPosterId}
+              value={posterId}
+            >
+              <SelectTrigger id={`dispute-poster-${item.id}`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {posterOptions.map(poster => (
+                  <SelectItem
+                    key={poster.id}
+                    value={poster.id}
+                  >
+                    {poster.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </fieldset>
       <ButtonGroup>
         <Button
           data-pw='copyright-staff-territorial-dispute-referral-submit'

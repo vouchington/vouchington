@@ -52,22 +52,27 @@ export function TotpSetupFlow({
         onSubmit={onStartSetup}
         className='space-y-3'
       >
-        <div className='space-y-1'>
-          <Label htmlFor={setupNameId}>
-            {t('extracted.totpManager.setupFlow.authenticatorNameOptional_4c1f1e74')}
-          </Label>
-          <Input
-            id={setupNameId}
-            value={setupName}
-            onChange={e => setSetupName(e.target.value)}
-            placeholder={t('extracted.totpManager.setupFlow.eGGoogleAuthenticatorAuthy_673df46c')}
-            maxLength={100}
-            data-pw='totp-setup-name-input'
-          />
-          <p className='text-xs text-muted-foreground'>
-            {t('extracted.totpManager.setupFlow.giveThisAuthenticatorANameTo_2ee101ff')}
-          </p>
-        </div>
+        <fieldset
+          disabled={loading}
+          className='min-w-0'
+        >
+          <div className='space-y-1'>
+            <Label htmlFor={setupNameId}>
+              {t('extracted.totpManager.setupFlow.authenticatorNameOptional_4c1f1e74')}
+            </Label>
+            <Input
+              id={setupNameId}
+              value={setupName}
+              onChange={e => setSetupName(e.target.value)}
+              placeholder={t('extracted.totpManager.setupFlow.eGGoogleAuthenticatorAuthy_673df46c')}
+              maxLength={100}
+              data-pw='totp-setup-name-input'
+            />
+            <p className='text-xs text-muted-foreground'>
+              {t('extracted.totpManager.setupFlow.giveThisAuthenticatorANameTo_2ee101ff')}
+            </p>
+          </div>
+        </fieldset>
         <div className='flex gap-2'>
           <Button
             type='submit'

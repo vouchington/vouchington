@@ -53,6 +53,7 @@ export function QuickCreateList({
   }
 
   return (
+    // ast-grep-ignore: web-form-locks-fields-while-saving -- a name typed while the list is created is kept for the next one
     <form
       onSubmit={handleSubmit}
       className='space-y-1 border-t pt-4'

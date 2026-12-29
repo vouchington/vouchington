@@ -26,22 +26,27 @@ export function AddPasskeyForm({
       onSubmit={onAddPasskey}
       className='space-y-3'
     >
-      <div className='space-y-1'>
-        <Label htmlFor='passkey-name'>
-          {t('extracted.passkeyManager.addPasskeyForm.passkeyNameOptional_0100d267')}
-        </Label>
-        <Input
-          id='passkey-name'
-          value={newName}
-          onChange={e => setNewName(e.target.value)}
-          placeholder={t('extracted.passkeyManager.addPasskeyForm.eGMyMacbookIphone_4d12bbf8')}
-          maxLength={100}
-          data-pw='passkey-name-input'
-        />
-        <p className='text-xs text-muted-foreground'>
-          {t('extracted.passkeyManager.addPasskeyForm.giveThisPasskeyANameTo_9e7d832a')}
-        </p>
-      </div>
+      <fieldset
+        disabled={loading}
+        className='min-w-0'
+      >
+        <div className='space-y-1'>
+          <Label htmlFor='passkey-name'>
+            {t('extracted.passkeyManager.addPasskeyForm.passkeyNameOptional_0100d267')}
+          </Label>
+          <Input
+            id='passkey-name'
+            value={newName}
+            onChange={e => setNewName(e.target.value)}
+            placeholder={t('extracted.passkeyManager.addPasskeyForm.eGMyMacbookIphone_4d12bbf8')}
+            maxLength={100}
+            data-pw='passkey-name-input'
+          />
+          <p className='text-xs text-muted-foreground'>
+            {t('extracted.passkeyManager.addPasskeyForm.giveThisPasskeyANameTo_9e7d832a')}
+          </p>
+        </div>
+      </fieldset>
       <div className='flex gap-2'>
         <Button
           type='submit'

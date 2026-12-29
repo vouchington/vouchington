@@ -41,35 +41,40 @@ export function IdentityUsernameSection({
         onSubmit={onSubmit}
         className='mt-3 space-y-3'
       >
-        <div className='space-y-1'>
-          <Label htmlFor='username'>{t('extracted.my.identityForm.username_e3b89e9d')}</Label>
-          <Input
-            id='username'
-            name='username'
-            value={username}
-            onChange={e => {
-              onUsernameChange(e.target.value)
-              usernameAvailability.reset()
-            }}
-            onBlur={() => {
-              if (username !== initialUsername && canCheckUsernameAvailability(username)) {
-                usernameAvailability.onBlur(username)
-              }
-            }}
-            placeholder={t('extracted.my.identityForm.yourUsername_b210fd41')}
-            required={!hasOAuthAccount}
-            minLength={USERNAME_MIN_LENGTH}
-            maxLength={USERNAME_MAX_LENGTH}
-            autoComplete='username'
-            spellCheck={false}
-            autoCapitalize='none'
-            data-pw='identity-username-input'
-          />
-          <SlugAvailability
-            kind='username'
-            state={usernameAvailability.state}
-          />
-        </div>
+        <fieldset
+          disabled={usernameLoading}
+          className='min-w-0'
+        >
+          <div className='space-y-1'>
+            <Label htmlFor='username'>{t('extracted.my.identityForm.username_e3b89e9d')}</Label>
+            <Input
+              id='username'
+              name='username'
+              value={username}
+              onChange={e => {
+                onUsernameChange(e.target.value)
+                usernameAvailability.reset()
+              }}
+              onBlur={() => {
+                if (username !== initialUsername && canCheckUsernameAvailability(username)) {
+                  usernameAvailability.onBlur(username)
+                }
+              }}
+              placeholder={t('extracted.my.identityForm.yourUsername_b210fd41')}
+              required={!hasOAuthAccount}
+              minLength={USERNAME_MIN_LENGTH}
+              maxLength={USERNAME_MAX_LENGTH}
+              autoComplete='username'
+              spellCheck={false}
+              autoCapitalize='none'
+              data-pw='identity-username-input'
+            />
+            <SlugAvailability
+              kind='username'
+              state={usernameAvailability.state}
+            />
+          </div>
+        </fieldset>
         <Button
           type='submit'
           loading={usernameLoading}

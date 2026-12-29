@@ -45,71 +45,75 @@ export function CommunityRaidModeForm({
       onSubmit={onSubmit}
       className='space-y-4 rounded-md border p-4'
     >
-      <div className='grid gap-3 sm:grid-cols-2'>
-        {RESTRICTION_TYPES.map(type => (
-          <div
-            key={type}
-            className='flex items-center gap-2'
-          >
-            <Checkbox
-              id={`raid-mode-${type}`}
-              checked={state.selectedTypes.has(type)}
-              onCheckedChange={(checked: boolean | 'indeterminate') =>
-                onToggle(type, checked === true)
-              }
-            />
-            <Label
-              htmlFor={`raid-mode-${type}`}
-              className='cursor-pointer font-normal'
+      <fieldset
+        disabled={isBusy}
+        className='min-w-0 space-y-4'
+      >
+        <div className='grid gap-3 sm:grid-cols-2'>
+          {RESTRICTION_TYPES.map(type => (
+            <div
+              key={type}
+              className='flex items-center gap-2'
             >
-              {formatRestrictionType(type, t)}
+              <Checkbox
+                id={`raid-mode-${type}`}
+                checked={state.selectedTypes.has(type)}
+                onCheckedChange={(checked: boolean | 'indeterminate') =>
+                  onToggle(type, checked === true)
+                }
+              />
+              <Label
+                htmlFor={`raid-mode-${type}`}
+                className='cursor-pointer font-normal'
+              >
+                {formatRestrictionType(type, t)}
+              </Label>
+            </div>
+          ))}
+        </div>
+
+        <div className='grid gap-3 sm:grid-cols-[14rem_1fr]'>
+          <div className='space-y-2'>
+            <Label htmlFor='raid-mode-duration'>
+              {t('extracted.communities.communityRaidModeForm.duration_4fc52a3c')}
             </Label>
+            <Select
+              value={state.duration}
+              onValueChange={value => onDurationChange(value as DurationValue)}
+            >
+              <SelectTrigger id='raid-mode-duration'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DURATION_OPTIONS.map(option => (
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                  >
+                    {t(option.label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-        ))}
-      </div>
-
-      <div className='grid gap-3 sm:grid-cols-[14rem_1fr]'>
-        <div className='space-y-2'>
-          <Label htmlFor='raid-mode-duration'>
-            {t('extracted.communities.communityRaidModeForm.duration_4fc52a3c')}
-          </Label>
-          <Select
-            value={state.duration}
-            onValueChange={value => onDurationChange(value as DurationValue)}
-          >
-            <SelectTrigger id='raid-mode-duration'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {DURATION_OPTIONS.map(option => (
-                <SelectItem
-                  key={option.value}
-                  value={option.value}
-                >
-                  {t(option.label)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className='space-y-2'>
+            <Label htmlFor='raid-mode-reason'>
+              {t('extracted.communities.communityRaidModeForm.reason_f81ab834')}
+            </Label>
+            <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunityRaidModePanel holds the guard
+              id='raid-mode-reason'
+              data-pw='community-raid-mode-reason'
+              value={state.reason}
+              onChange={event => onReasonChange(event.target.value)}
+              maxLength={1000}
+              rows={2}
+              placeholder={t(
+                'extracted.communities.communityRaidModeForm.optionalReasonForActivatingRaidMode_38fa6ffb',
+              )}
+            />
+          </div>
         </div>
-        <div className='space-y-2'>
-          <Label htmlFor='raid-mode-reason'>
-            {t('extracted.communities.communityRaidModeForm.reason_f81ab834')}
-          </Label>
-          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunityRaidModePanel holds the guard
-            id='raid-mode-reason'
-            data-pw='community-raid-mode-reason'
-            value={state.reason}
-            onChange={event => onReasonChange(event.target.value)}
-            maxLength={1000}
-            rows={2}
-            placeholder={t(
-              'extracted.communities.communityRaidModeForm.optionalReasonForActivatingRaidMode_38fa6ffb',
-            )}
-          />
-        </div>
-      </div>
-
+      </fieldset>
       <Button
         type='submit'
         size='sm'

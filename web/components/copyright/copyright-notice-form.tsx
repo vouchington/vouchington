@@ -116,69 +116,74 @@ export function CopyrightNoticeForm() {
         {t('extracted.actions.thisUsCopyrightProcessIsNot_1d56d677')}
       </p>
       <CopyrightFilerDisclosure currentUser={currentUser} />
-      <LabeledInput
-        id='copyright-name'
-        label={t('extracted.actions.fullLegalName_d25010e8')}
-        value={values.name}
-        onChange={set('name')}
-        required
-      />
-      <LabeledInput
-        id='copyright-contact'
-        label={t('extracted.actions.mailingAddress_88a4628a')}
-        value={values.contact}
-        onChange={set('contact')}
-        required
-      />
-      <LabeledInput
-        id='copyright-email'
-        label={t('extracted.communities.inviteManager.emailAddress_f2488fd4')}
-        type='email'
-        value={values.email}
-        onChange={set('email')}
-        required
-      />
-      <LabeledTextarea
-        id='copyright-work'
-        label={t('extracted.actions.copyrightedWork_b7b0361f')}
-        value={values.work}
-        onChange={set('work')}
-        required
-      />
-      <CopyrightNoticeTargetPicker
-        targets={targets}
-        onChange={setTargets}
-        onUrlDirtyChange={setUrlDirty}
-        maxTargets={maxTargets}
-      />
-      <DeclarationCheckbox
-        id='copyright-good-faith-belief'
-        checked={values.goodFaithBelief}
-        onCheckedChange={checked =>
-          setValues(current => ({ ...current, goodFaithBelief: checked === true }))
-        }
+      <fieldset
+        disabled={pending}
+        className='min-w-0 space-y-6'
       >
-        I have a good-faith belief that use of the material in the manner complained of is not
-        authorized by the copyright owner, its agent, or the law.
-      </DeclarationCheckbox>
-      <DeclarationCheckbox
-        id='copyright-authority-declaration'
-        checked={values.authorityDeclaration}
-        onCheckedChange={checked =>
-          setValues(current => ({ ...current, authorityDeclaration: checked === true }))
-        }
-      >
-        I state that the information in this notice is accurate and, under penalty of perjury, that
-        I am authorized to act on behalf of the owner of an exclusive right that is allegedly
-        infringed.
-      </DeclarationCheckbox>
-      <LabeledInput
-        id='copyright-signature'
-        label={t('extracted.actions.electronicSignature_b5a84eb0')}
-        value={values.signature}
-        onChange={set('signature')}
-        required
-      />
+        <LabeledInput
+          id='copyright-name'
+          label={t('extracted.actions.fullLegalName_d25010e8')}
+          value={values.name}
+          onChange={set('name')}
+          required
+        />
+        <LabeledInput
+          id='copyright-contact'
+          label={t('extracted.actions.mailingAddress_88a4628a')}
+          value={values.contact}
+          onChange={set('contact')}
+          required
+        />
+        <LabeledInput
+          id='copyright-email'
+          label={t('extracted.communities.inviteManager.emailAddress_f2488fd4')}
+          type='email'
+          value={values.email}
+          onChange={set('email')}
+          required
+        />
+        <LabeledTextarea
+          id='copyright-work'
+          label={t('extracted.actions.copyrightedWork_b7b0361f')}
+          value={values.work}
+          onChange={set('work')}
+          required
+        />
+        <CopyrightNoticeTargetPicker
+          targets={targets}
+          onChange={setTargets}
+          onUrlDirtyChange={setUrlDirty}
+          maxTargets={maxTargets}
+        />
+        <DeclarationCheckbox
+          id='copyright-good-faith-belief'
+          checked={values.goodFaithBelief}
+          onCheckedChange={checked =>
+            setValues(current => ({ ...current, goodFaithBelief: checked === true }))
+          }
+        >
+          I have a good-faith belief that use of the material in the manner complained of is not
+          authorized by the copyright owner, its agent, or the law.
+        </DeclarationCheckbox>
+        <DeclarationCheckbox
+          id='copyright-authority-declaration'
+          checked={values.authorityDeclaration}
+          onCheckedChange={checked =>
+            setValues(current => ({ ...current, authorityDeclaration: checked === true }))
+          }
+        >
+          I state that the information in this notice is accurate and, under penalty of perjury,
+          that I am authorized to act on behalf of the owner of an exclusive right that is allegedly
+          infringed.
+        </DeclarationCheckbox>
+        <LabeledInput
+          id='copyright-signature'
+          label={t('extracted.actions.electronicSignature_b5a84eb0')}
+          value={values.signature}
+          onChange={set('signature')}
+          required
+        />
+      </fieldset>
       <CopyrightMisrepresentationWarning kind='notice' />
       <UnsavedChangesGuard dirty={dirty} />
       <TurnstileField turnstile={turnstile} />

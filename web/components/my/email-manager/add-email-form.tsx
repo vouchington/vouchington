@@ -30,24 +30,29 @@ export function AddEmailForm({
       onSubmit={onRequestVerification}
       className='space-y-3'
     >
-      <div className='space-y-1'>
-        <Label htmlFor='new-email'>
-          {t('extracted.emailManager.addEmailForm.newEmailAddress_bb0d06f5')}
-        </Label>
-        <Input
-          id='new-email'
-          name='new-email'
-          type='email'
-          value={newEmail}
-          onChange={e => setNewEmail(e.target.value)}
-          placeholder={t('extracted.emailManager.addEmailForm.youExampleCom_53e6cdc3')}
-          autoComplete='email'
-          inputMode='email'
-          spellCheck={false}
-          autoCapitalize='none'
-          required
-        />
-      </div>
+      <fieldset
+        disabled={loading}
+        className='min-w-0'
+      >
+        <div className='space-y-1'>
+          <Label htmlFor='new-email'>
+            {t('extracted.emailManager.addEmailForm.newEmailAddress_bb0d06f5')}
+          </Label>
+          <Input
+            id='new-email'
+            name='new-email'
+            type='email'
+            value={newEmail}
+            onChange={e => setNewEmail(e.target.value)}
+            placeholder={t('extracted.emailManager.addEmailForm.youExampleCom_53e6cdc3')}
+            autoComplete='email'
+            inputMode='email'
+            spellCheck={false}
+            autoCapitalize='none'
+            required
+          />
+        </div>
+      </fieldset>
       <div className='flex gap-2'>
         <Button
           data-pw='add-email-form-send-verification-code'

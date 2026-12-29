@@ -40,54 +40,59 @@ export function SpendingCategorySection({
         onSubmit={onSpendingSubmit}
         className='space-y-4'
       >
-        <div className='flex items-center gap-2'>
-          <Checkbox
-            id='is_foreign_transaction'
-            checked={isForeignTransaction}
-            onCheckedChange={(checked: boolean | 'indeterminate') =>
-              setIsForeignTransaction(checked === true)
-            }
-          />
-          <Label htmlFor='is_foreign_transaction'>
-            {t('extracted.settings.spendingCategorySection.isForeignTransaction_e9748fbf')}
-          </Label>
-        </div>
-        <div>
-          <Label htmlFor='default_spending_frequency'>
-            {t('extracted.settings.spendingCategorySection.defaultSpendingFrequency_6b4728db')}
-          </Label>
-          <Select
-            value={spendingFrequency}
-            onValueChange={setSpendingFrequency}
-          >
-            <SelectTrigger
-              id='default_spending_frequency'
-              data-pw='default-spending-frequency-trigger'
-              className='mt-1'
+        <fieldset
+          disabled={spendingSaving}
+          className='min-w-0 space-y-4'
+        >
+          <div className='flex items-center gap-2'>
+            <Checkbox
+              id='is_foreign_transaction'
+              checked={isForeignTransaction}
+              onCheckedChange={(checked: boolean | 'indeterminate') =>
+                setIsForeignTransaction(checked === true)
+              }
+            />
+            <Label htmlFor='is_foreign_transaction'>
+              {t('extracted.settings.spendingCategorySection.isForeignTransaction_e9748fbf')}
+            </Label>
+          </div>
+          <div>
+            <Label htmlFor='default_spending_frequency'>
+              {t('extracted.settings.spendingCategorySection.defaultSpendingFrequency_6b4728db')}
+            </Label>
+            <Select
+              value={spendingFrequency}
+              onValueChange={setSpendingFrequency}
             >
-              <SelectValue
-                placeholder={t('extracted.settings.spendingCategorySection.none_b5e7648a')}
-              />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='daily'>
-                {t('extracted.settings.spendingCategorySection.daily_b36c2611')}
-              </SelectItem>
-              <SelectItem value='weekly'>
-                {t('extracted.settings.spendingCategorySection.weekly_29751324')}
-              </SelectItem>
-              <SelectItem
-                value='monthly'
-                data-pw='spending-frequency-monthly'
+              <SelectTrigger
+                id='default_spending_frequency'
+                data-pw='default-spending-frequency-trigger'
+                className='mt-1'
               >
-                {t('extracted.settings.spendingCategorySection.monthly_9b11f6b7')}
-              </SelectItem>
-              <SelectItem value='yearly'>
-                {t('extracted.settings.spendingCategorySection.yearly_6e69b59e')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+                <SelectValue
+                  placeholder={t('extracted.settings.spendingCategorySection.none_b5e7648a')}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='daily'>
+                  {t('extracted.settings.spendingCategorySection.daily_b36c2611')}
+                </SelectItem>
+                <SelectItem value='weekly'>
+                  {t('extracted.settings.spendingCategorySection.weekly_29751324')}
+                </SelectItem>
+                <SelectItem
+                  value='monthly'
+                  data-pw='spending-frequency-monthly'
+                >
+                  {t('extracted.settings.spendingCategorySection.monthly_9b11f6b7')}
+                </SelectItem>
+                <SelectItem value='yearly'>
+                  {t('extracted.settings.spendingCategorySection.yearly_6e69b59e')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </fieldset>
         <Button
           type='submit'
           data-pw='save-spending-category'

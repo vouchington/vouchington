@@ -37,4 +37,25 @@ describe('adding topic aliases with unsent text', () => {
     await waitFor(() => expect(screen.getByLabelText(/Aliases \(/)).toHaveValue(''))
     expect(asksThenStays()).toBe(false)
   })
+
+  it('still asks while the fields are locked for a save, and after it fails', async () => {
+    const save = Promise.withResolvers<never>()
+    vi.mocked(createTopicAliases).mockReturnValue(save.promise)
+    renderWithSiteLink(
+      <AliasesClient
+        topic={makeTopic()}
+        initialData={page}
+      />,
+    )
+    const field = screen.getByLabelText(/Aliases \(/)
+    typeInto(/Aliases \(/, 'one, two')
+    fireEvent.click(screen.getByRole('button', { name: 'Add Aliases' }))
+    await waitFor(() => expect(field).toBeDisabled())
+    expect(asksThenStays()).toBe(true)
+
+    save.reject(new Error('offline'))
+    await waitFor(() => expect(field).toBeEnabled())
+    expect(field).toHaveValue('one, two')
+    expect(asksThenStays()).toBe(true)
+  })
 })
