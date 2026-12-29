@@ -43,7 +43,7 @@ function walk(
     const named = objects.flatMap(object =>
       Object.hasOwn(object.properties, key) ? [object.properties[key]!] : [],
     )
-    const declared = [...named, ...objects.flatMap(object => object.extra)]
+    const declared = named.length ? named : objects.flatMap(object => object.extra)
     // A record's keys are data (ids, slugs), so its paths name the record, not the key.
     const childPath = named.length === 0 && declared.length > 0 ? `${path}{*}` : `${path}.${key}`
     if (declared.length === 0) paths.add(childPath)
@@ -106,7 +106,7 @@ function jsonSchemaShapes(node: ContractNode, seen: Set<unknown>): Shape[] {
     shapes.push(schema.items ? { kind: 'array', items: [child(schema.items)] } : ANY)
   } else if (schema.type === 'object' || properties) {
     const extra = schema.additionalProperties ?? !properties
-    shapes.push(extra === true ? ANY : objectShape(node, properties ?? {}, extra))
+    shapes.push(objectShape(node, properties ?? {}, extra === true ? {} : extra))
   } else if (!schema.type && !('const' in schema) && !schema.enum && variants.length === 0) {
     shapes.push(ANY)
   }

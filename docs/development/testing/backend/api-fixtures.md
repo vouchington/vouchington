@@ -16,6 +16,7 @@ Production validates every contracted request through `validateRequestContract` 
 
 - A route with no success contract is not checked. Missing fields and value types are not checked.
 - A field is declared when any variant of the route declares it, so this does not prove that one audience receives only its own fields. Assert restricted fields per audience in the route's own tests.
+- Named fields use their declared schemas even on open objects. Only keys that no variant names use `additionalProperties`.
 - A path such as `.rss_feed_items{*}.name` names a record whose keys are data.
 - `response-contract-exemptions.mts`, beside it, lists the few fields that are sent but not yet declared, each with its reason.
 

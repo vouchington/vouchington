@@ -108,3 +108,23 @@ describe('response contract enforcement', () => {
     expect(takeResponseContractViolations()).toEqual([])
   })
 })
+
+describe('named fields on open objects', () => {
+  it.each([true, {}, closed({ extra: text })])(
+    'checks named children with additionalProperties %j',
+    additionalProperties => {
+      const schema = { ...closed({ owner: closed({ name: text }) }), additionalProperties }
+      const reply = { owner: { name: 'a', extra: 'b' }, other: { extra: 'c' } }
+
+      expect(findUndeclaredFields([{ ...jsonSchema, schema }], reply)).toEqual(['.owner.extra'])
+    },
+  )
+
+  it('uses a named child before a record from another variant', () => {
+    const record = { ...jsonSchema, schema: { type: 'object', additionalProperties: true } }
+
+    expect(findUndeclaredFields([record, jsonSchema], { owner: { extra: 1 }, other: {} })).toEqual([
+      '.owner.extra',
+    ])
+  })
+})
