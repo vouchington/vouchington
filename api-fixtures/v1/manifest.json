@@ -68714,6 +68714,209 @@
       "source": "backend/api/v1/topics/topic-routes/follow-context-route.mts",
       "statusKnowledge": "default"
     },
+    "GET:/api/v1/topics/:idOrSlug/relation-previews": {
+      "bodyKind": "content",
+      "hash": "b764cfc5764e1dea4b97f37803b137a060f3c0000f4503b0e429cfdc986b07fc",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/topics/:idOrSlug/relation-previews",
+      "schema": {
+        "definitions": {
+          "PageInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "end_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "has_next_page": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "start_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          },
+          "PreviewPage": {
+            "additionalProperties": false,
+            "properties": {
+              "election_votes": {
+                "required": false,
+                "schema": {
+                  "additionalProperties": {
+                    "additionalProperties": {
+                      "type": "unknown"
+                    },
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "entity_relation_elections": {
+                "required": true,
+                "schema": {
+                  "additionalProperties": {
+                    "additionalProperties": {
+                      "type": "unknown"
+                    },
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "entity_relations": {
+                "required": true,
+                "schema": {
+                  "additionalProperties": {
+                    "name": "Relation",
+                    "type": "ref"
+                  },
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "page_info": {
+                "required": true,
+                "schema": {
+                  "name": "PageInfo",
+                  "type": "ref"
+                }
+              },
+              "results": {
+                "required": true,
+                "schema": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "__entity_type": {
+                        "required": true,
+                        "schema": {
+                          "type": "literal",
+                          "value": "entity_relation"
+                        }
+                      },
+                      "id": {
+                        "required": true,
+                        "schema": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "Relation": {
+            "additionalProperties": {
+              "type": "unknown"
+            },
+            "properties": {
+              "id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "object_data": {
+                "required": true,
+                "schema": {
+                  "additionalProperties": {
+                    "type": "unknown"
+                  },
+                  "properties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "category": {
+              "required": true,
+              "schema": {
+                "name": "PreviewPage",
+                "type": "ref"
+              }
+            },
+            "faq": {
+              "required": true,
+              "schema": {
+                "name": "PreviewPage",
+                "type": "ref"
+              }
+            },
+            "landing_page": {
+              "required": true,
+              "schema": {
+                "name": "PreviewPage",
+                "type": "ref"
+              }
+            },
+            "publisher_type": {
+              "required": false,
+              "schema": {
+                "name": "PreviewPage",
+                "type": "ref"
+              }
+            },
+            "related": {
+              "required": true,
+              "schema": {
+                "name": "PreviewPage",
+                "type": "ref"
+              }
+            },
+            "terms_of_service": {
+              "required": true,
+              "schema": {
+                "name": "PreviewPage",
+                "type": "ref"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/topics/topic-routes/relation-previews-route.mts",
+      "statusKnowledge": "default"
+    },
     "GET:/api/v1/topics/:sourceIdOrSlug/merges/:operationId": {
       "bodyKind": "content",
       "hash": "a55022103a94f7ba88a279276fe9b67fa9493f5789047aa1680f02ec0fabe700",
@@ -122371,6 +122574,30 @@
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/web-hostname-blocking-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "none",
+      "backendResponseContractKey": "GET:/api/v1/topics/:idOrSlug/relation-previews",
+      "bodyFile": "responses/native.topics.relation-previews.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.topics.relation-previews",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/topics/__tests__/topic.relation-previews.test.mts"],
+      "path": "/api/v1/topics/topic-3/relation-previews",
+      "responseSchema": {
+        "hash": "ae63cc7c76370567116707c970653ab383a8a56050cdca4fa4b29972e039fb6c",
+        "key": "native.topics.relation-previews"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "topic-3"
+        },
+        "routeTemplate": "/api/v1/topics/:idOrSlug/relation-previews"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-tags-bookmarks-cases.mts"
       },
       "status": 200
     },
