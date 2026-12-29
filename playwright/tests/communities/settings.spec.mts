@@ -128,6 +128,7 @@ test.describe('Community Settings', () => {
     await expect(
       page.locator('[data-sonner-toast]').filter({ hasText: 'Settings saved successfully.' }),
     ).toBeVisible()
+    await expect(page.getByTestId('community-settings-visibility-select')).toContainText('Private')
     await reloadPage(page)
     await expect(page.getByTestId('community-settings-name-input')).toHaveValue(`${name} renamed`)
     await expect(page.getByTestId('community-settings-visibility-select')).toContainText('Private')

@@ -23,6 +23,19 @@ interface CommunitySettingsValues {
   member_invites_allowed_at: boolean
 }
 
+function getSettings(community: Community): CommunitySettingsValues {
+  return {
+    name: community.name,
+    slug: community.slug,
+    markdown: community.markdown || null,
+    visibility: community.visibility,
+    member_roster_visibility: community.member_roster_visibility,
+    list_type: community.list_type ?? null,
+    post_approval_required_at: !!community.post_approval_required_at,
+    member_invites_allowed_at: !!community.member_invites_allowed_at,
+  }
+}
+
 function getChangedSettings(
   values: CommunitySettingsValues,
   saved: CommunitySettingsValues,
@@ -63,16 +76,7 @@ export function useCommunitySettingsForm(
   )
   // Compare with what this form loaded or last saved, not with `community`: a page refresh can
   // bring in another tab's newer values, and the old ones still in the fields would look like edits.
-  const [saved, setSaved] = useState<CommunitySettingsValues>(() => ({
-    name: community.name,
-    slug: community.slug,
-    markdown: community.markdown || null,
-    visibility: community.visibility,
-    member_roster_visibility: community.member_roster_visibility,
-    list_type: community.list_type ?? null,
-    post_approval_required_at: !!community.post_approval_required_at,
-    member_invites_allowed_at: !!community.member_invites_allowed_at,
-  }))
+  const [saved, setSaved] = useState(() => getSettings(community))
   const values: CommunitySettingsValues = {
     name: name.trim(),
     slug,
@@ -88,6 +92,19 @@ export function useCommunitySettingsForm(
   const isArchived = !!community.archived_at
   const dirty = Object.keys(changed).length > 0
 
+  // Another tab may have changed settings this save did not send, so show what is stored now.
+  function showStored(stored: CommunitySettingsValues) {
+    setSaved(stored)
+    setName(stored.name)
+    setSlug(stored.slug)
+    setMarkdown(stored.markdown ?? '')
+    setVisibility(stored.visibility)
+    setMemberRosterVisibility(stored.member_roster_visibility)
+    setListType(stored.list_type ?? 'none')
+    setRequiresPostApproval(stored.post_approval_required_at)
+    setAllowMemberInvites(stored.member_invites_allowed_at)
+  }
+
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     if (isBusy) return
@@ -95,12 +112,13 @@ export function useCommunitySettingsForm(
     setError(null)
     setLoading(true)
     try {
-      await updateCommunity(community.slug, changed)
-      setSaved(values)
+      const response = await updateCommunity(community.slug, changed)
+      const stored = getSettings(response.community)
+      showStored(stored)
       onSuccess(t('extracted.communities.communitySettingsForm.settingsSavedSuccessfully_2bbea710'))
-      if (slug !== community.slug) {
+      if (stored.slug !== community.slug) {
         startNavigation(() => {
-          router.push(createCommunityPathname(slug, '/settings'))
+          router.push(createCommunityPathname(stored.slug, '/settings'))
         })
       } else {
         startNavigation(() => {

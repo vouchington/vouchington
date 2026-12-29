@@ -62,6 +62,25 @@ describe('CommunitySettingsForm saves', () => {
     )
   })
 
+  it('shows the stored settings after a save, including ones another tab changed', async () => {
+    mockUpdateCommunity.mockResolvedValue(
+      makeCommunityResponse({
+        community: { ...community, name: 'Second name', visibility: 'private' },
+      }),
+    )
+    render(<CommunitySettingsForm community={community} />)
+    const visibility = screen.getByRole('combobox', { name: 'Visibility' })
+    expect(visibility).toHaveTextContent('Public')
+    fireEvent.change(screen.getByLabelText('Community Name'), { target: { value: 'Second name' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+
+    await waitFor(() => expect(visibility).toHaveTextContent('Private'))
+    expect(screen.getByLabelText('Community Name')).toHaveValue('Second name')
+    expect(mockUpdateCommunity).toHaveBeenCalledExactlyOnceWith('my-community', {
+      name: 'Second name',
+    })
+  })
+
   it('locks the fields during a save and keeps the text when it fails', async () => {
     const save = Promise.withResolvers<Awaited<ReturnType<typeof updateCommunity>>>()
     mockUpdateCommunity.mockReturnValueOnce(save.promise)
