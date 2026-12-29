@@ -1,7 +1,8 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
-import { useEffect, useEffectEvent, useReducer } from 'react'
+import { useEffect, useEffectEvent, useReducer, useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -68,7 +69,6 @@ export function DisputeReviewDialog({
   topicId,
 }: DisputeReviewDialogProps) {
   const t = useTranslations()
-  const dismiss = useGuardedDismissal(onOpenChange)
   const [state, dispatch] = useReducer(reducer, {
     reason: '',
     claimText: '',
@@ -77,6 +77,12 @@ export function DisputeReviewDialog({
     submitted: false,
   })
   const turnstile = useTurnstileToken('disputes.create')
+
+  const [closedWhileSending, setClosedWhileSending] = useState(false)
+  const dismiss = useGuardedDismissal(next => {
+    setClosedWhileSending(!next && state.loading)
+    onOpenChange(next)
+  })
 
   // Only closing starts a reset. Settling while hidden must preserve the result for reopening.
   const isSending = useEffectEvent(() => state.loading)
@@ -121,37 +127,48 @@ export function DisputeReviewDialog({
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={dismiss.handleOpenChange}
-    >
-      <DialogContent
-        onFocusCapture={dismiss.handleFocusCapture}
-        data-pw='dispute-review-dialog'
-        onInteractOutside={dismiss.handleSelectDialogOutside}
+    <>
+      <UnsavedChangesGuard
+        dirty={
+          !open &&
+          closedWhileSending &&
+          !state.loading &&
+          !state.submitted &&
+          state.claimText !== ''
+        }
+      />
+      <Dialog
+        open={open}
+        onOpenChange={dismiss.handleOpenChange}
       >
-        <DialogHeader>
-          <DialogTitle>
-            {t('extracted.disputes.disputeReviewDialog.disputeThisReview_a42b99e3')}
-          </DialogTitle>
-          <DialogDescription>
-            {t('extracted.disputes.disputeReviewDialog.fileAFormalDisputeAsThe_6face10d')}
-          </DialogDescription>
-        </DialogHeader>
-        <DisputeForm
-          dismissal={dismiss.guard}
-          submitted={state.submitted}
-          reason={state.reason}
-          claimText={state.claimText}
-          loading={state.loading}
-          error={state.error}
-          turnstile={turnstile}
-          onReasonChange={v => dispatch({ type: 'set_reason', value: v })}
-          onClaimTextChange={v => dispatch({ type: 'set_claim_text', value: v })}
-          onSubmit={handleSubmit}
-          onClose={handleClose}
-        />
-      </DialogContent>
-    </Dialog>
+        <DialogContent
+          onFocusCapture={dismiss.handleFocusCapture}
+          data-pw='dispute-review-dialog'
+          onInteractOutside={dismiss.handleSelectDialogOutside}
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {t('extracted.disputes.disputeReviewDialog.disputeThisReview_a42b99e3')}
+            </DialogTitle>
+            <DialogDescription>
+              {t('extracted.disputes.disputeReviewDialog.fileAFormalDisputeAsThe_6face10d')}
+            </DialogDescription>
+          </DialogHeader>
+          <DisputeForm
+            dismissal={dismiss.guard}
+            submitted={state.submitted}
+            reason={state.reason}
+            claimText={state.claimText}
+            loading={state.loading}
+            error={state.error}
+            turnstile={turnstile}
+            onReasonChange={v => dispatch({ type: 'set_reason', value: v })}
+            onClaimTextChange={v => dispatch({ type: 'set_claim_text', value: v })}
+            onSubmit={handleSubmit}
+            onClose={handleClose}
+          />
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
