@@ -112,6 +112,14 @@ describe('checkout workflow policy', () => {
     expect(await checkoutViolations(initialCheckout + retryCheckout)).toEqual([])
   })
 
+  it('rejects a retry that disables the workflow transfer limit', async () => {
+    const steps = `${initialCheckout}${retryCheckout}        env: { GIT_HTTP_LOW_SPEED_LIMIT: '0' }
+`
+    expect(await checkoutViolations(steps)).toEqual([
+      `${checkoutPath} must set GIT_HTTP_LOW_SPEED_LIMIT=1 and GIT_HTTP_LOW_SPEED_TIME=15`,
+    ])
+  })
+
   it('rejects a checkout with its retry removed', async () => {
     expect(await checkoutViolations(initialCheckout)).toEqual([
       `${checkoutPath}#tests must retry checkout step 1 once on failure`,
