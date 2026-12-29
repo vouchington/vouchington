@@ -4002,6 +4002,9 @@ importers:
       '@services/topics':
         specifier: workspace:^
         version: link:../services/topics
+      '@services/totp':
+        specifier: workspace:^
+        version: link:../services/totp
       '@services/trending-topics':
         specifier: workspace:^
         version: link:../services/trending-topics
@@ -4035,6 +4038,9 @@ importers:
       '@services/web-search':
         specifier: workspace:^
         version: link:../services/web-search
+      '@ts-shared/deploy-environment':
+        specifier: workspace:^
+        version: link:../../ts-shared/deploy-environment
       '@ts-shared/utils':
         specifier: workspace:^
         version: link:../../ts-shared/utils
@@ -4071,6 +4077,9 @@ importers:
       '@workers/openai-moderation':
         specifier: workspace:^
         version: link:../workers/openai-moderation
+      otpauth:
+        specifier: ^9.6.0
+        version: 9.6.0
       oxfmt:
         specifier: ^0.84.0
         version: 0.84.0
