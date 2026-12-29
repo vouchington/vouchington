@@ -106,8 +106,8 @@ export function vitestProjectCommandPolicyViolations(
 
   const portability = requireSource('.github/workflows/tests-portability.yml')
   if (portability !== undefined) {
-    const invocations = commands(portability).filter(
-      run => run.trim() === 'node ci/run-bun-portability.mts',
+    const invocations = commands(portability).flatMap(run =>
+      Array.from(run.matchAll(/node ci\/run-bun-portability\.mts/g)),
     )
     if (invocations.length !== 1)
       violations.push('tests-portability must invoke its suite exactly once')

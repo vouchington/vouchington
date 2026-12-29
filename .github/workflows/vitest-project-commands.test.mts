@@ -14,6 +14,15 @@ describe('durable Vitest workflow command policy fixtures', () => {
     ).toEqual([])
   })
 
+  it('detects another portability invocation inside a multi-command step', () => {
+    const sources = createVitestProjectCommandFixture()
+    sources['.github/workflows/tests-portability.yml'] +=
+      '      - run: |\n          echo repeat\n          node ci/run-bun-portability.mts\n'
+    expect(vitestProjectCommandPolicyViolations(sources, registeredWorkflowProjects)).toEqual([
+      'tests-portability must invoke its suite exactly once',
+    ])
+  })
+
   it('rejects an individual test-file selector', () => {
     const sources = createVitestProjectCommandFixture()
     sources['.github/workflows/tests-web.yml'] = sources[
