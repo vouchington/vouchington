@@ -1,0 +1,79 @@
+name: Public cache reuse
+
+on:
+  schedule:
+    - cron: '37 * * * *'
+  # Manual diagnostics never send traffic to production.
+  workflow_dispatch:
+
+concurrency:
+  group: public-cache
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '15'
+
+jobs:
+  staging:
+    if: github.ref == 'refs/heads/main' && github.repository == 'vouchington/vouchington'
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      - &retry
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome != 'success'
+        with:
+          persist-credentials: false
+        timeout-minutes: 1
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        timeout-minutes: 2
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Sample signed-out staging
+        id: sample
+        timeout-minutes: 2
+        env:
+          STAGING_PROBE_BASIC_AUTH_CREDENTIALS: ${{ secrets.STAGING_PROBE_BASIC_AUTH_CREDENTIALS }}
+        run: node ci/public-cache.mts staging
+      - &report
+        name: Reconcile the cache tracking issue
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ steps.sample.outputs.result }}
+          SAMPLES: ${{ steps.sample.outputs.samples }}
+        run: bash .github/workflows/public-cache-report.sh
+
+  production:
+    if: github.event_name == 'schedule' && github.repository == 'vouchington/vouchington'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - *checkout
+      - *retry
+      - *node
+      - name: Sample signed-out production
+        id: sample
+        timeout-minutes: 2
+        run: node ci/public-cache.mts production
+      - *report

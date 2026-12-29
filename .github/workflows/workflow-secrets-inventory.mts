@@ -46,6 +46,11 @@ export interface SecretInventoryEntry {
 }
 
 export const SECRET_INVENTORY = {
+  STAGING_PROBE_BASIC_AUTH_CREDENTIALS: {
+    provisioned: true,
+    requiredEnvironment: 'staging',
+    notes: 'Read-only staging gate for the scheduled signed-out cache probe on main.',
+  },
   AWS_TEST_ROLE_ARN: {
     provisioned: true,
     notes: 'AWS role used by credentialed tests and validation builds (repo secret).',
