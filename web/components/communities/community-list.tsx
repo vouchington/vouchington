@@ -5,6 +5,7 @@
  * Displays a grid of community cards, accumulating pages client-side
  */
 
+import { useState } from 'react'
 import { CommunityCard } from './community-card'
 import { getPaginatedPage } from '@/lib/api/client'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
@@ -41,11 +42,25 @@ export function CommunityList({
     refreshLoadedPages,
   } = usePaginatedList(data, nextPageEndpoint, nextPageParams)
 
+  const [refresh, setRefresh] = useState<{ key: symbol; pending: boolean }>()
   // A route refresh updates only the server page. Replay the cursor chain for later cards.
-  function refreshDirectory() {
-    return refreshLoadedPages(() =>
+  async function refreshDirectory() {
+    const request = { key: resetKey, pending: true }
+    setRefresh(request)
+    await refreshLoadedPages(() =>
       getPaginatedPage<CommunitiesSearchResponseBody>(nextPageEndpoint, nextPageParams),
     )
+    setRefresh(current => (current === request ? { key: resetKey, pending: false } : current))
+  }
+
+  async function continueDirectory() {
+    if (fetchError && refresh?.key === resetKey) {
+      await refreshDirectory()
+      // Retrying a failed refresh did not consume the next cursor.
+      return false
+    }
+    setRefresh(undefined)
+    return loadMore()
   }
 
   const allResults = mergePageResultsById(pages)
@@ -65,8 +80,8 @@ export function CommunityList({
     <InfiniteScroll
       hasNextPage={canLoadMore}
       endCursor={endCursor}
-      onLoadMore={loadMore}
-      loadingMore={loadingMore}
+      onLoadMore={continueDirectory}
+      loadingMore={loadingMore || (refresh?.key === resetKey && refresh.pending)}
       fetchError={fetchError}
       clearError={clearError}
       resetKey={resetKey}
