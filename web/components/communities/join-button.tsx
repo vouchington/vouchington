@@ -37,7 +37,8 @@ export default function JoinButton({
   const { refresh } = useRouter()
   const pathname = usePathname()
   const { currentUser } = useAuth()
-  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const loading = saving || joinFocus?.pending === true
   const [memberOverride, setMemberOverride] = useState<boolean | null>(null)
   const membershipKey = `${communitySlug}:${membership == null}:${membership?.removed_at ?? ''}`
   const [seenMembershipKey, setSeenMembershipKey] = useState(membershipKey)
@@ -125,7 +126,7 @@ export default function JoinButton({
   }
 
   async function changeMembership(joining: boolean) {
-    setLoading(true)
+    setSaving(true)
     try {
       const mutate = joining ? joinCommunity : leaveCommunity
       await mutate(communitySlug)
@@ -147,7 +148,7 @@ export default function JoinButton({
           : t('extracted.actions.failedToLeaveCommunityPleaseTry_a4565db9'),
       })
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }
 

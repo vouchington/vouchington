@@ -17,6 +17,7 @@ import type JoinButtonComponent from './join-button'
 const JoinButton = dynamic<Parameters<typeof JoinButtonComponent>[0]>(() => import('./join-button'))
 
 interface CommunityCardProps {
+  refreshDirectory?: () => Promise<void>
   community: Pick<
     Community,
     | 'slug'
@@ -39,6 +40,7 @@ interface CommunityCardProps {
 }
 
 export function CommunityCard({
+  refreshDirectory,
   community,
   metrics,
   membership,
@@ -47,7 +49,7 @@ export function CommunityCard({
   hideJoinButton = false,
 }: CommunityCardProps) {
   const t = useTranslations()
-  const { replacement, refresh } = useRejectedJoinFocus()
+  const { replacement, refresh, pending } = useRejectedJoinFocus(refreshDirectory)
   const isMember = membership != null && membership.removed_at == null
 
   const metricsParts: string[] = []
@@ -134,7 +136,7 @@ export function CommunityCard({
           )}
           {!hideJoinButton && !community.archived_at && (
             <JoinButton
-              joinFocus={{ replacement, refresh }}
+              joinFocus={{ replacement, refresh, pending }}
               communitySlug={community.slug}
               visibility={community.visibility}
               membership={membership}

@@ -6,6 +6,7 @@
  */
 
 import { CommunityCard } from './community-card'
+import { getPaginatedPage } from '@/lib/api/client'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { EmptyState } from '@/components/shared/empty-state'
 import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginated-list'
@@ -28,8 +29,24 @@ export function CommunityList({
   nextPageParams = EMPTY_PAGE_PARAMS,
 }: CommunityListProps) {
   const t = useTranslations()
-  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(data, nextPageEndpoint, nextPageParams)
+  const {
+    pages,
+    hasNextPage,
+    endCursor,
+    loadMore,
+    loadingMore,
+    fetchError,
+    clearError,
+    resetKey,
+    refreshLoadedPages,
+  } = usePaginatedList(data, nextPageEndpoint, nextPageParams)
+
+  // A route refresh updates only the server page. Replay the cursor chain for later cards.
+  function refreshDirectory() {
+    return refreshLoadedPages(() =>
+      getPaginatedPage<CommunitiesSearchResponseBody>(nextPageEndpoint, nextPageParams),
+    )
+  }
 
   const allResults = mergePageResultsById(pages)
   const allCommunities = mergeRecords(pages, page => page.communities)
@@ -68,6 +85,7 @@ export function CommunityList({
         {visibleCommunities.map(community => (
           <CommunityCard
             key={community.id}
+            refreshDirectory={pages[0]?.communities[community.id] ? undefined : refreshDirectory}
             community={community}
             metrics={allMetrics[community.id]}
             membership={allMemberships[community.id]}
