@@ -115448,7 +115448,10 @@
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "native.admin.stripe-reviews.page",
       "method": "GET",
-      "migratedFrom": ["backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"],
+      "migratedFrom": [
+        "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.mts",
+        "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"
+      ],
       "path": "/api/v1/admin/membership-stripe-purchase-collision-reviews",
       "pending": true,
       "query": {
@@ -115473,7 +115476,10 @@
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "native.admin.stripe-reviews.after",
       "method": "GET",
-      "migratedFrom": ["backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"],
+      "migratedFrom": [
+        "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.mts",
+        "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"
+      ],
       "path": "/api/v1/admin/membership-stripe-purchase-collision-reviews",
       "pending": true,
       "query": {
@@ -115499,7 +115505,10 @@
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "native.admin.stripe-reviews.detail",
       "method": "GET",
-      "migratedFrom": ["backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"],
+      "migratedFrom": [
+        "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.mts",
+        "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"
+      ],
       "path": "/api/v1/admin/membership-stripe-purchase-collision-reviews/70000000-0000-7000-8000-000000008411",
       "pending": true,
       "responseSchema": {
@@ -115524,7 +115533,10 @@
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "native.admin.stripe-reviews.dismiss",
       "method": "POST",
-      "migratedFrom": ["backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"],
+      "migratedFrom": [
+        "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.mts",
+        "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"
+      ],
       "path": "/api/v1/admin/membership-stripe-purchase-collision-reviews/70000000-0000-7000-8000-000000008411/disposition",
       "pending": true,
       "requestBody": {},
@@ -115550,7 +115562,10 @@
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "native.admin.stripe-reviews.reversal",
       "method": "POST",
-      "migratedFrom": ["backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"],
+      "migratedFrom": [
+        "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.mts",
+        "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"
+      ],
       "path": "/api/v1/admin/membership-stripe-purchase-collision-reviews/70000000-0000-7000-8000-000000008411/disposition",
       "pending": true,
       "requestBody": {

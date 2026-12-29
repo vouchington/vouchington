@@ -21,7 +21,10 @@ const common = {
   consumers: ['swift-core', 'swift-ui', 'dotnet-core'] as ApiFixtureCase['consumers'],
   pending: true as const,
   status: 200,
-  migratedFrom: ['backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts'],
+  migratedFrom: [
+    'backend/api/v1/admin/membership-stripe-purchase-collision-reviews.mts',
+    'backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts',
+  ],
 }
 const disposition = {
   ...common,
