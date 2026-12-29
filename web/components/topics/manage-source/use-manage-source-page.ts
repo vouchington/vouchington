@@ -58,9 +58,7 @@ export function useManageSourcePage(id: string, initialData?: Partial<ManageSour
         ((new FormData(e.currentTarget).get('primary_hostname') as string) ?? '').trim() || null
       const { topic } = await updateTopic(id, { hostname })
       dispatch({
-        additionalHostnames: topic.hostname_id
-          ? state.additionalHostnames.filter(h => h.hostname_id !== topic.hostname_id)
-          : state.additionalHostnames,
+        type: 'set-primary-hostname',
         primaryHostname: toPrimaryHostname(topic),
       })
       onSuccess(hostname ? `Primary domain set to ${hostname}` : 'Primary domain removed')
@@ -89,12 +87,7 @@ export function useManageSourcePage(id: string, initialData?: Partial<ManageSour
         return
       }
       const result = await addAdditionalHostname(id, hostname)
-      const additionalHostnames = state.additionalHostnames.some(
-        h => h.hostname_id === result.additional_hostname.hostname_id,
-      )
-        ? state.additionalHostnames
-        : [...state.additionalHostnames, result.additional_hostname]
-      dispatch({ additionalHostnames })
+      dispatch({ type: 'append-additional-hostnames', hostnames: [result.additional_hostname] })
       form.reset()
       onSuccess(`Added ${result.additional_hostname.hostname}`)
     } catch (err) {
@@ -108,9 +101,7 @@ export function useManageSourcePage(id: string, initialData?: Partial<ManageSour
     dispatch({ removingHostnameId: hostnameId })
     try {
       await removeAdditionalHostname(id, hostnameId)
-      dispatch({
-        additionalHostnames: state.additionalHostnames.filter(h => h.hostname_id !== hostnameId),
-      })
+      dispatch({ type: 'remove-additional-hostname', hostnameId })
       onSuccess(`Removed ${hostname}`)
     } catch (err) {
       onError(err, {

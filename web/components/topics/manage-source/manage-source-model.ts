@@ -76,27 +76,36 @@ export function toHostnamesPageInfo(
 
 export type ManageSourceAction =
   | Partial<ManageSourceState>
+  | { type: 'remove-additional-hostname'; hostnameId: string }
+  | { type: 'set-primary-hostname'; primaryHostname: TopicHostname | null }
   | {
       type: 'append-additional-hostnames'
       hostnames: TopicAdditionalHostname[]
-      pageInfo: ManageSourceState['additionalHostnamesPageInfo']
+      pageInfo?: ManageSourceState['additionalHostnamesPageInfo']
     }
 
 export function manageSourceReducer(
   state: ManageSourceState,
   action: ManageSourceAction,
 ): ManageSourceState {
-  if ('type' in action && action.type === 'append-additional-hostnames') {
+  if (!('type' in action)) return { ...state, ...action }
+  if (action.type === 'append-additional-hostnames') {
     return {
       ...state,
       additionalHostnames: dedupeBy(
         [...state.additionalHostnames, ...action.hostnames],
         h => h.hostname_id,
       ),
-      additionalHostnamesPageInfo: action.pageInfo,
+      additionalHostnamesPageInfo: action.pageInfo ?? state.additionalHostnamesPageInfo,
     }
   }
-  return { ...state, ...action }
+  const primary = action.type === 'set-primary-hostname'
+  const hostnameId = primary ? action.primaryHostname?.id : action.hostnameId
+  return {
+    ...state,
+    primaryHostname: primary ? action.primaryHostname : state.primaryHostname,
+    additionalHostnames: state.additionalHostnames.filter(h => h.hostname_id !== hostnameId),
+  }
 }
 
 export function toPrimaryHostname(topicData: {

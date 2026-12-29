@@ -38,6 +38,24 @@ const baseProps = {
 }
 
 describe('AdditionalDomains — pagination', () => {
+  it('keeps other removals disabled until the first request settles', () => {
+    const first = baseProps.additionalHostnames[0]!
+    render(
+      <AdditionalDomains
+        {...baseProps}
+        additionalHostnames={[
+          first,
+          { ...first, hostname_id: 'h-2', hostname: 'next.example.com' },
+        ]}
+        removingHostnameId={first.hostname_id}
+        hasNextPage={false}
+        endCursor={null}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add Domain' })).toBeEnabled()
+  })
+
   it('forwards continuation state to InfiniteScroll', () => {
     render(
       <AdditionalDomains
