@@ -14,3 +14,18 @@ for agent-run full-site startup and browser validation.
 `pnpm run db:seed` loads the `seed/*.csv` topics for local development only. Invariant data (system
 users, administrator, URL blacklist sources, communities, publisher-type topics) is seeded by
 config-driven generators on every `db:migrate`, including in production.
+
+## Local S3
+
+Run `./dev/initialize web` and `./dev/servers`. The aws-emulator tab provisions private
+buckets for this worktree, even if you already have AWS keys and bucket names.
+Use the Worker URL for uploads and export downloads. The browser needs only the
+usual localhost certificate. The emulator survives application reloads.
+**Stopping or losing the emulator discards all objects**, including uploaded images
+and exports. Database records can outlive those files. Run `./dev/servers` to restore
+a crashed tab and reconnect the services.
+
+To use real development buckets, run `./dev/stop-services`, set `LOCAL_S3=real` in
+`~/voucha.env` with the [bucket names and credentials](../local-env-vars.md),
+then rerun both setup commands. Use standard AWS credentials for the image Lambda.
+Remove the setting and repeat to switch back. Check the selected mode with `./dev/status`.

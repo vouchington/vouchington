@@ -1,4 +1,4 @@
-import { S3Client } from '@aws-sdk/client-s3'
+import { S3Client, type S3ClientConfig } from '@aws-sdk/client-s3'
 import type { S3BucketConfig } from '../config.mts'
 
 // Cache S3 clients to reuse connections across Lambda invocations
@@ -22,7 +22,10 @@ export function createS3Client(config: S3BucketConfig): S3Client {
     //
     // In local dev, set the standard AWS_* env vars or use ~/.aws/credentials —
     // the SDK default chain handles both.
-    client = new S3Client({ region: config.region })
+    const local = (
+      globalThis as typeof globalThis & { vouchaLocalS3?: { options: S3ClientConfig } }
+    ).vouchaLocalS3
+    client = new S3Client(local?.options ?? { region: config.region })
     clientCache.set(cacheKey, client)
   }
 

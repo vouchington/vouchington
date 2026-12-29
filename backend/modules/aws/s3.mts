@@ -1,8 +1,29 @@
-import { S3Client } from '@aws-sdk/client-s3'
+import { S3Client, type S3ClientConfig } from '@aws-sdk/client-s3'
 import { getReceiverBoundProperty } from '@modules/utils/receiver-bound-property'
 import { AWS_DUALSTACK_CLIENT_CONFIG } from '@vouchington/aws/request-handler'
 import { AWS_REGION, createResponseBodyBoundAwsRequestHandler } from './config.mts'
 import { getS3ClientCredentials } from './credentials.mts'
+
+const local = (
+  globalThis as typeof globalThis & {
+    vouchaLocalS3?: { options: S3ClientConfig; browserUrl: (signed: string) => string }
+  }
+).vouchaLocalS3
+
+export function browserS3Url(signed: string) {
+  return local ? local.browserUrl(signed) : signed
+}
+
+function clientOptions(): S3ClientConfig {
+  return (
+    local?.options ?? {
+      credentials: getS3ClientCredentials(),
+      region: AWS_REGION,
+      requestHandler: createResponseBodyBoundAwsRequestHandler(),
+      ...AWS_DUALSTACK_CLIENT_CONFIG,
+    }
+  )
+}
 
 let imageUploadsClient: S3Client | undefined
 let imagesClient: S3Client | undefined
@@ -46,12 +67,7 @@ export const S3ImagesClient = new Proxy({} as S3Client, {
 
 function getS3ImagesClient(): S3Client {
   if (!imagesClient) {
-    imagesClient = new S3Client({
-      credentials: getS3ClientCredentials(),
-      region: AWS_REGION,
-      requestHandler: createResponseBodyBoundAwsRequestHandler(),
-      ...AWS_DUALSTACK_CLIENT_CONFIG,
-    })
+    imagesClient = new S3Client(clientOptions())
   }
 
   return imagesClient
@@ -67,11 +83,8 @@ export const S3ImageUploadsClient = new Proxy({} as S3Client, {
 function getS3ImageUploadsClient(): S3Client {
   if (!imageUploadsClient) {
     imageUploadsClient = new S3Client({
-      credentials: getS3ClientCredentials(),
-      region: AWS_REGION,
+      ...clientOptions(),
       requestChecksumCalculation: 'WHEN_REQUIRED',
-      requestHandler: createResponseBodyBoundAwsRequestHandler(),
-      ...AWS_DUALSTACK_CLIENT_CONFIG,
     })
   }
 

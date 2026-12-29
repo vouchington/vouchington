@@ -67,7 +67,10 @@ export async function ensureVouchaAwsEmulatorBinary(): Promise<void> {
  * source before it is started: a cached mismatch is deleted and downloaded again, a fresh one
  * fails the start.
  */
-export async function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<RunningAwsEmulator> {
+export async function startVouchaAwsEmulator(
+  cancel?: AbortSignal,
+  namePrefix = 'voucha-aws-emulator',
+): Promise<RunningAwsEmulator> {
   const binarySha256 = pinnedBinarySha256(AWS_EMULATOR_PACKAGE_PIN, debArch())
   await discardMismatchedBinary(packageDir, binarySha256)
   const dispatcher = new undici.EnvHttpProxyAgent()
@@ -87,7 +90,7 @@ export async function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<Runn
     return await startAwsEmulator({
       package: packageOptions,
       dockerImage: LINUX_RUNTIME_IMAGE,
-      namePrefix: 'voucha-aws-emulator',
+      namePrefix,
     })
   } finally {
     // close() waits for a stalled request to finish; destroy() ends it now.

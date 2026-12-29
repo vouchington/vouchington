@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { findIdleShellTab } from './herdr-spare-tab.mts'
 import { acquireLock } from './launch-lock.mts'
@@ -141,8 +142,17 @@ export function launchServers({ herdr, root, focus, verbose, log }: LaunchOption
     }
     state.launchId = randomUUID()
     const tabIds: string[] = []
-    for (const name of servers) {
-      let tabId = state.tabs[name]
+    const emulate = existsSync(join(root, '.local/dev-servers/use-emulator'))
+    const control = join(root, 'dev/local-s3-control.mts')
+    const owner = 'aws-emulator'
+    let refresh = false
+    if (!emulate && state.tabs[owner]) throw new Error('Stop services before switching S3 modes')
+    for (const name of emulate ? [owner, ...servers] : servers) {
+      let tabId: string | undefined = state.tabs[name]
+      if (refresh && name !== 'nextjs' && tabId && tabLabel(herdr, tabId) === name) {
+        herdr(['tab', 'close', tabId])
+        tabId = undefined
+      }
       let paneId = state.panes[name]
       let start = false
       if (tabId === undefined || paneId === undefined || tabLabel(herdr, tabId) !== name) {
@@ -169,10 +179,13 @@ export function launchServers({ herdr, root, focus, verbose, log }: LaunchOption
       } else {
         log(`Keeping running server ${name}`)
       }
+      if (name === owner) refresh = start
       if (start) {
+        if (name === owner) execFileSync(process.execPath, [control, 'stop'])
         const level = verbose ? 'DEV_SERVERS_LOG_LEVEL=info ' : ''
         herdr(['pane', 'run', paneId, `${level}./dev/service-window ${name}`])
       }
+      if (name === owner) execFileSync(process.execPath, [control, 'wait'])
       tabIds.push(tabId)
     }
     writeState(root, state)

@@ -76,6 +76,10 @@ for worktree in "${WORKTREE_PATHS[@]}"; do
         source .env 2>/dev/null || true
         set +a
 
+        if [ "$worktree" = "$REPO_ROOT" ]; then
+            echo "S3: ${LOCAL_S3:-emulator} (set LOCAL_S3=real for AWS or unset for emulator, then reinitialize web)"
+        fi
+
         # Get branch name
         BRANCH=$(git branch --show-current 2>/dev/null || echo "?")
 

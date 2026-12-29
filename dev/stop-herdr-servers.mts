@@ -111,7 +111,7 @@ function closeRecorded({
       log(`Workspace ${state.workspaceId} is already closed`)
     }
   } else {
-    for (const name of servers) {
+    for (const name of [...servers, 'aws-emulator']) {
       const tabId = state.tabs[name]
       if (tabId === undefined) continue
       const label = tabLabel(herdr, tabId)

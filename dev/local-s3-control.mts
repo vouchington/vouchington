@@ -1,0 +1,93 @@
+import { fork, execFileSync } from 'node:child_process'
+import { once } from 'node:events'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { assertLocal, connectionFile, runtimeDir, containerPrefix } from './local-s3.mts'
+
+const pidFile = join(runtimeDir, 's3.pid')
+function running() {
+  if (!existsSync(pidFile)) return false
+  const pid = Number(readFileSync(pidFile, 'utf8'))
+  try {
+    execFileSync('kill', ['-0', String(pid)], { stdio: 'ignore' })
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function waitFor(check: () => boolean, timeout: number) {
+  const deadline = Date.now() + timeout
+  while (!check()) {
+    if (Date.now() >= deadline) throw new Error('Local S3 timed out. Check the aws-emulator tab.')
+    // oxlint-disable-next-line no-await-in-loop -- observe the owner between readiness probes.
+    await delay(150)
+  }
+}
+
+function port() {
+  const data = JSON.parse(readFileSync(connectionFile, 'utf8')) as { port: number }
+  if (!Number.isInteger(data.port)) throw new Error('Invalid S3 relay port')
+  return data.port
+}
+
+switch (process.argv[2]) {
+  case 'start': {
+    assertLocal(process.env)
+    if (running()) throw new Error('Local S3 already running')
+    rmSync(connectionFile, { force: true })
+    // The child also cleans up on IPC disconnect if the terminal dies abruptly.
+    const child = fork(
+      join(import.meta.dirname, '../backend/test-helpers/local-s3-owner.mts'),
+      [],
+      {
+        detached: true,
+        stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+        env: {
+          PATH: process.env.PATH,
+          HOME: process.env.HOME,
+          TMPDIR: process.env.TMPDIR,
+          DOCKER_HOST: process.env.DOCKER_HOST,
+          HTTPS_PROXY: process.env.HTTPS_PROXY,
+        },
+      },
+    )
+    for (const event of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const)
+      process.once(event, () => child.kill())
+    writeFileSync(pidFile, String(child.pid))
+    try {
+      const [code] = await once(child, 'exit')
+      process.exitCode = code ?? 1
+    } finally {
+      if (!existsSync(connectionFile)) rmSync(pidFile, { force: true })
+    }
+    break
+  }
+  case 'stop':
+    if (running()) {
+      // Signal via a file rather than killing a potentially reused pid.
+      writeFileSync(join(runtimeDir, 's3.stop'), '')
+      await waitFor(() => !running(), 30000)
+    }
+    // A terminal can kill its entire process tree before the owner's finally runs.
+    // Scope recovery to the dev prefix for this physical checkout, never test runs.
+    if (process.platform === 'darwin' && existsSync(pidFile)) {
+      const names = execFileSync(
+        'docker',
+        ['ps', '--filter', `name=^/${containerPrefix}-[0-9]+-[0-9]+$`, '--format', '{{.Names}}'],
+        { encoding: 'utf8' },
+      ).trim()
+      if (names) execFileSync('docker', ['stop', ...names.split('\n')])
+    }
+    rmSync(connectionFile, { force: true })
+    rmSync(pidFile, { force: true })
+    rmSync(join(runtimeDir, 's3.stop'), { force: true })
+    break
+  case 'wait':
+    await waitFor(() => running() && existsSync(connectionFile), 300000)
+    break
+  case 'port':
+    console.log(port())
+    break
+}
