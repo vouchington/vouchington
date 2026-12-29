@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeReferencedTopicsForTest } from '@voucha/test-helpers/merge-topic-lifecycle'
+import { mergeTopicIdsForTest } from '@voucha/test-helpers/merge-topics'
 import { applyCollaborativeTopicRelations } from './collaborative-topic-relations.mts'
 import { getRssFeedItemById } from './get.mts'
 import { onceElectionVoteStatsCompleted } from '@voucha/test-helpers/election-vote-stats'
@@ -200,14 +200,17 @@ describe('applyCollaborativeTopicRelations', () => {
   })
 
   it('excludes deleted topics and uses the destination of merged followed topics', async () => {
-    const { feedId, itemId } = await setupItem()
-    const activeTopic = await createTestTopic({})
-    const deletedTopic = await createTestTopic({})
-    const mergedTopic = await createTestTopic({})
-    const mergeTargetTopic = await createTestTopic({})
-
-    const admin = await createTestUser({ administrator: true })
-    const follower = await createPaidFollower(feedId, 'plus')
+    const [{ feedId, itemId }, admin] = await Promise.all([
+      setupItem(),
+      createTestUser({ administrator: true }),
+    ])
+    const [activeTopic, deletedTopic, mergedTopic, mergeTargetTopic, follower] = await Promise.all([
+      createTestTopic({ user: admin }),
+      createTestTopic({ user: admin }),
+      createTestTopic({ user: admin }),
+      createTestTopic({ user: admin }),
+      createPaidFollower(feedId, 'plus'),
+    ])
     await Promise.all([
       followTopicById(follower.id, activeTopic.id),
       followTopicById(follower.id, deletedTopic.id),
@@ -215,7 +218,7 @@ describe('applyCollaborativeTopicRelations', () => {
     ])
 
     await softDeleteTopic(deletedTopic.id, admin.id)
-    await mergeReferencedTopicsForTest(mergedTopic.id, mergeTargetTopic.id)
+    await mergeTopicIdsForTest(admin, mergedTopic.id, mergeTargetTopic.id)
 
     await applyAndAwaitVoteStats(itemId, { plusLimit: 5, proLimit: 0 })
 

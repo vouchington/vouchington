@@ -1,6 +1,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchStructuredDecisionProvider } from '../modules/structured-decisions/transport.mts'
-import { withCurrentClassifierUsage } from './classifier-current-usage.mts'
+import {
+  type ClassifierUsageRun,
+  releaseCurrentClassifierUsage,
+  withSeededClassifierUsage,
+} from './classifier-current-usage.mts'
 import { installEfficiencyProvider } from './classifier-call-efficiency-provider.mts'
 import {
   deliverRun,
@@ -18,6 +22,25 @@ import {
 } from './data-stores/psql/classifier-runs/run-facts.mts'
 import { listAiUsageRecordsForClassifierRun } from './entities/ai-usage.mts'
 
+function setupEfficiencyFixture(driver: EfficiencyDriver) {
+  let release: (() => Promise<void>) | undefined
+  beforeAll(async () => {
+    release = await driver.initialize?.()
+  })
+  beforeEach(() => vi.stubEnv('GEMINI_API_KEY', 'test-provider-key'))
+  afterEach(() => {
+    releaseCurrentClassifierUsage()
+    vi.unstubAllEnvs()
+    vi.mocked(fetchStructuredDecisionProvider).mockReset()
+  })
+  afterAll(async () => release?.())
+
+  // Claim the clock before driver.seed can suspend, but keep real time during seeding.
+  return function withCandidates(count: number, run: ClassifierUsageRun<EfficiencySeed, void>) {
+    return withSeededClassifierUsage(() => driver.seed(count), run)
+  }
+}
+
 /**
  * The D3 call-efficiency scenarios the four scopes #223 names share (C5, C6, C8 and C9). Each
  * asserts the provider's own request count and the ledger rows as well as what the C12 usage
@@ -34,18 +57,7 @@ export function describeClassifierCallEfficiency(driver: EfficiencyDriver): void
     reportedContentVersion(window, driver.slug, seed)
 
   describe(`${driver.scope} call efficiency (real PG, deterministic provider)`, () => {
-    let release: (() => Promise<void>) | undefined
-    beforeAll(async () => {
-      release = await driver.initialize?.()
-    })
-    beforeEach(() => {
-      vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
-    })
-    afterEach(() => {
-      vi.unstubAllEnvs()
-      vi.mocked(fetchStructuredDecisionProvider).mockReset()
-    })
-    afterAll(async () => release?.())
+    const withCandidates = setupEfficiencyFixture(driver)
 
     it.each(driver.fanOuts)(
       'bills one call for a content version with %i candidates',
@@ -59,8 +71,7 @@ export function describeClassifierCallEfficiency(driver: EfficiencyDriver): void
           },
         })
         const window = efficiencyWindow()
-        const seed = await driver.seed(fanOut)
-        await withCurrentClassifierUsage(async trackRunId => {
+        await withCandidates(fanOut, async (seed, trackRunId, owner) => {
           const run = await reserveSeededRun(driver.slug, seed)
           trackRunId(run.runId)
           const delivery = deliverRun(driver.slug, run)
@@ -72,6 +83,7 @@ export function describeClassifierCallEfficiency(driver: EfficiencyDriver): void
                 throw new Error('Run completed before reaching the provider')
               }),
             ])
+            owner.throwIfAborted()
             vi.setSystemTime(Date.now() + 250)
             outcome = { status: 'fulfilled', value: undefined }
           } catch (err) {
@@ -102,8 +114,7 @@ export function describeClassifierCallEfficiency(driver: EfficiencyDriver): void
     it('never bills again for a lease expiring after persisting, a redelivery or a re-trigger', async () => {
       const provider = installEfficiencyProvider()
       const window = efficiencyWindow()
-      const seed = await driver.seed(fewer)
-      await withCurrentClassifierUsage(async trackRunId => {
+      await withCandidates(fewer, async (seed, trackRunId) => {
         const run = await reserveSeededRun(driver.slug, seed)
         trackRunId(run.runId)
         expect(await driver.executeWithoutCompleting(run)).toBe('persisted')
@@ -133,8 +144,7 @@ export function describeClassifierCallEfficiency(driver: EfficiencyDriver): void
       const provider = installEfficiencyProvider()
       provider.refuseNext(1)
       const window = efficiencyWindow()
-      const seed = await driver.seed(fewer)
-      await withCurrentClassifierUsage(async trackRunId => {
+      await withCandidates(fewer, async (seed, trackRunId) => {
         const run = await reserveSeededRun(driver.slug, seed)
         trackRunId(run.runId)
         await expect(deliverRun(driver.slug, run)).rejects.toMatchObject({
@@ -164,20 +174,10 @@ export function describeClassifierLateCandidateReplay(driver: EfficiencyDriver):
   const [fewer] = driver.fanOuts
   const factsOf = (seed: EfficiencySeed) => getSubjectClassifierRunFacts(seed.subject, driver.slug)
   describe(`${driver.scope} call efficiency (real PG, deterministic provider)`, () => {
-    let release: (() => Promise<void>) | undefined
-    beforeAll(async () => {
-      release = await driver.initialize?.()
-    })
-    beforeEach(() => vi.stubEnv('GEMINI_API_KEY', 'test-provider-key'))
-    afterEach(() => {
-      vi.unstubAllEnvs()
-      vi.mocked(fetchStructuredDecisionProvider).mockReset()
-    })
-    afterAll(async () => release?.())
+    const withCandidates = setupEfficiencyFixture(driver)
     it('asks nothing again when the candidate set changed after the run completed', async () => {
       const provider = installEfficiencyProvider()
-      const seed = await driver.seed(fewer)
-      await withCurrentClassifierUsage(async trackRunId => {
+      await withCandidates(fewer, async (seed, trackRunId) => {
         const run = await reserveSeededRun(driver.slug, seed)
         trackRunId(run.runId)
         expect(await deliverRun(driver.slug, run)).toBe('completed')
