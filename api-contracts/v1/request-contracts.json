@@ -30831,6 +30831,16 @@
             }
           ]
         },
+        "description": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
         "is_explicit": {
           "type": "boolean"
         },
@@ -30870,6 +30880,7 @@
       },
       "required": [
         "cover_art_url",
+        "description",
         "is_explicit",
         "itunes_author",
         "itunes_owner_name",

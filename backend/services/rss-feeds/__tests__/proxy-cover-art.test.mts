@@ -41,6 +41,7 @@ describe('proxyRssFeedCoverArt', () => {
       podcast_show: {
         itunes_author: 'Author',
         itunes_owner_name: null,
+        description: null,
         cover_art_url: null,
         is_explicit: false,
         itunes_type: null,
@@ -54,6 +55,7 @@ describe('proxyRssFeedCoverArt', () => {
       podcast_show: {
         itunes_author: 'Author',
         itunes_owner_name: 'Owner',
+        description: null,
         cover_art_url: 'https://example.com/cover.jpg',
         is_explicit: false,
         itunes_type: 'episodic',
@@ -69,6 +71,7 @@ describe('proxyRssFeedCoverArt', () => {
       podcast_show: {
         itunes_author: 'Author',
         itunes_owner_name: 'Owner',
+        description: null,
         cover_art_url: 'https://example.com/cover.jpg',
         is_explicit: true,
         itunes_type: 'serial',

@@ -30562,7 +30562,7 @@
     },
     "GET:/api/v1/hostnames/:id#public": {
       "bodyKind": "content",
-      "hash": "b77e8fdc2ebdae902afa60570c32e4bb12159ab581445ec86ea826c95e2c4860",
+      "hash": "bcf49fa7c8c9625b09bfa5560ab391831bd86e039970dff9e6ba182d51be8d38",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -31265,6 +31265,20 @@
             "additionalProperties": false,
             "properties": {
               "cover_art_url": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "description": {
                 "required": true,
                 "schema": {
                   "type": "union",
@@ -59467,7 +59481,7 @@
     },
     "GET:/api/v1/rss-feeds": {
       "bodyKind": "content",
-      "hash": "a34f93cf04e0171d34f4adcf863154b6d27397af0eaca225c0ea439a0679b77a",
+      "hash": "6f01c43a060f1d7661cc43846f63d24f856e5c61b31e1d10051c4d51b30267ef",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -59938,6 +59952,20 @@
             "additionalProperties": false,
             "properties": {
               "cover_art_url": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "description": {
                 "required": true,
                 "schema": {
                   "type": "union",
@@ -61988,7 +62016,7 @@
     },
     "GET:/api/v1/stories/:id": {
       "bodyKind": "content",
-      "hash": "e44e75a1505dba277628b11235fdc421df33eb00f3dc09abb841e4bb925c08c5",
+      "hash": "b0d196a1a06dd7cdc557ed07367ccf9d90c52545a997c2525c1363c53036447a",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -62701,6 +62729,20 @@
             "additionalProperties": false,
             "properties": {
               "cover_art_url": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "description": {
                 "required": true,
                 "schema": {
                   "type": "union",
@@ -80429,7 +80471,7 @@
     },
     "GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType": {
       "bodyKind": "content",
-      "hash": "a152f4a0ca997b0ea21e2fc1af637d2a5fcdfecde49b9c43874b60e7535d7c9e",
+      "hash": "63199cd738bddb3e1c086fbf26f6e3106ac4093c647f0b13dffad74cd661afdf",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -81052,6 +81094,20 @@
             "additionalProperties": false,
             "properties": {
               "cover_art_url": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "description": {
                 "required": true,
                 "schema": {
                   "type": "union",
@@ -83072,7 +83128,7 @@
     },
     "GET:/api/v1/users/:idOrSlug/rss-feeds/:listType": {
       "bodyKind": "content",
-      "hash": "a34f93cf04e0171d34f4adcf863154b6d27397af0eaca225c0ea439a0679b77a",
+      "hash": "6f01c43a060f1d7661cc43846f63d24f856e5c61b31e1d10051c4d51b30267ef",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -83543,6 +83599,20 @@
             "additionalProperties": false,
             "properties": {
               "cover_art_url": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "description": {
                 "required": true,
                 "schema": {
                   "type": "union",

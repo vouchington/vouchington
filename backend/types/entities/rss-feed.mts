@@ -34,6 +34,7 @@ type ViewPublisherTypeTopic = {
 }
 
 type PodcastShow = {
+  description: string | null
   itunes_author: string | null
   itunes_owner_name: string | null
   /** Raw itunes:image href; emitted as an absolute image-host /sideload/ URL at response time. */
