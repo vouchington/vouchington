@@ -79,7 +79,8 @@ export function DisputesClient({
             dispute &&
             canEditResponse(dispute) &&
             actions.approvingId !== id &&
-            text !== (dispute.public_response ?? '')
+            text !== '' &&
+            text !== dispute.public_response
           )
         })}
       />
