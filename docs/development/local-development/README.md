@@ -38,4 +38,7 @@ as inline image data because OpenAI cannot fetch a loopback URL.
 To use real development buckets, run `./dev/stop-services`, set `LOCAL_S3=real` in
 `~/voucha.env` with the [bucket names and credentials](../local-env-vars.md),
 then rerun both setup commands. Use standard AWS credentials for the image Lambda.
-Remove the setting and repeat to switch back. Check the selected mode with `./dev/status`.
+To switch back, stop services, set `LOCAL_S3=emulator` in `~/voucha.env`, and rerun
+`./dev/initialize web` and `./dev/servers`. Removing the setting can leave real mode
+selected in your shell. Run `source .env` after reinitializing to update an existing
+shell. Check the selected mode with `./dev/status`.

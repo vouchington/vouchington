@@ -6,6 +6,7 @@ import {
   makeWorktreeDir,
   worktreeEnvAssignments,
 } from '../test-helpers/initialize.mts'
+import { buckets } from '../local-s3.mts'
 import { runProcess } from '../test-helpers/run-process.mts'
 
 // Resolve the runtime before swapping HOME so a version-manager shim keeps its installed tools.
@@ -44,6 +45,76 @@ describe('local web initialization', () => {
     expect(result.code).toBe(0)
     return result.stdout
   }
+
+  const names = Object.keys(buckets).map(name => `S3_BUCKET_${name}`)
+  const realSettings = ['LOCAL_S3=real', ...names.map(name => `${name}=development-${name}`)].join(
+    '\n',
+  )
+  const switchMode = `
+    if [ "$MODE" = web ]; then validate_web_bucket_names; fi
+    if [ -f "$HOME/voucha.env" ]; then
+      set -a
+      source "$HOME/voucha.env"
+      set +a
+    fi
+    write_worktree_env >/dev/null
+    source .env
+  `
+
+  it('removes the closed endpoint before loading real buckets in the same shell', async () => {
+    const output = await runFromEmptyHome(`
+      test "$AWS_ENDPOINT_URL_S3" = https://127.0.0.1:1
+      printf '%s\n' '${realSettings}' > "$HOME/voucha.env"
+      ${switchMode}
+      test "$LOCAL_S3" = real
+      test -z "\${AWS_ENDPOINT_URL_S3+x}\${AWS_IGNORE_CONFIGURED_ENDPOINT_URLS+x}"
+      for name in ${names.join(' ')}; do test "\${!name}" = "development-$name"; done
+      env -i PATH="$PATH" node --env-file=.env -e 'if (process.env.LOCAL_S3 !== "real" || process.env.NODE_ENV !== "development") process.exit(1)'
+      echo real
+    `)
+    expect(output.trim()).toBe('real')
+  })
+
+  it('clears every synthetic name when switching to backend in one shell', async () => {
+    const output = await runFromEmptyHome(`
+      MODE=backend
+      ${switchMode}
+      test -z "\${AWS_ENDPOINT_URL_S3+x}\${AWS_IGNORE_CONFIGURED_ENDPOINT_URLS+x}\${LOCAL_S3+x}"
+      for name in ${names.join(' ')}; do test -z "\${!name+x}"; done
+      echo backend
+    `)
+    expect(output.trim()).toBe('backend')
+  })
+
+  it('preserves an intentional custom endpoint and its policy', async () => {
+    const output = await runFromEmptyHome(`
+      export AWS_ENDPOINT_URL_S3=https://127.0.0.1:1234 AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true
+      printf '%s\n' '${realSettings}' > "$HOME/voucha.env"
+      ${switchMode}
+      test "$AWS_ENDPOINT_URL_S3" = https://127.0.0.1:1234
+      test "$AWS_IGNORE_CONFIGURED_ENDPOINT_URLS" = true
+      echo custom
+    `)
+    expect(output.trim()).toBe('custom')
+  })
+
+  it('overrides a sourced real mode when the home explicitly selects the emulator', async () => {
+    const output = await runFromEmptyHome(`
+      printf '%s\n' '${realSettings}' > "$HOME/voucha.env"
+      ${switchMode}
+      test "$LOCAL_S3" = real
+      printf '%s\n' LOCAL_S3=emulator > "$HOME/voucha.env"
+      ${switchMode}
+      test "$LOCAL_S3" = emulator
+      test "$AWS_ENDPOINT_URL_S3" = https://127.0.0.1:1
+      test "$AWS_IGNORE_CONFIGURED_ENDPOINT_URLS" = false
+      ${Object.entries(buckets)
+        .map(([name, value]) => `test "$S3_BUCKET_${name}" = "${value}"`)
+        .join('\n')}
+      echo emulator
+    `)
+    expect(output.trim()).toBe('emulator')
+  })
 
   it('keeps both dual-stack clients and the image Lambda off AWS without a preload', async () => {
     const output = await runFromEmptyHome(`

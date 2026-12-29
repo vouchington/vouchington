@@ -3,7 +3,13 @@ import { once } from 'node:events'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { assertLocal, connectionFile, runtimeDir, containerPrefix } from './local-s3.mts'
+import {
+  assertLocal,
+  isOwnerCommand,
+  connectionFile,
+  runtimeDir,
+  containerPrefix,
+} from './local-s3.mts'
 
 const failureFile = join(runtimeDir, 's3.failed')
 const pidFile = join(runtimeDir, 's3.pid')
@@ -13,11 +19,12 @@ function running() {
   const pid = Number(readFileSync(pidFile, 'utf8'))
   try {
     if (!Number.isSafeInteger(pid) || pid <= 0) return false
-    const command = execFileSync('ps', ['-ww', '-p', String(pid), '-o', 'command='], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    })
-    return command.trim() === `${process.execPath} ${owner}`
+    const field = (name: string) =>
+      execFileSync('ps', ['-ww', '-p', String(pid), '-o', name], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim()
+    return isOwnerCommand(field('comm='), field('command='), owner)
   } catch {
     return false
   }

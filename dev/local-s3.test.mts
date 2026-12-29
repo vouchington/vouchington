@@ -7,12 +7,22 @@ import { launchServers } from './herdr-servers.mts'
 import { stopServers } from './stop-herdr-servers.mts'
 import { createFakeHerdr } from './test-helpers/fake-herdr.mts'
 import { describe, it, expect } from 'vitest'
-import { assertLocal, clientOptions, relayPath, buckets } from './local-s3.mts'
+import { assertLocal, isOwnerCommand, clientOptions, relayPath, buckets } from './local-s3.mts'
 
 describe('local S3', () => {
   it.each(['production', 'staging'])('refuses %s in either environment selector', value => {
     expect(() => assertLocal({ NODE_ENV: value, ENVIRONMENT: 'development' })).toThrow(Error)
     expect(() => assertLocal({ NODE_ENV: 'development', ENVIRONMENT: value })).toThrow(Error)
+  })
+
+  it('recognizes the exact worktree script under another Node but not file viewers', () => {
+    const owner = '/other checkout/dev/local-s3-owner.mts'
+    const node = '/opt/another node/bin/node'
+    expect(isOwnerCommand(node, `${node} --no-warnings ${owner}`, owner)).toBe(true)
+    expect(isOwnerCommand('tail', `tail -f ${owner}`, owner)).toBe(false)
+    expect(isOwnerCommand('/usr/bin/vim', `vim ${owner}`, owner)).toBe(false)
+    expect(isOwnerCommand(node, `${node} ${owner} extra`, owner)).toBe(false)
+    expect(isOwnerCommand(node, `${node} /elsewhere${owner}`, owner)).toBe(false)
   })
 
   it('requires an entire loopback configuration before constructing a client', () => {

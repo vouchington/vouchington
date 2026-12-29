@@ -3,6 +3,8 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
+local_s3_helper="$REPO_ROOT/dev/local-s3.mts"
+
 # shellcheck source=dev/lib/schema-drift-detectors.sh
 source "$REPO_ROOT/dev/lib/schema-drift-detectors.sh"
 # shellcheck source=dev/lib/db-target.sh
@@ -945,7 +947,12 @@ write_worktree_env() {
     worker_origin=$(local_worker_origin)
 
     echo -e "${BLUE}Creating worktree .env...${NC}"
+    local s3_cleanup=''
+    if [ "$MODE" != web ] || [ "${LOCAL_S3:-emulator}" = real ]; then
+        s3_cleanup=$(node "$local_s3_helper" --clear) || return 1
+    fi
     cat > .env << EOF
+$s3_cleanup
 # Source shared secrets
 if [ -f ~/voucha.env ]; then
     set -a
@@ -998,7 +1005,7 @@ EOF
         if [ "$MODE" = web ]; then
             env_file_export_line LOCAL_S3 "${LOCAL_S3:-emulator}" || return 1
             if [ "${LOCAL_S3:-emulator}" = emulator ]; then
-                node "$REPO_ROOT/dev/local-s3.mts" || return 1
+                node "$local_s3_helper" || return 1
             fi
         fi
         if [ "${LOCAL_S3:-}" != emulator ]; then

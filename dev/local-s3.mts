@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { Agent } from 'node:https'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 
 export const runtimeDir = join(import.meta.dirname, '../.local/dev-servers')
 export const containerPrefix = `voucha-s3-${createHash('sha256').update(runtimeDir).digest('hex').slice(0, 20)}`
@@ -14,6 +14,11 @@ export const buckets = {
   CRAWLS: 'local-crawls',
   USER_EXPORTS: 'local-user-exports',
   QUARANTINE: 'local-quarantine',
+}
+
+export function isOwnerCommand(executable: string, command: string, owner: string) {
+  const name = basename(executable)
+  return (name === 'node' || name === 'nodejs') && command.endsWith(` ${owner}`)
 }
 
 export function assertLocal(env: NodeJS.ProcessEnv) {
@@ -87,9 +92,20 @@ export function relayPath(method: string | undefined, target: string, accessKeyI
 
 // Seed and maintenance commands import the bucket table without starting servers.
 // Pin S3 before emitting any names. Only the service preload supplies a live endpoint.
-if (import.meta.main) {
+const closedEndpoint = 'https://127.0.0.1:1'
+if (import.meta.main && process.argv[2] === '--clear') {
+  // Shell-only cleanup. Keep the guard in place until all synthetic names are gone.
+  console.log(`case "\${AWS_ENDPOINT_URL_S3:-}" in ${closedEndpoint})`)
+  for (const [name, value] of Object.entries(buckets)) {
+    const key = `S3_BUCKET_${name}`
+    console.log(`  case "\${${key}:-}" in ${value}) unset ${key} ;; esac`)
+  }
+  console.log('  case "${LOCAL_S3:-}" in emulator) unset LOCAL_S3 ;; esac')
+  console.log('  unset AWS_ENDPOINT_URL_S3 AWS_IGNORE_CONFIGURED_ENDPOINT_URLS ;;')
+  console.log('esac')
+} else if (import.meta.main) {
   console.log('export AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=false')
-  console.log('export AWS_ENDPOINT_URL_S3=https://127.0.0.1:1')
+  console.log(`export AWS_ENDPOINT_URL_S3=${closedEndpoint}`)
   for (const [name, value] of Object.entries(buckets))
     console.log(`export S3_BUCKET_${name}=${value}`)
 }

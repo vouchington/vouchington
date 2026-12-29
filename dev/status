@@ -77,7 +77,7 @@ for worktree in "${WORKTREE_PATHS[@]}"; do
         set +a
 
         if [ "$worktree" = "$REPO_ROOT" ]; then
-            echo "S3: ${LOCAL_S3:-emulator} (set LOCAL_S3=real for AWS or unset for emulator, then reinitialize web)"
+            echo "S3: ${LOCAL_S3:-emulator} (set LOCAL_S3=real or LOCAL_S3=emulator in ~/voucha.env, then reinitialize web)"
         fi
 
         # Get branch name
