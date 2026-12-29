@@ -60,8 +60,8 @@ describe('cleanupAnalyticsLocalFiles', () => {
     await cleanupAnalyticsLocalFiles()
 
     await expect(
-      fs.promises.access(path.join(localDir, 'queue_jobs', '2026-01-01.jsonl')),
-    ).resolves.toBeUndefined()
+      fs.promises.readFile(path.join(localDir, 'queue_jobs', '2026-01-01.jsonl'), 'utf8'),
+    ).resolves.toBe('{"event":"completed"}\n')
     await fs.promises.rm(localDir, { recursive: true, force: true })
   })
 
