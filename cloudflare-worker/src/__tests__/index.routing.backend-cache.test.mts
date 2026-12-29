@@ -17,6 +17,34 @@ describe('worker fetch handler — routing and caching', () => {
     vi.restoreAllMocks()
   })
 
+  it('checks the browser validator after fetching the full anonymous localization response', async () => {
+    const env: Env = { BACKEND_ORIGIN: 'https://backend.example.com' }
+    const context = createContext(env)
+    const etag = '"web-en"'
+    const cached = vi.spyOn(context.exports.CachedOrigin, 'fetch').mockResolvedValueOnce(
+      new Response('{"locale":"en"}', {
+        headers: { etag, vary: 'Accept-Encoding', 'content-type': 'application/json' },
+      }),
+    )
+
+    const response = await worker.fetch(
+      new Request('https://voucha.ai/api/v1/localization?consumer=web&locales=en', {
+        headers: { 'If-None-Match': etag },
+      }),
+      env,
+      context,
+    )
+
+    expect(cached).toHaveBeenCalledOnce()
+    expect(cached.mock.calls[0]![0].headers.has('If-None-Match')).toBe(false)
+    expect(response.status).toBe(304)
+    expect(response.headers.get('etag')).toBe(etag)
+    expect(response.headers.get('vary')).toBe(
+      'Accept-Encoding, Cookie, Authorization, Accept-Language',
+    )
+    expect(await response.text()).toBe('')
+  })
+
   it('routes api traffic to backend and caches anonymous responses', async () => {
     const fetchSpy = vi.fn<VitestLooseMock>((request: Request): Promise<Response> => {
       const url = new URL(request.url)
