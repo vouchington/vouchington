@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { setupPlatformStats } from './bun-test/platform-stats-setup.mts'
+import { runPlatformStats } from './bun-test/platform-stats-setup.mts'
 import { platformStatsCacheUrls } from './vitest.platform-stats-cache-container.mts'
 
 const cli = fileURLToPath(import.meta.resolve('./bun-test/platform-stats.mts'))
@@ -9,6 +9,26 @@ const platformStats = 'backend/api/v1/platform-stats/platform-stats.test.mts'
 
 describe('Bun platform-stats diagnostic', () => {
   afterEach(() => vi.unstubAllEnvs())
+
+  it('lists all five project files without starting services', () => {
+    const result = spawnSync('node', [cli, '--list'], { encoding: 'utf8' })
+    expect(result.status).toBe(0)
+    expect(result.stdout.trim().split('\n')).toEqual([
+      'backend/api/route-authentication-budget.test.mts',
+      'backend/api/route-member-budget.test.mts',
+      'backend/api/route-staff-budget.test.mts',
+      'backend/api/route-statement-budget.test.mts',
+      platformStats,
+    ])
+  })
+
+  it.each(['0', '1.5', '4'])('rejects worker count %s before service setup', workers => {
+    const result = spawnSync('node', [cli, '--batch', 'reports', '--workers', workers], {
+      encoding: 'utf8',
+    })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('Expected 1–3 platform-stats workers')
+  })
 
   it.each([
     { files: [] },
@@ -55,7 +75,92 @@ describe('Bun platform-stats diagnostic', () => {
   })
 })
 
-describe('platform-stats cleanup failures', () => {
+describe('platform-stats batch', () => {
+  it('bounds concurrent files, isolates their caches and propagates failures after cleanup', async () => {
+    const calls: string[] = []
+    let active = 0
+    let peak = 0
+    let id = 0
+    const urls = new Set<string | undefined>()
+    const status = await runPlatformStats(
+      ['one', 'two', 'three'],
+      2,
+      {
+        async setup() {
+          calls.push('setup')
+        },
+        async teardown() {
+          calls.push('teardown')
+        },
+      },
+      async () => {
+        calls.push('emulators')
+        return async () => {
+          calls.push('stopped')
+        }
+      },
+      async () => {
+        peak = Math.max(peak, ++active)
+        return {
+          url: `redis://cache-${++id}`,
+          close() {
+            active--
+          },
+        }
+      },
+      async (file, env) => {
+        urls.add(env.VALKEY_CACHE_URL)
+        calls.push(file)
+        return file === 'two' ? 3 : 0
+      },
+    )
+    expect(status).toBe(3)
+    expect(peak).toBe(2)
+    expect(active).toBe(0)
+    expect(urls).toEqual(new Set(['redis://cache-1', 'redis://cache-2', 'redis://cache-3']))
+    expect(calls).toEqual(['setup', 'emulators', 'one', 'two', 'three', 'stopped', 'teardown'])
+  })
+
+  it('closes an in-flight cache before the emulators when a sibling cannot start', async () => {
+    const calls: string[] = []
+    let started = 0
+    const pending = Promise.withResolvers<void>()
+    const failure = new Error('private Valkey unavailable')
+    const run = runPlatformStats(
+      ['one', 'two', 'three'],
+      2,
+      {
+        async setup() {},
+        async teardown() {
+          calls.push('stores')
+        },
+      },
+      async () => async () => {
+        calls.push('emulators')
+      },
+      async () => {
+        if (++started === 2) {
+          pending.resolve()
+          throw failure
+        }
+        await pending.promise
+        return {
+          url: 'redis://private:6379',
+          close() {
+            calls.push('cache')
+          },
+        }
+      },
+      async file => {
+        calls.push(file)
+        return 0
+      },
+    )
+    await expect(run).rejects.toBe(failure)
+    expect(started).toBe(2)
+    expect(calls).toEqual(['cache', 'emulators', 'stores'])
+  })
+
   it.each(['setup', 'cache removal'] as const)(
     'retains both %s and teardown errors',
     async phase => {
@@ -69,15 +174,20 @@ describe('platform-stats cleanup failures', () => {
           throw teardownFailure
         }),
       }
-      const run = async () => {
-        const close = await setupPlatformStats({}, stores, async () => ({
-          url: 'redis://private:6379',
-          close() {
-            throw failure
-          },
-        }))
-        await close()
-      }
+      const run = () =>
+        runPlatformStats(
+          ['one'],
+          1,
+          stores,
+          async () => async () => {},
+          async () => ({
+            url: 'redis://private:6379',
+            close() {
+              throw failure
+            },
+          }),
+          async () => 0,
+        )
       await expect(run()).rejects.toMatchObject({
         name: 'AggregateError',
         errors: [failure, teardownFailure],
