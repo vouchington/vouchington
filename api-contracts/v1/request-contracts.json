@@ -34634,9 +34634,6 @@
         "action": {
           "enum": ["annotate", "dismiss", "remove"],
           "type": "string"
-        },
-        "body_text": {
-          "type": "string"
         }
       },
       "required": ["action"],

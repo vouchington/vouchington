@@ -191,8 +191,6 @@ describe('DisputesClient — rendering and staff actions', () => {
     })
     await renderStaff()
     fireEvent.click(screen.getByTitle('Attach the response above as a public rebuttal'))
-    await waitFor(() =>
-      expect(h.mockResolveDisputeAnnotate).toHaveBeenCalledWith('dispute-1', 'Some response'),
-    )
+    await waitFor(() => expect(h.mockResolveDisputeAnnotate).toHaveBeenCalledWith('dispute-1'))
   })
 })

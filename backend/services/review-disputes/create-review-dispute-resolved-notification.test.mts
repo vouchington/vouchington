@@ -56,12 +56,7 @@ describe('createReviewDisputeResolvedNotification', () => {
     await deliverReviewDisputeForTest(staff.id, disputeId)
     const request = createRequest()
     await request.authenticateAs(reviewer)
-    await resolveReviewDisputeAnnotate(
-      staff.id,
-      disputeId,
-      'Corrected fee details.',
-      'staff_or_user',
-    )
+    await resolveReviewDisputeAnnotate(staff.id, disputeId, 'staff_or_user')
     const response = await request.get(`/api/v1/posts/${postId}`).expect(200)
     expect(response.body.post.id).toBe(postId)
     expect(await authorNotice(reviewer.id, disputeId)).toMatchObject({

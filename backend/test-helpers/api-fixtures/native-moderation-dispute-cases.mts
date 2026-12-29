@@ -109,10 +109,7 @@ export const nativeModerationDisputeApiFixtureCases = [
       backendResponseContractKey: 'POST:/api/v1/disputes/:id/resolution#staff',
       method: 'POST',
       path: `/api/v1/disputes/${disputeId}/resolution`,
-      requestBody:
-        action === 'annotate'
-          ? { action, body_text: 'This review reflects a disputed experience.' }
-          : { action },
+      requestBody: { action },
       route: {
         routeTemplate: '/api/v1/disputes/:id/resolution',
         pathParams: { id: disputeId },

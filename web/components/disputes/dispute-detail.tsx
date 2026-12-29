@@ -15,7 +15,7 @@ export interface DisputeDetailActions {
   onSend: (id: string) => void
   onRerunAI: (id: string) => void
   onResolve: (id: string, action: 'remove' | 'dismiss') => void
-  onAnnotate: (id: string, text: string) => void
+  onAnnotate: (id: string) => void
 }
 
 /** The claim and review context that the list row leaves out. */
@@ -118,7 +118,7 @@ export function DisputeDetail({
               size='touchSm'
               variant='outline'
               disabled={disabled || !canAnnotate}
-              onClick={() => onAnnotate(dispute.id, dispute.public_response ?? '')}
+              onClick={() => onAnnotate(dispute.id)}
               title={t('extracted.disputes.disputeRow.attachTheResponseAboveAsA_73264af0')}
               data-pw='dispute-annotate'
             >

@@ -93,12 +93,12 @@ export function useDisputeActions(
       () => (action === 'dismiss' ? dismissDispute(id) : resolveDisputeRemove(id, action)),
     )
 
-  const handleAnnotate = (id: string, text: string) =>
+  const handleAnnotate = (id: string) =>
     run(
       id,
       'dispute-annotate',
       t('extracted.disputes.disputesClient.failedToAttachAnnotation_4e848bc5'),
-      () => resolveDisputeAnnotate(id, text),
+      () => resolveDisputeAnnotate(id),
     )
 
   async function handleSaveAndApprove(id: string) {

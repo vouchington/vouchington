@@ -127289,8 +127289,7 @@
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201/resolution",
       "requestBody": {
-        "action": "annotate",
-        "body_text": "This review reflects a disputed experience."
+        "action": "annotate"
       },
       "responseSchema": {
         "hash": "250199756ab1eff6c3d152a9c07b522fa7bb901c8c189f6079311869313ac1ce",

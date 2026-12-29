@@ -118,12 +118,7 @@ describe('resolve review disputes', () => {
   it('resolveReviewDisputeAnnotate creates an annotation and sets status=resolved', async () => {
     const postId = await makeReviewPost()
     const dispute = await openDispute(postId, crypto.randomUUID())
-    const resolved = await resolveReviewDisputeAnnotate(
-      staff.id,
-      dispute.id,
-      'The reviewer mischaracterized our fee structure.',
-      'staff_or_user',
-    )
+    const resolved = await resolveReviewDisputeAnnotate(staff.id, dispute.id, 'staff_or_user')
 
     expect(resolved.status).toBe('resolved')
     expect(resolved.resolution_action).toBe('annotate')
