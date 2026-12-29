@@ -1,12 +1,27 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempDisposableSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { countJobSuiteFiles } from './job-suite-count.mts'
+import { webProjects } from '../../test-helpers/vitest-config/web-projects.mts'
+import { countJobSuiteFiles, jobSuiteFiles } from './job-suite-count.mts'
 
 describe('countJobSuiteFiles', () => {
+  it('assigns Storybook config tests once to full web shards alongside ordinary tests', () => {
+    using root = mkdtempDisposableSync(join(tmpdir(), 'web-suite-'))
+    const paths = ['web/.storybook/aliases.test.ts', 'web/.storybook/ui.test.tsx', 'web/a.test.ts']
+    for (const file of [...paths, 'web/.next/build.test.ts', 'web/storybook/story.test.tsx']) {
+      const path = join(root.path, file)
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(path, '')
+    }
+    const web = webProjects.filter(
+      project => typeof project === 'object' && 'test' in project && project.test?.name === 'web',
+    )
+    expect(jobSuiteFiles(root.path, web).get('test-web')).toEqual(paths)
+  })
+
   it('counts backend and web fixture projects with their roots and excludes', () => {
     const root = mkdtempSync(join(tmpdir(), 'vitest-project-count-'))
     try {
