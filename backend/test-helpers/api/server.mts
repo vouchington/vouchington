@@ -12,6 +12,7 @@ import {
 } from '../authenticated-session.mts'
 import type { FeatureFlags } from '../../services/feature-flags/index.mts'
 import { listenOnLoopbackEphemeralPort, type LoopbackHost } from '../ephemeral-listener.mts'
+import { recordResponseContractViolation } from './response-contract-enforcement.mts'
 import { recordServerErrorResponse } from './server-error-responses.mts'
 import { profileApiTestRequest } from './request-query-profile.mts'
 import { API_TEST_SERVER_STATE_KEY } from './server-global.mts'
@@ -61,9 +62,10 @@ export const createRequest = (
   agent.set('x-voucha-platform', 'web')
   agent.set('x-voucha-app-version', 'test')
   agent.use((request: supertest.Test) => {
-    request.on('response', (response: supertest.Response) =>
-      recordServerErrorResponse(request, response),
-    )
+    request.on('response', (response: supertest.Response) => {
+      recordServerErrorResponse(request, response)
+      recordResponseContractViolation(request, response, fn)
+    })
   })
   agent.setClientInfo = function (headers) {
     for (const [name, value] of Object.entries(headers)) this.set(name, value)

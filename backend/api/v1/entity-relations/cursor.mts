@@ -81,10 +81,22 @@ export function entityRelationPageInfo(
   }
 }
 
+// Vote tallies the relation row carries that no response contract lists.
+type UnpublishedVoteTallies = Partial<
+  Record<'votes_score_up' | 'votes_score_none' | 'votes_score_down' | 'votes_count_none', number>
+>
+
 export function withoutEntityRelationCursorMetadata(
   relation: EntityRelationResult,
 ): PublicEntityRelationResult {
-  const { cursor_created_at: _, ...publicRelation } = relation
+  const {
+    cursor_created_at: _,
+    votes_score_up: _scoreUp,
+    votes_score_none: _scoreNone,
+    votes_score_down: _scoreDown,
+    votes_count_none: _countNone,
+    ...publicRelation
+  } = relation as EntityRelationResult & UnpublishedVoteTallies
   return publicRelation
 }
 

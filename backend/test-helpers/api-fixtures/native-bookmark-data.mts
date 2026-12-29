@@ -45,6 +45,7 @@ const completePost = (id: string) =>
 
 export const nativeBookmarkBodies: Record<string, unknown> = {
   'native.bookmarks.posts.saved.default': {
+    post_hacker_news_references: {},
     page_info: {
       has_next_page: true,
       start_cursor: savedPostsStartCursor,
@@ -53,6 +54,7 @@ export const nativeBookmarkBodies: Record<string, unknown> = {
     results: [completePost('post-1'), completePost('post-2')],
   },
   'native.bookmarks.posts.saved.next-page': {
+    post_hacker_news_references: {},
     page_info: pageInfo,
     results: [completePost('post-3')],
   },

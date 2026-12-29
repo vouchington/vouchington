@@ -50,6 +50,7 @@ describe('proxyRssFeedItemCoverArt', () => {
       podcast_show: {
         itunes_author: 'Author',
         itunes_owner_name: null,
+        description: null,
         cover_art_url: 'https://example.com/cover.jpg',
         is_explicit: false,
         itunes_type: null,
@@ -67,6 +68,7 @@ describe('proxyRssFeedItemCoverArt', () => {
       podcast_show: {
         itunes_author: 'Source Author',
         itunes_owner_name: null,
+        description: null,
         cover_art_url: 'https://source.example.com/cover.jpg',
         is_explicit: false,
         itunes_type: null,
