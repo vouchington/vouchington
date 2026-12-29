@@ -21,6 +21,10 @@ on:
 #
 # There is no concurrency block because each run publishes only its own immutable sha-<commit> tag.
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '15'
+
 jobs:
   build:
     if: >-

@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '15'
+
 jobs:
   initialize-smoke-test:
     runs-on: ubuntu-latest

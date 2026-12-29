@@ -40,6 +40,13 @@ export function checkWorkflowCheckoutPolicy(
       ...(doc.runs?.steps ?? []),
     ].filter(isCheckout)
     checkoutCount += checkouts.length
+    if (
+      checkouts.length > 0 &&
+      Object.hasOwn(documents, path) &&
+      (doc.env?.GIT_HTTP_LOW_SPEED_LIMIT !== '1' || doc.env.GIT_HTTP_LOW_SPEED_TIME !== '15')
+    ) {
+      violations.push(`${path} must set GIT_HTTP_LOW_SPEED_LIMIT=1 and GIT_HTTP_LOW_SPEED_TIME=15`)
+    }
     for (const step of checkouts) {
       const depth = step.with?.['fetch-depth']
       if (depth !== 0 && depth !== '0') continue

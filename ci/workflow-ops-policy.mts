@@ -39,6 +39,7 @@ export type OpsWorkflowJob = {
 }
 
 export type OpsWorkflow = {
+  env?: Record<string, unknown>
   runs?: { steps?: OpsWorkflowStep[] }
   name?: string
   on?: unknown
