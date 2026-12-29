@@ -94,3 +94,22 @@ test.describe('390px horizontal overflow regression (#7112)', () => {
     await assertNoHorizontalScroll(page)
   })
 })
+
+test('long linked topic fits on the domains list and detail at 320px', async ({ page }) => {
+  const suffix = randomSuffix()
+  const name = `LongTopic${'WithoutSpaces'.repeat(6)}${suffix}`
+  const topic = await insertTestTopic(name, `long-topic-${suffix}`, 'rss_feed')
+  const feed = await insertTestRssFeed(topic.id, suffix)
+  await setTopicHostnameLink(topic.id, feed.hostnameId)
+
+  await page.setViewportSize({ width: 320, height: 844 })
+  await navigateTo(page, `/domains?query=${feed.hostname}`)
+  const label = page.getByTestId('topic-label').filter({ hasText: name })
+  await expect(label).toBeVisible()
+  await assertNoHorizontalScroll(page)
+
+  await page.getByTestId('domains-list-hostname-link').filter({ hasText: feed.hostname }).click()
+  await expect(page.getByTestId('domain-detail-heading')).toHaveText(feed.hostname)
+  await expect(label).toBeVisible()
+  await assertNoHorizontalScroll(page)
+})

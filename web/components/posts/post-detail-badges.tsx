@@ -111,7 +111,7 @@ export function PostDetailBadges({
               key={r.topicId}
               topic={r.topic}
               tab={topicTabForPostType(postType)}
-              className='max-w-full text-xs wrap-anywhere'
+              className='text-xs'
               ariaLabel={r.ariaLabel}
             >
               <span aria-hidden='true'>
@@ -127,7 +127,7 @@ export function PostDetailBadges({
           topic={t}
           tab={topicTabForPostType(postType)}
           variant='outline'
-          className='max-w-full text-xs wrap-anywhere'
+          className='text-xs'
         />
       ))}
     </div>

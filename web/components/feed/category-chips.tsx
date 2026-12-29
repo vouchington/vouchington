@@ -37,7 +37,7 @@ export function CategoryChips({ categories, inline = false, tab }: CategoryChips
           topic={topic}
           tab={tab}
           variant='outline'
-          className='shrink-0 whitespace-nowrap text-xs hover:bg-accent'
+          className='shrink-0 text-xs hover:bg-accent'
         />,
       ]
     }
