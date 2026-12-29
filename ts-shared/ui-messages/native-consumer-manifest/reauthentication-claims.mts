@@ -2,6 +2,16 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const REAUTHENTICATION_CLAIMS = [
   {
+    key: 'extracted.auth.loginForm.unableToConnectPleaseTryAgain_a2f03233',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.communities.personalEvals.unavailable',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
     key: 'extracted.mfaReauthDialog.methodSelector.authenticatorApp_09a12ace',
     consumers: ['dotnet', 'swift'],
   },
@@ -93,6 +103,7 @@ export const REAUTHENTICATION_CLAIMS = [
     consumers: ['dotnet', 'swift'],
     pending: true,
   },
+  { key: 'shared.rateLimit.retryLater', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.reauthConfirmation.canceled', consumers: ['dotnet', 'swift'] },
   { key: 'shared.reauthConfirmation.chooseAnotherMethod', consumers: ['dotnet', 'swift'] },
   { key: 'shared.reauthConfirmation.expired', consumers: ['dotnet', 'swift'] },
