@@ -1,7 +1,9 @@
 import { createTranslator } from '@ts-shared/ui-messages'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { updatePost } from '@/lib/api/client/post-mutations'
+import { ApiError } from '@vouchington/api-client'
+import { setPostImages, updatePost } from '@/lib/api/client/post-mutations'
+import { updateMyFinancialProfile } from '@/lib/api/client/financial-profile'
 import type { Post } from '@/types/posts'
 import { submitPost, type SubmitPostInput } from './submission'
 
@@ -9,7 +11,16 @@ const t = createTranslator('en-US', enMessages)
 
 vi.mock(import('@/lib/api/client/post-mutations'), async importOriginal => {
   const actual = await importOriginal()
-  return { ...actual, updatePost: vi.fn<typeof actual.updatePost>() }
+  return {
+    ...actual,
+    updatePost: vi.fn<typeof actual.updatePost>(),
+    setPostImages: vi.fn<typeof actual.setPostImages>(),
+  }
+})
+
+vi.mock(import('@/lib/api/client/financial-profile'), async importOriginal => {
+  const actual = await importOriginal()
+  return { ...actual, updateMyFinancialProfile: vi.fn<typeof actual.updateMyFinancialProfile>() }
 })
 
 const mockUpdatePost = vi.mocked(updatePost)
@@ -57,6 +68,30 @@ function buildInput(): SubmitPostInput {
 
 describe('submitPost experience updates', () => {
   afterEach(() => vi.clearAllMocks())
+
+  it('saves the requested financial profile even when the image edit conflicts', async () => {
+    const input = buildInput()
+    input.saveToProfile = true
+    input.originalImages = [
+      {
+        image_id: 'img-1',
+        placement_id: 'placement-1',
+        placement_revision: 1,
+        order_index: 0,
+        caption: '',
+      },
+    ]
+    mockUpdatePost.mockResolvedValueOnce({ post: input.post! })
+    const conflict = new ApiError('Post images changed', 409, { code: 'POST_IMAGES_CHANGED' })
+    vi.mocked(setPostImages).mockRejectedValueOnce(conflict)
+
+    await expect(submitPost(input, t)).rejects.toBe(conflict)
+
+    expect(updateMyFinancialProfile).toHaveBeenCalledExactlyOnceWith(
+      { credit_score_range: '740-799' },
+      'post-1',
+    )
+  })
 
   it('patches only the audience fields changed in this editor', async () => {
     const input = buildInput()

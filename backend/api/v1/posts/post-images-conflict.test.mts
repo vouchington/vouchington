@@ -8,6 +8,39 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { insertTestPost, insertTestImage, createTestUser } from '@voucha/test-helpers'
 
 describe('conditional image replacement', () => {
+  it('protects new placements even before delivery completes', async () => {
+    const creator = await createTestUser()
+    const postId = await insertTestPost({
+      title: 'Album',
+      slug: `album-${creator.id}`,
+      createdById: creator.id,
+      markdown: 'Album photos',
+    })
+    const url = `/api/v1/posts/${postId}/images`
+    const request = createRequest()
+    await request.authenticateAs(creator)
+    const first = { image_id: await insertTestImage(creator.id), order_index: 0 }
+    const added = { image_id: await insertTestImage(creator.id), order_index: 1 }
+    await request
+      .put(url)
+      .send({ images: [first], expected_images: [] })
+      .expect(200)
+    await allowTestPostImageDelivery({ postId, imageId: first.image_id })
+    await request
+      .put(url)
+      .send({ images: [first, added], expected_images: [first] })
+      .expect(200)
+    const conflict = await request
+      .put(url)
+      .send({
+        images: [{ ...first, caption: 'Edited elsewhere' }],
+        expected_images: [first],
+      })
+      .expect(409)
+    expect(conflict.body.code).toBe('POST_IMAGES_CHANGED')
+    expect((await getTestPostImagePlacement(postId, added.image_id))?.retired_at).toBeNull()
+  })
+
   it('rejects stale captions without reactivating removed placements and permits an explicit reattachment', async () => {
     const creator = await createTestUser()
     const postId = await insertTestPost({

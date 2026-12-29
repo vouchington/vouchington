@@ -77,12 +77,17 @@ export async function submitPost(input: SubmitPostInput, t: Translator): Promise
     caption: img.caption.trim(),
   }))
   const result = input.isEdit
-    ? await updateExistingPost(input, uploadedImages, t)
+    ? await updateExistingPost(input)
     : await createNewPost(input, uploadedImages)
 
-  if (input.postType === 'experience' && input.saveToProfile) {
-    const { structuredData, userFinancialProfile } = input
-    await updateProfileFromStructuredData(structuredData, userFinancialProfile, result.post.id, t)
+  try {
+    if (input.isEdit) await syncImages(result.post, input.originalImages, uploadedImages, t)
+  } finally {
+    // The experience was saved even if another editor changed the photos.
+    if (input.postType === 'experience' && input.saveToProfile) {
+      const { structuredData, userFinancialProfile } = input
+      await updateProfileFromStructuredData(structuredData, userFinancialProfile, result.post.id, t)
+    }
   }
   if (input.postType === 'experience' && !input.isEdit && input.addApprovedCard) {
     await addApprovedExperienceToProfile(result.post.id, t)
@@ -90,11 +95,7 @@ export async function submitPost(input: SubmitPostInput, t: Translator): Promise
   return result
 }
 
-async function updateExistingPost(
-  input: SubmitPostInput,
-  uploadedImages: Parameters<typeof setPostImages>[1],
-  t: Translator,
-): Promise<SubmitPostResult> {
+async function updateExistingPost(input: SubmitPostInput): Promise<SubmitPostResult> {
   const post = input.post!
   const categories = serializeDiscussionCategories(input.discussionCategories)
   const { post: saved } = await updatePost(post.id, {
@@ -127,7 +128,6 @@ async function updateExistingPost(
       throw new PostSavedWithRatingError(saved, err)
     }
   }
-  await syncImages(saved, input.originalImages, uploadedImages, t)
   return { post: saved }
 }
 
