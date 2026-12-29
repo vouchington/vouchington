@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:http'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import undici from 'undici'
+import undici from 'undici/index.js'
 import { getExternalRequestDispatcher } from '@modules/utils/http'
 import {
   bloomFilterRebuildFollowUpJobId,
