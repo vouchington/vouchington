@@ -72,10 +72,7 @@ vi.hoisted(() => vi.resetModules())
 
 // Both personas read the same public content. Keep the users, follows, moderation
 // state and authentication separate, and measure cold and warm requests for each.
-let content: Awaited<ReturnType<typeof contentPaths>>
-beforeAll(async () => {
-  content = await contentPaths()
-})
+let sharedContent: ReturnType<typeof contentPaths> | undefined
 
 describe.each([
   { persona: 'moderator, developer and investor', admin: false, inventory: staff },
@@ -92,6 +89,11 @@ describe.each([
   let user: Awaited<ReturnType<typeof createTestUser>>
   let fixtures: Awaited<ReturnType<typeof requestPaths>>
   let paths: Record<string, string>
+  let content: Awaited<ReturnType<typeof contentPaths>>
+  beforeAll(async () => {
+    sharedContent ??= contentPaths()
+    content = await sharedContent
+  })
   beforeAll(async () => {
     user = await createTestUser({
       administrator: admin,
