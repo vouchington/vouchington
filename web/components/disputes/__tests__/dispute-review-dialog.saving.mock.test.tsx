@@ -10,8 +10,22 @@ const { mockCreateReviewDispute } = vi.hoisted(() => ({
 vi.mock(import('@/components/ui/dialog'), () => {
   const content = ({ children }: { children: React.ReactNode }) => children
   return {
-    Dialog: ({ open, children }: { open?: boolean; children?: React.ReactNode }) =>
-      open ? children : null,
+    Dialog: ({
+      open,
+      children,
+      onOpenChange,
+    }: React.ComponentProps<typeof import('@/components/ui/dialog').Dialog>) =>
+      open ? (
+        <>
+          <button
+            type='button'
+            onClick={() => onOpenChange?.(false)}
+          >
+            Dismiss
+          </button>
+          {children}
+        </>
+      ) : null,
     DialogContent: content,
     DialogHeader: content,
     DialogTitle: content,
@@ -79,10 +93,11 @@ describe('DisputeReviewDialog while a dispute is sending', () => {
   async function reopenClaim(settle?: (send: PromiseWithResolvers<void>) => void) {
     const send = Promise.withResolvers<void>()
     mockCreateReviewDispute.mockReturnValueOnce(send.promise)
+    const change = vi.fn<(open: boolean) => void>()
     const dialog = (open: boolean) => (
       <DisputeReviewDialog
         open={open}
-        onOpenChange={vi.fn<() => void>()}
+        onOpenChange={change}
         postId='post-1'
         topicId='topic-1'
       />
@@ -94,6 +109,9 @@ describe('DisputeReviewDialog while a dispute is sending', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: /submit dispute/i }))
     await waitFor(() => expect(screen.getByLabelText(/your claim/i)).toBeDisabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(change).toHaveBeenCalledExactlyOnceWith(false)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     vi.useFakeTimers()
     try {
       rerender(dialog(false))
@@ -139,6 +157,8 @@ describe('DisputeReviewDialog while a dispute is sending', () => {
   it('shows the failure and editable original claim when a hidden filing fails', async () => {
     await reopenClaim(send => send.reject(new Error('Send failed')))
     expect(screen.getByRole('alert')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.getByRole('alertdialog')).toBeVisible()
     expect(screen.getByLabelText(/your claim/i)).toBeEnabled()
     expect(screen.getByLabelText(/your claim/i)).toHaveValue('Incorrect dates')
   })
