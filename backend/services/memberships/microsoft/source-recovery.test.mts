@@ -1,4 +1,3 @@
-import { beginTransaction } from '@data-stores/psql'
 import { membershipWorkConfig } from '../work-limits.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { uuidAfter, uuidBefore } from '@voucha/test-helpers/uuid-before'
@@ -18,7 +17,7 @@ import {
   countTestPendingMicrosoftStoreVerifications,
   addMicrosoftPurchases,
   setMicrosoftSourcePaidThrough,
-  setTestMicrosoftStoreRecoveryCursor,
+  withMicrosoftRecoveryCursor,
   getTestPendingMicrosoftStoreVerification,
 } from '@voucha/test-helpers/microsoft-store-memberships'
 import { getMembershipVerification } from '../verifications.mts'
@@ -42,29 +41,29 @@ describe('Microsoft Store source recovery', () => {
     const third = uuidAfter(second)
     await addMicrosoftPurchases(first, [second, third])
     await setMicrosoftSourcePaidThrough(second, new Date(Date.now() - 91 * 86_400_000))
-    await using query = await beginTransaction()
     const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
       source_recovery_batch_size: 2,
     })
     try {
-      await setTestMicrosoftStoreRecoveryCursor(
+      await withMicrosoftRecoveryCursor(
         { cursor: uuidBefore(first), upperBound: third },
-        query,
+        async query => {
+          const page = await findRecoverableMicrosoftStoreSourceJobs(query)
+          expect(page.sourceIds).toEqual([first])
+          expect(page.nextCursor).toBe(second)
+          expect(await advanceMicrosoftStoreSourceRecoveryCursor(page, query)).toBe(true)
+          const fourth = uuidAfter(third)
+          await addMicrosoftPurchases(first, [fourth], query)
+          const end = await findRecoverableMicrosoftStoreSourceJobs(query)
+          expect(end.sourceIds).toEqual([third])
+          expect(end.completesSweep).toBe(true)
+          expect(await advanceMicrosoftStoreSourceRecoveryCursor(end, query)).toBe(true)
+          const restart = await findRecoverableMicrosoftStoreSourceJobs(query)
+          expect(restart.previousCursor).toBeNull()
+          expect(restart.previousUpperBound).toBeNull()
+          expect(restart.sweepUpperBound && restart.sweepUpperBound >= fourth).toBe(true)
+        },
       )
-      const page = await findRecoverableMicrosoftStoreSourceJobs(query)
-      expect(page.sourceIds).toEqual([first])
-      expect(page.nextCursor).toBe(second)
-      expect(await advanceMicrosoftStoreSourceRecoveryCursor(page, query)).toBe(true)
-      const fourth = uuidAfter(third)
-      await addMicrosoftPurchases(first, [fourth], query)
-      const end = await findRecoverableMicrosoftStoreSourceJobs(query)
-      expect(end.sourceIds).toEqual([third])
-      expect(end.completesSweep).toBe(true)
-      expect(await advanceMicrosoftStoreSourceRecoveryCursor(end, query)).toBe(true)
-      const restart = await findRecoverableMicrosoftStoreSourceJobs(query)
-      expect(restart.previousCursor).toBeNull()
-      expect(restart.previousUpperBound).toBeNull()
-      expect(restart.sweepUpperBound && restart.sweepUpperBound >= fourth).toBe(true)
     } finally {
       restore()
     }

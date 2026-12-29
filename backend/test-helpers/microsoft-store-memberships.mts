@@ -1,4 +1,4 @@
-import { read, write, type QueryExecutor } from '@data-stores/psql'
+import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export async function getTestPendingMicrosoftStoreVerification(options: {
@@ -133,4 +133,14 @@ export async function addMicrosoftPurchases(
       membership_provider_lineage_id, membership_product_id, effective_at)
     SELECT sources.id, 'direct', sources.id, state.membership_product_id, CURRENT_TIMESTAMP
     FROM sources CROSS JOIN membership_source_states state WHERE state.membership_source_id = ${sourceId}`)
+}
+
+// Roll back the singleton cursor so other suites never observe a partial test sweep.
+export async function withMicrosoftRecoveryCursor(
+  position: TestMicrosoftStoreRecoveryCursor,
+  run: (query: QueryExecutor) => Promise<void>,
+) {
+  await using query = await beginTransaction()
+  await setTestMicrosoftStoreRecoveryCursor(position, query)
+  await run(query)
 }

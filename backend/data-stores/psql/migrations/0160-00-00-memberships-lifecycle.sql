@@ -312,7 +312,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_sources__id_lineage_id ON membe
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_sources__id_user_id ON membership_sources (id, user_id);
 -- The provider lives two joins away. Both lineage and context are immutable, so
 -- classify the source once and keep the hourly scan off other providers' rows.
-CREATE FUNCTION fn_classify_microsoft_store_source() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION fn_project_microsoft_store_source() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   NEW.is_microsoft_store := EXISTS (
     SELECT 1 FROM membership_provider_lineages lineage
@@ -323,7 +323,7 @@ BEGIN
 END $$;
 CREATE TRIGGER trigger_membership_sources_classify_microsoft
 BEFORE INSERT OR UPDATE OF membership_provider_lineage_id, is_microsoft_store ON membership_sources
-FOR EACH ROW EXECUTE FUNCTION fn_classify_microsoft_store_source();
+FOR EACH ROW EXECUTE FUNCTION fn_project_microsoft_store_source();
 CREATE INDEX IF NOT EXISTS idx_membership_sources__microsoft_recovery ON membership_sources (id)
   WHERE is_microsoft_store AND source_kind = 'direct' AND user_id IS NOT NULL;
 COMMENT ON COLUMN membership_sources.is_microsoft_store IS 'Derived from the immutable lineage context to bound Microsoft recovery pages by purchase.';
