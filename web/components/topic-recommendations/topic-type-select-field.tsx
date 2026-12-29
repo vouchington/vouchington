@@ -13,11 +13,16 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { TopicRecommendationTopicType } from './topic-recommendation-topic-type'
 
 interface TopicTypeSelectFieldProps {
+  disabled?: boolean
   value: TopicRecommendationTopicType
   onValueChange: (value: TopicRecommendationTopicType) => void
 }
 
-export function TopicTypeSelectField({ value, onValueChange }: TopicTypeSelectFieldProps) {
+export function TopicTypeSelectField({
+  disabled,
+  value,
+  onValueChange,
+}: TopicTypeSelectFieldProps) {
   const t = useTranslations()
   const topicTypeOptions = [
     {
@@ -40,6 +45,7 @@ export function TopicTypeSelectField({ value, onValueChange }: TopicTypeSelectFi
         {t('extracted.topicRecommendations.topicRecommendationFormFields.topicType_103abbf7')}
       </Label>
       <Select
+        disabled={disabled}
         value={value}
         onValueChange={v => onValueChange(v as TopicRecommendationTopicType)}
       >

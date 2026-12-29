@@ -111,7 +111,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
             </Label>
             <Input
               id={`${id}-name`}
-              disabled={saving}
+              readOnly={saving}
               value={name}
               onChange={event => setName(event.target.value)}
               required

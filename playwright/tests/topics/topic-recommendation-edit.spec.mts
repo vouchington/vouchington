@@ -26,53 +26,68 @@ async function seedPendingRecommendation(page: Page) {
 }
 
 test.describe('Topic recommendation edit', () => {
-  test('owner edits a pending topic recommendation and saves changes', async ({ page }) => {
-    const { originalTitle, topicSlug, postId, postSlug } = await seedPendingRecommendation(page)
-    const updatedTitle = `Updated Rec ${randomSuffix()}`
+  test.describe('Keyboard save recovery', () => {
+    test.use({ allowErrorToasts: 'Checks the conflict on the first save before retrying.' })
 
-    await navigateTo(page, `/topic-recommendations/${postSlug}/edit`)
+    test('owner edits a pending topic recommendation and saves changes', async ({ page }) => {
+      const { originalTitle, topicSlug, postId, postSlug } = await seedPendingRecommendation(page)
+      const updatedTitle = `Updated Rec ${randomSuffix()}`
 
-    const titleInput = page.getByTestId('topic-recommendation-form-topic-title')
-    await expect(titleInput).toHaveValue(originalTitle)
+      await navigateTo(page, `/topic-recommendations/${postSlug}/edit`)
 
-    await titleInput.fill(updatedTitle)
-    await page
-      .getByTestId('topic-recommendation-form-markdown')
-      .fill('Updated recommendation description for Playwright flow.')
+      const titleInput = page.getByTestId('topic-recommendation-form-topic-title')
+      await expect(titleInput).toHaveValue(originalTitle)
 
-    const gate = Promise.withResolvers<void>()
-    await page.route(`**/api/v1/posts/${postId}`, async route => {
-      await gate.promise
-      await route.continue()
+      await titleInput.fill(updatedTitle)
+      await page
+        .getByTestId('topic-recommendation-form-markdown')
+        .fill('Updated recommendation description for Playwright flow.')
+
+      const gate = Promise.withResolvers<void>()
+      await page.route(
+        `**/api/v1/posts/${postId}`,
+        async route => {
+          await gate.promise
+          await route.fulfill({ status: 409, json: { error: 'Conflict' } })
+        },
+        { times: 1 },
+      )
+      await titleInput.press('Enter')
+      try {
+        await expect(page.getByTestId('topic-recommendation-form-markdown')).toBeDisabled()
+        await expect(titleInput).toBeFocused()
+        await expect(titleInput).not.toBeEditable()
+        await page.keyboard.type('x')
+        await expect(titleInput).toHaveValue(updatedTitle)
+        await expect(page.getByTestId('topic-recommendation-form-topic-type')).toBeDisabled()
+        await expect(page.getByTestId('topic-recommendation-form-cancel')).toBeDisabled()
+      } finally {
+        gate.resolve()
+      }
+      await expect(page.getByText('Conflict', { exact: true })).toBeVisible()
+      await expect(titleInput).toBeEditable()
+      await expect(titleInput).toBeFocused()
+      const updateResponsePromise = page.waitForResponse(
+        response =>
+          response.url().includes(`/api/v1/posts/${postId}`) &&
+          response.request().method() === 'PATCH',
+      )
+      await titleInput.press('Enter')
+      const updateResponse = await updateResponsePromise
+      expect(updateResponse.ok()).toBe(true)
+
+      await expect(page).toHaveURL('/topic-recommendations')
+      const row = page.getByTestId(`topic-recommendation-row-${topicSlug}`)
+      await expect(row).toBeVisible()
+      await expect(row.getByTestId('topic-recommendation-row-title')).toContainText(updatedTitle)
+
+      await reloadPage(page)
+      await expect(
+        page
+          .getByTestId(`topic-recommendation-row-${topicSlug}`)
+          .getByTestId('topic-recommendation-row-title'),
+      ).toContainText(updatedTitle)
     })
-    const updateResponsePromise = page.waitForResponse(
-      response =>
-        response.url().includes(`/api/v1/posts/${postId}`) &&
-        response.request().method() === 'PATCH',
-    )
-    await page.getByTestId('topic-recommendation-form-submit').click()
-    try {
-      await expect(titleInput).toBeDisabled()
-      await expect(page.getByTestId('topic-recommendation-form-markdown')).toBeDisabled()
-      await expect(page.getByTestId('topic-recommendation-form-topic-type')).toBeDisabled()
-      await expect(page.getByTestId('topic-recommendation-form-cancel')).toBeDisabled()
-    } finally {
-      gate.resolve()
-    }
-    const updateResponse = await updateResponsePromise
-    expect(updateResponse.ok()).toBe(true)
-
-    await expect(page).toHaveURL('/topic-recommendations')
-    const row = page.getByTestId(`topic-recommendation-row-${topicSlug}`)
-    await expect(row).toBeVisible()
-    await expect(row.getByTestId('topic-recommendation-row-title')).toContainText(updatedTitle)
-
-    await reloadPage(page)
-    await expect(
-      page
-        .getByTestId(`topic-recommendation-row-${topicSlug}`)
-        .getByTestId('topic-recommendation-row-title'),
-    ).toContainText(updatedTitle)
   })
 
   test('cancelling an edit returns to /topic-recommendations without saving', async ({ page }) => {

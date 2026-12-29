@@ -43,40 +43,55 @@ test.describe('Managing a list', () => {
     await expect(sidebar.getByRole('link', { name })).toHaveCount(0)
   })
 
-  test('a pending rename keeps the submitted fields locked until the list refreshes', async ({
-    page,
-  }) => {
-    const user = await withCleanUser(page)
-    const list = await insertTestList({ ownerUserId: user.id, name: 'Trips' })
-    await navigateTo(page, `/list/${list.id}`)
-    await page.getByTestId('list-edit').click()
-    const name = page.getByTestId('list-form-name')
-    const description = page.getByTestId('list-form-description')
-    const visibility = page
-      .getByTestId('list-form-dialog')
-      .getByRole('radio', { name: 'Anyone with the link' })
-    await name.fill('Train journeys')
-    await description.fill('Summer')
-    await visibility.click()
+  test.describe('Keyboard save recovery', () => {
+    test.use({ allowErrorToasts: 'Checks the conflict on the first save before retrying.' })
 
-    const gate = Promise.withResolvers<void>()
-    await page.route(`**/api/v1/lists/${list.id}`, async route => {
-      await gate.promise
-      await route.continue()
+    test('a pending rename keeps the submitted fields locked until the list refreshes', async ({
+      page,
+    }) => {
+      const user = await withCleanUser(page)
+      const list = await insertTestList({ ownerUserId: user.id, name: 'Trips' })
+      await navigateTo(page, `/list/${list.id}`)
+      await page.getByTestId('list-edit').click()
+      const name = page.getByTestId('list-form-name')
+      const description = page.getByTestId('list-form-description')
+      const visibility = page
+        .getByTestId('list-form-dialog')
+        .getByRole('radio', { name: 'Anyone with the link' })
+      await name.fill('Train journeys')
+      await description.fill('Summer')
+      await visibility.click()
+
+      const gate = Promise.withResolvers<void>()
+      await page.route(
+        `**/api/v1/lists/${list.id}`,
+        async route => {
+          await gate.promise
+          await route.fulfill({ status: 409, json: { error: 'Conflict' } })
+        },
+        { times: 1 },
+      )
+      await name.press('Enter')
+      try {
+        await expect(description).toBeDisabled()
+        await expect(name).toBeFocused()
+        await expect(name).not.toBeEditable()
+        await page.keyboard.type('x')
+        await expect(name).toHaveValue('Train journeys')
+        await expect(visibility).toBeDisabled()
+      } finally {
+        gate.resolve()
+      }
+      await expect(page.getByText('Conflict', { exact: true })).toBeVisible()
+      await expect(name).toBeEditable()
+      await expect(name).toBeFocused()
+      await name.press('Enter')
+      await expect(page.getByTestId('list-name')).toHaveText('Train journeys')
+      await page.getByTestId('list-edit').click()
+      await expect(name).toBeEditable()
+      await expect(description).toHaveValue('Summer')
+      await expect(visibility).toBeChecked()
     })
-    await page.getByTestId('list-form-submit').click()
-    try {
-      await expect(name).toBeDisabled()
-      await expect(description).toBeDisabled()
-      await expect(visibility).toBeDisabled()
-    } finally {
-      gate.resolve()
-    }
-    await expect(page.getByTestId('list-name')).toHaveText('Train journeys')
-    await page.getByTestId('list-edit').click()
-    await expect(name).toBeEditable()
-    await expect(description).toHaveValue('Summer')
-    await expect(visibility).toBeChecked()
   })
 
   test('a stale rename keeps the shared link private until the owner republishes', async ({
