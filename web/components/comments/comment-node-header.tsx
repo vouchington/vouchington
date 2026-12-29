@@ -84,10 +84,11 @@ export function CommentNodeHeader({ toggleRef, ...props }: CommentNodeHeaderProp
           <UserAccountBadge accountType={post.created_by.account_type} />
         </span>
       )}
+      {/* Keep the click target stable as the date changes to relative time during hydration. */}
       <Link
         prefetch={false}
         href={props.permalink}
-        className='relative z-10 inline-flex min-h-6 items-center hover:underline'
+        className='relative z-10 block w-28 max-w-full shrink-0 truncate leading-6 hover:underline'
         data-pw='comment-permalink-link'
         onClick={stopCommentHeaderLinkClickPropagation}
       >
