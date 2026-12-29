@@ -28,6 +28,18 @@ describe('post detail HTML cache dependencies', () => {
     expect(response.headers.get('cache-control')).toBe('public')
   })
 
+  it('keeps unsubscribe tokens out of shared HTML', async () => {
+    const request = cacheFill('/email/unsubscribe')
+    request.nextUrl.searchParams.set('token', 'example')
+    const response = await proxy(request)
+    expect(response.headers.has('cache-control')).toBe(false)
+  })
+
+  it('leaves ordinary page requests to Next.js', async () => {
+    const response = await proxy(makeRequest({ pathname: '/posts' }) as any)
+    expect(response.headers.has('cache-control')).toBe(false)
+  })
+
   it.each(['cookie', 'authorization', 'rsc'])('rejects fills carrying %s', async name => {
     const request = cacheFill('/explore')
     request.headers.set(name, '1')

@@ -46,7 +46,7 @@ function recordReferral(
   )
 }
 
-function isPublicPageFill(request: NextRequest): boolean {
+function isPublicPageFill(request: NextRequest, response: NextResponse): boolean {
   return (
     request.method === 'GET' &&
     request.headers.get('x-voucha-request-kind') === 'cache-fill' &&
@@ -54,7 +54,8 @@ function isPublicPageFill(request: NextRequest): boolean {
     !request.headers.has('authorization') &&
     !request.headers.has('rsc') &&
     // Email unsubscribe embeds the bearer token in its confirmation form.
-    !request.nextUrl.searchParams.has('token')
+    !request.nextUrl.searchParams.has('token') &&
+    response.headers.get('Vary') !== '*'
   )
 }
 
@@ -134,7 +135,7 @@ async function proxy(request: NextRequest) {
 
   await tagPostDetailCacheFill(response, request, backendUrl, getProxyClientHeaders(request))
 
-  if (isPageRequest && isPublicPageFill(request) && response.headers.get('Vary') !== '*') {
+  if (isPageRequest && isPublicPageFill(request, response)) {
     response.headers.set('Cache-Control', 'public')
   }
 
