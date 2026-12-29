@@ -6316,7 +6316,7 @@
 {"alias":"extracted.communities.communityRaidModeActiveList.noActiveRestrictions_a41fbbd5","consumer":"web","copyId":"copy.extracted.communities.communityRaidModeActiveList.noActiveRestrictions_a41fbbd5"},
 {"alias":"extracted.communities.communityRaidModeActiveList.reasonReason_ae08e67f","consumer":"web","copyId":"copy.extracted.communities.communityBansPanel.reasonReason_ae08e67f"},
 {"alias":"extracted.communities.communityRaidModeForm.activate_24433c70","consumer":"web","copyId":"copy.extracted.communities.communityRaidModeForm.activate_24433c70"},
-{"alias":"extracted.communities.communityRaidModeForm.duration_4fc52a3c","consumer":"web","copyId":"copy.extracted.communities.communityBanDialog.duration_4fc52a3c"},
+{"alias":"extracted.communities.communityRaidModeForm.duration_4fc52a3c","consumer":"web","copyId":"copy.extracted.communities.communityRaidModeForm.duration_4fc52a3c"},
 {"alias":"extracted.communities.communityRaidModeForm.optionalReasonForActivatingRaidMode_38fa6ffb","consumer":"web","copyId":"copy.extracted.communities.communityRaidModeForm.optionalReasonForActivatingRaidMode_38fa6ffb"},
 {"alias":"extracted.communities.communityRaidModeForm.reason_f81ab834","consumer":"web","copyId":"copy.extracted.admin.membershipRefundForm.reason_f81ab834"},
 {"alias":"extracted.communities.communityRaidModePanel.couldNotActivateRaidMode_7d70c331","consumer":"web","copyId":"copy.extracted.communities.communityRaidModePanel.couldNotActivateRaidMode_7d70c331"},
