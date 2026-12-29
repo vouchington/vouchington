@@ -24,7 +24,7 @@ export function useHiddenArticle(
 
 export function modalInteractions(itemId: string) {
   return {
-    onOpenAutoFocus: () => recordModal('open', itemId, 'click'),
+    onOpenAutoFocus: () => recordModal('open', itemId),
     onCloseButtonClick: () => recordModal('close', itemId, 'button'),
     onEscapeKeyDown: () => recordModal('close', itemId, 'key'),
     onInteractOutside: (event: CustomEvent<{ originalEvent: PointerEvent | FocusEvent }>) => {

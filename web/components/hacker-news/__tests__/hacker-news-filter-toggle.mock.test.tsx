@@ -21,7 +21,7 @@ describe('HackerNewsFilterToggle', () => {
 
   // The browser lays the group out from this attribute before the label has been parsed.
   it('puts the text of its label on the group, ahead of its children', () => {
-    render(<HackerNewsFilterToggle />)
+    render(<HackerNewsFilterToggle searchKind='news' />)
 
     const checkbox = screen.getByRole('checkbox', { name: LABEL })
     expect(checkbox.closest('[data-label]')).toHaveAttribute('data-label', LABEL)
@@ -29,7 +29,12 @@ describe('HackerNewsFilterToggle', () => {
 
   it('adds the filter, bounds the time range and drops the cursor when checked', () => {
     nav.setSearchParams('after=cursor')
-    render(<HackerNewsFilterToggle boundPostTimeRange />)
+    render(
+      <HackerNewsFilterToggle
+        searchKind='posts'
+        boundPostTimeRange
+      />,
+    )
 
     fireEvent.click(screen.getByRole('checkbox', { name: LABEL }))
 
@@ -39,7 +44,7 @@ describe('HackerNewsFilterToggle', () => {
   it('removes the filter when unchecked', () => {
     using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
     nav.setSearchParams('hacker_news=1&q=rust')
-    render(<HackerNewsFilterToggle />)
+    render(<HackerNewsFilterToggle searchKind='news' />)
 
     fireEvent.click(screen.getByRole('checkbox', { name: LABEL }))
 

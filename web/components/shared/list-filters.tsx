@@ -19,7 +19,7 @@ interface SortOption<T extends string = string> {
 }
 
 interface ListFiltersProps<T extends string = string, U extends string = T> {
-  searchKind?: SearchKind
+  searchKind: SearchKind
   placeholder?: string
   defaultSort: T
   sortOptions: SortOption<T>[]
@@ -33,7 +33,7 @@ interface ListFiltersProps<T extends string = string, U extends string = T> {
 }
 
 export function ListFilters<T extends string = string, U extends string = T>({
-  searchKind = 'news',
+  searchKind,
   placeholder,
   defaultSort,
   sortOptions,

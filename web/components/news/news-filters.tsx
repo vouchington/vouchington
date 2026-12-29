@@ -5,10 +5,10 @@ import { HackerNewsFilterToggle } from '@/components/hacker-news/hacker-news-fil
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function NewsFilters({
-  searchKind = 'news',
+  searchKind,
   showHackerNewsFilter = false,
 }: {
-  searchKind?: 'news' | 'videos' | 'podcast-episodes'
+  searchKind: 'news' | 'videos' | 'podcast-episodes'
   showHackerNewsFilter?: boolean
 }) {
   const t = useTranslations()

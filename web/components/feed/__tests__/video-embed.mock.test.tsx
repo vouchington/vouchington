@@ -190,6 +190,8 @@ describe('native MP4', () => {
     expect(video.src).toBe(mp4Url)
     expect(play).toHaveBeenCalledOnce()
     expect(queue).not.toHaveBeenCalled()
+    fireEvent(video, new Event('loadstart'))
+    fireEvent(video, new Event('playing'))
     fireEvent(video, new Event('playing'))
     expect(queue).toHaveBeenCalledExactlyOnceWith({
       type: 'play',

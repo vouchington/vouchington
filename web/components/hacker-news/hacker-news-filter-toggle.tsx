@@ -11,10 +11,10 @@ import { HACKER_NEWS_FILTER_PARAM } from './hacker-news-filter-param'
 
 /** List filter for "seen or mentioned on Hacker News"; the page maps it to the API filter. */
 export function HackerNewsFilterToggle({
-  searchKind = 'news',
+  searchKind,
   boundPostTimeRange = false,
 }: {
-  searchKind?: 'news' | 'videos' | 'podcast-episodes' | 'posts'
+  searchKind: 'news' | 'videos' | 'podcast-episodes' | 'posts'
   boundPostTimeRange?: boolean
 }) {
   const t = useTranslations()

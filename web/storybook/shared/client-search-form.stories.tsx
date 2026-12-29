@@ -13,6 +13,7 @@ export const WithQuery: Story = {
   render: () => (
     <StoryFrame>
       <ClientSearchForm
+        searchKind='topics'
         searchParamName='q'
         label='Search topics'
         placeholder='Search Open Banking, Sapphire Reserve'
@@ -27,6 +28,7 @@ export const Empty: Story = {
   render: () => (
     <StoryFrame>
       <ClientSearchForm
+        searchKind='topics'
         searchParamName='q'
         label='Search topics'
         placeholder='Search Open Banking, Sapphire Reserve'

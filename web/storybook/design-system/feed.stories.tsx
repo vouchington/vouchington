@@ -92,7 +92,7 @@ export const FeedNewsTopSection: Story = {
       <FeedTopSection
         category='news'
         activeFilterPath='/feed/news'
-        filters={<NewsFilters />}
+        filters={<NewsFilters searchKind='news' />}
         viewToggle={<FeedViewToggle />}
       />
     </Frame>

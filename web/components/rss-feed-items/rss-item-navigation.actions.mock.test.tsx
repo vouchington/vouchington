@@ -119,7 +119,7 @@ describe('RSS dialog input at the URL change', () => {
       { type, target_kind: 'rss_feed_item', target_id, method },
     ]
     expect(queue.mock.calls).toEqual([
-      modal('open', 'b', 'click'),
+      [{ type: 'open', target_kind: 'rss_feed_item', target_id: 'b' }],
       modal('close', 'b', 'key'),
       modal('open', 'c', 'key'),
       modal('close', 'c', 'button'),

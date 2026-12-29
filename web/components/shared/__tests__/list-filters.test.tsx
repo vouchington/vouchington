@@ -24,6 +24,7 @@ describe('ListFilters', () => {
 
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[
@@ -48,6 +49,7 @@ describe('ListFilters', () => {
   it('marks the search input as the primary route focus target', () => {
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[
@@ -68,6 +70,7 @@ describe('ListFilters', () => {
 
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[
@@ -86,6 +89,7 @@ describe('ListFilters', () => {
   it('auto-applies valid searchDefaultSort when starting a search on the default sort', () => {
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[
@@ -107,6 +111,7 @@ describe('ListFilters', () => {
   it('submits the list search via Enter on the input through the Next router', () => {
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[
@@ -128,6 +133,7 @@ describe('ListFilters', () => {
   it('renders a visible search submit button', () => {
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[{ label: 'New', value: 'new' }]}
@@ -141,6 +147,7 @@ describe('ListFilters', () => {
   it('uses a custom accessible label for page-specific search inputs', () => {
     render(
       <ListFilters
+        searchKind='news'
         placeholder='Search news...'
         searchLabel='Search news'
         defaultSort='new'
@@ -154,6 +161,7 @@ describe('ListFilters', () => {
   it('preserves input focus when URL search params update after submit', () => {
     const { rerender } = render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[{ label: 'New', value: 'new' }]}
@@ -168,6 +176,7 @@ describe('ListFilters', () => {
     listFiltersNav.setSearchParams('q=keyboard')
     rerender(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[{ label: 'New', value: 'new' }]}

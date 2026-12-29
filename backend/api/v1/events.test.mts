@@ -53,7 +53,7 @@ describe('POST /api/v1/events', () => {
       filter_value: '1',
     }
     const valid = [
-      { type: 'open', method: 'click', ...target },
+      { type: 'open', ...target },
       { type: 'close', method: 'key', ...target },
       { type: 'play', target_kind: 'post', target_id: v7() },
       search,
@@ -66,7 +66,7 @@ describe('POST /api/v1/events', () => {
       { ...filter, filter_value: 'x'.repeat(501) },
       { ...search, search_text: 'x'.repeat(501) },
       { type: 'play', ...target, method: 'click' },
-      { type: 'open', ...target },
+      { type: 'close', ...target },
     ]
     await request.post('/api/v1/events').send({ events }).expect(200, { accepted: 5, rejected: 5 })
     await flushTestAnalytics()

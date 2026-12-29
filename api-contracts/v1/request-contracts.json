@@ -53511,7 +53511,7 @@
                     "target_kind": { "const": "rss_feed_item" },
                     "target_id": { "type": "string", "format": "uuid" }
                   },
-                  "required": ["type", "method", "target_kind", "target_id"],
+                  "required": ["type", "target_kind", "target_id"],
                   "type": "object"
                 },
                 {

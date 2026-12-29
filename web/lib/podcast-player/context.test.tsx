@@ -128,11 +128,24 @@ describe('PodcastPlayerProvider', () => {
     const audio = container.querySelector('audio')
     expect(audio?.getAttribute('src')).toBe('https://example.com/audio/ep-http.mp3')
     expect(queue).not.toHaveBeenCalled()
+    fireEvent.loadStart(audio!)
+    fireEvent.playing(audio!)
     fireEvent.playing(audio!)
     expect(queue).toHaveBeenCalledExactlyOnceWith({
       type: 'play',
       target_kind: 'rss_feed_item',
       target_id: 'ep-http',
+    })
+    act(() => context!.playEpisode(makeEpisode('next', 'Next')))
+    const next = container.querySelector('audio')!
+    fireEvent.loadStart(next)
+    fireEvent.playing(next)
+    fireEvent.playing(next)
+    expect(queue).toHaveBeenCalledTimes(2)
+    expect(queue).toHaveBeenLastCalledWith({
+      type: 'play',
+      target_kind: 'rss_feed_item',
+      target_id: 'next',
     })
   })
 

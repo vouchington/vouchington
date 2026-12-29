@@ -32,7 +32,7 @@ describe('HackerNewsConfigProvider', () => {
         initialConfig={{ references_visible: true, post_time_range_cap: '1y' }}
       >
         <PersistentPlayer />
-        <HackerNewsFilterToggle />
+        <HackerNewsFilterToggle searchKind='news' />
       </HackerNewsConfigProvider>,
     )
     expect(screen.getByRole('checkbox')).toBeInTheDocument()
@@ -42,7 +42,7 @@ describe('HackerNewsConfigProvider', () => {
         initialConfig={{ references_visible: false, post_time_range_cap: '1m' }}
       >
         <PersistentPlayer />
-        <HackerNewsFilterToggle />
+        <HackerNewsFilterToggle searchKind='news' />
       </HackerNewsConfigProvider>,
     )
     expect(screen.getByRole('button', { name: 'Playing episode' })).toBeInTheDocument()

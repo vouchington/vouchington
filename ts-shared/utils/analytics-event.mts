@@ -47,7 +47,13 @@ export type FilterKind =
 
 export type InteractionEvent =
   | {
-      type: 'open' | 'close'
+      type: 'open'
+      method?: 'click' | 'button' | 'key'
+      target_kind: 'rss_feed_item'
+      target_id: string
+    }
+  | {
+      type: 'close'
       method: 'click' | 'button' | 'key'
       target_kind: 'rss_feed_item'
       target_id: string

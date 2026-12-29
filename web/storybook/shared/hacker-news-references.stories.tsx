@@ -46,7 +46,7 @@ export const MentionedOnly: Story = {
 export const FilterToggle: Story = {
   render: () => (
     <StoryFrame>
-      <HackerNewsFilterToggle />
+      <HackerNewsFilterToggle searchKind='news' />
     </StoryFrame>
   ),
 }
@@ -120,7 +120,7 @@ export const VisibilityDisabled: Story = {
       <HackerNewsConfigProvider
         initialConfig={{ references_visible: false, post_time_range_cap: '1y' }}
       >
-        <HackerNewsFilterToggle />
+        <HackerNewsFilterToggle searchKind='news' />
       </HackerNewsConfigProvider>
     </StoryFrame>
   ),

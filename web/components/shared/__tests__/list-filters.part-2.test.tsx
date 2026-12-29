@@ -48,6 +48,7 @@ describe('ListFilters', () => {
   it('updates URL when sort dropdown changes', () => {
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[
@@ -69,6 +70,7 @@ describe('ListFilters', () => {
 
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[
@@ -84,6 +86,7 @@ describe('ListFilters', () => {
   it('keeps sort option descriptions available on dropdown items', () => {
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[
@@ -108,6 +111,7 @@ describe('ListFilters', () => {
 
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[
@@ -130,6 +134,7 @@ describe('ListFilters', () => {
     listFiltersNav.setSearchParams('q=hello')
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[{ label: 'New', value: 'new' }]}
@@ -148,6 +153,7 @@ describe('ListFilters', () => {
 
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[
@@ -169,6 +175,7 @@ describe('ListFilters', () => {
   it('renders the search submit button as the last interactive control in the row', () => {
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[{ label: 'New', value: 'new' }]}
@@ -185,6 +192,7 @@ describe('ListFilters', () => {
   it('renders children before the sort dropdown and submit button', () => {
     render(
       <ListFilters
+        searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[{ label: 'New', value: 'new' }]}

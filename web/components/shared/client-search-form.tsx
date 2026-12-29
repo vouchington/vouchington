@@ -13,7 +13,7 @@ import { FILTER_CONTROL_HEIGHT } from './filter-control-height'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface ClientSearchFormProps {
-  searchKind?: SearchKind
+  searchKind: SearchKind
   searchParamName: string
   defaultValue?: string
   placeholder: string
@@ -24,7 +24,7 @@ interface ClientSearchFormProps {
 }
 
 export function ClientSearchForm({
-  searchKind = 'users',
+  searchKind,
   searchParamName,
   defaultValue,
   placeholder,

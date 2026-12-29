@@ -1,6 +1,6 @@
 'use client'
 
-import { recordPlay } from '@/lib/api/client/reader-interaction'
+import { observePlayback } from '@/lib/api/client/reader-interaction'
 import { postArticleLink } from '@/lib/api/client/reader-click'
 import { VideoEmbed } from '@/components/feed/video-embed'
 import { EmbedPreviewCard } from '@/components/shared/embed-preview-card'
@@ -90,9 +90,10 @@ export function LinkPostMedia({ postId, embed, view }: LinkPostMediaProps) {
       >
         {embed.title && <p className='mb-2 text-sm font-medium'>{embed.title}</p>}
         <audio
-          onPlaying={() => {
-            if (embed.rss_feed_item_id) recordPlay('rss_feed_item', embed.rss_feed_item_id)
-            else if (postId) recordPlay('post', postId)
+          onLoadStart={event => {
+            if (embed.rss_feed_item_id)
+              observePlayback(event.currentTarget, 'rss_feed_item', embed.rss_feed_item_id)
+            else observePlayback(event.currentTarget, 'post', postId)
           }}
           controls
           src={audioSrc}

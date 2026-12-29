@@ -1,6 +1,6 @@
 'use client'
 
-import { recordPlay } from '@/lib/api/client/reader-interaction'
+import { observePlayback } from '@/lib/api/client/reader-interaction'
 import { authorizedPlayerUrl } from '@ts-shared/utils/video-player'
 import { approvedMp4, nativeVideoPath } from '@ts-shared/utils/native-video'
 import { useState } from 'react'
@@ -102,7 +102,7 @@ export function VideoEmbed({
             return
           }
           video.onerror = () => setFailed(source)
-          if (target) video.onplaying = () => recordPlay(target.kind, target.id)
+          if (target) video.onloadstart = () => observePlayback(video, target.kind, target.id)
           video.src = source
           void video.play().catch(() => {
             // Autoplay restrictions leave the controls available for manual play.

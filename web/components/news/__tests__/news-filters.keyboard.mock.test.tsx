@@ -19,7 +19,7 @@ describe('NewsFilters — keyboard submit', () => {
   })
 
   it('submits via Enter on the news search input through the Next router', () => {
-    render(<NewsFilters />)
+    render(<NewsFilters searchKind='news' />)
 
     const input = screen.getByLabelText('Search news') as HTMLInputElement
     expect(input).toHaveAttribute('placeholder', 'Search by text or #topic')
@@ -33,7 +33,7 @@ describe('NewsFilters — keyboard submit', () => {
 
   it('queues only submitted text and keeps the full query for navigation', () => {
     using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
-    render(<NewsFilters />)
+    render(<NewsFilters searchKind='news' />)
     const input = screen.getByLabelText('Search news')
     const prefix = `${'a'.repeat(499)}😀`
     const query = `${prefix}more`
@@ -49,14 +49,14 @@ describe('NewsFilters — keyboard submit', () => {
   })
 
   it('renders a visible search submit button', () => {
-    render(<NewsFilters />)
+    render(<NewsFilters searchKind='news' />)
 
     const button = screen.getByRole('button', { name: 'Search' })
     expect(button).toBeVisible()
   })
 
   it('preserves input focus when initialQ updates after submit', () => {
-    const { rerender } = render(<NewsFilters />)
+    const { rerender } = render(<NewsFilters searchKind='news' />)
 
     const input = screen.getByPlaceholderText('Search by text or #topic') as HTMLInputElement
     input.focus()
@@ -64,7 +64,7 @@ describe('NewsFilters — keyboard submit', () => {
     fireEvent.submit(input.closest('form')!)
 
     mockNav.setSearchParams('q=inflation')
-    rerender(<NewsFilters />)
+    rerender(<NewsFilters searchKind='news' />)
 
     expect(screen.getByPlaceholderText('Search by text or #topic')).toBe(input)
     expect(document.activeElement).toBe(input)

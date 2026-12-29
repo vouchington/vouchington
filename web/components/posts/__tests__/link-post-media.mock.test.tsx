@@ -1,4 +1,5 @@
-import { render } from '@testing-library/react'
+import * as events from '@/lib/api/client/events'
+import { render, fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { LinkPostMedia } from '../link-post-media'
 import { VideoEmbed } from '@/components/feed/video-embed'
@@ -68,6 +69,29 @@ describe('LinkPostMedia', () => {
     )
     expect(container.querySelector('[data-pw="link-post-audio-embed"]')).not.toBeNull()
     expect(container.querySelector('audio')).not.toBeNull()
+  })
+
+  it('replaces the pending playback observer when an unplayed source changes', () => {
+    using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
+    const player = (id: string) => (
+      <LinkPostMedia
+        postId={id}
+        view='detail'
+        embed={makeEmbed({ media_type: 'audio', enclosure_url: `https://example.com/${id}.mp3` })}
+      />
+    )
+    const { container, rerender } = render(player('old'))
+    const audio = container.querySelector('audio')!
+    fireEvent.loadStart(audio)
+    rerender(player('new'))
+    fireEvent.loadStart(audio)
+    fireEvent.playing(audio)
+    fireEvent.playing(audio)
+    expect(queue).toHaveBeenCalledExactlyOnceWith({
+      type: 'play',
+      target_kind: 'post',
+      target_id: 'new',
+    })
   })
 
   it('renders podcast player when audio embed has full show context', () => {
