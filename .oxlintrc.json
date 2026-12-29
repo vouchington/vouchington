@@ -1563,6 +1563,45 @@
   },
   "overrides": [
     {
+      // Tests next to queue implementations also import sibling modules directly.
+      // Overrides replace the entire rule, so preserve the root import paths here.
+      "files": ["**/backend/queues/*/enqueues/*.test.mts"],
+      "rules": {
+        "no-mistakes/test-no-async-to-throw": [
+          "error",
+          {
+            "asyncImportPatterns": [
+              {
+                "sourceSpecifierPatterns": [
+                  "@queues/*/enqueues",
+                  "@queues/*/enqueues/**",
+                  "**/queues/*/enqueues.mts",
+                  "**/queues/*/enqueues/**",
+                  "./enqueues.mts",
+                  "../enqueues.mts",
+                  "./enqueues/**",
+                  "../enqueues/**"
+                ],
+                // The three fire-and-forget AI agent exports return void. Their Queued
+                // counterparts return promises.
+                "calleeNamePatterns": [
+                  "/^enqueue(?!(?:AppealResolution|DisputeResolution|BulkAutotaggerRssFeedItems)$)[A-Z].*$/"
+                ]
+              },
+              {
+                "sourceSpecifierPatterns": ["./*.mts"],
+                // In addition to the three void exports, election table validation
+                // throws synchronously before enqueueBulkElectionJobs is called.
+                "calleeNamePatterns": [
+                  "/^enqueue(?!(?:AppealResolution|DisputeResolution|BulkAutotaggerRssFeedItems|BulkUpdateEntityRelationElectionVoteStats)$)[A-Z].*$/"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       // A fake typed from an enqueue hides continuation bugs, such as a job that re-adds itself under
       // its own dedup id and is dropped. Use the real queue; see the voucha-queue-authoring skill.
       "files": ["**/backend/{workers,services,queues}/**/*.test.mts"],
