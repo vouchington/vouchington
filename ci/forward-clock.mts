@@ -1,4 +1,6 @@
-import { appendFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { appendFileSync, mkdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { projectToJob } from './vitest/project-ownership-registry.mts'
 
@@ -83,6 +85,41 @@ export const CLOCK_INCOMPATIBLE_TEST_GLOBS = [
   '**/backend/services/rss-feeds/__tests__/fetch.generated.test.mts',
 ] as const
 
+// Each matrix artifact is flat, including projects whose names contain slashes.
+export function moduleReports() {
+  const reports = new Map<string, string>()
+  for (const project of projectArgsForJob('test-backend-modules')) {
+    if (project === '--project') continue
+    const name = `${project.replaceAll('/', '-')}.junit.xml`
+    if (reports.has(name)) throw new Error(`Duplicate forward-clock report: ${name}`)
+    reports.set(name, project)
+  }
+  return reports
+}
+
+// A failed project should leave its report and never prevent the next project from running.
+export function runForwardClockModules(
+  directory: string,
+  run = (args: string[]) => spawnSync('bun', args, { stdio: 'inherit' }).status,
+): void {
+  mkdirSync(directory)
+  const failed: string[] = []
+  for (const [name, project] of moduleReports()) {
+    const report = join(directory, name)
+    const status = run([
+      '--no-env-file',
+      'test-helpers/bun-test/run.mts',
+      project,
+      '--forward-clock',
+      '--junit',
+      report,
+    ])
+    const artifact = statSync(report, { throwIfNoEntry: false })
+    if (status !== 0 || !artifact?.isFile() || !artifact.size) failed.push(project)
+  }
+  if (failed.length) throw new Error(`Forward-clock failures: ${failed.join(', ')}`)
+}
+
 function writeOutput(key: string, value: string): void {
   const output = process.env['GITHUB_OUTPUT']
   if (output) appendFileSync(output, `${key}=${value}\n`)
@@ -93,11 +130,13 @@ if (import.meta.main) {
   const [command, argument, shard] = process.argv.slice(2)
   if (command === 'matrix' && argument !== undefined) {
     writeOutput('matrix', JSON.stringify(forwardClockMatrix(Number(argument))))
+  } else if (command === 'modules' && argument !== undefined) {
+    runForwardClockModules(argument)
   } else if (command === 'project-args' && argument !== undefined) {
     console.log(projectArgsForJob(argument, shard).join(' '))
   } else {
     throw new Error(
-      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | project-args <job> [shard]',
+      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | modules <directory> | project-args <job> [shard]',
     )
   }
 }

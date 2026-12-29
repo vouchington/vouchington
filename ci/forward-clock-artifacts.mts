@@ -1,11 +1,8 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { projectArgsForJob } from './forward-clock.mts'
+import { moduleReports } from './forward-clock.mts'
 
-const projects = new Map<string, string>()
-for (const project of projectArgsForJob('test-backend-modules')) {
-  if (project !== '--project') projects.set(`${project.replaceAll('/', '-')}.junit.xml`, project)
-}
+const projects = moduleReports()
 
 export function reportLabel(label: string, file: string) {
   const project = projects.get(basename(file))

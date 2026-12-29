@@ -13,6 +13,7 @@ const { values, positionals } = parseArgs({
   // --shard N/M comes from ci/test-plan/vitest-args.sh when a job has no shard file list.
   options: {
     junit: { type: 'string' },
+    'forward-clock': { type: 'boolean' },
     bail: { type: 'string' },
     coverage: { type: 'boolean' },
     'coverage-dir': { type: 'string' },
@@ -23,7 +24,7 @@ const [project, ...selected] = positionals
 const suite = project ? suites[project] : undefined
 if (!project || !suite) {
   console.error(
-    `Usage: run.mts <${Object.keys(suites).join('|')}> [--junit <file>] [--bail <count>] [--coverage] [--coverage-dir <dir>] [--shard N/M] [file ...]`,
+    `Usage: run.mts <${Object.keys(suites).join('|')}> [--forward-clock] [--junit <file>] [--bail <count>] [--coverage] [--coverage-dir <dir>] [--shard N/M] [file ...]`,
   )
   process.exit(2)
 }
@@ -51,7 +52,13 @@ type ProjectEntry = {
   test?: ProjectTest
   resolve?: { alias?: Record<string, string> | AliasEntry[] }
 }
-const { default: config } = (await import('../../vitest.config.mts')) as {
+// The scheduled diagnostic uses the same per-project exclusions as its Vitest jobs.
+const forwardClock = values['forward-clock']
+const { default: config } = (
+  forwardClock
+    ? await import('../../ci/forward-clock.vitest.config.mts')
+    : await import('../../vitest.config.mts')
+) as {
   default: { test?: { projects?: (string | ProjectEntry)[] } }
 }
 const projectEntry = config.test?.projects?.find(
@@ -134,10 +141,10 @@ const args = [
   // `bun` exports (such as @sentry/nextjs's, which needs the uninstalled @sentry/bun).
   ...(environment !== 'node' || suite.browserExports ? ['--conditions=browser'] : []),
   `--timeout=${suite.timeoutMs}`,
-  ...(suite.bail ? [`--bail=${suite.bail}`] : []),
+  ...(!forwardClock && suite.bail ? [`--bail=${suite.bail}`] : []),
   ...(maxWorkers ? [`--parallel=${maxWorkers}`] : ['--parallel']),
   ...(suite.isolate ? [] : ['--no-isolate']),
-  ...(values.bail ? [`--bail=${values.bail}`] : []),
+  ...(!forwardClock && values.bail ? [`--bail=${values.bail}`] : []),
   ...(values.shard ? [`--shard=${values.shard}`] : []),
   ...(junit ? ['--reporter=junit', `--reporter-outfile=${junit}`] : []),
   ...(coverageDir

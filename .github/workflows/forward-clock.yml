@@ -113,6 +113,14 @@ jobs:
             web...
             @voucha/ci...
           deadline-seconds: '75'
+      - name: Install Bun
+        if: ${{ matrix.job == 'test-backend-modules' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: 1.5.0
+          no-cache: true
       - uses: ./.github/actions/cache-fake-gcs-server
         timeout-minutes: 2
       # Global setup downloads the emulator binaries over HTTPS when they are not cached, and a
@@ -155,7 +163,7 @@ jobs:
         with:
           overwrite: true
           name: forward-clock-junit-${{ matrix.name }}
-          path: ${{ matrix.name }}.junit.xml
+          path: ${{ matrix.job == 'test-backend-modules' && format('{0}.junit', matrix.name) || format('{0}.junit.xml', matrix.name) }}
           retention-days: 7
           if-no-files-found: ignore
       - if: failure()
