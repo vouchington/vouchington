@@ -12,10 +12,12 @@ export function SourceSection({
   onSubmit,
   rssFeed,
   saving,
+  busy = false,
 }: {
   onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<boolean>
   rssFeed: ManageSourceRssFeed | null
   saving: boolean
+  busy?: boolean
 }) {
   const t = useTranslations()
   return (
@@ -41,6 +43,7 @@ export function SourceSection({
           onSubmit={onSubmit}
           rssFeed={rssFeed}
           saving={saving}
+          busy={busy}
         />
       ) : (
         <p className='text-sm text-muted-foreground'>
@@ -63,10 +66,12 @@ function SourceForm({
   onSubmit,
   rssFeed,
   saving,
+  busy,
 }: {
   onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<boolean>
   rssFeed: ManageSourceRssFeed
   saving: boolean
+  busy: boolean
 }) {
   const t = useTranslations()
   const title = useServerDraft(rssFeed.title ?? '', saving)
@@ -121,7 +126,7 @@ function SourceForm({
         type='submit'
         data-pw='update-source-submit'
         loading={saving}
-        disabled={saving}
+        disabled={saving || busy}
       >
         {saving
           ? t('extracted.manageSource.sourceSection.saving_dc85af8f')

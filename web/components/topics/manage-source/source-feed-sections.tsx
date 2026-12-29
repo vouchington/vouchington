@@ -4,6 +4,7 @@ import { CrawlHistorySection } from './crawl-history-section'
 import { FeedActionsSection } from './feed-actions-section'
 import { FeedMetadataSection } from './feed-metadata-section'
 import { SourceSection } from './source-section'
+import { sourceBusy } from './use-manage-source-actions'
 import { useManageSourcePage } from './use-manage-source-page'
 import { createTopicPathname } from '@/lib/links/entity-href'
 
@@ -18,20 +19,28 @@ export function SourceFeedSections({
   handlers: ManageSourcePage['handlers']
   state: ManageSourcePage['state']
 }) {
+  const busy = sourceBusy(state)
   const crawlsHref = createTopicPathname({ topic_type: 'rss_feed', id }, '/crawls')
   const crawlDetailHrefBase = createTopicPathname({ topic_type: 'rss_feed', id }, '/crawls/')
   const newsHref = createTopicPathname({ topic_type: 'rss_feed', id }, '/latest')
 
   return (
     <>
-      <SourceSection
-        onSubmit={handlers.handleSubmit}
-        rssFeed={state.rssFeed}
-        saving={state.saving}
-      />
+      <fieldset
+        disabled={state.deleting}
+        className='min-w-0'
+      >
+        <SourceSection
+          onSubmit={handlers.handleSubmit}
+          rssFeed={state.rssFeed}
+          saving={state.saving}
+          busy={busy}
+        />
+      </fieldset>
       {state.rssFeed && (
         <>
           <FeedActionsSection
+            busy={busy}
             confirmDelete={state.confirmDelete}
             deleting={state.deleting}
             onConfirmDeleteChange={handlers.handleConfirmDeleteChange}
