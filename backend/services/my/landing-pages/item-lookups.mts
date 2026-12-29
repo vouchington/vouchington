@@ -20,7 +20,7 @@ export async function getLandingPageReviewsByIds(
   userId: string,
   ids: string[],
   publicOnly: boolean,
-  execute: QueryExecutor = read,
+  executor?: QueryExecutor,
 ): Promise<Map<string, LandingPageCandidateReview>> {
   if (ids.length === 0) return new Map()
   // Choose the submitted ids before owner filtering so generic plans cannot scan an author's history.
@@ -67,6 +67,6 @@ export async function getLandingPageReviewsByIds(
       AND p.post_type = 'review'
       AND p.deleted_at IS NULL
     ORDER BY p.id DESC, prtr.order_index ASC`)
-  const { rows } = await execute(query)
+  const { rows } = await read(query, { query: executor })
   return buildReviewMap(rows)
 }

@@ -19,9 +19,8 @@ export async function raceLandingPageReplacements<T>(
     await waitForBlockedTestWriters(holder, 'recordLandingPageContentEdit', 2)
   } finally {
     await holder.commit()
-    await results
   }
-  return results
+  return await results
 }
 
 export async function createTestLandingPage(
