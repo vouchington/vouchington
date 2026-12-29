@@ -63038,7 +63038,7 @@
     },
     "GET:/api/v1/stories/:id": {
       "bodyKind": "content",
-      "hash": "b0d196a1a06dd7cdc557ed07367ccf9d90c52545a997c2525c1363c53036447a",
+      "hash": "bcd0dc603211af2ebe8ba62d57c792e22014befd6fbf41ceadde1f66fbe68169",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -63606,6 +63606,222 @@
                       "type": "string"
                     }
                   ]
+                }
+              }
+            },
+            "type": "object"
+          },
+          "EmbeddedTopic": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "created_at": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "experience_template_key": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "hero_image_id": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "hero_image_placement": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "name": "ImagePlacementTuple",
+                      "type": "ref"
+                    }
+                  ]
+                }
+              },
+              "homepage_url_id": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "hostname_id": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "is_noindexed": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "lingua_rs_detected_language": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "logo_image_id": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "logo_image_placement": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "name": "ImagePlacementTuple",
+                      "type": "ref"
+                    }
+                  ]
+                }
+              },
+              "markdown": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "name": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "referral_program_id": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "referral_program_slug": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "rewards_program_id": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "should_allow_reviews": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "slug": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "topic_type": {
+                "required": true,
+                "schema": {
+                  "type": "string"
                 }
               }
             },
@@ -66749,7 +66965,7 @@
                 }
               },
               "categories": {
-                "required": false,
+                "required": true,
                 "schema": {
                   "items": {
                     "name": "RssFeedCategory",
@@ -66932,49 +67148,8 @@
               "topic": {
                 "required": true,
                 "schema": {
-                  "type": "intersection",
-                  "variants": [
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "created_by": {
-                          "required": true,
-                          "schema": {
-                            "type": "union",
-                            "variants": [
-                              {
-                                "name": "BasicUser",
-                                "type": "ref"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "updated_by": {
-                          "required": true,
-                          "schema": {
-                            "type": "union",
-                            "variants": [
-                              {
-                                "name": "BasicUser",
-                                "type": "ref"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        }
-                      },
-                      "type": "object"
-                    },
-                    {
-                      "name": "TopicBasic",
-                      "type": "ref"
-                    }
-                  ]
+                  "name": "EmbeddedTopic",
+                  "type": "ref"
                 }
               }
             },
@@ -122024,7 +122199,7 @@
         "limit": "1"
       },
       "responseSchema": {
-        "hash": "5862fae44f6599853c2f1592da1a3f4d1c09a225edf4787f38581e4d8c9a7a9c",
+        "hash": "e5869b0b6847a9f749677ab7226b46f7b97fcc90df4c5ce4a85bb4db26e687d1",
         "key": "native.stories.get.default"
       },
       "route": {
@@ -122053,7 +122228,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "0db3148af4d65abd4f6148dc921bbae4fb12485197169f58b00d8f098488abd7",
+        "hash": "f1ab81789c28b191a44053b67f1eb04328c972ac9861d7cdfa06d44f01b4bbdd",
         "key": "native.stories.get.after"
       },
       "route": {
