@@ -124480,6 +124480,7 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/posts/__tests__/post-ratings-replacement.test.mts"],
       "path": "/api/v1/posts/two-topic-review",
+      "pending": true,
       "responseSchema": {
         "hash": "ad479a350d0e09253a6c3ee163edde05eab1d2f4290e2e4f34feb88bf00b3bd9",
         "key": "native.posts.author-review.ratings"

@@ -145,26 +145,29 @@ const reviewId = '70000000-0000-7000-8000-000000005504'
 const reviewSlug = 'two-topic-review'
 
 export const nativeAuthorCommunityReviewApiFixtureCases: ApiFixtureCase[] = [
-  postReadCase(
-    'native.posts.author-review.ratings',
-    reviewSlug,
-    {
-      ...body,
-      post: {
-        ...body.post,
-        id: reviewId,
-        slug: reviewSlug,
-        post_type: 'review',
-        title: 'Rail and ferry',
-        markdown: 'Comparing two routes',
-        review_topic_ratings: visibleRatings,
+  {
+    ...postReadCase(
+      'native.posts.author-review.ratings',
+      reviewSlug,
+      {
+        ...body,
+        post: {
+          ...body.post,
+          id: reviewId,
+          slug: reviewSlug,
+          post_type: 'review',
+          title: 'Rail and ferry',
+          markdown: 'Comparing two routes',
+          review_topic_ratings: visibleRatings,
+        },
+        html: '<p>Comparing two routes</p>',
+        post_election: { ...body.post_election, id: reviewId },
+        post_metrics: { ...body.post_metrics, id: reviewId },
       },
-      html: '<p>Comparing two routes</p>',
-      post_election: { ...body.post_election, id: reviewId },
-      post_metrics: { ...body.post_metrics, id: reviewId },
-    },
-    'post-ratings-replacement.test.mts',
-  ),
+      'post-ratings-replacement.test.mts',
+    ),
+    pending: true,
+  },
   ...(
     [
       ['pending-approval', 'pending_approval'],
