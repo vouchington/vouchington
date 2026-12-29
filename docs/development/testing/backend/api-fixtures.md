@@ -14,18 +14,11 @@ Production validates every contracted request through `validateRequestContract` 
 
 `backend/test-helpers/api/response-contract-enforcement.mts` checks every 2xx JSON reply that a `createRequest()` agent receives, and `vitest.setup.response-contract-enforcement.mts` fails the running test with the route and field paths when the reply holds a field that no contract for the route declares. It reads both `backendResponseContracts` and the `responses` and `adminResponses` of `request-contracts.json`, and ignores manifest variants that only describe an error status.
 
+The GET contract test requires a reason for any reply that accepts arbitrary top-level fields and rejects stale exceptions. Parts of replies stay open on purpose, including localization message keys and records keyed by entity ID.
+
 - A route with no success contract is not checked. Missing fields and value types are not checked.
 - A field is declared when any variant of the route declares it, so this does not prove that one audience receives only its own fields. Assert restricted fields per audience in the route's own tests.
 - Where the manifest accepts arbitrary fields and the executable JSON contract describes the object, the JSON contract controls extra fields. Named fields from both contracts still count.
 - Named fields use their declared schemas even on open objects. Only keys that no variant names use `additionalProperties`.
 - A path such as `.rss_feed_items{*}.name` names a record whose keys are data.
 - `response-contract-exemptions.mts`, beside it, lists the few fields that are sent but not yet declared, each with its reason.
-
-### Routes the check cannot see into yet
-
-These `GET` routes have a contract that accepts any top-level field, so the check passes whatever
-their replies hold. Each stays open until its reply shape is written down; assert exact keys in the
-route's tests meanwhile. All paths are under `/api/v1/`.
-
-- `entity-relations/:/:/:/:`, `localization`
-- `recommended-topics`, `trending-topics`, `topics`, `topics/:id`, `topics/compare`

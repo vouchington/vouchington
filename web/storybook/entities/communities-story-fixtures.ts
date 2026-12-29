@@ -100,7 +100,6 @@ export const communityAsideOwners = {
   page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
   community_members: {
     'community-member-owner': {
-      __entity_type: 'community_member',
       id: 'community-member-owner',
       community_id: communityEntities[0]!.id,
       user_id: storyCurrentUser.id,

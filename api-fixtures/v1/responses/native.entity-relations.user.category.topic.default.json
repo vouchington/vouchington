@@ -21,6 +21,8 @@
     "relation-user-category-topic-bot": {
       "created_at": "2026-06-01T12:00:00Z",
       "created_by_id": "fixture-user",
+      "deleted_at": null,
+      "deleted_by_id": null,
       "id": "relation-user-category-topic-bot",
       "object_data": {
         "id": "user-tag-bot",

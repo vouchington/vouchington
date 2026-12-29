@@ -1,6 +1,6 @@
 import { pageInfo } from './data.mts'
 import { nativeReferralLinkFixtureCases } from './native-referral-link-cases.mts'
-import { topicMetricsFor } from './topic-metrics-data.mts'
+import { listTopic, topicMetricsFor } from './topic-metrics-data.mts'
 import { encodeCursor } from '@modules/pagination'
 import {
   prioritizedReferralLink,
@@ -27,7 +27,7 @@ const referralProgramTopicSearchBody = {
     },
   ],
   page_info: pageInfo,
-  topics: { [referralProgramTopic.id]: referralProgramTopic },
+  topics: { [referralProgramTopic.id]: listTopic(referralProgramTopic) },
   topic_elections: {},
   election_votes: {},
   counts_are_minimum: true,

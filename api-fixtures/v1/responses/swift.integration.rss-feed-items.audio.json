@@ -77,8 +77,20 @@
           "hashtag": null,
           "id": "category-1",
           "topic": {
+            "__entity_type": "topic",
+            "created_at": "2026-01-01T00:00:00Z",
+            "experience_template_key": null,
+            "homepage_url_id": null,
+            "hostname_id": null,
             "id": "topic-1",
+            "is_noindexed": false,
+            "lingua_rs_detected_language": null,
+            "markdown": "",
             "name": "Tech",
+            "referral_program_id": null,
+            "referral_program_slug": null,
+            "rewards_program_id": null,
+            "should_allow_reviews": true,
             "slug": "tech",
             "topic_type": "topic"
           },
@@ -89,6 +101,7 @@
         "chapters_type": "application/json+chapters",
         "chapters_url": "https://example.com/podcast-ep-1/chapters.json",
         "description": "A short podcast snippet",
+        "duration_seconds": 1830,
         "enclosure_length": 50000000,
         "enclosure_type": "audio/mpeg",
         "enclosure_url": "https://example.com/podcast-ep-1.mp3",
@@ -98,23 +111,23 @@
         "thumbnail_url": "https://images.example.com/sideload/episode-1-thumbnail.jpg?w=400",
         "title": "Test Podcast Episode 1"
       },
+      "guid": "episode-1",
       "id": "episode-1",
       "lingua_rs_detected_language": null,
-      "media_content": {
-        "duration": 1830,
-        "medium": "audio",
-        "type": "audio/mpeg",
-        "url": "https://example.com/podcast-ep-1.mp3"
-      },
       "media_type": "audio",
       "published_at": "2026-01-01T00:00:00Z",
       "rss_feed": {
         "__entity_type": "rss_feed",
+        "categories": [],
+        "etag": null,
         "feed_type": "podcast",
+        "home_page_url": null,
+        "hostname": null,
         "id": "feed-podcast-1",
         "is_discoverable": true,
         "is_enabled": true,
         "last_fetched_at": "2026-01-01T00:00:00Z",
+        "last_modified_at": null,
         "podcast_show": {
           "cover_art_url": "https://images.example.com/sideload/show-podcast-1-cover.jpg?w=400",
           "description": null,
@@ -129,26 +142,34 @@
           "slug": "blog",
           "topic_type": "publisher_type"
         },
+        "rss_feed_url": {
+          "__entity_type": "url",
+          "canonical_url_id": null,
+          "hostname": {
+            "__entity_type": "hostname",
+            "hostname": "example.com",
+            "id": "feed-hostname-1",
+            "topic_id": null
+          },
+          "id": "url-feed-podcast-1",
+          "pathname": "/podcast.xml",
+          "search_params": {},
+          "url": "https://example.com/podcast.xml"
+        },
         "title": "Example Podcast Feed",
         "topic": {
           "__entity_type": "topic",
-          "aliases": [],
           "created_at": "2026-01-01T00:00:00Z",
-          "created_by": {
-            "__entity_type": "user",
-            "account_type": null,
-            "id": "user-1",
-            "roles": [],
-            "username": "testuser"
-          },
+          "experience_template_key": null,
           "hero_image_id": null,
+          "hero_image_placement": null,
           "homepage_url_id": null,
-          "hostname": null,
           "hostname_id": null,
           "id": "topic-1",
           "is_noindexed": false,
           "lingua_rs_detected_language": null,
           "logo_image_id": null,
+          "logo_image_placement": null,
           "markdown": "",
           "name": "Test Topic",
           "referral_program_id": null,
@@ -156,20 +177,22 @@
           "rewards_program_id": null,
           "should_allow_reviews": true,
           "slug": "test-topic",
-          "topic_type": "topic",
-          "updated_by": {
-            "__entity_type": "user",
-            "account_type": null,
-            "id": "user-1",
-            "roles": [],
-            "username": "testuser"
-          }
+          "topic_type": "topic"
         }
       },
       "rss_feed_sources": [],
       "url": {
+        "__entity_type": "url",
         "canonical_url_id": null,
+        "hostname": {
+          "__entity_type": "hostname",
+          "hostname": "example.com",
+          "id": "hostname-1",
+          "topic_id": "topic-1"
+        },
         "id": "url-episode-1",
+        "pathname": "/podcast-ep-1",
+        "search_params": {},
         "url": "https://example.com/podcast-ep-1"
       }
     }

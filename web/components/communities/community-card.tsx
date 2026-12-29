@@ -33,7 +33,7 @@ interface CommunityCardProps {
     | 'staff_provenance'
   >
   metrics?: Pick<CommunityMetrics, 'member_count' | 'post_count' | 'list_item_count'>
-  membership?: CommunityMember | null
+  membership?: Pick<CommunityMember, 'role' | 'removed_at'> | null
   hasPendingApplication?: boolean
   hasActiveBan?: boolean
   hideJoinButton?: boolean

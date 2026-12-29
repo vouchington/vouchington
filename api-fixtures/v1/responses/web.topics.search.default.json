@@ -46,6 +46,8 @@
         "roles": [],
         "username": "testuser"
       },
+      "default_subpage": "posts",
+      "experience_template_key": null,
       "hero_image_id": "00000000-0000-7000-8000-000000000206",
       "hero_image_placement": {
         "image_id": "00000000-0000-7000-8000-000000000206",
@@ -67,7 +69,6 @@
       "markdown": "",
       "name": "Test Topic",
       "referral_program_id": null,
-      "referral_program_slug": null,
       "rewards_program_id": null,
       "should_allow_reviews": true,
       "slug": "test-topic",
@@ -94,6 +95,13 @@
         "latest": 1,
         "news": 0,
         "reviews": 0
+      },
+      "count_capped": {
+        "discussions": false,
+        "experiences": false,
+        "latest": false,
+        "news": false,
+        "reviews": false
       },
       "id": "topic-1",
       "ratings": {

@@ -1,3 +1,6 @@
+import { embeddedFeedTopic, feedCategoryTopic, feedUrl } from './feed-projection.mts'
+import { nativeUrl } from './native-domain-url-data.mts'
+
 export const timestamp = '2026-01-01T00:00:00Z'
 
 export const pageInfo = { has_next_page: false, start_cursor: null, end_cursor: null }
@@ -48,13 +51,6 @@ export const topic = {
     username: user.username,
     roles: [],
   },
-}
-
-const rssFeedTopic = {
-  id: 'topic-1',
-  name: 'Tech',
-  slug: 'tech',
-  topic_type: 'topic',
 }
 
 export const community = {
@@ -111,12 +107,19 @@ export const rssFeed = {
     topic_type: 'publisher_type',
   },
   podcast_show: null,
-  topic,
+  etag: null,
+  home_page_url: null,
+  last_modified_at: null,
+  hostname: null,
+  rss_feed_url: feedUrl,
+  categories: [],
+  topic: embeddedFeedTopic(topic),
 }
 
 export const rssFeedItem = {
   __entity_type: 'rss_feed_item',
   id: 'item-1',
+  guid: 'guid-1',
   published_at: timestamp,
   media_type: 'video',
   lingua_rs_detected_language: null,
@@ -127,9 +130,9 @@ export const rssFeedItem = {
     description: 'A short snippet',
   },
   url: {
-    id: 'url-1',
+    ...nativeUrl,
+    pathname: '/article',
     url: 'https://example.com/article',
-    canonical_url_id: null,
   },
   rss_feed: rssFeed,
   rss_feed_sources: [],
@@ -137,7 +140,7 @@ export const rssFeedItem = {
     {
       id: 'category-1',
       category_text: '#Travel',
-      topic: rssFeedTopic,
+      topic: feedCategoryTopic(topic),
       hashtag: {
         id: '00000000-0000-7000-8000-000000000101',
         key: 'travel',
@@ -157,12 +160,10 @@ export const post = {
   post_type: 'link',
   title: 'Fixture post',
   markdown: null,
-  url: 'https://example.com/post',
   created_at: timestamp,
   updated_at: timestamp,
   deleted_at: null,
   deleted_by_id: null,
-  user_id: user.id,
   community_id: community.id,
   locked_at: null,
   locked_by_id: null,

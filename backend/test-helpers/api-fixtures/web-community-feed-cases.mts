@@ -1,5 +1,5 @@
 import { community, communityPostsBody, pageInfo, user } from './web-community-data.mts'
-import { communityMember } from './web-community-member-data.mts'
+import { communityMember, communityPublicUser } from './web-community-member-data.mts'
 import {
   storyMemberPages,
   storyPostIds,
@@ -8,7 +8,7 @@ import {
 import type { ApiFixtureCase } from './types.mts'
 
 const communityMemberUser = {
-  ...user,
+  ...communityPublicUser,
   profile_image_id: '00000000-0000-7000-8000-000000000201',
   profile_image_placement: {
     placement_id: '00000000-0000-7000-8000-000000000301',
