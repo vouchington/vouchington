@@ -52,9 +52,6 @@ export async function refreshFeedReferences(
           ...row.rss_feed_url.hostname,
           hostname: host.hostname,
           topic_id: host.topic_id,
-          is_blocked: host.is_blocked,
-          is_crawlable: host.is_crawlable,
-          should_follow_link_rel: host.should_follow_link_rel,
         },
       },
       hostname:

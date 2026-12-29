@@ -17,16 +17,16 @@ import {
 } from '@voucha/test-helpers/copyright-surface-target-fixtures'
 import { processCopyrightActionIntent } from '@services/copyright-notices'
 import { invalidate } from '@services/entity-cache/invalidate'
-import { updateUrlHostname } from '@services/urls-hostnames/update'
+import { addAdditionalHostname } from '@services/topics/additional-hostnames'
 import { getTopicByAny } from '@services/topics/get'
 import { updateTopic } from '@services/topics/update'
 import { upsertRssFeedCategories, deleteRssFeedCategories } from '@services/rss-feeds/categories'
 import { getRssFeedByIdCachedBatch, searchRssFeedsCached } from './rss-feeds.mts'
 
-async function fixture() {
+async function fixture(rssFeedUrl?: string) {
   const user = await createTestUser({ administrator: true })
   const topic = await createTestTopic({ user })
-  const feed = await insertTestRssFeedDirect({ topicId: topic.id })
+  const feed = await insertTestRssFeedDirect({ topicId: topic.id, rssFeedUrl })
   async function readFeed() {
     const rows = await settleCacheFills(() =>
       searchRssFeedsCached({ topic_id: topic.id, is_enabled: null, discoverable: null }),
@@ -90,11 +90,14 @@ describe('signed-out feed references', () => {
     expect((await readFeed()).publisher_type?.name).toBe(name)
   })
 
-  it('refreshes feed URL hostname policy', async () => {
-    const { readFeed } = await fixture()
+  it('refreshes the topic linked to the feed URL hostname', async () => {
+    const { user, topic, readFeed } = await fixture(
+      `https://feed-${crypto.randomUUID()}.example.com/rss`,
+    )
     const host = (await readFeed()).rss_feed_url.hostname
-    await updateUrlHostname(host.id, { is_crawlable: !host.is_crawlable })
-    expect((await readFeed()).rss_feed_url.hostname.is_crawlable).toBe(!host.is_crawlable)
+    expect(host.topic_id).toBeNull()
+    await addAdditionalHostname(topic.id, host.hostname, user.id)
+    expect((await readFeed()).rss_feed_url.hostname.topic_id).toBe(topic.id)
   })
 
   it('refreshes category membership on addition and removal', async () => {
