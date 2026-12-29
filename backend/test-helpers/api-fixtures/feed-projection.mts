@@ -1,7 +1,14 @@
-import type { topic } from './data.mts'
+type FixtureTopic = {
+  aliases: unknown
+  created_by: unknown
+  updated_by: unknown
+  hostname: unknown
+  hero_image_id: unknown
+  logo_image_id: unknown
+}
 
 // The RSS views embed topics without their author and hostname joins.
-export function embeddedFeedTopic(row: typeof topic) {
+export function embeddedFeedTopic<T extends FixtureTopic>(row: T) {
   const {
     aliases: _aliases,
     created_by: _creator,
@@ -32,7 +39,7 @@ export const feedUrl = {
   search_params: {},
 }
 
-export function feedCategoryTopic(row: typeof topic) {
+export function feedCategoryTopic<T extends FixtureTopic>(row: T) {
   const {
     hero_image_id: _hero,
     hero_image_placement: _heroPlacement,
