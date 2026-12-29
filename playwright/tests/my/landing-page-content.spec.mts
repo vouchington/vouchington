@@ -50,7 +50,8 @@ test.describe('Landing page content editing', () => {
     await navigateTo(page, `/my/landing-page/${slug}`)
     const title = page.getByLabel('Title', { exact: true })
     const subtitle = page.getByLabel('Subtitle', { exact: true })
-    await subtitle.fill('Typed before saving')
+    await expect(subtitle).toBeEnabled()
+    await subtitle.pressSequentially('Typed before saving')
 
     const endpoint = `**/api/v1/my/landing-pages/${landingPageId}`
     const release = Promise.withResolvers<void>()

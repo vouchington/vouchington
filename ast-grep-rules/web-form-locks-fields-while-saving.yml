@@ -55,7 +55,12 @@ utils:
             kind: jsx_attribute
             all:
               - has: { kind: property_identifier, regex: '^type$' }
-              - has: { kind: string, regex: '^.hidden.$' }
+              - any:
+                  - has: { kind: string, regex: '^.hidden.$' }
+                  # `type={'hidden'}` is as static as `type='hidden'`.
+                  - has:
+                      kind: jsx_expression
+                      has: { kind: string, regex: '^.hidden.$' }
       - not:
           inside:
             stopBy: end
@@ -76,7 +81,11 @@ utils:
         kind: jsx_attribute
         all:
           - has: { kind: property_identifier, regex: '^type$' }
-          - has: { kind: string, regex: '^.(checkbox|radio|file).$' }
+          - any:
+              - has: { kind: string, regex: '^.(checkbox|radio|file).$' }
+              - has:
+                  kind: jsx_expression
+                  has: { kind: string, regex: '^.(checkbox|radio|file).$' }
   busy-button:
     any:
       - kind: jsx_self_closing_element
@@ -178,4 +187,16 @@ examples:
   - code: |
       const a = <form onSubmit={save}><input type='checkbox' readOnly={busy} /><Button loading={busy}>Save</Button></form>
     isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><input type={'hidden'} name='id' /><Button loading={busy}>Save</Button></form>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><input type={'checkbox'} readOnly={busy} /><Button loading={busy}>Save</Button></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><input type={kind} readOnly={busy} /><Button loading={busy}>Save</Button></form>
+    isValid: true
     file: 'web/components/a.tsx'
