@@ -179,6 +179,50 @@ describe('useManageSourcePage error handling', () => {
     expect(result.current.state.topicName).toBe('Topic Two')
   })
 
+  it.each([true, false])(
+    'keeps an intervening addition when the first removal finishes last: %s',
+    async firstFinishesLast => {
+      const domain = (name: string) => ({
+        hostname_id: name,
+        hostname: name + '.example.com',
+        topic_id: 'topic-1',
+        created_at: '2026-01-01T00:00:00.000Z',
+      })
+      const first = Promise.withResolvers<void>()
+      const second = Promise.withResolvers<void>()
+      mockRemoveHostname.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+      mockAddHostname.mockResolvedValueOnce({ additional_hostname: domain('shop') })
+      const { result } = renderHook(() =>
+        useManageSourcePage('topic-1', {
+          ...initialData,
+          additionalHostnames: [domain('store'), domain('news')],
+        }),
+      )
+      await act(async () => {
+        const removeStore = result.current.handlers.handleRemoveHostname(
+          'store',
+          'store.example.com',
+        )
+        const removeNews = result.current.handlers.handleRemoveHostname('news', 'news.example.com')
+        await result.current.handlers.handleAddHostname(
+          makeSubmitEvent({ new_hostname: 'shop.example.com' }),
+        )
+        if (firstFinishesLast) {
+          second.resolve()
+          await removeNews
+          first.resolve()
+          await removeStore
+        } else {
+          first.resolve()
+          await removeStore
+          second.resolve()
+          await removeNews
+        }
+      })
+      expect(result.current.state.additionalHostnames).toEqual([domain('shop')])
+    },
+  )
+
   it('reports add-hostname failure via onError fallback', async () => {
     mockAddHostname.mockRejectedValueOnce(new Error('Add failed'))
 
