@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { write } from '@data-stores/psql'
+import { memberships } from '@queues/memberships/queues'
 import { membershipWorkConfig, getMicrosoftStoreRecoveryDays } from '../work-limits.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { softDeleteTestUserAndWaitBeforeCommit } from '@voucha/test-helpers/entities/users-lifecycle'
@@ -9,7 +9,6 @@ import {
   setMicrosoftSourcePaidThrough,
 } from '@voucha/test-helpers/microsoft-store-memberships'
 import * as httpDispatchers from '../../../modules/utils/http.mts'
-import { getSourceContext } from './source-recovery-context.mts'
 import { renewAndReconcileMicrosoftStoreSource } from './source-recovery.mts'
 
 const DAY = 86_400_000
@@ -51,31 +50,44 @@ describe('Microsoft Store recovery window', () => {
     await expect(getTestPendingMicrosoftStoreVerification(fixture)).resolves.toBeNull()
   })
 
-  it('admits a purchase just inside the default window until the configured window shrinks', async () => {
-    const { sourceId } = await createActiveMicrosoftStoreFixture()
-    await setMicrosoftSourcePaidThrough(sourceId, new Date(Date.now() - 90 * DAY + 60_000))
-    await expect(getSourceContext(sourceId, write)).resolves.toMatchObject({ sourceId })
+  it('admits a purchase just inside 90 days only when the configured window covers it', async () => {
+    const fixture = await createActiveMicrosoftStoreFixture()
+    await setMicrosoftSourcePaidThrough(fixture.sourceId, new Date(Date.now() - 90 * DAY + 60_000))
     const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
       microsoft_store_recovery_days: 60,
     })
     try {
-      await expect(getSourceContext(sourceId, write)).resolves.toBeNull()
+      await renewAndReconcileMicrosoftStoreSource(fixture)
+      await expect(getTestPendingMicrosoftStoreVerification(fixture)).resolves.toBeNull()
     } finally {
       restore()
     }
+    await expect(admitVerification(fixture)).resolves.toBe(true)
   })
 
   it.each([null, new Date(Date.now() + DAY)])(
-    'keeps an active source with end %s until it lapses and ages out',
+    'resumes recovery when an aged-out source becomes active with end %s',
     async end => {
-      const { sourceId } = await createActiveMicrosoftStoreFixture()
-      await setMicrosoftSourcePaidThrough(sourceId, end)
-      await expect(getSourceContext(sourceId, write)).resolves.toMatchObject({ sourceId })
-      await setMicrosoftSourcePaidThrough(sourceId, new Date(Date.now() - 91 * DAY))
-      await expect(getSourceContext(sourceId, write)).resolves.toBeNull()
+      const fixture = await createActiveMicrosoftStoreFixture()
+      await setMicrosoftSourcePaidThrough(fixture.sourceId, new Date(Date.now() - 91 * DAY))
+      await renewAndReconcileMicrosoftStoreSource(fixture)
+      await expect(getTestPendingMicrosoftStoreVerification(fixture)).resolves.toBeNull()
+      await setMicrosoftSourcePaidThrough(fixture.sourceId, end)
+      await expect(admitVerification(fixture)).resolves.toBe(true)
     },
   )
 })
+
+async function admitVerification(
+  fixture: Awaited<ReturnType<typeof createActiveMicrosoftStoreFixture>>,
+) {
+  await renewAndReconcileMicrosoftStoreSource(fixture)
+  const id = await getTestPendingMicrosoftStoreVerification(fixture)
+  if (!id) return false
+  const job = await memberships.getJob(id)
+  await job?.remove()
+  return job != null
+}
 
 async function processQueuedSource(
   fixture: Awaited<ReturnType<typeof createActiveMicrosoftStoreFixture>>,
