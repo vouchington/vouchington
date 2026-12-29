@@ -49,7 +49,7 @@ export function ModmailThreadClient({
     initialHasMore,
     initialEndCursor,
     scope: `${communitySlug}/${thread.id}`,
-    fetchPage: after => getModmailMessagesClient(communitySlug, thread.id, { after }),
+    fetchPage: options => getModmailMessagesClient(communitySlug, thread.id, options),
     loadError: t('extracted.threadid.modmailThreadClient.failedToLoadMoreMessages_d37c5429'),
   })
 

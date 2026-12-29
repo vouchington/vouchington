@@ -45079,6 +45079,24 @@
         },
         "required": ["idOrSlug", "conversationId"],
         "type": "object"
+      },
+      "query": {
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "consistency": {
+            "enum": ["primary"],
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
       }
     },
     "GET:/api/v1/communities/:idOrSlug/news": {
@@ -47052,6 +47070,10 @@
       "query": {
         "properties": {
           "after": {
+            "type": "string"
+          },
+          "consistency": {
+            "enum": ["primary"],
             "type": "string"
           },
           "limit": {

@@ -77,10 +77,14 @@ export function getMyMessagesClient(
 
 export function getDirectMessageThreadClient(
   conversationId: string,
-  options?: { after?: string; limit?: number },
+  options?: { after?: string; limit?: number; consistency?: 'primary' },
 ): Promise<DirectMessagesResponse> {
   return clientApi.get<DirectMessagesResponse>(`/api/v1/my/messages/${conversationId}/messages`, {
-    searchParams: { limit: options?.limit ?? 50, after: options?.after },
+    searchParams: {
+      limit: options?.limit ?? 50,
+      after: options?.after,
+      consistency: options?.consistency,
+    },
   })
 }
 

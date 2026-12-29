@@ -66,11 +66,10 @@ export function getModmailThreadClient(
 export function getModmailMessagesClient(
   communitySlug: string,
   conversationId: string,
-  options?: { after?: string },
+  options?: { after?: string; consistency?: 'primary' },
 ): Promise<ModmailMessagesResponseBody> {
-  const params = options?.after ? `?after=${encodeURIComponent(options.after)}` : ''
-  const path = `/api/v1/communities/${encodeURIComponent(communitySlug)}/modmail/${conversationId}/messages${params}`
-  return clientApi.get<ModmailMessagesResponseBody>(path)
+  const path = `/api/v1/communities/${encodeURIComponent(communitySlug)}/modmail/${conversationId}/messages`
+  return clientApi.get<ModmailMessagesResponseBody>(path, { searchParams: options })
 }
 
 export function sendModmailMessage(

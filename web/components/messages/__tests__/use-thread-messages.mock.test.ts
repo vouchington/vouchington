@@ -13,7 +13,10 @@ function page(ids: string[], cursor: string | null = null) {
 }
 
 function setup() {
-  const fetchPage = vi.fn<(after?: string) => Promise<ReturnType<typeof page>>>()
+  const fetchPage =
+    vi.fn<
+      (options: { after: string } | { consistency: 'primary' }) => Promise<ReturnType<typeof page>>
+    >()
   const { result } = renderHook(() =>
     useThreadMessages({
       scope: 'thread',
@@ -56,7 +59,7 @@ describe('thread refresh after a write', () => {
     pending.resolve(page(['1']))
     await act(() => older)
     await act(() => result.current.handleLoadMore())
-    expect(fetchPage).toHaveBeenLastCalledWith('gap')
+    expect(fetchPage).toHaveBeenLastCalledWith({ after: 'gap' })
     expect(result.current.messages.map(m => m.id)).toEqual(['3', '4', '5', '6'])
   })
 
@@ -86,7 +89,7 @@ describe('thread refresh after a write', () => {
     await act(() => result.current.refreshLatest())
     await act(() => result.current.refreshLatest())
     await act(() => result.current.handleLoadMore())
-    expect(fetchPage).toHaveBeenLastCalledWith('gap')
+    expect(fetchPage).toHaveBeenLastCalledWith({ after: 'gap' })
     expect(result.current.messages.map(m => m.id)).toEqual(['3', '4', '5', '6'])
   })
 
