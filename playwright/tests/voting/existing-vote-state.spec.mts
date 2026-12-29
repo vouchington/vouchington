@@ -1,3 +1,4 @@
+import { findPrimaryNewsCard } from '../../helpers/search-news.mts'
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { requireTestValue } from '@vouchington/playwright'
@@ -30,7 +31,9 @@ test.describe('Existing vote state after reload', () => {
   test('news card keeps its semantic vouch choice after reload', async ({ page }) => {
     await navigateTo(page, '/news')
 
-    const trigger = voteTrigger(page, 'news-item-vote').first()
+    const card = await findPrimaryNewsCard(page)
+    const newsUrl = page.url()
+    const trigger = voteTrigger(card, 'news-item-vote')
     await expect(trigger).toBeVisible()
     const votePromise = page.waitForResponse(
       response =>
@@ -40,10 +43,10 @@ test.describe('Existing vote state after reload', () => {
     await voteChoice(page, 'news-item-vote', 'vouch').click()
     await votePromise
 
-    await expect(page).toHaveURL('/news')
+    await expect(page).toHaveURL(newsUrl)
     await reloadPage(page)
     await waitForBelowFoldHydration(page)
 
-    await expect(voteTrigger(page, 'news-item-vote').first()).toContainText('Vouch')
+    await expect(trigger).toContainText('Vouch')
   })
 })
