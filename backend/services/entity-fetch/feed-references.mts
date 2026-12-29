@@ -23,7 +23,7 @@ export async function refreshFeedReferences(
     hostIds.add(row.rss_feed_url.hostname.id)
     if (row.hostname) hostIds.add(row.hostname.id)
   }
-  // Only feed misses supply fresh primary rows. Never seed the hostname cache from cached JSON.
+  // Only feed and item misses supply fresh primary rows. Never seed the hostname cache from cached JSON.
   const readHosts = caches.url_hostnames.cacheGetByAnyBatch(
     fillFromPrimary(async (ids: string[]) => {
       const missing = ids.filter(id => !freshHosts.has(id))

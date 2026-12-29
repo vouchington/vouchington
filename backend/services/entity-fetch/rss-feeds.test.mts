@@ -9,6 +9,7 @@ import {
   insertTestRssFeedDirect,
 } from '@voucha/test-helpers'
 import { setTestTopicSurfaceImages } from '@voucha/test-helpers/entities/media-surface-writes'
+import { addScoredCategoryTopicRelationToRssFeedItem } from '@voucha/test-helpers/entities/rss-feed-item-category-relations'
 import { addRssFeedTopicPublisherType } from '@voucha/test-helpers/entities/rss-feeds-topic-scoring'
 import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
@@ -89,6 +90,37 @@ describe('signed-out feed references', () => {
       [null, null],
     ])
     expect((await read())[0]!.topic.logo_image_placement).toBeNull()
+  })
+
+  it('omits withheld category topic images on warm and cold item reads', async () => {
+    installTestMediaDeliveryEdge()
+    const image = await createTestCopyrightImageFixture('topic-logo-image')
+    const { feed } = await fixture()
+    const item = await createTestRssFeedItemWithUrl(feed.id)
+    await addScoredCategoryTopicRelationToRssFeedItem(item.id, image.ownerId)
+    await allowTestTopicSurfaceImageDelivery({
+      topicId: image.ownerId,
+      imageId: image.imageId,
+      surfaceKind: 'topic-logo-image',
+    })
+    const { withholdIntentId } = await createTestCopyrightRestrictionForImage(image)
+    async function readCategory() {
+      const [row] = await settleCacheFills(() => getRssFeedItemByIdCachedBatch([item.id]))
+      expect(row!.categories).toMatchObject([{ topic: { id: image.ownerId } }])
+      return row!.categories[0]!.topic!
+    }
+    await readCategory()
+    await expect(processCopyrightActionIntent(withholdIntentId)).resolves.toBe('applied')
+    async function checkCategory() {
+      const topic = await readCategory()
+      expect(topic).not.toHaveProperty('logo_image_id')
+      expect(topic).not.toHaveProperty('logo_image_placement')
+      expect(topic).not.toHaveProperty('hero_image_id')
+      expect(topic).not.toHaveProperty('hero_image_placement')
+    }
+    expect(await captureScopedTestQueries(checkCategory)).toEqual([])
+    await invalidate.rss_feed_items(item.id)
+    expect(await captureScopedTestQueries(checkCategory)).toHaveLength(1)
   })
 
   it('refreshes the referral program slug on a warm feed', async () => {

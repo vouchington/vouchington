@@ -45,7 +45,10 @@ CREATE OR REPLACE VIEW view_rss_feed_items AS
           jsonb_build_object(
             'id', rel.id,
             'category_text', vet.name,
-            'topic', TO_JSONB(vet.*),
+            -- Item category chips outlive placement eviction. They need no image references.
+            'topic', TO_JSONB(vet.*) - ARRAY[
+              'logo_image_id', 'hero_image_id', 'logo_image_placement', 'hero_image_placement'
+            ],
             'hashtag', CASE WHEN mapped_hashtag.id IS NULL THEN NULL ELSE jsonb_build_object(
               'id', mapped_hashtag.id,
               'key', mapped_hashtag.alias,
