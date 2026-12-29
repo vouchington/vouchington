@@ -79,9 +79,10 @@ describe('Community directory membership refresh', () => {
       )
       fireEvent.click(screen.getByRole('button', { name: /load more/i }))
       fireEvent.click(await screen.findByRole('button', { name: 'Join' }))
-      const retry = await screen.findByRole('button', { name: 'Retry' })
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled())
       expect(screen.getByRole('link', { name: 'Travel' })).toBeVisible()
-      fireEvent.click(retry)
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+      expect(getPaginatedPage).toHaveBeenNthCalledWith(4, '/api/v1/communities', { sort: 'name' })
       await waitFor(() => expect(screen.getByRole('button', { name: 'Leave' })).toBeEnabled())
       expect(joinCommunity).toHaveBeenCalledOnce()
     },

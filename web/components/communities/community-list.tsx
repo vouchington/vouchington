@@ -5,7 +5,7 @@
  * Displays a grid of community cards, accumulating pages client-side
  */
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { CommunityCard } from './community-card'
 import { getPaginatedPage } from '@/lib/api/client'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
@@ -42,24 +42,27 @@ export function CommunityList({
     refreshLoadedPages,
   } = usePaginatedList(data, nextPageEndpoint, nextPageParams)
 
-  const [refresh, setRefresh] = useState<{ key: symbol; pending: boolean }>()
+  const [pendingRefresh, setPendingRefresh] = useState<{ key: symbol }>()
+  const retryRefreshKey = useRef<symbol | null>(null)
   // A route refresh updates only the server page. Replay the cursor chain for later cards.
   async function refreshDirectory() {
-    const request = { key: resetKey, pending: true }
-    setRefresh(request)
+    // The refresh starts in a transition. The error can render before that transition commits.
+    retryRefreshKey.current = resetKey
+    const request = { key: resetKey }
+    setPendingRefresh(request)
     await refreshLoadedPages(() =>
       getPaginatedPage<CommunitiesSearchResponseBody>(nextPageEndpoint, nextPageParams),
     )
-    setRefresh(current => (current === request ? { key: resetKey, pending: false } : current))
+    setPendingRefresh(current => (current === request ? undefined : current))
   }
 
   async function continueDirectory() {
-    if (fetchError && refresh?.key === resetKey) {
+    if (fetchError && retryRefreshKey.current === resetKey) {
       await refreshDirectory()
       // Retrying a failed refresh did not consume the next cursor.
       return false
     }
-    setRefresh(undefined)
+    retryRefreshKey.current = null
     return loadMore()
   }
 
@@ -81,7 +84,7 @@ export function CommunityList({
       hasNextPage={canLoadMore}
       endCursor={endCursor}
       onLoadMore={continueDirectory}
-      loadingMore={loadingMore || (refresh?.key === resetKey && refresh.pending)}
+      loadingMore={loadingMore || pendingRefresh?.key === resetKey}
       fetchError={fetchError}
       clearError={clearError}
       resetKey={resetKey}
