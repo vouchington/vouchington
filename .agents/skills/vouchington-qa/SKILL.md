@@ -55,8 +55,9 @@ pnpm run seed-source                             # deterministic source at /sour
 
 `login-as` mints an OTP deep-link; load it, then click **Log in** on the prefilled step (focusing the tab does
 not submit; no CAPTCHA locally). `/login` redirects signed-in users: sign out via the account menu before the
-next persona, or use a fresh incognito window. Never-logged-in emails need a real-MX domain (`@voucha.ai`) and
-network, so run that first call with the sandbox disabled; afterward they are DNS-free. No user is seeded
+next persona, or use a fresh incognito window. Even on first use, `login-as` stores the address before
+issuing the token, so validation skips the MX lookup. No public DNS or sandbox change is needed
+for that check. No user is seeded
 locally: `login-as` creates the account, so its id changes after `./dev/reset`; look users up by email, never
 by a fixed id. `login-as` accounts also start with `username: null`, so `/admin/modlog` renders
 `Unnamed user` for them. Every email code (sign-in, adding an email address, and the "Confirm it's you" step that guards
