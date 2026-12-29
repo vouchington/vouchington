@@ -6,17 +6,48 @@ function sample(explore: string[], countries: string[] = [], mixed = false) {
   return vi.fn<typeof fetch>(async (_input, init) => {
     const html = new Headers(init?.headers).get('accept') === 'text/html'
     const results = html ? explore : countries
-    return new Response('private body', {
+    const mixedRegion = mixed && results.length === 1
+    const result = results.shift() ?? 'HIT'
+    const body =
+      result === 'DROP'
+        ? new ReadableStream({
+            pull(controller) {
+              controller.error(new Error('private stream failure'))
+            },
+          })
+        : 'private body'
+    return new Response(body, {
       headers: {
         'content-type': html ? 'text/html' : 'application/json',
-        'cf-ray': mixed && results.length === 1 ? 'private-SEA' : 'private-LAX',
-        'x-voucha-cache-result': results.shift() ?? 'HIT',
+        'cf-ray': mixedRegion ? 'private-SEA' : 'private-LAX',
+        'x-voucha-cache-result': result === 'DROP' ? 'HIT' : result,
       },
     })
   })
 }
 
 describe('public cache schedule', () => {
+  it('keeps the other samples and recovers after one dropped body', async () => {
+    const send = sample(['DROP'])
+    const report = await measureCache('production', undefined, send)
+    expect(send).toHaveBeenCalledTimes(12)
+    expect(report).toEqual({
+      result: 'healthy',
+      samples:
+        'production LAX explore ERROR/HIT, countries HIT/HIT, explore HIT/HIT, countries HIT/HIT, explore HIT/HIT, countries HIT/HIT',
+    })
+  })
+
+  it('reports failure when the same route drops the second body in every pair', async () => {
+    const send = sample([], ['HIT', 'DROP', 'HIT', 'DROP', 'HIT', 'DROP'])
+    const report = await measureCache('production', undefined, send)
+    expect(send).toHaveBeenCalledTimes(12)
+    expect(report.result).toBe('failed')
+    expect(report.samples).toBe(
+      `production LAX ${Array(3).fill('explore HIT/HIT, countries HIT/ERROR').join(', ')}`,
+    )
+  })
+
   it('accepts cold fills and one eviction, with a fixed signed-out sample', async () => {
     const send = sample(['MISS', 'HIT', 'MISS', 'MISS', 'HIT', 'HIT'])
     const report = await measureCache('staging', 'fixture:gate', send)
