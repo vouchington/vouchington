@@ -3,6 +3,9 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CommunityRestriction, CommunityRestrictionsResponseBody } from '@/types/api-responses'
 import { makeCommunity } from '@/test-helpers/api-responses/communities'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { LocaleProvider } from '@/lib/i18n/ui-locale-context'
 
 const { mockActivate, mockLift, mockGetRestrictions, mockOnError, mockOnSuccess } = vi.hoisted(
   () => ({
@@ -37,6 +40,19 @@ import { CommunityRaidModePanel } from '../community-raid-mode-panel'
 describe('CommunityRaidModePanel', () => {
   afterEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('labels the restriction duration independently of bans in Spanish', async () => {
+    mergeMessages('es', await loadJsonMessages('es'))
+    render(
+      <LocaleProvider locale='es'>
+        <CommunityRaidModePanel
+          community={makeCommunity()}
+          initialData={makeData([])}
+        />
+      </LocaleProvider>,
+    )
+    expect(screen.getByRole('combobox', { name: 'Duración' })).toBeVisible()
   })
 
   it('renders empty state and activates default restrictions', async () => {
