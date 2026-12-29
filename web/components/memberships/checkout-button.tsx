@@ -3,7 +3,7 @@
 
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { createMembershipPurchaseIntent } from '@/lib/api/client'
 
@@ -23,10 +23,13 @@ export function CheckoutButton({
   onCheckoutPending,
 }: CheckoutButtonProps) {
   const t = useTranslations()
+  const redirecting = useRef(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const onRestore = useEffectEvent(() => {
+    if (!redirecting.current) return
+    redirecting.current = false
     setLoading(false)
     onCheckoutPending?.(false)
   })
@@ -43,7 +46,6 @@ export function CheckoutButton({
   async function startCheckout() {
     setLoading(true)
     onCheckoutPending?.(true)
-    let redirecting = false
     setError(null)
     try {
       const { purchase_intent } = await createMembershipPurchaseIntent(
@@ -65,13 +67,13 @@ export function CheckoutButton({
         return
       }
       window.location.assign(checkoutUrl)
-      redirecting = true
+      redirecting.current = true
     } catch (err) {
       setError(
         onError(err, { display: 'inline', fallback: t('shared.requestError.operationFailed') }),
       )
     } finally {
-      if (!redirecting) {
+      if (!redirecting.current) {
         setLoading(false)
         onCheckoutPending?.(false)
       }

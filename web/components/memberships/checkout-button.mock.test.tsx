@@ -55,6 +55,27 @@ describe('CheckoutButton https guard', () => {
     expect(screen.getByRole('button')).toBeEnabled()
   })
 
+  it('keeps checkout locked on history restore before the response arrives', async () => {
+    const intent = Promise.withResolvers<never>()
+    mockCreatePurchaseIntent.mockReturnValueOnce(intent.promise)
+    const pending = vi.fn<(value: boolean) => void>()
+    render(
+      <CheckoutButton
+        planSlug='pro'
+        productId='01990f85-3491-7000-8000-000000000001'
+        planName='Pro'
+        onCheckoutPending={pending}
+      />,
+    )
+    await clickButton()
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }))
+    expect(screen.getByRole('button')).toBeDisabled()
+    expect(pending).toHaveBeenCalledExactlyOnceWith(true)
+    intent.reject(new Error('Checkout failed'))
+    await waitFor(() => expect(screen.getByRole('button')).toBeEnabled())
+    expect(pending).toHaveBeenLastCalledWith(false)
+  })
+
   it('blocks redirect and shows error for http URL', async () => {
     mockCreatePurchaseIntent.mockResolvedValue({
       purchase_intent: {
