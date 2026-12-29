@@ -73,3 +73,36 @@ test('Forward asks before leaving a review reached by Back', async ({ page }) =>
   await expect(page).toHaveURL('/discussions')
   await expect(content).toBeHidden()
 })
+
+test('two Back presses keep the draft or leave for the last requested page', async ({ page }) => {
+  const contributor = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+  await loginAsUser(page, contributor!.id)
+  const start = '/discussion/019c64e6-f720-7001-a001-000000000001'
+  await navigateTo(page, start)
+  await page.getByTestId('sidebar-nav-discussions').click()
+  await expect(page).toHaveURL('/discussions')
+  await page.locator('main aside').getByTestId('contribute-cta-aside-item').first().click()
+  await expect(page).toHaveURL('/reviews/create')
+  const content = page.getByTestId('post-form-content-textarea')
+  await expect(content).toBeEnabled()
+  await content.pressSequentially('Keep this draft')
+
+  async function backTwice() {
+    await page.evaluate(() => {
+      history.back()
+      history.back()
+    })
+    await expect(page.getByRole('alertdialog')).toBeVisible()
+    await expect(page).toHaveURL('/reviews/create')
+    await expect(content).toHaveValue('Keep this draft')
+  }
+
+  await backTwice()
+  await page.getByRole('button', { name: 'Keep editing', exact: true }).click()
+  await expect(page).toHaveURL('/reviews/create')
+  await expect(content).toHaveValue('Keep this draft')
+  await backTwice()
+  await page.getByRole('button', { name: 'Leave', exact: true }).click()
+  await expect(page).toHaveURL(start)
+  await expect(content).toBeHidden()
+})

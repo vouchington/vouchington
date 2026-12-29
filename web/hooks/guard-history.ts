@@ -1,46 +1,65 @@
+import { captureException } from '@sentry/nextjs'
+
 type Ask = (destination: { key: string }) => void
+type Traversal = { key: string; destination?: string }
 const guards = new Set<Ask>()
 
 // A traversal changes the current entry before popstate. Remember the exact
 // entry we left, including when multiple entries have the same address.
-let from: NavigationHistoryEntry | null = null
-let restoring: { key: string; destination: string } | null = null
-let leaving: string | null = null
+let form: NavigationHistoryEntry | null = null
+let pending: Traversal | null = null
 
 function remember(event: NavigationCurrentEntryChangeEvent) {
   // A replaceState between traversal and popstate keeps the same key.
-  if (event.navigationType === 'traverse') from = event.from
+  // Don't adopt an intermediate entry while returning to the form.
+  const current = window.navigation.currentEntry
+  if (event.navigationType === 'push' || current?.key === form?.key) form = current
+}
+
+function traverse(request: Traversal) {
+  pending = request
+  const { committed, finished } = window.navigation.traverseTo(request.key)
+  // Both promises can reject with the same error. A superseded traversal
+  // may settle after the next one has already started.
+  const reported = new Set<unknown>()
+  function failed(error: unknown) {
+    if (pending === request) pending = null
+    if (error instanceof DOMException && error.name === 'AbortError') return
+    if (reported.has(error)) return
+    reported.add(error)
+    captureException(error)
+  }
+  committed?.catch(failed)
+  finished?.catch(failed)
 }
 
 export function interceptHistory(event: PopStateEvent) {
   if (!guards.size) return
-  const origin = from
-  from = null
   const target = window.navigation.currentEntry
-  if (!origin?.url || !target?.url) return
-  if (target.key === leaving) {
-    leaving = null
-    return
-  }
-  if (target.key === restoring?.key) {
-    const key = restoring.destination
-    restoring = null
+  if (!form?.url || !target?.url) return
+  if (target.key === pending?.key) {
+    const { destination } = pending
+    pending = null
+    if (destination === undefined) return
     event.stopImmediatePropagation()
-    guards.values().next().value?.({ key })
+    guards.values().next().value?.({ key: destination })
     return
   }
-  if (new URL(origin.url).pathname === new URL(target.url).pathname) return
+  const origin = new URL(form.url)
+  const next = new URL(target.url)
+  if (!pending && origin.pathname === next.pathname && origin.search === next.search) {
+    form = target
+    return
+  }
 
-  // Keep both this traversal and the return
-  // trip out of the router so the editor stays mounted throughout.
+  // Keep both this traversal and the return trip out of the router so
+  // the editor stays mounted throughout. The last requested entry wins.
   event.stopImmediatePropagation()
-  restoring = { key: origin.key, destination: target.key }
-  window.navigation.traverseTo(origin.key)
+  traverse({ key: form.key, destination: target.key })
 }
 
 export function leaveForEntry(key: string) {
-  leaving = key
-  window.navigation.traverseTo(key)
+  traverse({ key })
 }
 
 export function guardHistory(ask: Ask) {
@@ -48,14 +67,14 @@ export function guardHistory(ask: Ask) {
   if (!browser) return
   guards.add(ask)
   if (guards.size === 1) {
+    form = browser.currentEntry
     browser.addEventListener('currententrychange', remember)
   }
   return () => {
     guards.delete(ask)
     if (guards.size) return
     browser.removeEventListener('currententrychange', remember)
-    from = null
-    restoring = null
-    leaving = null
+    form = null
+    pending = null
   }
 }
