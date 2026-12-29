@@ -19,8 +19,13 @@ env:
 
 jobs:
   staging:
-    if: github.ref == 'refs/heads/main' && github.repository == 'vouchington/vouchington'
-    environment: staging
+    # GitHub evaluates job conditions before matrix expansion. While disabled,
+    # no job resolves an environment name that could create an unprotected environment.
+    if: github.ref == 'refs/heads/main' && github.repository == 'vouchington/vouchington' && vars.STAGING_CACHE_PROBE_ENABLED == '1'
+    strategy:
+      matrix:
+        target: [staging]
+    environment: ${{ matrix.target }}
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:

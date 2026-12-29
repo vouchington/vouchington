@@ -49,10 +49,16 @@ record. If any check fails, stop the rollout and use the private rollback proced
 ## Public cache reuse
 
 The **Public cache reuse** schedule samples signed-out Explore HTML and countries JSON hourly
-in staging and production. Manual dispatch on main runs staging only. Before enabling it, follow
-the private operator checklist to configure the probe credential in the main-only staging
-environment. Missing access fails the staging job before any request. Never supply application
-credentials, cookies, URL overrides or fault headers.
+in production. Staging is opt-in. Manual dispatch on main runs only the enabled staging job.
+
+1. Leave the repository variable `STAGING_CACHE_PROBE_ENABLED` unset during setup. The staging
+   job skips before its environment resolves. Production runs independently.
+2. Follow the private operator checklist to create the staging environment, restrict it to main
+   and configure the probe credential there. Update the inventory entry to `provisioned: true`
+   with `requiredEnvironment: 'staging'` and verify the secret scope and branch policy.
+3. Set `STAGING_CACHE_PROBE_ENABLED` to `1` and dispatch on main. Missing access now fails
+   the staging job before any request. Unset the variable before removing the environment.
+   Never supply application credentials, cookies, URL overrides or fault headers.
 
 Read the three pairs for each route in order. The job uses one runner per environment and
 reports only a region code and bounded outcomes. Three failed pairs on **one route** in one
