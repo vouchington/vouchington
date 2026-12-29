@@ -12,6 +12,8 @@ import { createNextDynamicMock } from '@/test-helpers/components/topics/next-lin
 import { CommunityList } from '../community-list'
 
 vi.mock(import('next/dynamic'), () => createNextDynamicMock())
+// Track the dynamic boundary while exercising the real membership action and focus handoff.
+vi.mock(import('../join-button'), { spy: true })
 vi.mock(
   import('next/navigation'),
   () =>
