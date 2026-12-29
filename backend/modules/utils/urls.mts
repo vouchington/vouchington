@@ -1,10 +1,9 @@
-import _validator from 'validator'
+import isFQDN from 'validator/lib/isFQDN.js'
+import isURL from 'validator/lib/isURL.js'
 import { isPrivateIp } from 'ssrf-guard'
 import net from 'node:net'
 import createHttpError from 'http-errors'
 import { canonicalizeUrl } from '@vouchington/utils/urls'
-
-const isFQDN = _validator.isFQDN
 
 export const isPublicHostname = (rawHostname: string): boolean => {
   const hostname = rawHostname.replace(/(?<!\.)\.+$/, '').replace(/^\[(.+)\]$/, '$1')
@@ -16,7 +15,7 @@ export const isPublicHostname = (rawHostname: string): boolean => {
 }
 
 export const validateHttpUrl = (url: string) =>
-  _validator.isURL(url, {
+  isURL(url, {
     require_protocol: true,
     require_valid_protocol: true,
     protocols: ['http', 'https'],
@@ -26,7 +25,7 @@ export const validateHttpUrl = (url: string) =>
   })
 
 const validateHttpUrlWithoutFragment = (url: string) =>
-  _validator.isURL(url, {
+  isURL(url, {
     require_protocol: true,
     require_valid_protocol: true,
     protocols: ['http', 'https'],
