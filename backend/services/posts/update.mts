@@ -10,6 +10,7 @@ import type { ContributionLimitMembershipPlan } from '@services/contribution-gat
 import { beginTransaction } from '@data-stores/psql'
 import { createPostSlug } from './slugs.mts'
 import { getPostByAny } from './get.mts'
+import { getPostModerationInput } from './moderation-input.mts'
 import createHttpError from 'http-errors'
 import { archivePost, unarchivePost } from './archive.mts'
 import { resetPostClearance } from '@services/post-clearance'
@@ -84,7 +85,7 @@ export const updatePost = async (
         await query(
           sql`/* updatePost.lock */ SELECT id FROM posts WHERE id = ${post.id} FOR NO KEY UPDATE`,
         )
-      const currentPost = await getPostByAny(post.id, options)
+      const currentPost = await getPostModerationInput(post.id, options)
       if (!currentPost) throw createHttpError(404, 'Post not found')
       if (delegated) await loadWritablePost(creator, post.id, 'edit', options, currentPost)
       if (hashtagIntent)

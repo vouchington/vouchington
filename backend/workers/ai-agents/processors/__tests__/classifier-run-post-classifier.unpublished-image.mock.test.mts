@@ -82,7 +82,7 @@ describe('C5 post classifier with an unpublished image', () => {
       signal: AbortSignal.timeout(30_000),
     })
 
-    expect(outcome).not.toBe('stale')
+    expect(outcome).toBe('persisted')
     expect(fetchStructuredDecisionProvider).toHaveBeenCalledTimes(1)
   })
 })

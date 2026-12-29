@@ -81,7 +81,7 @@ describe('community moderation classifier', () => {
       { createClient },
     )
 
-    expect(outcome).not.toBe('stale')
+    expect(outcome).toBe('persisted')
     expect(createClient).toHaveBeenCalledTimes(1)
   })
 })
