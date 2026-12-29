@@ -134,18 +134,27 @@ vitest_status=0
       echo '::error::Expected only the manually dispatched budget shard'
       exit 1
     fi
+    export VITEST_COVERAGE_ENABLED=true
+  fi
+  if [ "${CI_BUDGET_SHARD:-0}" = "$shard_index" ]; then
+    if [ -n "${CI_SHARD_FILES:-}" ]; then
+      echo '::error::The reserved budget shard cannot run ordinary files'
+      exit 1
+    fi
+    # A selection touching any budget file reserves the entire project.
     project=backend-platform-stats-cache
     files=$(node test-helpers/bun-test/platform-stats.mts --list) || exit 1
     [ -n "$files" ] || exit 1
     mapfile -t budget_files <<<"$files"
-    export VITEST_COVERAGE_ENABLED=true
+    coverage_args=()
+    if [ "$VITEST_COVERAGE_ENABLED" = true ]; then
+      coverage_args=(--coverage)
+    fi
     mkdir -p coverage-bun
     status=0
-    node test-helpers/bun-test/platform-stats.mts --batch "coverage-bun/$project" --workers 1 --coverage || status=$?
+    node test-helpers/bun-test/platform-stats.mts --batch "coverage-bun/$project" --workers 1 "${coverage_args[@]}" || status=$?
     python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" 0 "$project" "${budget_files[@]}" || exit 1
     exit "$status"
-  elif [ "${CI_BUDGET_SHARD:-0}" = "$shard_index" ]; then
-    pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-platform-stats-cache
   else
     # Both runners consume the same assignment. Do not start Vitest for a Bun-only list,
     # or Bun for an empty subset (it would run the whole project).

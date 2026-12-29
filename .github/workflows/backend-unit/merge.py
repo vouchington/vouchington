@@ -21,10 +21,19 @@ else:
     reports = [Path(project.replace("/", "-") + ".junit.xml")]
 
 native = ElementTree.Element("testsuites")
+incomplete = []
 for path in reports:
-    if not path.is_file():
+    if not budget and not path.is_file():
         raise SystemExit(f"Missing {project} Bun JUnit report")
-    suites = ElementTree.parse(path).getroot()
+    try:
+        suites = ElementTree.parse(path).getroot()
+    except (FileNotFoundError, ElementTree.ParseError) as error:
+        if not budget:
+            raise
+        # A stopped batch can leave the last file absent or truncated. Publish
+        # completed suites before failing the shard, even outside manual trials.
+        incomplete.append(f"{path}: {error}")
+        continue
     native.extend(suites)
 merged = ElementTree.parse(report).getroot() if mixed else ElementTree.Element("testsuites")
 merged.extend(native)
@@ -34,6 +43,8 @@ merged.set("time", str(sum(float(suite.get("time", "0")) for suite in merged)))
 ElementTree.ElementTree(merged).write(report, encoding="utf-8", xml_declaration=True)
 
 # Failed runs still publish JUnit but have no coverage or timing upload.
+if incomplete:
+    raise SystemExit("Incomplete budget JUnit reports: " + ", ".join(incomplete))
 if int(merged.get("failures")) or int(merged.get("errors")):
     sys.exit(1)
 
