@@ -25,6 +25,7 @@ export function PaidPlanCard({
   isCurrent,
   membership,
   onCheckout,
+  onCheckoutPending,
   planSlug,
   purchaseEnabled = false,
   savingsPct,
@@ -35,6 +36,7 @@ export function PaidPlanCard({
   isCurrent: boolean
   /** undefined = signed-out, null = signed-in without subscription, value = active membership. */
   membership?: SubscriptionMembership | null
+  onCheckoutPending?: (pending: boolean) => void
   onCheckout?: (checkoutUrl: string) => void
   planSlug: string
   purchaseEnabled?: boolean
@@ -121,6 +123,7 @@ export function PaidPlanCard({
             ) : (
               <CheckoutButton
                 onCheckout={onCheckout}
+                onCheckoutPending={onCheckoutPending}
                 planSlug={planSlug}
                 productId={sku.id}
                 planName={planSlug}

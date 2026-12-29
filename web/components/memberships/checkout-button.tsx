@@ -3,7 +3,7 @@
 
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { createMembershipPurchaseIntent } from '@/lib/api/client'
 
@@ -11,16 +11,41 @@ interface CheckoutButtonProps {
   planSlug: string
   productId: string
   planName: string
+  onCheckoutPending?: (pending: boolean) => void
   onCheckout?: (checkoutUrl: string) => void
 }
 
-export function CheckoutButton({ planSlug, productId, planName, onCheckout }: CheckoutButtonProps) {
+export function CheckoutButton({
+  planSlug,
+  productId,
+  planName,
+  onCheckout,
+  onCheckoutPending,
+}: CheckoutButtonProps) {
   const t = useTranslations()
+  const redirecting = useRef(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const onRestore = useEffectEvent(() => {
+    if (!redirecting.current) return
+    redirecting.current = false
+    setLoading(false)
+    onCheckoutPending?.(false)
+  })
+
+  useEffect(() => {
+    if (!loading) return
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) onRestore()
+    }
+    window.addEventListener('pageshow', restore)
+    return () => window.removeEventListener('pageshow', restore)
+  }, [loading])
+
   async function startCheckout() {
     setLoading(true)
+    onCheckoutPending?.(true)
     setError(null)
     try {
       const { purchase_intent } = await createMembershipPurchaseIntent(
@@ -42,12 +67,16 @@ export function CheckoutButton({ planSlug, productId, planName, onCheckout }: Ch
         return
       }
       window.location.assign(checkoutUrl)
+      redirecting.current = true
     } catch (err) {
       setError(
         onError(err, { display: 'inline', fallback: t('shared.requestError.operationFailed') }),
       )
     } finally {
-      setLoading(false)
+      if (!redirecting.current) {
+        setLoading(false)
+        onCheckoutPending?.(false)
+      }
     }
   }
 
