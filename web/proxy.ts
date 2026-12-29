@@ -46,6 +46,18 @@ function recordReferral(
   )
 }
 
+function isPublicPageFill(request: NextRequest): boolean {
+  return (
+    request.method === 'GET' &&
+    request.headers.get('x-voucha-request-kind') === 'cache-fill' &&
+    !request.headers.has('cookie') &&
+    !request.headers.has('authorization') &&
+    !request.headers.has('rsc') &&
+    // Email unsubscribe embeds the bearer token in its confirmation form.
+    !request.nextUrl.searchParams.has('token')
+  )
+}
+
 async function proxy(request: NextRequest) {
   const backendUrl =
     process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:2900'
@@ -122,17 +134,7 @@ async function proxy(request: NextRequest) {
 
   await tagPostDetailCacheFill(response, request, backendUrl, getProxyClientHeaders(request))
 
-  if (
-    isPageRequest &&
-    request.method === 'GET' &&
-    request.headers.get('x-voucha-request-kind') === 'cache-fill' &&
-    !request.headers.has('cookie') &&
-    !request.headers.has('authorization') &&
-    !request.headers.has('rsc') &&
-    // Email unsubscribe embeds the bearer token in its confirmation form.
-    !request.nextUrl.searchParams.has('token') &&
-    response.headers.get('Vary') !== '*'
-  ) {
+  if (isPageRequest && isPublicPageFill(request) && response.headers.get('Vary') !== '*') {
     response.headers.set('Cache-Control', 'public')
   }
 
