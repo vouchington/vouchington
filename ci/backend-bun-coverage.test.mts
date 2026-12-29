@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { parse } from 'yaml'
+import { areaCoverageRules } from './coverage-area-rules.mts'
 
 const rules = join(import.meta.dirname, 'coverage-area-rules.mts')
 const source = [
@@ -66,6 +68,14 @@ describe('backend Bun coverage without a Vitest producer', () => {
     writeFileSync(file, report + untouched)
     const result = run()
     expect(result.status).toBe(0)
+    // Only the real reports should reach either checker. The zero-hit provider's
+    // branch and function data are not observations from this test run.
+    expect(parse(result.stdout)).toEqual(
+      areaCoverageRules('backend', 'HEAD^', 'HEAD', [
+        'coverage-artifacts/lcov.info',
+        'coverage-artifacts/second/lcov.info',
+      ]),
+    )
     expect(readFileSync(file, 'utf8')).toBe(
       `SF:backend/classify.mts\nDA:7,0\nDA:6,2\nDA:9,1\nLF:3\nLH:2\nend_of_record\n${untouched}`,
     )
