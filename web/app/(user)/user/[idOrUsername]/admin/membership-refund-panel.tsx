@@ -1,38 +1,41 @@
 'use client'
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { fetchRefundableCharges } from '@/lib/api/client/memberships'
 import { MembershipRefundResolution } from './membership-refund-resolution.tsx'
-import type { RefundableCharge, RefundableChargesResponseBody } from '@/types/api-responses'
+import type { RefundableChargesResponseBody } from '@/types/api-responses'
 import { chargeKey } from './membership-refund-charge-key.ts'
 import { MembershipRefundForm } from './membership-refund-form.tsx'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
-type ChargesState =
-  | { status: 'loading'; userId: string; request: object | null }
-  | {
-      status: 'loaded'
-      userId: string
-      request: object
-      charges: RefundableCharge[]
-      operations: RefundableChargesResponseBody['operations']
-    }
+type ChargesState = RefundableChargesResponseBody & {
+  status: 'loading' | 'loaded'
+  userId: string
+  request: object | null
+}
 
-type ChargesAction =
-  | { type: 'loading'; userId: string; request: object }
-  | {
-      type: 'loaded'
-      userId: string
-      request: object
-      charges: RefundableCharge[]
-      operations: RefundableChargesResponseBody['operations']
-    }
+type ChargesAction = { userId: string; request: object } & (
+  | { type: 'loading'; closedId?: string }
+  | { type: 'loaded'; data: RefundableChargesResponseBody }
+  | { type: 'failed' }
+)
 
 function chargesReducer(state: ChargesState, action: ChargesAction): ChargesState {
-  if (action.type === 'loading') return { status: 'loading', ...action }
-  if (state.userId !== action.userId || state.request !== action.request) return state
-  return { status: 'loaded', ...action }
+  const { userId, request } = action
+  if (action.type === 'loading') {
+    const operations =
+      state.userId === userId
+        ? state.operations.filter(operation => operation.id !== action.closedId)
+        : []
+    return { status: 'loading', userId, request, charges: [], operations }
+  }
+  if (state.userId !== userId || state.request !== request) return state
+  if (action.type === 'failed') {
+    return { ...state, status: 'loaded', charges_error_code: 'REFUND_CHARGES_UNAVAILABLE' }
+  }
+  return { ...action.data, status: 'loaded', userId, request }
 }
 
 interface MembershipRefundPanelProps {
@@ -54,19 +57,24 @@ export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundP
     status: 'loading',
     userId,
     request: null,
+    operations: [],
+    charges: [],
   })
 
-  const loadCharges = useCallback(async () => {
-    const request = {}
-    dispatch({ type: 'loading', userId, request })
-    try {
-      const { charges, operations } = await fetchRefundableCharges(userId)
-      dispatch({ type: 'loaded', userId, request, charges, operations })
-    } catch (err) {
-      console.error('Failed to load refundable charges:', err)
-      dispatch({ type: 'loaded', userId, request, operations: [], charges: [] })
-    }
-  }, [userId])
+  const loadCharges = useCallback(
+    async (closedId?: string) => {
+      const request = {}
+      dispatch({ type: 'loading', userId, request, closedId })
+      try {
+        const data = await fetchRefundableCharges(userId)
+        dispatch({ type: 'loaded', userId, request, data })
+      } catch (err) {
+        console.error('Failed to load refundable charges:', err)
+        dispatch({ type: 'failed', userId, request })
+      }
+    },
+    [userId],
+  )
 
   useEffect(() => {
     void loadCharges()
@@ -105,11 +113,27 @@ export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundP
                 onClosed={async () => {
                   if (!title.current || title.current.dataset.user !== userId) return
                   title.current.focus({ preventScroll: true })
-                  await loadCharges()
+                  await loadCharges(operation.id)
                 }}
               />
             ))}
+            {currentState.charges_error_code === 'REFUND_CHARGES_UNAVAILABLE' && (
+              <div>
+                <p role='alert'>{t('extracted.admin.membershipRefundPanel.chargesUnavailable')}</p>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => {
+                    title.current?.focus({ preventScroll: true })
+                    void loadCharges()
+                  }}
+                >
+                  {t('extracted.admin.membershipRefundPanel.retry')}
+                </Button>
+              </div>
+            )}
             <MembershipRefundForm
+              chargesUnavailable={!!currentState.charges_error_code}
               key={`${actorUserId}:${userId}:${currentState.charges.map(chargeKey).toSorted().join(',')}`}
               actorUserId={actorUserId}
               userId={userId}
