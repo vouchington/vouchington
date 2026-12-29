@@ -85,6 +85,16 @@ accept queue showed only `Trying`. Unanswered TLS added `GnuTLS priority`. A sil
 server after TLS showed `SSL connection using` and a request without response headers.
 Markers vary by TLS backend. A missing marker is inconclusive.
 
+Tracing also covers Playwright `shards` and `typecheck-bun`. In the sample starting
+December 29 at 11:30 UTC, these jobs stalled in 3 of 37 and 2 of 28 runs respectively.
+`static-types-backend` stalled in 2 of 15 runs. Tracing there is pending
+[an upstream typecheck detection fix](https://github.com/jongleberry/no-mistakes/issues/10725).
+Both checkout attempts hung in Playwright jobs
+[162500214203](https://github.com/vouchington/vouchington/actions/runs/52523690635/job/162500214203)
+and [162506328987](https://github.com/vouchington/vouchington/actions/runs/52525355475/job/162506328987).
+The second failure removed a PR from the merge queue. The already traced
+`playwright-tests` and `explain-analyze` jobs had no stalls in 421 runs combined.
+
 Each sampled attempt sets [Git tracing](https://git-scm.com/docs/git#Documentation/git.txt-GITTRACECURL)
 only during checkout. `GIT_TRACE_CURL` writes to runner temp, `GIT_TRACE_CURL_NO_DATA`
 omits bodies and `GIT_TRACE_REDACT` keeps redaction enabled. The report prints only
