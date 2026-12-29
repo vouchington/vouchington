@@ -11,7 +11,7 @@ import {
 } from '@voucha/test-helpers'
 import { createTestRssFeed } from '@voucha/test-helpers/rss-feed-create'
 import { prepareStoryPost } from '../story-posts.mts'
-import * as notificationReconcile from '@services/entity-relations/notification-reconcile'
+import * as storyRefresh from '../refresh-story-post.mts'
 import { invalidate } from '@services/entity-cache/invalidate'
 import { trackAgentQueueAdds } from '../../../test-helpers/services/stories/story-post-agent-adds.mts'
 import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
@@ -20,6 +20,18 @@ import type { PrivateUser } from '@services/users/types'
 
 function sha256(data: unknown): Buffer {
   return createHash('sha256').update(JSON.stringify(data)).digest()
+}
+
+// Reject only the owned post's delivery. Other callers can enqueue relation notifications
+// without awaiting them while the assignment is in progress.
+function rejectAssignmentDelivery(storyId: string, postId: string, failure: Error | string) {
+  const refresh = storyRefresh.refreshStoryPostForStory
+  vi.spyOn(storyRefresh, 'refreshStoryPostForStory').mockImplementation(async (id, options) => {
+    const result = await refresh(id, options)
+    if (id === storyId && result?.postId === postId)
+      vi.spyOn(result, 'dispatchPostCommitEffects').mockRejectedValue(failure)
+    return result
+  })
 }
 
 describe('adminAssignItemToStory', () => {
@@ -63,9 +75,7 @@ describe('adminAssignItemToStory', () => {
     const { post } = prepared.response
     const itemId = await makeItem()
     const dispatchError = new Error('relation dispatch failed')
-    vi.spyOn(notificationReconcile, 'enqueueNotificationReconcileForRelations').mockRejectedValue(
-      dispatchError,
-    )
+    rejectAssignmentDelivery(story.id, post.id, dispatchError)
     const invalidateSpy = vi.spyOn(invalidate, 'posts')
     const agent = trackAgentQueueAdds()
 
@@ -96,7 +106,9 @@ describe('adminAssignItemToStory', () => {
     await prepared.finalize()
     const itemId = await makeItem()
     const reportsBefore = sentryCaptureExceptionMock.mock.calls.length
-    vi.spyOn(notificationReconcile, 'enqueueNotificationReconcileForRelations').mockRejectedValue(
+    rejectAssignmentDelivery(
+      story.id,
+      prepared.response.post.id,
       'relation dispatch string rejection',
     )
 
