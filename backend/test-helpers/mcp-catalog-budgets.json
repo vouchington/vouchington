@@ -72,9 +72,9 @@
       "all": {
         "on": {
           "count": 4,
-          "list": 76000,
+          "list": 78000,
           "core": 23000,
-          "output": 73000
+          "output": 75000
         }
       },
       "Reader": {
@@ -104,17 +104,17 @@
       "CommunityFree": {
         "on": {
           "count": 1,
-          "list": 45000,
+          "list": 47000,
           "core": 7000,
-          "output": 45000
+          "output": 47000
         }
       },
       "CommunityPlus": {
         "on": {
           "count": 4,
-          "list": 76000,
+          "list": 78000,
           "core": 23000,
-          "output": 73000
+          "output": 75000
         }
       },
       "LegalRead": {
