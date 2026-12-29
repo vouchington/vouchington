@@ -2416,8 +2416,8 @@ importers:
         specifier: workspace:^
         version: link:../utils
       nodemailer:
-        specifier: ^10.6.10
-        version: 10.6.10
+        specifier: ^11.0.2
+        version: 11.0.2
     devDependencies:
       '@types/nodemailer':
         specifier: ^8.0.2
@@ -23802,12 +23802,12 @@ packages:
     resolution: {integrity: sha512-dRB78srN/l6gqWulah9SrxeYnxeddIG30+GOqK/9OlLVyLg3HPnr6SqOWTWOXKRwC2eGYCkZ59NNuSgvSrpgOA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
-  nodemailer@10.6.10:
-    resolution: {integrity: sha512-/KBL4vgOhNpd+PHMs/OgZlRE/wcuMi1yQGqL4vewNNqmDxmnHF4QIx7fTdNEOsTpF/HWQPFVvuekno2YQNfA2Q==}
-    engines: {node: '>=20.0.0'}
-
   nodemailer@11.0.1:
     resolution: {integrity: sha512-y6nTNqy3A8LtVfaRECogaX7A/9fVw1pWmLbfGpWIjVbb1GKIkIS4AtZNKgzNfPeriK5CpP6f1pprnmq/ry32Bw==}
+    engines: {node: '>=20.0.0'}
+
+  nodemailer@11.0.2:
+    resolution: {integrity: sha512-74+Egh0BgmojKrdC0p9i1HAry3GNFzhuKbrI8UGqYH0Z5HVExoDvyiutX440J4E3YgC6u3nBO834arWC7p1T7Q==}
     engines: {node: '>=20.0.0'}
 
   nypm@0.6.6:
@@ -32170,9 +32170,9 @@ snapshots:
       fetch-blob: 3.2.0
       formdata-polyfill: 4.0.10
 
-  nodemailer@10.6.10: {}
-
   nodemailer@11.0.1: {}
+
+  nodemailer@11.0.2: {}
 
   nypm@0.6.6:
     dependencies:
