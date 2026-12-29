@@ -5,6 +5,7 @@ import type { NotificationsResponseBody } from '@/types/api-responses'
 import { NotificationList, type NotificationListNotification } from './notification-list'
 
 interface NotificationsListPanelProps {
+  deletingIds?: ReadonlySet<string>
   endCursor: string | null
   fetchError: Error | null
   hasNextPage: boolean
@@ -18,6 +19,7 @@ interface NotificationsListPanelProps {
 }
 
 export function NotificationsListPanel({
+  deletingIds,
   endCursor,
   fetchError,
   hasNextPage,
@@ -31,6 +33,7 @@ export function NotificationsListPanel({
 }: NotificationsListPanelProps) {
   const list = (
     <NotificationList
+      deletingIds={deletingIds}
       notifications={notifications}
       onOpen={onOpen}
       onDelete={onDelete}

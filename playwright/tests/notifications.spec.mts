@@ -25,6 +25,42 @@ async function openUnreadFollow(page: Page) {
 }
 
 test.describe('/my/notifications page', () => {
+  async function submitOnce(
+    page: Page,
+    control: ReturnType<Page['getByTestId']>,
+    method: 'POST' | 'DELETE',
+  ) {
+    await openUnreadFollow(page)
+    const release = Promise.withResolvers<void>()
+    let requests = 0
+    await page.route('**/api/v1/my/notifications/*', async route => {
+      if (route.request().method() !== method) return route.continue()
+      requests++
+      await release.promise
+      await route.continue()
+    })
+    try {
+      await control.click()
+      await expect(control).toBeDisabled()
+      await expect(control).toHaveAttribute('aria-busy', 'true')
+      await page.keyboard.press('Enter')
+    } finally {
+      release.resolve()
+    }
+    await expect(page.getByTestId('notification-unread-indicator')).toHaveCount(0)
+    expect(requests).toBe(1)
+  }
+
+  test('locks Mark all as read while the notification write is pending', async ({ page }) => {
+    await submitOnce(page, page.getByTestId('notifications-header-mark-all-as-read'), 'POST')
+    await expect(page.getByTestId('notification-item-follow')).toHaveCount(1)
+  })
+
+  test('locks Delete while the notification write is pending', async ({ page }) => {
+    await submitOnce(page, page.getByTestId('notification-row-delete-full'), 'DELETE')
+    await expect(page.getByTestId('notification-item-follow')).toHaveCount(0)
+  })
+
   test('marking everything read in the inbox clears the dot on the open page', async ({ page }) => {
     await openUnreadFollow(page)
     await page.getByTestId('inbox-open-button').click()

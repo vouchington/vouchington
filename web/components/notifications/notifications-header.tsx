@@ -6,11 +6,16 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import Link from 'next/link'
 
 interface NotificationsHeaderProps {
+  markingRead?: boolean
   canMarkAllRead: boolean
   onMarkAllRead: () => void
 }
 
-export function NotificationsHeader({ canMarkAllRead, onMarkAllRead }: NotificationsHeaderProps) {
+export function NotificationsHeader({
+  canMarkAllRead,
+  onMarkAllRead,
+  markingRead,
+}: NotificationsHeaderProps) {
   const t = useTranslations()
   return (
     <div className='flex flex-wrap items-start justify-between gap-4 pr-12'>
@@ -44,6 +49,7 @@ export function NotificationsHeader({ canMarkAllRead, onMarkAllRead }: Notificat
           type='button'
           variant='outline'
           onClick={onMarkAllRead}
+          loading={markingRead}
           disabled={!canMarkAllRead}
         >
           {t('extracted.notifications.notificationsHeader.markAllAsRead_d7592650')}

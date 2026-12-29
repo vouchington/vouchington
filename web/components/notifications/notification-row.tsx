@@ -15,6 +15,7 @@ interface NotificationRowProps {
   hydration?: Partial<NotificationHydration>
   onOpen: (notification: NotificationListNotification) => void
   onDelete: (notificationId: string) => void
+  deleting?: boolean
   compact?: boolean
 }
 
@@ -23,6 +24,7 @@ export function NotificationRow({
   hydration = EMPTY_NOTIFICATION_HYDRATION,
   onOpen,
   onDelete,
+  deleting,
   compact,
 }: NotificationRowProps) {
   const t = useTranslations()
@@ -100,6 +102,7 @@ export function NotificationRow({
       </Button>
       <Button
         data-pw='notification-row-delete-full'
+        loading={deleting}
         type='button'
         variant='ghost'
         size='touchIcon'
@@ -107,7 +110,7 @@ export function NotificationRow({
         aria-label={t('extracted.notifications.notificationRow.deleteNotification_511c8850')}
         onClick={() => onDelete(notification.id)}
       >
-        <DismissNotificationIcon />
+        {!deleting && <DismissNotificationIcon />}
       </Button>
     </div>
   )
