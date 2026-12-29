@@ -10207,6 +10207,7 @@
 {"alias":"moderation.reinstate.openQueue","consumer":"web","copyId":"copy.moderation.reinstate.openQueue"},
 {"alias":"moderation.rejectPost.authorSeesReason","consumer":"web","copyId":"copy.moderation.rejectPost.authorSeesReason"},
 {"alias":"moderation.rejectPost.changedNotRejected","consumer":"web","copyId":"copy.moderation.rejectPost.changedNotRejected"},
+{"alias":"moderation.rejectPost.reviewConflict","consumer":"web","copyId":"copy.moderation.rejectPost.reviewConflict"},
 {"alias":"moderation.restrictions.active","consumer":"web","copyId":"copy.moderation.restrictions.active"},
 {"alias":"moderation.restrictions.alreadyInactive","consumer":"web","copyId":"copy.moderation.restrictions.alreadyInactive"},
 {"alias":"moderation.restrictions.loadMore","consumer":"web","copyId":"copy.moderation.restrictions.loadMore"},

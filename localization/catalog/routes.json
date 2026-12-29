@@ -18701,6 +18701,7 @@
 {"alias":"moderation.reinstate.openQueue","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"moderation.rejectPost.authorSeesReason","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"moderation.rejectPost.changedNotRejected","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
+{"alias":"moderation.rejectPost.reviewConflict","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"moderation.restrictions.active","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"moderation.restrictions.alreadyInactive","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"moderation.restrictions.loadMore","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},

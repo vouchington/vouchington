@@ -59,11 +59,16 @@ export function useModQueueRejection({
         refresh()
       })
     } catch (err) {
+      const reviewConflict =
+        err instanceof ApiError && err.status === 409 && (!err.code || err.code === 'CONFLICT')
       dispatch({
         type: 'fail',
         message: onError(err, {
           display: 'inline',
-          fallback: t('extracted.communities.modQueue.failedToRejectPost_05661041'),
+          useServerMessage: !reviewConflict,
+          fallback: reviewConflict
+            ? t('moderation.rejectPost.reviewConflict')
+            : t('extracted.communities.modQueue.failedToRejectPost_05661041'),
           displayMessageByCode: changedMessageByCode,
         }),
       })
