@@ -90,7 +90,11 @@ vi.mock(
 import { DisputeReviewDialog } from '../dispute-review-dialog'
 
 describe('DisputeReviewDialog while a dispute is sending', () => {
-  async function reopenClaim(settle?: (send: PromiseWithResolvers<void>) => void, guarded = false) {
+  async function reopenClaim(
+    settle?: (send: PromiseWithResolvers<void>) => void,
+    guarded = false,
+    closeWith = 'Dismiss',
+  ) {
     const send = Promise.withResolvers<void>()
     mockCreateReviewDispute.mockReturnValueOnce(send.promise)
     const change = vi.fn<(open: boolean) => void>()
@@ -109,7 +113,7 @@ describe('DisputeReviewDialog while a dispute is sending', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: /submit dispute/i }))
     await waitFor(() => expect(screen.getByLabelText(/your claim/i)).toBeDisabled())
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    fireEvent.click(screen.getByRole('button', { name: closeWith }))
     expect(change).toHaveBeenCalledExactlyOnceWith(false)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     vi.useFakeTimers()
@@ -157,8 +161,8 @@ describe('DisputeReviewDialog while a dispute is sending', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', '/my/disputes')
   })
 
-  it('shows the failure and editable original claim when a hidden filing fails', async () => {
-    await reopenClaim(send => send.reject(new Error('Send failed')), true)
+  it.each(['Dismiss', 'Cancel'])('keeps a failed claim after %s', async closeWith => {
+    await reopenClaim(send => send.reject(new Error('Send failed')), true, closeWith)
     expect(screen.getByRole('alert')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(screen.getByRole('alertdialog')).toBeVisible()

@@ -79,10 +79,11 @@ export function DisputeReviewDialog({
   const turnstile = useTurnstileToken('disputes.create')
 
   const [closedWhileSending, setClosedWhileSending] = useState(false)
-  const dismiss = useGuardedDismissal(next => {
+  function changeOpen(next: boolean) {
     setClosedWhileSending(!next && state.loading)
     onOpenChange(next)
-  })
+  }
+  const dismiss = useGuardedDismissal(changeOpen)
 
   // Only closing starts a reset. Settling while hidden must preserve the result for reopening.
   const isSending = useEffectEvent(() => state.loading)
@@ -123,7 +124,7 @@ export function DisputeReviewDialog({
   }
 
   function handleClose() {
-    onOpenChange(false)
+    changeOpen(false)
   }
 
   return (
