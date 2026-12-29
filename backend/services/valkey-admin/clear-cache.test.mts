@@ -3,7 +3,9 @@ import { ValkeyCache } from '@data-stores/valkey/cache'
 import { cacheValkeyClient } from '@data-stores/valkey/clients'
 import { caches } from '@services/entity-cache/caches'
 import { clearAllCaches, clearCacheGroup, getCacheGroups } from './clear-cache.mts'
-import { CACHE_FLUSH_PREFIXES } from './flush-targets.mts'
+import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
+import { flushConcern } from './flush.mts'
+import { CACHE_FLUSH_PREFIXES, SERVICE_FLUSH_TARGET_PREFIXES } from './flush-targets.mts'
 
 const invalidateManyMock = vi.spyOn(ValkeyCache, 'invalidateMany')
 
@@ -64,7 +66,6 @@ describe('getCacheGroups', () => {
         'prioritized_referral_links',
         'landing_page_analytics',
         'fediverse-search',
-        'gemini_embedding_2_embeddings_search_embeddings',
       ].toSorted(),
     )
   })
@@ -73,6 +74,21 @@ describe('getCacheGroups', () => {
 describe('cache clearing', () => {
   afterEach(() => {
     invalidateManyMock.mockReset()
+  })
+
+  it('preserves search embeddings across topics, all-cache and service clears', async () => {
+    invalidateManyMock.mockResolvedValue(undefined)
+    const { prefix } = cacheDefinitions.search_embeddings
+
+    await clearCacheGroup('topics')
+    await clearAllCaches()
+    await flushConcern('caches')
+
+    expect(invalidateManyMock).toHaveBeenCalledTimes(3)
+    for (const [prefixes] of invalidateManyMock.mock.calls) {
+      expect.soft(prefixes).not.toContain(prefix)
+    }
+    expect.soft(SERVICE_FLUSH_TARGET_PREFIXES.caches).not.toContain(`cache:${prefix}:`)
   })
 
   it('invalidates every prefix in one call for a selected group', async () => {

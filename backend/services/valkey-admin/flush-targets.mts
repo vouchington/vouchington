@@ -2,7 +2,10 @@ import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
 import type { FlushTargetPrefixRegistry, ServiceFlushConcern } from './concerns.mts'
 
 export const CACHE_GROUPS = Object.entries(
-  Object.groupBy(Object.values(cacheDefinitions), definition => definition.adminGroup),
+  Object.groupBy(
+    Object.values(cacheDefinitions).filter(definition => 'adminGroup' in definition),
+    definition => definition.adminGroup,
+  ),
 ).map(([name, definitions]) => ({
   name,
   prefixes: definitions.map(definition => definition.prefix),

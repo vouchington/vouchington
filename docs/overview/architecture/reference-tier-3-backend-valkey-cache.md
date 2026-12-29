@@ -14,8 +14,16 @@ Use `suffix` for a version or provider so clearing the base removes all variants
 Both admin clear and service flush derive their targets from these definitions, including
 services the process never loads. Keep the catalog free of service and client imports.
 
+The eight groups cover 56 base prefixes. The six additions are `community-memberships-by-user`,
+`community-moderators`, `podcast_chapters`, `prioritized_referral_links`, `landing_page_analytics`
+and `fediverse-search`.
+
 For a cache with its own invalidation lifecycle, pass a prefix and explain the exclusion
 in `adminClearExclusion`. A general clear must leave worker-refreshed payment trust intact.
+
+**User decision** — Exclude search embeddings from all admin clears and service flushes.
+The prefix identifies the embedding table, and the vector for a normalized query stays
+the same within that table. Recomputing it costs money without improving freshness.
 
 ## Entity cache
 

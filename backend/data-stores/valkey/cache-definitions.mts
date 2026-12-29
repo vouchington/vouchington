@@ -40,7 +40,8 @@ export const cacheDefinitions = {
   referral_link_validation_list: { adminGroup: 'topics', prefix: 'referral_link_validation_list' },
   fediverse_search: { adminGroup: 'topics', prefix: 'fediverse-search' },
   search_embeddings: {
-    adminGroup: 'topics',
+    adminClearExclusion:
+      'A normalized query has a stable vector for the table named in the prefix. Refilling costs money and gains no freshness.',
     prefix: 'gemini_embedding_2_embeddings_search_embeddings',
   },
   posts: { adminGroup: 'posts', prefix: 'posts', suffix: POST_SHAPE_CACHE_VERSION },
