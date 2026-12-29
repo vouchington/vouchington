@@ -58,15 +58,8 @@ export async function replaceMyLandingPageItems(
   items: LandingPageItemInput[],
   preloadedPage?: LandingPage,
 ): Promise<LandingPageWithItems> {
-  if (preloadedPage) {
-    assert(
-      preloadedPage.id === pageId && preloadedPage.user_id === userId,
-      404,
-      'Landing page not found',
-    )
-  } else {
-    await getLandingPageRowForUser(userId, pageId)
-  }
+  const ownerPage = preloadedPage ?? (await getLandingPageRowForUser(userId, pageId))
+  assert(ownerPage.id === pageId && ownerPage.user_id === userId, 404, 'Landing page not found')
   assertLandingPageItemLimit(items)
   const { profileLinksById, reviewsById, referralLinksById, topicsById } =
     await getSelectedLandingPageCandidates(userId, items)
@@ -131,33 +124,43 @@ export async function replaceMyLandingPageItems(
   }
   const links = await assessLandingPageLinks(items)
   await using query = await beginTransaction()
-  // Record this edit on the page before checking its children. Concurrent replacements
-  // wait for this write, then see the committed item IDs even if the list started empty.
-  const { rows } = await query<LandingPage>(sql`/* recordLandingPageContentEdit */
-    UPDATE user_landing_pages SET updated_at = CURRENT_TIMESTAMP
-    WHERE id = ${pageId} AND user_id = ${userId}
-    RETURNING id, user_id, title, subtitle, slug, is_default, created_at, updated_at
+  // Take the version and the ordered IDs from one snapshot. The IDs catch stale
+  // editors, including items removed by a cascade outside this service.
+  const { rows: snapshots } = await query<{
+    items_version: number
+    ids: string[]
+  }>(sql`/* getLandingPageItemOrder */
+    SELECT page.items_version, ARRAY(
+      SELECT id FROM user_landing_page_items
+      WHERE landing_page_id = page.id
+      ORDER BY sort_order, id
+      LIMIT ${LANDING_PAGE_LIMIT_MAX_VALUES.items_per_page + 1}
+    ) AS ids
+    FROM user_landing_pages page
+    WHERE page.id = ${pageId} AND page.user_id = ${userId}
   `)
-  const page = rows[0]
-  assert(page, 404, 'Landing page not found')
-  // Replacing the list assigns new IDs. Normally only the ordered IDs are needed.
-  const { rows: stored } = await query<{ id: string }>(sql`/* getLandingPageItemOrder */
-    SELECT id FROM user_landing_page_items
-    WHERE landing_page_id = ${pageId}
-    ORDER BY sort_order, id
-    LIMIT ${LANDING_PAGE_LIMIT_MAX_VALUES.items_per_page + 1}
-  `)
+  const snapshot = snapshots[0]
+  assert(snapshot, 404, 'Landing page not found')
   // Owners cannot see unavailable selections. Compare the same projection when
   // there are extra rows so a hidden item cannot permanently block their edits.
   const current =
-    stored.length > expectedItemIds.length
-      ? (await resolveLandingPageWithItems(page, { query })).items
-      : stored
+    snapshot.ids.length > expectedItemIds.length
+      ? (await resolveLandingPageWithItems(ownerPage, { query })).items.map(item => item.id)
+      : snapshot.ids
   if (
     current.length !== expectedItemIds.length ||
-    current.some((row, i) => row.id !== expectedItemIds[i])
+    current.some((id, i) => id !== expectedItemIds[i])
   )
     throw changedItemsError()
+  // A concurrent save can pass the same comparison, even with no items. Only
+  // the first writer of this version can commit its replacement.
+  const { rows } = await query<LandingPage>(sql`/* recordLandingPageContentEdit */
+    UPDATE user_landing_pages SET items_version = items_version + 1
+    WHERE id = ${pageId} AND user_id = ${userId} AND items_version = ${snapshot.items_version}
+    RETURNING id, user_id, title, subtitle, slug, is_default, created_at, updated_at
+  `)
+  const page = rows[0]
+  if (!page) throw changedItemsError()
   const urls = await registerLandingPageLinkUrls(userId, links, query)
   const { groupMemberRows, itemRows } = buildLandingPageInsertRows(items, urls.idsByInput)
   await replaceLandingPageItemRows(query, pageId, itemRows, groupMemberRows)

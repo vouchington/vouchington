@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS user_landing_pages (
   CHECK (slug ~ '^[a-z0-9-]+$'),
   CONSTRAINT uq_user_landing_pages__user_id_slug UNIQUE (user_id, slug),
   is_default BOOLEAN NOT NULL DEFAULT FALSE,
+  items_version INTEGER NOT NULL DEFAULT 0 CHECK (items_version >= 0),
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -73,6 +74,7 @@ COMMENT ON COLUMN user_landing_pages.user_id IS 'The user who owns this landing 
 COMMENT ON COLUMN user_landing_pages.title IS 'Display title for the landing page.';
 COMMENT ON COLUMN user_landing_pages.subtitle IS 'Optional subtitle or description.';
 COMMENT ON COLUMN user_landing_pages.slug IS 'URL-safe slug unique per user for the landing page URL.';
+COMMENT ON COLUMN user_landing_pages.items_version IS 'Optimistic version for concurrent owner edits to the item list, including an empty list.';
 COMMENT ON COLUMN user_landing_pages.is_default IS 'Whether this is the user''s default landing page; at most one per user.';
 
 --------------------------------------------------------------------------------
