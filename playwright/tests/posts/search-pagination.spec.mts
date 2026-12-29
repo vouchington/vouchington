@@ -2,7 +2,7 @@ import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.m
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { selectNewSort } from '../../helpers/list-filters.mts'
-import { forceMainScrollableBeforeHydration, scrollToLoadMore } from '@vouchington/playwright'
+import { forceMainScrollableBeforeHydration } from '@vouchington/playwright'
 
 test.describe('Post search and pagination', () => {
   test.use({ storageState: AUTH_STATE })
@@ -78,11 +78,8 @@ test.describe('Post search and pagination', () => {
           new URL(response.url()).searchParams.has('after'),
       )
 
-      // Traversing every card a viewport at a time can consume the response
-      // deadline before the sentinel intersects. Leave the last few cards for
-      // the real wheel gestures, with the wait armed before either movement.
-      await cards.nth(Math.max(0, initialCards - 4)).scrollIntoViewIfNeeded()
-      await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
+      // oxlint-disable-next-line no-mistakes/playwright-no-raw-scroll-pagination -- the footer is a full page of cards below, so the jump always scrolls; scrollToLoadMore can miss it when the next page loads first (vouchington-platform#886)
+      await page.getByTestId('paginated-list-continuation').scrollIntoViewIfNeeded()
       await nextPageResponse
       const card = cards.nth(initialCards)
       await expect(card).toBeVisible()
