@@ -272,6 +272,22 @@ exempt. Missing LCOV for executable changes fails even when no suite ran. Each q
 the combined queued range would charge an entry with other entries' lines and add a job per area and
 an ejection path for nothing.
 
+Before moving a backend suite to Bun, check whether a source file loses its last Vitest
+coverage record. `ci/filter-bun-coverage.mts` uses the union of Vitest line numbers for
+each exact `SF:` path, identified by branch totals (`BRF:`). A Vitest record for another
+file in the same shard cannot supply that list. Without a matching record, the gate keeps
+every Bun line, including misses. Dropping zero counts could hide untested returns.
+Keeping them can charge a type-only parameter change in an uncalled function (#10933).
+
+Keep the `backend-data-stores` project on Vitest until these changes can be distinguished.
+Compare the same patch against fresh copies of the mixed and Bun-only reports with
+`COVERAGE_AREA=backend COVERAGE_BASE=HEAD^ COVERAGE_HEAD=HEAD ./ci/coverage-artifacts.sh area-check`.
+The command rewrites reports under `coverage-artifacts/`. Check a covered line, an
+untested return and a type-only edit separately. Check the complexity result too.
+The CRAP limit is 30 and uses the same reports. For [test removal](tests.md#test-suite-rules),
+compare V8 line and branch totals with and without the test. Bun's line totals cannot
+establish branch parity.
+
 [`forward-clock.yml`](../../.github/workflows/forward-clock.yml) runs weekly, never on a pull request or
 in the merge queue, to find test time bombs before they go off: a test that pins a fake clock to a fixed
 date but compares against the real clock passes until that date and then fails every PR at once (#6934).
