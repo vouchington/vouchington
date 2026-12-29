@@ -1,3 +1,4 @@
+import { renderToString } from 'react-dom/server'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -13,6 +14,7 @@ import type {
   RefundableChargesResponseBody,
 } from '@/types/api-responses'
 import { MembershipRefundPanel } from '../membership-refund-panel'
+import { MembershipRefundForm } from '../membership-refund-form'
 
 describe('MembershipRefundPanel reloads', () => {
   beforeEach(() => {
@@ -24,19 +26,72 @@ describe('MembershipRefundPanel reloads', () => {
     vi.useRealTimers()
   })
 
-  it.each(['Retry', 'close'])(
-    'shows the saved refund reply during a %s reload without replaying it',
-    async trigger => {
+  it('restores a saved refund after hydration', async () => {
+    mockCreateMembershipRefund.mockResolvedValueOnce({
+      outcome: 'reconciling',
+      retry_after_seconds: 1,
+    })
+    const first = renderMembershipRefundForm()
+    await submitRefund()
+    first.unmount()
+    const form = (
+      <MembershipRefundForm
+        actorUserId='admin-1'
+        userId='user-1'
+        charges={[]}
+        onReload={vi.fn<VitestLooseMock>()}
+      />
+    )
+    const container = document.createElement('div')
+    document.body.append(container)
+    container.innerHTML = renderToString(form)
+    expect(container).toHaveTextContent(/No refundable charges/)
+    render(form, { container, hydrate: true })
+    expect(screen.getByText('ch_test')).toBeVisible()
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(mockCreateMembershipRefund.mock.calls[1]).toEqual(
+      mockCreateMembershipRefund.mock.calls[0],
+    )
+    expect(mockToastSuccess).toHaveBeenCalledWith('Goodwill refund issued')
+  })
+
+  it('resets an editable draft when the charge changes', () => {
+    const props = { actorUserId: 'admin-1', userId: 'user-1', onReload: vi.fn<VitestLooseMock>() }
+    const view = render(
+      <MembershipRefundForm
+        {...props}
+        charges={[fakeCharge]}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText(/Note/), { target: { value: 'First charge' } })
+    view.rerender(
+      <MembershipRefundForm
+        {...props}
+        charges={[{ ...fakeCharge, charge_id: 'ch_next' }]}
+      />,
+    )
+    expect(screen.getByLabelText(/Note/)).toHaveValue('')
+  })
+
+  it.each([
+    { trigger: 'Retry', requests: 2 },
+    { trigger: 'close', requests: 2 },
+    { trigger: 'close', requests: 1 },
+    { trigger: 'Retry', requests: 3 },
+  ])(
+    'shows the reply to request $requests during a $trigger reload without replaying it',
+    async ({ trigger, requests }) => {
       const reply = Promise.withResolvers<MembershipRefundResponseBody>()
       const reload = Promise.withResolvers<RefundableChargesResponseBody>()
-      mockCreateMembershipRefund
-        .mockResolvedValueOnce({ outcome: 'reconciling', retry_after_seconds: 1 })
-        .mockReturnValueOnce(reply.promise)
-      const first = renderMembershipRefundForm()
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Issue Refund' }))
-      })
-      first.unmount()
+      const pending = { outcome: 'reconciling', retry_after_seconds: 1 }
+      if (requests > 1) {
+        mockCreateMembershipRefund.mockResolvedValueOnce(pending)
+        const first = renderMembershipRefundForm()
+        await submitRefund()
+        first.unmount()
+      }
+      if (requests === 3) mockCreateMembershipRefund.mockResolvedValueOnce(pending)
+      mockCreateMembershipRefund.mockReturnValueOnce(reply.promise)
       vi.mocked(fetchRefundableCharges)
         .mockResolvedValueOnce({
           charges: trigger === 'Retry' ? [] : [fakeCharge],
@@ -55,7 +110,7 @@ describe('MembershipRefundPanel reloads', () => {
                 ],
         })
         .mockReturnValueOnce(reload.promise)
-        .mockResolvedValue({ charges: [], operations: [] })
+        .mockResolvedValue({ charges: [fakeCharge], operations: [] })
       await act(async () => {
         render(
           <MembershipRefundPanel
@@ -64,8 +119,10 @@ describe('MembershipRefundPanel reloads', () => {
           />,
         )
       })
-      await act(() => vi.advanceTimersByTimeAsync(1000))
-      expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
+      if (requests === 1) await submitRefund()
+      else await act(() => vi.advanceTimersByTimeAsync(1000))
+      if (requests === 3) await act(() => vi.advanceTimersByTimeAsync(1000))
+      expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(requests)
       if (trigger === 'close') {
         fireEvent.keyDown(screen.getAllByRole('combobox')[0]!, { key: 'ArrowDown' })
         fireEvent.click(screen.getByRole('option', { name: 'Lost dispute' }))
@@ -85,11 +142,24 @@ describe('MembershipRefundPanel reloads', () => {
       })
       expect(mockToastSuccess).toHaveBeenCalledWith('Goodwill refund issued')
       await act(async () => {
-        reload.resolve({ charges: [fakeCharge], operations: [] })
+        reload.resolve({ charges: [], operations: [] })
       })
       await act(() => vi.advanceTimersByTimeAsync(1000))
-      expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
-      expect(screen.getByText(/No refundable charges/)).toBeVisible()
+      expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(requests)
+      expect(screen.getByRole('button', { name: 'Issue Refund' })).toBeEnabled()
+      expect(
+        sessionStorage.getItem('voucha:membership-refund-attempt:v2:admin-1:user-1'),
+      ).toBeNull()
+      await submitRefund()
+      expect(mockCreateMembershipRefund.mock.calls[requests]![0].idempotency_key).not.toBe(
+        mockCreateMembershipRefund.mock.calls[0]![0].idempotency_key,
+      )
     },
   )
 })
+
+async function submitRefund() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Issue Refund' }))
+  })
+}

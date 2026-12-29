@@ -1,7 +1,8 @@
 'use client'
 
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
-import { EMPTY_REFUND_FORM, useUnsavedRefundText } from './membership-refund-form-unsaved.ts'
+import { useUnsavedRefundText } from './membership-refund-form-unsaved.ts'
+import { useRefundDraft } from './use-refund-draft.ts'
 import { useId, useRef, useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { MembershipRefundAmount } from './membership-refund-amount.tsx'
@@ -19,10 +20,7 @@ import { chargeKey } from './membership-refund-charge-key.ts'
 import { MembershipRefundChargeList } from './membership-refund-charge-list.tsx'
 import { MembershipRefundSubmitButton } from './membership-refund-submit-button.tsx'
 import { useMembershipRefundSubmission } from './use-membership-refund-submission.ts'
-import type {
-  MembershipRefundFormProps,
-  MembershipRefundFormState,
-} from './membership-refund-form.types.ts'
+import type { MembershipRefundFormProps } from './membership-refund-form.types.ts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function MembershipRefundForm(props: MembershipRefundFormProps) {
@@ -34,7 +32,7 @@ export function MembershipRefundForm(props: MembershipRefundFormProps) {
   }
   return (
     <MembershipRefundFormStateful
-      key={`${actorUserId}:${userId}:${restored?.attempt.requestFingerprint ?? charges.map(chargeKey).toSorted().join(',')}:${restored?.reconciliationRetryAt ?? 'ready'}`}
+      key={`${actorUserId}:${userId}:${restored === undefined ? 'server' : 'client'}`}
       {...props}
       restored={restored}
     />
@@ -56,21 +54,25 @@ function MembershipRefundFormStateful({
   const t = useTranslations()
   const id = useId()
   const amountRef = useRef<HTMLInputElement>(null)
-  const [amountInvalid, setAmountInvalid] = useState(false)
   const refundAttemptRef = useRef(restored?.attempt ?? null)
-  const [selectedChargeKey, setSelectedChargeKey] = useState(restored?.selectedChargeKey ?? null)
   const [pendingAttempt, setPendingAttempt] = useState(restored?.attempt ?? null)
   const reconciliationRetryAt = pendingAttempt?.reconciliationRetryAt ?? null
-  const [formState, setFormState] = useState<MembershipRefundFormState>(
-    restored?.formState ?? EMPTY_REFUND_FORM,
+  const {
+    selectedChargeKey,
+    setSelectedChargeKey,
+    formState,
+    updateForm,
+    amountInvalid,
+    setAmountInvalid,
+    resetForm,
+  } = useRefundDraft(charges, pendingAttempt !== null, restored)
+  const dirty = useUnsavedRefundText(
+    formState,
+    pendingAttempt ? restored?.formState : undefined,
+    onDirtyChange,
   )
-  const dirty = useUnsavedRefundText(formState, restored?.formState, onDirtyChange)
   const selectedCharge =
     charges.find(charge => chargeKey(charge) === selectedChargeKey) ?? charges.at(0)
-  const updateForm = (patch: Partial<MembershipRefundFormState>) => {
-    if (patch.amountStr !== undefined) setAmountInvalid(false)
-    setFormState(state => ({ ...state, ...patch }))
-  }
   const { handleSubmit, isBusy } = useMembershipRefundSubmission({
     actorUserId,
     userId,
@@ -83,10 +85,7 @@ function MembershipRefundFormStateful({
       setAmountInvalid(true)
       amountRef.current?.focus()
     },
-    resetForm: () => {
-      setSelectedChargeKey(null)
-      setFormState(EMPTY_REFUND_FORM)
-    },
+    resetForm,
     onReload,
   })
   const savedPayment = pendingAttempt?.request

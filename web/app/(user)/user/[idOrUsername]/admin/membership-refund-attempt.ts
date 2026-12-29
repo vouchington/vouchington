@@ -106,6 +106,7 @@ export function useMembershipRefundAttempt(
     () => readStoredValue(scope),
     getServerSnapshot,
   )
+  if (storedValue === undefined) return undefined
   if (storedValue === null || storedValue === 'null') return null
   const attempt = storedValue && parseMembershipRefundAttempt(storedValue, scope)
   if (!attempt) return 'unreadable' as const
@@ -121,7 +122,6 @@ export function useMembershipRefundAttempt(
         : '',
       note: attempt.request.note ?? '',
     } satisfies MembershipRefundFormState,
-    reconciliationRetryAt: attempt.reconciliationRetryAt,
   }
 }
 
@@ -182,6 +182,6 @@ function subscribeToMembershipRefundAttempt(): () => void {
   return () => undefined
 }
 
-function getServerSnapshot(): null {
-  return null
+function getServerSnapshot(): undefined {
+  return undefined
 }
