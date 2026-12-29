@@ -11,11 +11,11 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 export function AddAliasesForm({
   onSubmit,
   adding,
-  mounted,
+  canSubmit,
 }: {
   onSubmit: (e: SubmitEvent<HTMLFormElement>) => void
   adding: boolean
-  mounted: boolean
+  canSubmit: boolean
 }) {
   const t = useTranslations()
   const [dirty, setDirty] = useState(false)
@@ -60,7 +60,7 @@ export function AddAliasesForm({
           type='submit'
           data-pw='add-aliases-submit'
           loading={adding}
-          disabled={!mounted || adding}
+          disabled={!canSubmit}
         >
           {adding
             ? t('extracted.aliases.aliasesClient.adding_913a8849')

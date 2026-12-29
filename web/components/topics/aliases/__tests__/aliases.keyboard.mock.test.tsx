@@ -143,6 +143,28 @@ describe('AliasesClient — alias list rendering', () => {
     expect(screen.queryByText('alias1')).not.toBeInTheDocument()
   })
 
+  it('holds the other alias actions until a removal settles', async () => {
+    const first = Promise.withResolvers<void>()
+    mockDeleteTopicAlias.mockReturnValueOnce(first.promise)
+    render(
+      <AliasesClient
+        topic={baseTopic}
+        initialData={initialAliasesData(['spring', 'summer'])}
+      />,
+    )
+    const [spring, summer] = screen.getAllByRole('button', { name: 'Remove' })
+    fireEvent.click(spring!)
+    expect(spring).toBeDisabled()
+    expect(summer).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add Aliases' })).toBeDisabled()
+    first.resolve()
+    await waitFor(() => expect(summer).toBeEnabled())
+    expect(screen.queryByText('spring')).not.toBeInTheDocument()
+    fireEvent.click(summer!)
+    await waitFor(() => expect(screen.queryByText('summer')).not.toBeInTheDocument())
+    expect(mockDeleteTopicAlias).toHaveBeenCalledTimes(2)
+  })
+
   it('shows error toast when deleteTopicAlias rejects', async () => {
     mockDeleteTopicAlias.mockRejectedValue(new ApiError('Cannot delete alias', 409))
 
