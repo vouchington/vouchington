@@ -55,6 +55,10 @@ jobs:
       playwright: ${{ steps.publish.outputs.playwright }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         with:
           fetch-depth: 2
           persist-credentials: false
@@ -63,11 +67,23 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         with:
           fetch-depth: 2
           persist-credentials: false
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          for attempt in 1 2; do
+            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
+          done
       - name: Resolve test range and full-suite labels
         id: range
         timeout-minutes: 2
@@ -87,7 +103,7 @@ jobs:
         if: steps.range.outputs.vitest-full != 'true' || steps.range.outputs.playwright-full != 'true'
         id: pnpm-version
         timeout-minutes: 2
-        uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@4d889aab6e3b3c4ea942fc4171961caba4a362a8
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: steps.range.outputs.vitest-full != 'true' || steps.range.outputs.playwright-full != 'true'
         timeout-minutes: 1
@@ -168,7 +184,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@4d889aab6e3b3c4ea942fc4171961caba4a362a8
         timeout-minutes: 1
         with:
           results: >-
@@ -199,6 +215,10 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         with:
           persist-credentials: false
         id: checkout
@@ -206,11 +226,23 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         with:
           persist-credentials: false
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          for attempt in 1 2; do
+            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
+          done
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@4d889aab6e3b3c4ea942fc4171961caba4a362a8
         timeout-minutes: 5
         with:
           install-filters: '{./backend/**}...'
@@ -248,17 +280,33 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         id: checkout
         continue-on-error: true
         with:
           persist-credentials: false
         timeout-minutes: 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         if: steps.checkout.outcome != 'success'
         with:
           persist-credentials: false
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          for attempt in 1 2; do
+            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
+          done
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@4d889aab6e3b3c4ea942fc4171961caba4a362a8
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
@@ -371,6 +419,10 @@ jobs:
     steps:
       # The first parent of the PR merge commit is the base of the layer being tested.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         id: checkout
         continue-on-error: true
         timeout-minutes: 1
@@ -379,11 +431,23 @@ jobs:
           persist-credentials: false
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
         with:
           fetch-depth: 2
           persist-credentials: false
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          for attempt in 1 2; do
+            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
+          done
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 5
         env:
@@ -513,7 +577,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@4d889aab6e3b3c4ea942fc4171961caba4a362a8
         timeout-minutes: 1
         with:
           results: >-
@@ -919,7 +983,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@4d889aab6e3b3c4ea942fc4171961caba4a362a8
         timeout-minutes: 1
         with:
           results: >-

@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   gitleaks-scan:
-    uses: vouchington/vouchington-tooling/.github/workflows/gitleaks.yml@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+    uses: vouchington/vouchington-tooling/.github/workflows/gitleaks.yml@4d889aab6e3b3c4ea942fc4171961caba4a362a8
     with:
       version: 8.30.1
 

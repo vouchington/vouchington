@@ -31,6 +31,10 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         id: checkout-2
         continue-on-error: true
         timeout-minutes: 1
@@ -38,10 +42,22 @@ jobs:
           persist-credentials: false
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2-2.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         if: steps.checkout-2.outcome != 'success'
         timeout-minutes: 1
         with:
           persist-credentials: false
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.checkout-2.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          for attempt in 1 2; do
+            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-2-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
+          done
       - name: Install CI tools via mise
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         # Keep mise-action's implicit cache disabled under the hosted CI cache policy.

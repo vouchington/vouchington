@@ -22,6 +22,10 @@ jobs:
     timeout-minutes: 9
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         id: checkout
         continue-on-error: true
         timeout-minutes: 1
@@ -29,30 +33,58 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
         with:
           persist-credentials: false
           fetch-depth: 1
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          for attempt in 1 2; do
+            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-tooling-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         id: checkout-tooling
         continue-on-error: true
         timeout-minutes: 1
         with:
           persist-credentials: false
           repository: vouchington/vouchington-tooling
-          ref: 276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+          ref: 4d889aab6e3b3c4ea942fc4171961caba4a362a8
           path: .vouchington-tooling-checkout
           fetch-depth: 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-tooling-2.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         if: steps.checkout-tooling.outcome != 'success'
         timeout-minutes: 1
         with:
           persist-credentials: false
           repository: vouchington/vouchington-tooling
-          ref: 276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+          ref: 4d889aab6e3b3c4ea942fc4171961caba4a362a8
           path: .vouchington-tooling-checkout
           fetch-depth: 1
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.checkout-tooling.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          for attempt in 1 2; do
+            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-tooling-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
+          done
 
       - name: Install lychee
         timeout-minutes: 3
