@@ -79,15 +79,26 @@ export async function verifyHackerNewsScaleShape(
 }
 
 /**
- * ANALYZE on the partitioned `posts` and `relation__post__related__url` roots also analyzes each
- * of their leaves and its indexes, so one statement refreshes every participating relation.
- * Separate per-leaf ANALYZE calls ahead of it only sampled each leaf twice.
+ * Each statement gets its own pool `statement_timeout`. The `posts` leaves hold the million rows,
+ * and one ANALYZE over every table came close to that limit on a healthy runner and passed it on a
+ * slow one. So each leaf is analyzed alone, then `ANALYZE ONLY posts` samples across the leaves
+ * again for the root's inherited statistics, without updating each leaf's own. The other tables are
+ * small enough to share a statement, where `relation__post__related__url` and `rss_feed_items` also
+ * cover their leaves.
  */
 export async function analyzeHackerNewsScaleFixture(
   fixture: HackerNewsScaleFixture,
 ): Promise<{ postLeaves: number; posts: number }> {
+  const { rows: leaves } = await read<{ statement: string }>(
+    `/* hackerNewsScalePostLeaves */ SELECT format('ANALYZE %s', relid::regclass) AS statement
+     FROM pg_partition_tree('posts'::regclass) WHERE isleaf ORDER BY relid::regclass::text`,
+  )
+  for (const { statement } of leaves) {
+    await write(`/* analyzeHackerNewsScalePostLeaf */ ${statement}`)
+  }
+  await write('/* analyzeHackerNewsScalePostRoot */ ANALYZE ONLY posts')
   await write(`/* analyzeHackerNewsScaleJoins */ ANALYZE
-    posts, urls, url_hacker_news_totals, relation__post__related__url,
+    urls, url_hacker_news_totals, relation__post__related__url,
     user_suspensions, communities, community_post_reviews, community_members,
     relation__user__follow__user, story_posts, stories, rss_feed_items,
     rss_feed_item_sources, rss_feeds`)
