@@ -2280,6 +2280,281 @@
       "source": "backend/api/v1/admin/landing-pages.mts",
       "statusKnowledge": "default"
     },
+    "GET:/api/v1/admin/membership-stripe-purchase-collision-reviews": {
+      "bodyKind": "content",
+      "hash": "613e4b7ed2336ab92a6ff3a4d59e56b3a4594f686a94f410aaf1a97f55e59c2f",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/admin/membership-stripe-purchase-collision-reviews",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "page_info": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "end_cursor": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "has_next_page": {
+                    "required": true,
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  },
+                  "start_cursor": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "results": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "collision_at": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "created_at": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "format": "uuid",
+                        "type": "string"
+                      }
+                    },
+                    "invoice_line_count": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "mapped_membership_line_count": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "membership_lineage_binding_id": {
+                      "required": true,
+                      "schema": {
+                        "format": "uuid",
+                        "type": "string"
+                      }
+                    },
+                    "membership_provider_lineage_id": {
+                      "required": true,
+                      "schema": {
+                        "format": "uuid",
+                        "type": "string"
+                      }
+                    },
+                    "membership_source_id": {
+                      "required": true,
+                      "schema": {
+                        "format": "uuid",
+                        "type": "string"
+                      }
+                    },
+                    "originating_invoice_id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "winning_plan": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "literal",
+                            "value": "plus"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "pro"
+                          }
+                        ]
+                      }
+                    },
+                    "winning_source_kind": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "literal",
+                            "value": "direct"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "family"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "default"
+    },
+    "GET:/api/v1/admin/membership-stripe-purchase-collision-reviews/:id": {
+      "bodyKind": "content",
+      "hash": "ec3281bc279afa25be06b8e67e4599448f579b9fbf5535e18c7cb8ac61c89f15",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/admin/membership-stripe-purchase-collision-reviews/:id",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "collision_at": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "created_at": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "id": {
+              "required": true,
+              "schema": {
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "invoice_line_count": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "mapped_membership_line_count": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "membership_lineage_binding_id": {
+              "required": true,
+              "schema": {
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "membership_provider_lineage_id": {
+              "required": true,
+              "schema": {
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "membership_source_id": {
+              "required": true,
+              "schema": {
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "originating_invoice_id": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "winning_plan": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "literal",
+                    "value": "plus"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "pro"
+                  }
+                ]
+              }
+            },
+            "winning_source_kind": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "literal",
+                    "value": "direct"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "family"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "default"
+    },
     "GET:/api/v1/admin/moderation-analytics": {
       "bodyKind": "content",
       "hash": "bd30a6b22d50447bc0285692d6db3e928600f19d053ea60a485d7ba293c45814",
@@ -93364,6 +93639,39 @@
       "source": "backend/api/v1/admin/classifiers/thresholds.mts",
       "statusKnowledge": "default"
     },
+    "POST:/api/v1/admin/membership-stripe-purchase-collision-reviews/:id/disposition": {
+      "bodyKind": "content",
+      "hash": "3ed5248a8d0d639193d3a8fa5239f49d1b3264ede5007cebe9ccb078df1b1811",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/admin/membership-stripe-purchase-collision-reviews/:id/disposition",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "disposed": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": true
+              }
+            },
+            "reversal_case_created": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/admin/membership-stripe-purchase-collision-reviews.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "default"
+    },
     "POST:/api/v1/admin/topic-claims/:id/rejection": {
       "bodyKind": "content",
       "hash": "6f846cb258514b4c270e05bf8310872849c9020156f528bd6c4f0d27716a3802",
@@ -115130,6 +115438,142 @@
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/native-comment-descendant-continuation-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "GET:/api/v1/admin/membership-stripe-purchase-collision-reviews",
+      "bodyFile": "responses/native.admin.stripe-reviews.page.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.admin.stripe-reviews.page",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"],
+      "path": "/api/v1/admin/membership-stripe-purchase-collision-reviews",
+      "pending": true,
+      "query": {
+        "limit": "25"
+      },
+      "responseSchema": {
+        "hash": "d7fa251da725e181100d2227b89a176626ff5684966f6751c3230b9f13e8183c",
+        "key": "native.admin.stripe-reviews.page"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/admin/membership-stripe-purchase-collision-reviews"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-stripe-review-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "GET:/api/v1/admin/membership-stripe-purchase-collision-reviews",
+      "bodyFile": "responses/native.admin.stripe-reviews.after.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.admin.stripe-reviews.after",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"],
+      "path": "/api/v1/admin/membership-stripe-purchase-collision-reviews",
+      "pending": true,
+      "query": {
+        "after": "eyJpZCI6IjcwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwODQxMSIsInNjb3BlIjoic3RyaXBlLXB1cmNoYXNlLWNvbGxpc2lvbi1yZXZpZXdzOmlkLWRlc2MifQ",
+        "limit": "25"
+      },
+      "responseSchema": {
+        "hash": "51a87203de0aa0feaeab6c35a65077800f5bab35479c72ea52d5a77d0f842293",
+        "key": "native.admin.stripe-reviews.after"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/admin/membership-stripe-purchase-collision-reviews"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-stripe-review-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "GET:/api/v1/admin/membership-stripe-purchase-collision-reviews/:id",
+      "bodyFile": "responses/native.admin.stripe-reviews.detail.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.admin.stripe-reviews.detail",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"],
+      "path": "/api/v1/admin/membership-stripe-purchase-collision-reviews/70000000-0000-7000-8000-000000008411",
+      "pending": true,
+      "responseSchema": {
+        "hash": "b3d2886e59bb0b0ca5e8776609bc7b48d7626110695013db6bdcb6a7526b5e49",
+        "key": "native.admin.stripe-reviews.detail"
+      },
+      "route": {
+        "pathParams": {
+          "id": "70000000-0000-7000-8000-000000008411"
+        },
+        "routeTemplate": "/api/v1/admin/membership-stripe-purchase-collision-reviews/:id"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-stripe-review-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "POST:/api/v1/admin/membership-stripe-purchase-collision-reviews/:id/disposition",
+      "bodyFile": "responses/native.admin.stripe-reviews.dismiss.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.admin.stripe-reviews.dismiss",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"],
+      "path": "/api/v1/admin/membership-stripe-purchase-collision-reviews/70000000-0000-7000-8000-000000008411/disposition",
+      "pending": true,
+      "requestBody": {},
+      "responseSchema": {
+        "hash": "38f3f02bd7e878eb6a3b313a3ee1cde40b7515f396afa3f29d21c4bb004f1404",
+        "key": "native.admin.stripe-reviews.dismiss"
+      },
+      "route": {
+        "pathParams": {
+          "id": "70000000-0000-7000-8000-000000008411"
+        },
+        "routeTemplate": "/api/v1/admin/membership-stripe-purchase-collision-reviews/:id/disposition"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-stripe-review-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "POST:/api/v1/admin/membership-stripe-purchase-collision-reviews/:id/disposition",
+      "bodyFile": "responses/native.admin.stripe-reviews.reversal.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.admin.stripe-reviews.reversal",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/admin/membership-stripe-purchase-collision-reviews.test.mts"],
+      "path": "/api/v1/admin/membership-stripe-purchase-collision-reviews/70000000-0000-7000-8000-000000008411/disposition",
+      "pending": true,
+      "requestBody": {
+        "amount": {
+          "amount": 1250,
+          "currency": "usd"
+        },
+        "period_ends_at": "2026-12-01T00:00:00Z",
+        "period_started_at": "2026-11-01T00:00:00Z",
+        "stripe_price_id": "price_fixture_pro"
+      },
+      "responseSchema": {
+        "hash": "38f3f02bd7e878eb6a3b313a3ee1cde40b7515f396afa3f29d21c4bb004f1404",
+        "key": "native.admin.stripe-reviews.reversal"
+      },
+      "route": {
+        "pathParams": {
+          "id": "70000000-0000-7000-8000-000000008411"
+        },
+        "routeTemplate": "/api/v1/admin/membership-stripe-purchase-collision-reviews/:id/disposition"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-stripe-review-cases.mts"
       },
       "status": 200
     },

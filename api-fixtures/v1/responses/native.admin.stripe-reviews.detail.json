@@ -1,0 +1,13 @@
+{
+  "collision_at": "2026-11-18T12:30:00Z",
+  "created_at": "2026-11-18T12:31:00Z",
+  "id": "70000000-0000-7000-8000-000000008411",
+  "invoice_line_count": 3,
+  "mapped_membership_line_count": 2,
+  "membership_lineage_binding_id": "70000000-0000-7000-8000-000000008414",
+  "membership_provider_lineage_id": "70000000-0000-7000-8000-000000008413",
+  "membership_source_id": "70000000-0000-7000-8000-000000008412",
+  "originating_invoice_id": "in_fixture_collision",
+  "winning_plan": "pro",
+  "winning_source_kind": "family"
+}

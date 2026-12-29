@@ -39,6 +39,7 @@ import { nativeListApiFixtureCases } from './native-list-cases.mts'
 import { classifierThresholdApiFixtureCases as classifierCases } from './classifier-threshold-cases.mts'
 import { nativeAiCostApiFixtureCases } from './native-ai-cost-cases.mts'
 import { nativeMessageApiFixtureCases } from './native-message-cases.mts'
+import { nativeStripeReviewCases } from './native-stripe-review-cases.mts'
 import { nativeMembershipApiFixtureCases } from './native-membership-cases.mts'
 import { nativeImportExportApiFixtureCases } from './native-import-export-cases.mts'
 import { nativeRelationLimitApiFixtureCases } from './native-relation-limit-cases.mts'
@@ -69,6 +70,7 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
   ...fromCaseFile(`${caseRoot}native-topic-recommendation-create-cases.mts`, createCases),
   ...fromCaseFile(`${caseRoot}native-content-contract-cases.mts`, contentCases),
   ...fromCaseFile(`${caseRoot}native-comment-descendant-continuation-cases.mts`, descendantCases),
+  ...fromCaseFile(`${caseRoot}native-stripe-review-cases.mts`, nativeStripeReviewCases),
   ...fromCaseFile(`${caseRoot}native-topic-alias-cases.mts`, nativeTopicAliasCases),
   ...fromCaseFile(
     `${caseRoot}native-topic-experience-cases.mts`,
