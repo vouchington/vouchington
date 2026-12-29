@@ -5,9 +5,13 @@ import net from 'node:net'
 import createHttpError from 'http-errors'
 import { canonicalizeUrl } from '@vouchington/utils/urls'
 
-// Validator's CommonJS subpaths expose their typed functions on module.exports.default.
-const isFQDN = fqdnValidator.default
-const isURL = urlValidator.default
+// NodeNext sees the CommonJS default wrapper. Bundler resolution sees the function.
+function validatorFunction<T extends (...args: never[]) => boolean>(entry: T | { default: T }): T {
+  return typeof entry === 'function' ? entry : entry.default
+}
+
+const isFQDN = validatorFunction(fqdnValidator)
+const isURL = validatorFunction(urlValidator)
 
 export const isPublicHostname = (rawHostname: string): boolean => {
   const hostname = rawHostname.replace(/(?<!\.)\.+$/, '').replace(/^\[(.+)\]$/, '$1')
