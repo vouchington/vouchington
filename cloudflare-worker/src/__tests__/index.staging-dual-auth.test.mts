@@ -107,6 +107,30 @@ describe('staging dual authorization', () => {
     expect(originRequest.headers.get(STAGING_AUTHORIZATION_HEADER)).toBeNull()
   })
 
+  it('dispatches home without forwarding the staging Basic credential', async () => {
+    const env: Env = {
+      WEB_ORIGIN: 'https://web.example.com',
+      BASIC_AUTH_CREDENTIALS: 'staging:password',
+      CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars',
+    }
+    const context = createContext(env)
+    const dispatch = vi.spyOn(context.exports.CachedOrigin, 'fetch')
+    const origin = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        new Response('<!DOCTYPE html><html></html>', { headers: { 'content-type': 'text/html' } }),
+      )
+    await worker.fetch(
+      new Request('https://voucha.ai/', { headers: { authorization: BASIC } }),
+      env,
+      context,
+    )
+    expect(dispatch).toHaveBeenCalledOnce()
+    expect(dispatch.mock.calls[0]![0].headers.has('authorization')).toBe(false)
+    expect(origin).toHaveBeenCalledOnce()
+    expect((origin.mock.calls[0]![0] as Request).headers.has('authorization')).toBe(false)
+  })
+
   it('never relays an ignored secondary header into the cache RPC', async () => {
     // CachedOrigin fetches the origin on a miss. Stub that call so the network
     // allowlist does not observe a socket to the backend origin.

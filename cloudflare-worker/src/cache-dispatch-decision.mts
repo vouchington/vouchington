@@ -52,8 +52,11 @@ export function decideCacheDispatch(input: {
   const canDispatchToCache =
     canUseCachedOriginForWeb &&
     !isNextImageOptimizerPath(pathname) &&
-    !(target === 'backend' && isPrivateBackendRequest(request.headers)) &&
-    !(target === 'web' && pathname === '/' && request.headers.has('authorization')) &&
+    !(target === 'backend' && declaresNativeClient(request.headers)) &&
+    !(
+      (target === 'backend' || (target === 'web' && pathname === '/')) &&
+      hasNonBasicAuthorization(request.headers)
+    ) &&
     !isRsc &&
     cachePolicy.audience !== null &&
     canUseCache(request, cachePolicy.mode) &&
@@ -62,10 +65,8 @@ export function decideCacheDispatch(input: {
   return { cachePolicy, canDispatchToCache, isEffectivelyFullyCachedRoute, isRsc }
 }
 
-/** Basic credentials only open the staging gate; any other scheme authenticates to the backend. */
-function isPrivateBackendRequest(headers: Headers): boolean {
+/** Basic only opens the staging gate. Dispatch builds fresh headers without credentials. */
+function hasNonBasicAuthorization(headers: Headers): boolean {
   const authorization = headers.get('authorization')
-  return (
-    (authorization !== null && !/^basic\s/i.test(authorization)) || declaresNativeClient(headers)
-  )
+  return authorization !== null && !/^basic\s/i.test(authorization)
 }

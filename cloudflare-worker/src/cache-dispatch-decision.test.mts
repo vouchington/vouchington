@@ -39,6 +39,7 @@ describe('signed-out API cache dispatch', () => {
 describe('signed-out home fills', () => {
   it.each([
     [{}, true],
+    [{ authorization: 'Basic Z2F0ZTprZXk=' }, true],
     [{ authorization: 'Bearer private' }, false],
     [{ rsc: '1' }, false],
     [{ accept: 'text/x-component' }, false],
