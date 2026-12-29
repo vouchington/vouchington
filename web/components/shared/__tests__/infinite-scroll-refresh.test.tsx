@@ -8,17 +8,23 @@ function clickLoadMore() {
   fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
 }
 
-function page(item: string) {
-  return { items: [item], page_info: { has_next_page: true, end_cursor: 'same' } }
+function page(item: string, cursor = 'C') {
+  return { items: [item], page_info: { has_next_page: true, end_cursor: cursor } }
 }
 
 const initial = page('original')
 
-function List({ loadPage }: { loadPage: (cursor: string) => Promise<typeof initial> }) {
+function List({
+  loadPage,
+  refreshCursor,
+}: {
+  loadPage: (cursor: string) => Promise<typeof initial>
+  refreshCursor?: string
+}) {
   const pagination = usePaginatedList(initial, '/items', {}, { loadPage })
   const handleLoadMore = pagination.loadMore
   function handleRefresh() {
-    void pagination.refreshLoadedPages(async () => page('refreshed'))
+    void pagination.refreshLoadedPages(async () => page('refreshed', refreshCursor))
   }
   return (
     <>
@@ -103,6 +109,43 @@ describe('InfiniteScroll in-place refresh', () => {
       rerender(list(false, 'next'))
       intersect()
       expect(load).toHaveBeenCalledTimes(3)
+    },
+  )
+
+  it.each(['button', 'intersection'])(
+    'loads by %s after a refresh returns to a previously attempted cursor',
+    async trigger => {
+      const discarded = Promise.withResolvers<typeof initial>()
+      const loadPage = vi
+        .fn<(cursor: string) => Promise<typeof initial>>()
+        .mockResolvedValueOnce(page('second', 'D'))
+        .mockReturnValueOnce(discarded.promise)
+        // The refresh replays both loaded pages, ending at C again.
+        .mockResolvedValueOnce(page('replayed', 'C'))
+        .mockResolvedValue(page('current', 'C'))
+      render(
+        <List
+          loadPage={loadPage}
+          refreshCursor='B'
+        />,
+      )
+      clickLoadMore()
+      expect(await screen.findByText('second')).toBeVisible()
+      clickLoadMore()
+      expect(loadPage.mock.calls).toEqual([['C'], ['D']])
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      expect(await screen.findByText('replayed')).toBeVisible()
+      expect(loadPage.mock.calls).toEqual([['C'], ['D'], ['B']])
+
+      if (trigger === 'button') clickLoadMore()
+      else intersect()
+      expect(loadPage.mock.calls).toEqual([['C'], ['D'], ['B'], ['C']])
+      expect(await screen.findByText('current')).toBeVisible()
+      await act(async () => discarded.resolve(page('stale', 'E')))
+      expect(screen.queryByText('stale')).not.toBeInTheDocument()
+      intersect()
+      clickLoadMore()
+      expect(loadPage).toHaveBeenCalledTimes(4)
     },
   )
 

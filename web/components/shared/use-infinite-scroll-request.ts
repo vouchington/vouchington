@@ -23,7 +23,9 @@ export function useInfiniteScrollRequest(resetKey: unknown, loadingMore: boolean
     if (loadingMore || !request) return
     request.blocking = false
     queueMicrotask(() => {
-      if (pendingRequest.current === request) pendingRequest.current = null
+      if (pendingRequest.current !== request) return
+      pendingRequest.current = null
+      attemptedCursor.current = null
     })
   }, [loadingMore])
 
