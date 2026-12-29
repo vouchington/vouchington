@@ -1,3 +1,4 @@
+import { typeTagSearch } from './tag-search.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Page } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
@@ -87,6 +88,6 @@ async function attachRelatedTopic(page: Page, name: string): Promise<void> {
   await expect(
     page.getByTestId('manage-tags-current-section').getByTestId('tag-list-empty'),
   ).toBeVisible()
-  await page.getByTestId('tag-autocomplete-input-topic').pressSequentially(name)
+  await typeTagSearch(page, 'topic', name)
   await page.getByTestId('tag-autocomplete-item-topic').filter({ hasText: name }).click()
 }

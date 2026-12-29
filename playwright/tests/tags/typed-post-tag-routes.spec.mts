@@ -1,3 +1,4 @@
+import { typeTagSearch } from './tag-search.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
@@ -32,7 +33,7 @@ test.describe('Typed post tag management', () => {
     await navigateTo(page, `/blog-post/${id}/tags/topic`)
     await expect(page.getByTestId('manage-tags-active-heading')).toHaveText('Category Topics')
     await expect(page.getByTestId('manage-post-tags-content')).toBeVisible()
-    await page.getByTestId('tag-autocomplete-input-topic').pressSequentially(targetName)
+    await typeTagSearch(page, 'topic', targetName)
     await page.getByTestId('tag-autocomplete-item-topic').filter({ hasText: targetName }).click()
     await expect(page.getByTestId('manage-tags-current-section')).toContainText(targetName)
   })
@@ -47,7 +48,7 @@ test.describe('Typed post tag management', () => {
     await navigateTo(page, `/experience/${id}/tags/topic`)
     await expect(page.getByTestId('manage-tags-active-heading')).toHaveText('Category Topics')
     await expect(page.getByTestId('manage-post-tags-content')).toBeVisible()
-    await page.getByTestId('tag-autocomplete-input-topic').pressSequentially(targetName)
+    await typeTagSearch(page, 'topic', targetName)
     await page.getByTestId('tag-autocomplete-item-topic').filter({ hasText: targetName }).click()
     await expect(page.getByTestId('manage-tags-current-section')).toContainText(targetName)
   })
@@ -66,7 +67,7 @@ test.describe('Typed post tag management', () => {
     await navigateTo(page, `/link/${id}/tags/topic`)
     await expect(page.getByTestId('manage-tags-active-heading')).toHaveText('Category Topics')
     await expect(page.getByTestId('manage-post-tags-content')).toBeVisible()
-    await page.getByTestId('tag-autocomplete-input-topic').pressSequentially(targetName)
+    await typeTagSearch(page, 'topic', targetName)
     await page.getByTestId('tag-autocomplete-item-topic').filter({ hasText: targetName }).click()
     await expect(page.getByTestId('manage-tags-current-section')).toContainText(targetName)
   })
@@ -99,7 +100,7 @@ test.describe('Typed post tag management', () => {
     await navigateTo(page, `/story/${id}/tags/topic`)
     await expect(page.getByTestId('manage-tags-active-heading')).toHaveText('Category Topics')
     await expect(page.getByTestId('manage-post-tags-content')).toBeVisible()
-    await page.getByTestId('tag-autocomplete-input-topic').pressSequentially(targetName)
+    await typeTagSearch(page, 'topic', targetName)
     await page.getByTestId('tag-autocomplete-item-topic').filter({ hasText: targetName }).click()
     await expect(page.getByTestId('manage-tags-current-section')).toContainText(targetName)
   })

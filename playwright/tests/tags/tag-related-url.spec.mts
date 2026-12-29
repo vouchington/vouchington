@@ -1,3 +1,4 @@
+import { typeTagSearch } from './tag-search.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { randomSuffix } from '@vouchington/playwright'
@@ -31,8 +32,7 @@ test.describe('Related Links (URL tags) Page', () => {
   test('shows min-length hint when query is too short', async ({ page }) => {
     await navigateTo(page, `/discussion/${DISCUSSION_4_ID}/tags/url`)
 
-    const searchInput = page.getByTestId('tag-autocomplete-input-url')
-    await searchInput.pressSequentially('ex')
+    await typeTagSearch(page, 'url', 'ex')
 
     await expect(page.getByTestId('entity-autocomplete-empty')).toContainText(
       /Type at least \d+ characters to search/i,
@@ -53,8 +53,7 @@ test.describe('Related Links (URL tags) Page', () => {
     const currentTagsSection = page.getByTestId('manage-tags-current-section')
     await expect(currentTagsSection).toBeVisible()
 
-    const searchInput = page.getByTestId('tag-autocomplete-input-url')
-    await searchInput.pressSequentially('test.org/article')
+    await typeTagSearch(page, 'url', 'test.org/article')
 
     const option = page.getByTestId('tag-autocomplete-item-url').first()
     await expect(option).toBeVisible()
