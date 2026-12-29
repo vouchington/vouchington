@@ -45447,7 +45447,7 @@
     },
     "GET:/api/v1/posts": {
       "bodyKind": "content",
-      "hash": "0e1f343ea34ff4b9e62ffa36e1622c010f4ee2300c9a32a7b0fd517302c55b14",
+      "hash": "af815b14da95ccdc2316680d6ff1e618854ae618c9f9bc1ec268d7f1fddb651e",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -48020,8 +48020,16 @@
                     "maximum": {
                       "required": true,
                       "schema": {
-                        "name": "ExperienceMoney",
-                        "type": "ref"
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "name": "ExperienceMoney",
+                            "type": "ref"
+                          }
+                        ]
                       }
                     },
                     "minimum": {
@@ -48036,7 +48044,7 @@
                 }
               },
               "topic_ids": {
-                "required": false,
+                "required": true,
                 "schema": {
                   "items": {
                     "type": "string"
@@ -49346,7 +49354,7 @@
     },
     "GET:/api/v1/posts/:postIdOrSlug": {
       "bodyKind": "content",
-      "hash": "6e76430d15de65839907881362d316dde750aac9dc3525a2368c040da3ead55f",
+      "hash": "66c37020160703fcc6ab5f2d3245f1f667b8072adc0b80b33984a4a29a9f50dd",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -51950,8 +51958,16 @@
                     "maximum": {
                       "required": true,
                       "schema": {
-                        "name": "ExperienceMoney",
-                        "type": "ref"
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "name": "ExperienceMoney",
+                            "type": "ref"
+                          }
+                        ]
                       }
                     },
                     "minimum": {
@@ -51966,7 +51982,7 @@
                 }
               },
               "topic_ids": {
-                "required": false,
+                "required": true,
                 "schema": {
                   "items": {
                     "type": "string"
@@ -53163,7 +53179,15 @@
                       "name": {
                         "required": true,
                         "schema": {
-                          "type": "string"
+                          "type": "union",
+                          "variants": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
                         }
                       }
                     },
@@ -78695,7 +78719,7 @@
     },
     "GET:/api/v1/users/:idOrSlug/posts/:listType": {
       "bodyKind": "content",
-      "hash": "5ae8fa9d5c0fbeb45c197b5a12f0799a170dab3f494ebb2edb44c56e0a0ad2a4",
+      "hash": "ff06d0b48d31f650563ddd556401f5c9ca9724edd4efcf87999e64e1ef18f258",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -80376,7 +80400,7 @@
               }
             },
             "post_hacker_news_references": {
-              "required": false,
+              "required": true,
               "schema": {
                 "additionalProperties": {
                   "name": "HackerNewsReferenceCounts",
@@ -106096,7 +106120,7 @@
     },
     "POST:/api/v1/posts#experience": {
       "bodyKind": "content",
-      "hash": "605521f8f162b94183268da6feecbfaa31c2a478b0caf0e3201e975f30b3e8b9",
+      "hash": "e671c17765a1bfb365bd73f18a4cfe2ab63a8a0c5556f2d855f44d08f586eb6a",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -108001,8 +108025,16 @@
                     "maximum": {
                       "required": true,
                       "schema": {
-                        "name": "ExperienceMoney",
-                        "type": "ref"
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "name": "ExperienceMoney",
+                            "type": "ref"
+                          }
+                        ]
                       }
                     },
                     "minimum": {
@@ -108017,7 +108049,7 @@
                 }
               },
               "topic_ids": {
-                "required": false,
+                "required": true,
                 "schema": {
                   "items": {
                     "type": "string"
@@ -121042,7 +121074,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "9391fb6f52c143f8acada0ff9266d1113ff8bde9ab4cf83cbfefc53c48cf7020",
+        "hash": "4506a497d4420045fd27298f8550200ec05300f4181ac8b1312b8771c7e5131f",
         "key": "native.bookmarks.posts.saved.default"
       },
       "route": {
@@ -121074,7 +121106,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "00d461712c6c1476b4f51072518b5691d2a1deb1f29a0a45602d6c79db465a55",
+        "hash": "ae44ffe04c02711ad698b82b1d5aad24bcf7c0b87bbbc24a82e027b4f1bc27e4",
         "key": "native.bookmarks.posts.saved.next-page"
       },
       "route": {

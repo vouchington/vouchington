@@ -12497,7 +12497,14 @@
               ]
             },
             "ai_draft_requested_run_id": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
             },
             "ai_draft_requested_run_status": {
               "anyOf": [
@@ -21675,10 +21682,24 @@
           "type": "string"
         },
         "deleted_at": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         },
         "deleted_by_id": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         },
         "id": {
           "type": "string"
@@ -21724,7 +21745,15 @@
           "type": "string"
         }
       },
-      "required": ["created_at", "created_by_id", "object_id", "subject_id"],
+      "required": [
+        "created_at",
+        "created_by_id",
+        "deleted_at",
+        "deleted_by_id",
+        "newly_active",
+        "object_id",
+        "subject_id"
+      ],
       "type": "object"
     },
     "ErrorBody": {
@@ -57232,6 +57261,9 @@
                 },
                 "spending_categories_visibility": {
                   "$ref": "#/components/schemas/UserPrivacyAudience"
+                },
+                "staff_mfa_required": {
+                  "type": "boolean"
                 },
                 "suspended_at": {
                   "anyOf": [

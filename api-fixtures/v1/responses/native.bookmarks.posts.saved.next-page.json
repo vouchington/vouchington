@@ -4,6 +4,7 @@
     "has_next_page": false,
     "start_cursor": null
   },
+  "post_hacker_news_references": {},
   "results": [
     {
       "__entity_type": "post",
