@@ -128,12 +128,6 @@ describe('ParticipantsPanel', () => {
     expect(container.querySelector('[data-pw="remove-participant-button"]')).not.toBeNull()
   })
 
-  it('remove button shows confirm step on click', () => {
-    const { container } = renderPanel()
-    fireEvent.click(container.querySelector('[data-pw="remove-participant-button"]')!)
-    expect(container.querySelector('[data-pw="confirm-remove-participant"]')).not.toBeNull()
-  })
-
   it.each([true, false])('owner removes a participant (roster available: %s)', async available => {
     mockRemoveParticipant.mockResolvedValueOnce(undefined)
     if (available) mockGetActiveParticipants.mockResolvedValueOnce([OWNER])
@@ -254,7 +248,7 @@ describe('ParticipantsPanel', () => {
     })
   })
 
-  it('cancel confirm-remove hides the confirm buttons', () => {
+  it('removing a participant shows confirmation until cancelled', () => {
     const { container } = renderPanel()
     fireEvent.click(container.querySelector('[data-pw="remove-participant-button"]')!)
     expect(container.querySelector('[data-pw="confirm-remove-participant"]')).not.toBeNull()
