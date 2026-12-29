@@ -6,7 +6,7 @@ import {
   advanceMicrosoftStoreSourceRecoveryCursor,
   findRecoverableMicrosoftStoreSourceJobs,
   isMicrosoftStoreApiConfigured,
-  reconcileMicrosoftStoreSource,
+  renewAndReconcileMicrosoftStoreSource,
 } from '@services/memberships/microsoft'
 
 // Runs whatever the store switch says: there is no Microsoft notification, so only this sweep sees a
@@ -21,5 +21,5 @@ export async function recoverMicrosoftStoreSources(): Promise<void> {
 }
 
 export async function processMicrosoftStoreSource(data: { sourceId: string }): Promise<void> {
-  await reconcileMicrosoftStoreSource({ sourceId: data.sourceId })
+  await renewAndReconcileMicrosoftStoreSource({ sourceId: data.sourceId })
 }

@@ -14,10 +14,7 @@ import {
   dataRequestConfig,
 } from '@services/account-data-requests/work-limits'
 import { apiKeyExpiryConfig } from '@services/api-keys/work-limits'
-import {
-  membershipWorkConfig,
-  membershipAdditionalWorkMaxValues,
-} from '@services/memberships/work-limits'
+import { membershipWorkRegistryEntry } from './registry-membership-work-entry.mts'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
 import { copyrightStageLimitFields } from './registry-copyright-stage-fields.mts'
 import { reviewDisputeHistoryRetentionRegistryEntry } from './registry-review-dispute-history-retention-entry.mts'
@@ -129,39 +126,7 @@ export const workDynamicConfigRegistryEntries = [
       },
     },
   }),
-  defineDynamicConfigNamespace({
-    namespace: 'memberships-work-config',
-    label: 'Membership processing',
-    description: 'Controls membership expiry normalization and renewal notification budgets.',
-    config: membershipWorkConfig,
-    access: { update_roles: ['developer'] },
-    fields: {
-      ...Object.fromEntries(
-        Object.entries(membershipAdditionalWorkMaxValues).map(([field, maxValue]) => [
-          field,
-          {
-            description: `Membership processing ${field.replaceAll('_', ' ')}.`,
-            minValue: 1,
-            maxValue,
-            integer: true,
-          },
-        ]),
-      ),
-      batch_size: {
-        description: 'Maximum rows per page.',
-        minValue: 1,
-        maxValue: 5000,
-        integer: true,
-      },
-      max_batches_per_run: {
-        description:
-          'Maximum pages per run; remaining work resumes through durable state or a continuation.',
-        minValue: 1,
-        maxValue: 2000,
-        integer: true,
-      },
-    },
-  }),
+  membershipWorkRegistryEntry,
   defineDynamicConfigNamespace({
     namespace: 'copyright-notices-work-config',
     label: 'Copyright reconciliation',

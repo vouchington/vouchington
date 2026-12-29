@@ -1,12 +1,9 @@
+import * as httpDispatchers from '../../../modules/utils/http.mts'
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { memberships } from '@queues/memberships/queues'
 import { getMembershipByUserId, getMembershipSourceIdByMembershipId } from '@services/memberships'
-import {
-  createTestNativeMembershipProviderProduct,
-  createTestSku,
-  createTestUser,
-} from '@voucha/test-helpers'
+import { activeClient, createFixture } from '@voucha/test-helpers/microsoft-store-recovery-fixture'
 import { createTestMicrosoftStoreIdKey } from '@voucha/test-helpers/microsoft-store-id-key'
 import {
   countTestMicrosoftStoreVerifications,
@@ -16,7 +13,10 @@ import {
 import { createMembershipVerification, getMembershipVerification } from '../verifications.mts'
 import { processWithMicrosoftStore } from '@voucha/test-helpers/microsoft-store-provider-stub'
 import { MicrosoftStoreResponseError } from './response-error.mts'
-import { reconcileMicrosoftStoreSource } from './source-recovery.mts'
+import {
+  reconcileMicrosoftStoreSource,
+  renewAndReconcileMicrosoftStoreSource,
+} from './source-recovery.mts'
 import type { MicrosoftStoreClient } from './types.mts'
 
 describe('Microsoft Store source recovery', () => {
@@ -27,18 +27,7 @@ describe('Microsoft Store source recovery', () => {
 
   it('reuses pending work, skips a same-hour terminal replay, and admits a later observation', async () => {
     const fixture = await createFixture()
-    const initial = await createMembershipVerification({
-      userId: fixture.user.id,
-      provider: 'microsoft_store',
-      purchaseIntentId: null,
-      idempotencyKey: randomUUID(),
-      trustedProviderContext: { environment: 'test', applicationId: fixture.applicationId },
-      evidence: fixture.evidence,
-    })
-    await processWithMicrosoftStore(initial.id, fixture.activeClient)
-    const membership = await getMembershipByUserId(fixture.user.id)
-    const sourceId = membership && (await getMembershipSourceIdByMembershipId(membership.id))
-    if (!sourceId) throw new Error('Microsoft Store source was not projected')
+    const sourceId = await projectSource(fixture)
     let now = Date.now()
     vi.spyOn(Date, 'now').mockImplementation(() => now)
     const unavailable = unavailableClient()
@@ -86,20 +75,81 @@ describe('Microsoft Store source recovery', () => {
     await expect(countTestMicrosoftStoreVerifications(recoveryContext)).resolves.toBe(3)
   })
 
+  it('stops a rejected key while leaving the original pair available on malformed renewal', async () => {
+    const fixture = await createFixture()
+    const sourceId = await projectSource(fixture)
+    vi.stubEnv('MICROSOFT_STORE_TENANT_ID', 'renewal-tenant')
+    const fetch = vi
+      .fn<ReturnType<typeof httpDispatchers.getExternalFetch>>()
+      .mockResolvedValueOnce(Response.json({ access_token: 'ticket', expires_in: 3600 }))
+      .mockResolvedValueOnce(Response.json({ key: fixture.evidence.purchase_store_id_key }))
+      .mockResolvedValueOnce(
+        Response.json({ error: { code: 'InvalidStoreIdKey' } }, { status: 401 }),
+      )
+    vi.spyOn(httpDispatchers, 'getExternalFetch').mockReturnValue(fetch)
+    await expect(renewAndReconcileMicrosoftStoreSource({ sourceId })).rejects.toThrow(
+      'Invalid renewed Microsoft Store key claims',
+    )
+    const pending = await expectQueuedRecoveryVerification({
+      userId: fixture.user.id,
+      applicationId: fixture.applicationId,
+    })
+    await renewAndReconcileMicrosoftStoreSource({ sourceId })
+    await renewAndReconcileMicrosoftStoreSource({ sourceId })
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(fetch.mock.calls[1]?.[1]?.body).toEqual(fetch.mock.calls[2]?.[1]?.body)
+    await (await memberships.getJob(pending))?.remove()
+  })
+
+  it('keeps a newer client pair committed during renewal', async () => {
+    const fixture = await createFixture()
+    const sourceId = await projectSource(fixture)
+    vi.stubEnv('MICROSOFT_STORE_TENANT_ID', 'race-tenant')
+    const options = { userId: fixture.user.id, clientId: fixture.clientId }
+    const server = { ...options, expiresAt: new Date(Date.now() + 25 * 86_400_000) }
+    const client = {
+      ...options,
+      now: new Date(Date.now() + 2000),
+      expiresAt: new Date(Date.now() + 20 * 86_400_000),
+    }
+    const collections = createTestMicrosoftStoreIdKey({ ...client, kind: 'collections' })
+    const purchase = createTestMicrosoftStoreIdKey({ ...client, kind: 'purchase' })
+    const fetch = vi
+      .fn<ReturnType<typeof httpDispatchers.getExternalFetch>>()
+      .mockResolvedValueOnce(Response.json({ access_token: 'ticket', expires_in: 3600 }))
+      .mockResolvedValueOnce(
+        Response.json({ key: createTestMicrosoftStoreIdKey({ ...server, kind: 'collections' }) }),
+      )
+      .mockImplementationOnce(async () => {
+        await projectSource({
+          ...fixture,
+          evidence: {
+            ...fixture.evidence,
+            collections_store_id_key: collections,
+            purchase_store_id_key: purchase,
+          },
+        })
+        return Response.json({
+          key: createTestMicrosoftStoreIdKey({ ...server, kind: 'purchase' }),
+        })
+      })
+    vi.spyOn(httpDispatchers, 'getExternalFetch').mockReturnValue(fetch)
+    await renewAndReconcileMicrosoftStoreSource({ sourceId })
+    const pending = await expectQueuedRecoveryVerification({
+      userId: fixture.user.id,
+      applicationId: fixture.applicationId,
+    })
+    const queryCollections = vi.spyOn(fixture.activeClient, 'queryCollections')
+    const queryRecurrences = vi.spyOn(fixture.activeClient, 'queryRecurrences')
+    await processWithMicrosoftStore(pending, fixture.activeClient)
+    expect(queryCollections).toHaveBeenCalledWith(expect.objectContaining({ key: collections }))
+    expect(queryRecurrences).toHaveBeenCalledWith(expect.objectContaining({ key: purchase }))
+    await (await memberships.getJob(pending))?.remove()
+  })
+
   it('recovers a concrete Store SKU from its lineage when the product mapping is product-wide', async () => {
     const fixture = await createFixture({ mappingSkuId: null, authoritativeSkuId: 'PROVIDER-SKU' })
-    const initial = await createMembershipVerification({
-      userId: fixture.user.id,
-      provider: 'microsoft_store',
-      purchaseIntentId: null,
-      idempotencyKey: randomUUID(),
-      trustedProviderContext: { environment: 'test', applicationId: fixture.applicationId },
-      evidence: fixture.evidence,
-    })
-    await processWithMicrosoftStore(initial.id, fixture.activeClient)
-    const membership = await getMembershipByUserId(fixture.user.id)
-    const sourceId = membership && (await getMembershipSourceIdByMembershipId(membership.id))
-    if (!sourceId) throw new Error('Microsoft Store source was not projected')
+    const sourceId = await projectSource(fixture)
     const renewedExpiry = new Date(fixture.expiresAt.getTime() + 86_400_000)
     const renewedClient = activeClient({
       productId: fixture.productId,
@@ -108,9 +158,25 @@ describe('Microsoft Store source recovery', () => {
       expiresAt: renewedExpiry,
       modifiedAt: new Date(Date.now() + 1_000),
     })
+    vi.stubEnv('MICROSOFT_STORE_TENANT_ID', 'tenant')
+    vi.stubEnv('MICROSOFT_STORE_CLIENT_SECRET', 'secret')
+    const keyOptions = {
+      clientId: fixture.clientId,
+      userId: fixture.user.id,
+      expiresAt: new Date(Date.now() + 25 * 86_400_000),
+    }
+    const collections = createTestMicrosoftStoreIdKey({ ...keyOptions, kind: 'collections' })
+    const purchase = createTestMicrosoftStoreIdKey({ ...keyOptions, kind: 'purchase' })
+    const fetch = vi
+      .fn<ReturnType<typeof httpDispatchers.getExternalFetch>>()
+      .mockResolvedValueOnce(Response.json({ access_token: 'ticket', expires_in: 3600 }))
+      .mockResolvedValueOnce(Response.json({ key: collections }))
+      .mockResolvedValueOnce(Response.json({ key: purchase }))
+    vi.spyOn(httpDispatchers, 'getExternalFetch').mockReturnValue(fetch)
+    const queryRecurrences = vi.spyOn(renewedClient, 'queryRecurrences')
     const queryCollections = vi.spyOn(renewedClient, 'queryCollections')
 
-    await reconcileMicrosoftStoreSource({ sourceId })
+    await renewAndReconcileMicrosoftStoreSource({ sourceId })
     const recoveryId = await expectQueuedRecoveryVerification({
       userId: fixture.user.id,
       applicationId: fixture.applicationId,
@@ -118,6 +184,28 @@ describe('Microsoft Store source recovery', () => {
     await processWithMicrosoftStore(recoveryId, renewedClient)
     await (await memberships.getJob(recoveryId))?.remove()
 
+    expect(fetch).toHaveBeenCalledWith(
+      'https://collections.mp.microsoft.com/v6.0/b2b/keys/renew',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          serviceTicket: 'ticket',
+          key: fixture.evidence.collections_store_id_key,
+        }),
+      }),
+    )
+    expect(fetch).toHaveBeenCalledWith(
+      'https://purchase.mp.microsoft.com/v6.0/b2b/keys/renew',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          serviceTicket: 'ticket',
+          key: fixture.evidence.purchase_store_id_key,
+        }),
+      }),
+    )
+    expect(queryCollections).toHaveBeenCalledWith(expect.objectContaining({ key: collections }))
+    expect(queryRecurrences).toHaveBeenCalledWith(expect.objectContaining({ key: purchase }))
     expect(queryCollections).toHaveBeenCalledOnce()
     await expect(getMembershipByUserId(fixture.user.id)).resolves.toMatchObject({
       expires_at: renewedExpiry,
@@ -128,8 +216,42 @@ describe('Microsoft Store source recovery', () => {
         applicationId: fixture.applicationId,
       }),
     ).resolves.toBe(2)
+    const later = Date.now() + 3_600_000
+    vi.spyOn(Date, 'now').mockReturnValue(later)
+    await renewAndReconcileMicrosoftStoreSource({ sourceId })
+    const next = await expectQueuedRecoveryVerification({
+      userId: fixture.user.id,
+      applicationId: fixture.applicationId,
+    })
+    const revoked = activeClient({
+      productId: fixture.productId,
+      skuId: fixture.authoritativeSkuId,
+      recurrenceId: fixture.recurrenceId,
+      expiresAt: renewedExpiry,
+      modifiedAt: new Date(later),
+      revoked: true,
+    })
+    await processWithMicrosoftStore(next, revoked)
+    await (await memberships.getJob(next))?.remove()
+    await expect(getMembershipByUserId(fixture.user.id)).resolves.toBeNull()
   })
 })
+
+async function projectSource(fixture: Awaited<ReturnType<typeof createFixture>>) {
+  const initial = await createMembershipVerification({
+    userId: fixture.user.id,
+    provider: 'microsoft_store',
+    purchaseIntentId: null,
+    idempotencyKey: randomUUID(),
+    trustedProviderContext: { environment: 'test', applicationId: fixture.applicationId },
+    evidence: fixture.evidence,
+  })
+  await processWithMicrosoftStore(initial.id, fixture.activeClient)
+  const membership = await getMembershipByUserId(fixture.user.id)
+  const sourceId = membership && (await getMembershipSourceIdByMembershipId(membership.id))
+  if (!sourceId) throw new Error('Microsoft Store source was not projected')
+  return sourceId
+}
 
 async function expectQueuedRecoveryVerification(context: {
   userId: string
@@ -143,88 +265,6 @@ async function expectQueuedRecoveryVerification(context: {
     data: { verificationId },
   })
   return verificationId
-}
-
-async function createFixture(
-  options: { mappingSkuId?: string | null; authoritativeSkuId?: string } = {},
-) {
-  const user = await createTestUser()
-  const applicationId = `voucha.microsoft.${randomUUID()}`
-  const productId = `9TEST${randomUUID().replaceAll('-', '').slice(0, 12)}`
-  const mappingSkuId = options.mappingSkuId === undefined ? '0001' : options.mappingSkuId
-  const authoritativeSkuId = options.authoritativeSkuId ?? mappingSkuId ?? '0001'
-  const clientId = `microsoft-client-${randomUUID()}`
-  vi.stubEnv('MICROSOFT_STORE_CLIENT_ID', clientId)
-  const sku = await createTestSku({ plan: 'plus' })
-  await createTestNativeMembershipProviderProduct({
-    membershipProductId: sku.id,
-    provider: 'microsoft_store',
-    environment: 'test',
-    applicationId,
-    providerProductId: productId,
-    skuId: mappingSkuId ?? undefined,
-  })
-  const recurrenceId = `recurrence-${randomUUID()}`
-  const expiresAt = new Date(Date.now() + 30 * 86_400_000)
-  return {
-    user,
-    applicationId,
-    productId,
-    authoritativeSkuId,
-    recurrenceId,
-    expiresAt,
-    evidence: {
-      collections_store_id_key: createTestMicrosoftStoreIdKey({
-        kind: 'collections',
-        clientId,
-        userId: user.id,
-      }),
-      purchase_store_id_key: createTestMicrosoftStoreIdKey({
-        kind: 'purchase',
-        clientId,
-        userId: user.id,
-      }),
-      publisher_user_id: user.id,
-      product_id: productId,
-      sku_id: mappingSkuId,
-    },
-    activeClient: activeClient({ productId, skuId: authoritativeSkuId, recurrenceId, expiresAt }),
-  }
-}
-
-function activeClient(options: {
-  productId: string
-  skuId: string
-  recurrenceId: string
-  expiresAt: Date
-  modifiedAt?: Date
-}): MicrosoftStoreClient {
-  const modifiedAt = (options.modifiedAt ?? new Date()).toISOString()
-  return {
-    queryCollections: async () => [
-      {
-        id: `collection-${randomUUID()}`,
-        recurrenceData: options.recurrenceId,
-        modifiedDate: modifiedAt,
-        productId: options.productId,
-        skuId: options.skuId,
-        endDate: options.expiresAt.toISOString(),
-        status: 'Active',
-      },
-    ],
-    queryRecurrences: async () => [
-      {
-        id: options.recurrenceId,
-        productId: options.productId,
-        skuId: options.skuId,
-        startTime: new Date(Date.now() - 86_400_000).toISOString(),
-        expirationTime: options.expiresAt.toISOString(),
-        lastModified: modifiedAt,
-        recurrenceState: 'Active',
-        autoRenew: true,
-      },
-    ],
-  }
 }
 
 function unavailableClient(): MicrosoftStoreClient {

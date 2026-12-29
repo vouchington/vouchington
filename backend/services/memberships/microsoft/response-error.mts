@@ -15,7 +15,12 @@ export function isInvalidStoreIdKeyResponse(status: number, payload: unknown): b
   if (status < 400 || status >= 500 || status === 429 || !record(payload)) return false
   const error = record(payload.error) ? payload.error : payload
   const code = typeof error.code === 'string' ? error.code : null
-  return code === 'InvalidStoreIdKey' || code === 'InvalidUserStoreIdKey'
+  return (
+    code === 'InvalidStoreIdKey' ||
+    code === 'InvalidUserStoreIdKey' ||
+    code === 'StoreIdKeyRevoked' ||
+    code === 'UserStoreIdKeyRevoked'
+  )
 }
 
 function record(value: unknown): value is Record<string, unknown> {

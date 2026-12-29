@@ -121,6 +121,9 @@ in [worker performance](../../../development/worker-performance.md).
   The coordinator that releases them is deliberately not behind the provider limiter.
 - **Embedding cache deletion leaves safe Bloom false positives.** Writes add membership; operator
   actions and detected failures own full rebuilds. Retention does not schedule a full rebuild.
+- **Microsoft Store source jobs renew keys before verification.** The
+  [membership worker](../../../../backend/workers/memberships/README.md) compares both key
+  digests because several ordered source jobs and a client can update the same credentials.
 - **Deletion and money paths recover from durable rows.** Account deletion, membership refunds and
   OAuth exchange keep their work in PostgreSQL with fenced leases, so terminal queue failure can
   never silently mark the work complete or issue a duplicate refund.
