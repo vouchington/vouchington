@@ -9,11 +9,15 @@ import type { SharedContext } from 'vouchington-tooling/shared-context'
 describe('typed env contract integration', () => {
   it('classifies deployed API inputs by name and ECS service', async () => {
     const ctx = await makeRepoFixture({
+      'backend/worker-runtime/config.mts': 'process.env.QUEUES\nprocess.env.LOG_LEVEL',
+      'backend/entrypoints/api/config.mts': 'process.env.LOG_LEVEL',
       'backend/services/example/config.mts':
         'process.env.TMPDIR\nprocess.env.IDENTITY_FINGERPRINT_SECRET',
     })
     const { envVars } = await collectConfigInventory(ctx)
     for (const [name, deployedApi] of [
+      ['QUEUES', 'worker'],
+      ['LOG_LEVEL', 'optional'],
       ['NODE_ENV', 'required'],
       ['VERTEX_PROJECT_ID', 'required'],
       ['TMPDIR', 'platform'],
