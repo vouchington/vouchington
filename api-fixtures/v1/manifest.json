@@ -107728,6 +107728,57 @@
       "source": "backend/api/oauth/native-session-tokens.mts",
       "statusKnowledge": "default"
     },
+    "POST:/api/v1/posts#contribution-quota": {
+      "bodyKind": "content",
+      "hash": "b5a494fbefc06a2ef28faaf32b21d8cb227454efeeda98c99c0b30bdbe76ae84",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/posts",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "can_upgrade": {
+              "required": false,
+              "schema": {
+                "type": "boolean"
+              }
+            },
+            "code": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": "CONTRIBUTION_QUOTA_EXCEEDED"
+              }
+            },
+            "message": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "request_id": {
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "retry_after_seconds": {
+              "required": false,
+              "schema": {
+                "type": "number"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/app.mts",
+      "statusCodes": [429],
+      "statusKnowledge": "explicit"
+    },
     "POST:/api/v1/posts#experience": {
       "bodyKind": "content",
       "hash": "e671c17765a1bfb365bd73f18a4cfe2ab63a8a0c5556f2d855f44d08f586eb6a",
@@ -109932,6 +109983,51 @@
       },
       "source": "backend/api/v1/posts/posts-routes/posts-create-post.mts",
       "statusCodes": [201],
+      "statusKnowledge": "explicit"
+    },
+    "POST:/api/v1/posts#posting-cooldown": {
+      "bodyKind": "content",
+      "hash": "fe81330e46a77c9ba805ed05496aa23815c0c6b8573ef66f70a1331b3f7fb484",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/posts",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": "POSTING_COOLDOWN"
+              }
+            },
+            "message": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "request_id": {
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "retry_after_seconds": {
+              "required": false,
+              "schema": {
+                "type": "number"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/app.mts",
+      "statusCodes": [429],
       "statusKnowledge": "explicit"
     },
     "POST:/api/v1/posts#topic-recommendation": {
@@ -114586,6 +114682,64 @@
     }
   },
   "fixtures": [
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/posts#posting-cooldown",
+      "bodyFile": "responses/native.posts.create.cooldown.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.create.cooldown",
+      "method": "POST",
+      "migratedFrom": ["backend/api/__tests__/error-handler.routes.test.mts"],
+      "path": "/api/v1/posts",
+      "requestBody": {
+        "markdown": "Where should we go?",
+        "post_type": "discussion",
+        "title": "Travel plans"
+      },
+      "requestHeaders": {
+        "Idempotency-Key": "70000000-0000-7000-8000-000000005641"
+      },
+      "responseSchema": {
+        "hash": "13529aeb61c26232518dc7bd9c54e37e9afee211cede86aee6c9e0ddfdb2d118",
+        "key": "native.posts.create.cooldown"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/posts"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-post-limit-cases.mts"
+      },
+      "status": 429
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/posts#contribution-quota",
+      "bodyFile": "responses/native.posts.create.quota.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.create.quota",
+      "method": "POST",
+      "migratedFrom": ["backend/api/__tests__/error-handler.routes.test.mts"],
+      "path": "/api/v1/posts",
+      "requestBody": {
+        "markdown": "Where should we go?",
+        "post_type": "discussion",
+        "title": "Travel plans"
+      },
+      "requestHeaders": {
+        "Idempotency-Key": "70000000-0000-7000-8000-000000005641"
+      },
+      "responseSchema": {
+        "hash": "11afa7bde4853db1a215f8c08a8a778dda07b20fe09eb3e74b8ccb36a345bbdc",
+        "key": "native.posts.create.quota"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/posts"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-post-limit-cases.mts"
+      },
+      "status": 429
+    },
     {
       "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/my/experience-subjects",

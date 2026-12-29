@@ -1,6 +1,15 @@
 import type { ManifestEndpoint } from './endpoint-registry'
 
+const limitedPost = {
+  method: 'POST',
+  path: '/api/v1/posts',
+  requestHeaders: { 'Idempotency-Key': '70000000-0000-7000-8000-000000005641' },
+  requestBody: { post_type: 'discussion', title: 'Travel plans', markdown: 'Where should we go?' },
+} satisfies ManifestEndpoint
+
 export const browsingContractEndpointRegistry = {
+  'native.posts.create.cooldown': limitedPost,
+  'native.posts.create.quota': limitedPost,
   'native.my.experience-subjects': { method: 'GET', path: '/api/v1/my/experience-subjects' },
   'native.my.financial-profile.self': { method: 'GET', path: '/api/v1/my/financial-profile' },
   'native.my.financial-profile.member': {
