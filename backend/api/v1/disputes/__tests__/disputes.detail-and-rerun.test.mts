@@ -3,7 +3,10 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import type { PrivateUser } from '@services/users/types'
 import { createTestUser } from '@voucha/test-helpers'
-import { makeDisputeFixture, expectEnrichedStaffContext } from './resolution-fixture.mts'
+import {
+  makeDisputeFixture,
+  expectEnrichedStaffContext,
+} from '@voucha/test-helpers/dispute-resolution'
 import { updateReviewDisputeDraft } from '@services/review-disputes/update-dispute-draft'
 import { approveReviewDispute } from '@services/review-disputes/approve-dispute'
 type ReviewDispute = Awaited<ReturnType<typeof makeDisputeFixture>>['dispute']

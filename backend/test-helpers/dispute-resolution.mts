@@ -1,18 +1,16 @@
 import { expect } from 'vitest'
-import {
-  createTestUser,
-  insertTestTopic,
-  insertTestPost,
-  insertTestPostReview,
-} from '@voucha/test-helpers'
-import { createTopicClaim } from '@services/topic-claims/create'
-import { adminVerifyTopicClaim } from '@services/topic-claims/admin-verify'
-import { parseCreateReviewDisputeInput } from '@services/review-disputes/parse'
-import { createReviewDispute } from '@services/review-disputes/create'
+import { createTestUser, insertTestTopic, insertTestPost, insertTestPostReview } from './index.mts'
+import { createTopicClaim } from '../services/topic-claims/create.mts'
+import { adminVerifyTopicClaim } from '../services/topic-claims/admin-verify.mts'
+import { parseCreateReviewDisputeInput } from '../services/review-disputes/parse.mts'
+import { createReviewDispute } from '../services/review-disputes/create.mts'
 
 export async function makeDisputeFixture(staffId: string) {
-  const creator = await createTestUser()
-  const claimant = await createTestUser()
+  const [creator, claimant, reviewer] = await Promise.all([
+    createTestUser(),
+    createTestUser(),
+    createTestUser(),
+  ])
   const topicId = await insertTestTopic({
     name: `Resolution Topic ${crypto.randomUUID().slice(0, 8)}`,
     slug: `resolution-topic-${crypto.randomUUID().slice(0, 8)}`,
@@ -24,7 +22,6 @@ export async function makeDisputeFixture(staffId: string) {
     evidence: '',
   })
   await adminVerifyTopicClaim(staffId, claim.id)
-  const reviewer = await createTestUser()
   const postId = await insertTestPost({
     title: `Resolution Review ${crypto.randomUUID().slice(0, 8)}`,
     slug: `resolution-review-${crypto.randomUUID().slice(0, 8)}`,
@@ -39,7 +36,7 @@ export async function makeDisputeFixture(staffId: string) {
     claim_text: `Resolution test ${crypto.randomUUID()}`,
   })
   const { dispute } = await createReviewDispute(claimant, input)
-  return { dispute, postId, claimant }
+  return { dispute, postId, claimant, reviewer }
 }
 
 export function expectEnrichedStaffContext(dispute: Record<string, unknown>): void {

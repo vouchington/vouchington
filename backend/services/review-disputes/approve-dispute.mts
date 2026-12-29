@@ -45,5 +45,5 @@ export async function approveReviewDispute(
   assert(result, 404, 'Dispute not found, already sent, or has no public response to approve')
   assertPublishableResponse(result.public_response)
   await query.commit()
-  return getReviewDisputeAfterMutation(disputeId, { viewer })
+  return await getReviewDisputeAfterMutation(disputeId, { viewer })
 }

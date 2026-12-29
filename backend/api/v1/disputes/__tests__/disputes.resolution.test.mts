@@ -4,7 +4,10 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import type { PrivateUser } from '@services/users/types'
 import { createTestUser } from '@voucha/test-helpers'
-import { makeDisputeFixture, expectEnrichedStaffContext } from './resolution-fixture.mts'
+import {
+  makeDisputeFixture,
+  expectEnrichedStaffContext,
+} from '@voucha/test-helpers/dispute-resolution'
 describe('POST /api/v1/disputes/:id/resolution', () => {
   let staffUser: PrivateUser
   let regularUser: PrivateUser
