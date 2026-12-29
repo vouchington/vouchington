@@ -102,7 +102,7 @@ describe('computeLandingPageAnalytics', () => {
 
     expect(aws.start).toHaveBeenCalledWith(
       expect.objectContaining({
-        QueryString: expect.stringContaining("kind = 'utm' AND position_in_kind <= 7"),
+        QueryString: expect.stringContaining("(kind = 'utm' AND position_in_kind <= 7)"),
       }),
     )
   })

@@ -19,12 +19,13 @@ describe('buildLandingPageAnalyticsSql', () => {
 
   it('groups the event stream once and caps each ranked breakdown in SQL', () => {
     expect(sql).toContain('GROUP BY GROUPING SETS')
-    expect(sql).toContain("kind = 'utm' AND position_in_kind <= 20")
-    expect(sql).toContain("kind = 'item' AND position_in_kind <= 1000")
+    expect(sql).toContain("(kind = 'utm' AND position_in_kind <= 20)")
+    expect(sql).toContain("(kind = 'item' AND position_in_kind <= 1000)")
   })
 
-  it('bounds every table read on the event_date partition column', () => {
+  it('reads each event table once, bounded on the event_date partition column', () => {
     for (const table of ['web_page_view', 'web_click']) {
+      expect(sql.split(table)).toHaveLength(2)
       expect(sql).toContain(`FROM ${table}
   WHERE page_kind = 'landing_page'
     AND page_id = ?
