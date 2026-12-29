@@ -11,7 +11,7 @@ import { bloomFilterConfig } from '@services/bloom-filter-config'
 import type { EntityRelationEntityType } from '@services/entity-relations/config'
 import { normalizeKey } from '@ts-shared/utils/strings'
 import onError from '@modules/on-error'
-import { isUserActive } from '@services/users'
+import { isUserActive } from '@services/users/is-active'
 import {
   getUserBookmarkRelationCount,
   bookmarkBloomBatchesFromDb,

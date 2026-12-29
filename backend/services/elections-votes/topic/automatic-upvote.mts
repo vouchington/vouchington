@@ -1,4 +1,4 @@
-import { isPlatformAccount } from '@services/users'
+import { isPlatformAccount } from '@services/users/authorization'
 import type { BasicUser } from '@services/users/types'
 import { upsertTopicElectionVotes } from './votes-upsert.mts'
 
