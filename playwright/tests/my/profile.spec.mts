@@ -61,6 +61,33 @@ test.describe('My Profile', () => {
     await expect(page.getByTestId('profile-link-form-submit')).toBeHidden()
   })
 
+  test('the Add labels focus their own fields while editing another link', async ({ page }) => {
+    await withCleanUser(page)
+    await navigateTo(page, '/my/profile')
+    const saved = `https://www.python.org/pw-${randomSuffix()}`
+    await page.getByTestId('profile-links-add-link').click()
+    await page.getByLabel('URL', { exact: true }).fill(saved)
+    await page.getByTestId('profile-link-form-submit').click()
+    await page.getByTestId('profile-link-row-edit').click()
+    await page.getByTestId('profile-links-add-link').click()
+    const add = page
+      .getByTestId('profile-link-form')
+      .filter({ has: page.getByRole('combobox', { name: 'Link type' }) })
+    const edit = page
+      .getByTestId('profile-link-form')
+      .filter({ has: page.getByRole('button', { name: 'Update' }) })
+    for (const form of [edit, add]) {
+      for (const name of ['URL', 'Label (optional)']) {
+        await form.getByText(name, { exact: true }).click()
+        await expect(form.getByRole('textbox', { name, exact: true })).toBeFocused()
+      }
+    }
+    await page.keyboard.type('A new website')
+    await expect(add.getByLabel('Label (optional)')).toHaveValue('A new website')
+    await expect(edit.getByLabel('Label (optional)')).toHaveValue('')
+    await expect(edit.getByLabel('URL', { exact: true })).toHaveValue(saved)
+  })
+
   test('locks the new link while a slow save runs', async ({ page }) => {
     await withCleanUser(page)
     await navigateTo(page, '/my/profile')
@@ -100,6 +127,40 @@ test.describe('My Profile', () => {
 
   test.describe('in Spanish on a phone', () => {
     test.use({ locale: 'es', viewport: MOBILE_VIEWPORTS['iphone-se'] })
+
+    test('wraps a long website label above the actions before and after editing', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 700 })
+      await withCleanUser(page)
+      await navigateTo(page, '/my/profile')
+      await page.getByTestId('profile-links-add-link').click()
+      await page
+        .getByLabel('URL', { exact: true })
+        .fill(`https://www.python.org/pw-${randomSuffix()}`)
+      for (const label of ['Unbroken'.repeat(10), 'Revisado'.repeat(10)]) {
+        await page.getByLabel('Etiqueta (opcional)').fill(label)
+        await page.getByTestId('profile-link-form-submit').click()
+        const text = page.getByText(label, { exact: true })
+        await expect(text).toBeVisible()
+        const bounds = requireTestValue(await text.boundingBox(), 'Missing label')
+        const first = requireTestValue(
+          await page.getByTestId('profile-link-row-move-up').boundingBox(),
+          'Missing move button',
+        )
+        const last = requireTestValue(
+          await page.getByTestId('profile-link-row-delete').boundingBox(),
+          'Missing delete button',
+        )
+        expect(bounds.y + bounds.height).toBeLessThanOrEqual(first.y)
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(320)
+        expect(last.x + last.width).toBeLessThanOrEqual(320)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+          320,
+        )
+        await page.getByTestId('profile-link-row-edit').click()
+      }
+    })
 
     test('explains a bad handle, then links the public profile to the right one', async ({
       page,

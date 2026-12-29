@@ -31,9 +31,9 @@ export function ProfileLinkRow({
 }) {
   const t = useTranslations()
   return (
-    <div className='flex items-center justify-between rounded-md border p-4'>
+    <div className='flex flex-col gap-2 rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between'>
       <div className='min-w-0 flex-1'>
-        <div className='flex items-center gap-2'>
+        <div className='flex flex-wrap items-center gap-2 wrap-anywhere'>
           <span className='text-xs font-medium uppercase tracking-wider text-muted-foreground'>
             {codeLabel(PROFILE_LINK_TYPE_LABEL_KEYS, link.link_type, t)}
           </span>
@@ -41,7 +41,7 @@ export function ProfileLinkRow({
         </div>
         <p className='truncate text-sm text-muted-foreground'>{getLinkDisplay(link)}</p>
       </div>
-      <div className='flex shrink-0 gap-1'>
+      <div className='flex flex-wrap gap-1'>
         <Button
           data-pw='profile-link-row-move-up'
           data-focus-move='up'
