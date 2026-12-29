@@ -63,7 +63,9 @@ Crawler HTML stays fresh for one day and keeps the existing stale windows of two
 during revalidation and one day on error. Browser HTML remains no-store.
 The server resolves signed-out sections
 before sending the page. If an optional read fails, the page can omit that section and
-still be cached. The Worker makes its decision from headers and status alone.
+still be cached. These windows also apply to review HTML. A linked experience made
+private can remain visible on a cached review even though the detail API stays private.
+The Worker makes its decision from headers and status alone.
 
 The [standalone smoke test](../../../cloudflare-worker/scripts/check-html-cache-fill.mts)
 checks origin headers, Worker policy, tags and nonce on real pages, including Plans with
@@ -76,7 +78,6 @@ request on staging is still needed to prove a platform hit.
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Login, renewal, callback and consent          | Authentication state or fresh challenges are specific to a request.                                                                                                                                                          |
 | Referral attribution or feature flag override | A hit skips the attribution action or loses the visitor's override.                                                                                                                                                          |
-| Review details                                | Linked experiences can change visibility independently.                                                                                                                                                                      |
 | Native REST requests                          | The [client marker](../../../cloudflare-worker/src/client-info.mts) selects a wire contract. The shared request reconstructs web identity. Require demonstrated representation parity or a separate client key before reuse. |
 
 ### RSC navigation

@@ -126,13 +126,12 @@ The [Worker dispatch decision](../../../cloudflare-worker/src/cache-dispatch-dec
 controls whether a request can look up shared bytes. A miss still needs a cacheable origin
 response. Conversely, an origin can return `public` on a request that bypassed the edge.
 
-- **Review HTML** at `/review/:slug`, including a trailing slash and bot visits, bypasses the
-  Worker cache and gets no-store even when no links are visible. A review can gain or lose
-  links. Each linked experience and its series preview has its own visibility.
-- **Experience detail and mixed list HTML** are cached for signed-out visitors and crawlers.
-  A post made private can remain visible in cached HTML and embedded page data. Visitor copies
-  expire after 30 seconds with no stale serving. Crawler copies stay fresh for one day and can
-  then be served stale for up to two days during revalidation or one day on error.
+- **Review detail, experience detail and mixed list HTML** are cached for signed-out visitors
+  and crawlers. A linked experience made private can remain visible on a cached review page
+  at `/review/:slug`. The same applies to series previews in HTML and embedded page data.
+  Visitor copies expire after 30 seconds with no stale serving. Crawler copies stay fresh
+  for one day and can then be served stale for up to two days during revalidation or one
+  day on error.
 - **Review Markdown** at `/review/:slug.md` and `/reviews.md` follows normal anonymous cache
   policy. The [Markdown renderer](../../../backend/md/posts.mts) uses the indexable public
   projection without the linked-experience panel.
