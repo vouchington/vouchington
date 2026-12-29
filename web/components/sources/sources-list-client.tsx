@@ -1,5 +1,6 @@
 'use client'
 
+import { getPaginatedQueryKey } from '@vouchington/api-client/paginated-list'
 import { useReaderImpressions } from '@/lib/api/client/reader-impression'
 
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -14,14 +15,15 @@ type SourcesListClientProps = {
 }
 
 export function SourcesListClient({ initialData, searchParams }: SourcesListClientProps) {
+  const params = {
+    q: searchParams.q,
+    publisher_type: searchParams.publisherType,
+    include_descendants: true,
+    enabled: true,
+    apply_mutes: true,
+  }
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(initialData, '/api/v1/rss-feeds', {
-      q: searchParams.q,
-      publisher_type: searchParams.publisherType,
-      include_descendants: true,
-      enabled: true,
-      apply_mutes: true,
-    })
+    usePaginatedList(initialData, '/api/v1/rss-feeds', params)
 
   const allResults = mergePageResultsById(pages)
   const allTopicElections = mergeRecords(pages, page => page.topic_elections)
@@ -32,7 +34,7 @@ export function SourcesListClient({ initialData, searchParams }: SourcesListClie
   const observeList = useReaderImpressions(
     { list_kind: 'sources' },
     'rss_feed',
-    resetKey,
+    getPaginatedQueryKey('/api/v1/rss-feeds', params),
     allResults.map(feed => feed.id),
   )
   const canLoadMore = hasNextPage && !!endCursor

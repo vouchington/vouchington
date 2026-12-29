@@ -1,5 +1,6 @@
 'use client'
 
+import { getPaginatedQueryKey } from '@vouchington/api-client/paginated-list'
 import { useReaderImpressions, type ReadingList } from '@/lib/api/client/reader-impression'
 
 /**
@@ -90,7 +91,7 @@ export function PostList({
       ? { ...impressions, list_id: profile?.userId }
       : impressions,
     'post',
-    resetKey,
+    getPaginatedQueryKey(nextPageEndpoint, nextPageParams),
     visibleRows.map(({ post }) => post.id),
   )
   const listRef = useComposedRefs<HTMLDivElement>(list, observeList)

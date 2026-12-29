@@ -1,5 +1,6 @@
 'use client'
 
+import { getPaginatedQueryKey } from '@vouchington/api-client/paginated-list'
 import { useReaderImpressions, type ReadingList } from '@/lib/api/client/reader-impression'
 
 import type { ReactNode } from 'react'
@@ -44,7 +45,7 @@ export function NewsItemClusterList({
   const observeList = useReaderImpressions(
     impressions,
     'rss_feed_item',
-    news.resetKey,
+    getPaginatedQueryKey(nextPageEndpoint, nextPageParams),
     news.orderedItemIds,
   )
   const canLoadMore = news.hasNextPage && Boolean(nextPageEndpoint)

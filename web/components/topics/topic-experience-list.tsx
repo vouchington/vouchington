@@ -1,5 +1,6 @@
 'use client'
 
+import { getPaginatedQueryKey } from '@vouchington/api-client/paginated-list'
 import { useReaderImpressions } from '@/lib/api/client/reader-impression'
 
 import Link from 'next/link'
@@ -41,7 +42,7 @@ export function TopicExperienceList({
       list_id: typeof query.experience_topic === 'string' ? query.experience_topic : undefined,
     },
     'post',
-    resetKey,
+    getPaginatedQueryKey('/api/v1/posts', query),
     rows.map(row => row.id),
   )
   return (

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { ImpressionFields } from '@ts-shared/utils/analytics-event'
+import { useOptionalAuth } from '@/lib/auth/context'
 import { hasNavigatorGlobalPrivacyControl } from '@/lib/privacy/global-privacy-control'
 import { queueEvent } from './events'
 
@@ -8,12 +9,14 @@ export type ReadingList = Pick<ImpressionFields, 'list_kind' | 'list_id'>
 export function useReaderImpressions(
   list: ReadingList | undefined,
   item_kind: ImpressionFields['item_kind'],
-  resetKey: symbol | string,
+  // Identifies the query, not its cursors: a row stays counted when a refresh moves them.
+  queryKey: string,
   ids: readonly string[],
 ) {
   // Pinned and ordinary posts occupy separate containers in one community feed.
   const roots = useRef(new Set<HTMLElement>())
   const { list_kind, list_id } = list ?? {}
+  const viewerId = useOptionalAuth()?.currentUser?.id
   const sync = useRef<((ids: readonly string[]) => void) | null>(null)
 
   useLayoutEffect(() => {
@@ -46,7 +49,12 @@ export function useReaderImpressions(
     sync.current = currentIds => {
       const previous = rows
       rows = new Map()
-      for (const root of roots.current) {
+      // Not registration order: a stable ref adds a container that mounts later, such as the
+      // first pin, after the containers below it.
+      const ordered = [...roots.current].toSorted((a, b) =>
+        a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+      )
+      for (const root of ordered) {
         // A cluster can contain multiple cards. Collapsed members remain mounted.
         if (item_kind === 'rss_feed_item') {
           for (const card of root.querySelectorAll<HTMLElement>('[data-rss-item-id]')) {
@@ -74,7 +82,7 @@ export function useReaderImpressions(
       rows.clear()
       sync.current = null
     }
-  }, [item_kind, list_id, list_kind, resetKey])
+  }, [item_kind, list_id, list_kind, queryKey, viewerId])
 
   useLayoutEffect(() => sync.current?.(ids))
   return (root: HTMLElement | null) => {
