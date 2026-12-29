@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createEmbeddingQueryHash } from '@voucha/types/embedding-content'
 import { TimeUnit } from '@valkey/valkey-glide'
 import { cacheValkeyClient } from '@data-stores/valkey/clients'
 import { EMBEDDINGS_TABLE } from './_gemini-embeddings-support.mts'
@@ -13,7 +13,7 @@ const ONE_DAY_SECONDS = 60 * 60 * 24
  */
 export async function seedSearchEmbeddingCache(query: string, embedding: number[]): Promise<void> {
   const normalized = query.trim().replaceAll(/\s+/g, ' ').toLowerCase()
-  const sha256hex = createHash('sha256').update(normalized).digest('hex')
+  const sha256hex = createEmbeddingQueryHash(normalized).toString('hex')
   const key = `cache:${SEARCH_EMBEDDING_CACHE_PREFIX}:{${sha256hex}}`
   await cacheValkeyClient.set(key, JSON.stringify(embedding), {
     expiry: { type: TimeUnit.Seconds, count: ONE_DAY_SECONDS },

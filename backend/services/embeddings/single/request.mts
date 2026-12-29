@@ -1,3 +1,4 @@
+import { EMBEDDING_QUERY_PREFIX } from '@voucha/types/embedding-content'
 import { trackAIEmbeddingCall } from '@services/analytics'
 import { estimateTokens } from '@modules/utils'
 import { GEMINI_EMBEDDING_2_MODEL_NAME } from '../config.mts'
@@ -60,9 +61,7 @@ export function buildEmbeddingContent(
   const documentTitle = title?.toWellFormed()
   const bodyText = text.toWellFormed()
   const prefix =
-    intent === 'query'
-      ? 'task: search result | query: '
-      : `title: ${documentTitle || 'none'} | text: `
+    intent === 'query' ? EMBEDDING_QUERY_PREFIX : `title: ${documentTitle || 'none'} | text: `
   const boundedPrefix =
     intent === 'document' && estimateTokens(prefix) > MAX_ESTIMATED_EMBEDDING_TOKENS
       ? `title: ${truncateWithAffixes(

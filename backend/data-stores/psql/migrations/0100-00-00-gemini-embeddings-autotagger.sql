@@ -234,7 +234,7 @@ FOR EACH ROW
 EXECUTE FUNCTION fn_update_updated_at();
 
 
-COMMENT ON TABLE gemini_embedding_2_embeddings IS 'Recomputable Gemini Embedding 2 document-vector cache keyed by canonical content hash; bounded age-based pages are removed by the daily data-retention sweep.';
+COMMENT ON TABLE gemini_embedding_2_embeddings IS 'Recomputable Gemini Embedding 2 document and search query vector cache keyed by canonical content hash; bounded age-based pages are removed by the daily data-retention sweep.';
 COMMENT ON COLUMN gemini_embedding_2_embeddings.content_sha256 IS 'SHA-256 of the input content. Primary key for deduplication.';
 COMMENT ON COLUMN gemini_embedding_2_embeddings.embedding IS '1536-dimensional vector from Gemini Embedding 2.';
 COMMENT ON COLUMN gemini_embedding_2_embeddings.input_token_count IS 'Number of tokens Vertex consumed for this content. NULL until first embedded; populated on insert and backfilled on cache hits.';

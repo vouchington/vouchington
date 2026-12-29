@@ -32,6 +32,19 @@ searches the same words as text
 ([`toSignedOutSearchQuery`](../../../backend/services/search-params/signed-out-search-query.mts)), so
 its results stay cacheable and never cost an embedding call.
 
+## Semantic query cache
+
+Search trims the query, collapses whitespace and lowercases it. The SHA-256 hash covers the
+Vertex query prefix and normalized text. Documents hash a JSON title/body pair, so identical
+words cannot select a document vector. Neither cache stores the query text.
+
+Valkey serves hits for one day. On a miss the embedding Bloom filter can rule out a PostgreSQL
+lookup. A hit in `gemini_embedding_2_embeddings` refills Valkey. Otherwise Vertex supplies the
+vector and token count for a single insert, followed by Bloom publication and a Valkey fill.
+The daily retention sweep removes rows after 90 days without an update. Reads do not extend it.
+Search reports cache errors and waits at most 250 ms each for lookup and persistence. A late
+operation can finish after the search stops waiting.
+
 ## Time bound
 
 Post search is always bounded by time, so a request reads a recent window of the newest-first id index rather than the whole table, and callers opt into longer history explicitly. The personal Feed is a separate default. Exact lookups and counts (RSS XML, pickers, facets, URL-id lookups) must not lose rows, so they opt out of the default instead of inheriting it. A drafts listing keeps the full history only when the author is viewing their own posts; the drafts flag does not widen any other search, including anonymous and cached ones.

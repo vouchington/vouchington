@@ -1,52 +1,63 @@
 import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
 import onError from '@modules/on-error'
-import { createHash } from 'node:crypto'
+import { createEmbeddingQueryHash } from '@voucha/types/embedding-content'
 import { ValkeyCache } from '@data-stores/valkey/cache'
-import { EMBEDDINGS_TABLE } from '../config.mts'
+import { lookupExistingEmbeddings } from '../lookup.mts'
+import { insertCentralizedEmbedding } from '../insert-centralized-embedding.mts'
 import { requireDenseEmbedding } from '../single/require-dense-embedding.mts'
 
 const ONE_DAY_SECONDS = 60 * 60 * 24
 const SEARCH_EMBEDDING_TIMEOUT_MS = 6_000
 
-const cache = new ValkeyCache({
+export const searchEmbeddingCache = new ValkeyCache({
   ...cacheDefinitions.search_embeddings,
-  prefix: `${EMBEDDINGS_TABLE}_search_embeddings`,
   ttlSeconds: ONE_DAY_SECONDS,
   mode: 'json',
   // Disable stale-while-revalidate: re-fetching has provider cost and the embedding
   // is deterministic for a normalized query, so SWR provides no freshness benefit.
   staleRefresh: false,
-  // Hash the normalized query into the cache key while passing the readable string
-  // into the inner fetch function.
-  keySerializer: (normalizedQuery: string) =>
-    createHash('sha256').update(normalizedQuery).digest('hex'),
 })
 
-async function directFetchEmbedding(normalizedQuery: string): Promise<{ embedding: number[] }> {
-  // Facet queries and cache hits don't need the Vertex client. Include the
-  // first load in the same deadline as the request.
+// Bound request latency including pool checkout and Bloom IO. A late insert
+// can still finish and publish its hash after the caller stops waiting.
+async function boundedCacheOperation<T>(operation: Promise<T>): Promise<T | undefined> {
+  const deadline = Promise.withResolvers<never>()
+  const timer = setTimeout(() => deadline.reject(new Error('Search embedding cache timeout')), 250)
+  try {
+    return await Promise.race([operation, deadline.promise])
+  } catch (err) {
+    onError(err instanceof Error ? err : new Error(String(err)))
+    return undefined
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function fetchEmbedding(normalizedQuery: string, hash: Buffer): Promise<number[]> {
+  const rows = await boundedCacheOperation(lookupExistingEmbeddings([hash]))
+  const stored = rows?.get(hash.toString('hex'))
+  if (stored) return requireDenseEmbedding(stored.embedding)
+
   const abortSignal = AbortSignal.timeout(SEARCH_EMBEDDING_TIMEOUT_MS)
   const { createEmbedding } = await import('../single/request.mts')
   const result = await createEmbedding(normalizedQuery, {
     entityType: 'search',
     abortSignal,
   })
-  return { embedding: requireDenseEmbedding(result.embedding) }
-}
-
-async function fetchEmbedding(normalizedQuery: string): Promise<number[]> {
-  // The Vertex request selects its configured provider transport.
-  const direct = await directFetchEmbedding(normalizedQuery)
-  return direct.embedding
+  const embedding = requireDenseEmbedding(result.embedding)
+  await boundedCacheOperation(insertCentralizedEmbedding(hash, embedding, result.tokens))
+  return embedding
 }
 
 export async function getCachedSearchEmbedding(query: string): Promise<number[]> {
   const normalized = normalizeSearchEmbeddingQuery(query)
-  const cached = await cache.get(normalized).catch(onError)
+  const hash = createEmbeddingQueryHash(normalized)
+  const key = hash.toString('hex')
+  const cached = await searchEmbeddingCache.get(key).catch(onError)
   if (cached != null) return requireDenseEmbedding(cached)
-  const result = await fetchEmbedding(normalized)
+  const result = await fetchEmbedding(normalized, hash)
   // Publish the cached vector before returning so the next request avoids a paid model call.
-  await cache.set(normalized, result).catch(onError)
+  await searchEmbeddingCache.set(key, result).catch(onError)
   return result
 }
 
