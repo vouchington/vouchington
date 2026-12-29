@@ -1,3 +1,4 @@
+import onError from '@modules/on-error'
 import { listOpenAdministratorRefunds } from '@services/memberships/refund-reconciliation/close'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
@@ -37,8 +38,17 @@ app.route('/api/v1/memberships/refundable-charges').get(async (ctx: Context) => 
         listOpenAdministratorRefunds(userId),
         listRefundableCharges(membership.sourceId, {
           listSubscriptionInvoices: listSubscriptionInvoicesOperation,
+        }).catch((err: unknown) => {
+          onError(new Error('Failed to list refundable charges', { cause: err }))
+          return null
         }),
       ])
     : [[], []]
-  ctx.json(apiResponse('GET:/api/v1/memberships/refundable-charges', { charges, operations }))
+  ctx.json(
+    apiResponse('GET:/api/v1/memberships/refundable-charges', {
+      operations,
+      charges: charges ?? [],
+      ...(charges === null && { charges_error_code: 'REFUND_CHARGES_UNAVAILABLE' as const }),
+    }),
+  )
 })

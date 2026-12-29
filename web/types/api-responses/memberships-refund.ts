@@ -9,6 +9,7 @@ export interface RefundableCharge {
 }
 
 export interface RefundableChargesResponseBody {
+  charges_error_code?: 'REFUND_CHARGES_UNAVAILABLE'
   charges: RefundableCharge[]
   operations: Array<{
     id: string

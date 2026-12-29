@@ -48,7 +48,10 @@ this metric for paging, persist alert delivery work atomically with the stop.
 `pending.financial_operations` until success or closure, including while awaiting manual resolution.
 
 The member’s admin refund panel reads up to 50 open operations from `refundable-charges`, stopped
-ones first. Each shows the amount and request time. If a requested cancellation remains
+ones first. If charge lookup fails, the response includes the open operations, empty `charges`
+and `charges_error_code` set to `REFUND_CHARGES_UNAVAILABLE`. The panel offers a retry.
+If the entire reload fails after closure, the panel retains the other open operations for that member.
+Each shows the amount and request time. If a requested cancellation remains
 unconfirmed, the form warns that closing drops it and billing may continue. Cancel in Stripe first.
 The warning allows the administrator to proceed.
 

@@ -1,5 +1,7 @@
+import { observePostgresReadRoutingForTest } from '@voucha/test-helpers/postgres-read-routing'
+import { getRefundPanelMembership } from '@services/memberships/refund-stripe-operations'
 import { randomUUID } from 'node:crypto'
-import { describe, it, expect, beforeAll, vi, beforeEach } from 'vitest'
+import { describe, it, expect, beforeAll, vi, beforeEach, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, createTestMembership } from '@voucha/test-helpers'
 import * as stripeInvoices from '@modules/stripe/invoices'
@@ -52,6 +54,15 @@ describe('GET /api/v1/memberships/refundable-charges', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('checks a new membership on the primary before listing open refunds', async () => {
+    const { target } = await seedRefundableMembership()
+    const routing = await observePostgresReadRoutingForTest()
+    onTestFinished(() => routing.close())
+    await routing.run(() => getRefundPanelMembership(target.id))
+    expect(routing.primaryAcquisitions()).toBe(1)
+    expect(routing.replicaAcquisitions()).toBe(0)
   })
 
   it('returns 403 when user is not an administrator', async () => {

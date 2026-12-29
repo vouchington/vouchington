@@ -1,0 +1,16 @@
+{
+  "charges": [],
+  "charges_error_code": "REFUND_CHARGES_UNAVAILABLE",
+  "operations": [
+    {
+      "amount": {
+        "amount": 1200,
+        "currency": "usd"
+      },
+      "cancellation_pending": true,
+      "id": "019fafb8-a44c-73e2-890a-497ff3dd27a9",
+      "requested_at": "2026-07-01T12:00:00.000Z",
+      "stopped": true
+    }
+  ]
+}
