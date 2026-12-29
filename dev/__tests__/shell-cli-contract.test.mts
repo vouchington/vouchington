@@ -177,7 +177,7 @@ describe('worktree resource lock diagnostics', () => {
   it.each([
     [null, 'has disappeared'],
     ['unknown', 'Could not identify'],
-    [String(process.pid), 'ps -p ' + process.pid],
+    [String(process.pid), `ps -p ${process.pid}`],
   ] as const)('gives actionable advice for holder %s', async (pid, advice) => {
     const home = await makeTempDir('lock-diagnostic-')
     const root = join(home, '.voucha', 'worktree-resource-operations')
@@ -193,6 +193,6 @@ describe('worktree resource lock diagnostics', () => {
     )
     expect(stderr).toContain(advice)
     expect(stderr).toContain('.initialized')
-    if (pid !== String(process.pid)) expect(stderr).not.toContain('ps -p')
+    expect(stderr.includes('ps -p')).toBe(pid === String(process.pid))
   })
 })
