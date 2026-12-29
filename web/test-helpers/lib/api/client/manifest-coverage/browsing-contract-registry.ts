@@ -8,6 +8,10 @@ export const browsingContractEndpointRegistry = {
     path: '/api/v1/my/financial-profile',
     query: { subject_individual_id: '70000000-0000-7000-8000-000000005611' },
   },
+  'native.topics.relation-previews': {
+    method: 'GET',
+    path: '/api/v1/topics/topic-3/relation-previews',
+  },
   'native.topics.search.experience': {
     method: 'GET',
     path: '/api/v1/topics',
