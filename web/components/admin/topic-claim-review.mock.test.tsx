@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const { mockAdminVerify, mockAdminReject, mockAdminRevoke, mockOnError, mockRefresh } = vi.hoisted(
@@ -146,6 +147,56 @@ describe('TopicClaimReview', () => {
 
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
     expect(mockAdminRevoke).toHaveBeenCalledWith('claim-1234', 'Policy violation')
+  })
+
+  it.each(['reject', 'revoke'])(
+    'locks the reason during %s and keeps it for retry on failure',
+    async action => {
+      const pending = Promise.withResolvers<never>()
+      const revoke = action === 'revoke'
+      const submit = revoke ? mockAdminRevoke : mockAdminReject
+      submit.mockReturnValueOnce(pending.promise)
+      mockOnError.mockReturnValueOnce('Try again')
+      render(
+        <TopicClaimReview
+          claim={makeClaim({ verified_at: revoke ? '2026-01-02T00:00:00Z' : null })}
+        />,
+      )
+      const input = screen.getByRole('textbox')
+      fireEvent.change(input, { target: { value: 'Expired documents' } })
+      const button = screen.getByRole('button', { name: revoke ? /revoke/i : /reject/i })
+      fireEvent.click(button)
+      expect(input).toBeDisabled()
+      expect(button).toBeDisabled()
+      pending.reject(new Error('offline'))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Try again')
+      expect(input).toBeEnabled()
+      expect(input).toHaveValue('Expired documents')
+      expect(button).toBeEnabled()
+      expect(mockRefresh).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(['verify', 'reject'])('refreshes and disables a stale %s action on 404', async action => {
+    const error = new ApiError('Claim not found or already resolved', 404)
+    const submit = action === 'verify' ? mockAdminVerify : mockAdminReject
+    submit.mockRejectedValueOnce(error)
+    const onDecision = vi.fn<(id: string) => void>()
+    render(
+      <TopicClaimReview
+        claim={makeClaim()}
+        onDecision={onDecision}
+      />,
+    )
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Insufficient evidence' } })
+    fireEvent.click(
+      screen.getByRole('button', { name: action === 'verify' ? /verify/i : /reject/i }),
+    )
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledOnce())
+    expect(onDecision).toHaveBeenCalledWith('claim-1234')
+    expect(mockOnError).toHaveBeenCalledWith(error, { fallback: expect.any(String) })
+    expect(screen.getByRole('button', { name: /verify/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /reject/i })).toBeDisabled()
   })
 
   it('announces a failed verification', async () => {
