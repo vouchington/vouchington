@@ -187,7 +187,8 @@ describe('DomainVerificationPanel', () => {
 
   it('routes errors through onError on submitForManualReview failure', async () => {
     const error = new Error('Submit failed')
-    mockSubmitForManualReview.mockRejectedValueOnce(error)
+    const submission = Promise.withResolvers<never>()
+    mockSubmitForManualReview.mockReturnValueOnce(submission.promise)
 
     render(
       <DomainVerificationPanel
@@ -203,12 +204,17 @@ describe('DomainVerificationPanel', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: /submit for review/i }))
 
+    const field = screen.getByRole('textbox')
+    expect(field).toBeDisabled()
+    submission.reject(error)
     await waitFor(() =>
       expect(mockOnError).toHaveBeenCalledWith(
         error,
         expect.objectContaining({ display: 'inline', fallback: 'Failed to submit for review' }),
       ),
     )
+    expect(field).toBeEnabled()
+    expect(field).toHaveValue('We operate this.')
   })
 
   it('calls issueVerificationToken when Generate token is clicked', async () => {

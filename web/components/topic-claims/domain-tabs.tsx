@@ -45,7 +45,7 @@ export function DomainTabs({
       data-pw='domain-tabs-generate-verification-token'
       onClick={onIssueToken}
       loading={loading === 'issue'}
-      disabled={loading === 'issue'}
+      disabled={loading !== null}
       size='sm'
     >
       {loading === 'issue'
@@ -59,16 +59,25 @@ export function DomainTabs({
       <TabsList>
         {hasHostname ? (
           <>
-            <TabsTrigger value='dns'>
+            <TabsTrigger
+              value='dns'
+              disabled={loading !== null}
+            >
               {t('extracted.topicClaims.domainTabs.dnsTxtRecord_3ffe1b35')}
             </TabsTrigger>
-            <TabsTrigger value='well-known'>
+            <TabsTrigger
+              value='well-known'
+              disabled={loading !== null}
+            >
               {t('extracted.topicClaims.domainTabs.wellKnownFile_6ca0a254')}
             </TabsTrigger>
           </>
         ) : null}
         {!submitted && (
-          <TabsTrigger value='manual'>
+          <TabsTrigger
+            value='manual'
+            disabled={loading !== null}
+          >
             {t('extracted.topicClaims.domainTabs.submitEvidence_f51e2900')}
           </TabsTrigger>
         )}
@@ -128,6 +137,7 @@ export function DomainTabs({
               : t('extracted.topicClaims.domainTabs.thisTopicHasNoDomainSubmit_83d30597')}
           </p>
           <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- DomainVerificationPanel holds the guard
+            disabled={loading !== null}
             value={evidence}
             onChange={e => onEvidenceChange(e.target.value)}
             placeholder={t(
@@ -140,7 +150,7 @@ export function DomainTabs({
             data-pw='domain-tabs-submit-for-review'
             onClick={onManualSubmit}
             loading={loading === 'manual'}
-            disabled={loading === 'manual' || !evidence.trim()}
+            disabled={loading !== null || !evidence.trim()}
           >
             {loading === 'manual'
               ? t('extracted.topicClaims.domainTabs.submitting_64115d5b')
