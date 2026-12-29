@@ -36,7 +36,9 @@ skipped cells, empty data, or 📄 unless the mismatch is itself a docs bug.
 
 For parallel QA across worktrees on one host, stagger
 `./dev/initialize web` runs. They share a resource lock. If setup reports a holder PID and no
-`.initialized` marker, check `ps -p <PID>`. Wait for a live holder to finish. If the holder
+`.initialized` marker, check `ps -p <PID>`. If the summary says `PID unknown`, use the number
+from the earlier `another worktree operation is running (PID …)` line. An unknown PID alone
+does not mean the lock is stale. Wait for a live holder to finish. If the holder
 is gone and the lock remains, run `./dev/unstick-locks` before retrying the initializer.
 Once initialized, suites can run concurrently on their own Worker ports and disposable databases.
 
@@ -131,6 +133,9 @@ dev servers with `./dev/stop-services --keep-valkey` first. Run related suites i
 If unrelated controls disappear, check the final URL for a login redirect. A saved sign-in
 can expire during a long run. Rerun the affected specs in a small batch with the setup project
 and compare with the original order before attributing a failure to the site.
+For specs using `AUTH_STATE`, look for `/login?next=` or “Sign in or create account” in
+`test-results/*/error-context.md`. Save the failing spec locations before rerunning, since
+Playwright clears that output directory. A retry with `--no-deps` alone reuses the saved login.
 
 Playwright builds Storybook into `web/storybook-static/`. Leave the output in place when
 running `pnpm run dep-cruise:web`. The check follows source stories in `web/storybook/`

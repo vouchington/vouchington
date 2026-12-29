@@ -1,5 +1,15 @@
 import { execFile } from 'node:child_process'
-import { access, chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import {
+  access,
+  chmod,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
@@ -160,5 +170,29 @@ describe('dev shell CLI contracts', () => {
       'db-clean ',
       'pnpm run db:migrate',
     ])
+  })
+})
+
+describe('worktree resource lock diagnostics', () => {
+  it.each([
+    [null, 'has disappeared'],
+    ['unknown', 'Could not identify'],
+    [String(process.pid), `ps -p ${process.pid}`],
+  ] as const)('gives actionable advice for holder %s', async (pid, advice) => {
+    const home = await makeTempDir('lock-diagnostic-')
+    const root = join(home, '.voucha', 'worktree-resource-operations')
+    await mkdir(root, { recursive: true })
+    if (pid !== null) {
+      await writeFile(join(root, 'holder'), pid)
+      await symlink('holder', join(root, 'lock'))
+    }
+    const { stderr } = await execFileAsync(
+      '/bin/bash',
+      ['-c', 'source dev/lib/worktree-resource-env.sh && worktree_resource_report_lock_holder'],
+      { cwd: repoRoot, env: { ...process.env, HOME: home } },
+    )
+    expect(stderr).toContain(advice)
+    expect(stderr).toContain('.initialized')
+    expect(stderr.includes('ps -p')).toBe(pid === String(process.pid))
   })
 })
