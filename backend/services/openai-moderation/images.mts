@@ -166,20 +166,9 @@ async function handleLateQuarantineIfDeleted(
   `)
 }
 
+/** Only a missing source key. A missing bucket is also a 404, and must be retried instead. */
 function isMissingS3ObjectError(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false
-  const record = err as {
-    name?: string
-    Code?: string
-    $metadata?: { httpStatusCode?: number }
-  }
-  return (
-    record.name === 'NoSuchKey' ||
-    record.name === 'NotFound' ||
-    record.Code === 'NoSuchKey' ||
-    record.Code === 'NotFound' ||
-    record.$metadata?.httpStatusCode === 404
-  )
+  return err instanceof Error && err.name === 'NoSuchKey'
 }
 
 async function enqueueImageEmbeddingsBatch(): Promise<void> {
