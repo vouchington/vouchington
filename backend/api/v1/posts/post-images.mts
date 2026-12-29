@@ -42,12 +42,15 @@ app.route('/api/v1/posts/:idOrSlug/images').put(async (ctx: Context) => {
   ctx.assert(await getRouteAccessPost(post, root), 404, 'Post not found')
   ctx.assert(currentUserCanUpdatePost(currentUser, post), 403, 'Forbidden')
 
-  const body = (await parseJsonBody(ctx, '1mb')) as { images: PostImageInput[] }
+  const body = (await parseJsonBody(ctx, '1mb')) as {
+    images: PostImageInput[]
+    expected_images: PostImageInput[]
+  }
   validateRequestContract(ctx, 'PUT:/api/v1/posts/:idOrSlug/images', {
     body,
     path: ctx.params,
   })
 
-  const result = await setPostImages(currentUser, post, body.images)
+  const result = await setPostImages(currentUser, post, body.images, body.expected_images)
   ctx.json({ images: result })
 })

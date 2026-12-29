@@ -150,6 +150,7 @@ export function usePostFormSubmit({
         STRUCTURED_DATA_FIELD_REQUIRED: t('shared.experienceForm.submitInvalid'),
         STRUCTURED_DATA_INVALID: t('shared.experienceForm.submitInvalid'),
         [IMAGE_PLACEMENT_LIMIT_REACHED]: t(IMAGE_PLACEMENT_LIMIT_MESSAGE),
+        POST_IMAGES_CHANGED: t('shared.postImageConflict'),
         POST_IMAGE_LIMIT_REACHED: t('shared.postImageLimit'),
         POST_CATEGORY_LIMIT_REACHED: t('shared.postCategoryLimit'),
         ...getPostMarkdownLimitDisplayMessages(t, err),

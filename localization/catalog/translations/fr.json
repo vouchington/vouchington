@@ -7844,6 +7844,7 @@
 {"id":"copy.shared.postDeletion.removed","value":"Publication retirée de la communauté. Son auteur peut faire appel. Pour la supprimer définitivement, supprimez-la à nouveau."},
 {"id":"copy.shared.postDeletion.summary","value":"Éléments supprimés : {deleted}. Publications retirées de la communauté : {removed}."},
 {"id":"copy.shared.postDeletion.website","value":"Publication retirée de la communauté. Son auteur peut faire appel. Pour la supprimer définitivement, choisissez à nouveau Supprimer sur le site."},
+{"id":"copy.shared.postImageConflict","value":"Votre publication a été enregistrée, mais les photos ont changé dans un autre onglet. Copiez vos modifications de légende avant de recharger la page."},
 {"id":"copy.shared.postImageUpdateLimit","value":"Votre publication a été enregistrée, mais ses images n’ont pas pu être mises à jour. Cette publication a atteint sa limite d’images. Supprimez-en une, puis réessayez."},
 {"id":"copy.shared.postSort.followedFirst","value":"D’abord les personnes que vous suivez"},
 {"id":"copy.shared.postTitleLimit","value":"Le titre doit comporter au maximum 255 caractères"},

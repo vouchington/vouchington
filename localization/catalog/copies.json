@@ -7850,6 +7850,7 @@
 {"descriptor":null,"id":"copy.shared.postDeletion.removed"},
 {"descriptor":null,"id":"copy.shared.postDeletion.summary"},
 {"descriptor":null,"id":"copy.shared.postDeletion.website"},
+{"descriptor":null,"id":"copy.shared.postImageConflict"},
 {"descriptor":null,"id":"copy.shared.postImageUpdateLimit"},
 {"descriptor":null,"id":"copy.shared.postSort.followedFirst"},
 {"descriptor":null,"id":"copy.shared.postTitleLimit"},

@@ -48,7 +48,12 @@ describe('image placements', () => {
     const secondPlacement = (await getPostImages(secondPostId))[0]!
     const firstPost = (await getPostByAny(firstPostId, { readOnly: false })) as Post
 
-    await setPostImages(creator, firstPost, [{ image_id: replacementImageId, order_index: 0 }])
+    await setPostImages(
+      creator,
+      firstPost,
+      [{ image_id: replacementImageId, order_index: 0 }],
+      [originalPlacement],
+    )
 
     await expect(
       getImagePlacementForCopyright(originalPlacement.placement_id),
@@ -95,7 +100,12 @@ describe('image placements', () => {
     const first = (await getPostImages(firstPostId))[0]!
     const second = (await getPostImages(secondPostId))[0]!
     const firstPost = (await getPostByAny(firstPostId, { readOnly: false })) as Post
-    await setPostImages(creator, firstPost, [{ image_id: replacementImageId, order_index: 0 }])
+    await setPostImages(
+      creator,
+      firstPost,
+      [{ image_id: replacementImageId, order_index: 0 }],
+      [first],
+    )
     const missingId = randomUUID()
 
     const placements = await getImagePlacementsForCopyright([
@@ -150,12 +160,13 @@ describe('image placements', () => {
     const imageId = await insertTestImage(creator.id)
     const post = (await getPostByAny(postId, { readOnly: false })) as Post
 
-    await setPostImages(creator, post, [{ image_id: imageId, order_index: 0 }])
+    const images = [{ image_id: imageId, order_index: 0 }]
+    await setPostImages(creator, post, images, [])
     const initial = (await getPostImages(postId))[0]!
-    await setPostImages(creator, post, [{ image_id: imageId, order_index: 0 }])
+    await setPostImages(creator, post, images, images)
     const unchanged = (await getPostImages(postId))[0]!
-    await setPostImages(creator, post, [])
-    await setPostImages(creator, post, [{ image_id: imageId, order_index: 0 }])
+    await setPostImages(creator, post, [], images)
+    await setPostImages(creator, post, images, [])
     const reattached = (await getPostImages(postId))[0]!
 
     expect(unchanged).toMatchObject({

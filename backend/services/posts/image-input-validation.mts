@@ -2,7 +2,7 @@ import { getPostContentLimitsConfig } from '@services/post-content-limits'
 import type { PostImageInput } from './images-types.mts'
 import { createCodedError } from '@vouchington/sentry'
 import { POST_IMAGE_LIMIT_REACHED } from '@modules/on-error/error-codes'
-import { read } from '@data-stores/psql'
+import { read, type TransactionQuery } from '@data-stores/psql'
 import { isUUID } from '@modules/utils'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
@@ -11,10 +11,11 @@ async function assertImagesExistForUser(
   imageIds: string[],
   userId: string,
   isAdmin: boolean,
+  query?: TransactionQuery,
 ): Promise<void> {
   if (imageIds.length === 0) return
 
-  const { rows } = await read<{
+  const { rows } = await (query ?? read)<{
     id: string
     created_by_id: string
   }>(sql`/* assertImagesExistForUser */
@@ -44,6 +45,7 @@ export async function validatePostImageInputs(
   images: PostImageInput[],
   userId: string,
   isAdmin: boolean,
+  query?: TransactionQuery,
 ): Promise<void> {
   if (images.length > getPostContentLimitsConfig().post_images_max)
     throw createCodedError(400, 'Post image limit reached', POST_IMAGE_LIMIT_REACHED)
@@ -74,6 +76,6 @@ export async function validatePostImageInputs(
   }
 
   if (imageIds.length > 0) {
-    await assertImagesExistForUser(imageIds, userId, isAdmin)
+    await assertImagesExistForUser(imageIds, userId, isAdmin, query)
   }
 }

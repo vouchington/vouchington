@@ -109,7 +109,7 @@ async function runReplaceImages() {
     await runAndCapture(
       scenario,
       async () => {
-        const saved = await setPostImages(seedUser, post, replacement)
+        const saved = await setPostImages(seedUser, post, replacement, original)
         const persisted = await readPostImageRows(postId)
         const placements = await readPostImagePlacements(postId)
         assert.deepEqual(persisted, replacement)

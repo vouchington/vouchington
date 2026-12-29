@@ -13,7 +13,12 @@ describe('post image update delivery recovery', () => {
   it('clears attachments without publishing an edge denial', async () => {
     const fixture = await createTestPostDeliveryFixture()
 
-    await setPostImages(fixture.user, fixture.post, [])
+    await setPostImages(
+      fixture.user,
+      fixture.post,
+      [],
+      [{ image_id: fixture.imageId, order_index: 0 }],
+    )
 
     await expect(getPostImages(fixture.postId)).resolves.toEqual([])
     expect(fixture.edge.put).not.toHaveBeenCalled()
@@ -27,9 +32,12 @@ describe('post image update delivery recovery', () => {
     const { result, error } = await withPostgresQueryFailureForTest(
       '/* setPostImages:moderationContentSha */',
       () =>
-        setPostImages(fixture.user, fixture.post, [
-          { image_id: replacementImageId, order_index: 0 },
-        ]).catch((err: unknown) => err),
+        setPostImages(
+          fixture.user,
+          fixture.post,
+          [{ image_id: replacementImageId, order_index: 0 }],
+          before,
+        ).catch((err: unknown) => err),
     )
 
     expect(result).toBe(error)

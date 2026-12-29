@@ -39,7 +39,7 @@ async function approvedImagePost() {
     { image_id: first, order_index: 0, caption: 'Front' },
     { image_id: second, order_index: 1 },
   ]
-  const saved = await setPostImages(creator, post, images)
+  const saved = await setPostImages(creator, post, images, [])
   await setPostClearanceStatus(postId, 'approved', creator.id)
   return { creator, post, images, saved, other }
 }
@@ -63,10 +63,12 @@ describe('setPostImages with the images already saved', () => {
       countListenerJobs(post.id),
     ])
 
-    const resent = await setPostImages(creator, post, [
-      images[1]!,
-      { ...images[0]!, caption: '  Front ' },
-    ])
+    const resent = await setPostImages(
+      creator,
+      post,
+      [images[1]!, { ...images[0]!, caption: '  Front ' }],
+      images,
+    )
 
     expect(resent).toEqual(saved)
     await expect(getTestPostClearanceState(post.id)).resolves.toEqual(clearance)
@@ -94,7 +96,7 @@ describe('setPostImages with the images already saved', () => {
   ])('resets clearance when %s', async (_label, change) => {
     const fixture = await approvedImagePost()
 
-    await setPostImages(fixture.creator, fixture.post, change(fixture))
+    await setPostImages(fixture.creator, fixture.post, change(fixture), fixture.images)
 
     await expect(getTestPostClearanceState(fixture.post.id)).resolves.toMatchObject({
       approved_at: null,
@@ -105,7 +107,7 @@ describe('setPostImages with the images already saved', () => {
     const { creator, post, images } = await approvedImagePost()
     await setPostLLMModerationContentSha256(post.id, Buffer.alloc(32, 9))
 
-    await setPostImages(creator, post, images)
+    await setPostImages(creator, post, images, images)
 
     await expect(getTestPostClearanceState(post.id)).resolves.toMatchObject({ approved_at: null })
   })
@@ -114,7 +116,7 @@ describe('setPostImages with the images already saved', () => {
     const { creator, post, images } = await approvedImagePost()
     await retireTestPostImagePlacements(post.id)
 
-    await setPostImages(creator, post, images)
+    await setPostImages(creator, post, images, images)
 
     await expect(getTestPostClearanceState(post.id)).resolves.toMatchObject({ approved_at: null })
   })
@@ -124,11 +126,11 @@ describe('setPostImages with the images already saved', () => {
     const replacement = [images[0]!, { image_id: other, order_index: 1 }]
     const enqueueError = new Error('enqueue failed')
     interceptNextEntityListenerAdd(async () => {
-      await setPostImages(creator, post, replacement)
+      await setPostImages(creator, post, replacement, replacement)
       throw enqueueError
     })
 
-    await expect(setPostImages(creator, post, replacement)).rejects.toThrow(enqueueError)
+    await expect(setPostImages(creator, post, replacement, images)).rejects.toThrow(enqueueError)
 
     await expect(getPostImages(post.id)).resolves.toMatchObject([
       { image_id: replacement[0]!.image_id },

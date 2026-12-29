@@ -254,8 +254,8 @@ describe('posts client', () => {
       await expectApiWrapperCall({
         mock: mockPut,
         response: loadWebApiFixture('native.posts.images.placement.default'),
-        call: () => setPostImages('post-1', images),
-        expectedArgs: ['/api/v1/posts/post-1/images', { images }],
+        call: () => setPostImages('post-1', images, []),
+        expectedArgs: ['/api/v1/posts/post-1/images', { images, expected_images: [] }],
       })
     })
   })

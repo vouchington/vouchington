@@ -59,6 +59,7 @@ export const nativeModerationExportEndpointRegistry: Record<string, ManifestEndp
     method: 'PUT',
     path: '/api/v1/posts/00000000-0000-7000-8000-000000000801/images',
     requestBody: {
+      expected_images: [],
       images: [{ image_id: '00000000-0000-7000-8000-000000000802', order_index: 0, caption: '' }],
     },
   },

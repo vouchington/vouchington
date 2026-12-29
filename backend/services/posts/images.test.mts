@@ -47,7 +47,7 @@ describe('setPostImages', () => {
       images: [{ image_id: imageId, order_index: 0 }],
     })
     const enqueued = watchContentChangedEnqueues(postId)
-    await setPostImages(creator!, post, [{ image_id: imageId, order_index: 0 }])
+    await setPostImages(creator!, post, [{ image_id: imageId, order_index: 0 }], [])
     await expect(countPostImageRevisions(postId)).resolves.toBe(1)
     const spam = await enqueued.spam
     expect(spam.contentSha256.equals(content_sha256)).toBe(true)
@@ -73,7 +73,12 @@ describe('setPostImages', () => {
     const enqueueError = new Error('enqueue failed')
     interceptNextEntityListenerAdd(() => Promise.reject(enqueueError))
     await expect(
-      setPostImages(creator!, post, [{ image_id: replacementImageId, order_index: 0 }]),
+      setPostImages(
+        creator!,
+        post,
+        [{ image_id: replacementImageId, order_index: 0 }],
+        [{ image_id: originalImageId, order_index: 0 }],
+      ),
     ).rejects.toThrow(enqueueError)
     await expect(getPostImages(postId)).resolves.toMatchObject([
       { image_id: originalImageId, order_index: 0, caption: '' },
@@ -111,7 +116,7 @@ describe('setPostImages', () => {
     })
     const imageId = await insertTestImage(creator.id)
     const post = (await getPostByAny(postId, { readOnly: false })) as Post
-    await setPostImages(creator, post, [{ image_id: imageId, order_index: 0 }])
+    await setPostImages(creator, post, [{ image_id: imageId, order_index: 0 }], [])
     await expect(getTestPostClearanceState(postId)).resolves.toMatchObject({
       approved_at: null,
     })
@@ -157,7 +162,7 @@ describe('setPostImages', () => {
     const currentImageId = await insertTestImage(creator!.id)
     const staleImageId = await insertTestImage(creator!.id)
     const post = (await getPostByAny(postId, { readOnly: false })) as Post
-    await setPostImages(creator!, post, [{ image_id: currentImageId, order_index: 0 }])
+    await setPostImages(creator!, post, [{ image_id: currentImageId, order_index: 0 }], [])
     const currentHash = createPostModerationContent({
       ...post,
       images: [{ image_id: currentImageId, order_index: 0 }],

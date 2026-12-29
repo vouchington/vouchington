@@ -7850,6 +7850,7 @@
 {"id":"copy.shared.postDeletion.removed","value":"Post removed from the community. Its author can appeal. To delete it for good, delete it again."},
 {"id":"copy.shared.postDeletion.summary","value":"Deleted: {deleted}. Removed from the community: {removed}."},
 {"id":"copy.shared.postDeletion.website","value":"Post removed from the community. Its author can appeal. To delete it for good, use Delete again on the website."},
+{"id":"copy.shared.postImageConflict","value":"Your post was saved, but the photos changed in another tab. Copy your caption edits before reloading."},
 {"id":"copy.shared.postImageUpdateLimit","value":"Your post was saved, but its images could not be updated. This post has reached its image limit. Remove an image and try again."},
 {"id":"copy.shared.postSort.followedFirst","value":"Prioritize followed people"},
 {"id":"copy.shared.postTitleLimit","value":"Title must be 255 characters or fewer"},

@@ -1,3 +1,5 @@
+import { POST_IMAGES_CHANGED } from '@modules/on-error/error-codes'
+import { createCodedError } from '@vouchington/sentry'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import type { PostImagePlacement } from './image-placements.mts'
@@ -54,4 +56,47 @@ export async function findResentPostImages(
   if (!input.savedContentSha.equals(input.requestedContentSha)) return null
   const placed = await readPlacedPostImages(query, input.postId)
   return placed.length === input.savedImages.length ? placed : null
+}
+
+// Compare under the post lock, before replacing rows or reactivating placements.
+export async function readExpectedPostImages(
+  query: TransactionQuery,
+  postId: string,
+  expected: PostImageInput[],
+) {
+  // Only durable restrictions can explain an omitted row. A photo awaiting
+  // publication still belongs to the author and may have been added in another tab.
+  const { rows } = await query<
+    Pick<PostImagePlacement, 'image_id' | 'order_index' | 'caption'> & { withheld: boolean }
+  >(sql`/* setPostImages:previousImages */
+    SELECT pi.image_id, pi.order_index, pi.caption,
+      (placement.copyright_withheld_at IS NOT NULL
+        OR image.deleted_at IS NOT NULL
+        OR image.quarantine_pending_at IS NOT NULL
+        OR image.is_flagged_by_openai_omni_moderation IS TRUE) AS withheld
+    FROM post_images pi
+    JOIN images image ON image.id = pi.image_id
+    LEFT JOIN image_placements binding
+      ON binding.post_id = pi.post_id AND binding.image_id = pi.image_id
+    LEFT JOIN media_placements placement ON placement.id = binding.placement_id
+    WHERE pi.post_id = ${postId}
+    ORDER BY pi.order_index
+  `)
+  const baseline = expected
+    .toSorted((a, b) => a.order_index - b.order_index)
+    .map(image => ({
+      ...image,
+      image_id: image.image_id.toLowerCase(),
+      caption: image.caption ?? '',
+    }))
+  if (
+    !postImagesEqual(rows, baseline) &&
+    !postImagesEqual(
+      rows.filter(row => !row.withheld),
+      baseline,
+    )
+  ) {
+    throw createCodedError(409, 'Post images changed', POST_IMAGES_CHANGED)
+  }
+  return rows
 }

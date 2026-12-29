@@ -34,11 +34,17 @@ describe('image placement capacity protocol parity', () => {
     const request = createRequest()
     await request.authenticateAs(user)
     const images = [{ image_id: imageId, order_index: 0, caption: '' }]
-    await request.put(`/api/v1/posts/${ownedPosts[0]}/images`).send({ images }).expect(200)
-    await request.put(`/api/v1/posts/${ownedPosts[0]}/images`).send({ images }).expect(200)
+    await request
+      .put(`/api/v1/posts/${ownedPosts[0]}/images`)
+      .send({ images, expected_images: [] })
+      .expect(200)
+    await request
+      .put(`/api/v1/posts/${ownedPosts[0]}/images`)
+      .send({ images, expected_images: images })
+      .expect(200)
     const refused = await request
       .put(`/api/v1/posts/${ownedPosts[1]}/images`)
-      .send({ images })
+      .send({ images, expected_images: [] })
       .expect(400)
     expect(refused.body).toMatchObject({ code: 'IMAGE_PLACEMENT_LIMIT_REACHED' })
     const mcp = await callRejectedMcpTool(

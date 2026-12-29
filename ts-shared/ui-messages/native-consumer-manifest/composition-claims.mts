@@ -57,6 +57,7 @@ export const COMPOSITION_CLAIMS = [
   { key: 'shared.characterLimit', consumers: ['dotnet', 'swift'], pending: true },
   // Both apps map POST_CATEGORY_LIMIT_REACHED to this message.
   { key: 'shared.postCategoryLimit', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.postImageConflict', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.postImageLimit', consumers: ['dotnet', 'swift'] },
   { key: 'shared.postImageLimitMax', consumers: ['dotnet', 'swift'] },
   { key: 'shared.postTitleLimit', consumers: ['dotnet', 'swift'], pending: true },

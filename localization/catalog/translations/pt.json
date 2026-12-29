@@ -7844,6 +7844,7 @@
 {"id":"copy.shared.postDeletion.removed","value":"Publicação removida da comunidade. O autor pode recorrer. Para excluí-la de vez, exclua-a novamente."},
 {"id":"copy.shared.postDeletion.summary","value":"Itens excluídos: {deleted}. Publicações removidas da comunidade: {removed}."},
 {"id":"copy.shared.postDeletion.website","value":"Publicação removida da comunidade. O autor pode recorrer. Para excluí-la de vez, selecione Excluir novamente no site."},
+{"id":"copy.shared.postImageConflict","value":"Sua publicação foi salva, mas as fotos mudaram em outra aba. Copie as alterações das legendas antes de recarregar a página."},
 {"id":"copy.shared.postImageUpdateLimit","value":"Sua publicação foi salva, mas as imagens não puderam ser atualizadas. Esta publicação atingiu o limite de imagens. Remova uma e tente novamente."},
 {"id":"copy.shared.postSort.followedFirst","value":"Primeiro as pessoas que você segue"},
 {"id":"copy.shared.postTitleLimit","value":"O título deve ter no máximo 255 caracteres"},

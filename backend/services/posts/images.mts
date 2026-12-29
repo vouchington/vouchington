@@ -1,3 +1,4 @@
+import { validatePostImageInputs } from './image-input-validation.mts'
 import { isForeignKeyViolation } from '@vouchington/postgres'
 import { beginTransaction } from '@data-stores/psql'
 import type { PrivateUser } from '@services/users/types'
@@ -28,28 +29,39 @@ export type { PostImageInput } from './images-types.mts'
 
 export { getPostImages } from './post-image-read.mts'
 type PostImage = PostImagePlacement
-type PersistedPostImage = Pick<PostImage, 'image_id' | 'order_index' | 'caption'>
 export async function setPostImages(
   currentUser: PrivateUser,
   post: Post,
-  images: PostImageInput[],
+  requestedImages: PostImageInput[],
+  expectedImages: PostImageInput[],
 ): Promise<PostImage[]> {
+  const images = requestedImages.map(image => ({
+    ...image,
+    image_id: image.image_id.toLowerCase(),
+  }))
   await assertPostImagesCanBeUpdated(currentUser, post, images)
+  const imageIds = images.map(image => image.image_id)
   let deliveryPrepared = false
   async function savePostImagesInTransaction() {
     await using query = await beginTransaction()
     async function saveImageRows() {
-      await lockPostImageAdmission(
+      const { postState, previousImages } = await prepareLockedPostImageUpdate(
         query,
-        images.map(image => image.image_id),
-      )
-      await assertPostImagePlacementCapacity(
         post.id,
-        images.map(image => image.image_id),
-        query,
+        expectedImages,
       )
+      await runSequentially([
+        () =>
+          validatePostImageInputs(
+            images,
+            currentUser.id,
+            currentUser.roles.includes('administrator'),
+            query,
+          ),
+        () => lockPostImageAdmission(query, imageIds),
+        () => assertPostImagePlacementCapacity(post.id, imageIds, query),
+      ])
       deliveryPrepared = true
-      const postState = await prepareLockedPostImageUpdate(query, post.id)
       const {
         title,
         markdown,
@@ -66,14 +78,6 @@ export async function setPostImages(
         clearance_private_note,
         clearance_platform_override,
       } = postState
-      const { rows: previousImages } =
-        await query<PersistedPostImage>(sql`/* setPostImages:previousImages */
-      SELECT image_id, order_index, caption
-      FROM post_images
-      WHERE post_id = ${post.id}
-      ORDER BY order_index
-    `)
-
       const { content_sha256: moderationSha } = createPostModerationContent({
         title,
         markdown,
@@ -100,7 +104,7 @@ export async function setPostImages(
         INSERT INTO post_images (post_id, image_id, order_index, caption)
         SELECT ${post.id}, image_id, order_index, caption
         FROM UNNEST(
-          ${images.map(img => img.image_id)}::uuid[],
+          ${imageIds}::uuid[],
           ${images.map(img => img.order_index)}::int[],
           ${images.map(img => img.caption?.trim() ?? '')}::text[]
         ) AS t(image_id, order_index, caption)
@@ -110,13 +114,7 @@ export async function setPostImages(
       let rows: PostImage[] = []
       let revisionId = ''
       await runSequentially([
-        () =>
-          syncPostImagePlacements(
-            post.id,
-            images.map(image => image.image_id),
-            query,
-            { capacityChecked: true },
-          ),
+        () => syncPostImagePlacements(post.id, imageIds, query, { capacityChecked: true }),
         () =>
           query(sql`/* setPostImages:moderationContentSha */
       UPDATE posts
@@ -178,7 +176,7 @@ export async function setPostImages(
       if (deliveryPrepared) {
         await repairFailedImageDeliveryMutation({
           postIds: [post.id],
-          imageIds: images.map(image => image.image_id),
+          imageIds,
         }).catch(onError)
       }
       if (isForeignKeyViolation(err)) {
@@ -190,7 +188,7 @@ export async function setPostImages(
   )
   await completePostImageUpdate({
     postId: post.id,
-    imageIds: images.map(image => image.image_id),
+    imageIds,
     rollback,
   })
   return savedImages
