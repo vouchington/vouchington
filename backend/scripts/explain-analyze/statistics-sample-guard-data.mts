@@ -76,7 +76,7 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
   moderation_appeal_resolution_runs: ['feeds-search'],
   moderation_reports: ['notifications-memberships'],
   post_review_topic_ratings: ['topics-retention'],
-  post_topic_alias_sources: ['topics-retention'],
+  post_topic_alias_sources: ['copyright-recovery'],
   posts: [
     'copyright-recovery',
     'embeddings-capacity',
@@ -98,13 +98,13 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
   relation__topic__publisher_type__topic: ['embeddings-capacity', 'notifications-memberships'],
   relation__user__follow__rss_feed: ['feeds-search'],
   relation__user__proxy_follow__community: ['feeds-search'],
-  rss_feed_item_categories: ['topics-retention'],
+  rss_feed_item_categories: ['copyright-recovery'],
   rss_feed_item_sources: [
+    'copyright-recovery',
     'embeddings-capacity',
     'feeds-search',
     'notifications-memberships',
     'posts-moderation',
-    'topics-retention',
   ],
   rss_feed_items: [
     'copyright-recovery',
@@ -112,7 +112,6 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
     'feeds-search',
     'notifications-memberships',
     'posts-moderation',
-    'topics-retention',
   ],
   topics: [
     'copyright-recovery',
@@ -120,7 +119,6 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
     'feeds-search',
     'notifications-memberships',
     'posts-moderation',
-    'topics-retention',
   ],
   url_hostnames: ['embeddings-capacity', 'notifications-memberships'],
   urls: ['feeds-search', 'topics-retention'],
