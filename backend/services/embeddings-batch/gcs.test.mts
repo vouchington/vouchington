@@ -1,10 +1,11 @@
 import { createGcsTestBucket } from '@voucha/test-helpers/gcs-emulator'
+import { getGcsEmulatorEndpoint } from '@voucha/test-helpers/gcs-emulator-endpoint'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, inject, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { withMockAgentDefaultFetchForTest } from '@voucha/test-helpers/provider-http'
 import { uploadGcsFile, uploadGcsImage, listGcsOutputs, downloadGcsObject } from './gcs.mts'
@@ -28,10 +29,7 @@ describe('GCS batch storage', () => {
   })
 
   it('streams batch input and image objects through the real GCS emulator API', async () => {
-    const endpoint = process.versions.bun
-      ? process.env.BUN_TEST_GCS_ENDPOINT
-      : inject('gcsEmulator').endpoint
-    if (!endpoint) throw new Error('Missing GCS emulator endpoint')
+    const endpoint = getGcsEmulatorEndpoint()
     const bucket = `gemini-${randomUUID()}`
     await createGcsTestBucket(endpoint, bucket)
     const fixture = createVertexHttpFixture()

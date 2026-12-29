@@ -1,8 +1,9 @@
 import type { GenerateJsonRequest } from '@vouchington/ai/providers'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { describe, expect, inject, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createGcsTestBucket } from '@voucha/test-helpers/gcs-emulator'
+import { getGcsEmulatorEndpoint } from '@voucha/test-helpers/gcs-emulator-endpoint'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { downloadGcsObject, uploadGcsFile } from './gcs.mts'
 import { pollGeminiTextBatch, submitGeminiTextBatch } from './gemini-text.mts'
@@ -35,7 +36,7 @@ describe('Gemini text batches', () => {
     ['JOB_STATE_CANCELLED', 'cancelled_at'],
   ])('preserves billed results and identifies omitted keys for %s', async (state, status) => {
     onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
-    const { endpoint } = inject('gcsEmulator')
+    const endpoint = getGcsEmulatorEndpoint()
     const bucket = `gemini-${randomUUID()}`
     await createGcsTestBucket(endpoint, bucket)
     const fixture = createVertexHttpFixture({ gcsEmulator: true })
