@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+import { declaredResponseContracts } from './declared-response-contracts.mts'
+import { findUndeclaredFields, shapesOf, type ContractNode } from './response-contract-fields.mts'
+
+const routes = [
+  'communities',
+  'communities/:/applications',
+  'communities/:/applications/:',
+  'communities/:/invites',
+  'communities/:/list-items/domains',
+  'communities/:/list-items/posts',
+  'communities/:/list-items/rss-feeds',
+  'communities/:/list-items/topics',
+  'communities/:/list-items/urls',
+  'communities/:/members',
+  'communities/:/posts',
+  'communities/:/posts/pending',
+]
+
+type Probe = { path: string; value: unknown }
+
+// Follow each branch separately so a recursive reference cannot hide a sibling use.
+function* probes(node: ContractNode, path = '', ancestors = new Set<unknown>()): Generator<Probe> {
+  if (ancestors.has(node.schema)) return
+  const seen = new Set(ancestors).add(node.schema)
+  for (const shape of shapesOf(node, new Set())) {
+    if (shape.kind === 'array') {
+      for (const item of shape.items) {
+        for (const probe of probes(item, `${path}[]`, seen)) {
+          yield { path: probe.path, value: [probe.value] }
+        }
+      }
+    }
+    if (shape.kind !== 'object') continue
+    if (path && !shape.extra.length) {
+      yield { path: `${path}.unexpected`, value: { unexpected: true } }
+    }
+    for (const [key, child] of Object.entries(shape.properties)) {
+      for (const probe of probes(child, `${path}.${key}`, seen)) {
+        yield { path: probe.path, value: { [key]: probe.value } }
+      }
+    }
+    for (const child of shape.extra) {
+      for (const probe of probes(child, `${path}{*}`, seen)) {
+        yield { path: probe.path, value: { example: probe.value } }
+      }
+    }
+  }
+}
+
+describe('nested GET response fields', () => {
+  it.each(routes)('checks every closed object in %s', route => {
+    const nodes = declaredResponseContracts().get(`GET:/api/v1/${route}`) ?? []
+    const json = nodes.filter(node => node.format === 'json-schema')
+    expect(json.length).toBeGreaterThan(0)
+    let checked = 0
+    const missed = new Set<string>()
+    for (const node of json) {
+      for (const { path, value } of probes(node)) {
+        checked++
+        if (!findUndeclaredFields(nodes, value).includes(path)) missed.add(path)
+      }
+    }
+    expect(checked).toBeGreaterThan(0)
+    expect([...missed]).toEqual([])
+  })
+})
