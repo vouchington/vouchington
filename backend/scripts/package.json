@@ -17,7 +17,9 @@
       "import": "./*.mts",
       "default": "./*.mts"
     },
-    "./login-as/*": null,
+    "./login-as/*": {
+      "default": null
+    },
     "./seeds/login-as": null,
     "./*.test.mts": null,
     "./*/__tests__/*": null

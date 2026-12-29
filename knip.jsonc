@@ -86,7 +86,6 @@
     "backend/scripts": {
       "entry": [
         "generate-mcp-catalog.mts",
-        "login-as/run.mts",
         "explain-analyze/run.mts",
         "explain-analyze/analyze.mts",
         "explain-analyze/dump.mts",
