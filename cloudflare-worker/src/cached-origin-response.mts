@@ -47,7 +47,7 @@ export const finalizeCachedOriginResponse = async (
     return withHeaders(originResponse, NO_STORE_HEADERS)
   }
   const ttlSeconds = getCacheTtlSecondsForAudience(
-    html ? 'anon' : input.audience,
+    input.audience,
     input.pathname,
     WORKER_REQUEST_CONFIG,
   )
@@ -60,7 +60,10 @@ export const finalizeCachedOriginResponse = async (
     ? [input.cacheTagOverride]
     : [...deriveCacheTags(input.pathname, tagContext), LEGAL_REMOVAL_TAG]
   return finalizeEdgeCachedOriginResponse(originResponse, {
-    cacheControl: html ? { staleWhileRevalidateFactor: 0, staleIfErrorSeconds: 0 } : undefined,
+    cacheControl:
+      html && input.audience === 'anon'
+        ? { staleWhileRevalidateFactor: 0, staleIfErrorSeconds: 0 }
+        : undefined,
     ttlSeconds,
     tags,
     internalVaryHeader: INTERNAL_CACHE_VARY_HEADER,

@@ -16,11 +16,12 @@ function documentResponse(extra: Record<string, string> = {}, status = 200) {
 }
 
 describe('signed-out HTML', () => {
-  it.each(['anon', 'bot'] as const)('keeps public HTML for 30 seconds for %s', async audience => {
+  it.each([
+    ['anon', 'public, max-age=30, stale-while-revalidate=0, stale-if-error=0'],
+    ['bot', 'public, max-age=86400, stale-while-revalidate=172800, stale-if-error=86400'],
+  ] as const)('applies the HTML freshness and stale policy for %s', async (audience, policy) => {
     const response = await finalizeCachedOriginResponse(documentResponse(), { ...input, audience })
-    expect(response.headers.get('cache-control')).toBe(
-      'public, max-age=30, stale-while-revalidate=0, stale-if-error=0',
-    )
+    expect(response.headers.get('cache-control')).toBe(policy)
     expect(await response.text()).toBe('<main>Posts</main>')
   })
 

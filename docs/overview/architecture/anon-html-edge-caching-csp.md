@@ -58,8 +58,10 @@ on that path. Requests with a token query parameter keep Next.js's private defau
 the email unsubscribe form can include the token. RSC requests bypass shared storage.
 
 The Worker accepts public 200 HTML with a configured placeholder, supported Vary dimensions
-and no Set-Cookie. Signed-out visitors and crawlers each get 30 seconds of freshness with
-no stale serving. Browser HTML remains no-store. The server resolves signed-out sections
+and no Set-Cookie. Visitor HTML stays fresh for 30 seconds with no stale serving.
+Crawler HTML stays fresh for one day and keeps the existing stale windows of two days
+during revalidation and one day on error. Browser HTML remains no-store.
+The server resolves signed-out sections
 before sending the page. If an optional read fails, the page can omit that section and
 still be cached. The Worker makes its decision from headers and status alone.
 

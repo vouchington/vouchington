@@ -7,7 +7,8 @@ See [docs/overview/architecture/caching-strategy.md](../../architecture/caching-
 Key points for this worker:
 
 - The Worker stores [public HTML fills](../../architecture/anon-html-edge-caching-csp.md#admission-of-dynamic-documents)
-  for 30 seconds for both signed-out readers and crawlers. The web proxy declares them public.
+  for 30 seconds without stale serving for signed-out readers. Crawler copies keep their one-day
+  lifetime and the usual stale serving during revalidation or on error.
 - CSP is not stored in shared cache entries; web responses receive the current request's CSP after
   cache lookup
 

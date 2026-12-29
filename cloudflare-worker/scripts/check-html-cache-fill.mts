@@ -26,13 +26,20 @@ export async function checkHtmlCacheFill(port: number, send: typeof fetch = fetc
         'public',
         `${pathname}: Origin Cache-Control was ${response.headers.get('cache-control')}`,
       )
+      const audience = pathname === '/plans' ? 'bot' : 'anon'
       const shared = await finalizeCachedOriginResponse(response, {
-        audience: pathname === '/plans' ? 'bot' : 'anon',
+        audience,
         env: { CACHE_PLACEHOLDER_NONCE: placeholder },
         pathname,
         target: 'web',
       })
-      assert.match(shared.headers.get('cache-control') ?? '', /^public, max-age=30,/, pathname)
+      assert.equal(
+        shared.headers.get('cache-control'),
+        audience === 'bot'
+          ? 'public, max-age=86400, stale-while-revalidate=172800, stale-if-error=86400'
+          : 'public, max-age=30, stale-while-revalidate=0, stale-if-error=0',
+        pathname,
+      )
       assert.equal(shared.headers.get('cache-tag'), 'html,legal-removal')
       const html = await shared.text()
       assert.ok(html.includes(`nonce="${placeholder}"`), 'Expected placeholder in HTML')
