@@ -60,6 +60,8 @@ describe('reserved platform budget shard', () => {
     ['no coverage', 1],
     ['pull request', 1],
     ['reserved with coverage', 0],
+    ['reserved partial', 1],
+    ['reserved truncated', 1],
     ['reserved without coverage', 0],
     ['reserved with ordinary files', 1],
   ] as const)('checks reports and preserves the exit code for %s', (mode, status) => {
@@ -81,6 +83,11 @@ describe('reserved platform budget shard', () => {
               for file in one.test.mts two.test.mts; do
                 mkdir -p "$3/$file"
                 [ "$MODE" != missing ] || continue
+                if [ "$MODE" = "reserved partial" ] && [ "$file" = two.test.mts ]; then return 1; fi
+                if [ "$MODE" = "reserved truncated" ] && [ "$file" = two.test.mts ]; then
+                  printf '<testsuites>' > "$3/$file/report.junit.xml"
+                  return 1
+                fi
                 name=$file
                 skipped=0
                 tests=1
@@ -118,7 +125,11 @@ describe('reserved platform budget shard', () => {
             CI_SHARD_FILES: mode === 'reserved with ordinary files' ? 'ordinary.test.mts' : '',
             GITHUB_WORKSPACE: process.cwd(),
             VITEST_DIAGNOSTICS: '0',
-            VITEST_COVERAGE_ENABLED: String(mode === 'reserved with coverage'),
+            VITEST_COVERAGE_ENABLED: String(
+              mode === 'reserved with coverage' ||
+                mode === 'reserved partial' ||
+                mode === 'reserved truncated',
+            ),
             VITEST_JUNIT_OUTPUT_FILE: 'report.xml',
             VITEST_TIMINGS_REPORT_FILE: 'timings.json',
             DEADLINE_DUMP_AFTER_SECONDS: '420',
@@ -129,8 +140,13 @@ describe('reserved platform budget shard', () => {
       expect(result.stdout).not.toContain('unexpected')
       expect(result.stdout).toContain('Backend leak check passed')
       expect(result.stdout.includes('profile ')).toBe(status === 0)
+      if (status && mode !== 'reserved partial' && mode !== 'reserved truncated') return
+      const xml = readFileSync(path.join(directory, 'report.xml'), 'utf8')
+      expect(xml).toContain('file="one.test.mts"')
+      expect(xml.includes('file="two.test.mts"')).toBe(status === 0)
+      expect(existsSync(path.join(directory, 'timings.json'))).toBe(status === 0)
       if (status) return
-      expect(readFileSync(path.join(directory, 'report.xml'), 'utf8')).toContain('tests="2"')
+      expect(xml).toContain('tests="2"')
       expect(
         JSON.parse(readFileSync(path.join(directory, 'timings.json'), 'utf8')).modules,
       ).toHaveLength(2)
