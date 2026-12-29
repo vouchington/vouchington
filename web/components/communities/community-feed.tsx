@@ -47,7 +47,7 @@ export function CommunityFeed({
   const hackerNewsReferences = mergeRecords(pages, page => page.post_hacker_news_references ?? {})
   const linkEmbeds = mergeRecords(pages, page => page.post_link_embeds ?? {})
   const pinnedPosts = pinnedPostIds.flatMap(id => (data.posts[id] ? [data.posts[id]] : []))
-  const { id: impressionList, ref: observeList } = useReaderImpressions(
+  const observeList = useReaderImpressions(
     impressions,
     'post',
     resetKey,
@@ -71,7 +71,6 @@ export function CommunityFeed({
       {pinnedPosts.length > 0 && (
         <div
           ref={observeList}
-          data-impression-list={impressionList}
           className='space-y-3'
         >
           {pinnedPosts.map(post => (
@@ -108,7 +107,6 @@ export function CommunityFeed({
       >
         <div
           ref={observeList}
-          data-impression-list={impressionList}
           className='space-y-3'
         >
           {visiblePosts.map(post => (

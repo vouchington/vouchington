@@ -85,7 +85,7 @@ export function PostList({
     return [{ result, post, priority: index === 0 }]
   })
   const profile = useContext(ProfileBlockContext)
-  const { id: impressionList, ref: observeList } = useReaderImpressions(
+  const observeList = useReaderImpressions(
     impressions?.list_kind === 'profile_posts'
       ? { ...impressions, list_id: profile?.userId }
       : impressions,
@@ -119,7 +119,6 @@ export function PostList({
         {
           /* ast-grep-ignore: web-clickable-needs-pointer -- Only descendant links act on clicks (vouchington-tooling#1085). */
           <div
-            data-impression-list={impressionList}
             ref={listRef}
             onClickCapture={remember}
             className='space-y-4'

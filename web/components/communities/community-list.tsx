@@ -81,7 +81,7 @@ export function CommunityList({
   const bannedIds = new Set(pages.flatMap(page => page.active_ban_community_ids ?? []))
   const allPendingIds = new Set(pages.flatMap(page => page.pending_application_community_ids ?? []))
 
-  const { id: impressionList, ref: observeList } = useReaderImpressions(
+  const observeList = useReaderImpressions(
     impressions,
     'community',
     resetKey,
@@ -112,7 +112,6 @@ export function CommunityList({
     >
       <div
         ref={observeList}
-        data-impression-list={impressionList}
         className='space-y-3'
       >
         {visibleCommunities.map(community => (

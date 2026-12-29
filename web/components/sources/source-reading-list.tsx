@@ -14,16 +14,10 @@ export function SourceReadingList({
   dataPw?: 'channels-list' | 'news-sources-list' | 'podcasts-list' | 'podcasts-category-list'
   children: ReactNode
 }) {
-  const { id: impressionList, ref: observeList } = useReaderImpressions(
-    { list_kind: 'sources' },
-    'rss_feed',
-    queryKey,
-    ids,
-  )
+  const observeList = useReaderImpressions({ list_kind: 'sources' }, 'rss_feed', queryKey, ids)
   return (
     <div
       ref={observeList}
-      data-impression-list={impressionList}
       className='space-y-4'
       data-pw={dataPw}
     >

@@ -7,6 +7,7 @@ import { cleanup } from '@testing-library/react'
  * InfiniteScroll tests, and returns the handles the tests drive them with. Call inside `describe`.
  */
 export function setupInfiniteScrollObserverHarness() {
+  const callbacks = new WeakMap<Element, IntersectionObserverCallback>()
   let intersectionCallback: IntersectionObserverCallback
 
   const mockObserve = vi.fn<VitestLooseMock>()
@@ -36,10 +37,15 @@ export function setupInfiniteScrollObserverHarness() {
     vi.stubGlobal('cancelAnimationFrame', mockCancelRaf)
 
     class MockIntersectionObserver {
+      private readonly callback: IntersectionObserverCallback
       constructor(callback: IntersectionObserverCallback) {
+        this.callback = callback
         intersectionCallback = callback
       }
-      observe = mockObserve
+      observe(target: Element) {
+        callbacks.set(target, this.callback)
+        mockObserve(target)
+      }
       unobserve = mockUnobserve
       disconnect = mockDisconnect
     }
@@ -73,10 +79,9 @@ export function setupInfiniteScrollObserverHarness() {
   }
 
   function triggerIntersection(isIntersecting: boolean, target?: Element) {
-    intersectionCallback(
-      [{ isIntersecting, target } as IntersectionObserverEntry],
-      {} as IntersectionObserver,
-    )
+    const callback = target ? callbacks.get(target) : intersectionCallback
+    if (!callback) throw new Error('Target was never observed')
+    callback([{ isIntersecting, target } as IntersectionObserverEntry], {} as IntersectionObserver)
   }
 
   /** Deliver several queued measurements in one callback, oldest first, as a busy page does. */

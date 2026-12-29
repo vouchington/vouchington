@@ -1,21 +1,9 @@
-import { useId, useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { ImpressionFields } from '@ts-shared/utils/analytics-event'
 import { hasNavigatorGlobalPrivacyControl } from '@/lib/privacy/global-privacy-control'
 import { queueEvent } from './events'
 
 export type ReadingList = Pick<ImpressionFields, 'list_kind' | 'list_id'>
-
-interface EarlyList {
-  observer: IntersectionObserver
-  pending: Element[]
-  visible: (target: Element) => void
-}
-
-declare global {
-  interface Window {
-    takeImpressionList?: (id: string) => EarlyList | undefined
-  }
-}
 
 export function useReaderImpressions(
   list: ReadingList | undefined,
@@ -23,9 +11,8 @@ export function useReaderImpressions(
   resetKey: symbol | string,
   ids: readonly string[],
 ) {
-  const id = useId()
+  // Pinned and ordinary posts occupy separate containers in one community feed.
   const roots = useRef(new Set<HTMLElement>())
-  const articles = item_kind === 'rss_feed_item'
   const { list_kind, list_id } = list ?? {}
   const sync = useRef<((ids: readonly string[]) => void) | null>(null)
 
@@ -36,55 +23,50 @@ export function useReaderImpressions(
       hasNavigatorGlobalPrivacyControl()
     )
       return
-    const early = window.takeImpressionList?.(id)
-    let rows = new Map<Element, string>()
+    let rows = new Map<Element, { item_id: string; position: number }>()
     const seen = new Set<string>()
-    let positions = new Map<string, number>()
-    const visible = (target: Element) => {
-      const item_id = rows.get(target)
-      if (!item_id || seen.has(item_id)) return
-      const position = positions.get(item_id)
-      if (position === undefined) return
-      seen.add(item_id)
-      queueEvent({
-        type: 'impression',
-        list_kind,
-        ...(list_id ? { list_id } : {}),
-        item_kind,
-        item_id,
-        position,
-      })
-    }
-    // Threshold zero also works for cards taller than the viewport.
-    const observer =
-      early?.observer ??
-      new IntersectionObserver(entries => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue
-          observer.unobserve(entry.target)
-          visible(entry.target)
-        }
-      })
-    if (early) early.visible = visible
+    // Threshold zero includes cards taller than the viewport and an initial
+    // observation reports server-rendered rows still visible at hydration.
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue
+        observer.unobserve(target)
+        const row = rows.get(target)
+        if (!row || seen.has(row.item_id)) continue
+        seen.add(row.item_id)
+        queueEvent({
+          type: 'impression',
+          list_kind,
+          ...(list_id ? { list_id } : {}),
+          item_kind,
+          ...row,
+        })
+      }
+    })
     sync.current = currentIds => {
-      positions = new Map(currentIds.map((value, index) => [value, index]))
-      const targets = Array.from(roots.current).flatMap(root =>
-        articles
-          ? Array.from(root.querySelectorAll('[data-rss-item-id]'))
-          : Array.from(root.children),
-      )
       const previous = rows
       rows = new Map()
-      targets.forEach((target, index) => {
-        const item = articles ? target.getAttribute('data-rss-item-id') : currentIds[index]
-        if (item && positions.has(item)) rows.set(target, item)
-      })
+      for (const root of roots.current) {
+        // A cluster can contain multiple cards. Collapsed members remain mounted.
+        if (item_kind === 'rss_feed_item') {
+          for (const card of root.querySelectorAll<HTMLElement>('[data-rss-item-id]')) {
+            const item_id = card.dataset.rssItemId
+            if (item_id && !card.closest('[hidden]'))
+              rows.set(card, { item_id, position: rows.size })
+          }
+        } else {
+          for (const target of root.children) {
+            const item_id = currentIds[rows.size]
+            if (item_id) rows.set(target, { item_id, position: rows.size })
+          }
+        }
+      }
       for (const target of previous.keys()) {
         if (!rows.has(target)) observer.unobserve(target)
       }
-      for (const target of early?.pending.splice(0) ?? []) visible(target)
-      for (const [target, item] of rows) {
-        if (!seen.has(item) && previous.get(target) !== item) observer.observe(target)
+      for (const [target, { item_id }] of rows) {
+        if (!seen.has(item_id) && previous.get(target)?.item_id !== item_id)
+          observer.observe(target)
       }
     }
     return () => {
@@ -92,18 +74,15 @@ export function useReaderImpressions(
       rows.clear()
       sync.current = null
     }
-  }, [articles, id, item_kind, list_id, list_kind, resetKey])
+  }, [item_kind, list_id, list_kind, resetKey])
 
   useLayoutEffect(() => sync.current?.(ids))
-  return {
-    id: list ? id : undefined,
-    ref: (root: HTMLElement | null) => {
-      if (!root) return
-      const current = roots.current
-      current.add(root)
-      return () => {
-        current.delete(root)
-      }
-    },
+  return (root: HTMLElement | null) => {
+    if (!root) return
+    const current = roots.current
+    current.add(root)
+    return () => {
+      current.delete(root)
+    }
   }
 }

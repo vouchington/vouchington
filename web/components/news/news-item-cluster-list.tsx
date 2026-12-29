@@ -41,7 +41,7 @@ export function NewsItemClusterList({
   const t = useTranslations()
   const { feedStyle } = useFeedStyle()
   const news = useNewsItemClusters(data, nextPageEndpoint, nextPageParams)
-  const { id: impressionList, ref: observeList } = useReaderImpressions(
+  const observeList = useReaderImpressions(
     impressions,
     'rss_feed_item',
     news.resetKey,
@@ -82,8 +82,6 @@ export function NewsItemClusterList({
         <HackerNewsReferencesProvider references={news.allHackerNewsReferences}>
           <div
             ref={observeList}
-            data-impression-list={impressionList}
-            data-impression-articles={impressionList}
             className='space-y-4'
           >
             {news.visibleClusters.map(cluster => (

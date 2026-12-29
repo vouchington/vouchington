@@ -73,7 +73,7 @@ export function TopicList({
   const allFediverseInstances = mergeRecords(pages, page => page.fediverse_instances ?? {})
   const allHostnameElections = mergeRecords(pages, page => page.hostname_elections ?? {})
 
-  const { id: impressionList, ref: observeList } = useReaderImpressions(
+  const observeList = useReaderImpressions(
     impressions,
     'topic',
     resetKey,
@@ -100,7 +100,6 @@ export function TopicList({
     >
       <div
         ref={observeList}
-        data-impression-list={impressionList}
         className='space-y-4'
       >
         {visibleTopics.map(topic => (

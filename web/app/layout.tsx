@@ -5,7 +5,6 @@ import { GeistMono } from 'geist/font/mono'
 import { GeistSans } from 'geist/font/sans'
 import './globals.css'
 import { headers } from 'next/headers'
-import { IMPRESSION_BOOTSTRAP } from '@/lib/impression-bootstrap'
 import { THEME_INIT_SCRIPT } from '@/lib/preferences/theme-script'
 import { GtmConsentLoader } from '@/lib/gtm/gtm-consent-loader'
 import { getValidGtmId } from '@/lib/gtm/gtm-id'
@@ -120,7 +119,7 @@ export default async function RootLayout({
           id='theme-init'
           nonce={nonce}
           suppressHydrationWarning
-          dangerouslySetInnerHTML={{ __html: `${THEME_INIT_SCRIPT};${IMPRESSION_BOOTSTRAP}` }}
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
         />
         {imageOriginScript ? (
           <script

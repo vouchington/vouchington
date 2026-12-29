@@ -35,7 +35,7 @@ export function TopicExperienceList({
     })
   const rows = mergePageResultsById(pages)
 
-  const { id: impressionList, ref: observeList } = useReaderImpressions(
+  const observeList = useReaderImpressions(
     {
       list_kind: 'topic_posts',
       list_id: typeof query.experience_topic === 'string' ? query.experience_topic : undefined,
@@ -64,7 +64,6 @@ export function TopicExperienceList({
       {rows.length > 0 && <TopicExperienceTimeline rows={rows} />}
       <ul
         ref={observeList}
-        data-impression-list={impressionList}
         className='divide-y rounded-md border'
       >
         {rows.map(row => (

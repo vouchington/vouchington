@@ -29,7 +29,7 @@ export function SourcesListClient({ initialData, searchParams }: SourcesListClie
   const allElectionVotes = mergeRecords(pages, page => page.election_votes ?? {})
   const allBookmarks = mergeRecords(pages, page => page.bookmarks ?? {})
 
-  const { id: impressionList, ref: observeList } = useReaderImpressions(
+  const observeList = useReaderImpressions(
     { list_kind: 'sources' },
     'rss_feed',
     resetKey,
@@ -50,7 +50,6 @@ export function SourcesListClient({ initialData, searchParams }: SourcesListClie
     >
       <div
         ref={observeList}
-        data-impression-list={impressionList}
         className='space-y-4'
       >
         {allResults.map(feed => (

@@ -77,12 +77,7 @@ export function NewsItemList({
   })
   const orderedItemIds = [...new Set(visibleRows.map(({ item }) => item.id))]
 
-  const { id: impressionList, ref: observeList } = useReaderImpressions(
-    impressions,
-    'rss_feed_item',
-    resetKey,
-    orderedItemIds,
-  )
+  const observeList = useReaderImpressions(impressions, 'rss_feed_item', resetKey, orderedItemIds)
   const canLoadMore = hasNextPage && !!nextPageEndpoint
 
   return (
@@ -114,8 +109,6 @@ export function NewsItemList({
         <HackerNewsReferencesProvider references={allHackerNewsReferences}>
           <div
             ref={observeList}
-            data-impression-list={impressionList}
-            data-impression-articles={impressionList}
             className='space-y-4'
           >
             {visibleRows.map(({ result, item }) => {
