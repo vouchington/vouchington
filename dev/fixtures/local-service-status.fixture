@@ -1,0 +1,3 @@
+OPENAI_API_KEY=fixture-secret
+SES_AWS_ACCESS_KEY_ID=fixture-secret
+SES_AWS_SECRET_ACCESS_KEY=fixture-secret

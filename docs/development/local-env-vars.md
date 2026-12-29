@@ -92,6 +92,7 @@ origins, runtime public browser config, and CI/test controls stay env-backed.
 
 ## Related
 
+- [Local service status and provider setup](local-services.md)
 - [Getting Started](README.md)
 - [Environment variables](../overview/infrastructure/environment-variables.md)
 - [Dynamic Config](../overview/architecture/dynamic-config.md)
