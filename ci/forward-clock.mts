@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, mkdirSync, statSync } from 'node:fs'
+import { appendFileSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { projectToJob } from './vitest/project-ownership-registry.mts'
@@ -115,7 +115,13 @@ export function runForwardClockModules(
       report,
     ])
     const artifact = statSync(report, { throwIfNoEntry: false })
-    if (status !== 0 || !artifact?.isFile() || !artifact.size) failed.push(project)
+    if (!artifact?.isFile() || !artifact.size) {
+      failed.push(project)
+    } else if (status !== 0) {
+      // A launcher guard can fail even when every reported test passed.
+      writeFileSync(`${report}.failed`, `${project}\n`)
+      failed.push(project)
+    }
   }
   if (failed.length) throw new Error(`Forward-clock failures: ${failed.join(', ')}`)
 }

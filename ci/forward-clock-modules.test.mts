@@ -9,23 +9,27 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { failedTestNames } from './forward-clock-report.mts'
+import { collectFailures, failedTestNames } from './forward-clock-report.mts'
 import { projectArgsForJob, runForwardClockModules } from './forward-clock.mts'
 
 describe('forward-clock modules', () => {
   it('continues after failure and rejects a green project with no report', () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'clock-'))
-    const directory = join(root.path, 'reports')
+    const label = 'forward-clock-junit-backend-modules-60d-shard-1-of-1'
+    const directory = join(root.path, label)
     const projects = projectArgsForJob('test-backend-modules').filter(arg => arg !== '--project')
     const run = vi.fn<(args: string[]) => number>(args => {
       const project = args[2]!
       const report = join(directory, `${project.replaceAll('/', '-')}.junit.xml`)
       expect(args.slice(3)).toEqual(['--forward-clock', '--junit', report])
-      if (project !== projects[1]) writeFileSync(report, '<testsuites/>')
+      if (project !== projects[1]) {
+        writeFileSync(report, '<testsuites><testcase name="passes"/></testsuites>')
+      }
       return project === projects[0] ? 1 : 0
     })
     expect(() => runForwardClockModules(directory, run)).toThrow(projects.slice(0, 2).join(', '))
     expect(run.mock.calls.map(([args]) => args[2])).toEqual(projects)
+    expect(collectFailures(root.path)).toEqual([{ label: `${label} / ${projects[0]}`, tests: [] }])
   })
 
   it('uses shifted exclusions and reports failures beyond the ordinary bail limit', () => {

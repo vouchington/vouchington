@@ -55,8 +55,7 @@ function createEnforcedApp() {
 
 describe('test-time request contract enforcement', () => {
   it('installs the route guard without loading the generated validator registry', () => {
-    // This suite already imports the registry. A fresh Node process also works
-    // in the forward-clock Vitest job, which doesn't install Bun.
+    // Probe in a fresh Node process because this suite already imports the registry.
     const probe = execFileSync(
       'node',
       [

@@ -74,12 +74,14 @@ export function collectFailures(root: string): RunFailures[] {
   for (const file of files.toSorted()) {
     const tests = failedTestNames(readFileSync(file, 'utf8'))
     const label = relative(root, file).split('/')[0] ?? file
-    if (tests.length > 0) failures.push({ label: reportLabel(label, file), tests })
+    if (tests.length > 0 || existsSync(`${file}.failed`)) {
+      failures.push({ label: reportLabel(label, file), tests })
+    }
   }
   return failures
 }
 
-/** Matrix entries whose report directory is absent: the shard died early or its artifact was not listed. */
+/** Absent matrix artifacts, plus missing or empty project reports in a modules artifact. */
 export function missingReports(root: string, expected: readonly string[]): RunFailures[] {
   return missingReportLabels(root, expected).map(label => ({ label, tests: [] }))
 }
