@@ -4,6 +4,7 @@ import type { CopyrightNoticeResolvedTarget } from '@/lib/api/client/copyright-n
 export type CopyrightEmailApprovalTarget = {
   id: string
   group_id: string
+  selectionEdited?: boolean
   surface: CopyrightNoticeTargetInput['surface']
   post_id: string
   user_id?: string

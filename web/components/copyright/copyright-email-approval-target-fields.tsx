@@ -39,6 +39,7 @@ export function CopyrightEmailApprovalTargetFields({
               {
                 ...item,
                 target_url: value,
+                selectionEdited: false,
                 post_id: '',
                 user_id: undefined,
                 user_profile_link_id: undefined,
@@ -70,7 +71,12 @@ export function CopyrightEmailApprovalTargetFields({
         targets: placeholder
           ? draft.targets.map(item =>
               item.id === placeholder.id
-                ? { ...item, ...approvalTargetFields(choice), resolution_status: 'resolved' }
+                ? {
+                    ...item,
+                    ...approvalTargetFields(choice),
+                    selectionEdited: true,
+                    resolution_status: 'resolved',
+                  }
                 : item,
             )
           : [
@@ -78,6 +84,7 @@ export function CopyrightEmailApprovalTargetFields({
               {
                 id: crypto.randomUUID(),
                 group_id: target.group_id,
+                selectionEdited: true,
                 ...approvalTargetFields(choice),
                 resolution_status: 'resolved',
               },
@@ -93,6 +100,7 @@ export function CopyrightEmailApprovalTargetFields({
                 item.id === existing.id
                   ? {
                       ...item,
+                      selectionEdited: true,
                       post_id: '',
                       user_id: undefined,
                       user_profile_link_id: undefined,

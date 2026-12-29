@@ -8,9 +8,12 @@ import {
   type CopyrightEmailCorrespondenceDraft,
 } from './copyright-email-correspondence-model'
 
-// Only what staff type. Resolving a target adds ids to the draft without any typing.
-function approvalText(draft: CopyrightEmailApprovalDraft) {
+// Lookup can populate ids. Only staff actions mark a selection as edited, including clearing it.
+function approvalValues(draft: CopyrightEmailApprovalDraft) {
   return JSON.stringify([
+    draft.jurisdiction,
+    draft.has_good_faith_belief,
+    draft.has_accuracy_authority_under_penalty_of_perjury,
     draft.claimant_display_name,
     draft.claimant_contact,
     draft.claimant_email,
@@ -20,8 +23,11 @@ function approvalText(draft: CopyrightEmailApprovalDraft) {
   ])
 }
 
-function correspondenceText(draft: CopyrightEmailCorrespondenceDraft) {
+function correspondenceValues(draft: CopyrightEmailCorrespondenceDraft) {
   return JSON.stringify([
+    draft.consent_to_federal_jurisdiction,
+    draft.consent_to_service_of_process,
+    draft.good_faith_misidentification_under_penalty_of_perjury,
     draft.submission_summary,
     draft.appeal_reason,
     draft.name,
@@ -37,12 +43,12 @@ export function hasUnsavedEmailReview(
   correspondenceDraft: CopyrightEmailCorrespondenceDraft,
   typed: string[],
 ) {
-  if (typed.some(Boolean)) return true
+  if (typed.some(Boolean) || draft?.targets.some(target => target.selectionEdited)) return true
   if (
-    correspondenceText(correspondenceDraft) !==
-    correspondenceText(createCopyrightEmailCorrespondenceDraft())
+    correspondenceValues(correspondenceDraft) !==
+    correspondenceValues(createCopyrightEmailCorrespondenceDraft())
   )
     return true
   const seeded = createCopyrightEmailApprovalDraft(detail.recommendation?.structured_output)
-  return draft !== null && approvalText(draft) !== approvalText(seeded)
+  return draft !== null && approvalValues(draft) !== approvalValues(seeded)
 }
