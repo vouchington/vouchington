@@ -42,13 +42,10 @@ export function InfiniteScroll({
   const isEmpty = itemCount === 0
   const { autoLoadPaused, restart } = useConsecutiveEmptyPages(itemCount, endCursor, resetKey)
   const observerRef = useRef<HTMLDivElement>(null)
-  const pendingRequest = useRef<{ cursor: string | null; generation: number } | null>(null)
+  const pendingRequest = useRef<{ cursor: string | null } | null>(null)
   const reobserveAfterLoad = useRef<(() => void) | null>(null)
   const attemptedCursorRef = useRef<string | null>(null)
   const requestLoadRef = useRef<(manual: boolean) => void>(() => undefined)
-  // Bumped whenever resetKey changes so a stale request's completion (see below) can tell
-  // it no longer belongs to the current query and must not re-stamp the guard.
-  const resetGenerationRef = useRef(0)
 
   function requestLoad(manual: boolean) {
     const retryingFailure = manual && fetchError !== null
@@ -62,8 +59,8 @@ export function InfiniteScroll({
     // Only stamp the guard once onLoadMore confirms it actually started a request — an
     // explicit `false` means it no-opped (e.g. a stale query token or an in-flight request
     // already owns this cursor), and the next trigger for this cursor must get a real attempt.
-    const generationAtRequestStart = resetGenerationRef.current
-    pendingRequest.current = { cursor: endCursor, generation: generationAtRequestStart }
+    const request = { cursor: endCursor }
+    pendingRequest.current = request
     let loadStarted = true
     void onLoadMore()
       .then(started => {
@@ -71,12 +68,9 @@ export function InfiniteScroll({
       })
       .catch(console.error)
       .finally(() => {
-        // A resetKey change between request start and completion means this result belongs
-        // to a query that no longer exists — stamping now would resurrect the exact
-        // coincidental-cursor stall the reset effect below exists to clear.
-        if (loadStarted && resetGenerationRef.current === generationAtRequestStart) {
-          attemptedCursorRef.current = endCursor
-        }
+        // A reset releases this slot even if the replacement list uses the same cursor.
+        if (pendingRequest.current !== request) return
+        if (loadStarted) attemptedCursorRef.current = endCursor
         pendingRequest.current = null
         reobserveAfterLoad.current?.()
         reobserveAfterLoad.current = null
@@ -91,7 +85,8 @@ export function InfiniteScroll({
   // Without this, a new initialData whose endCursor coincidentally matches the previously
   // loaded cursor would be silently skipped by the intersection observer.
   useLayoutEffect(() => {
-    resetGenerationRef.current += 1
+    pendingRequest.current = null
+    reobserveAfterLoad.current = null
     attemptedCursorRef.current = null
   }, [resetKey])
 
@@ -117,10 +112,7 @@ export function InfiniteScroll({
         // transition, and the sentinel never reports again while it stays in view.
         if (!active || !entries.at(-1)?.isIntersecting || !hasScrolledRef.current) return
         const pending = pendingRequest.current
-        if (
-          pending &&
-          (pending.cursor !== endCursor || pending.generation !== resetGenerationRef.current)
-        ) {
+        if (pending && pending.cursor !== endCursor) {
           reobserveAfterLoad.current = reobserve
           return
         }
