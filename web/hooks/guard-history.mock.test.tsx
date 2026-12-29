@@ -1,7 +1,7 @@
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { act, fireEvent, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { interceptHistory } from './guard-history'
+import { discardChangesAndGoBack, interceptHistory } from './guard-history'
 import { useUnsavedChanges } from './use-unsaved-changes'
 
 const { captureException } = vi.hoisted(() => ({
@@ -19,7 +19,7 @@ describe('history traversal', () => {
     captureException.mockClear()
   })
 
-  function historyGuard() {
+  function historyGuard(index = 1) {
     const routed = vi.fn<() => void>()
     const traverseTo = vi.fn<
       (key: string) => { committed: Promise<void>; finished: Promise<void> }
@@ -28,7 +28,8 @@ describe('history traversal', () => {
       finished: Promise.resolve(),
     }))
     const browser = Object.assign(new EventTarget(), {
-      currentEntry: { key: 'form', url: new URL('/news?rss_item=1', location.href).href },
+      currentEntry: { key: 'form', index, url: new URL('/news?rss_item=1', location.href).href },
+      entries: () => [{ key: 'previous' }, { key: 'form' }, { key: 'next' }],
       traverseTo,
     })
     vi.stubGlobal('navigation', browser)
@@ -39,7 +40,7 @@ describe('history traversal', () => {
     window.addEventListener('popstate', routed, { signal: listeners.signal })
     function visit(key: string, path: string) {
       const from = browser.currentEntry
-      browser.currentEntry = { key, url: new URL(path, location.href).href }
+      browser.currentEntry = { key, index, url: new URL(path, location.href).href }
       browser.dispatchEvent(
         Object.assign(new Event('currententrychange'), { from, navigationType: 'traverse' }),
       )
@@ -57,6 +58,50 @@ describe('history traversal', () => {
   afterEach(() => {
     listeners.abort()
     vi.unstubAllGlobals()
+  })
+
+  it('lets Cancel discard a dirty form by going to the preceding entry', () => {
+    const { visit, traverseTo, routed } = historyGuard()
+    const { result } = renderHook(() => useUnsavedChanges(true))
+    const back = vi.fn<() => void>()
+    discardChangesAndGoBack(back)
+    expect(back).not.toHaveBeenCalled()
+    expect(traverseTo).toHaveBeenCalledExactlyOnceWith('previous')
+    visit('previous', '/posts')
+    expect(routed).toHaveBeenCalledTimes(1)
+    expect(result.current.open).toBe(false)
+  })
+
+  it.each([
+    { dirty: false, index: 1, reason: 'without an active guard' },
+    { dirty: true, index: 0, reason: 'without a previous entry' },
+  ])('falls back to the router $reason and still guards a later Back', ({ dirty, index }) => {
+    const { visit, traverseTo } = historyGuard(index)
+    const { result, rerender } = renderHook((changed: boolean) => useUnsavedChanges(changed), {
+      initialProps: dirty,
+    })
+    const back = vi.fn<() => void>()
+    discardChangesAndGoBack(back)
+    expect(back).toHaveBeenCalledTimes(1)
+    expect(traverseTo).not.toHaveBeenCalled()
+    rerender(true)
+    visit('previous', '/posts')
+    expect(traverseTo).toHaveBeenCalledExactlyOnceWith('form')
+    visit('form', '/news?rss_item=1')
+    expect(result.current.open).toBe(true)
+  })
+
+  it('asks on a real Back after Cancel was interrupted', async () => {
+    const { visit, traverseTo } = historyGuard()
+    const { result } = renderHook(() => useUnsavedChanges(true))
+    const failed = Promise.reject(new DOMException('Interrupted', 'AbortError'))
+    traverseTo.mockReturnValueOnce({ committed: failed, finished: failed })
+    discardChangesAndGoBack(vi.fn<() => void>())
+    await expect(failed).rejects.toHaveProperty('name', 'AbortError')
+    visit('previous', '/posts')
+    expect(traverseTo).toHaveBeenLastCalledWith('form')
+    visit('form', '/news?rss_item=1')
+    expect(result.current.open).toBe(true)
   })
 
   it('restores once for two dirty forms and replays the chosen entry only on Leave', () => {

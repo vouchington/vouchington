@@ -62,6 +62,15 @@ export function leaveForEntry(key: string) {
   traverse({ key })
 }
 
+// Cancel explicitly discards the edit. Only bypass the guard for the
+// previous entry, so a no-op Back cannot exempt a later traversal.
+export function discardChangesAndGoBack(back: () => void) {
+  const current = guards.size ? window.navigation.currentEntry : null
+  const previous = current && window.navigation.entries()[current.index - 1]
+  if (previous) leaveForEntry(previous.key)
+  else back()
+}
+
 export function guardHistory(ask: Ask) {
   const browser = window.navigation
   if (!browser) return
