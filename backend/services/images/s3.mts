@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises'
+import type { MediaBody } from '@vouchington/media'
+import { freezeImageUpload } from './freeze-upload.mts'
 import {
   GetObjectCommand,
   CopyObjectCommand,
@@ -5,7 +8,7 @@ import {
   DeleteObjectsCommand,
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
-import { getS3EnvironmentKey, S3Buckets, S3ImagesClient } from '@modules/aws'
+import { isLocalS3, getS3EnvironmentKey, S3Buckets, S3ImagesClient } from '@modules/aws'
 import { getS3DeleteBatchSize } from '@modules/aws/s3-delete-work-limits'
 import { getDeployEnvironment } from '@ts-shared/deploy-environment'
 
@@ -67,14 +70,21 @@ export const getImageFromS3 = async (env: string, key: string) => {
   )
 }
 
-/** A short-lived private S3 read URL for external AI providers; never route AI through public CDN delivery. */
+/** External providers cannot fetch a private loopback URL. */
 /* no-mistakes: integration=aws */
-export async function presignImageReadUrl(key: string, expiresInSeconds = 300): Promise<string> {
-  return getSignedUrl(
-    S3ImagesClient,
-    new GetObjectCommand({ Bucket: S3Buckets.images, Key: key }),
-    { expiresIn: expiresInSeconds },
-  )
+export async function getImageModerationUrl(key: string): Promise<string> {
+  const command = new GetObjectCommand({ Bucket: S3Buckets.images, Key: key })
+  if (!isLocalS3()) return getSignedUrl(S3ImagesClient, command, { expiresIn: 300 })
+
+  const { Body, ContentType } = await S3ImagesClient.send(command)
+  if (!Body) throw new Error('Missing moderation image body')
+  const image = await freezeImageUpload(Body as unknown as MediaBody)
+  try {
+    if (!ContentType?.startsWith('image/')) throw new Error('Missing moderation image type')
+    return `data:${ContentType};base64,${await readFile(image.filename, 'base64')}`
+  } finally {
+    await image.cleanup()
+  }
 }
 
 /* no-mistakes: integration=aws */

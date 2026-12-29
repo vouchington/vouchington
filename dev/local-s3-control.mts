@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { assertLocal, connectionFile, runtimeDir, containerPrefix } from './local-s3.mts'
 
+const failureFile = join(runtimeDir, 's3.failed')
 const pidFile = join(runtimeDir, 's3.pid')
 function running() {
   if (!existsSync(pidFile)) return false
@@ -34,33 +35,49 @@ function port() {
 
 switch (process.argv[2]) {
   case 'start': {
-    assertLocal(process.env)
-    if (running()) throw new Error('Local S3 already running')
-    rmSync(connectionFile, { force: true })
-    // The child also cleans up on IPC disconnect if the terminal dies abruptly.
-    const child = fork(join(import.meta.dirname, 'local-s3-owner.mts'), [], {
-      detached: true,
-      stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
-      env: {
-        PATH: process.env.PATH,
-        HOME: process.env.HOME,
-        TMPDIR: process.env.TMPDIR,
-        DOCKER_HOST: process.env.DOCKER_HOST,
-        HTTPS_PROXY: process.env.HTTPS_PROXY,
-      },
-    })
-    for (const event of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const)
-      process.once(event, () => child.kill())
-    writeFileSync(pidFile, String(child.pid))
+    rmSync(failureFile, { force: true })
     try {
-      const [code] = await once(child, 'exit')
-      process.exitCode = code ?? 1
-    } finally {
-      if (!existsSync(connectionFile)) rmSync(pidFile, { force: true })
+      assertLocal(process.env)
+      if (running()) throw new Error('Local S3 already running')
+      rmSync(connectionFile, { force: true })
+      // The child also cleans up on IPC disconnect if the terminal dies abruptly.
+      const child = fork(join(import.meta.dirname, 'local-s3-owner.mts'), [], {
+        detached: true,
+        stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+        env: {
+          PATH: process.env.PATH,
+          HOME: process.env.HOME,
+          TMPDIR: process.env.TMPDIR,
+          DOCKER_HOST: process.env.DOCKER_HOST,
+          HTTPS_PROXY: process.env.HTTPS_PROXY,
+        },
+      })
+      for (const event of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const)
+        process.once(event, () => child.kill())
+      let phase = 'launching the owner'
+      child.on('message', message => {
+        if (typeof message === 'string') phase = message
+      })
+      writeFileSync(pidFile, String(child.pid))
+      try {
+        const [code, signal] = await once(child, 'exit')
+        if (code !== 0 || phase !== 'serving local S3')
+          throw new Error(
+            `Local S3 failed while ${phase} (${signal ?? `exit ${code}`}). Check the aws-emulator tab.`,
+          )
+      } finally {
+        if (!existsSync(connectionFile)) rmSync(pidFile, { force: true })
+      }
+    } catch (err) {
+      writeFileSync(failureFile, err instanceof Error ? err.message : 'Local S3 failed to start', {
+        mode: 0o600,
+      })
+      throw err
     }
     break
   }
   case 'stop':
+    rmSync(failureFile, { force: true })
     if (running()) {
       // Signal via a file rather than killing a potentially reused pid.
       writeFileSync(join(runtimeDir, 's3.stop'), '')
@@ -81,7 +98,10 @@ switch (process.argv[2]) {
     rmSync(join(runtimeDir, 's3.stop'), { force: true })
     break
   case 'wait':
-    await waitFor(() => running() && existsSync(connectionFile), 300000)
+    await waitFor(() => {
+      if (existsSync(failureFile)) throw new Error(readFileSync(failureFile, 'utf8'))
+      return running() && existsSync(connectionFile)
+    }, 300000)
     break
   case 'port':
     console.log(port())

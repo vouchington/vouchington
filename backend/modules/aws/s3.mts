@@ -4,19 +4,26 @@ import { AWS_DUALSTACK_CLIENT_CONFIG } from '@vouchington/aws/request-handler'
 import { AWS_REGION, createResponseBodyBoundAwsRequestHandler } from './config.mts'
 import { getS3ClientCredentials } from './credentials.mts'
 
-const local = (
-  globalThis as typeof globalThis & {
-    vouchaLocalS3?: { options: S3ClientConfig; browserUrl: (signed: string) => string }
-  }
-).vouchaLocalS3
+function localS3() {
+  return (
+    globalThis as typeof globalThis & {
+      vouchaLocalS3?: { options: S3ClientConfig; browserUrl: (signed: string) => string }
+    }
+  ).vouchaLocalS3
+}
+
+export function isLocalS3() {
+  return localS3() !== undefined
+}
 
 export function browserS3Url(signed: string) {
+  const local = localS3()
   return local ? local.browserUrl(signed) : signed
 }
 
 function clientOptions(): S3ClientConfig {
   return (
-    local?.options ?? {
+    localS3()?.options ?? {
       credentials: getS3ClientCredentials(),
       region: AWS_REGION,
       requestHandler: createResponseBodyBoundAwsRequestHandler(),

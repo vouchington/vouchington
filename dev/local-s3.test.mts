@@ -1,4 +1,6 @@
-import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { copyFile, mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launchServers } from './herdr-servers.mts'
@@ -57,6 +59,39 @@ describe('local S3', () => {
   ])('rejects %s', path => {
     expect(relayPath('PUT', path + query, 'c')).toBe(false)
   })
+  it('waits for the owner before a PID exists and reports its startup failure', async ({
+    onTestFinished,
+  }) => {
+    const root = await mkdtemp(join(tmpdir(), 'voucha-local-s3-'))
+    onTestFinished(() => rm(root, { recursive: true, force: true }))
+    const dev = join(root, 'dev')
+    const runtime = join(root, '.local/dev-servers')
+    await mkdir(runtime, { recursive: true })
+    await mkdir(dev)
+    for (const file of ['local-s3.mts', 'local-s3-control.mts']) {
+      await copyFile(join(import.meta.dirname, file), join(dev, file))
+    }
+    await writeFile(
+      join(dev, 'local-s3-owner.mts'),
+      "process.send('starting AWS Emulator', () => process.exit(17))",
+    )
+    const run = (action: string) =>
+      promisify(execFile)(process.execPath, [join(dev, 'local-s3-control.mts'), action], {
+        timeout: 4000,
+        env: { PATH: process.env.PATH },
+      })
+    const failed = { stderr: expect.stringContaining('starting AWS Emulator (exit 17)') }
+    await Promise.all([
+      expect(run('wait')).rejects.toMatchObject(failed),
+      expect(run('start')).rejects.toMatchObject(failed),
+    ])
+    await run('stop')
+    const retry = run('wait')
+    await writeFile(join(runtime, 's3.pid'), String(process.pid))
+    await writeFile(join(runtime, 's3.json'), '{}')
+    await expect(retry).resolves.toMatchObject({ stderr: '' })
+  })
+
   it('reuses a healthy emulator and reconnects dependents after its tab dies', async ({
     onTestFinished,
   }) => {

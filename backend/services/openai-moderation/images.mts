@@ -1,5 +1,5 @@
 import { getImageByAny } from '@services/images/get'
-import { presignImageReadUrl } from '@services/images/s3'
+import { getImageModerationUrl } from '@services/images/s3'
 import { enqueueCreateImageEmbeddingsBatch } from '@queues/gemini-embeddings-batch/enqueues'
 import { read, write, beginTransaction, withPrimaryReads } from '@data-stores/psql'
 import onError from '@modules/on-error'
@@ -70,7 +70,7 @@ export async function upsertImageOpenAIModeration(imageId: string) {
     }
   }
 
-  const imageUrl = await presignImageReadUrl(image.s3_key)
+  const imageUrl = await getImageModerationUrl(image.s3_key)
 
   const results = await createOpenAIModeration([], [imageUrl])
   const flagged = results.some(result => result.flagged)

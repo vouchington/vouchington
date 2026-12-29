@@ -7,6 +7,8 @@ import {
   createCompletedModerationImage,
   createImageModerationResult,
 } from '@voucha/test-helpers/services/openai-moderation/image-moderation'
+import { putS3Object, s3ObjectExists } from '@voucha/test-helpers/aws-emulator-s3'
+import { getImageReadBucket } from '@services/images/s3'
 import { afterAll, it, expect, afterEach, vi, beforeAll, beforeEach, describe } from 'vitest'
 import * as moderation from '@modules/openai-utils/moderate'
 import { upsertImageOpenAIModeration } from '../images.mts'
@@ -20,7 +22,7 @@ import type { PrivateUser } from '@services/users/types'
 // The OpenAI call is the provider edge; everything above it runs for real.
 const requestOpenAIModeration = vi.spyOn(moderation, 'requestOpenAIModeration')
 
-/** The single image URL production sent to the provider, as a parsed private S3 read URL. */
+/** The single image URL production sent to the provider, as a parsed URL. */
 function sentImageUrl(): URL {
   expect(requestOpenAIModeration).toHaveBeenCalledOnce()
   const [input] = requestOpenAIModeration.mock.calls[0]!
@@ -53,8 +55,33 @@ describe('images', () => {
     requestOpenAIModeration.mockRestore()
   })
 
+  it('sends the stored image bytes to moderation when local S3 is active', async () => {
+    const image = await createCompletedModerationImage(user)
+    const bytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+    await putS3Object({
+      Bucket: getImageReadBucket('development'),
+      Key: image.s3_key,
+      Body: bytes,
+      ContentType: 'image/png',
+    })
+    requestOpenAIModeration.mockResolvedValueOnce(createOpenAIModerationResponse())
+    vi.stubGlobal('vouchaLocalS3', { options: { region: 'us-west-2' } })
+    try {
+      await upsertImageOpenAIModeration(image.id)
+      expect(sentImageUrl().protocol).toBe('data:')
+      expect(sentImageUrl().href).toBe(`data:image/png;base64,${bytes.toString('base64')}`)
+      expect((await getImageByAny(image.id))?.openai_omni_moderation_created_at).toBeInstanceOf(
+        Date,
+      )
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('upsertImageOpenAIModeration - moderates image and stores results', async () => {
     const image = await createCompletedModerationImage(user)
+    // Presigning must succeed without an object to read.
+    expect(await s3ObjectExists(getImageReadBucket('development'), image.s3_key)).toBe(false)
     requestOpenAIModeration.mockResolvedValueOnce(createOpenAIModerationResponse())
 
     const result = await upsertImageOpenAIModeration(image.id)

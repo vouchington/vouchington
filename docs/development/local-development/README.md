@@ -25,6 +25,11 @@ usual localhost certificate. The emulator survives application reloads.
 and exports. Database records can outlive those files. Run `./dev/servers` to restore
 a crashed tab and reconnect the services.
 
+SES inbound and copyright evidence storage require `LOCAL_S3=real` and their own
+buckets. Export email links in emulator mode open only on the machine running the
+local Worker. If OpenAI moderation is configured, local images are sent to OpenAI
+as inline image data because OpenAI cannot fetch a loopback URL.
+
 To use real development buckets, run `./dev/stop-services`, set `LOCAL_S3=real` in
 `~/voucha.env` with the [bucket names and credentials](../local-env-vars.md),
 then rerun both setup commands. Use standard AWS credentials for the image Lambda.

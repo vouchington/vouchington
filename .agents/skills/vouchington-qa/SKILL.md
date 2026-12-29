@@ -176,14 +176,9 @@ Before calling a write broken:
 
 ### Volume
 
-Before `./dev/initialize web`, check the [required bucket names](../../../docs/development/local-env-vars.md)
-in `~/voucha.env`. If all eight are absent and you have no S3 credentials, use the test names for local QA.
-For a partial configuration, add only missing names to `~/voucha.env`. Use real bucket names with real credentials.
-
-```bash
-{ printf '\n'; cat .github/actions/build-backend-images/s3-test-buckets.env; } >> ~/voucha.env
-./dev/initialize web
-```
+Run `./dev/initialize web`. The default S3 emulator needs no bucket names or AWS credentials.
+Only with `LOCAL_S3=real`, configure the [development bucket names and credentials](../../../docs/development/local-env-vars.md)
+in `~/voucha.env` before initialization.
 
 From the initialized worktree root, seed a disposable database. Both commands load the worktree environment.
 The volume seed refuses the shared `voucha` database and skips intermediate checkpoints without `pg_checkpoint`.

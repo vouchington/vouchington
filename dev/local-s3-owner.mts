@@ -30,6 +30,7 @@ const monitor = setInterval(() => {
   if (existsSync(stopFile)) stop()
 }, 250)
 monitor.unref()
+process.send?.('starting AWS Emulator')
 const emulator = await startVouchaAwsEmulator(shutdown.signal, containerPrefix)
 const { endpoint, caPem, accessKeyId, secretAccessKey } = emulator
 const options = clientOptions(emulator)
@@ -79,7 +80,9 @@ const server = createServer((req, res) => {
 })
 let heartbeat: NodeJS.Timeout | undefined
 try {
+  process.send?.('provisioning S3 buckets')
   await provisionS3Buckets(options, Object.values(buckets), shutdown.signal)
+  process.send?.('opening the loopback relay')
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const address = server.address()
@@ -90,6 +93,7 @@ try {
     JSON.stringify({ endpoint, caPem, accessKeyId, secretAccessKey, port: address.port }),
     { mode: 0o600, flag: 'wx' },
   )
+  process.send?.('serving local S3')
   console.log('Local S3 is ready')
   heartbeat = setInterval(() => {
     const probe = request(

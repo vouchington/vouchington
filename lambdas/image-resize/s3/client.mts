@@ -13,15 +13,8 @@ export function createS3Client(config: S3BucketConfig): S3Client {
 
   let client = clientCache.get(cacheKey)
   if (!client) {
-    // Do NOT pass explicit credentials here. On Lambda the SDK's default
-    // credential chain automatically picks up the execution role's temporary
-    // credentials (AWS_ACCESS_KEY_ID + AWS_SECRET_ACCESS_KEY + AWS_SESSION_TOKEN).
-    // Hardcoding credentials from env vars at module-load time captures a static
-    // snapshot that lacks the session token, causing "AccessKeyId does not exist"
-    // errors when Lambda's temporary credentials rotate.
-    //
-    // In local dev, set the standard AWS_* env vars or use ~/.aws/credentials —
-    // the SDK default chain handles both.
+    // Only the local emulator preload supplies explicit credentials. LOCAL_S3=real
+    // uses the SDK default chain, as does Lambda so execution role credentials rotate.
     const local = (
       globalThis as typeof globalThis & { vouchaLocalS3?: { options: S3ClientConfig } }
     ).vouchaLocalS3
