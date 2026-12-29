@@ -66,12 +66,13 @@ describe('unsaved copyright email review', () => {
   })
 
   it.each([
-    'consent_to_federal_jurisdiction',
-    'consent_to_service_of_process',
-    'good_faith_misidentification_under_penalty_of_perjury',
-  ] as const)('guards correspondence changes to %s', key => {
-    const draft = createCopyrightEmailCorrespondenceDraft()
-    draft[key] = true
+    ['kind', 'appeal'],
+    ['target_ids', ['target']],
+    ['consent_to_federal_jurisdiction', true],
+    ['consent_to_service_of_process', true],
+    ['good_faith_misidentification_under_penalty_of_perjury', true],
+  ] as const)('guards correspondence changes to %s', (key, value) => {
+    const draft = { ...createCopyrightEmailCorrespondenceDraft(), [key]: value }
     expect(hasUnsavedEmailReview(detail, null, draft, [])).toBe(true)
   })
 

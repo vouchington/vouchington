@@ -8,7 +8,7 @@ import {
   type CopyrightEmailCorrespondenceDraft,
 } from './copyright-email-correspondence-model'
 
-// Lookup can populate ids. Only staff actions mark a selection as edited, including clearing it.
+// We omit selected IDs from the comparison. selectionEdited counts even a selection made and cleared.
 function approvalValues(draft: CopyrightEmailApprovalDraft) {
   return JSON.stringify([
     draft.jurisdiction,
@@ -23,20 +23,6 @@ function approvalValues(draft: CopyrightEmailApprovalDraft) {
   ])
 }
 
-function correspondenceValues(draft: CopyrightEmailCorrespondenceDraft) {
-  return JSON.stringify([
-    draft.consent_to_federal_jurisdiction,
-    draft.consent_to_service_of_process,
-    draft.good_faith_misidentification_under_penalty_of_perjury,
-    draft.submission_summary,
-    draft.appeal_reason,
-    draft.name,
-    draft.address,
-    draft.telephone,
-    draft.electronic_signature,
-  ])
-}
-
 export function hasUnsavedEmailReview(
   detail: CopyrightEmailIntake,
   draft: CopyrightEmailApprovalDraft | null,
@@ -45,8 +31,8 @@ export function hasUnsavedEmailReview(
 ) {
   if (typed.some(Boolean) || draft?.targets.some(target => target.selectionEdited)) return true
   if (
-    correspondenceValues(correspondenceDraft) !==
-    correspondenceValues(createCopyrightEmailCorrespondenceDraft())
+    JSON.stringify(correspondenceDraft) !==
+    JSON.stringify(createCopyrightEmailCorrespondenceDraft())
   )
     return true
   const seeded = createCopyrightEmailApprovalDraft(detail.recommendation?.structured_output)
