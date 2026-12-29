@@ -81,9 +81,10 @@ export async function verifyHackerNewsScaleShape(
 /**
  * Each statement gets its own pool `statement_timeout`. The `posts` leaves hold the million rows,
  * and one ANALYZE over every table came close to that limit on a healthy runner and passed it on a
- * slow one. So each leaf is analyzed alone, then `ANALYZE ONLY posts` collects the root's inherited
- * statistics without sampling the leaves a second time. The other tables are small enough to share
- * a statement, where `relation__post__related__url` and `rss_feed_items` also cover their leaves.
+ * slow one. So each leaf is analyzed alone, then `ANALYZE ONLY posts` samples across the leaves
+ * again for the root's inherited statistics, without updating each leaf's own. The other tables are
+ * small enough to share a statement, where `relation__post__related__url` and `rss_feed_items` also
+ * cover their leaves.
  */
 export async function analyzeHackerNewsScaleFixture(
   fixture: HackerNewsScaleFixture,
