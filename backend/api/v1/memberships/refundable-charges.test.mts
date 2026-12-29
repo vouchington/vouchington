@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { describe, it, expect, beforeAll, vi, beforeEach } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, createTestMembership } from '@voucha/test-helpers'
@@ -138,6 +139,19 @@ describe('GET /api/v1/memberships/refundable-charges', () => {
         amount_refunded: { amount: 400, currency: 'usd' },
       }),
     ])
+
+    const rejected = await request
+      .post('/api/v1/memberships/refunds')
+      .send({
+        user_id: target.id,
+        charge_id: chargeId,
+        invoice_id: invoiceId,
+        reason: 'requested',
+        amount: { amount: 601, currency: 'usd' },
+        idempotency_key: randomUUID(),
+      })
+      .expect(400)
+    expect(rejected.body.message).toContain('remaining refundable amount of 600')
   })
 
   it('reflects a prior real refund recorded by payment_intent_id in amount_refunded', async () => {

@@ -1,3 +1,4 @@
+import { createTestStripeRefundInvalidRequest } from '@voucha/test-helpers/stripe-refund-rejection'
 import { randomUUID } from 'node:crypto'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STRIPE_PROVIDER_ENVIRONMENT } from '@voucha/config'
@@ -101,6 +102,35 @@ describe('POST /api/v1/memberships/refunds', () => {
     expect(createRefund).toHaveBeenCalledOnce()
     expect(listInvoices).toHaveBeenCalledOnce()
     expect(await getTestMembershipRefunds(fixture.target.id)).toEqual([])
+  })
+
+  it('excludes a rejected attempt from capacity', async () => {
+    const fixture = await seedRefundableMembership()
+    vi.spyOn(stripeInvoices, 'listStripeSubscriptionInvoices').mockResolvedValue(
+      fakeInvoiceList(fixture),
+    )
+    const create = vi
+      .spyOn(stripeRefunds, 'createStripeRefund')
+      .mockRejectedValueOnce(createTestStripeRefundInvalidRequest('amount_too_large'))
+      .mockResolvedValueOnce(fakeStripeRefund(fixture, 'pending'))
+    const request = createRequest()
+    await request.authenticateAs(admin)
+    const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
+      local_stripe_refund_issuances_per_charge: 1,
+    })
+    try {
+      await request.post('/api/v1/memberships/refunds').send(refundRequest(fixture)).expect(202)
+      await request
+        .post('/api/v1/memberships/refunds')
+        .send({
+          ...refundRequest(fixture),
+          idempotency_key: randomUUID(),
+        })
+        .expect(202)
+      expect(create).toHaveBeenCalledTimes(2)
+    } finally {
+      restore()
+    }
   })
 
   it('distinguishes a lost last slot after commit on submission and replay from a rejected claim', async () => {

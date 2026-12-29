@@ -11,6 +11,13 @@ export function alertStuckRefundReconciliation(
   failureMessage: string,
 ): void {
   if (lease.attemptOrdinal <= getMembershipWorkLimit('refund_reconciliation_alert_attempts')) return
+  emitStuckRefundAlert(lease, failureMessage)
+}
+
+export function emitStuckRefundAlert(
+  lease: Pick<RefundReconciliationLease, 'id' | 'attemptOrdinal'>,
+  failureMessage: string,
+): void {
   process.stdout.write(
     `${JSON.stringify({
       _aws: {

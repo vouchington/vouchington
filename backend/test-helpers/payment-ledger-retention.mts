@@ -44,7 +44,8 @@ export async function createCompletedFiscalCancellation(completedAt: Date): Prom
 }
 
 /**
- * Terminal administrator refund with real request and receipt FK edges for cap-one drain tests.
+ * Terminal administrator refund with a real request FK for cap-one drain tests.
+ * All variants except without_receipt also create the receipt FK.
  * The closed variants write what an administrator's close writes, aged to `completedAt`.
  */
 export async function createCompletedFiscalAdministratorRefund(

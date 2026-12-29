@@ -7768,6 +7768,8 @@
 {"descriptor":null,"id":"copy.shared.membershipGrantConflict"},
 {"descriptor":null,"id":"copy.shared.membershipGrantPaidConflict"},
 {"descriptor":null,"id":"copy.shared.membershipGrantStaffConflict"},
+{"descriptor":null,"id":"copy.shared.membershipRefundChargeUnavailable"},
+{"descriptor":null,"id":"copy.shared.membershipRefundClosed"},
 {"descriptor":null,"id":"copy.shared.membershipRefundLimit"},
 {"descriptor":null,"id":"copy.shared.membershipStatus.active"},
 {"descriptor":null,"id":"copy.shared.membershipStatus.cancelled"},
