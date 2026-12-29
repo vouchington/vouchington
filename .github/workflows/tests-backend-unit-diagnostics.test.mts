@@ -8,7 +8,10 @@ import { describe, expect, it } from 'vitest'
 import { formatFileProgress } from '@vouchington/vitest/diagnostics'
 
 const workflow = load(readFileSync('.github/workflows/tests-backend-unit.yml', 'utf8')) as {
-  jobs?: Record<string, { steps?: Array<{ name?: string; run?: string }> }>
+  jobs?: Record<
+    string,
+    { steps?: Array<{ name?: string; run?: string; with?: { path?: string } }> }
+  >
 }
 
 describe('backend-unit sampler opt-in', () => {
@@ -181,6 +184,21 @@ describe('manual platform budget trial', () => {
     candidate => candidate.name === 'Run backend tests',
   )
   const script = workflowStepScript(step?.run)
+
+  it('preserves per-file evidence when a failed batch cannot be merged', () => {
+    const upload = workflow.jobs?.['backend-tests']?.steps?.find(
+      candidate => candidate.name === 'Upload isolated Bun budget trial evidence',
+    )
+    expect(upload).toMatchObject({
+      if: "${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}",
+    })
+    expect(upload?.with?.path?.split('\n')).toEqual(
+      expect.arrayContaining([
+        'coverage-bun/backend-platform-stats-cache/*/report.junit.xml',
+        'coverage-bun/backend-platform-stats-cache/*/lcov.info',
+      ]),
+    )
+  })
 
   it('keeps the trial off reusable workflows and out of main timing history', () => {
     const { on, jobs } = load(readFileSync('.github/workflows/tests-backend-unit.yml', 'utf8'))
