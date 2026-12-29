@@ -1,8 +1,9 @@
 import { execFile as execFileCallback } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { promisify } from 'node:util'
 import { ghSpawnEnv } from 'vouchington-tooling/gh-cli'
+import { missingReportLabels, reportLabel } from './forward-clock-artifacts.mts'
 
 const execFile = promisify(execFileCallback)
 
@@ -20,7 +21,7 @@ function decodeXml(value: string): string {
     .replaceAll('&amp;', '&')
 }
 
-/** Names of the failed or errored testcases in one Vitest JUnit report, as `file > test name`. */
+/** Vitest puts the file in classname. Bun may put a describe name there instead. */
 export function failedTestNames(junitXml: string): string[] {
   const names: string[] = []
   for (const match of junitXml.matchAll(/<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/gu)) {
@@ -28,7 +29,10 @@ export function failedTestNames(junitXml: string): string[] {
     const attributes = match[1] ?? ''
     const classname = /\bclassname="([^"]*)"/u.exec(attributes)?.[1] ?? ''
     const name = /\bname="([^"]*)"/u.exec(attributes)?.[1] ?? ''
-    names.push(decodeXml(classname === '' ? name : `${classname} > ${name}`))
+    const file = /\bfile="([^"]*)"/u.exec(attributes)?.[1] ?? ''
+    names.push(
+      decodeXml([file, classname === file ? '' : classname, name].filter(Boolean).join(' > ')),
+    )
   }
   return names
 }
@@ -56,7 +60,7 @@ export function trackingIssueBody(
   ].join('\n')
 }
 
-/** Groups failures by the artifact directory (one per matrix entry) that holds each report. */
+/** Each modules artifact contains one report per project. Other shards upload one report. */
 export function collectFailures(root: string): RunFailures[] {
   const failures: RunFailures[] = []
   // No suites job uploaded a report (none started, or the download failed): the job result decides.
@@ -69,21 +73,15 @@ export function collectFailures(root: string): RunFailures[] {
   }
   for (const file of files.toSorted()) {
     const tests = failedTestNames(readFileSync(file, 'utf8'))
-    const label = file.slice(root.length + 1).split('/')[0] ?? file
-    if (tests.length > 0) failures.push({ label, tests })
+    const label = relative(root, file).split('/')[0] ?? file
+    if (tests.length > 0) failures.push({ label: reportLabel(label, file), tests })
   }
   return failures
 }
 
 /** Matrix entries whose report directory is absent: the shard died early or its artifact was not listed. */
 export function missingReports(root: string, expected: readonly string[]): RunFailures[] {
-  const present = existsSync(root) ? new Set(readdirSync(root)) : new Set<string>()
-  const missing: RunFailures[] = []
-  for (const name of expected) {
-    const label = `forward-clock-junit-${name}`
-    if (!present.has(label)) missing.push({ label, tests: [] })
-  }
-  return missing
+  return missingReportLabels(root, expected).map(label => ({ label, tests: [] }))
 }
 
 async function gh(args: string[]): Promise<string> {
