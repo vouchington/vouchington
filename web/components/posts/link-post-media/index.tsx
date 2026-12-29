@@ -1,6 +1,7 @@
 'use client'
 
-import { observePlayback } from '@/lib/api/client/reader-interaction'
+import { useRef } from 'react'
+import { useAudioPlayback } from '@/hooks/use-audio-playback'
 import { postArticleLink } from '@/lib/api/client/reader-click'
 import { VideoEmbed } from '@/components/feed/video-embed'
 import { EmbedPreviewCard } from '@/components/shared/embed-preview-card'
@@ -89,20 +90,11 @@ export function LinkPostMedia({ postId, embed, view }: LinkPostMediaProps) {
         data-pw='link-post-audio-embed'
       >
         {embed.title && <p className='mb-2 text-sm font-medium'>{embed.title}</p>}
-        <audio
-          onLoadStart={event => {
-            if (embed.rss_feed_item_id)
-              observePlayback(event.currentTarget, 'rss_feed_item', embed.rss_feed_item_id)
-            else observePlayback(event.currentTarget, 'post', postId)
-          }}
-          controls
+        <LinkPostAudio
           src={audioSrc}
-          className='w-full'
-          preload='none'
-        >
-          <track kind='captions' />
-          {t('extracted.linkPostMedia.index.yourBrowserDoesNotSupportThe_a21b58ba')}
-        </audio>
+          episodeId={embed.rss_feed_item_id}
+          postId={postId}
+        />
       </div>
     )
   }
@@ -154,4 +146,30 @@ export function LinkPostMedia({ postId, embed, view }: LinkPostMediaProps) {
   )
 
   return inner
+}
+
+function LinkPostAudio({
+  src,
+  episodeId,
+  postId,
+}: {
+  src: string
+  episodeId?: string | null
+  postId?: string
+}) {
+  const t = useTranslations()
+  const ref = useRef<HTMLAudioElement>(null)
+  useAudioPlayback(ref, src, episodeId ? 'rss_feed_item' : 'post', episodeId ?? postId)
+  return (
+    <audio
+      ref={ref}
+      controls
+      src={src}
+      className='w-full'
+      preload='none'
+    >
+      <track kind='captions' />
+      {t('extracted.linkPostMedia.index.yourBrowserDoesNotSupportThe_a21b58ba')}
+    </audio>
+  )
 }

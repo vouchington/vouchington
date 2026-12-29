@@ -1,6 +1,6 @@
 'use client'
 
-import { observePlayback } from '@/lib/api/client/reader-interaction'
+import { useAudioPlayback } from '@/hooks/use-audio-playback'
 import { useCallback, useState } from 'react'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { Button } from '@/components/ui/button'
@@ -29,6 +29,8 @@ export function PodcastMiniPlayer({
   onHeightChange?: (height: number) => void
 }) {
   const t = useTranslations()
+  const src = episode.enclosureUrl.replace(/^http:\/\//, 'https://')
+  useAudioPlayback(audioRef, src, 'rss_feed_item', episode.episodeId)
   const episodeModalHref = podcastEpisodeModalHref(episode.episodeId)
   const containerRef = useMeasuredHeight<HTMLDivElement>(onHeightChange)
   const [playbackRate, setPlaybackRate] = useState(1)
@@ -112,11 +114,8 @@ export function PodcastMiniPlayer({
         </div>
         {/* oxlint-disable-next-line jsx-a11y/media-has-caption */}
         <audio
-          onLoadStart={event =>
-            observePlayback(event.currentTarget, 'rss_feed_item', episode.episodeId)
-          }
           ref={audioRef}
-          src={episode.enclosureUrl.replace(/^http:\/\//, 'https://')}
+          src={src}
           autoPlay
           controls
           aria-label={episode.title}

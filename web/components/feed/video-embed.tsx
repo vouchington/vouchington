@@ -102,7 +102,11 @@ export function VideoEmbed({
             return
           }
           video.onerror = () => setFailed(source)
-          if (target) video.onloadstart = () => observePlayback(video, target.kind, target.id)
+          if (target)
+            video.onloadstart = () => {
+              const cancel = observePlayback(video, target.kind, target.id)
+              if (cancel) video.addEventListener('loadstart', cancel, { once: true })
+            }
           video.src = source
           void video.play().catch(() => {
             // Autoplay restrictions leave the controls available for manual play.

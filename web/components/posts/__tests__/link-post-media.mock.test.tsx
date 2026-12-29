@@ -1,3 +1,4 @@
+import { renderToString } from 'react-dom/server'
 import * as events from '@/lib/api/client/events'
 import { render, fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -71,7 +72,7 @@ describe('LinkPostMedia', () => {
     expect(container.querySelector('audio')).not.toBeNull()
   })
 
-  it('replaces the pending playback observer when an unplayed source changes', () => {
+  it('observes hydrated audio once and drops an unplayed source on replacement', () => {
     using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
     const player = (id: string) => (
       <LinkPostMedia
@@ -80,18 +81,24 @@ describe('LinkPostMedia', () => {
         embed={makeEmbed({ media_type: 'audio', enclosure_url: `https://example.com/${id}.mp3` })}
       />
     )
-    const { container, rerender } = render(player('old'))
+    const container = document.createElement('div')
+    document.body.append(container)
+    container.innerHTML = renderToString(player('first'))
     const audio = container.querySelector('audio')!
-    fireEvent.loadStart(audio)
+    const { rerender } = render(player('first'), { container, hydrate: true })
+    expect(container.querySelector('audio')).toBe(audio)
+    fireEvent.playing(audio)
+    expect(queue).toHaveBeenCalledOnce()
+    rerender(player('first'))
+    fireEvent.playing(audio)
+    const play = (target_id: string) => ({ type: 'play', target_kind: 'post', target_id })
+    expect(queue).toHaveBeenCalledExactlyOnceWith(play('first'))
+    queue.mockClear()
+    rerender(player('old'))
     rerender(player('new'))
-    fireEvent.loadStart(audio)
     fireEvent.playing(audio)
     fireEvent.playing(audio)
-    expect(queue).toHaveBeenCalledExactlyOnceWith({
-      type: 'play',
-      target_kind: 'post',
-      target_id: 'new',
-    })
+    expect(queue).toHaveBeenCalledExactlyOnceWith(play('new'))
   })
 
   it('renders podcast player when audio embed has full show context', () => {

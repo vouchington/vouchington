@@ -15,20 +15,17 @@ export function recordModal(
   else queueEvent({ type, target_kind: 'rss_feed_item', target_id, method })
 }
 
-// Each load replaces the previous source's handler, even if that source never played.
 export function observePlayback(
-  media: HTMLMediaElement,
+  media: HTMLMediaElement | null,
   target_kind: 'post' | 'rss_feed_item',
   target_id: string | undefined,
 ) {
-  if (!target_id) return
+  if (!media || !target_id) return
   const started = () => {
     if (media.isConnected) queueEvent({ type: 'play', target_kind, target_id })
   }
   media.addEventListener('playing', started, { once: true })
-  media.addEventListener('loadstart', () => media.removeEventListener('playing', started), {
-    once: true,
-  })
+  return () => media.removeEventListener('playing', started)
 }
 
 // JSON Schema counts Unicode code points. Stop before a surrogate pair would be split.
